@@ -165,7 +165,7 @@ fn tune_and_blow_it_up_reports_replace_internal_judging_in_live_and_restored_roo
                         "findings":[],"killed":[],"additions":[],"unchallenged":[],"skipped":[]
                     }),
                 ),
-                "WHAT SURVIVED",
+                "No surviving findings were reported.",
             )
         };
         let events = vec![
