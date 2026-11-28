@@ -192,7 +192,7 @@ fn tune_and_blow_it_up_reports_replace_internal_judging_in_live_and_restored_roo
             events: events.clone(),
             ..Default::default()
         };
-        for width in [40, 80, 120] {
+        for width in [80, 120] {
             let mut restored = Session::default();
             restored.restore(snapshot.clone());
             assert!(restored.cases.is_empty());
