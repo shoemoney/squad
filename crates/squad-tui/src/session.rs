@@ -414,6 +414,10 @@ impl Session {
     pub fn active_contest(&self) -> bool {
         self.snapshot.context.active_contest.is_some()
     }
+    fn update_mode_state(&mut self, state: ContestState) {
+        self.restore_contest(state.clone());
+        self.snapshot.context.active_contest = contest_active(&state).then_some(state);
+    }
     /// Returns whether static content changed immediately. Stream deltas become
     /// visible on their 50 ms batching deadline, independent of feed pressure.
     pub fn reduce(
@@ -1210,7 +1214,12 @@ impl Session {
                         .entry(id)
                         .or_default()
                         .apply_payload(content, &base.sender);
-                } else {
+                } else if matches!(
+                    c.material,
+                    CaseMaterial::Standalone { .. } | CaseMaterial::Debate { .. }
+                ) {
+                    // Structured contest judges finish through mode artifacts,
+                    // not CaseRuling. Their mode view owns progress and results.
                     self.cases.insert(c.case_id, c.into());
                 }
             }
@@ -1280,37 +1289,37 @@ impl Session {
                 });
             }
             EnvelopePayload::TuneState(s) => {
-                self.restore_contest(ContestState::Tune(s.clone()));
+                self.update_mode_state(ContestState::Tune(s.clone()));
             }
             EnvelopePayload::BassAckwardsPrdState(s) => {
-                self.restore_contest(ContestState::BassAckwardsPrd(s.clone()));
+                self.update_mode_state(ContestState::BassAckwardsPrd(s.clone()));
             }
             EnvelopePayload::ForgeState(s) => {
-                self.restore_contest(ContestState::Forge(s.clone()));
+                self.update_mode_state(ContestState::Forge(s.clone()));
             }
             EnvelopePayload::ForecastState(s) => {
-                self.restore_contest(ContestState::Forecast(s.clone()));
+                self.update_mode_state(ContestState::Forecast(s.clone()));
             }
             EnvelopePayload::DecideState(s) => {
-                self.restore_contest(ContestState::Decide(s.clone()));
+                self.update_mode_state(ContestState::Decide(s.clone()));
             }
             EnvelopePayload::NegotiateState(s) => {
-                self.restore_contest(ContestState::Negotiate(s.clone()));
+                self.update_mode_state(ContestState::Negotiate(s.clone()));
             }
             EnvelopePayload::BlowItUpState(s) => {
-                self.restore_contest(ContestState::BlowItUp(s.clone()));
+                self.update_mode_state(ContestState::BlowItUp(s.clone()));
             }
             EnvelopePayload::ReadbackState(s) => {
-                self.restore_contest(ContestState::Readback(s.clone()));
+                self.update_mode_state(ContestState::Readback(s.clone()));
             }
             EnvelopePayload::DebuggingState(s) => {
-                self.restore_contest(ContestState::Debugging(s.clone()));
+                self.update_mode_state(ContestState::Debugging(s.clone()));
             }
             EnvelopePayload::TraceState(s) => {
-                self.restore_contest(ContestState::Trace(s.clone()));
+                self.update_mode_state(ContestState::Trace(s.clone()));
             }
             EnvelopePayload::RankState(s) => {
-                self.restore_contest(ContestState::Rank(s.clone()));
+                self.update_mode_state(ContestState::Rank(s.clone()));
             }
             EnvelopePayload::ContestHumanRequested(v) => {
                 self.snapshot.context.pending_human = Some(v.pending.clone());
