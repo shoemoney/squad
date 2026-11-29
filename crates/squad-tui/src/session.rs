@@ -482,8 +482,8 @@ impl Session {
         }
         view.state = Some(state);
     }
-    /// Fold a request acknowledgement into session state. A rejection keeps the
-    /// core's wording and never touches a pending pick or collected answers.
+    /// Register every request, including local save/export jobs, before its result.
+    /// Recovery only retires request errors from the same request kind.
     pub fn begin_request(&mut self, request: &Request) {
         self.current_kind = Some(std::mem::discriminant(request));
     }

@@ -388,6 +388,10 @@ fn every_binding_drives_real_dispatch() {
                 a.focus_input = true;
                 let _ = a.input.apply(EditorAction::Insert("/help forecast".into()));
             }
+            Action::ClearLine => {
+                a.focus_input = true;
+                let _ = a.input.apply(EditorAction::Insert("clear me".into()));
+            }
             Action::Complete => {
                 a.focus_input = true;
             }
@@ -443,6 +447,7 @@ fn every_binding_drives_real_dispatch() {
             }
             Action::Enter => assert_eq!(a.help.as_ref().unwrap().context, HelpContext::Forecast),
             Action::Filter => assert!(a.help.as_ref().unwrap().filtering),
+            Action::ClearLine => assert!(a.input.text().is_empty()),
             Action::Complete => assert!(a.completion_open),
             Action::Select => assert_eq!(a.msg_selected.len(), 1),
             Action::Retry => assert!(a.notice.as_deref().unwrap().contains("retry")),

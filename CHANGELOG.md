@@ -41,6 +41,13 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Local save and export results retire only errors from their own request kind;
+  saving cannot hide a daily-cap refusal, and sending cannot hide a file failure.
+- Escape does nothing when idle or awaiting acknowledgement, and focused stop
+  reports when the previous request must be acknowledged first.
+- Parse and validation errors show input guidance instead of reply retry hints.
+- Ctrl+U clears the composer to the start of its current line and appears in help.
+
 - CLI setup errors now include a private, non-overwriting key-file recipe and doctor checks;
   doctor failures include fixes, resume errors offer copyable commands, and locked rooms
   and non-interactive launches explain recovery. CLI help includes command examples.
@@ -52,7 +59,7 @@ All notable changes to Squad will be documented in this file, following
   stop, failure and cancellation, including after resume.
 - Text fields accept question marks, including an empty composer; F1 opens help.
   Escape hints match their actions, replies stop immediately, and contests retain
-  confirmation with a fallback for stale activity.
+  confirmation while idle Escape leaves the room alone.
 - Typed error banners persist until related recovery or dismissal; cap refusals
   require a sufficient limit increase or a new day. Help commands and all key
   bindings have executable coverage guards.

@@ -780,3 +780,89 @@ fn structured_contests_use_frozen_topic_for_slugs() {
         );
     }
 }
+
+fn draft(app: &mut App, text: &str) {
+    use squad_tui::widgets::input::EditorAction;
+    app.input.apply(EditorAction::SelectAll).unwrap();
+    app.input.apply(EditorAction::Insert(text.into())).unwrap();
+    app.submit();
+}
+fn rejection(request_id: EventId, code: ErrorCode) -> RequestResult {
+    RequestResult::Rejected {
+        request_id,
+        error: serde_json::from_value(serde_json::json!({
+            "code": code, "text": "blocked", "retryable": false
+        }))
+        .unwrap(),
+    }
+}
+fn send(app: &mut App) {
+    app.session.snapshot.context.roster = vec![Nick::new("alice").unwrap()];
+    draft(app, "@alice hello");
+    assert!(app.pending.take().is_some());
+}
+fn local_success() -> RequestResult {
+    RequestResult::Internal(InternalResult::Text {
+        text: "Saved".into(),
+    })
+}
+
+#[test]
+fn cap_refusal_survives_successful_save() {
+    let mut a = app();
+    finished_forge(&mut a);
+    send(&mut a);
+    a.acknowledge(rejection(EventId::new(), ErrorCode::DAILY_MAX_REACHED));
+    draft(&mut a, "/save");
+    assert!(a.pending_save.take().is_some());
+    a.acknowledge(local_success());
+    assert_eq!(
+        a.session.error_payload.as_ref().unwrap().code,
+        ErrorCode::DAILY_MAX_REACHED
+    );
+}
+
+#[test]
+fn local_file_failures_survive_unrelated_send_and_retire_on_same_kind_success() {
+    for export in [false, true] {
+        let mut a = app();
+        finished_forge(&mut a);
+        send(&mut a);
+        a.acknowledge(RequestResult::Accepted {
+            request_id: EventId::new(),
+            event_ids: vec![],
+            cursor: None,
+        });
+        if export {
+            draft(&mut a, "/export room");
+            a.handle(
+                Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+                Duration::ZERO,
+            );
+            assert!(a.pending_export.take().is_some());
+        } else {
+            draft(&mut a, "/save");
+            assert!(a.pending_save.take().is_some());
+        }
+        a.acknowledge(rejection(EventId::new(), ErrorCode::INVALID_COMMAND));
+        a.export_path = None;
+        send(&mut a);
+        a.acknowledge(RequestResult::Accepted {
+            request_id: EventId::new(),
+            event_ids: vec![],
+            cursor: None,
+        });
+        assert!(a.session.error_payload.is_some(), "export={export}");
+        if export {
+            draft(&mut a, "/export room");
+            a.handle(
+                Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+                Duration::ZERO,
+            );
+        } else {
+            draft(&mut a, "/save");
+        }
+        a.acknowledge(local_success());
+        assert!(a.session.error_payload.is_none());
+    }
+}

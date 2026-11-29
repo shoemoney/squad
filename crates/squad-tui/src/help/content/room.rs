@@ -5,6 +5,7 @@ pub static Composer: HelpTopic = HelpTopic {
     title: "Room composer",
     summary: "Address members with @nick or @all, then write your message. Tab offers recipients, modes and commands.",
     keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::ClearLine),
         super::super::bindings::hint(super::super::bindings::Action::Focus),
         super::super::bindings::hint(super::super::bindings::Action::Complete),
         super::super::bindings::hint(super::super::bindings::Action::Enter),

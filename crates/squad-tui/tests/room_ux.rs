@@ -408,7 +408,7 @@ fn estimate_refusal_requires_a_sufficiently_raised_cap() {
 }
 
 #[test]
-fn contest_completion_retires_stop_confirmation_and_idle_double_escape_stops() {
+fn contest_completion_retires_stop_confirmation_and_idle_double_escape_does_nothing() {
     let mut a = app();
     a.session.snapshot.context.active_contest = Some(ContestState::Generic(GenericContestState {
         contest_id: ContestId::new(),
@@ -427,7 +427,8 @@ fn contest_completion_retires_stop_confirmation_and_idle_double_escape_stops() {
     assert!(a.stop_confirmation.is_none());
     key(&mut a, KeyCode::Esc);
     key(&mut a, KeyCode::Esc);
-    assert!(matches!(a.pending, Some(Request::Stop { .. })));
+    assert!(a.pending.is_none());
+    assert!(a.notice.is_none());
 }
 
 #[test]
@@ -532,4 +533,62 @@ fn request_success_retires_only_the_related_request_kind() {
             text: "Updated".into(),
         }));
     assert!(a.session.last_error.is_none());
+}
+
+#[test]
+fn stop_while_awaiting_ack_does_not_claim_to_stop() {
+    let mut a = app();
+    a.queue(squad_tui::actions::who());
+    a.stop_confirmation = Some(Duration::from_secs(2));
+    key(&mut a, KeyCode::Esc);
+    assert!(matches!(a.pending, Some(Request::Who)));
+    assert!(!a.notice.as_deref().unwrap_or_default().contains("Stopping"));
+}
+
+#[test]
+fn recipient_validation_has_an_addressing_hint() {
+    let mut a = app();
+    a.input
+        .apply(squad_tui::widgets::input::EditorAction::Insert(
+            "hello?".into(),
+        ))
+        .unwrap();
+    a.refresh_preview();
+    a.submit();
+    let hint = squad_tui::help::next_action_line(squad_tui::help::dead_end(&a).unwrap());
+    assert!(hint.contains("Add @all or a member name"));
+    assert!(!hint.contains("retry"));
+}
+
+#[test]
+fn ctrl_u_clears_to_start_of_current_line_and_is_in_help() {
+    use squad_tui::widgets::input::EditorAction;
+    let mut a = app();
+    a.input
+        .apply(EditorAction::Insert("first\n雪abcTAIL".into()))
+        .unwrap();
+    for _ in 0..4 {
+        a.input.apply(EditorAction::Left(false)).unwrap();
+    }
+    a.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char('u'), KeyModifiers::CONTROL)),
+        Duration::ZERO,
+    );
+    assert_eq!(a.input.text(), "first\nTAIL");
+    assert_eq!(a.input.cursor(), "first\n".len());
+    a.input.apply(EditorAction::SelectAll).unwrap();
+    a.input
+        .apply(EditorAction::Insert("clear me".into()))
+        .unwrap();
+    a.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char('u'), KeyModifiers::CONTROL)),
+        Duration::ZERO,
+    );
+    assert!(a.input.text().is_empty());
+    assert!(
+        squad_tui::help::topic(squad_tui::help::HelpContext::Composer)
+            .keys
+            .iter()
+            .any(|(k, _)| *k == "Ctrl+U")
+    );
 }

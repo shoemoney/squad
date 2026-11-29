@@ -289,11 +289,12 @@ impl App {
                         self.pending_updates = valid.updates;
                         self.submitted_recipients = valid.recipients;
                         self.submitted_draft = Some(self.input.text().into());
-                        if let Request::Save { path } = request {
+                        if let Request::Save { ref path } = request {
+                            self.session.begin_request(&request);
                             match crate::save::plan(
                                 &self.session,
                                 self.msg_focus,
-                                path,
+                                path.clone(),
                                 EventId::new(),
                                 std::env::current_dir().unwrap_or_default(),
                             ) {
@@ -532,6 +533,12 @@ impl App {
     /// `x`: stop only the focused reply's member.
     pub fn stop_focused(&mut self) {
         match self.focused_reply() {
+            Some(_) if self.awaiting_ack => {
+                self.notice = Some(
+                    "Waiting for the previous request; press stop again after acknowledgement."
+                        .into(),
+                );
+            }
             Some((_, nick, _)) => {
                 self.notice = Some(format!("Stopping @{nick}…"));
                 self.queue(actions::stop_target(Some(nick)));
@@ -798,6 +805,8 @@ impl App {
             Completion
         } else if !self.quotes.ids.is_empty() {
             Quotes
+        } else if self.awaiting_ack {
+            Wait
         } else if self.stop_confirmation.is_some_and(|until| now < until) {
             Stop
         } else if self.stop_confirmation.is_none()
@@ -806,8 +815,10 @@ impl App {
             Notice
         } else if self.reply_running() && !self.contest_running() {
             Stop
-        } else {
+        } else if self.contest_running() {
             Arm
+        } else {
+            Wait
         }
     }
     pub fn escape(&mut self, now: Duration) {
@@ -1346,6 +1357,10 @@ impl App {
                     if !path.is_empty()
                         && let Some((scope, id)) = self.export_scope.clone()
                     {
+                        self.session.begin_request(&Request::Export {
+                            scope: scope.clone(),
+                            id,
+                        });
                         self.pending_export = Some(actions::ExportJob {
                             request_id: EventId::new(),
                             scope,
@@ -1360,6 +1375,12 @@ impl App {
                 }
                 self.dirty = true;
             }
+            return;
+        }
+        if self.focus_input
+            && matches!(&event, Event::Key(key) if bindings::matches(key, Action::ClearLine))
+        {
+            self.edit(EditorAction::ClearToStart);
             return;
         }
         if self.focus_input

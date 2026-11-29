@@ -18,6 +18,7 @@ pub enum EditorAction {
     Home(bool),
     End(bool),
     Backspace,
+    ClearToStart,
     Delete,
     SelectAll,
     HistoryPrevious,
@@ -115,6 +116,10 @@ impl InputState {
         match action {
             EditorAction::Insert(value) => {
                 self.replace(self.selection().unwrap_or(self.cursor..self.cursor), &value)?
+            }
+            EditorAction::ClearToStart => {
+                let start = self.text[..self.cursor].rfind('\n').map_or(0, |i| i + 1);
+                self.replace(start..self.cursor, "")?;
             }
             EditorAction::Backspace => {
                 self.replace(self.selection().unwrap_or(previous..self.cursor), "")?

@@ -77,14 +77,16 @@ macro_rules! dead_ends { ($($v:ident),+ $(,)?) => {
     pub enum DeadEnd { $($v),+ }
     impl DeadEnd { pub const ALL: &'static [Self] = &[$(Self::$v),+]; }
 }; }
-dead_ends! { Error, EmptyRoom, MissingKey, CapRefusal, Stopped, Failed, UnknownCommand, OfflineMember }
+dead_ends! { Error, Recipient, Validation, EmptyRoom, MissingKey, CapRefusal, Stopped, Failed, UnknownCommand, OfflineMember }
 pub struct NextAction {
     pub message: &'static str,
     pub keys: &'static [(&'static str, &'static str)],
 }
 pub fn next_action(state: DeadEnd) -> NextAction {
     let message = match state {
-        DeadEnd::Error => "Read the error; select failed reply work and press t to retry.",
+        DeadEnd::Error => "Read the error details; use /help for available actions.",
+        DeadEnd::Recipient => "Add @all or a member name, then press Enter.",
+        DeadEnd::Validation => "Correct the input using the error details, then press Enter.",
         DeadEnd::EmptyRoom => "Write @all and a question, then press Enter.",
         DeadEnd::MissingKey => "Set the key and restart; run squad doctor.",
         DeadEnd::CapRefusal => "Review the spend meter and configured daily cap before retrying.",
@@ -135,6 +137,9 @@ pub fn dead_end(app: &crate::app::App) -> Option<DeadEnd> {
         return Some(match error.code {
             squad_protocol::ErrorCode::DAILY_MAX_REACHED => DeadEnd::CapRefusal,
             squad_protocol::ErrorCode::INVALID_COMMAND => DeadEnd::UnknownCommand,
+            squad_protocol::ErrorCode::RECIPIENT_REQUIRED
+            | squad_protocol::ErrorCode::UNKNOWN_RECIPIENT => DeadEnd::Recipient,
+            _ if error.work_id.is_some() => DeadEnd::Failed,
             _ => DeadEnd::Error,
         });
     }
@@ -147,7 +152,9 @@ pub fn dead_end(app: &crate::app::App) -> Option<DeadEnd> {
         return Some(match error.code {
             squad_protocol::ErrorCode::DAILY_MAX_REACHED => DeadEnd::CapRefusal,
             squad_protocol::ErrorCode::INVALID_COMMAND => DeadEnd::UnknownCommand,
-            _ => DeadEnd::Error,
+            squad_protocol::ErrorCode::RECIPIENT_REQUIRED
+            | squad_protocol::ErrorCode::UNKNOWN_RECIPIENT => DeadEnd::Recipient,
+            _ => DeadEnd::Validation,
         });
     }
     if app.session.last_error.is_some() {

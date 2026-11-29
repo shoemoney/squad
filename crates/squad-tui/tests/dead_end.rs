@@ -188,11 +188,11 @@ fn escape_hints_follow_the_handler() {
     app.escape(Duration::ZERO);
     assert_eq!(
         app.escape_action(Duration::from_secs(1)),
-        EscapeAction::Stop
+        EscapeAction::Wait
     );
-    assert_eq!(app.escape_action(Duration::from_secs(1)).hint(), "Esc stop");
+    assert_eq!(app.escape_action(Duration::from_secs(1)).hint(), "");
     app.escape(Duration::from_secs(1));
-    assert!(app.pending.is_some());
+    assert!(app.pending.is_none());
 }
 
 #[test]
@@ -224,12 +224,12 @@ fn dead_end_outcome_is_cached_until_state_version_changes() {
 }
 
 #[test]
-fn expired_confirmation_hint_matches_rearming_escape() {
+fn expired_idle_confirmation_does_not_offer_stop() {
     let mut app = App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
     app.stop_confirmation = Some(Duration::from_secs(2));
     app.notice = Some("Press Esc again".into());
     assert_eq!(app.escape_action(Duration::from_secs(3)).hint(), "");
     app.escape(Duration::from_secs(3));
     assert!(app.pending.is_none());
-    assert_eq!(app.escape_action(Duration::from_secs(3)).hint(), "Esc stop");
+    assert_eq!(app.escape_action(Duration::from_secs(3)).hint(), "");
 }

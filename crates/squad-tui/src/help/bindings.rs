@@ -22,6 +22,7 @@ pub enum Action {
     Enter,
     Filter,
     Complete,
+    ClearLine,
     Select,
     Retry,
     Regenerate,
@@ -70,6 +71,13 @@ pub const BINDINGS: &[Binding] = &[
     b!("Down", KeyCode::Down, M::NONE, Down, "Next"),
     b!("Enter", KeyCode::Enter, M::NONE, Enter, "Open / submit"),
     b!("/", KeyCode::Char('/'), M::NONE, Filter, "Filter topics"),
+    b!(
+        "Ctrl+U",
+        KeyCode::Char('u'),
+        M::CONTROL,
+        ClearLine,
+        "Clear to line start"
+    ),
     b!("Tab", KeyCode::Tab, M::NONE, Complete, "Complete"),
     b!("Space", KeyCode::Char(' '), M::NONE, Select, "Select reply"),
     b!("t", KeyCode::Char('t'), M::NONE, Retry, "Retry reply"),
