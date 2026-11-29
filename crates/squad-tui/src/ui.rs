@@ -316,7 +316,15 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
                 crate::help::next_action(state).message
             )
         } else {
-            format!("Next: {}", crate::help::next_action(state).message)
+            format!(
+                "{}Next: {}",
+                if footer.starts_with("TIP: ") {
+                    "TIP: "
+                } else {
+                    ""
+                },
+                crate::help::next_action(state).message
+            )
         }
     } else {
         footer

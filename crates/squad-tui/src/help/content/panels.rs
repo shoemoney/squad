@@ -4,9 +4,11 @@ pub static Participants: HelpTopic = HelpTopic {
     id: "participants",
     title: "Participant details",
     summary: "F8 shows model identity, presence, queue and accounting details. Up and Down choose a member.",
-    keys: &[super::super::bindings::hint(
-        super::super::bindings::Action::Help,
-    )],
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Participants),
+        super::super::bindings::hint(super::super::bindings::Action::Up),
+        super::super::bindings::hint(super::super::bindings::Action::Down),
+    ],
     commands: &[("/help", "Open contextual help")],
     tips: &[],
     see_also: &[HelpContext::Composer],
@@ -17,7 +19,7 @@ pub static Debug: HelpTopic = HelpTopic {
     title: "Debug panel",
     summary: "F12 shows diagnostic state and full identities. Toggle it again to return to the room.",
     keys: &[super::super::bindings::hint(
-        super::super::bindings::Action::Help,
+        super::super::bindings::Action::Debug,
     )],
     commands: &[("/help", "Open contextual help")],
     tips: &[],
@@ -29,7 +31,7 @@ pub static Grid: HelpTopic = HelpTopic {
     title: "Crosscheck grid",
     summary: "F5 collapses or expands cells in the latest crosscheck grid. Page through the shared transcript.",
     keys: &[super::super::bindings::hint(
-        super::super::bindings::Action::Help,
+        super::super::bindings::Action::Grid,
     )],
     commands: &[("/help", "Open contextual help")],
     tips: &[],
@@ -41,7 +43,7 @@ pub static Detail: HelpTopic = HelpTopic {
     title: "Scores and details",
     summary: "F7 expands verdict reasons, probe matrices, decision scoring and survey details. These cards share transcript scrolling.",
     keys: &[super::super::bindings::hint(
-        super::super::bindings::Action::Help,
+        super::super::bindings::Action::Detail,
     )],
     commands: &[("/help", "Open contextual help")],
     tips: &[],
@@ -53,7 +55,7 @@ pub static TraceClaim: HelpTopic = HelpTopic {
     title: "Trace sources",
     summary: "F9 advances the selected trace claim. Inspect its quoted sources in the transcript.",
     keys: &[super::super::bindings::hint(
-        super::super::bindings::Action::Help,
+        super::super::bindings::Action::Trace,
     )],
     commands: &[("/help", "Open contextual help")],
     tips: &[],
@@ -65,7 +67,7 @@ pub static Verdict: HelpTopic = HelpTopic {
     title: "Verdict and case",
     summary: "Read the ruling, weighted scores and reasoning. F7 expands detail; /judge requests a ruling where supported.",
     keys: &[super::super::bindings::hint(
-        super::super::bindings::Action::Help,
+        super::super::bindings::Action::Detail,
     )],
     commands: &[("/help", "Open contextual help")],
     tips: &[],
@@ -76,9 +78,11 @@ pub static Reports: HelpTopic = HelpTopic {
     id: "reports",
     title: "Reports",
     summary: "Reports remain in the transcript and use its paging and search. /save saves selected content; /export writes a core-rendered Markdown report.",
-    keys: &[super::super::bindings::hint(
-        super::super::bindings::Action::Help,
-    )],
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::PageUp),
+        super::super::bindings::hint(super::super::bindings::Action::PageDown),
+        super::super::bindings::hint(super::super::bindings::Action::Search),
+    ],
     commands: &[("/help", "Open contextual help")],
     tips: &[],
     see_also: &[HelpContext::Composer],
@@ -88,10 +92,97 @@ pub static Actions: HelpTopic = HelpTopic {
     id: "actions",
     title: "Message actions",
     summary: "Enter on a focused message opens its action menu. Space selects messages; Ctrl+Y copies selected content.",
-    keys: &[super::super::bindings::hint(
-        super::super::bindings::Action::Help,
-    )],
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Enter),
+        super::super::bindings::hint(super::super::bindings::Action::Select),
+        super::super::bindings::hint(super::super::bindings::Action::Copy),
+    ],
     commands: &[("/help", "Open contextual help")],
     tips: &[],
     see_also: &[HelpContext::Composer],
+};
+
+#[allow(non_upper_case_globals)]
+pub static Case: HelpTopic = HelpTopic {
+    id: "case",
+    title: "Case card",
+    summary: "Review the case material, rulings and followups in the shared transcript. Page to inspect the complete record.",
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Help),
+        super::super::bindings::hint(super::super::bindings::Action::PageDown),
+    ],
+    commands: &[
+        ("/save", "Save selected result"),
+        ("/export", "Export Markdown report"),
+    ],
+    tips: &["Ctrl+F searches loaded report text; End returns to live activity."],
+    see_also: &[HelpContext::Reports],
+};
+
+#[allow(non_upper_case_globals)]
+pub static CensusReport: HelpTopic = HelpTopic {
+    id: "censusreport",
+    title: "Census ledger report",
+    summary: "The ledger records findings and the plan review across passes. Scroll the transcript or search for a finding.",
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Help),
+        super::super::bindings::hint(super::super::bindings::Action::PageDown),
+    ],
+    commands: &[
+        ("/save", "Save selected result"),
+        ("/export", "Export Markdown report"),
+    ],
+    tips: &["Ctrl+F searches loaded report text; End returns to live activity."],
+    see_also: &[HelpContext::Reports],
+};
+
+#[allow(non_upper_case_globals)]
+pub static CrosscheckReport: HelpTopic = HelpTopic {
+    id: "crosscheckreport",
+    title: "Crosscheck grid report",
+    summary: "The grid records audited gaps, rulings and accepted risks. F5 expands cells; search the transcript to locate a cell.",
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Help),
+        super::super::bindings::hint(super::super::bindings::Action::PageDown),
+    ],
+    commands: &[
+        ("/save", "Save selected result"),
+        ("/export", "Export Markdown report"),
+    ],
+    tips: &["Ctrl+F searches loaded report text; End returns to live activity."],
+    see_also: &[HelpContext::Reports],
+};
+
+#[allow(non_upper_case_globals)]
+pub static SurveyReport: HelpTopic = HelpTopic {
+    id: "surveyreport",
+    title: "Survey claim map report",
+    summary: "The map compares claims and votes from independent answers. F7 expands detail; the report includes skipped work.",
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Help),
+        super::super::bindings::hint(super::super::bindings::Action::PageDown),
+    ],
+    commands: &[
+        ("/save", "Save selected result"),
+        ("/export", "Export Markdown report"),
+    ],
+    tips: &["Ctrl+F searches loaded report text; End returns to live activity."],
+    see_also: &[HelpContext::Reports],
+};
+
+#[allow(non_upper_case_globals)]
+pub static ProbeReport: HelpTopic = HelpTopic {
+    id: "probereport",
+    title: "Probe matrix and decision tree",
+    summary: "Compare hypothesis predictions in the matrix and follow the decision tree. F7 toggles the matrix; scroll to inspect tree branches.",
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Help),
+        super::super::bindings::hint(super::super::bindings::Action::PageDown),
+    ],
+    commands: &[
+        ("/save", "Save selected result"),
+        ("/export", "Export Markdown report"),
+    ],
+    tips: &["Ctrl+F searches loaded report text; End returns to live activity."],
+    see_also: &[HelpContext::Reports],
 };

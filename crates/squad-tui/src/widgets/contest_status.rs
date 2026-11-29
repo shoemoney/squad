@@ -141,8 +141,8 @@ pub fn report_header(outcome: RunOutcome, skipped: &[String]) -> String {
         RunOutcome::Running => "Report in progress",
         RunOutcome::Complete if skipped.is_empty() => "Report complete",
         RunOutcome::Complete => "Report complete · some members skipped",
-        RunOutcome::Stopped => "Stopped · incomplete report · Next: /save partial results · ? help",
-        RunOutcome::Failed => "Failed · incomplete report · Next: inspect failed work · ? help",
+        RunOutcome::Stopped => "Stopped · incomplete report",
+        RunOutcome::Failed => "Failed · incomplete report",
     };
     if skipped.is_empty() {
         base.to_owned()

@@ -112,9 +112,14 @@ impl App {
                     .find(|e| e.base.id == id)
             {
                 match &event.content {
-                    EnvelopePayload::Verdict(_)
-                    | EnvelopePayload::CaseOpened(_)
-                    | EnvelopePayload::CaseRuling(_) => return H::Verdict,
+                    EnvelopePayload::Verdict(_) => return H::Verdict,
+                    EnvelopePayload::CaseOpened(_) | EnvelopePayload::CaseRuling(_) => {
+                        return H::Case;
+                    }
+                    EnvelopePayload::CensusReport(_) => return H::CensusReport,
+                    EnvelopePayload::CrosscheckReport(_) => return H::CrosscheckReport,
+                    EnvelopePayload::SurveyReport(_) => return H::SurveyReport,
+                    EnvelopePayload::ProbeReport(_) => return H::ProbeReport,
                     EnvelopePayload::ContestReport(_) => return H::Reports,
                     _ => {}
                 }

@@ -24,7 +24,10 @@ impl HelpState {
             context,
             filter: String::new(),
             filtering: false,
-            selected: 0,
+            selected: HelpContext::ALL
+                .iter()
+                .position(|c| *c == context)
+                .unwrap_or(0),
             scroll: 0,
         }
     }

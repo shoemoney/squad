@@ -34,12 +34,13 @@ impl CompletionState {
         if let Some(query) = raw.strip_prefix("/help ")
             && caret == raw.len()
         {
-            let items = crate::help::HelpContext::ALL
+            let mut items: Vec<String> = crate::help::HelpContext::ALL
                 .iter()
                 .map(|c| crate::help::topic(*c).id)
                 .filter(|id| crate::typeahead::rank(id, query).is_some())
                 .map(str::to_owned)
                 .collect();
+            items.sort_by_key(|id| crate::typeahead::rank(id, query));
             return Self {
                 items,
                 selected: 0,
