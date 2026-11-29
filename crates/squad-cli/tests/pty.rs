@@ -119,12 +119,16 @@ impl Pty {
                     raw.lock().unwrap().extend_from_slice(&buffer[..n]);
                     screen.lock().unwrap().process(&buffer[..n]);
                     tail.extend_from_slice(&buffer[..n]);
-                    if tail.windows(3).any(|w| w == b"\x1b[c") {
+                    // The background query is asynchronous and unfenced; the
+                    // attributes query is its own request. Answer each when seen.
+                    let background = tail.windows(6).any(|w| w == b"\x1b]11;?");
+                    let attributes = tail.windows(3).any(|w| w == b"\x1b[c");
+                    if background || attributes {
                         let mut reply = Vec::new();
-                        if tail.windows(7).any(|w| w == b"\x1b]11;?\x07") {
+                        if background {
                             reply.extend_from_slice(answers.background.unwrap_or_default());
                         }
-                        if answers.attributes {
+                        if attributes && answers.attributes {
                             reply.extend_from_slice(b"\x1b[?62;c");
                         }
                         if !reply.is_empty() {
@@ -759,6 +763,16 @@ async fn a_terminal_reporting_a_white_background_gets_the_light_theme_unless_ove
         let pty = Pty::spawn_answering(root.path(), Some(&server), &extra, 100, 32, white);
         pty.wait_for("the room to render", ready_screen);
         pty.wait_for("the divider", |s| s.contains("Input"));
+        // The background reply is read asynchronously, so an auto theme settles
+        // after the first frame; an explicit override never probes and is exact.
+        let overridden = extra.iter().any(|(key, _)| *key == "SQUAD_THEME");
+        let deadline = Instant::now() + WAIT;
+        while !overridden
+            && divider_cell(&pty).map(|(colour, _)| colour) != Some(expected)
+            && Instant::now() < deadline
+        {
+            std::thread::sleep(POLL);
+        }
         let (colour, _) = divider_cell(&pty).expect("divider");
         assert_eq!(colour, expected, "{extra:?}");
         pty.send(b"\x03");
