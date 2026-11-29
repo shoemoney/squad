@@ -23,6 +23,6 @@ expression: terminal.backend()
 "│Ctrl+A: Select all input                                                      │"
 "│Shift+Left: Extend selection left                                             │"
 "│Topics: Room composer · / search · Tab index                                  │"
-"│1-18 of 45 · PgDn more                                                        │"
+"│1-18 of 44 · PgDn more                                                        │"
 "└ PgUp/PgDn scroll · Tab index · / search · g globals ─────────────────────────┘"
 "INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands      "

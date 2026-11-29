@@ -83,29 +83,6 @@ impl Palette {
                 })
             {
                 unavailable = Some("Complete a report first".into());
-            } else if !help::topic(context)
-                .keys
-                .iter()
-                .any(|(key, _)| *key == binding.key)
-                && !matches!(
-                    binding.action,
-                    Action::Help
-                        | Action::Escape
-                        | Action::Focus
-                        | Action::Participants
-                        | Action::Detail
-                        | Action::Grid
-                        | Action::Trace
-                        | Action::Debug
-                        | Action::PageUp
-                        | Action::PageDown
-                        | Action::End
-                        | Action::Search
-                        | Action::Copy
-                        | Action::Quit
-                )
-            {
-                unavailable = Some("Unavailable in the current context".into());
             }
             let focused = app
                 .msg_focus
@@ -154,11 +131,16 @@ impl Palette {
                         .keys
                         .iter()
                         .any(|(k, _)| *k == binding.key)
-                    && binding.action != Action::Quit)
+                    && !matches!(
+                        binding.action,
+                        Action::Quit | Action::Redraw | Action::Suspend
+                    ))
                 || (app.export_path.is_some()
                     && !matches!(
                         binding.action,
-                        Action::Escape
+                        Action::Redraw
+                            | Action::Suspend
+                            | Action::Escape
                             | Action::Help
                             | Action::Quit
                             | Action::Editor

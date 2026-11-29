@@ -317,3 +317,73 @@ fn palette_clears_background_and_snapshot() {
         .join("\n");
     insta::assert_snapshot!("palette_80x24", screen);
 }
+
+#[test]
+fn binding_inventory_has_unique_context_keys_and_no_stale_build_claims() {
+    for (i, b) in bindings::BINDINGS.iter().enumerate() {
+        assert!(
+            !b.description.contains("in this build"),
+            "{}: {}",
+            b.key,
+            b.description
+        );
+        assert!(
+            !bindings::BINDINGS[..i]
+                .iter()
+                .any(|old| old.context == b.context && old.key == b.key),
+            "duplicate {:?} {}",
+            b.context,
+            b.key
+        );
+    }
+}
+
+#[test]
+fn working_redraw_and_composer_bindings_are_available() {
+    let a = app();
+    let p = Palette::from_app(&a);
+    for key in ["Ctrl+L", "Ctrl+J", "Up / Down", "Esc", "Ctrl+R"] {
+        for e in p.entries.iter().filter(|e| e.key == key) {
+            assert!(e.unavailable.is_none(), "{key}: {:?}", e.unavailable);
+        }
+    }
+}
+
+fn pending_plan(a: &mut App) {
+    use squad_protocol::*;
+    a.session.snapshot.preflights = vec![PendingPreflight::Debate(DebatePreflight {
+        judge_only: false,
+        debate_id: DebateId::new(),
+        plan_id: PlanId::new(),
+        expires_at: std::time::SystemTime::now().into(),
+        estimate: DebateEstimate {
+            estimated_usd: 1.0,
+            reserved_usd: 1.0,
+            remaining_usd: 10.0,
+            model_calls: 1,
+        },
+        judge_model: None,
+        warning: None,
+        confirmation_required: true,
+        debaters: [Nick::new("a").unwrap(), Nick::new("b").unwrap()],
+        rounds: 1,
+        judge_requested: true,
+        opening_round_required: true,
+    })];
+}
+
+#[test]
+fn confirm_help_labels_q_as_cancel_and_q_cancels_plan() {
+    let b = bindings::BINDINGS
+        .iter()
+        .find(|b| b.context == Some(HelpContext::Confirm) && b.key == "q")
+        .unwrap();
+    assert_eq!(b.description, "Cancel plan");
+    let mut a = app();
+    pending_plan(&mut a);
+    press(&mut a, KeyCode::Char('q'));
+    assert!(matches!(
+        a.pending,
+        Some(squad_protocol::Request::DebateCancel { .. })
+    ));
+}
