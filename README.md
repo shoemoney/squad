@@ -40,49 +40,76 @@ sudo apt-get install -y \
 
 **macOS Apple silicon** needs [Homebrew](https://brew.sh) installed first. `brew --version` should print a version; if it does not, follow the [Homebrew install](https://brew.sh).
 
-**3. ✏️ Put your key in the block before you run it.** Every block below starts with one short line, `KEY='your-key-here'`. Replace `your-key-here` with your real key. Each block is complete on its own, and its steps are chained with `&&`, so a failed download or checksum stops it before anything is installed.
+**3. ✏️ Put your key in the block before you run it.** Every block below starts with `KEY='your-key-here'`. Replace `your-key-here` with your real key. Each block is complete on its own and chained with `&&`, so a failed download or checksum stops it before anything is installed. **It never overwrites an existing `.env`**: if you already have one, it keeps it and tells you (to change only the key, use the [one-liner in step 2](#key-update)).
+
+> 📱 **On a phone?** Code blocks scroll sideways: swipe → to see the end of a line. The lines here are kept short on purpose.
 
 **🐧 Linux x64**
 
 ```bash
 KEY='your-key-here'
-B=https://github.com/shoemoney/squad/releases/latest/download
-A=squad-cli-x86_64-unknown-linux-gnu
-curl -fsSL -O "$B/$A.tar.xz" \
-  -O "$B/$A.tar.xz.sha256" \
-  && sha256sum -c "$A.tar.xz.sha256" \
-  && tar -xJf "$A.tar.xz" \
-  && mkdir -p ~/.local/bin \
+RC=~/.bashrc
+T=x86_64-unknown-linux-gnu
+A=squad-cli-$T
+F=$A.tar.xz
+B=https://github.com
+B=$B/shoemoney/squad
+B=$B/releases/latest/download
+D=$HOME/.config
+K=${XDG_CONFIG_HOME:-$D}/squad
+L='export PATH=$HOME/.local/bin:$PATH'
+curl -fsSL -O "$B/$F" \
+  -O "$B/$F.sha256" \
+  && sha256sum -c "$F.sha256" \
+  && tar -xJf "$F" \
+  && mkdir -p ~/.local/bin "$K" \
   && install -m 0755 "$A/squad" \
        ~/.local/bin/squad \
-  && export PATH="$HOME/.local/bin:$PATH" \
-  && K="${XDG_CONFIG_HOME:-$HOME/.config}/squad" \
-  && mkdir -p "$K" \
-  && ( umask 077; echo \
-       "OPENROUTER_API_KEY=$KEY" \
-       > "$K/.env" ) \
+  && eval "$L" \
+  && { grep -qsxF "$L" "$RC" \
+       || echo "$L" >> "$RC"; } \
+  && { [ -f "$K/.env" ] \
+       && echo "Kept your .env" \
+       || ( umask 077; printf \
+       'OPENROUTER_API_KEY=%s\n' \
+       "$KEY" > "$K/.env" ); } \
   && chmod 600 "$K/.env" \
   && squad doctor \
   && squad
 ```
 
-<sub>Already have Homebrew on Linux? `brew install shoemoney/tap/squad` works too.</sub>
+The `RC=` line is the file that remembers `squad` for new terminals: `~/.bashrc` for bash, `~/.zshrc` if you use zsh. The block adds the `PATH` line to it once (re-running does not duplicate it).
+
+**✅ Then verify it stuck:** open a **new terminal window** and run:
+
+```bash
+squad --version
+```
+
+It prints `squad` and a version number. If it says `command not found`, the `RC=` file was not the one your shell reads; add the `export PATH=...` line to the right one.
+
+<sub>Already have Homebrew on Linux? `brew install shoemoney/tap/squad` works too (Homebrew handles `PATH` for you).</sub>
 
 **🍎 macOS Apple silicon**
 
 ```bash
 KEY='your-key-here'
+D=$HOME/Library
+K="$D/Application Support/squad"
 brew install \
   shoemoney/tap/squad \
-  && K="$HOME/Library/Application Support/squad" \
   && mkdir -p "$K" \
-  && ( umask 077; echo \
-       "OPENROUTER_API_KEY=$KEY" \
-       > "$K/.env" ) \
+  && { [ -f "$K/.env" ] \
+       && echo "Kept your .env" \
+       || ( umask 077; printf \
+       'OPENROUTER_API_KEY=%s\n' \
+       "$KEY" > "$K/.env" ); } \
   && chmod 600 "$K/.env" \
   && squad doctor \
   && squad
 ```
+
+Homebrew puts `squad` on your `PATH` already, so nothing else to persist. A new terminal and `squad --version` confirms it.
 
 <sub>More install routes, the from-source setup script and troubleshooting: [Install](#-quick-start).</sub>
 
@@ -181,15 +208,23 @@ Tested on 2026-11-27: on macOS Apple silicon, `brew install shoemoney/tap/squad`
 Each archive ships with a SHA-256 file. You need `curl` and `xz` (`xz-utils` on Debian and Ubuntu); a minimal Debian image has neither (`sudo apt-get install -y curl xz-utils ca-certificates`). This is the exact sequence recorded below, run in a throwaway home directory against the latest published release (the recording shows `squad 0.2.0`):
 
 ```bash
-B=https://github.com/shoemoney/squad/releases/latest/download
-A=squad-cli-x86_64-unknown-linux-gnu        # macOS Apple silicon: squad-cli-aarch64-apple-darwin
-curl -fsSL -O $B/$A.tar.xz -O $B/$A.tar.xz.sha256
-sha256sum -c $A.tar.xz.sha256               # macOS: shasum -a 256 -c $A.tar.xz.sha256
-tar -xJf $A.tar.xz
-mkdir -p ~/.local/bin && install -m 0755 $A/squad ~/.local/bin/squad
-export PATH="$HOME/.local/bin:$PATH"        # add this line to your shell profile too
+T=x86_64-unknown-linux-gnu
+A=squad-cli-$T
+F=$A.tar.xz
+B=https://github.com
+B=$B/shoemoney/squad
+B=$B/releases/latest/download
+curl -fsSL -O $B/$F -O $B/$F.sha256
+sha256sum -c $F.sha256
+tar -xJf $F
+mkdir -p ~/.local/bin
+install -m 0755 $A/squad \
+  ~/.local/bin/squad
+export PATH=~/.local/bin:$PATH
 squad --version
 ```
+
+For **macOS Apple silicon**, use `T=aarch64-apple-darwin` and `shasum -a 256 -c $F.sha256` in place of `sha256sum -c $F.sha256`. To keep `squad` on your `PATH` in new terminals, add the `export PATH=...` line to `~/.bashrc` (or `~/.zshrc`), then open a new terminal and run `squad --version` again.
 
 <p align="center"><img src="docs/media/install.gif" alt="A terminal installing Squad from the release archive: download, checksum OK, install, squad --version, then squad doctor reporting PASS." width="860"></p>
 
@@ -217,12 +252,33 @@ The script does the boring work for you. It:
 - reports whether `OPENROUTER_API_KEY` is set,
 - builds the locked release binary and runs `squad doctor`.
 
-Re-running `./setup.sh` is safe. An existing `.env` is kept. Then add your key to `.env` and start the room:
+Re-running `./setup.sh` is safe. An existing `.env` is kept. The script builds the binary at `target/release/squad` inside the checkout; it does not put it on your `PATH`.
+
+**Step 1.** Open the `.env` it created in the checkout and set this line (the file ships with the value empty):
+
+```text
+OPENROUTER_API_KEY=your-key-here
+```
+
+Or set it from the shell without touching anything else in the file, with the [key one-liner in step 2](#key-update) and `F=.env`.
+
+**Step 2.** From the repository root, run the built binary:
 
 ```bash
-OPENROUTER_API_KEY=your-key-here      # in .env
+./target/release/squad doctor
 ./target/release/squad
 ```
+
+**Optional.** The rest of this guide types a bare `squad`. To get that, copy the binary onto your `PATH`:
+
+```bash
+mkdir -p ~/.local/bin
+install -m 0755 \
+  target/release/squad \
+  ~/.local/bin/squad
+```
+
+A `.env` in the directory you run `squad` from is read first, so run `squad` from the checkout (or use the config-directory file from step 2).
 
 | Setup flag | What it does |
 |---|---|
@@ -237,39 +293,66 @@ Prefer plain Cargo? `cargo install --path crates/squad-cli --root <empty-temp-di
 
 ### 2️⃣ Add your key
 
-Squad reads configuration from environment variables only, and from exactly one env file. The quickest private setup is a file in your config directory (Linux and macOS use different directories, so pick your block; each assumes Squad is already installed). Replace `your-key-here` on the first line with your key:
+<a id="key-update"></a>
 
-**Linux x64**
+Squad reads configuration from environment variables only, and from exactly one env file. The quickest private setup is a file in your config directory (Linux and macOS use different directories, so pick your block; each assumes Squad is already installed). Replace `your-key-here` on the first line with your key. **These blocks create the file only if it is missing and never overwrite one you already have.**
 
-```bash
-KEY='your-key-here'
-KEYDIR="${XDG_CONFIG_HOME:-$HOME/.config}/squad"
-mkdir -p "$KEYDIR"
-( umask 077; echo "OPENROUTER_API_KEY=$KEY" > "$KEYDIR/.env" )
-chmod 600 "$KEYDIR/.env"
-squad doctor
-```
-
-**macOS Apple silicon**
+**🐧 Linux x64: create the file**
 
 ```bash
 KEY='your-key-here'
-KEYDIR="$HOME/Library/Application Support/squad"
-mkdir -p "$KEYDIR"
-( umask 077; echo "OPENROUTER_API_KEY=$KEY" > "$KEYDIR/.env" )
-chmod 600 "$KEYDIR/.env"
+D=$HOME/.config
+K=${XDG_CONFIG_HOME:-$D}/squad
+mkdir -p "$K"
+[ -f "$K/.env" ] \
+  && echo "Kept your .env" \
+  || ( umask 077; printf \
+  'OPENROUTER_API_KEY=%s\n' \
+  "$KEY" > "$K/.env" )
+chmod 600 "$K/.env"
 squad doctor
 ```
 
+**🍎 macOS Apple silicon: create the file**
+
+```bash
+KEY='your-key-here'
+D=$HOME/Library
+K="$D/Application Support/squad"
+mkdir -p "$K"
+[ -f "$K/.env" ] \
+  && echo "Kept your .env" \
+  || ( umask 077; printf \
+  'OPENROUTER_API_KEY=%s\n' \
+  "$KEY" > "$K/.env" )
+chmod 600 "$K/.env"
+squad doctor
+```
+
+**🔁 Already have a `.env`? Change only the key.** This drops the old `OPENROUTER_API_KEY` line, adds the new one, and leaves your roster, budget and every other setting alone. Set `F` to your file first: `$HOME/.config/squad/.env` on Linux, `$HOME/Library/Application Support/squad/.env` on macOS, or `.env` in a checkout.
+
+```bash
+KEY='your-key-here'
+F=$HOME/.config/squad/.env
+N=OPENROUTER_API_KEY
+( umask 077
+  grep -v "^$N=" "$F" \
+    > "$F.new"
+  echo "$N=$KEY" >> "$F.new" ) \
+  && mv "$F.new" "$F" \
+  && squad doctor
+```
 
 A `.env` in the directory you run `squad` from works too, and so does `export OPENROUTER_API_KEY=...` in your shell (a shell variable wins over the file). Full rules are in [Configuration](#-configuration).
 
 ### 3️⃣ Check, then start the room
 
 ```bash
-squad doctor      # offline checks; add --online to test OpenRouter reachability and your key
-squad             # open the room
+squad doctor
+squad
 ```
+
+`squad doctor` runs the offline checks; add `--online` to also test OpenRouter reachability and your key. `squad` opens the room.
 
 <p align="center"><img src="docs/media/doctor-pass.png" alt="Terminal screenshot after installing: squad --version prints squad 0.2.1 and squad doctor reports Configuration PASS, Credential presence present, a writable data directory and Overall PASS." width="760"></p>
 
@@ -338,26 +421,101 @@ flowchart TD
     class A1,A2,A3,A4,A5,A6 mode
 ```
 
-| Mode | Start with | What it's for | Blind steps? | Normal model calls | Ends with | Export |
-|---|---|---|---|---|---|---|
-| 🥊 Debate | `@a @b $debate <question>` | Two members argue a question, optionally scored by a judge | No | `2 × (R + opening) + (judge ? R + 1 : 0)` | Report, plus a verdict when a judge was asked for | `/export debate [id]` |
-| 🏆 Tournament | `@a @b @c $tournament <prompt>` | Entrants answer; a blind judge eliminates one entrant per round | Yes (judge) | `Σ(n + 1)` for n = 2…k | Champion and placings | `/export tournament [id]` |
-| 🧊 Grill | `@leader $grill [focus]` | Grillers challenge a leader's plan; the leader rebuilds it each round | No (shared floor) | `R × (2G + 1)` | Final plan and Q&A appendix | `/export grill [id]` |
-| 📋 Census | `@all $census` plus a plan | Members hunt for omissions, rate them anonymously, and estimate what's still unfound | Yes | `passes × (2m + 2)` | Census report for each pass | `/export census [id]` |
-| ✅ Crosscheck | `@all $crosscheck <plan>` plus a `--` goal | Plan-blind inventory, a cell-by-cell review, and audits | Yes | `2m + 4 + e` | Coverage ledger and bounded-stop status | `/export crosscheck [id]` |
-| 📊 Survey | `@all $survey <question>` or `@all $survey` | Members vote on claims; the report sorts them into five bands | Yes (votes and revotes) | `3m + 2` new, `2m + 2` reusing answers | Claim map by band | `/export survey [id]` |
-| 🔬 Probe | `@a @b @c @d $probe <brief>` | Explainers and checkers propose; explainers commit predictions; a decision tree of cheap checks | Yes | `3m/2 + 1` (m even) | Decision tree and prediction matrix | `/export probe [id]` |
-| 🔨 Forge | `@all $forge <task>` plus an optional `--` constraint | Write and fuse drafts | Yes | `2m + 3` | Winning original or fusion | `/export forge [id]` |
-| 🔮 Forecast | `@all $forecast <dated yes/no question>` plus an optional `-- <context>` | Frame and pool a probabilistic forecast | Yes | `2m + 2` | Pooled probability, spread and cruxes | `/export forecast [id]` |
-| ⚖️ Decide | `@all $decide <decision>` plus `--` and two to four options, one per line | Compare options against an agreed rubric | Yes | `2m + 2 given options; 3m + 3 generated` | App-computed totals and sensitivity | `/export decide [id]` |
-| 🤝 Negotiate | `@all $negotiate <our side> -- <counterpart>` | Prepare and rehearse a negotiation | Yes | `2m - P + 2PR + 2 maximum` | Strategy and hypothetical table playbook | `/export negotiate [id]` |
-| 💣 Blow It Up | `@all $blow_it_up <paste a plan here>` plus an optional `--` focus | Attack a plan and challenge the attacks | Yes | `2m + 1` | Ranked surviving findings | `/export blow_it_up [id]` |
-| 📖 Readback | `@all $readback <spec text>` | Resolve conflicting readings with the human | Yes | `R(m + 2) maximum` | Revised spec and open ambiguities | `/export readback [id]` |
-| 🔍 Trace | `@all $trace <question> -- <source> [-- <source>]` | Audit claims against supplied evidence | Yes | `2m + 2 maximum` | Cited brief and source ledger | `/export trace [id]` |
-| 🐛 Debug | `@all $debug <failure> -- <limits>` | Narrow a failure with human-run tests | Yes | `(R + 1)(m + 1) + 1 maximum` | Evidence differential and patch advice when justified | `/export debug [id]` |
-| 🏅 Rank | `@all $rank <criterion>` plus `--` and one item per line (3 to 40) | Order human-supplied items by pair comparison | Yes | `m + 1` | Bradley–Terry order and cycle audit | `/export rank [id]` |
-| 🎛️ Tune | `@all $tune <prompt>` plus `--` and the goal on its own line | Improve a prompt against a frozen test suite | Yes | `m + 13G + 15 maximum` | Held-out winner, diff and reusable suite | `/export tune [id]` |
-| 🍑 Bass Ackwards PRD | `@all $bass_ackwards_prd <finished result>` plus an optional `-- <where you are today>` | Work backward from a finished result | Yes | `4m + 4; one extra for human notes` | Saved dependency-ordered PRD | `/export bass_ackwards_prd [id]` |
+The reference matrix is split into four short tables so each fits a phone screen. Every mode exports with `/export <mode> [id]`, where `<mode>` is the name after the `$` (for example `/export debate` or `/export blow_it_up`).
+
+> 📱 The "Start with" and "Normal model calls" tables hold long commands and formulas: **swipe → on a phone** if a row runs past the edge.
+
+**1. What each mode is for**
+
+| Mode | What it's for | Blind steps? |
+|:--|:--|:--|
+| 🥊 Debate | Two members argue a question, optionally scored by a judge | No |
+| 🏆 Tournament | Entrants answer; a blind judge eliminates one entrant per round | Yes (judge) |
+| 🧊 Grill | Grillers challenge a leader's plan; the leader rebuilds it each round | No (shared floor) |
+| 📋 Census | Members hunt for omissions, rate them anonymously, and estimate what's still unfound | Yes |
+| ✅ Crosscheck | Plan-blind inventory, a cell-by-cell review, and audits | Yes |
+| 📊 Survey | Members vote on claims; the report sorts them into five bands | Yes (votes and revotes) |
+| 🔬 Probe | Explainers and checkers propose; explainers commit predictions; a decision tree of cheap checks | Yes |
+| 🔨 Forge | Write and fuse drafts | Yes |
+| 🔮 Forecast | Frame and pool a probabilistic forecast | Yes |
+| ⚖️ Decide | Compare options against an agreed rubric | Yes |
+| 🤝 Negotiate | Prepare and rehearse a negotiation | Yes |
+| 💣 Blow It Up | Attack a plan and challenge the attacks | Yes |
+| 📖 Readback | Resolve conflicting readings with the human | Yes |
+| 🔍 Trace | Audit claims against supplied evidence | Yes |
+| 🐛 Debug | Narrow a failure with human-run tests | Yes |
+| 🏅 Rank | Order human-supplied items by pair comparison | Yes |
+| 🎛️ Tune | Improve a prompt against a frozen test suite | Yes |
+| 🍑 Bass Ackwards PRD | Work backward from a finished result | Yes |
+
+**2. How to start it**
+
+| Mode | Start with |
+|:--|:--|
+| 🥊 Debate | `@a @b $debate <question>` |
+| 🏆 Tournament | `@a @b @c $tournament <prompt>` |
+| 🧊 Grill | `@leader $grill [focus]` |
+| 📋 Census | `@all $census` plus a plan |
+| ✅ Crosscheck | `@all $crosscheck <plan>` plus a `--` goal |
+| 📊 Survey | `@all $survey <question>` or `@all $survey` |
+| 🔬 Probe | `@a @b @c @d $probe <brief>` |
+| 🔨 Forge | `@all $forge <task>` plus an optional `--` constraint |
+| 🔮 Forecast | `@all $forecast <dated yes/no question>` plus an optional `-- <context>` |
+| ⚖️ Decide | `@all $decide <decision>` plus `--` and two to four options, one per line |
+| 🤝 Negotiate | `@all $negotiate <our side> -- <counterpart>` |
+| 💣 Blow It Up | `@all $blow_it_up <paste a plan here>` plus an optional `--` focus |
+| 📖 Readback | `@all $readback <spec text>` |
+| 🔍 Trace | `@all $trace <question> -- <source> [-- <source>]` |
+| 🐛 Debug | `@all $debug <failure> -- <limits>` |
+| 🏅 Rank | `@all $rank <criterion>` plus `--` and one item per line (3 to 40) |
+| 🎛️ Tune | `@all $tune <prompt>` plus `--` and the goal on its own line |
+| 🍑 Bass Ackwards PRD | `@all $bass_ackwards_prd <finished result>` plus an optional `-- <where you are today>` |
+
+**3. Normal model calls**
+
+| Mode | Normal model calls |
+|:--|:--|
+| 🥊 Debate | `2 × (R + opening) + (judge ? R + 1 : 0)` |
+| 🏆 Tournament | `Σ(n + 1)` for n = 2…k |
+| 🧊 Grill | `R × (2G + 1)` |
+| 📋 Census | `passes × (2m + 2)` |
+| ✅ Crosscheck | `2m + 4 + e` |
+| 📊 Survey | `3m + 2` new, `2m + 2` reusing answers |
+| 🔬 Probe | `3m/2 + 1` (m even) |
+| 🔨 Forge | `2m + 3` |
+| 🔮 Forecast | `2m + 2` |
+| ⚖️ Decide | `2m + 2 given options; 3m + 3 generated` |
+| 🤝 Negotiate | `2m - P + 2PR + 2 maximum` |
+| 💣 Blow It Up | `2m + 1` |
+| 📖 Readback | `R(m + 2) maximum` |
+| 🔍 Trace | `2m + 2 maximum` |
+| 🐛 Debug | `(R + 1)(m + 1) + 1 maximum` |
+| 🏅 Rank | `m + 1` |
+| 🎛️ Tune | `m + 13G + 15 maximum` |
+| 🍑 Bass Ackwards PRD | `4m + 4; one extra for human notes` |
+
+**4. What it ends with**
+
+| Mode | Ends with |
+|:--|:--|
+| 🥊 Debate | Report, plus a verdict when a judge was asked for |
+| 🏆 Tournament | Champion and placings |
+| 🧊 Grill | Final plan and Q&A appendix |
+| 📋 Census | Census report for each pass |
+| ✅ Crosscheck | Coverage ledger and bounded-stop status |
+| 📊 Survey | Claim map by band |
+| 🔬 Probe | Decision tree and prediction matrix |
+| 🔨 Forge | Winning original or fusion |
+| 🔮 Forecast | Pooled probability, spread and cruxes |
+| ⚖️ Decide | App-computed totals and sensitivity |
+| 🤝 Negotiate | Strategy and hypothetical table playbook |
+| 💣 Blow It Up | Ranked surviving findings |
+| 📖 Readback | Revised spec and open ambiguities |
+| 🔍 Trace | Cited brief and source ledger |
+| 🐛 Debug | Evidence differential and patch advice when justified |
+| 🏅 Rank | Bradley–Terry order and cycle audit |
+| 🎛️ Tune | Held-out winner, diff and reusable suite |
+| 🍑 Bass Ackwards PRD | Saved dependency-ordered PRD |
 
 **Key:** m = members in the contest, G = grillers, R = rounds, k = entrants, e = 1 when crosscheck must first extract a goal (no `--` goal given), otherwise 0. "Blind" means members or a judge get anonymised material. For Tune, G means generations; for Readback and Debug, R is the loop limit. Negotiate uses P = min(3, floor(m/2)).
 
@@ -1019,6 +1177,8 @@ Each mode has one GIF (25 s or less, 1.5 MB or less, every sped-up wait labelled
 
   Starter command: `@all $forecast Will the project release version 1 by 2027-06-30?`
 
+  Result in the clip: the last screen is the forecast report's tail. It lists the "Update if you see" signposts (each marked up or down, with a date), then "Shared assumptions" and "Weak evidence", including that all six forecasts rest on the same short status note.
+
   Measured: **~$0.47** on the default roster, 128 s ([guide](docs/modes/forecast.md)). · 🔍 [clip full size](docs/media/forecast.gif)
 
 - ⚖️ **`$decide`**: A choice among two to four options on several criteria.
@@ -1032,6 +1192,8 @@ Each mode has one GIF (25 s or less, 1.5 MB or less, every sped-up wait labelled
 
   Starter command: `@all $decide How should we reduce support response time with a fixed team?`
 
+  Result in the clip: the last screen is the decision report's "Flip conditions" (what weight change would let `o3` overtake the current leader, computed by the app), then "Dissents", "Evidence gaps" and "Skipped members".
+
   Measured: **~$0.44** on the default roster, 94 s ([guide](docs/modes/decide.md)). · 🔍 [clip full size](docs/media/decide.gif)
 
 - 🤝 **`$negotiate`**: Preparation and rehearsal for a negotiation.
@@ -1044,6 +1206,8 @@ Each mode has one GIF (25 s or less, 1.5 MB or less, every sped-up wait labelled
   </details>
 
   Starter command: `@all $negotiate Ask for a paid trial with no exclusivity -- Buyer has a tight launch date`
+
+  Result in the clip: the last screen lists questions to ask (some marked internal), then three rehearsal tables each marked "left on the table" (all three ended unfinished after one round, with no deal), and the assumptions the playbook depends on.
 
   Measured: **~$2.02** on the default roster, 377 s ([guide](docs/modes/negotiate.md)). · 🔍 [clip full size](docs/media/negotiate.gif)
 
@@ -1075,6 +1239,8 @@ Each mode has one GIF (25 s or less, 1.5 MB or less, every sped-up wait labelled
 
   Starter command: `@all $readback The service retains records. The operator deletes backups.`
 
+  Result in the clip: the room reads the two-sentence spec back as numbered questions (for example, "Is backup deletion restricted to the operator?"), each with competing readings and who held them. One question settles on `After: Records are kept forever.`; questions 3 to 6 read `Chosen meaning: OPEN` until you answer.
+
   Measured: **~$0.42** on the default roster, 44 s, plus your answer ([guide](docs/modes/readback.md)). · 🔍 [clip full size](docs/media/readback.gif)
 
 - 🐛 **`$debug`**: A stubborn failure, narrowed by tests you actually run.
@@ -1087,6 +1253,8 @@ Each mode has one GIF (25 s or less, 1.5 MB or less, every sped-up wait labelled
   </details>
 
   Starter command: `@all $debug Requests time out after a deploy. Health checks pass. Rolling back fixes it.`
+
+  Result in the clip: the report names `H1` as the leading hypothesis, with `H5` and `H7` still live, suggests one read-only test (diff the bad release against the rolled-back one on the request path), and ends `No patch: the evidence does not yet isolate a cause.` It lists its risks.
 
   Measured: **~$1.36** on the default roster, 451 s over two rounds ([guide](docs/modes/debug.md)). · 🔍 [clip full size](docs/media/debug.gif)
 
@@ -1154,6 +1322,8 @@ Each mode has one GIF (25 s or less, 1.5 MB or less, every sped-up wait labelled
   --
   <goal>
   ```
+
+  Result in the clip: the labelled offline export reads `The original stands. The best variant did not hold up on unseen cases.` (reason `original_kept`), then lists the winning prompt `Answer clearly and concisely.`, an empty diff and the held-out scores per case.
 
   Measured: **~$0.55** on the default roster, 115 s ([guide](docs/modes/tune.md)). · 🔍 [clip full size](docs/media/tune.gif)
 
