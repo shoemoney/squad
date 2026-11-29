@@ -964,10 +964,14 @@ impl App {
             help.paste(text);
         } else if let Some(editor) = &mut self.export_path {
             if !self.awaiting_ack {
-                let _ = editor.apply(EditorAction::Insert(crate::widgets::input::single_line(text)));
+                let _ = editor.apply(EditorAction::Insert(crate::widgets::input::single_line(
+                    text,
+                )));
             }
         } else if self.search_open {
-            self.search.query.push_str(&crate::widgets::input::single_line(text));
+            self.search
+                .query
+                .push_str(&crate::widgets::input::single_line(text));
             self.refresh_search();
         } else if self.focus_input
             && let Some(action) = self.input_events.translate(Event::Paste(text.into()))

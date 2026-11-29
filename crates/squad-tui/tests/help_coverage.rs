@@ -395,6 +395,39 @@ fn every_binding_drives_real_dispatch() {
             Action::Complete => {
                 a.focus_input = true;
             }
+            Action::HistoryPrevious => {
+                a.focus_input = true;
+                let _ = a.input.apply(EditorAction::Insert("old".into()));
+                a.input.accept_submission();
+            }
+            Action::HistoryNext => {
+                a.focus_input = true;
+                let _ = a.input.apply(EditorAction::Insert("old".into()));
+                a.input.accept_submission();
+                let _ = a.input.apply(EditorAction::HistoryPrevious);
+            }
+            Action::SearchPrevious => {
+                a.session
+                    .transcript
+                    .complete(MessageId::new(), Actor::Me, 0, "x x x".into());
+                a.open_search();
+                a.search.query = "x".into();
+                a.refresh_search();
+            }
+            Action::DeleteWord => {
+                a.focus_input = true;
+                let _ = a.input.apply(EditorAction::Insert("alpha beta".into()));
+            }
+            Action::KillLine => {
+                a.focus_input = true;
+                let _ = a.input.apply(EditorAction::Insert("alpha beta".into()));
+                let _ = a.input.apply(EditorAction::Home(false));
+            }
+            Action::LineEnd => {
+                a.focus_input = true;
+                let _ = a.input.apply(EditorAction::Insert("abc".into()));
+                let _ = a.input.apply(EditorAction::Home(false));
+            }
             Action::Select => a.msg_focus = Some(EventId::new()),
             Action::Retry | Action::Regenerate | Action::Stop => {}
             Action::Confirm | Action::Cancel => {
@@ -449,6 +482,12 @@ fn every_binding_drives_real_dispatch() {
             Action::Filter => assert!(a.help.as_ref().unwrap().filtering),
             Action::ClearLine => assert!(a.input.text().is_empty()),
             Action::Complete => assert!(a.completion_open),
+            Action::HistoryPrevious => assert_eq!(a.input.text(), "old"),
+            Action::HistoryNext => assert_eq!(a.input.text(), ""),
+            Action::SearchPrevious => assert_eq!(a.search.current, Some(2)),
+            Action::DeleteWord => assert_eq!(a.input.text(), "alpha "),
+            Action::KillLine => assert_eq!(a.input.text(), ""),
+            Action::LineEnd => assert_eq!(a.input.cursor(), 3),
             Action::Select => assert_eq!(a.msg_selected.len(), 1),
             Action::Retry => assert!(a.notice.as_deref().unwrap().contains("retry")),
             Action::Regenerate => assert!(matches!(a.pending, Some(Request::Regen { .. }))),

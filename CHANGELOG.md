@@ -6,6 +6,20 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Added
+
+- Readline keys in the composer and the export path editor: Ctrl+W deletes the previous word, Ctrl+K deletes to the end of the line (joining the next line at a line end) and Ctrl+E jumps to the end of the line. Ctrl+A still selects the whole draft. All three are in the key table.
+
+### Changed
+
+- Search says what it could not find (`No matches for "dns" · edit or Esc`) and its hint lists every navigation key from the key table: `Enter/Down Next · Up/Shift+Enter Prev · Esc Close`.
+
+### Fixed
+
+- Plain Up on an empty draft, or on the first line of a draft, recalls the previous input, and Down on the last line steps forward again, as the failed-run hints already promised. Alt+Up and Alt+Down still work, and multi-line drafts still move between lines first.
+- Input history survives `squad -r`: it is rebuilt from the session's own sent messages.
+- A bracketed paste now lands in the text field that has focus (help filter, export path, search query, then the composer) instead of always in the composer. Single-line fields take it literally with newlines turned into spaces, and the composer draft is left untouched.
+
 ## [0.3.0] - 2026-11-29
 
 ### Added

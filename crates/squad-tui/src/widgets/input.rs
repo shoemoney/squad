@@ -19,6 +19,8 @@ pub enum EditorAction {
     End(bool),
     Backspace,
     ClearToStart,
+    DeleteWord,
+    KillToEnd,
     Delete,
     SelectAll,
     HistoryPrevious,
@@ -125,6 +127,23 @@ impl InputState {
             EditorAction::ClearToStart => {
                 let start = self.text[..self.cursor].rfind('\n').map_or(0, |i| i + 1);
                 self.replace(start..self.cursor, "")?;
+            }
+            EditorAction::DeleteWord => {
+                let range = self.selection().unwrap_or_else(|| {
+                    let head = self.text[..self.cursor].trim_end_matches(char::is_whitespace);
+                    let word = head.trim_end_matches(|c: char| !c.is_whitespace());
+                    word.len()..self.cursor
+                });
+                self.replace(range, "")?;
+            }
+            EditorAction::KillToEnd => {
+                let rest = &self.text[self.cursor..];
+                let end = match rest.find('\n') {
+                    Some(0) => self.cursor + 1,
+                    Some(i) => self.cursor + i,
+                    None => self.text.len(),
+                };
+                self.replace(self.cursor..end, "")?;
             }
             EditorAction::Backspace => {
                 self.replace(self.selection().unwrap_or(previous..self.cursor), "")?

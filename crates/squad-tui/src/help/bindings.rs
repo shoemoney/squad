@@ -29,6 +29,12 @@ pub enum Action {
     Stop,
     Confirm,
     Cancel,
+    HistoryPrevious,
+    HistoryNext,
+    SearchPrevious,
+    DeleteWord,
+    KillLine,
+    LineEnd,
 }
 pub struct Binding {
     pub context: Option<HelpContext>,
@@ -91,6 +97,48 @@ pub const BINDINGS: &[Binding] = &[
     b!("x", KeyCode::Char('x'), M::NONE, Stop, "Stop reply"),
     b!("y", KeyCode::Char('y'), M::NONE, Confirm, "Confirm plan"),
     b!("n", KeyCode::Char('n'), M::NONE, Cancel, "Cancel plan"),
+    b!(
+        "Alt+Up",
+        KeyCode::Up,
+        M::ALT,
+        HistoryPrevious,
+        "Recall previous input"
+    ),
+    b!(
+        "Alt+Down",
+        KeyCode::Down,
+        M::ALT,
+        HistoryNext,
+        "Recall next input"
+    ),
+    b!(
+        "Shift+Enter",
+        KeyCode::Enter,
+        M::SHIFT,
+        SearchPrevious,
+        "Previous match"
+    ),
+    b!(
+        "Ctrl+W",
+        KeyCode::Char('w'),
+        M::CONTROL,
+        DeleteWord,
+        "Delete previous word"
+    ),
+    b!(
+        "Ctrl+K",
+        KeyCode::Char('k'),
+        M::CONTROL,
+        KillLine,
+        "Delete to end of line"
+    ),
+    b!(
+        "Ctrl+E",
+        KeyCode::Char('e'),
+        M::CONTROL,
+        LineEnd,
+        "Go to end of line"
+    ),
     Binding {
         context: Some(HelpContext::Transcript),
         key: "q",
