@@ -6,52 +6,37 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-29
+
 ### Added
 
 - Readline keys in the composer and the export path editor: Ctrl+W deletes the previous word, Ctrl+K deletes to the end of the line (joining the next line at a line end) and Ctrl+E jumps to the end of the line. Ctrl+A still selects the whole draft. All three are in the key table.
 - `squad sessions [--json]` lists sessions newest first as `<short-id>  <last opened>  <N messages>  <first prompt…>`, so nobody has to trigger an error to find an ID.
 - `squad doctor` ends with its single most important next step, or "You're ready: run `squad`" when every check passes.
+- A pinned outcome bar keeps the latest contest's result and its `/save`, `/export` and F7 actions visible above notices, and the actions repeat at the report tail.
+- Failed reply work becomes a selectable card before any tokens arrive, and partial failures are kept. Focus a failed card with F6 and the arrows, then press `t` to retry it.
+- Recovery text follows the typed error: provider, credential, cap, contest output and accounting failures each say the cause and the next action, and a provider Retry-After is preserved with HTTP 429 recovery.
+- Help teaches newline, selection, history, suggestion and mouse controls, lists local keys first and discloses global keys with `g`. Enter on a mode example inserts an editable draft, and help search covers full topic text, commands, generated references and editor bindings.
 
 ### Changed
 
 - Search says what it could not find (`No matches for "dns" · edit or Esc`) and its hint lists every navigation key from the key table: `Enter/Down Next · Up/Shift+Enter Prev · Esc Close`.
 - Every CLI failure now prints one sentence, a `Fix:` line and no raw debug text (`Some(..)`, `os error N`, `Http(503)`). A catalog outage explains the cause, that it is usually temporary, the exact retry command and `squad doctor --online`. A table test covers every error code.
 - Leaving the TUI prints one tidy line, `Resume this session: squad -r <short-id> · a bare squad starts a new one.`, and a failed launch no longer prints a resume line.
+- Reports lead with the answer across all eighteen modes. Terminal diagnostics collapse behind Details, stale Census stop guidance is gone, and Readback recaps its open items.
+- `/save` saves the latest stopped or failed contest itself, by ID, with partial labels and an acknowledgement that names its prompt. A stopped question-first contest saves from its collected answers and never falls back to an older result.
+- Context help follows visible settings and message actions before expanded details, composer help includes the current mode and phase, and F1 explains armed stops. Human-step help keeps the pending question, choices, outcome labels and valid answer syntax. Debug and participant help explain F12 counters and budget spent, pending reserves, remaining funds and unknown costs.
+- Cache prepared terminal reports by contest state version, report revision, width and Details state; expose an export preparation counter for regression checks.
 
 ### Fixed
 
-- Context help follows visible settings and message actions before expanded details; composer help includes the current mode and phase, and F1 explains armed stops.
-
-- Human-step help preserves the pending question, choices, outcome labels and valid answer syntax, with continuation and stop guidance.
-
-- Help teaches newline, selection, history, suggestion and mouse controls; Enter on a mode example inserts an editable draft.
-
-- Help search includes full topic text, commands, generated references and editor bindings, accepts literal paste, and shows result position and count.
-
-- Help presents local keys first and discloses global keys with `g`.
-
-- Debug and participant help explain F12 counters and budget spent, pending reserves, remaining funds and unknown costs.
-
+- A failed judge card stays visible when its contest ends without a ruling.
+- Scoped contest recovery retires after a successful rerun, including modes that produce only artifacts. Dismissed recovery stays dismissed, failed reply selection records retire on recovery, unrelated file errors are preserved, and delayed tokens after a failure are ignored.
+- Accepted Debate case titles resolve from their owning contest in live and resumed history.
+- Published accounting refreshes after engine moves release unused reservations, so completed contests no longer leave stale pending spend in the live header.
 - Plain Up on an empty draft, or on the first line of a draft, recalls the previous input, and Down on the last line steps forward again, as the failed-run hints already promised. Alt+Up and Alt+Down still work, and multi-line drafts still move between lines first.
 - Input history survives `squad -r`: it is rebuilt from the session's own sent messages.
 - A bracketed paste now lands in the text field that has focus (help filter, export path, search query, then the composer) instead of always in the composer. Single-line fields take it literally with newlines turned into spaces, and the composer draft is left untouched.
-- Materialize selectable failed reply work before tokens arrive and retain partial failures for retry.
-- Explain typed provider, credential, cap, contest output and accounting failures; retire dismissed recovery.
-- Save the latest stopped or failed contest by ID with partial labels and an acknowledgement naming its prompt.
-- Keep failed judge cards visible when their contest ends without a ruling.
-- Preserve provider Retry-After timing in failed reply diagnostics and recognize HTTP 429 recovery.
-- Retire scoped contest recovery after a successful rerun, including modes that produce only artifacts.
-- Retire failed reply selection records on recovery, preserve unrelated file errors, and ignore delayed tokens after failure.
-- Save stopped question-first contests from their collected answers without falling back to older results.
-- Keep the latest contest outcome and export/save actions visible above notices, and repeat actions at the report tail.
-
-- Collapse terminal diagnostics behind Details, remove stale Census stop guidance, and recap Readback open items.
-
-- Resolve accepted Debate case titles from their owning contest when displaying live or resumed history.
-
-- Refresh published accounting after engine moves release unused reservations; completed contests no longer leave stale pending spend in the live header.
-
-- Cache prepared terminal reports by contest state version, report revision, width and Details state; expose an export preparation counter for regression checks.
 
 ## [0.3.0] - 2026-11-29
 
