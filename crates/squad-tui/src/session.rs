@@ -914,11 +914,14 @@ impl Session {
         } else {
             String::new()
         };
-        let message = format!(
-            "{}\n{}\n{}",
-            crate::actions::notice_message(error.text.as_str()),
-            diagnostic,
+        let next = if diagnostic.is_empty() {
             self.retry_next_action(work)
+        } else {
+            &diagnostic
+        };
+        let message = format!(
+            "{}\n{next}",
+            crate::actions::notice_message(error.text.as_str()),
         );
         let mut changed = Vec::new();
         for card in self

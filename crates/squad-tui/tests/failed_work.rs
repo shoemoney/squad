@@ -853,3 +853,27 @@ fn focused_actions_refresh_after_work_finishes_without_idle_redraws() {
     a.expire(Duration::ZERO);
     assert!(!a.dirty);
 }
+
+#[test]
+fn rate_limit_card_teaches_retry_once() {
+    let mut a = app();
+    let g = generation();
+    status(&mut a.session, &g, WorkStatus::Failed);
+    let error: ErrorPayload = serde_json::from_value(serde_json::json!({"code":"PROVIDER_ERROR", "text":"HTTP 429 rate limited", "retryable":true, "workId":g.work_id,"relatedEventId":g.trigger_event_id,"providerStatus":429})).unwrap();
+    commit(&mut a.session, &g, EnvelopePayload::Error(error));
+    let card = a
+        .session
+        .transcript
+        .cards
+        .values()
+        .find(|c| c.work_id == Some(g.work_id))
+        .unwrap();
+    assert_eq!(
+        card.text
+            .matches("F6, then ↑/↓ to this reply, then t")
+            .count(),
+        1,
+        "{}",
+        card.text
+    );
+}

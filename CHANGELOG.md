@@ -32,6 +32,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Show provider failure retry guidance only once on each reply card.
+
 - Make empty/reversed result section spans safe, shorten UUIDs in saved titles, and omit the empty trailing debate verdict heading.
 
 - Disable palette insert/local commands while a plan or acknowledgement is pending, and recheck before touching the draft.
