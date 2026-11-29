@@ -386,6 +386,16 @@ impl Session {
                 s.contest_id
             }
         };
+        // A case can precede its owner's first state event, including in history.
+        // Reclassify those cards once the owner is known (also on restore).
+        if matches!(&state, ContestState::Tune(_) | ContestState::BlowItUp(_)) {
+            let previous = self.cases.len();
+            self.cases
+                .retain(|_, case| case.opened.contest_id != Some(id));
+            if self.cases.len() != previous {
+                self.presentation_epoch = self.presentation_epoch.wrapping_add(1);
+            }
+        }
         let view = self.contests.entry(id).or_default();
         if let ContestState::Debate(s) = &state {
             view.debate = Some(s.clone());
