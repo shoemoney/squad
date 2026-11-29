@@ -12,6 +12,7 @@ All notable changes to Squad will be documented in this file, following
 - Explain typed provider, credential, cap, contest output and accounting failures; retire dismissed recovery.
 - Save the latest stopped or failed contest by ID with partial labels and an acknowledgement naming its prompt.
 - Keep failed judge cards visible when their contest ends without a ruling.
+- Preserve provider Retry-After timing in failed reply diagnostics and recognize HTTP 429 recovery.
 
 ## [0.3.0] - 2026-11-29
 

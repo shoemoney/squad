@@ -241,6 +241,7 @@ fn typed_recovery_distinguishes_credentials_rate_provider_output_and_cost() {
         (ErrorCode::PROVIDER_ERROR, Some(401), DeadEnd::Credentials),
         (ErrorCode::PROVIDER_ERROR, Some(403), DeadEnd::Credentials),
         (ErrorCode::RATE_LIMITED, Some(429), DeadEnd::RateLimit),
+        (ErrorCode::PROVIDER_ERROR, Some(429), DeadEnd::RateLimit),
         (ErrorCode::PROVIDER_ERROR, Some(500), DeadEnd::Provider),
         (ErrorCode::PROVIDER_NETWORK_ERROR, None, DeadEnd::Provider),
         (ErrorCode::MODE_INVALID_OUTPUT, None, DeadEnd::InvalidOutput),

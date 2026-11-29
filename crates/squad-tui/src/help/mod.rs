@@ -159,6 +159,7 @@ pub fn classify_error(error: &squad_protocol::ErrorPayload) -> DeadEnd {
             DeadEnd::Credentials
         }
         E::CREDENTIALS_MISSING => DeadEnd::Credentials,
+        E::PROVIDER_ERROR if error.provider_status == Some(429) => DeadEnd::RateLimit,
         E::RATE_LIMITED => DeadEnd::RateLimit,
         E::PROVIDER_ERROR | E::PROVIDER_TIMEOUT | E::PROVIDER_NETWORK_ERROR => DeadEnd::Provider,
         E::MODE_INVALID_OUTPUT
