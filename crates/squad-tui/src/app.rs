@@ -102,6 +102,9 @@ pub struct App {
 impl App {
     pub fn help_context(&self) -> crate::help::HelpContext {
         use crate::help::HelpContext as H;
+        if self.debug_open {
+            return H::Debug;
+        }
         if self.export_path.is_some() {
             return H::ExportPath;
         }
@@ -113,9 +116,6 @@ impl App {
         }
         if self.participant_details {
             return H::Participants;
-        }
-        if self.debug_open {
-            return H::Debug;
         }
         if self.completion_open {
             return H::Typeahead;

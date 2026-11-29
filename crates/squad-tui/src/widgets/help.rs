@@ -10,6 +10,19 @@ use ratatui::{
     text::Line,
     widgets::{Block, Clear, Paragraph, Widget, Wrap},
 };
+const ARMED_STOP: help::HelpTopic = help::HelpTopic {
+    id: "armed-stop",
+    title: "Stop armed",
+    summary: "Stop confirmation is pending. Help preserves the original two-second deadline. Close help to return; stopping keeps partial results in the room.",
+    keys: &[
+        bindings::hint(Action::Escape),
+        bindings::hint(Action::Help),
+        bindings::hint(Action::Quit),
+    ],
+    commands: &[("/stop", "Stop active work from the composer")],
+    tips: &[],
+    see_also: &[HelpContext::Confirm],
+};
 #[derive(Debug)]
 pub struct HelpState {
     pub context: HelpContext,
@@ -70,10 +83,13 @@ impl HelpState {
                 let mode = help::contest_context(state);
                 help.mode = Some(mode);
                 let value = serde_json::to_value(state).unwrap_or_default();
-                let phase = value["state"]["phase"].as_str().unwrap_or("current phase");
+                let phase = value["state"]["state"]
+                    .as_str()
+                    .or_else(|| value["state"]["status"].as_str())
+                    .unwrap_or("current phase");
                 let topic = help::topic(mode);
                 help.notice = Some(format!(
-                    "Now running: {} · {}\n{}\n/help {}: mode reference",
+                    "Now running: {} · {}\n{}\n/stop stops work · /save saves a result\n/help {}: mode reference",
                     topic.title,
                     phase,
                     topic
@@ -259,10 +275,19 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
         } else {
             " Help · Esc / ? / F1 close "
         })
-        .title_bottom(" / filter · Up/Down select · PgUp/PgDn scroll · Enter open ");
+        .title_bottom(" / filter · Up/Down select · PgUp/PgDn scroll · Enter open · g globals ");
     let inner = block.inner(modal);
     block.render(modal, buf);
-    let t = help::topic(state.context);
+    let t = if state.context == HelpContext::Confirm
+        && state
+            .notice
+            .as_deref()
+            .is_some_and(|n| n.starts_with("Stop armed:"))
+    {
+        &ARMED_STOP
+    } else {
+        help::topic(state.context)
+    };
     let mut lines = vec![
         Line::raw(t.title),
         Line::raw(t.summary),

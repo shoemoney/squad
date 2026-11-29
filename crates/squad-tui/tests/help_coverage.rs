@@ -488,6 +488,15 @@ fn visible_surfaces_override_sticky_details_and_help_preserves_stop_arm() {
     a.stop_confirmation = Some(Duration::from_secs(2));
     press(&mut a, KeyCode::F(1));
     assert_eq!(a.stop_confirmation, Some(Duration::from_secs(2)));
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|f| {
+            squad_tui::widgets::help::render(a.help.as_ref().unwrap(), f.area(), f.buffer_mut())
+        })
+        .unwrap();
+    let rendered = text(&terminal);
+    assert!(rendered.contains("Stop armed"));
+    assert!(!rendered.contains("y: Confirm plan"));
     assert!(
         a.help
             .as_ref()
@@ -520,6 +529,11 @@ fn human_help_projects_real_choices_labels_and_answer_syntax() {
     let readback = HelpState::human_prompt(&p);
     assert!(readback.contains("/answer 1: your own reading"));
     assert!(readback.contains("a: No address") && readback.contains("OPEN"));
+    let mut a = app();
+    a.session.snapshot.context.pending_human = Some(p);
+    press(&mut a, KeyCode::F(1));
+    assert_eq!(a.help.as_ref().unwrap().context, HelpContext::HumanStep);
+    assert!(a.help.unwrap().notice.unwrap().contains("a: No address"));
 }
 
 #[test]
@@ -573,8 +587,17 @@ fn full_help_search_accepts_paste_and_navigation_does_not_scroll() {
 fn global_keys_are_explicitly_disclosed() {
     let mut h = HelpState::new(HelpContext::Composer);
     assert!(!h.globals);
+    let mut terminal = Terminal::new(TestBackend::new(120, 100)).unwrap();
+    terminal
+        .draw(|f| squad_tui::widgets::help::render(&h, f.area(), f.buffer_mut()))
+        .unwrap();
+    assert!(!text(&terminal).contains("F12: Debug"));
     h.key(&KeyEvent::new(KeyCode::Char('g'), KeyModifiers::NONE));
     assert!(h.globals);
+    terminal
+        .draw(|f| squad_tui::widgets::help::render(&h, f.area(), f.buffer_mut()))
+        .unwrap();
+    assert!(text(&terminal).contains("F12: Debug"));
     h.key(&KeyEvent::new(KeyCode::Char('g'), KeyModifiers::NONE));
     assert!(!h.globals);
 }
@@ -589,4 +612,26 @@ fn diagnostics_and_budget_explain_visible_counters() {
     for name in ["spent", "pending", "reserve", "Unknown", "Remaining"] {
         assert!(budget.contains(name));
     }
+}
+
+#[test]
+fn composer_help_includes_active_mode_and_phase() {
+    use squad_protocol::*;
+    let mut a = app();
+    a.session.snapshot.context.active_contest = Some(ContestState::Generic(GenericContestState {
+        contest_id: ContestId::new(),
+        kind: ContestKind::Rank,
+        state_version: 1,
+        status: Text::new("COMPARING").unwrap(),
+        step_id: None,
+        artifact_event_ids: vec![],
+        terminal_reason: None,
+    }));
+    press(&mut a, KeyCode::F(1));
+    let h = a.help.unwrap();
+    assert_eq!(h.context, HelpContext::Composer);
+    assert_eq!(h.mode, Some(HelpContext::Rank));
+    let n = h.notice.unwrap();
+    assert!(n.contains("Now running: Rank mode · COMPARING"), "{n}");
+    assert!(n.contains("/help rank"));
 }
