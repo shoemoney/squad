@@ -466,6 +466,7 @@ impl Session {
                 case.opened.contest_id != Some(id)
                     || !case.entries.is_empty()
                     || case.original_verdict.is_some()
+                    || case.failure.is_some()
             });
             if self.cases.len() != previous {
                 self.presentation_epoch = self.presentation_epoch.wrapping_add(1);
@@ -1058,6 +1059,14 @@ impl Session {
                         Some(id),
                         None,
                         "Failed work".into(),
+                    );
+                }
+                if let Some(case) = w.case_id.and_then(|id| self.cases.get_mut(&id)) {
+                    case.failure = Some(
+                        w.error
+                            .as_ref()
+                            .map(|e| e.text.to_string())
+                            .unwrap_or_else(|| "Work ended before a ruling".into()),
                     );
                 }
                 let mut changed = Vec::new();
