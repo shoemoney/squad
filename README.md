@@ -7,7 +7,7 @@
 [![Rust](https://img.shields.io/badge/Rust-Ratatui%20TUI-e57f84?style=flat-square&logo=rust&logoColor=white&labelColor=1e1e2e)](rust-toolchain.toml)
 ![Modes](https://img.shields.io/badge/contest%20modes-18%20shipping-4fae82?style=flat-square&labelColor=1e1e2e)
 ![Models](https://img.shields.io/badge/models-1%20to%2012-8b9cf0?style=flat-square&labelColor=1e1e2e)
-![Status](https://img.shields.io/badge/status-early%20beta%200.4.x-e0916f?style=flat-square&labelColor=1e1e2e)
+![Status](https://img.shields.io/badge/status-early%20beta%200.5.x-e0916f?style=flat-square&labelColor=1e1e2e)
 
 </div>
 
@@ -136,7 +136,7 @@ Homebrew puts `squad` on your `PATH` already, so nothing else to persist. A new 
 
 <sub>More install routes, the from-source setup script and troubleshooting: [Install](#-quick-start).</sub>
 
-> 🚧 **Honest status:** Squad is an **early beta** (**v0.4.0 is out**; see the banner at the top). All **eighteen** contest modes, the seven originals and the [eleven added in v0.2.0](#-new-modes-in-v020), run end to end against OpenRouter. You need your own [OpenRouter key](https://openrouter.ai/keys) with credit on it. Every cost is measured and sourced in [docs/costs.md](docs/costs.md).
+> 🚧 **Honest status:** Squad is an **early beta** (**v0.5.0 is out**; see the banner at the top). All **eighteen** contest modes, the seven originals and the [eleven added in v0.2.0](#-new-modes-in-v020), run end to end against OpenRouter. You need your own [OpenRouter key](https://openrouter.ai/keys) with credit on it. Every cost is measured and sourced in [docs/costs.md](docs/costs.md).
 
 **Jump to:** [Install](#-quick-start) · [Contest modes](#-the-arena-eighteen-contest-modes) · [New modes](#-new-modes-in-v020) · [The room](#-the-room) · [Costs](#-costs-and-the-safety-net) · [MCP](#-mcp-server) · [CLI](#-cli-one-shot-use) · [Config](#-configuration) · [Architecture](#-architecture) · [Manual](#-reference-manual) · [Troubleshooting](#-troubleshooting) · [Known limitations](#-known-limitations-beta) · [Roadmap](#-roadmap)
 
@@ -2588,6 +2588,7 @@ Logs are written to `<data directory>/logs/squad.jsonl`. The file is created wit
 | ✅ | **v0.2.2** | `/save`, a working indicator, composer clears on send, daily-cap and stuck "awaiting ruling" fixes | 2026-11-29 |
 | ✅ | **v0.3.0** | Context help (`F1`, `?`, `/help`), **breaking:** a bare `squad` starts a new session and `squad -r` resumes, per-session stores, offline fixture | 2026-11-29 |
 | ✅ | **v0.4.0** | Retryable failed-reply cards, pinned outcome bar, `squad sessions`, readline keys, typed recovery text, paste to the focused field | 2026-11-29 |
+| ✅ | **v0.5.0** | `Ctrl+P` command palette, help that answers first, `SQUAD_THEME` (auto, dark, light, mono) with colour-depth and `NO_COLOR` handling, a composer that grows with its draft, one lifecycle per contest, answer-first `/save` files for all eighteen modes | 2026-11-29 |
 
 The full history is in [CHANGELOG.md](CHANGELOG.md).
 
