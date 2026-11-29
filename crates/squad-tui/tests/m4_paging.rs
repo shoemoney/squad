@@ -65,7 +65,7 @@ fn page_up_suspends_following_and_counts_new_activity() {
     app.handle(key(KeyCode::PageUp), Duration::ZERO);
     assert!(!app.session.transcript.follow);
     let before = draw(&mut app);
-    assert!(before.contains("↓ back to live"));
+    assert!(before.contains("End: back to live"));
     assert!(!before.contains(" new ·"));
     fill(&mut app, 41, 43);
     let after = draw(&mut app);

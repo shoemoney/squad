@@ -308,10 +308,7 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         ));
     }
     for update in &app.pending_updates {
-        let name = serde_json::to_value(&update.name)
-            .ok()
-            .and_then(|v| v.as_str().map(str::to_owned))
-            .unwrap_or_default();
+        let name = update.name.as_str();
         input_status.push_str(&format!(" · {name}={} pending", update.value));
     }
     Paragraph::new(format!(

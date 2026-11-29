@@ -6,6 +6,18 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Fixed
+
+- Text fields accept question marks, including an empty composer; F1 opens help.
+  Escape hints match their actions, replies stop immediately, and contests retain
+  confirmation with a fallback for stale activity.
+- Typed error banners persist until related recovery or dismissal; cap refusals
+  require a sufficient limit increase or a new day. Help commands and all key
+  bindings have executable coverage guards.
+- Export failures explain folder and permission problems without suggesting
+  unusable alternate names. Pick and pending setting cues return to the input
+  chrome; dead-end outcomes are cached by contest state version.
+
 ### Changed
 
 - **Breaking:** a bare `squad` now starts a new session; `squad -r` resumes.

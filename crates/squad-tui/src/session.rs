@@ -977,7 +977,7 @@ impl Session {
                     .error_payload
                     .as_ref()
                     .is_some_and(|e| e.code == ErrorCode::DAILY_MAX_REACHED)
-                    && (b.day != self.cap_day
+                    && ((!self.cap_day.is_empty() && b.day != self.cap_day)
                         || (b.limit_usd > self.cap_limit
                             && self.cap_needed.is_some_and(|needed| b.limit_usd > needed)))
                 {

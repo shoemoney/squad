@@ -138,13 +138,19 @@ pub fn dead_end(app: &crate::app::App) -> Option<DeadEnd> {
             _ => DeadEnd::Error,
         });
     }
-    if app.session.last_error.is_some()
-        || app
-            .preview
-            .as_ref()
-            .err()
-            .is_some_and(|e| app.notice.as_deref() == Some(e.message.as_str()))
+    if let Some(error) = app
+        .preview
+        .as_ref()
+        .err()
+        .filter(|e| app.notice.as_deref() == Some(e.message.as_str()))
     {
+        return Some(match error.code {
+            squad_protocol::ErrorCode::DAILY_MAX_REACHED => DeadEnd::CapRefusal,
+            squad_protocol::ErrorCode::INVALID_COMMAND => DeadEnd::UnknownCommand,
+            _ => DeadEnd::Error,
+        });
+    }
+    if app.session.last_error.is_some() {
         return Some(DeadEnd::Error);
     }
     if let Some(contest) = app
