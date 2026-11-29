@@ -30,6 +30,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Esc dismisses the outcome bar after overlays and stop actions; /clear and new requests retire it too.
+
 - Outcome actions and recovery help share result availability: /save for available partial results, /export otherwise.
 
 - Terminal report caches invalidate on state version, palette/no-color, width and Details changes, with fresh presentation revisions.

@@ -825,7 +825,7 @@ async fn partial_result_action_is_shared_with_recovery_help() {
         help::{self, DeadEnd},
         widgets::contest_status,
     };
-    let mut room = FakeRoom::default();
+    let room = FakeRoom::default();
     let id = ContestId::new();
     room.commit(Actor::System, payload(state("rank", id, "FAILED", 1)));
     let mut a = App::new(
@@ -854,4 +854,43 @@ async fn partial_result_action_is_shared_with_recovery_help() {
     let s = a.session.contests[&id].state.as_ref().unwrap();
     assert_eq!(contest_status::result_action(&a.session, s), "/save");
     assert!(help::recovery_message(&a, DeadEnd::Failed).contains("/save"));
+}
+
+#[tokio::test]
+async fn outcome_bar_dismisses_and_clears_on_new_request_and_clear() {
+    use squad_tui::{
+        app::{App, EscapeAction},
+        fx::TerminalCaps,
+    };
+    let room = FakeRoom::new();
+    let id = ContestId::new();
+    room.commit(Actor::System, payload(state("rank", id, "COMPLETE", 2)));
+    for request in [
+        None,
+        Some(Request::Clear {
+            request_id: EventId::new(),
+        }),
+        Some(Request::SetVars {
+            request_id: EventId::new(),
+            updates: vec![],
+        }),
+    ] {
+        let mut app = App::new(
+            TerminalCaps::resolve(|_| None, false, ratatui::layout::Size::new(80, 24)).unwrap(),
+        );
+        app.session.restore(room.state().await);
+        app.composed.prepare(&app.session, 80, &app.theme.palette);
+        assert!(app.composed.outcome_bar[1].contains("Esc dismiss"));
+        if let Some(request) = request {
+            app.queue(request);
+        } else {
+            assert_eq!(app.escape_action(Duration::ZERO), EscapeAction::Outcome);
+            app.escape(Duration::ZERO);
+        }
+        app.composed.prepare(&app.session, 80, &app.theme.palette);
+        assert!(app.composed.outcome_bar.is_empty());
+        app.composed.invalidate_artifacts();
+        app.composed.prepare(&app.session, 80, &app.theme.palette);
+        assert!(app.composed.outcome_bar.is_empty());
+    }
 }

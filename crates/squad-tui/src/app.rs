@@ -31,6 +31,7 @@ pub enum EscapeAction {
     Notice,
     Stop,
     Arm,
+    Outcome,
     Wait,
 }
 impl EscapeAction {
@@ -256,6 +257,10 @@ impl App {
     }
     pub fn queue(&mut self, request: Request) {
         if !self.awaiting_ack {
+            self.composed
+                .dismiss_outcome(crate::widgets::contest_status::latest_contest(
+                    &self.session,
+                ));
             self.session.begin_request(&request);
             self.pending = Some(request);
             self.awaiting_ack = true;
@@ -833,6 +838,8 @@ impl App {
             Stop
         } else if self.contest_running() {
             Arm
+        } else if !self.composed.outcome_bar.is_empty() {
+            Outcome
         } else {
             Wait
         }
@@ -892,6 +899,12 @@ impl App {
                     self.notice =
                         Some("Press Esc again within 2 s to stop the active contest.".into());
                 }
+            }
+            Outcome => {
+                self.composed
+                    .dismiss_outcome(crate::widgets::contest_status::latest_contest(
+                        &self.session,
+                    ))
             }
             Wait => return,
         }
@@ -1089,7 +1102,7 @@ impl App {
                 self.quit = true;
                 return;
             }
-            if key.kind == KeyEventKind::Press && key.code == KeyCode::Esc {
+            if key.kind == KeyEventKind::Press && bindings::matches(key, Action::Escape) {
                 self.escape(now);
                 return;
             }

@@ -62,7 +62,13 @@ use KeyModifiers as M;
 pub const BINDINGS: &[Binding] = &[
     b!("F1", KeyCode::F(1), M::NONE, Help, "Help"),
     b!("?", KeyCode::Char('?'), M::NONE, Help, "help"),
-    b!("Esc", KeyCode::Esc, M::NONE, Escape, "Close / stop"),
+    b!(
+        "Esc",
+        KeyCode::Esc,
+        M::NONE,
+        Escape,
+        "Close / stop / dismiss outcome"
+    ),
     b!("F6", KeyCode::F(6), M::NONE, Focus, "Focus"),
     b!("F8", KeyCode::F(8), M::NONE, Participants, "Models"),
     b!("F7", KeyCode::F(7), M::NONE, Detail, "Details"),

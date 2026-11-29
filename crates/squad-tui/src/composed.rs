@@ -19,6 +19,7 @@ use std::collections::BTreeMap;
 pub struct Composed {
     pub transcript: TranscriptView,
     pub outcome_bar: Vec<String>,
+    dismissed_outcome: Option<ContestId>,
     terminal_cache: BTreeMap<ContestId, (TerminalKey, TranscriptMessage)>,
     terminal_signature: Vec<(ContestId, TerminalKey)>,
     palette_tier: Option<crate::fx::ColorTier>,
@@ -119,6 +120,11 @@ fn rows(buffer: &Buffer, height: usize) -> Vec<Line<'static>> {
         .collect()
 }
 impl Composed {
+    pub fn dismiss_outcome(&mut self, id: Option<ContestId>) {
+        self.dismissed_outcome = id;
+        self.outcome_bar.clear();
+        self.signature = None;
+    }
     pub fn invalidate_artifacts(&mut self) {
         self.signature = None;
         self.artifact_signature = None;
@@ -231,6 +237,7 @@ impl Composed {
         self.pick_id = pick_id;
         self.outcome_bar.clear();
         if let Some(id) = widgets::contest_status::latest_contest(session)
+            && self.dismissed_outcome != Some(id)
             && let Some(state) = session.contests.get(&id).and_then(|c| c.state.as_ref())
             && let Some(lines) = widgets::contest_status::terminal_lines(state)
         {
@@ -240,7 +247,11 @@ impl Composed {
                     widgets::contest_status::identity(state).2.as_str(),
                     lines[0]
                 ),
-                widgets::contest_status::action_row(session, state),
+                format!(
+                    "{} · {} dismiss",
+                    widgets::contest_status::action_row(session, state),
+                    crate::help::bindings::key(crate::help::bindings::Action::Escape)
+                ),
             ];
         }
         self.signature = Some(signature);
