@@ -205,6 +205,13 @@ pub struct Session {
     pub pick: Option<PickView>,
     pub seen: BTreeSet<EventId>,
     pub last_error: Option<String>,
+    pub error_payload: Option<ErrorPayload>,
+    error_request: Option<EventId>,
+    error_kind: Option<std::mem::Discriminant<Request>>,
+    current_kind: Option<std::mem::Discriminant<Request>>,
+    cap_day: String,
+    cap_limit: f64,
+    cap_needed: Option<f64>,
     pub restored_messages: Option<usize>,
     pub cleared_notice: bool,
     pub probes: BTreeMap<ContestId, crate::widgets::probe::ProbeView>,
@@ -423,12 +430,52 @@ impl Session {
     }
     /// Fold a request acknowledgement into session state. A rejection keeps the
     /// core's wording and never touches a pending pick or collected answers.
+    pub fn begin_request(&mut self, request: &Request) {
+        self.current_kind = Some(std::mem::discriminant(request));
+    }
+    pub fn dismiss_error(&mut self) {
+        self.last_error = None;
+        self.error_payload = None;
+        self.error_request = None;
+        self.error_kind = None;
+    }
+    fn set_error(&mut self, error: &ErrorPayload) {
+        self.last_error = Some(crate::actions::notice_message(error.text.as_str()));
+        self.error_payload = Some(error.clone());
+        self.cap_day = self.snapshot.daily_spend.day.clone();
+        self.cap_limit = self.snapshot.daily_spend.limit_usd;
+        // The wire code identifies cap errors. The optional numeric detail is
+        // conservative: absent an estimate, only rollover or success retires it.
+        self.cap_needed = if error.code == ErrorCode::DAILY_MAX_REACHED {
+            let amounts: Vec<f64> = error
+                .text
+                .as_str()
+                .split('$')
+                .skip(1)
+                .filter_map(|s| s.split_whitespace().next()?.parse().ok())
+                .collect();
+            if amounts.len() == 3 {
+                Some(amounts[1] + amounts[2])
+            } else {
+                None
+            }
+        } else {
+            None
+        };
+    }
     pub fn note_result(&mut self, result: &RequestResult) {
         match result {
-            RequestResult::Rejected { error, .. } => {
-                self.last_error = Some(crate::actions::notice_message(error.text.as_str()));
+            RequestResult::Rejected { error, request_id } => {
+                self.set_error(error);
+                self.error_request = Some(*request_id);
+                self.error_kind = self.current_kind;
             }
-            RequestResult::Accepted { .. } => self.last_error = None,
+            RequestResult::Accepted { request_id, .. }
+                if self.error_request == Some(*request_id)
+                    || (self.error_kind.is_some() && self.error_kind == self.current_kind) =>
+            {
+                self.dismiss_error()
+            }
             _ => {}
         }
     }
@@ -520,7 +567,13 @@ impl Session {
         }
         let generation = match content {
             EnvelopePayload::MessageFinal(m) | EnvelopePayload::AgentReply(m) => {
-                self.last_error = None;
+                if self
+                    .error_payload
+                    .as_ref()
+                    .is_some_and(|e| e.work_id == Some(m.completed.generation.work_id))
+                {
+                    self.dismiss_error();
+                }
                 Some(&m.completed.generation)
             }
             EnvelopePayload::DebateTurn(t) => Some(&t.generation),
@@ -818,7 +871,6 @@ impl Session {
                 );
             }
             EnvelopePayload::MessageFinal(m) | EnvelopePayload::AgentReply(m) => {
-                self.last_error = None;
                 self.transcript.complete(
                     m.completed.generation.message_id,
                     base.sender.clone(),
@@ -858,7 +910,7 @@ impl Session {
                 }
                 if let Some(error) = &w.error {
                     self.annotate_error(error);
-                    self.last_error = Some(crate::actions::notice_message(error.text.as_str()));
+                    self.set_error(error);
                 }
             }
             EnvelopePayload::Presence(p) => {
@@ -866,17 +918,18 @@ impl Session {
                 self.snapshot.participants.push(p.clone());
             }
             EnvelopePayload::VarChange(v) => {
-                self.last_error = None;
                 self.snapshot.context.vars.insert(v.name.clone(), v.value);
             }
             EnvelopePayload::BudgetState(b) => {
-                if b.spent_usd + b.reserved_usd < b.limit_usd
-                    && self.last_error.as_ref().is_some_and(|e| {
-                        let text = e.to_lowercase();
-                        text.contains("cap") || text.contains("daily max")
-                    })
+                if self
+                    .error_payload
+                    .as_ref()
+                    .is_some_and(|e| e.code == ErrorCode::DAILY_MAX_REACHED)
+                    && (b.day != self.cap_day
+                        || (b.limit_usd > self.cap_limit
+                            && self.cap_needed.is_some_and(|needed| b.limit_usd > needed)))
                 {
-                    self.last_error = None;
+                    self.dismiss_error();
                 }
                 self.snapshot.daily_spend = DailySpendView {
                     day: b.day.clone(),
@@ -1536,11 +1589,11 @@ impl Session {
             }
             EnvelopePayload::Error(e) => {
                 self.annotate_error(e);
-                self.last_error = Some(crate::actions::notice_message(e.text.as_str()))
+                self.set_error(e)
             }
             EnvelopePayload::RoomCleared(_) => {
                 self.cleared_notice = true;
-                self.last_error = None;
+                self.dismiss_error();
                 self.presentation_epoch = self.presentation_epoch.wrapping_add(1);
                 self.transcript.clear();
                 self.contests.clear();

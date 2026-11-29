@@ -136,26 +136,15 @@ pub fn contest_context(state: &squad_protocol::ContestState) -> HelpContext {
 }
 
 pub fn dead_end(app: &crate::app::App) -> Option<DeadEnd> {
-    let notice_error = app.notice.as_ref().filter(|message| {
-        app.preview
-            .as_ref()
-            .err()
-            .is_some_and(|error| error.message == **message)
-            || ["error", "failed", "unknown", "cap", "refused", "invalid"]
-                .iter()
-                .any(|word| message.to_lowercase().contains(word))
-    });
-    if let Some(message) = notice_error.or(app.session.last_error.as_ref()) {
-        let message = message.to_lowercase();
-        return Some(
-            if message.contains("cap") || message.contains("daily max") {
-                DeadEnd::CapRefusal
-            } else if message.contains("unknown") {
-                DeadEnd::UnknownCommand
-            } else {
-                DeadEnd::Error
-            },
-        );
+    if let Some(error) = &app.session.error_payload {
+        return Some(match error.code {
+            squad_protocol::ErrorCode::DAILY_MAX_REACHED => DeadEnd::CapRefusal,
+            squad_protocol::ErrorCode::INVALID_COMMAND => DeadEnd::UnknownCommand,
+            _ => DeadEnd::Error,
+        });
+    }
+    if app.session.last_error.is_some() || app.preview.is_err() {
+        return Some(DeadEnd::Error);
     }
     if let Some(contest) = app
         .session

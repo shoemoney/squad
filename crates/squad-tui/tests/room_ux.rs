@@ -94,7 +94,7 @@ fn idle_escape_never_submits_stop() {
 #[test]
 fn errors_clear_after_success_clear_restore_and_dismiss() {
     let mut a = app();
-    a.session.last_error = Some("old provider error".into());
+    feed(&mut a, EnvelopePayload::Error(serde_json::from_value(serde_json::json!({"code":"PROVIDER_ERROR","text":"401 invalid key","providerStatus":401,"retryable":false})).unwrap()));
     feed(
         &mut a,
         EnvelopePayload::MessageFinal(Completion {
@@ -113,7 +113,7 @@ fn errors_clear_after_success_clear_restore_and_dismiss() {
             content: "success".into(),
         }),
     );
-    assert!(a.session.last_error.is_none());
+    assert_eq!(a.session.last_error.as_deref(), Some("401 invalid key"));
     a.session.last_error = Some("old".into());
     feed(
         &mut a,
@@ -391,4 +391,29 @@ fn cap_notice_retires_when_the_limit_has_room_again() {
     );
     assert!(a.session.last_error.is_none());
     assert!(!screen(&mut a).contains("Daily max of $0.00 reached"));
+}
+
+#[test]
+fn estimate_refusal_requires_a_sufficiently_raised_cap() {
+    let mut a = app();
+    a.session.snapshot.daily_spend.day = "2026-11-29".into();
+    a.session.snapshot.daily_spend.limit_usd = 10.;
+    a.acknowledge(RequestResult::Rejected { request_id: EventId::new(), error: serde_json::from_value(serde_json::json!({
+        "code":"DAILY_MAX_REACHED", "text":"Daily max of $10.00 reached. (Spent $2.000000 today; this request needs up to $12.000000 reserved.)", "retryable":true
+    })).unwrap() });
+    for (limit, remains) in [(10., true), (13., true), (15., false)] {
+        feed(
+            &mut a,
+            EnvelopePayload::BudgetState(BudgetStateEvent {
+                day: "2026-11-29".into(),
+                spent_usd: 2.,
+                reserved_usd: 0.,
+                limit_usd: limit,
+                estimated_usd: 0.,
+                unresolved_attempts: 0,
+                unknown_calls: 0,
+            }),
+        );
+        assert_eq!(a.session.last_error.is_some(), remains);
+    }
 }

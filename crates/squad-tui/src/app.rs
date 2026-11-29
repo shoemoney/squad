@@ -233,6 +233,7 @@ impl App {
     }
     pub fn queue(&mut self, request: Request) {
         if !self.awaiting_ack {
+            self.session.begin_request(&request);
             self.pending = Some(request);
             self.awaiting_ack = true;
             self.dirty = true;
@@ -805,7 +806,7 @@ impl App {
             && (self.notice.is_some() || self.session.last_error.is_some())
         {
             self.notice = None;
-            self.session.last_error = None;
+            self.session.dismiss_error();
         } else {
             if action == EscapeAction::Stop {
                 self.stop_confirmation = None;
