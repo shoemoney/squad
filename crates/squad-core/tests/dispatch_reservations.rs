@@ -407,3 +407,73 @@ async fn unfinished_calls_are_not_released_by_a_pending_snapshot() {
         .await;
     assert_eq!(totals(&f), (0, reserved, 1));
 }
+
+#[tokio::test]
+async fn terminal_failure_releases_unused_reserve_and_publishes_balance() {
+    for unknown in [false, true] {
+        let f = priced(20_000_000).await;
+        let id = f.send("@member0 auth failure").await[0];
+        let g = f.claim(id, ExecutorKey::Member(nick("member0"))).await;
+        let reserved = totals(&f).1;
+        assert!(reserved > 0);
+        let submit = f.bus.executor_submit(g.owner.clone());
+        let mut record = account(&g, None);
+        record.outcome = UsageOutcome::Failed;
+        record.usage = None;
+        record.provider_request_id = unknown.then(|| "gen-cost-unknown".into());
+        assert!(matches!(
+            submit
+                .submit(ExecutorRequest::Account {
+                    fence: g.fence,
+                    epoch: g.epoch,
+                    record,
+                })
+                .await,
+            RequestResult::Accepted { .. }
+        ));
+        let mut error = squad_core::router::error(ErrorCode::PROVIDER_ERROR, "fixture 401");
+        error.work_id = Some(id);
+        assert!(matches!(
+            submit
+                .submit(ExecutorRequest::Failed {
+                    work_id: id,
+                    attempt: g.work.attempt,
+                    fence: g.fence,
+                    epoch: g.epoch,
+                    error,
+                    repair: None,
+                })
+                .await,
+            RequestResult::Accepted { .. }
+        ));
+        assert_eq!(f.status(id), WorkStatus::Failed);
+        let expected = if unknown {
+            (0, reserved / 2, 1)
+        } else {
+            (0, 0, 0)
+        };
+        assert_eq!(
+            totals(&f),
+            expected,
+            "durable terminal reserve: unknown={unknown}"
+        );
+        let events = f
+            .store
+            .call(|db| squad_store::events::page(db, None, usize::MAX))
+            .unwrap();
+        let published = events
+            .iter()
+            .rev()
+            .find_map(|e| match &e.content {
+                EnvelopePayload::BudgetState(b) => Some(b),
+                _ => None,
+            })
+            .unwrap();
+        assert_eq!(
+            published.reserved_usd,
+            expected.1 as f64 / 1e6,
+            "published terminal reserve: unknown={unknown}"
+        );
+        assert_eq!(published.unknown_calls, expected.2);
+    }
+}

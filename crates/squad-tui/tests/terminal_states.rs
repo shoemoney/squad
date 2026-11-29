@@ -205,6 +205,7 @@ fn check(session: &Session, composed: &mut Composed, id: ContestId, heading: &st
     }
     assert!(
         text.contains(&squad_tui::widgets::contest_status::action_row(
+            session,
             session.contests[&id].state.as_ref().unwrap()
         )),
         "terminal action row: {text}"
@@ -377,6 +378,31 @@ async fn terminal_rank_keeps_report_without_comparison_phase() {
         composed.terminal_exports, exports,
         "unchanged contest re-exported"
     );
+    let old_revision = composed
+        .transcript
+        .message(id.to_string().parse().unwrap())
+        .unwrap()
+        .presentation
+        .report_revision;
+    session.contests.get_mut(&id).unwrap().state = Some(state("rank", id, "FAILED", 3));
+    composed.prepare(&session, 100, &Palette::new(ColorTier::TrueColor));
+    assert!(
+        composed.terminal_exports > exports,
+        "state version must invalidate cache without changing event count"
+    );
+    let card = composed
+        .transcript
+        .message(id.to_string().parse().unwrap())
+        .unwrap();
+    assert!(card.source.contains("Failed"));
+    assert_ne!(card.presentation.report_revision, old_revision);
+    let exports = composed.terminal_exports;
+    composed.prepare(&session, 100, &Palette::new(ColorTier::NoColor));
+    assert!(
+        composed.terminal_exports > exports,
+        "palette must invalidate cache"
+    );
+    let exports = composed.terminal_exports;
     composed.toggle_verdict();
     composed.prepare(&session, 100, &Palette::new(ColorTier::TrueColor));
     assert!(
@@ -789,4 +815,119 @@ fn compact_styled_reports_preserve_severity_and_split_identifiers() {
             .any(|s| s.content == "item" && s.style.fg == Some(Color::Green))
     );
     assert_eq!(result[0].spans.last().unwrap().style.fg, Some(Color::Blue));
+}
+
+#[tokio::test]
+async fn partial_result_action_is_shared_with_recovery_help() {
+    use squad_tui::{
+        app::App,
+        fx::TerminalCaps,
+        help::{self, DeadEnd},
+        widgets::contest_status,
+    };
+    let room = FakeRoom::default();
+    let id = ContestId::new();
+    room.commit(Actor::System, payload(state("rank", id, "FAILED", 1)));
+    let mut a = App::new(
+        TerminalCaps::resolve(|_| None, false, ratatui::layout::Size::new(80, 24)).unwrap(),
+    );
+    a.session.restore(room.state().await);
+    let s = a.session.contests[&id].state.as_ref().unwrap();
+    assert_eq!(contest_status::result_action(&a.session, s), "/export rank");
+    assert!(help::recovery_message(&a, DeadEnd::Failed).contains("/export rank"));
+    a.session.contests.get_mut(&id).unwrap().artifacts.insert(
+        EventId::new(),
+        ContestArtifact {
+            contest_id: id,
+            step_id: StepId::new(),
+            artifact_kind: "rank.report".parse().unwrap(),
+            work_id: None,
+            source_refs: vec![],
+            data: json!({}),
+            kind: Some(ContestKind::Rank),
+            round: Some(0),
+            actor: Some(Actor::Judge),
+            audience: Some(ArtifactAudience::Human),
+            body: Some(json!({})),
+        },
+    );
+    let s = a.session.contests[&id].state.as_ref().unwrap();
+    assert_eq!(contest_status::result_action(&a.session, s), "/save");
+    assert!(help::recovery_message(&a, DeadEnd::Failed).contains("/save"));
+}
+
+#[tokio::test]
+async fn outcome_bar_dismisses_and_clears_on_new_request_and_clear() {
+    use squad_tui::{
+        app::{App, EscapeAction},
+        fx::TerminalCaps,
+    };
+    let room = FakeRoom::new();
+    let id = ContestId::new();
+    room.commit(Actor::System, payload(state("rank", id, "COMPLETE", 2)));
+    for request in [
+        None,
+        Some(Request::Clear {
+            request_id: EventId::new(),
+        }),
+        Some(Request::SetVars {
+            request_id: EventId::new(),
+            updates: vec![],
+        }),
+    ] {
+        let mut app = App::new(
+            TerminalCaps::resolve(|_| None, false, ratatui::layout::Size::new(80, 24)).unwrap(),
+        );
+        app.session.restore(room.state().await);
+        app.composed.prepare(&app.session, 80, &app.theme.palette);
+        assert!(app.composed.outcome_bar[1].contains("Esc dismiss"));
+        if let Some(request) = request {
+            app.queue(request);
+        } else {
+            assert_eq!(app.escape_action(Duration::ZERO), EscapeAction::Outcome);
+            app.escape(Duration::ZERO);
+        }
+        app.composed.prepare(&app.session, 80, &app.theme.palette);
+        assert!(app.composed.outcome_bar.is_empty());
+        app.composed.invalidate_artifacts();
+        app.composed.prepare(&app.session, 80, &app.theme.palette);
+        assert!(app.composed.outcome_bar.is_empty());
+    }
+}
+
+#[tokio::test]
+async fn refused_local_save_clears_draft_keeps_history_and_recipient_label() {
+    use ratatui::{Terminal, backend::TestBackend, layout::Size};
+    use squad_tui::{app::App, fx::TerminalCaps, widgets::input::EditorAction};
+    let room = FakeRoom::new();
+    room.commit(
+        Actor::System,
+        payload(state("forecast", ContestId::new(), "FAILED", 2)),
+    );
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
+    app.session.restore(room.state().await);
+    let _ = app.input.apply(EditorAction::Insert("/save".into()));
+    app.submit();
+    assert!(
+        app.notice
+            .as_deref()
+            .unwrap()
+            .contains("No partial forecast result")
+    );
+    assert_eq!(app.input.text(), "");
+    assert!(app.pending_save.is_none());
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
+        .unwrap();
+    let screen = terminal
+        .backend()
+        .buffer()
+        .content
+        .iter()
+        .map(|c| c.symbol())
+        .collect::<String>();
+    assert!(screen.contains("Input · To squad"), "{screen}");
+    let _ = app.input.apply(EditorAction::HistoryPrevious);
+    assert_eq!(app.input.text(), "/save");
 }

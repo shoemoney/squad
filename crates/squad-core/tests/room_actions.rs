@@ -50,7 +50,31 @@ async fn stop_all_cancels_every_queued_work_item_and_reports_one_receipt() {
         panic!("{result:?}")
     };
     assert_eq!(*request_id, id);
-    assert_eq!(event_ids.len(), 2, "one cancellation event per work item");
+    let events = store(&launcher)
+        .call(|db| squad_store::events::page(db, None, usize::MAX))
+        .unwrap();
+    let returned: Vec<_> = events
+        .iter()
+        .filter(|event| event_ids.contains(&event.base.id))
+        .collect();
+    assert_eq!(
+        returned
+            .iter()
+            .filter(|event| matches!(&event.content,
+        EnvelopePayload::WorkState(w) if w.status == WorkStatus::Cancelled))
+            .count(),
+        2,
+        "one cancellation event per work item"
+    );
+    assert_eq!(
+        returned
+            .iter()
+            .filter(|event| matches!(&event.content,
+        EnvelopePayload::BudgetState(b) if b.reserved_usd == 0.0))
+            .count(),
+        1,
+        "stop receipt includes the final released balance"
+    );
     assert!(statuses(&launcher).iter().all(|(_, s)| s == "cancelled"));
     assert!(
         room.state()

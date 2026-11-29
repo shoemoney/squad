@@ -31,6 +31,8 @@ pub enum EscapeAction {
     Notice,
     Stop,
     Arm,
+    Outcome,
+    Accounting,
     Wait,
 }
 impl EscapeAction {
@@ -74,6 +76,7 @@ pub struct App {
     pub awaiting_ack: bool,
     pub pending_updates: Vec<VariableUpdate>,
     pub notice: Option<String>,
+    accounting_dismissed: Option<(String, u32)>,
     pub stop_confirmation: Option<Duration>,
     stop_was_contest: bool,
     pub transient: Option<String>,
@@ -100,6 +103,30 @@ pub struct App {
     pub working: Option<String>,
 }
 impl App {
+    fn add_recovery_help(&self, help: &mut crate::widgets::help::HelpState) {
+        if let Some(dead_end) = crate::help::dead_end(self)
+            && matches!(
+                dead_end,
+                crate::help::DeadEnd::Stopped
+                    | crate::help::DeadEnd::Failed
+                    | crate::help::DeadEnd::InvalidOutput
+            )
+        {
+            let message = crate::help::recovery_message(self, dead_end);
+            help.notice = Some(match help.notice.take() {
+                Some(notice) => format!("{notice}\n{message}"),
+                None => message,
+            });
+        }
+    }
+    pub fn accounting_visible(&self) -> bool {
+        let spend = &self.session.snapshot.daily_spend;
+        spend.unknown_calls > 0
+            && !self
+                .accounting_dismissed
+                .as_ref()
+                .is_some_and(|(day, count)| *day == spend.day && spend.unknown_calls <= *count)
+    }
     pub fn help_context(&self) -> crate::help::HelpContext {
         use crate::help::HelpContext as H;
         if self.debug_open {
@@ -173,7 +200,7 @@ impl App {
             }
             return H::Transcript;
         }
-        if self.notice.is_some() || self.session.last_error.is_some() {
+        if self.notice.is_some() || self.session.last_error.is_some() || self.accounting_visible() {
             return H::Error;
         }
         H::Composer
@@ -213,6 +240,7 @@ impl App {
             awaiting_ack: false,
             pending_updates: vec![],
             notice: None,
+            accounting_dismissed: None,
             stop_confirmation: None,
             stop_was_contest: false,
             transient: None,
@@ -240,6 +268,10 @@ impl App {
     }
     pub fn queue(&mut self, request: Request) {
         if !self.awaiting_ack {
+            self.composed
+                .dismiss_outcome(crate::widgets::contest_status::latest_contest(
+                    &self.session,
+                ));
             self.session.begin_request(&request);
             self.pending = Some(request);
             self.awaiting_ack = true;
@@ -266,6 +298,7 @@ impl App {
                 help.filter = query;
                 help.selected = 0;
             }
+            self.add_recovery_help(&mut help);
             self.help = Some(help);
             self.clear_submitted_input();
             self.dirty = true;
@@ -308,6 +341,8 @@ impl App {
                                     self.pending_updates.clear();
                                     self.submitted_recipients.clear();
                                     self.notice = Some(message);
+                                    self.submitted_draft = None;
+                                    self.clear_submitted_input();
                                 }
                             }
                         } else if let Request::Export { scope, id } = request {
@@ -818,6 +853,10 @@ impl App {
             Stop
         } else if self.contest_running() {
             Arm
+        } else if !self.composed.outcome_bar.is_empty() {
+            Outcome
+        } else if self.accounting_visible() {
+            Accounting
         } else {
             Wait
         }
@@ -877,6 +916,16 @@ impl App {
                     self.notice =
                         Some("Press Esc again within 2 s to stop the active contest.".into());
                 }
+            }
+            Outcome => {
+                self.composed
+                    .dismiss_outcome(crate::widgets::contest_status::latest_contest(
+                        &self.session,
+                    ))
+            }
+            Accounting => {
+                let spend = &self.session.snapshot.daily_spend;
+                self.accounting_dismissed = Some((spend.day.clone(), spend.unknown_calls));
             }
             Wait => return,
         }
@@ -1036,7 +1085,10 @@ impl App {
                 && help.topics().get(help.selected) == Some(&help.context)
                 && let Some(example) = help.example()
             {
-                let _ = self.input.apply(EditorAction::SelectAll);
+                if !self.input.text().is_empty() {
+                    self.input.accept_submission();
+                    self.notice = Some("Draft saved to history · Up recalls it.".into());
+                }
                 let _ = self.input.apply(EditorAction::Insert(example.into()));
                 self.help = None;
                 self.focus_input = true;
@@ -1056,10 +1108,9 @@ impl App {
             if crate::help::bindings::matches(key, crate::help::bindings::Action::Help)
                 && (key.code == KeyCode::F(1) || !self.text_entry_focused())
             {
-                self.help = Some(crate::widgets::help::HelpState::from_app(
-                    self,
-                    self.help_context(),
-                ));
+                let mut help = crate::widgets::help::HelpState::from_app(self, self.help_context());
+                self.add_recovery_help(&mut help);
+                self.help = Some(help);
                 self.dirty = true;
                 return;
             }
@@ -1072,7 +1123,7 @@ impl App {
                 self.quit = true;
                 return;
             }
-            if key.kind == KeyEventKind::Press && key.code == KeyCode::Esc {
+            if key.kind == KeyEventKind::Press && bindings::matches(key, Action::Escape) {
                 self.escape(now);
                 return;
             }
@@ -1089,7 +1140,8 @@ impl App {
                     self.copy_selected();
                     return;
                 }
-                if self.search_open && self.search_key(key) {
+                if self.search_open {
+                    self.search_key(key);
                     return;
                 }
             }

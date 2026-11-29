@@ -354,17 +354,41 @@ fn command(name: &str) -> &'static str {
         .find_map(|(command, _)| (*command == name).then_some(*command))
         .expect("terminal action must exist in the parser inventory")
 }
-pub fn action_row(state: &ContestState) -> String {
-    let save = command("/save");
-    let export = command("/export");
-    let scope = serde_json::to_value(identity(state).2).expect("kind");
-    let scope = scope.as_str().unwrap_or("room");
-    let details = crate::help::bindings::key(crate::help::bindings::Action::Detail);
-    if outcome(state) == RunOutcome::Complete {
-        format!("{save} · {export} {scope} · {details} details")
+/// The result action shared by the outcome bar and contextual recovery help.
+pub fn result_action(session: &crate::session::Session, state: &ContestState) -> String {
+    let (id, _, kind) = identity(state);
+    let view = session.contests.get(&id);
+    let has_result = outcome(state) == RunOutcome::Complete
+        || matches!(state, ContestState::Selection(s) if !s.answers.is_empty())
+        || view.is_some_and(|v| {
+            !v.artifacts.is_empty()
+                || !v.reports.is_empty()
+                || v.work.values().any(|w| w.status == WorkStatus::Completed)
+                || session.transcript.cards.values().any(|c| {
+                    !c.text.trim().is_empty() && c.work_id.is_some_and(|w| v.work.contains_key(&w))
+                })
+        })
+        || session.snapshot.context.records.iter().any(|r| {
+            r.contest_id == Some(id)
+                && matches!(r.author, Actor::Member(_))
+                && !r.content.trim().is_empty()
+        });
+    if has_result {
+        command("/save").into()
     } else {
-        format!("{export} {scope} · edit and resubmit the contest command · {details} details")
+        format!("{} {}", command("/export"), kind.as_str())
     }
+}
+pub fn action_row(session: &crate::session::Session, state: &ContestState) -> String {
+    let action = result_action(session, state);
+    let export = format!("{} {}", command("/export"), identity(state).2.as_str());
+    let result = if action == command("/save") {
+        format!("{action} · {export}")
+    } else {
+        action
+    };
+    let details = crate::help::bindings::key(crate::help::bindings::Action::Detail);
+    format!("{result} · {details} details")
 }
 
 pub fn latest_contest(session: &crate::session::Session) -> Option<ContestId> {

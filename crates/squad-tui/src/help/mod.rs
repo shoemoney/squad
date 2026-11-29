@@ -99,7 +99,7 @@ pub fn next_action(state: DeadEnd) -> NextAction {
             "The contest output was malformed. Rerun the contest command; reply retry cannot restart it."
         }
         DeadEnd::Accounting => {
-            "Cost unknown: pending is a held reserve, unknown counts calls without a final cost. Accounting settles later."
+            "Cost unknown: pending is a held reserve, unknown counts calls without a final cost. Accounting settles later; Esc dismisses this notice."
         }
         DeadEnd::Error => "Read the error details; use /help for available actions.",
         DeadEnd::Recipient => "Add @all or a member name, then press Enter.",
@@ -109,7 +109,9 @@ pub fn next_action(state: DeadEnd) -> NextAction {
         DeadEnd::CapRefusal => {
             "Raise SQUAD_DAILY_MAX_USD in configuration and restart, or wait: the daily max resets tomorrow."
         }
-        DeadEnd::Stopped => "Review partial results with /save or start a new contest.",
+        DeadEnd::Stopped => {
+            "Use /save when partial results exist; otherwise /export <scope> inspects the contest."
+        }
         DeadEnd::Failed => "Inspect failed work; rerun the contest.",
         DeadEnd::UnknownCommand => "Use /help to find supported commands.",
         DeadEnd::OfflineMember => {
@@ -124,6 +126,21 @@ pub fn next_action(state: DeadEnd) -> NextAction {
         keys: bindings::RECOVERY_KEYS,
     }
 }
+pub fn recovery_message(app: &crate::app::App, dead_end: DeadEnd) -> String {
+    if matches!(
+        dead_end,
+        DeadEnd::Stopped | DeadEnd::Failed | DeadEnd::InvalidOutput
+    ) && let Some(id) = crate::widgets::contest_status::latest_contest(&app.session)
+        && let Some(state) = app.session.contests.get(&id).and_then(|v| v.state.as_ref())
+    {
+        return format!(
+            "Review results with {} or start a new contest.",
+            crate::widgets::contest_status::result_action(&app.session, state)
+        );
+    }
+    next_action(dead_end).message
+}
+
 pub fn next_action_line(state: DeadEnd) -> String {
     let n = next_action(state);
     format!("Next: {} · Ctrl+C exit · ? help", n.message)
@@ -182,22 +199,6 @@ pub fn classify_error(error: &squad_protocol::ErrorPayload) -> DeadEnd {
 }
 
 pub fn dead_end(app: &crate::app::App) -> Option<DeadEnd> {
-    if let Some(error) = &app.session.error_payload {
-        if let Some(work) = error.work_id
-            && !app.session.can_retry(work)
-        {
-            return Some(if error.contest_id.is_some() {
-                DeadEnd::ContestFailure
-            } else {
-                DeadEnd::CancelledReply
-            });
-        }
-        return Some(classify_error(error));
-    }
-    if app.session.snapshot.daily_spend.unknown_calls > 0 {
-        return Some(DeadEnd::Accounting);
-    }
-
     if let Some(error) = app
         .preview
         .as_ref()
@@ -211,6 +212,18 @@ pub fn dead_end(app: &crate::app::App) -> Option<DeadEnd> {
             | squad_protocol::ErrorCode::UNKNOWN_RECIPIENT => DeadEnd::Recipient,
             _ => DeadEnd::Validation,
         });
+    }
+    if let Some(error) = &app.session.error_payload {
+        if let Some(work) = error.work_id
+            && !app.session.can_retry(work)
+        {
+            return Some(if error.contest_id.is_some() {
+                DeadEnd::ContestFailure
+            } else {
+                DeadEnd::CancelledReply
+            });
+        }
+        return Some(classify_error(error));
     }
     if app.session.last_error.is_some() {
         return Some(DeadEnd::Error);
@@ -265,6 +278,9 @@ pub fn dead_end(app: &crate::app::App) -> Option<DeadEnd> {
         || !app.session.transcript.follow
     {
         return None;
+    }
+    if app.accounting_visible() {
+        return Some(DeadEnd::Accounting);
     }
     if app.session.snapshot.events.is_empty()
         && app.session.transcript.cards.is_empty()

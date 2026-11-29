@@ -36,7 +36,7 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         .clone()
         .or_else(|| app.session.last_error.clone());
     if let Some(state) = crate::help::dead_end(app) {
-        let next = crate::help::next_action(state).message;
+        let next = crate::help::recovery_message(app, state);
         notice = Some(match notice {
             Some(text) => format!("{text}\nNext: {next}"),
             None => format!("Next: {next}"),
@@ -297,6 +297,8 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     let recipients = app
         .preview
         .as_ref()
+        .ok()
+        .filter(|v| !v.recipients.is_empty())
         .map_or("squad".into(), |v| v.recipients.join(" "));
     let chrome = if app.focus_input {
         theme.chrome()

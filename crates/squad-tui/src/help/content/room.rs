@@ -12,7 +12,7 @@ pub static Composer: HelpTopic = HelpTopic {
         super::super::bindings::hint(super::super::bindings::Action::Help),
     ],
     commands: &[("/help", "Open contextual help")],
-    tips: &[],
+    tips: &["Esc dismisses the outcome bar after overlays and active stop actions."],
     see_also: &[HelpContext::Composer],
 };
 #[allow(non_upper_case_globals)]

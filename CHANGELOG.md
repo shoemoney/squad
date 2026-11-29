@@ -30,6 +30,15 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Accounting notices can be dismissed with Esc and yield to current request errors and other recovery guidance; held reserves are unaffected.
+- Handled local commands leave the composer empty and remain in history, including refused /save; the input recipient label always has a fallback.
+- Terminal reply failures publish the final released reserve; the store was correct and the pending-dollar header was stale. Unknown-cost attempts keep their holds.
+- Budget display refresh failures log a warning and preserve the request outcome and final receipt.
+- Esc dismisses the outcome bar after overlays and stop actions; /clear and new requests retire it too.
+- Outcome actions and recovery help share result availability: /save for available partial results, /export otherwise.
+- Terminal report caches invalidate on state version, palette/no-color, width and Details changes, with fresh presentation revisions.
+- Search consumes unhandled editing keys; search, help filters and export paths cannot edit the hidden composer.
+- Inserting a help example preserves an existing draft in recall history and explains how to recall it.
 - A failed judge card stays visible when its contest ends without a ruling.
 - Scoped contest recovery retires after a successful rerun, including modes that produce only artifacts. Dismissed recovery stays dismissed, failed reply selection records retire on recovery, unrelated file errors are preserved, and delayed tokens after a failure are ignored.
 - Accepted Debate case titles resolve from their owning contest in live and resumed history.
@@ -37,9 +46,7 @@ All notable changes to Squad will be documented in this file, following
 - Plain Up on an empty draft, or on the first line of a draft, recalls the previous input, and Down on the last line steps forward again, as the failed-run hints already promised. Alt+Up and Alt+Down still work, and multi-line drafts still move between lines first.
 - Input history survives `squad -r`: it is rebuilt from the session's own sent messages.
 - A bracketed paste now lands in the text field that has focus (help filter, export path, search query, then the composer) instead of always in the composer. Single-line fields take it literally with newlines turned into spaces, and the composer draft is left untouched.
-
 - 🛡️ Make explicit failed-reply retries durably single-use and replace the failed card while retrying; restrict recovery hints to supported actions. Preserve completed selection save labels and order recovery freshness by committed sequence.
-
 - Materialize selectable failed reply work before tokens arrive and retain partial failures for retry.
 - Explain typed provider, credential, cap, contest output and accounting failures; retire dismissed recovery.
 - Save the latest stopped or failed contest by ID with partial labels and an acknowledgement naming its prompt.
