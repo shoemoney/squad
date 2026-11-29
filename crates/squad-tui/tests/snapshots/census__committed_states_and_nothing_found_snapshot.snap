@@ -16,7 +16,7 @@ Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=0,
 estimateLow=null, estimateHigh=null; input gaps:
 Discovery curve
 Pass 1 · plan 1: new 0, cumulative 0, singletons 0
-Send singletons to $grill. Stop census first to release its active-contest claim.
+Send singletons to $grill.
 Rating
 CENSUS
 Estimate unavailable
@@ -31,7 +31,7 @@ Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=0,
 estimateLow=null, estimateHigh=null; input gaps:
 Discovery curve
 Pass 1 · plan 1: new 0, cumulative 0, singletons 0
-Send singletons to $grill. Stop census first to release its active-contest claim.
+Send singletons to $grill.
 WaitingForPlan
 CENSUS
 Estimate unavailable
@@ -46,7 +46,7 @@ Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=0,
 estimateLow=null, estimateHigh=null; input gaps:
 Discovery curve
 Pass 1 · plan 1: new 0, cumulative 0, singletons 0
-Send singletons to $grill. Stop census first to release its active-contest claim.
+Send singletons to $grill.
 /continue keeps this plan; /continue "replacement plan" patches it. /stop releases the
 contest claim.
 Stopped
@@ -63,7 +63,7 @@ Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=0,
 estimateLow=null, estimateHigh=null; input gaps:
 Discovery curve
 Pass 1 · plan 1: new 0, cumulative 0, singletons 0
-Send singletons to $grill. Stop census first to release its active-contest claim.
+Send singletons to $grill.
 Failed
 CENSUS
 Estimate unavailable
@@ -78,7 +78,7 @@ Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=0,
 estimateLow=null, estimateHigh=null; input gaps:
 Discovery curve
 Pass 1 · plan 1: new 0, cumulative 0, singletons 0
-Send singletons to $grill. Stop census first to release its active-contest claim.
+Send singletons to $grill.
 Complete
 CENSUS
 Estimate unavailable
@@ -94,4 +94,4 @@ Chao1 provenance: f1=0, f2=0, branch=zero_doubletons, unrounded U=0; found=0,
 estimateLow=null, estimateHigh=null; input gaps:
 Discovery curve
 Pass 1 · plan 1: new 0, cumulative 0, singletons 0
-Send singletons to $grill. Stop census first to release its active-contest claim.
+Send singletons to $grill.

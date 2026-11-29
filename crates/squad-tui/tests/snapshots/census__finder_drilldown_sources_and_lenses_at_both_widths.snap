@@ -36,8 +36,7 @@ gaps: g1
 Discovery curve
 Pass 1 · plan 1: new 1, cumulative 1,
 singletons 1
-Send singletons to $grill. Stop census first
-to release its active-contest claim.
+Send singletons to $grill.
 width=45, details=true
 CENSUS
 Estimate unavailable
@@ -71,8 +70,7 @@ gaps: g1
 Discovery curve
 Pass 1 · plan 1: new 1, cumulative 1,
 singletons 1
-Send singletons to $grill. Stop census first
-to release its active-contest claim.
+Send singletons to $grill.
 width=90, details=false
 CENSUS
 Estimate unavailable
@@ -97,7 +95,7 @@ Chao1 provenance: f1=1, f2=0, branch=zero_doubletons, unrounded U=0; found=1,
 estimateLow=0, estimateHigh=0; input gaps: g1
 Discovery curve
 Pass 1 · plan 1: new 1, cumulative 1, singletons 1
-Send singletons to $grill. Stop census first to release its active-contest claim.
+Send singletons to $grill.
 width=90, details=true
 CENSUS
 Estimate unavailable
@@ -121,4 +119,4 @@ Chao1 provenance: f1=1, f2=0, branch=zero_doubletons, unrounded U=0; found=1,
 estimateLow=0, estimateHigh=0; input gaps: g1
 Discovery curve
 Pass 1 · plan 1: new 1, cumulative 1, singletons 1
-Send singletons to $grill. Stop census first to release its active-contest claim.
+Send singletons to $grill.
