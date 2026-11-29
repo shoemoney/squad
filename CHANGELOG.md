@@ -6,6 +6,22 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Added
+
+- `SQUAD_THEME=auto|dark|light|mono` (default `auto`). Auto asks the terminal for its background with OSC 11, then falls back to `COLORFGBG`, then to dark. The probe is bounded by a short timeout, runs before the input reader starts, and consumes its own reply (it follows the query with a device-attributes request), so a silent terminal costs at most that timeout and nothing leaks into the composer.
+- A light palette whose member colours, accent and status colours all reach 4.5:1 against white (3:1 for rules and glyphs), and a test that computes the WCAG contrast of every palette entry for both themes, in true colour and the 256-colour palette. Colours produced elsewhere (markdown, syntax highlighting, effects) are pulled onto the palette as the frame is finished.
+- `scripts/offline-room.sh` passes `NO_COLOR`, `COLORTERM` and `SQUAD_THEME` into the sanitised room (and into `--tmux` sessions); everything else stays cleared.
+
+### Changed
+
+- Colour depth: `COLORTERM=truecolor|24bit` selects true colour, a TERM with 16 or fewer colours (`xterm-16color`, `linux`, `vt100`, `screen`…) selects the ANSI-16 mapping, and any other TERM gets the 256-colour palette. RGB is never emitted below true colour.
+- `NO_COLOR` with an empty value no longer disables colour (only a non-empty value does, as documented). `SQUAD_THEME=mono` is the same as `NO_COLOR`; focus, severity and identity then rely on bold, reverse, dim and the nick text.
+- Calmer bottom of the screen: the input rule is dim and only its label carries the accent, the outcome bar has one bold row, and the notice hint no longer shouts. No layout or wording changed.
+
+### Fixed
+
+- On a light terminal the member labels, the gold input divider and the budget glyphs were nearly invisible.
+
 ## [0.4.0] - 2026-11-29
 
 ### Added

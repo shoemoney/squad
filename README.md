@@ -1442,6 +1442,32 @@ The room runs in as little as 80x24 (its minimum). The layout narrows, and the k
 
 Squad's effects (banners, the verdict reveal, motion in the room) scale down with your terminal and `NO_COLOR`. Pick the level with `SQUAD_FX` (`full`, `lite`, `off`) and the banner size with `SQUAD_BANNERS`. This is the effects reel from the repository, recorded in a full-colour terminal.
 
+### 🎨 Themes and colours
+
+Squad reads your terminal instead of assuming a black one. `SQUAD_THEME=auto` (the default) asks the terminal for its background colour (OSC 11, with a short timeout, so a terminal that does not answer costs a moment and nothing more), then falls back to `COLORFGBG`, then to dark. Set `SQUAD_THEME=dark` or `light` to choose yourself. The light palette keeps every label at 4.5:1 contrast against white and every rule and glyph at 3:1, and the dark palette is held to the same bar against black. A unit test computes the contrast of every palette entry, so a new colour cannot slip below it.
+
+| You set | You get |
+|---|---|
+| `COLORTERM=truecolor` or `24bit` | 24-bit colour |
+| a `TERM` with 256 colours (or an unfamiliar one) | the 256-colour palette; RGB is never sent |
+| `TERM=xterm-16color`, `linux`, `vt100`, `screen`… | the ANSI-16 mapping, which uses only hues that stay legible on your background |
+| `NO_COLOR=1` (any non-empty value) or `SQUAD_THEME=mono` | no colour at all |
+
+With no colour, nothing relies on hue: the focused input label is reversed, quiet text is dim, the headline of a result is bold, links stay underlined, inline code stays bold, and every member is named in text beside its rail.
+
+<table>
+<tr>
+<td><img src="docs/media/themes/kitty-dark.png" alt="Kitty, dark theme, true colour: a finished survey with its pinned outcome bar above the input." width="440"><br><sub>kitty, dark, true colour</sub></td>
+<td><img src="docs/media/themes/xterm-light.png" alt="A default white xterm, light theme: darker member labels, an amber accent and a grey input rule." width="440"><br><sub>xterm, light (auto-detected)</sub></td>
+</tr>
+<tr>
+<td><img src="docs/media/themes/no-color.png" alt="The same room with NO_COLOR=1: bold and reverse carry focus and the result headline." width="440"><br><sub><code>NO_COLOR=1</code> (screenshot converted to grey to hide font anti-aliasing)</sub></td>
+<td><img src="docs/media/themes/ansi16.png" alt="The same room with TERM=xterm-16color on a white xterm: red, blue and magenta member labels." width="440"><br><sub><code>TERM=xterm-16color</code></sub></td>
+</tr>
+</table>
+
+Try any of them without touching your own environment: `SQUAD_THEME=light scripts/offline-room.sh` (see [the offline fixture](docs/offline-fixture.md)).
+
 <details>
 <summary><b>📖 Room manual: addressing, commands, question-first debates and every key</b></summary>
 
@@ -2112,7 +2138,8 @@ Every variable below is optional, except `OPENROUTER_API_KEY`. Run `squad doctor
 | `SQUAD_PROMPTS_DIR` | Unset (built-in prompts) | Directory of prompt templates to use instead of the built-in ones. The built-in pack lives in `crates/squad-core/prompts` and ships inside the `squad-core` package. |
 | `SQUAD_DATA_DIR` | Linux: `~/.local/share/squad` (or `$XDG_DATA_HOME/squad`). macOS: `~/Library/Application Support/squad` | Where the database, cache and logs live. `--data-dir` overrides it. |
 | `SQUAD_LOG_LEVEL` | `info` | `trace`, `debug`, `info`, `warn`, `error` or `off`. |
-| `NO_COLOR` | Unset | Any non-empty value turns colour off. |
+| `NO_COLOR` | Unset | Any non-empty value turns colour off. An empty value is ignored. |
+| `SQUAD_THEME` | `auto` | `auto`, `dark`, `light` or `mono`. `auto` asks the terminal for its background colour and falls back to `COLORFGBG`, then to dark. `mono` is the same as `NO_COLOR`. See [Themes and colours](#-themes-and-colours). |
 | `SQUAD_BANNERS` | `on` | `on`, `compact` or `off` for contest banners. |
 | `SQUAD_TIPS` | `on` | `on` or `off`; rotate parser-checked composer examples and keyboard tips every 8 seconds while the draft is empty. |
 | `SQUAD_FX` | `full` | Animation level: `full`, `lite` or `off`. `lite` is picked automatically only when this is unset. |
@@ -2123,7 +2150,7 @@ These are read from the environment, but they are not Squad settings:
 | Variable | Used for |
 |---|---|
 | `HOME`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `APPDATA`, `LOCALAPPDATA` | Locating the config and data directories. |
-| `TERM`, `COLORTERM`, `SSH_TTY`, `TMUX` | Choosing colour and animation behaviour in the TUI. |
+| `TERM`, `COLORTERM`, `COLORFGBG`, `SSH_TTY`, `TMUX` | Choosing colour depth, theme and animation behaviour in the TUI. |
 
 Benchmark-only variables, read by `cargo bench` and not used by the app:
 
@@ -2480,8 +2507,8 @@ Terminal requirements:
 
 - At least **80 columns by 24 rows**. Smaller windows show `Terminal too small` until you resize.
 - `TERM` must be set and must not be `dumb`.
-- Colour follows `NO_COLOR`, `COLORTERM` and `TERM`. `squad doctor` reports the colour level and the terminal size.
-- With `NO_COLOR` set, the room draws no foreground or background colours.
+- Colour follows `NO_COLOR`, `SQUAD_THEME`, `COLORTERM` and `TERM`. `squad doctor` reports the colour level and the terminal size.
+- With `NO_COLOR` set (or `SQUAD_THEME=mono`), the room draws no foreground or background colours.
 - Ctrl+C inside the room quits and exits `0`. A SIGINT sent to the process exits `130`. Both leave the alternate screen, show the cursor and turn raw mode off.
 - A terminal that closes mid-reply sends SIGHUP, which ends the process without a clean room shutdown. The unfinished replies stay queued in the database, and the next start runs them again.
 
