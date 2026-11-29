@@ -14,6 +14,8 @@ All notable changes to Squad will be documented in this file, following
 
 - Resolve accepted Debate case titles from their owning contest when displaying live or resumed history.
 
+- Refresh published accounting after engine moves release unused reservations; completed contests no longer leave stale pending spend in the live header.
+
 ## [0.3.0] - 2026-11-29
 
 ### Added

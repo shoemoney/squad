@@ -281,6 +281,42 @@ impl Router {
             }
             Err(e) => tracing::error!(error=%e,"Contest engine failed to advance"),
         }
+        // Engines release unused contest holds after the executor's UsageRecord
+        // and BudgetState commit. Publish the resulting balance after those moves,
+        // so live consumers observe the same accounting as a restored snapshot.
+        if !outcome.events.is_empty() && !outcome.duplicate {
+            let max = self.daily_max;
+            let refresh_id = EventId::new();
+            let refreshed = self.store.commit(
+                refresh_id,
+                "budget-refresh".into(),
+                refresh_id.to_string(),
+                move |tx, group| {
+                    let day = group.accepted_at.format("%Y-%m-%d").to_string();
+                    let budget = squad_store::accounting::budget(tx, &day, max)?;
+                    let published: Option<String> = tx.query_row(
+                        "SELECT payload FROM events WHERE kind='budget.state' ORDER BY seq DESC LIMIT 1",
+                        [], |r| r.get(0),
+                    ).optional()?;
+                    if let Some(published) = published
+                        && serde_json::from_str::<BudgetStateEvent>(&published)? == budget
+                    {
+                        return Ok(group.accepted(refresh_id));
+                    }
+                    group.push(
+                        tx,
+                        envelope(
+                            original_id,
+                            Actor::System,
+                            vec![Recipient::Me],
+                            EnvelopePayload::BudgetState(budget),
+                        ),
+                    )?;
+                    Ok(group.accepted(refresh_id))
+                },
+            )?;
+            outcome.events.extend(refreshed.events);
+        }
         if !outcome.duplicate
             && let RequestResult::Accepted {
                 event_ids, cursor, ..
