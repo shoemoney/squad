@@ -495,9 +495,7 @@ impl Session {
                 .and_then(|error| error.contest_id)
                 .and_then(|failed| self.contests.get(&failed))
                 .and_then(|failed| failed.state.as_ref())
-                .is_some_and(|failed| {
-                    crate::help::contest_context(failed) == crate::help::contest_context(&state)
-                })
+                .is_some_and(|failed| crate::save::kind_of(failed) == crate::save::kind_of(&state))
         {
             self.dismiss_error();
         }

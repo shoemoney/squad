@@ -240,3 +240,42 @@ fn unrelated_reply_completion_keeps_local_file_error() {
     complete(&mut s, &generation(), "unrelated reply");
     assert!(s.last_error.is_some());
 }
+
+#[test]
+fn successful_pick_mode_rerun_retires_selection_failure() {
+    let mut s = Session::default();
+    let g = generation();
+    let id = ContestId::new();
+    commit(
+        &mut s,
+        &g,
+        EnvelopePayload::ContestState(ContestState::Selection(ContestSelectionState {
+            contest_id: id,
+            kind: ContestKind::Debate,
+            state: ContestSelectionStatus::Failed,
+            state_version: 1,
+            question_message_id: MessageId::new(),
+            addressed: vec![],
+            answers: vec![],
+            required_picks: 2,
+        })),
+    );
+    let mut failure = error(g.work_id, g.trigger_event_id);
+    failure.contest_id = Some(id);
+    failure.work_id = None;
+    commit(&mut s, &g, EnvelopePayload::Error(failure));
+    commit(
+        &mut s,
+        &g,
+        EnvelopePayload::ContestState(ContestState::Generic(GenericContestState {
+            contest_id: ContestId::new(),
+            kind: ContestKind::Debate,
+            state_version: 1,
+            status: Text::new("COMPLETE").unwrap(),
+            step_id: None,
+            artifact_event_ids: vec![],
+            terminal_reason: None,
+        })),
+    );
+    assert!(s.last_error.is_none());
+}

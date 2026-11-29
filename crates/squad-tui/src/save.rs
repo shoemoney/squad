@@ -23,7 +23,7 @@ pub struct SaveJob {
     pub cwd: PathBuf,
 }
 
-fn kind_of(state: &ContestState) -> ContestKind {
+pub(crate) fn kind_of(state: &ContestState) -> ContestKind {
     match state {
         ContestState::Tune(_) => ContestKind::Tune,
         ContestState::BassAckwardsPrd(_) => ContestKind::BassAckwardsPrd,
