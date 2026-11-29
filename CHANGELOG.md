@@ -62,6 +62,10 @@ All notable changes to Squad will be documented in this file, following
 - A tournament over the daily cap is rejected at admission with the exact reason, hint and
   estimate. It no longer leaves a FAILED contest card with no visible explanation.
 
+- All contest modes now show a clear terminal outcome and a save or rerun hint,
+  retaining reports while retiring stale phases and internal judging cards on completion,
+  stop, failure and cancellation, including after resume.
+
 ### Internal
 
 - Test coverage for census restore and duplicate replay, completed D71 mode results, and
