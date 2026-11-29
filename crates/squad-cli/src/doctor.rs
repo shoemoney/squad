@@ -61,11 +61,6 @@ pub fn run(
                 text,
                 "Configuration: PASS - {source}; process environment overrides file values; parsing and references validated"
             );
-            let _ = writeln!(
-                text,
-                "SQUAD_CENSUS_PASSES seed: {} (default 2, range 1..=5; stored CENSUS_PASSES takes precedence)",
-                config.defaults.census_passes
-            );
             for agent in &config.agents {
                 let _ = writeln!(text, "  {}: {}", agent.nick, agent.model);
             }
@@ -210,7 +205,7 @@ pub fn run(
     if show_env {
         text.push_str("\nSupported environment variables and defaults:\n");
         text.push_str(include_str!("env-help.md"));
-        text.push_str("\nProcess environment overrides file values, including empty values. Load exactly one environment file.\nPersisted ROUNDS, GRILL_ROUNDS and CENSUS_PASSES override their environment seeds.\nLoaded roster and numeric values are reported above; credential values are never displayed.\n");
+        text.push_str("\nProcess environment overrides file values, including empty values. Load exactly one environment file.\nPersisted /set settings override their environment seeds.\nLoaded roster and numeric values are reported above; credential values are never displayed.\n");
     }
     let _ = writeln!(text, "Overall: {}", if failed { "FAIL" } else { "PASS" });
     Report {
@@ -333,12 +328,6 @@ fn environment_lines(config: &SquadConfig, effective: &EffectiveEnvironment) -> 
             "positive finite number",
         ),
         (
-            "SQUAD_GRILL_ROUNDS",
-            config.defaults.grill_rounds.to_string(),
-            "2",
-            "1..=10",
-        ),
-        (
             "SQUAD_PLAN_WORDS",
             config.prompts.limits.plan_words.to_string(),
             "1200",
@@ -355,6 +344,38 @@ fn environment_lines(config: &SquadConfig, effective: &EffectiveEnvironment) -> 
             text,
             "{name}: effective {effective_value}; source {}; default {default}; accepted {accepted}",
             source(name)
+        );
+    }
+    for spec in squad_protocol::parser::VARIABLE_INVENTORY {
+        let name = spec.name.as_str();
+        let value = match spec.name {
+            squad_protocol::parser::VariableName::Rounds => config.defaults.rounds,
+            squad_protocol::parser::VariableName::GrillRounds => config.defaults.grill_rounds,
+            squad_protocol::parser::VariableName::NegotiateRounds => {
+                config.defaults.negotiate_rounds
+            }
+            squad_protocol::parser::VariableName::ReadbackRounds => config.defaults.readback_rounds,
+            squad_protocol::parser::VariableName::DebugRounds => config.defaults.debug_rounds,
+            squad_protocol::parser::VariableName::PrdHumanReview => {
+                config.defaults.prd_human_review
+            }
+            squad_protocol::parser::VariableName::TuneGenerations => {
+                config.defaults.tune_generations
+            }
+            squad_protocol::parser::VariableName::CensusPasses => config.defaults.census_passes,
+        };
+        let _ = writeln!(
+            text,
+            "SQUAD_{name} seed: {value} (default {}, range {}..={}; stored {name} takes precedence) — {}",
+            spec.default, spec.min, spec.max, spec.description
+        );
+        let _ = writeln!(
+            text,
+            "SQUAD_{name}: effective {value}; source {}; default {}; accepted {}..={}",
+            source(&format!("SQUAD_{name}")),
+            spec.default,
+            spec.min,
+            spec.max
         );
     }
     for agent in &config.agents {

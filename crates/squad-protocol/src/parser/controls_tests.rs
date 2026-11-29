@@ -151,7 +151,7 @@ fn continuation_checks_attachments_and_authoritative_wait() {
         ctx.active_contest = Some(state(kind, status, 7));
         assert_eq!(
             parse("/continue", &meta, &ctx).unwrap_err().message,
-            "No census is waiting for a plan."
+            "Nothing is waiting; /continue resumes a paused plan or review.\nTry: @all $census Draft a plan"
         );
     }
     ctx.active_contest = Some(state(ContestKind::Census, "WAITING_FOR_PLAN", 7));
@@ -247,7 +247,10 @@ fn acceptance_shape_identifiers_cells_and_staleness() {
     for bad in ["nope", "01900000-0000-7000-8000-000000000001"] {
         let error = parse(&format!("/accept {bad} -- reason"), &meta, &ctx).unwrap_err();
         assert_eq!(error.code, ErrorCode::INVALID_COMMAND);
-        assert_eq!(error.message, format!("Invalid cellId: {bad}."));
+        assert_eq!(
+            error.message,
+            "Invalid cellId; find IDs in /export room.\nTry: /export room"
+        );
         assert_eq!(
             &format!("/accept {bad} -- reason")[error.span.start..error.span.end],
             bad

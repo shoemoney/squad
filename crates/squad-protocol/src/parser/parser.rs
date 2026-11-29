@@ -17,30 +17,26 @@ fn variable(name: &str, span: Span) -> Result<VariableName, ParseError> {
         .ok_or_else(|| Rule::UnknownVariable.error(span, &[("name", name)]))
 }
 fn value(name: &VariableName, value: &str, span: Span) -> Result<u8, ParseError> {
-    let (max, rule) = match name {
-        VariableName::Rounds => (20, Rule::Rounds),
-        VariableName::NegotiateRounds => (6, Rule::NegotiateRounds),
-        VariableName::ReadbackRounds => (4, Rule::ReadbackRounds),
-        VariableName::DebugRounds => (6, Rule::DebugRounds),
-        VariableName::TuneGenerations => (6, Rule::TuneGenerations),
-        VariableName::PrdHumanReview => (1, Rule::PrdHumanReview),
-
-        VariableName::GrillRounds => (10, Rule::GrillRounds),
-        VariableName::CensusPasses => (5, Rule::CensusPasses),
-    };
+    let spec = name.spec();
     if !value.is_empty()
         && value.bytes().all(|b| b.is_ascii_digit())
         && let Ok(n) = value.parse::<u8>()
-        && ((if *name == VariableName::PrdHumanReview {
-            0
-        } else {
-            1
-        })..=max)
-            .contains(&n)
+        && (spec.min..=spec.max).contains(&n)
     {
         return Ok(n);
     }
-    Err(rule.error(span, &[]))
+    Err(ParseError {
+        code: crate::ErrorCode::INVALID_COMMAND,
+        message: format!(
+            "{} must be an integer from {} to {}.\nTry: /set {} {}",
+            name.as_str(),
+            spec.min,
+            spec.max,
+            name.as_str(),
+            spec.default
+        ),
+        span,
+    })
 }
 
 /// Parse human text. All external facts are supplied by the caller; no I/O occurs.
@@ -539,9 +535,7 @@ pub fn resolve_recipients(
                 let nick = Nick::new(name)
                     .ok()
                     .filter(|n| roster.contains(n))
-                    .ok_or_else(|| {
-                        Rule::UnknownRecipient.error(t.span.clone(), &[("nick", name)])
-                    })?;
+                    .ok_or_else(|| recipient_error(name, t.span.clone(), roster))?;
                 if matches!(t.kind, TokenKind::Exclusion(_)) {
                     recipients.retain(|n| *n != nick);
                     if recipients.is_empty() {
@@ -681,48 +675,17 @@ fn render(raw: &str, tokens: &[Token], vars: &RoomVariables, keep_judge: bool) -
     let end = out.trim_end().len().max(protected_end);
     out[leading.min(end)..end].to_owned()
 }
-const SET_USAGE: &str = "/set ROUNDS <1-20> | /set GRILL_ROUNDS <1-10> | /set CENSUS_PASSES <1-5>";
-const EXPORT_USAGE: &str =
-    "/export room | /export debate|grill|tournament|census|crosscheck|survey|probe [id]";
-fn export_usage() -> String {
-    let mut scopes = vec![
-        "debate",
-        "grill",
-        "tournament",
-        "census",
-        "crosscheck",
-        "survey",
-        "probe",
-    ];
-    for (kind, scope) in [
-        (crate::ContestKind::Forge, "forge"),
-        (crate::ContestKind::Forecast, "forecast"),
-        (crate::ContestKind::Decide, "decide"),
-        (crate::ContestKind::Negotiate, "negotiate"),
-        (crate::ContestKind::BlowItUp, "blow_it_up"),
-        (crate::ContestKind::Readback, "readback"),
-        (crate::ContestKind::Debugging, "debug"),
-        (crate::ContestKind::Trace, "trace"),
-        (crate::ContestKind::Rank, "rank"),
-        (crate::ContestKind::Tune, "tune"),
-        (crate::ContestKind::BassAckwardsPrd, "bass_ackwards_prd"),
-    ] {
-        if super::mode_enabled(kind) {
-            scopes.push(scope);
-        }
-    }
-    if scopes.len() == 7 {
-        EXPORT_USAGE.to_owned()
-    } else {
-        format!("/export room | /export {} [id]", scopes.join("|"))
+
+fn export_usage(span: Span) -> ParseError {
+    ParseError {
+        code: crate::ErrorCode::INVALID_COMMAND,
+        message: "Invalid export scope or arguments; see /help export.\nTry: /export room".into(),
+        span,
     }
 }
 /// Slash command vocabulary shared by parsing, help and composer completion.
 pub const SLASH_COMMANDS: &[(&str, &str)] = &[
-    (
-        "/set",
-        "ROUNDS <1-20> | GRILL_ROUNDS <1-10> | CENSUS_PASSES <1-5> | NEGOTIATE_ROUNDS <1-6> | READBACK_ROUNDS <1-4> | DEBUG_ROUNDS <1-6> | TUNE_GENERATIONS <1-6> | PRD_HUMAN_REVIEW <0|1>",
-    ),
+    ("/set", "[NAME VALUE] (omit to list settings)"),
     ("/answer", "<literal text>"),
     ("/stop", "[@nick]"),
     ("/judge", "[debateId]"),
@@ -730,10 +693,7 @@ pub const SLASH_COMMANDS: &[(&str, &str)] = &[
     ("/clear", ""),
     ("/who", ""),
     ("/help", ""),
-    (
-        "/export",
-        "room | debate|grill|tournament|census|crosscheck|survey|probe [id]",
-    ),
+    ("/export", "<scope> [contestId] (see scopes below)"),
     ("/save", "[path]"),
     ("/continue", "[\"<plan>\"]"),
     ("/accept", "<cellId…> -- <reason>"),
@@ -781,8 +741,20 @@ fn slash(raw: &str, ctx: &ParserSnapshot) -> Result<SlashAction, ParseError> {
             SlashAction::Answer { text }
         }
         "set" => {
+            if args.is_empty() {
+                return Ok(SlashAction::Settings);
+            }
             if args.len() != 2 {
-                return Err(usage(SET_USAGE));
+                let spec = &VARIABLE_INVENTORY[0];
+                return Err(ParseError {
+                    code: crate::ErrorCode::INVALID_COMMAND,
+                    message: format!(
+                        "Use /set NAME VALUE; /set lists settings and ranges.\nTry: /set {} {}",
+                        spec.name.as_str(),
+                        spec.default
+                    ),
+                    span: whole(raw),
+                });
             }
             let variable = variable(args[0], arg_span(0))?;
             let value = value(&variable, args[1], arg_span(1))?;
@@ -802,9 +774,7 @@ fn slash(raw: &str, ctx: &ParserSnapshot) -> Result<SlashAction, ParseError> {
                     Nick::new(name)
                         .ok()
                         .filter(|n| ctx.roster.contains(n))
-                        .ok_or_else(|| {
-                            Rule::UnknownRecipient.error(arg_span(0), &[("nick", name)])
-                        })?,
+                        .ok_or_else(|| recipient_error(name, arg_span(0), &ctx.roster))?,
                 )
             } else {
                 None
@@ -875,7 +845,7 @@ fn slash(raw: &str, ctx: &ParserSnapshot) -> Result<SlashAction, ParseError> {
         }
         "export" => {
             if args.is_empty() || args.len() > 2 {
-                return Err(usage(&export_usage()));
+                return Err(export_usage(whole(raw)));
             }
             let scope = match args[0] {
                 "room" => ExportScope::Room,
@@ -898,10 +868,19 @@ fn slash(raw: &str, ctx: &ParserSnapshot) -> Result<SlashAction, ParseError> {
                 "trace" => ExportScope::Trace,
                 "rank" => ExportScope::Rank,
 
-                _ => return Err(usage(&export_usage())),
+                _ => {
+                    let scope = nearest(args[0], &export_scopes());
+                    return Err(ParseError {
+                        code: crate::ErrorCode::INVALID_COMMAND,
+                        message: format!(
+                            "Unknown export scope; did you mean {scope}? See /help export.\nTry: /export {scope}"
+                        ),
+                        span: arg_span(0),
+                    });
+                }
             };
             if scope == ExportScope::Room && args.len() == 2 {
-                return Err(usage(&export_usage()));
+                return Err(export_usage(whole(raw)));
             }
             let id = args
                 .get(1)
@@ -918,7 +897,7 @@ fn slash(raw: &str, ctx: &ParserSnapshot) -> Result<SlashAction, ParseError> {
                 .map(|first| raw[first.start..].trim_end().to_owned()),
         },
         "clear" | "who" | "help" => {
-            if !args.is_empty() {
+            if !args.is_empty() && !(name == "help" && args == ["export"]) {
                 return Err(usage(&format!("/{name}")));
             }
             match name {

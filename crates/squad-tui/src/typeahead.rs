@@ -87,6 +87,9 @@ pub fn describe(token: &str, models: &[Model]) -> String {
             .map(|m| m.resolved_slug.to_string())
             .unwrap_or_default();
     }
+    if token == "/set" {
+        return squad_protocol::parser::variable_usage();
+    }
     MODES
         .iter()
         .filter(|(token, _)| crate::typeahead::enabled(token))

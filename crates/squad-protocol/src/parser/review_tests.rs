@@ -234,7 +234,7 @@ fn judge_overrides_only_recipient_combination_errors() {
         parse("@unknown $grill @judge", &context())
             .unwrap_err()
             .message,
-        "Unknown recipient: @unknown."
+        "Unknown recipient; live roster: @openai, @grok, @claude, @fable, @gemini, @muse.\nTry: @openai Hello"
     );
     assert_eq!(
         parse("@judge $grill @unknown", &context())
@@ -253,7 +253,7 @@ fn room_export_accepts_no_identifier() {
         parse(&raw, &ctx)
             .unwrap_err()
             .message
-            .starts_with("Usage: /export room")
+            .starts_with("Invalid export scope or arguments; see /help export.\nTry: /export room")
     );
     assert!(parse(&format!("/export debate {}", event(1)), &ctx).is_ok());
 }

@@ -339,7 +339,7 @@ impl Router {
                     .map(|n| n.as_str())
                     .collect::<Vec<_>>()
                     .join(", "),
-                Request::Help => "Address a member with @nick, or use /stop, /clear, /set".into(),
+                Request::Help => parser::command_help(),
                 _ => {
                     return Err(StoreError::Domain(
                         ErrorCode::COMMAND_NOT_IMPLEMENTED,
@@ -495,14 +495,32 @@ impl Router {
                 Request::Judge {debate_id,..}=>{
                     let debate_id=if let Some(id)=debate_id {id}else {
                         let raw:Option<String>=tx.query_row("SELECT contest_id FROM contests WHERE kind='debate' AND json_extract(state_json,'$.state') IN ('STOPPED','COMPLETE_UNJUDGED','FAILED') ORDER BY updated_seq DESC LIMIT 1",[],|r|r.get(0)).optional()?;
-                        raw.ok_or(StoreError::Domain(ErrorCode::DEBATE_NOT_FOUND,"Debate not found"))?.parse().map_err(|_|StoreError::Unavailable)?
+                        raw.ok_or(StoreError::Domain(ErrorCode::DEBATE_NOT_FOUND,"Debate not found; find IDs in /export room.\nTry: /export room"))?.parse().map_err(|_|StoreError::Unavailable)?
                     };
                     let state=squad_store::contests::debate(tx,debate_id)?;
                     debates::transition(tx,group,id,ContestTransitionSubmission {contest_id:debate_id,kind:ContestKind::Debate,expected_state_version:state.state_version,transition:ContestTransition::Debate(DebateTransition::JudgeOnlyRequested)})?;
                 },
                 Request::CensusContinue {contest_id,expected_state_version,plan_event_id,replacement_text,..}=>return census::continue_plan(tx,group,id,contest_id,expected_state_version,plan_event_id,replacement_text),
                 Request::SetVars {updates,..}=>variables::apply(tx,group,id,&updates)?,
-                Request::Stop {target,..}=>stop::apply(tx,group,id,target)?,
+                Request::Configure {updates,..}=> {
+                    let mut vars = parser::RoomVariables::default();
+                    for spec in parser::VARIABLE_INVENTORY {
+                        let value = tx.query_row("SELECT value FROM vars WHERE name=?", [spec.name.as_str()], |r| r.get(0))?;
+                        spec.name.set(&mut vars, value);
+                    }
+                    let text = if updates.is_empty() { parser::settings_table(&vars) } else {
+                        updates.iter().map(|u| format!("{}: {} → {} · applies to the next contest", u.name.as_str(), u.name.value(&vars), u.value)).collect::<Vec<_>>().join("\n")
+                    };
+                    variables::apply(tx,group,id,&updates)?;
+                    return Ok(RequestResult::Internal(InternalResult::Text {text}));
+                },
+                Request::Stop {target,..}=> {
+                    let idle_room = target.is_none();
+                    match stop::apply(tx,group,id,target) {
+                        Err(StoreError::Domain(ErrorCode::NOTHING_TO_STOP, _)) if idle_room => return Ok(RequestResult::Internal(InternalResult::Text {text: "Nothing is running.\nTry: @all <question>".into()})),
+                        result => result?,
+                    }
+                },
                 Request::Retry {work_id,..}=>retry::apply(tx,group,id,work_id)?,
                 Request::Regen {message_id,..}=>regen::apply(tx,group,id,message_id)?,
                 Request::Clear {..}=>clear::apply(tx,group,id,defaults)?,
@@ -990,6 +1008,7 @@ pub fn request_id(request: &Request) -> EventId {
         | Request::DebateCancel { request_id, .. }
         | Request::Judge { request_id, .. }
         | Request::SetVars { request_id, .. }
+        | Request::Configure { request_id, .. }
         | Request::Clear { request_id }
         | Request::Retry { request_id, .. }
         | Request::ContestPick { request_id, .. }

@@ -288,7 +288,9 @@ fn all_modes_against_each_active_kind_and_pending_pick() {
             parse(&format!("@all ${movement} Body"), &ctx)
                 .unwrap_err()
                 .to_string(),
-            format!("Unknown command: ${movement}.")
+            Rule::UnknownCommand
+                .error(Span { start: 0, end: 0 }, &[("verb", movement)])
+                .message
         );
     }
 }

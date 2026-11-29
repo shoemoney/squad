@@ -285,7 +285,7 @@ async fn stopping_a_new_mode_preflight_cancels_it_and_a_second_stop_is_rejected(
         assert!(
             matches!(
                 room.submit(Request::Stop { request_id: EventId::new(), target: None }).await,
-                RequestResult::Rejected { error, .. } if error.code == ErrorCode::NOTHING_TO_STOP
+                RequestResult::Internal(InternalResult::Text { text }) if text.contains("Nothing is running")
             ),
             "{kind:?}"
         );

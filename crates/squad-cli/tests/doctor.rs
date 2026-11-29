@@ -121,6 +121,18 @@ fn defaults_effective_values_and_sources_are_reported_for_every_documented_varia
     let temp = tempfile::tempdir().unwrap();
     let (ok, text) = doctor(temp.path(), &[], &["--env"]);
     assert!(ok, "{text}");
+    for spec in squad_protocol::parser::VARIABLE_INVENTORY {
+        assert!(text.contains(&format!(
+            "SQUAD_{} seed: {} (default {}, range {}..={}; stored {} takes precedence) — {}",
+            spec.name.as_str(),
+            spec.default,
+            spec.default,
+            spec.min,
+            spec.max,
+            spec.name.as_str(),
+            spec.description
+        )));
+    }
     for (name, effective, default) in [
         ("SQUAD_BANNERS", "on", "on"),
         ("SQUAD_FX", "full", "full"),

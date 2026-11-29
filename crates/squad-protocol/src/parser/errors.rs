@@ -151,7 +151,9 @@ impl Rule {
             Self::RankItems => "$rank takes three to forty items after --, one per line.",
             Self::TraceSources => "Add at least one source after -- for $trace.",
             Self::TraceSourceCount => "$trace takes at most twelve sources.",
-            Self::NoHuman => "Nothing is waiting for an answer.",
+            Self::NoHuman => {
+                "Nothing is waiting; /answer responds to human review prompts.\nTry: @all $debug Describe the failure"
+            }
             Self::ReadbackAnswer => {
                 "Answer with entry and reading, like 1b 2a, or /answer 3: your own reading."
             }
@@ -163,7 +165,9 @@ impl Rule {
             Self::ReadbackRounds => "READBACK_ROUNDS must be an integer from 1 to 4.",
             Self::DebugRounds => "DEBUG_ROUNDS must be an integer from 1 to 6.",
 
-            Self::CensusNotWaiting => "No census is waiting for a plan.",
+            Self::CensusNotWaiting => {
+                "Nothing is waiting; /continue resumes a paused plan or review.\nTry: @all $census Draft a plan"
+            }
             Self::ContinueSelection => {
                 "Select exactly one member reply or grill plan version for /continue."
             }
@@ -371,6 +375,81 @@ impl Rule {
         let mut message = self.template().to_owned();
         for (key, value) in values {
             message = message.replace(&format!("{{{key}}}"), value);
+        }
+        let arg = |key: &str| {
+            values
+                .iter()
+                .find(|(k, _)| *k == key)
+                .map(|(_, v)| *v)
+                .unwrap_or("")
+        };
+        match self {
+            Self::UnknownSlash => {
+                let names = super::SLASH_COMMANDS
+                    .iter()
+                    .map(|(n, _)| n.trim_start_matches('/'))
+                    .collect::<Vec<_>>();
+                let best = super::nearest(arg("name"), &names);
+                message =
+                    format!("Unknown command; did you mean /{best}? See /help.\nTry: /{best}");
+            }
+            Self::UnknownCommand => {
+                let names = super::export_scopes();
+                let names = names
+                    .into_iter()
+                    .filter(|n| *n != "room")
+                    .collect::<Vec<_>>();
+                let best = super::nearest(arg("verb"), &names);
+                message =
+                    format!("Unknown mode; did you mean ${best}?\nTry: @all ${best} <prompt>");
+            }
+            Self::UnknownVariable => {
+                let names = super::VARIABLE_INVENTORY
+                    .iter()
+                    .map(|v| v.name.as_str())
+                    .collect::<Vec<_>>();
+                let best = super::nearest(arg("name"), &names);
+                message = format!(
+                    "Unknown variable; did you mean {best}? Valid: {}.\nTry: /set {best} {}",
+                    names.join(", "),
+                    super::VariableName::from_name(best).unwrap().spec().default
+                );
+            }
+            Self::InvalidIdentifier => {
+                message = format!(
+                    "Invalid {}; find IDs in /export room.\nTry: /export room",
+                    arg("argument")
+                );
+            }
+            Self::Rounds
+            | Self::GrillRounds
+            | Self::CensusPasses
+            | Self::NegotiateRounds
+            | Self::ReadbackRounds
+            | Self::DebugRounds
+            | Self::TuneGenerations
+            | Self::PrdHumanReview => {
+                let name = match self {
+                    Self::Rounds => super::VariableName::Rounds,
+                    Self::GrillRounds => super::VariableName::GrillRounds,
+                    Self::CensusPasses => super::VariableName::CensusPasses,
+                    Self::NegotiateRounds => super::VariableName::NegotiateRounds,
+                    Self::ReadbackRounds => super::VariableName::ReadbackRounds,
+                    Self::DebugRounds => super::VariableName::DebugRounds,
+                    Self::TuneGenerations => super::VariableName::TuneGenerations,
+                    _ => super::VariableName::PrdHumanReview,
+                };
+                let v = name.spec();
+                message = format!(
+                    "{} must be an integer from {} to {}.\nTry: /set {} {}",
+                    name.as_str(),
+                    v.min,
+                    v.max,
+                    name.as_str(),
+                    v.default
+                );
+            }
+            _ => {}
         }
         ParseError {
             code: self.code(),

@@ -207,7 +207,10 @@ async fn no_contest_falls_back_to_last_assistant_message_or_the_focused_one() {
         "older reply\n"
     );
     app.session.snapshot.context.records.clear();
-    assert!(save::plan(&app.session, None, None, EventId::new(), dir.path().into()).is_err());
+    assert_eq!(
+        save::plan(&app.session, None, None, EventId::new(), dir.path().into()).unwrap_err(),
+        "Nothing to save; ask a question or finish a contest first.\nTry: @all <question>"
+    );
 }
 
 #[test]
