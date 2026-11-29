@@ -13,3 +13,5 @@ pub mod send;
 pub mod adapter;
 
 pub mod sessions;
+
+pub mod onboarding;

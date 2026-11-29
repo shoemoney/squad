@@ -427,6 +427,18 @@ fn missing_key_prints_the_message_and_never_enters_the_alternate_screen() {
             .contains("OPENROUTER_API_KEY is required. Add it to .env or the process environment."),
         "screen was:\n{screen}"
     );
+    for expected in [
+        "https://openrouter.ai/keys",
+        "OS config file:",
+        "Setup file:",
+        "set -C",
+        "squad doctor",
+    ] {
+        assert!(
+            String::from_utf8_lossy(&pty.raw()).contains(expected),
+            "missing {expected}"
+        );
+    }
     let raw = pty.raw();
     assert!(
         last(&raw, b"\x1b[?1049h").is_none(),

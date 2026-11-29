@@ -62,6 +62,10 @@ All notable changes to Squad will be documented in this file, following
 - A tournament over the daily cap is rejected at admission with the exact reason, hint and
   estimate. It no longer leaves a FAILED contest card with no visible explanation.
 
+- CLI setup errors now include a private, non-overwriting key-file recipe and doctor checks;
+  doctor failures include fixes, resume errors offer copyable commands, and locked rooms
+  and non-interactive launches explain recovery. CLI help includes command examples.
+
 ### Internal
 
 - Test coverage for census restore and duplicate replay, completed D71 mode results, and

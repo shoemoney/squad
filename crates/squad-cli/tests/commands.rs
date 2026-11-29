@@ -135,7 +135,7 @@ async fn bound_commands_only_report_real_provider_output() {
     assert!(output.stdout.is_empty(), "{output:?}");
     assert_eq!(
         String::from_utf8_lossy(&output.stderr).trim(),
-        "Terminal application failed."
+        squad_cli::onboarding::TERMINAL_HELP
     );
     assert!(server.captured_bodies().await.is_empty());
     // Terminal setup now precedes room startup, so a piped interactive

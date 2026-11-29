@@ -11,7 +11,7 @@ use std::{
 pub fn error(e: squad_core::room::RoomError) -> RoomError {
     RoomError {
         code: e.code,
-        message: e.message,
+        message: crate::onboarding::room_error(e.code, e.message),
         retryable: false,
     }
 }
