@@ -281,7 +281,7 @@ impl Router {
             }
             Err(e) => tracing::error!(error=%e,"Contest engine failed to advance"),
         }
-        // Engines release unused contest holds after the executor's UsageRecord
+        // Terminal work and engines release unused holds after the executor's UsageRecord
         // and BudgetState commit. Publish the resulting balance after those moves,
         // so live consumers observe the same accounting as a restored snapshot.
         if !outcome.duplicate
@@ -307,7 +307,8 @@ impl Router {
                         | EnvelopePayload::DebuggingState(_)
                         | EnvelopePayload::TraceState(_)
                         | EnvelopePayload::RankState(_)
-                )
+                ) || matches!(&event.content, EnvelopePayload::WorkState(w)
+                    if matches!(w.status, WorkStatus::Completed | WorkStatus::Failed | WorkStatus::Cancelled))
             })
         {
             let max = self.daily_max;
