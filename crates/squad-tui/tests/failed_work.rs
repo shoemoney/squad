@@ -806,3 +806,23 @@ fn recipient_recall_from_transcript_focuses_composer() {
     key(&mut a, KeyCode::Char('w'));
     assert_eq!(a.input.text(), "@claude w");
 }
+
+#[test]
+fn focused_actions_refresh_after_work_finishes_without_idle_redraws() {
+    use crossterm::event::KeyCode::*;
+    let mut a = app();
+    a.tips_enabled = false;
+    let g = generation();
+    complete(&mut a.session, &g, "a reply");
+    status(&mut a.session, &g, WorkStatus::Running);
+    key(&mut a, F(6));
+    key(&mut a, Down);
+    assert!(a.notice.as_deref().unwrap().contains("x Stop"));
+    status(&mut a.session, &g, WorkStatus::Completed);
+    a.expire(Duration::ZERO);
+    assert!(a.notice.as_deref().unwrap().contains("r Regen"));
+    assert!(!a.notice.as_deref().unwrap().contains("x Stop"));
+    a.dirty = false;
+    a.expire(Duration::ZERO);
+    assert!(!a.dirty);
+}

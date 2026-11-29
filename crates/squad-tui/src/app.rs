@@ -984,6 +984,18 @@ impl App {
         self.dirty = true;
     }
     pub fn expire(&mut self, now: Duration) {
+        if !self.focus_input
+            && self.msg_focus.is_some()
+            && self.notice.as_deref().is_some_and(|n| {
+                n.starts_with("[ ]") || n.starts_with("[x]") || n.starts_with("Actions ·")
+            })
+        {
+            let previous = self.notice.clone();
+            let dirty = self.dirty;
+            self.message_notice();
+            self.dirty = dirty || self.notice != previous;
+        }
+
         if self.tips_enabled && self.tip_epoch != now.as_secs() / 8 {
             self.tip_epoch = now.as_secs() / 8;
             self.dirty = true;
