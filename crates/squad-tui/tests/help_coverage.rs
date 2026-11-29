@@ -693,11 +693,13 @@ fn help_command_body_query_starts_at_first_match() {
 #[test]
 fn help_coverage_insert_example_preserves_draft_in_history() {
     let mut a = app();
+    a.focus_input = false;
     let _ = a
         .input
         .apply(EditorAction::Insert("my unsent draft".into()));
     a.help = Some(HelpState::new(HelpContext::Rank));
     press(&mut a, KeyCode::Enter);
+    assert!(a.focus_input);
     assert!(a.input.text().contains("$rank"));
     assert!(a.notice.as_deref().unwrap().contains("Up recalls"));
     let _ = a.input.apply(EditorAction::HistoryPrevious);

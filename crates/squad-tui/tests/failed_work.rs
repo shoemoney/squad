@@ -593,3 +593,32 @@ fn rejected_retry_releases_local_request_guard() {
     });
     assert!(a.session.can_retry(g.work_id));
 }
+
+fn key(a: &mut App, code: crossterm::event::KeyCode) {
+    a.handle(
+        crossterm::event::Event::Key(crossterm::event::KeyEvent::new(
+            code,
+            crossterm::event::KeyModifiers::NONE,
+        )),
+        Duration::ZERO,
+    );
+}
+
+#[test]
+fn quote_moves_to_composer_and_followup_is_literal() {
+    use crossterm::event::KeyCode::*;
+    let mut a = app();
+    complete(&mut a.session, &generation(), "a reply");
+    key(&mut a, F(6));
+    key(&mut a, Down);
+    key(&mut a, Enter);
+    key(&mut a, Enter);
+    assert!(a.focus_input);
+    assert_eq!(a.quotes.ids.len(), 1);
+    assert!(a.notice.as_deref().unwrap().contains("type your follow-up"));
+    for c in "why".chars() {
+        key(&mut a, Char(c));
+    }
+    assert_eq!(a.input.text(), "why");
+    assert!(a.pending.is_none());
+}

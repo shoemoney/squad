@@ -6,6 +6,10 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Fixed
+
+- Quote transfers focus to the composer and teaches the next step; recipient recall also focuses its draft.
+
 ## [0.4.0] - 2026-11-29
 
 ### Added

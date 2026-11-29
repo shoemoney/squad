@@ -609,17 +609,20 @@ impl App {
         };
         let order = self.selectable_records();
         ids.sort_by_key(|id| order.iter().position(|o| o == id));
-        let before = self.quotes.ids.len();
         for id in ids {
             if !self.quotes.ids.contains(&id) {
                 self.quotes.toggle(id);
             }
         }
-        let added = self.quotes.ids.len() - before;
+        self.focus_input = true;
+        let _ = self.input.apply(EditorAction::End(false));
         self.action_menu = false;
         self.notice = Some(format!(
-            "Quoted {added} message(s) · {} attached · Esc removes",
-            self.quotes.ids.len()
+            "Quoted {} · type your follow-up",
+            self.msg_focus
+                .and_then(|id| self.session.snapshot.context.record(id))
+                .map(|r| r.author.to_string())
+                .unwrap_or_else(|| "selection".into())
         ));
         self.dirty = true;
     }
@@ -1409,6 +1412,7 @@ impl App {
                         if key.modifiers.contains(KeyModifiers::CONTROL) =>
                     {
                         let text = format!("{} ", self.last_recipients.join(" "));
+                        self.focus_input = true;
                         self.edit(EditorAction::Insert(text));
                         return;
                     }
