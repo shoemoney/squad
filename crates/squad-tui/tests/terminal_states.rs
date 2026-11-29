@@ -1066,6 +1066,21 @@ fn lifecycle_waits_for_real_human_step_and_terminal_wins() {
     let mut composed = Composed::default();
     composed.prepare(&session, 80, &Palette::new(ColorTier::TrueColor));
     assert!(composed.outcome_bar.join(" ").contains("waiting for you"));
+    assert!(composed.outcome_bar[0].contains("Run the test"));
+    session
+        .snapshot
+        .context
+        .pending_human
+        .as_mut()
+        .unwrap()
+        .outcome_labels = vec!["O7".into()];
+    assert!(
+        session
+            .latest_lifecycle()
+            .unwrap()
+            .next_actions
+            .contains("/answer O7")
+    );
     session.contests.get_mut(&id).unwrap().state = Some(state("debug", id, "COMPLETE", 2));
     assert_eq!(
         session.latest_lifecycle().unwrap().status,

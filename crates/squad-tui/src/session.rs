@@ -743,10 +743,28 @@ impl Session {
             .filter(|p| p.contest_id == id)
         {
             status = LifecycleStatus::HumanWaiting;
-            crate::widgets::human_step::lines(pending)
-                .last()
-                .cloned()
-                .unwrap_or_default()
+            let answer = squad_protocol::parser::SLASH_COMMANDS
+                .iter()
+                .find(|(name, _)| *name == "/answer")
+                .expect("answer command")
+                .0;
+            match pending.kind {
+                ContestKind::Debugging => format!(
+                    "{answer} {} <what you saw>",
+                    pending
+                        .outcome_labels
+                        .first()
+                        .map(String::as_str)
+                        .unwrap_or("other")
+                ),
+                ContestKind::Readback => format!(
+                    "{answer} {}: <your reading> · /continue leaves items open",
+                    (1..=pending.items.len() as u32)
+                        .find(|n| !pending.answers.contains_key(n))
+                        .unwrap_or(1)
+                ),
+                _ => format!("{answer} <your note> · /continue"),
+            }
         } else if let Some(pick) = self.pick.as_ref().filter(|p| p.request.contest_id == id) {
             status = LifecycleStatus::HumanWaiting;
             format!(

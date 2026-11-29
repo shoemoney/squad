@@ -14,6 +14,8 @@ All notable changes to Squad will be documented in this file, following
 
 - Give outcome summaries mode-specific labels, rounded numbers and word-aware Unicode cell clipping across the available terminal width.
 
+- Pin the real pending human prompt with an answer command derived from its current outcome label or unanswered Readback item.
+
 ## [0.4.0] - 2026-11-29
 
 ### Added

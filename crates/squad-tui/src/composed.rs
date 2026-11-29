@@ -241,7 +241,24 @@ impl Composed {
             && lifecycle.status != crate::session::LifecycleStatus::Running
         {
             self.outcome_bar = vec![
-                format!("{} · {}", lifecycle.kind.as_str(), lifecycle.status.label()),
+                if lifecycle.status == crate::session::LifecycleStatus::HumanWaiting {
+                    let prompt = session
+                        .snapshot
+                        .context
+                        .pending_human
+                        .as_ref()
+                        .filter(|p| p.contest_id == lifecycle.id)
+                        .map(|p| p.prompt.as_str())
+                        .unwrap_or("Choose participants");
+                    format!(
+                        "{} · {} · {}",
+                        lifecycle.kind.as_str(),
+                        lifecycle.status.label(),
+                        prompt
+                    )
+                } else {
+                    format!("{} · {}", lifecycle.kind.as_str(), lifecycle.status.label())
+                },
                 if lifecycle.status.is_terminal() {
                     format!(
                         "{} · {} dismiss",
