@@ -241,6 +241,8 @@ pub struct Session {
     cap_limit: f64,
     cap_needed: Option<f64>,
     pub restored_messages: Option<usize>,
+    /// What the human sent in this room, oldest first, rebuilt on restore.
+    pub sent_inputs: Vec<String>,
     pub cleared_notice: bool,
     pub probes: BTreeMap<ContestId, crate::widgets::probe::ProbeView>,
     pub debates: BTreeMap<ContestId, crate::widgets::debate::DebateView>,
@@ -252,6 +254,17 @@ pub struct Session {
     pub grills: BTreeMap<ContestId, crate::widgets::grill::GrillView>,
     pub stream_started: BTreeMap<MessageId, Duration>,
     pub stream_rates: BTreeMap<Nick, f64>,
+}
+/// The inputs the human typed and sent, oldest first, for composer recall.
+fn sent_inputs(events: &[CommittedEnvelope]) -> Vec<String> {
+    events
+        .iter()
+        .filter(|e| e.base.sender == Actor::Me)
+        .filter_map(|e| match &e.content {
+            EnvelopePayload::UserMessage(m) => Some(m.input.text.as_str().to_owned()),
+            _ => None,
+        })
+        .collect()
 }
 impl Session {
     pub fn probe_participant_status(&self, nick: &MemberNick) -> Option<String> {
@@ -301,6 +314,7 @@ impl Session {
         let mut queue = FxQueue::new();
         let mut events = events;
         events.sort_by_key(|e| e.commit.seq);
+        self.sent_inputs = sent_inputs(&events);
         for event in events {
             self.reduce(
                 FeedItem::Committed(event),

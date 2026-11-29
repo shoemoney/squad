@@ -157,6 +157,14 @@ impl InputState {
                 let down = matches!(action, EditorAction::Down(_));
                 let rows = wrap(&self.text, self.width.max(1));
                 let (row, column) = cursor_position(&rows, self.cursor);
+                // Shell and chat convention: Up on the first row recalls the
+                // previous input, Down on the last row steps forward again.
+                if !select && !down && row == 0 && !self.history.is_empty() {
+                    return self.apply(EditorAction::HistoryPrevious);
+                }
+                if !select && down && row + 1 >= rows.len() && self.history_index.is_some() {
+                    return self.apply(EditorAction::HistoryNext);
+                }
                 let target = if down {
                     (row + 1).min(rows.len() - 1)
                 } else {
@@ -210,6 +218,13 @@ impl InputState {
             }
         }
         Ok(None)
+    }
+    /// Seeds recall history (oldest first) once, for a restored session. A
+    /// composer that already has history of its own is left alone.
+    pub fn seed_history(&mut self, entries: &[String]) {
+        if self.history.is_empty() {
+            self.history = entries.iter().filter(|e| !e.is_empty()).cloned().collect();
+        }
     }
     /// Call only after the application accepts a human submission.
     pub fn accept_submission(&mut self) {

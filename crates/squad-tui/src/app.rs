@@ -957,6 +957,7 @@ impl App {
             || (self.focus_input && !self.participant_details && !self.debug_open)
     }
     pub fn handle(&mut self, event: Event, now: Duration) {
+        self.input.seed_history(&self.session.sent_inputs);
         if self.help.is_some() && !matches!(event, Event::Key(_) | Event::Resize(..)) {
             return;
         }
