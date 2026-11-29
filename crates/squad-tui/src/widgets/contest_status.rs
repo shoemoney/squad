@@ -224,6 +224,9 @@ pub fn terminal_lines(state: &ContestState) -> Option<Vec<String>> {
 /// Only accepted human report fields are rendered after a terminal heading.
 /// Reuse the export projections so private judge material cannot leak into cards.
 pub fn terminal_report(payload: &EnvelopePayload) -> Option<String> {
+    terminal_report_details(payload, false)
+}
+pub fn terminal_report_details(payload: &EnvelopePayload, details: bool) -> Option<String> {
     let EnvelopePayload::ContestArtifact(a) = payload else {
         return None;
     };
@@ -231,6 +234,7 @@ pub fn terminal_report(payload: &EnvelopePayload) -> Option<String> {
         return None;
     }
     let body = a.body.as_ref()?;
+
     macro_rules! report {
         ($ty:ty, $render:expr) => {{
             let report = serde_json::from_value::<$ty>(body.clone()).ok()?;
@@ -247,9 +251,19 @@ pub fn terminal_report(payload: &EnvelopePayload) -> Option<String> {
             if report.reason == "insufficient_comparisons" {
                 report.reason = "Too few valid comparisons were returned to rank the items.".into();
             }
-            squad_core::export::rank::report_text(&report, false)
+            squad_core::export::rank::report_text(&report, details)
         }),
-        "forge.report" => report!(forge::ForgeReport, squad_core::export::forge::report),
+        "forge.report" => report!(forge::ForgeReport, |r: &forge::ForgeReport| {
+            if details {
+                squad_core::export::forge::report(r)
+            } else {
+                format!(
+                    "{}\n\n{}",
+                    squad_core::export::forge::verdict_line(r),
+                    r.body
+                )
+            }
+        }),
         "decide.report" => report!(
             decide::DecideReport,
             squad_core::export::decide::report_text
@@ -356,4 +370,61 @@ pub fn latest_contest(session: &crate::session::Session) -> Option<ContestId> {
         return Some(id);
     }
     None
+}
+
+/// Collapse diagnostics without discarding the full report available through Details.
+pub fn compact_report(text: &str) -> String {
+    let mut visible = Vec::new();
+    let mut hidden = false;
+    for line in text.lines() {
+        let heading = line.trim_start_matches('#').trim();
+        if [
+            "Borda",
+            "Provenance",
+            "Steals and fatal flaws",
+            "Judge reasons and seams",
+            "CYCLES",
+            "Prediction matrix",
+            "Dropped check",
+            "Chao1 provenance",
+            "Split pairs:",
+            "Skipped",
+            "Diagnostics",
+            "Checks and provenance",
+        ]
+        .iter()
+        .any(|prefix| heading.starts_with(prefix))
+        {
+            hidden = true;
+        }
+        if hidden
+            && line.starts_with('#')
+            && [
+                "Decision tree",
+                "Final spec",
+                "ORDER",
+                "Limitations",
+                "Discovery curve",
+            ]
+            .iter()
+            .any(|h| heading.starts_with(h))
+        {
+            hidden = false;
+        }
+        if !hidden {
+            let words = line.split_inclusive(|c: char| !(c.is_ascii_hexdigit() || c == '-'));
+            let mut clean = String::new();
+            for word in words {
+                let token = word.trim_end_matches(|c: char| !(c.is_ascii_hexdigit() || c == '-'));
+                if token.len() == 36 && token.parse::<CaseId>().is_ok() {
+                    clean.push_str("item");
+                    clean.push_str(&word[token.len()..]);
+                } else {
+                    clean.push_str(word);
+                }
+            }
+            visible.push(clean);
+        }
+    }
+    visible.join("\n")
 }

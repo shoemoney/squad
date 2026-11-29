@@ -714,7 +714,9 @@ impl Composed {
                     if !belongs {
                         continue;
                     }
-                    if let Some(report) = widgets::contest_status::terminal_report(&event.content) {
+                    if let Some(report) =
+                        widgets::contest_status::terminal_report_details(&event.content, expanded)
+                    {
                         if styled_report.is_empty() {
                             lines.push(report);
                         }
@@ -777,6 +779,12 @@ impl Composed {
                     }
                     .unwrap_or("contest")
                     .to_uppercase();
+                if !expanded {
+                    lines = lines
+                        .into_iter()
+                        .map(|s| widgets::contest_status::compact_report(&s))
+                        .collect();
+                }
                 let action = widgets::contest_status::action_row(state);
                 lines.push(action.clone());
                 let mut model = TranscriptMessage::new(key, title, lines.join("\n"));
@@ -792,7 +800,20 @@ impl Composed {
                         .iter()
                         .flat_map(|text| text.lines().map(|line| Line::from(line.to_owned())))
                         .collect();
-                    styled.extend(styled_report);
+                    if expanded {
+                        styled.extend(styled_report);
+                    } else {
+                        let report = styled_report
+                            .iter()
+                            .map(ToString::to_string)
+                            .collect::<Vec<_>>()
+                            .join("\n");
+                        styled.extend(
+                            widgets::contest_status::compact_report(&report)
+                                .lines()
+                                .map(|s| Line::from(s.to_owned())),
+                        );
+                    }
                     styled.push(Line::from(action));
                     let height = styled
                         .iter()

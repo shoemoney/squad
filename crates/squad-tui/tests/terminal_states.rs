@@ -590,3 +590,32 @@ fn accepted_verdict_case_offers_followup_without_waiting() {
     assert!(text.contains("Ask a follow-up with @judge"));
     assert!(!text.contains("awaiting"));
 }
+
+#[test]
+fn compact_report_hides_diagnostics_but_preserves_answer() {
+    let text = format!(
+        "Winner: @a\n\n## Borda\nprivate tally\n## Decision tree\nInspect lamp\nCase {}",
+        CaseId::new()
+    );
+    let compact = squad_tui::widgets::contest_status::compact_report(&text);
+    assert!(compact.contains("Winner: @a"));
+    assert!(compact.contains("Inspect lamp"));
+    assert!(!compact.contains("private tally"));
+    assert!(!compact.contains('-'));
+}
+
+#[test]
+fn readback_reports_complete_with_open_questions() {
+    let report = serde_json::from_value::<readback::ReadbackReport>(json!({
+        "rounds": [{"spec":"Retention", "interpretations":{}, "provenance":{},
+            "ledger":{"entries":[{"entryId":"E1","passage":"retains records","question":"How long?",
+                "readings":[],"behaviourChange":"Retention duration"}]},
+            "choices":null,"rewrite":null,"skipped":[]}],
+        "rawAnswers":[], "finalSpec":"Retention", "reason":"round_limit",
+        "lastRewriteNotReadBack":false,"convergence":[]
+    }))
+    .unwrap();
+    let text = squad_core::export::readback::report_text(&report, false);
+    assert!(text.starts_with("Complete with 1 open items"));
+    assert!(text.lines().take(4).any(|l| l.contains("How long?")));
+}

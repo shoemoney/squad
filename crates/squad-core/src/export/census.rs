@@ -105,9 +105,7 @@ pub fn report_text_with_details(report: &CensusReport, details: bool) -> String 
             point.singletons
         );
     }
-    out.push_str(
-        "\nSend singletons to $grill. Stop census first to release its active-contest claim.\n",
-    );
+    out.push_str("\nSend singletons to $grill.\n");
     out
 }
 pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
