@@ -368,6 +368,9 @@ pub fn action_row(state: &ContestState) -> String {
 }
 
 pub fn latest_contest(session: &crate::session::Session) -> Option<ContestId> {
+    if session.active_contest() || session.pick.is_some() {
+        return None;
+    }
     for event in session.snapshot.events.iter().rev() {
         let id = match &event.content {
             EnvelopePayload::UserMessage(_) => return None,
