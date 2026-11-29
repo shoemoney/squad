@@ -4,7 +4,7 @@
 
 Squad is one self-contained Rust binary named `squad`. It runs one process with one room, `main`, and one front end per room. The interactive interface is a TUI built with Ratatui 0.30.x and crossterm. Tokio runs the router, agent workers, contest orchestrator, and in-process bus.
 
-Durable state lives in one local SQLite file, `<data_dir>/squad.db`. Use `rusqlite` with the `bundled` feature, WAL mode, and a dedicated writer thread. The router is the only logical writer. The transactional commit API, migrations, recovery, typed readers, and shared daily-spend ledger belong to Protocol, store and bus.
+Durable state lives in one local SQLite file per session, `<data_dir>/sessions/<session-id>/squad.db`. Use `rusqlite` with the `bundled` feature, WAL mode, and a dedicated writer thread. The router is the only logical writer. The transactional commit API, migrations, recovery, typed readers, and shared daily-spend ledger belong to Protocol, store and bus.
 
 The workspace uses Rust stable, edition 2024:
 
@@ -512,13 +512,39 @@ The offline path takes a consistent read snapshot without opening the room runti
 
 `Interactive` resumes eligible unfinished work through the recovery contract. `OneShot` never re-wakes work it did not create. Recovery may reconstruct state and inspect unfinished records without dispatching unrelated work. `squad models` and `squad doctor` read the `models` cache without opening the room or issuing billed alias probes.
 
+The CLI selects a session before opening the room. Bare `squad` creates a new
+session; `squad -r` / `--resume` resumes the last opened session, and
+`squad -r <session-id>` accepts a UUID or unique prefix of at least 8 characters.
+A following word is consumed only if it matches `[0-9a-fA-F-]{8,}` and is not
+a subcommand name; otherwise it remains a command or positional argument.
+Starting fresh never deletes old sessions. Unknown or ambiguous selectors return
+`SESSION_NOT_FOUND`, listing up to five recent IDs with last-opened dates and
+first prompts. The TUI shows the session ID and prints
+`resume with: squad -r <id>` on exit. `/clear` retains its in-place meaning within
+the selected session.
+
+`send`, `export`, `models`, `doctor`, and `mcp` select the newest session by
+last-opened time, also accept `-r <id>`, and never create a session or dispatch
+unrelated work. With no session yet, models and doctor can report configuration.
+On upgrade, a consistent SQLite `VACUUM INTO` snapshot (including committed WAL
+content) registers the old room as the first session. The original database is
+retained as an upgrade backup; an atomic index transaction publishes migration
+once. The legacy room lock prevents copying a live runtime. An older binary
+starts a fresh, empty room and cannot see migrated sessions. The index rebuilds
+only when missing, corrupt, or its session IDs differ from the session folders;
+unreadable stores and stores without metadata produce a folder-specific notice
+and are skipped.
+
 Data lives under `--data-dir`, otherwise `SQUAD_DATA_DIR`, otherwise the OS default:
 
 ```text
 <data_dir>/
-  squad.db
-  main.lock
+  sessions.db        # session IDs and last-opened order
+  sessions.lock      # serializes selection and migration
   logs/
+  sessions/<session-id>/
+    squad.db
+    main.lock
 ```
 
 The shared daily ledger’s location and file permissions follow Protocol, store and bus. Room database and auxiliary-file creation at mode `0600` belong to the store open path.

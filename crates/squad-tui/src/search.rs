@@ -90,6 +90,9 @@ impl SearchState {
         self.matches.get(next)
     }
     pub fn status(&self) -> String {
+        if self.matches.is_empty() {
+            return "No matches · edit the search or Esc".into();
+        }
         format!(
             "Find: {} · {}/{}{}",
             sanitize(&self.query),

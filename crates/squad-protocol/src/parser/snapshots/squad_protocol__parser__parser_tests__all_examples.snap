@@ -1,6 +1,5 @@
 ---
 source: crates/squad-protocol/src/parser/parser_tests.rs
-assertion_line: 169
 expression: snapshots
 ---
 [
@@ -96,7 +95,7 @@ expression: snapshots
     "result": {
       "Err": {
         "code": "UNKNOWN_RECIPIENT",
-        "message": "Unknown recipient: @unknown.",
+        "message": "Unknown recipient; live roster: @openai, @grok, @claude, @fable, @gemini, @muse.\nTry: @openai Hello",
         "span": {
           "end": 13,
           "start": 5
@@ -183,7 +182,7 @@ expression: snapshots
     "result": {
       "Err": {
         "code": "UNKNOWN_RECIPIENT",
-        "message": "Unknown recipient: @Claude.",
+        "message": "Unknown recipient; live roster: @claude, @fable, @muse, @openai, @gemini, @grok.\nTry: @claude Hello",
         "span": {
           "end": 7,
           "start": 0
@@ -196,7 +195,7 @@ expression: snapshots
     "result": {
       "Err": {
         "code": "UNKNOWN_RECIPIENT",
-        "message": "Unknown recipient: @unknown.",
+        "message": "Unknown recipient; live roster: @openai, @grok, @claude, @fable, @gemini, @muse.\nTry: @openai Hello",
         "span": {
           "end": 8,
           "start": 0
@@ -444,7 +443,7 @@ expression: snapshots
     "result": {
       "Err": {
         "code": "INVALID_COMMAND",
-        "message": "ROUNDS must be an integer from 1 to 20.",
+        "message": "ROUNDS must be an integer from 1 to 20.\nTry: /set ROUNDS 10",
         "span": {
           "end": 9,
           "start": 0
@@ -457,7 +456,7 @@ expression: snapshots
     "result": {
       "Err": {
         "code": "INVALID_COMMAND",
-        "message": "ROUNDS must be an integer from 1 to 20.",
+        "message": "ROUNDS must be an integer from 1 to 20.\nTry: /set ROUNDS 10",
         "span": {
           "end": 11,
           "start": 0
@@ -470,7 +469,7 @@ expression: snapshots
     "result": {
       "Err": {
         "code": "INVALID_COMMAND",
-        "message": "ROUNDS must be an integer from 1 to 20.",
+        "message": "ROUNDS must be an integer from 1 to 20.\nTry: /set ROUNDS 10",
         "span": {
           "end": 8,
           "start": 0
@@ -483,7 +482,7 @@ expression: snapshots
     "result": {
       "Err": {
         "code": "INVALID_COMMAND",
-        "message": "ROUNDS must be an integer from 1 to 20.",
+        "message": "ROUNDS must be an integer from 1 to 20.\nTry: /set ROUNDS 10",
         "span": {
           "end": 21,
           "start": 12
@@ -496,7 +495,7 @@ expression: snapshots
     "result": {
       "Err": {
         "code": "INVALID_COMMAND",
-        "message": "Unknown variable: OTHER.",
+        "message": "Unknown variable; did you mean ROUNDS? Valid: ROUNDS, GRILL_ROUNDS, CENSUS_PASSES, NEGOTIATE_ROUNDS, READBACK_ROUNDS, DEBUG_ROUNDS, TUNE_GENERATIONS, PRD_HUMAN_REVIEW.\nTry: /set ROUNDS 10",
         "span": {
           "end": 8,
           "start": 0
@@ -509,7 +508,7 @@ expression: snapshots
     "result": {
       "Err": {
         "code": "INVALID_COMMAND",
-        "message": "Unknown variable: OTHER.",
+        "message": "Unknown variable; did you mean ROUNDS? Valid: ROUNDS, GRILL_ROUNDS, CENSUS_PASSES, NEGOTIATE_ROUNDS, READBACK_ROUNDS, DEBUG_ROUNDS, TUNE_GENERATIONS, PRD_HUMAN_REVIEW.\nTry: /set ROUNDS 10",
         "span": {
           "end": 16,
           "start": 10
@@ -561,7 +560,7 @@ expression: snapshots
     "result": {
       "Err": {
         "code": "INVALID_COMMAND",
-        "message": "Unknown command: $dance.",
+        "message": "Unknown mode; did you mean $debate?\nTry: @all $debate <prompt>",
         "span": {
           "end": 12,
           "start": 6
@@ -1048,7 +1047,7 @@ expression: snapshots
     "result": {
       "Err": {
         "code": "INVALID_COMMAND",
-        "message": "Usage: /export room | /export debate|grill|tournament|census|crosscheck|survey|probe [id]",
+        "message": "Invalid export scope or arguments; see /help export.\nTry: /export room",
         "span": {
           "end": 7,
           "start": 0
@@ -1061,7 +1060,7 @@ expression: snapshots
     "result": {
       "Err": {
         "code": "INVALID_COMMAND",
-        "message": "Unknown slash command: /unknown.",
+        "message": "Unknown command; did you mean /answer? See /help.\nTry: /answer",
         "span": {
           "end": 8,
           "start": 0
@@ -1103,7 +1102,7 @@ expression: snapshots
     "result": {
       "Err": {
         "code": "INVALID_COMMAND",
-        "message": "GRILL_ROUNDS must be an integer from 1 to 10.",
+        "message": "GRILL_ROUNDS must be an integer from 1 to 10.\nTry: /set GRILL_ROUNDS 2",
         "span": {
           "end": 15,
           "start": 0
@@ -1116,7 +1115,7 @@ expression: snapshots
     "result": {
       "Err": {
         "code": "INVALID_COMMAND",
-        "message": "GRILL_ROUNDS must be an integer from 1 to 10.",
+        "message": "GRILL_ROUNDS must be an integer from 1 to 10.\nTry: /set GRILL_ROUNDS 2",
         "span": {
           "end": 16,
           "start": 0
@@ -1148,7 +1147,7 @@ expression: snapshots
     "result": {
       "Err": {
         "code": "INVALID_COMMAND",
-        "message": "GRILL_ROUNDS must be an integer from 1 to 10.",
+        "message": "GRILL_ROUNDS must be an integer from 1 to 10.\nTry: /set GRILL_ROUNDS 2",
         "span": {
           "end": 25,
           "start": 10
@@ -2014,7 +2013,7 @@ expression: snapshots
     "result": {
       "Err": {
         "code": "INVALID_COMMAND",
-        "message": "CENSUS_PASSES must be an integer from 1 to 5.",
+        "message": "CENSUS_PASSES must be an integer from 1 to 5.\nTry: /set CENSUS_PASSES 2",
         "span": {
           "end": 16,
           "start": 0
@@ -2027,7 +2026,7 @@ expression: snapshots
     "result": {
       "Err": {
         "code": "INVALID_COMMAND",
-        "message": "CENSUS_PASSES must be an integer from 1 to 5.",
+        "message": "CENSUS_PASSES must be an integer from 1 to 5.\nTry: /set CENSUS_PASSES 2",
         "span": {
           "end": 16,
           "start": 0
@@ -2040,7 +2039,7 @@ expression: snapshots
     "result": {
       "Err": {
         "code": "INVALID_COMMAND",
-        "message": "CENSUS_PASSES must be an integer from 1 to 5.",
+        "message": "CENSUS_PASSES must be an integer from 1 to 5.\nTry: /set CENSUS_PASSES 2",
         "span": {
           "end": 18,
           "start": 0
@@ -2053,7 +2052,7 @@ expression: snapshots
     "result": {
       "Err": {
         "code": "INVALID_COMMAND",
-        "message": "CENSUS_PASSES must be an integer from 1 to 5.",
+        "message": "CENSUS_PASSES must be an integer from 1 to 5.\nTry: /set CENSUS_PASSES 2",
         "span": {
           "end": 15,
           "start": 0
@@ -2086,7 +2085,7 @@ expression: snapshots
     "result": {
       "Err": {
         "code": "INVALID_COMMAND",
-        "message": "CENSUS_PASSES must be an integer from 1 to 5.",
+        "message": "CENSUS_PASSES must be an integer from 1 to 5.\nTry: /set CENSUS_PASSES 2",
         "span": {
           "end": 42,
           "start": 26
@@ -2638,7 +2637,7 @@ expression: snapshots
     "result": {
       "Err": {
         "code": "INVALID_COMMAND",
-        "message": "Usage: /export room | /export debate|grill|tournament|census|crosscheck|survey|probe [id]",
+        "message": "Invalid export scope or arguments; see /help export.\nTry: /export room",
         "span": {
           "end": 49,
           "start": 0

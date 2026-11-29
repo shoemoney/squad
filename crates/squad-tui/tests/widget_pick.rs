@@ -83,8 +83,8 @@ fn exact_feedback_and_pending_survive_rejection() {
         "Not enough answers to start. 1 of 3 members answered."
     );
     assert_eq!(
-        v.placeholder(),
-        Some("Type two names, e.g. @grok @gemini · Esc to cancel")
+        v.placeholder().as_deref(),
+        Some("Select: @grok @gemini · names only · Esc to cancel")
     );
     let (t, r, _) = screen(&v, 80, 24);
     assert!(t.contains("pick pending · restored"));
@@ -102,7 +102,7 @@ fn acknowledged_cancellation_retains_answers() {
     assert!(t.contains("Keep a tested rollback."));
     assert!(r.candidates.is_empty());
     assert_eq!(r.answers.len(), 2);
-    assert_eq!(v.placeholder(), None);
+    assert_eq!(v.placeholder().as_deref(), None);
     insta::assert_snapshot!("pick_cancelled", t);
 }
 #[test]

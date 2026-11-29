@@ -7,7 +7,7 @@ Buffer {
     content: [
         "Room main is already open in another squad process (pid 4242).                  ",
         "                                                                                ",
-        "Ctrl+C / q: Exit                                                                ",
+        "Next: Close the other process before reopening. Ctrl+C / q: Exit · ? help       ",
         "                                                                                ",
         "                                                                                ",
         "                                                                                ",

@@ -122,3 +122,15 @@ pub fn is_wrap_delimiter(text: &str) -> bool {
             .chars()
             .all(|c| c.is_whitespace() && c != '\n' && c != '\r')
 }
+
+/// Clip a footer prefix by terminal columns, preserving the help suffix.
+pub fn help_prefix(text: &str, width: usize) -> String {
+    use unicode_width::UnicodeWidthChar;
+    let mut used = 0;
+    text.chars()
+        .take_while(|c| {
+            used += c.width().unwrap_or(0);
+            used <= width
+        })
+        .collect()
+}

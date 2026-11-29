@@ -4,25 +4,25 @@ expression: screen
 ---
  SQUAD   /   main   ·   six minds, one room
 $0.00 ???????? $0.00 · pending $0.00 · remaining $0.00
-claude
-idle W0 L0
-gemini
-idle W0 L0
-grok
-idle W0 L0
-openai                           ____   ___  _   _   _    ____
-idle W0 L0                      / ___| / _ \| | | | / \  |  _ \
-                                \___ \| | | | | | |/ _ \ | | | |
-                                 ___) | |_| | |_| / ___ \| |_| |
-                                |____/ \__\_\\___/_/   \_\____/
+claude           ┌Start here───────────────────────────────────────────────────┐
+idle W0 L0       │Ask everyone: @all <question>                                │
+gemini           │Ask one: @claude …                                           │
+idle W0 L0       │Run a contest: type $ to see 18 modes                        │
+grok             │F1 help · Ctrl+C quit                                        │
+idle W0 L0       │                                                             │
+openai           │                                                             │
+idle W0 L0       │                                                             │
+                 │                                                             │
+                 │                                                             │
+                 │                                                             │
   $debate  Head-to-head arguments and a judge
   $tournament  Elimination rounds to choose a winner
-  $grill  Question one model in rounds
+Ne$grill  Question one model in rounds
   $census  Collect and refine independent plans
   $crosscheck  Audit a plan for gaps and risks
-  $survey  Compare independent answers
+Es$survey  Compare independent answers
 ─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
 > $
 
 
-F6 Focus · Tab Complete · Esc Stop · F7 Scores · F8 Models · Ctrl+C Quit
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit

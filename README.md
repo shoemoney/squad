@@ -130,7 +130,7 @@ Homebrew puts `squad` on your `PATH` already, so nothing else to persist. A new 
 
 <sub>More install routes, the from-source setup script and troubleshooting: [Install](#-quick-start).</sub>
 
-> 🚧 **Honest status:** Squad is an early release (**v0.2.2 is out**). All **eighteen** contest modes, the seven originals and the [eleven added in v0.2.0](#-new-modes-in-v020), run end to end against OpenRouter. You need your own [OpenRouter key](https://openrouter.ai/keys) with credit on it. Every cost is measured and sourced in [docs/costs.md](docs/costs.md).
+> 🚧 **Honest status:** Squad is an early release (**v0.3.0 is out**). All **eighteen** contest modes, the seven originals and the [eleven added in v0.2.0](#-new-modes-in-v020), run end to end against OpenRouter. You need your own [OpenRouter key](https://openrouter.ai/keys) with credit on it. Every cost is measured and sourced in [docs/costs.md](docs/costs.md).
 
 **Jump to:** [Install](#-quick-start) · [Contest modes](#-the-arena-eighteen-contest-modes) · [New modes](#-new-modes-in-v020) · [The room](#-the-room) · [Costs](#-costs-and-the-safety-net) · [MCP](#-mcp-server) · [CLI](#-cli-one-shot-use) · [Config](#-configuration) · [Architecture](#-architecture) · [Manual](#-reference-manual) · [Troubleshooting](#-troubleshooting) · [Roadmap](#-roadmap)
 
@@ -162,7 +162,7 @@ Squad is a terminal chat room for several LLMs at once, through [OpenRouter](htt
 | You have to notice disagreement | `$debate` makes two argue, scored by a judge |
 | You hope the plan is complete | `$grill`, `$census` and `$crosscheck` attack it |
 | Cost is a surprise | Preflight card with estimate, reserve and remaining, **before** anything runs |
-| Crashes are the app's problem | Every change commits in one transaction and resumes on reopen |
+| Crashes are the app's problem | Every change commits in one transaction. Bare `squad` starts a new session; `squad -r` resumes |
 | Copy and paste | `squad send --json` for scripts, `squad mcp` for Claude, Codex and ChatGPT |
 
 ![Platforms](https://img.shields.io/badge/platforms-macOS%20arm64%20%C2%B7%20Linux%20x64-5b8def?style=flat-square&labelColor=1e1e2e)
@@ -1194,7 +1194,7 @@ Census, crosscheck, survey and probe set their own judge effort. Every judge cal
 - **Confirmation:** if the estimate is above the confirmation threshold (`SQUAD_DEBATE_CONFIRM_USD`), Squad asks you to confirm. Every preflight, for every mode, expires after **10 minutes**.
 - **Scripts:** all modes are scripts over the same moves. Those moves are fan-outs to members in parallel, barriers that commit a report, judge moves, tallies, and the final report.
 - **Holds and fences:** participants are held for the contest. Stopping fences outstanding work, cancels it, and releases reservations for work that never started.
-- **Recovery:** contest progress is stored in SQLite and recovers after a restart.
+- **Recovery:** contest progress is stored in SQLite and recovers when you resume the session with `squad -r`.
 - **Blind text:** before anything blind is shown to a member or judge, every nick, configured or resolved model name, provider or family token, and persona is replaced with `[redacted]`.
 - **Build order:** debate, grill, census, crosscheck, tournament, survey, probe.
 
@@ -1485,7 +1485,7 @@ Commands start with `$` (contests) or `/` (room controls). `$` commands are only
 | `$rank` | Order human-supplied items by pair comparison. |
 | `$tune` | Improve a prompt against a frozen test suite. |
 | `$bass_ackwards_prd` | Work backward from a finished result. |
-| `/help` | Shows the grammar and examples. Makes no model call. |
+| `/help [topic]` | Opens searchable context help in the TUI. Makes no model call. |
 | `/who` | Shows the roster, resolved models and records. |
 | `/set NAME value` | Changes a stored contest variable; see the configuration table. |
 | `/answer <text>` | Records the human's answer at a pending Readback, Debug or PRD review step. |
@@ -1566,7 +1566,8 @@ The bottom bar shows the most useful keys for your terminal width.
 | `F6` | Switches focus between the room and your input. |
 | `F7` | Shows or hides scores, verdicts and the probe prediction matrix. |
 | `F8` | Shows or hides the participants panel. While it is open, `Up` / `Down` move through it. |
-| `F12` | Shows or hides the debug overlay. |
+| `F9` | Selects the next source-backed Trace claim; explains when no Trace is available. |
+| `F12` | Shows or hides the debug overlay and counter legend. |
 | `PageUp` / `PageDown` | Scrolls the room. |
 | `Ctrl+F` | Opens or closes search over the loaded transcript. While open, `Enter` / `Down` go to the next match, `Shift+Enter` / `Up` to the previous, `Esc` closes. |
 | `Ctrl+Y` | Copies the selected or focused messages to the clipboard (OSC 52). |
@@ -1576,8 +1577,9 @@ The bottom bar shows the most useful keys for your terminal width.
 | `r` (room focused) | Regenerates the focused member reply, or the latest reply when none is focused. |
 | `t` (room focused) | Retries the focused reply's failed or cancelled work item. Siblings are not restarted. |
 | `x` (room focused) | Stops only the focused reply's member. |
-| `Esc` | Closes the topmost open panel first. Then it cancels a pending cost preview, or clears attached quotes. After that it stops work. During a contest, press `Esc` twice within 2 seconds. |
+| `Esc` | Closes the topmost open panel first. Then it cancels a pending cost preview, or clears attached quotes. It dismisses notices before stopping work. Press `Esc` twice within 2 seconds to confirm a stop; any other key cancels confirmation. |
 | `q` | Quits, when focus is not in the input. |
+| `F1` / `?` | Context help; `?` stays text in a non-empty composer draft. Esc closes; `/` filters topics. |
 | `Ctrl+C` | Quits. |
 
 </details>
@@ -1815,6 +1817,8 @@ sequenceDiagram
 squad --env-file /path/to/squad.env --data-dir /path/to/squad-room mcp
 ```
 
+`send` and `mcp` require an existing session. On a fresh install, run `squad` once before using them.
+
 Local clients use stdio. Remote clients use Streamable HTTP through an HTTPS proxy, with a private bearer token file or an external OAuth provider.
 
 | Tool | What it does |
@@ -1835,7 +1839,28 @@ Local clients use stdio. Remote clients use Streamable HTTP through an HTTPS pro
 
 > 📱 **On a phone?** Wide commands and tables scroll sideways in this part: swipe → to read the whole line.
 
+A bare `squad` starts a fresh session and keeps all older sessions. Use `squad -r`
+(or `--resume`) to reopen the last opened session, or `squad -r <session-id>` for
+an older one. IDs are UUIDs; unique prefixes of at least 8 characters work too.
+The TUI shows the ID and prints `resume with: squad -r <id>` on exit.
+
+Each session has its own SQLite store under `<data-dir>/sessions/<session-id>/`.
+The first upgraded launch copies the legacy room into a session, including its
+committed WAL data, and retires the original to `squad.db.pre-sessions` with its
+WAL sidecars. The copy is checked and synced before publication. Session stores
+retain their own created/opened metadata; a missing or corrupt index is rebuilt
+from those stores. `/clear` still clears
+only the current session in place.
+
+The one-shot commands `send`, `export`, `models`, `doctor`, and `mcp` use the
+last opened session, accept `-r <session-id>`, and never create sessions or resume
+unrelated work. Start an interactive session before sending. With no sessions,
+`models` and `doctor` can still report configuration. Unknown or ambiguous IDs
+fail with `SESSION_NOT_FOUND`, listing up to five recent IDs, dates, and first prompts.
+
 Besides the room, `squad` has a few commands you can run from a script.
+
+Use `-r <id>` or `--resume <id>` to select an ID. Bare `-r` resumes the newest session. A following word is taken as an ID only when it has at least eight hexadecimal or hyphen characters and is not a subcommand; other words remain commands or messages. Only interactive opens change which session is newest.
 
 <details open>
 <summary><b>squad send</b></summary>
@@ -1864,7 +1889,7 @@ Usage: 3 calls; known cost $0.012345; unknown-cost calls: 0
 
 **`--bus-log <file>`.** Writes one JSON line per bus request, commit and mailbox wake-up to `<file>` (created with owner-only permissions, replaced on each run). Message bodies are redacted. Add `--bus-log-bodies` to also record the human-visible text of user messages and model replies as `body` lines; credentials, authorization headers, reasoning text and internal prompts are never written. `--bus-log-bodies` requires `--bus-log`. `squad doctor --bus-log` creates an empty file, since doctor does not open the room.
 
-**`--no-wait`.** The message is saved and gets a cursor, but no model is called yet. The work waits until the next interactive open. Plain output says `Accepted (cursor N).` With `--json`, the `ack` record includes `cursor`.
+**`--no-wait`.** The message is saved and gets a cursor, but no model is called yet. The work waits until you resume that session interactively with `squad -r`. Plain output says `Accepted (cursor N).` With `--json`, the `ack` record includes `cursor`.
 
 **JSON records.** Each line is an object with a `type`. The common types are:
 
@@ -1880,7 +1905,7 @@ Usage: 3 calls; known cost $0.012345; unknown-cost calls: 0
 
 #### Recovery and one-shot behaviour
 
-- An interactive open resumes unfinished work that it can recover.
+- An interactive `squad -r` resumes unfinished work that it can recover in the selected session.
 - A one-shot `send` **never resumes unrelated unfinished work**. It only waits for the work it created.
 - A `send` without `--no-wait` waits for every addressed member to finish. If one member fails, the others still finish.
 
@@ -2224,7 +2249,7 @@ Squad needs **at least two answers** before it asks for a pick. With fewer, the 
 - `/stop @<nick>` does not cancel a pick.
 - Answers already given stay in the transcript and in members' histories.
 
-**Restart.** A pending pick is saved in the database, so it comes back after a restart. No timer ends a pending pick.
+**Restart.** A pending pick is saved in the database, so it comes back when you resume the session with `squad -r`. No timer ends a pending pick.
 
 **Collection costs come first.** The answers are charged before the pick. The preflight for the debate or grill runs after the pick, and it counts what is left of today's cap at that moment. The answers are not counted again in the contest estimate.
 
@@ -2258,8 +2283,8 @@ Squad needs **at least two answers** before it asks for a pick. With fewer, the 
 - **Every change commits in one transaction.** After a crash you get all of a change or none of it. Notifications go out only after the commit.
 - **Work that was running goes back to the queue.** If the provider was never called, that attempt does not count. If it was called, it counts.
 - **Money stays reserved until it is known.** A call that may have been billed keeps its reservation until its real cost arrives. See [Unknown costs](#-unknown-costs).
-- **An interactive open picks up unfinished work** and carries on from where it stopped.
-- **A one-shot `squad send` leaves unfinished work alone.** That work waits for the next interactive open.
+- **An interactive `squad -r` picks up unfinished work** in the selected session and carries on from where it stopped.
+- **A one-shot `squad send` leaves unfinished work alone.** That work waits until you resume that session interactively with `squad -r`.
 - **Only one process can open a room.** A second one stops with `Room main is already open in another squad process (pid N).` Read-only export still works while the room is locked.
 
 </details>
@@ -2327,7 +2352,7 @@ Good to know:
 
 ### 💾 Storage
 
-Your room lives in one SQLite file.
+Each session lives in its own SQLite file.
 
 <details>
 <summary><b>Paths, permissions and the 1 GiB ceiling</b></summary>
@@ -2335,9 +2360,9 @@ Your room lives in one SQLite file.
 | What | Where | Permissions |
 |------|-------|-------------|
 | Data directory | Linux: `~/.local/share/squad` (or `$XDG_DATA_HOME/squad` if that is an absolute path). macOS: `~/Library/Application Support/squad` | `0700` |
-| Database | `squad.db` inside the data directory | `0600` |
-| Write-ahead and journal files | `squad.db-wal`, `squad.db-shm`, `squad.db-journal` | `0600` |
-| Room lock | `main.lock` inside the data directory | `0600` |
+| Database | `sessions/<session-id>/squad.db` inside the data directory | `0600` |
+| Write-ahead and journal files | `sessions/<session-id>/squad.db-wal`, `sessions/<session-id>/squad.db-shm`, `sessions/<session-id>/squad.db-journal` inside the data directory | `0600` |
+| Room lock | `sessions/<session-id>/main.lock` inside the data directory | `0600` |
 
 - Point Squad somewhere else with `SQUAD_DATA_DIR=<path>` or `--data-dir <path>`.
 - The database runs in WAL mode with full sync, so committed writes survive a crash.
@@ -2393,11 +2418,11 @@ Squad reads the cap when it starts, so restart Squad after you change it.
 
 - **"Today" is your machine's local calendar day.** The totals are keyed by that date (`YYYY-MM-DD`).
 - **Rollover.** When a new day starts, the totals start at zero. A reservation that has not started moves to the new day when its call starts. A call that has already started keeps the day it started on.
-- **Machine-wide, per data directory.** Every Squad process that opens the same data directory shares one ledger, in that directory's `squad.db`. A different `SQUAD_DATA_DIR` has its own totals.
+- **Per session.** Each session keeps its ledger in `sessions/<session-id>/squad.db`. Resuming a session preserves its totals; a fresh session has its own ledger.
 
 ### 🔍 Unknown costs
 
-A delayed receipt can replace a pending hold while the room is open or when it is reopened. Failed and cancelled calls keep their original billing day. Charges whose cost remains unknown stay reserved.
+A delayed receipt can replace a pending hold while the room is open or when it is resumed with `squad -r`. Failed and cancelled calls keep their original billing day. Charges whose cost remains unknown stay reserved.
 
 Sometimes a call finishes but its cost never arrives.
 

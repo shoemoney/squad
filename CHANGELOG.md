@@ -6,6 +6,68 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-29
+
+### Added
+
+- Context-sensitive TUI help with F1, `?` and `/help [topic]`, a searchable topic index, shared key hints and recovery guidance. Offline render and keyboard regressions guard help coverage and dead ends.
+- Persistent room guidance, generated Commands and Settings help, focus and search hints, and a wrapping notice area with permanent help and quit keys.
+- A development-only offline OpenRouter fixture provides named success, delay and failure
+  scenarios, plus an isolated TUI launcher and capture recipes in `docs/offline-fixture.md`.
+
+### Changed
+
+- **Breaking:** A bare `squad` now starts a new session. `squad -r` resumes the newest one and `squad -r <id>` a specific one. Your previous room becomes the first session.
+- Each launch creates a new session without deleting older transcripts. Use
+  `squad -r` / `--resume` for the last opened session, or `squad -r <session-id>`
+  with a UUID or unique prefix of at least 8 characters. Interactive recovery
+  still resumes eligible unfinished work without repeating accepted turns.
+- Sessions live in `<data-dir>/sessions/<session-id>/`. The legacy room migrates
+  through a validated, fsynced SQLite snapshot; its original files remain as a
+  backup. Empty legacy WAL sidecars left by an interrupted rename are cleaned up;
+  nonempty WALs are preserved. An older Squad binary starts a fresh, empty room
+  and cannot see migrated sessions.
+- The disposable session index rebuilds only when missing, corrupt, or its rows
+  differ from session folders. Recovery skips unreadable stores and stores with
+  no metadata, reporting each folder while retaining healthy sessions.
+- One-shot commands select the newest session (or `-r <id>`) without creating
+  sessions or waking unrelated work. `/clear` affects only the current session.
+- The TUI displays its session ID and prints a resume command on exit.
+- Unknown or ambiguous session IDs return `SESSION_NOT_FOUND` with up to five
+  recent sessions, last-opened dates, and first prompts.
+- `/set` lists every setting with current values, ranges, defaults and purpose;
+  updates show old and new values and when they apply. Help and doctor share
+  parser inventories, and command errors suggest valid commands and live nicks.
+
+### Fixed
+
+- Local save and export results retire only errors from their own request kind;
+  saving cannot hide a daily-cap refusal, and sending cannot hide a file failure.
+- Escape does nothing when idle or awaiting acknowledgement, and focused stop
+  reports when the previous request must be acknowledged first.
+- Parse and validation errors show input guidance instead of reply retry hints.
+- Ctrl+U clears the composer to the start of its current line and appears in help.
+
+- CLI setup errors now include a private, non-overwriting key-file recipe and doctor checks;
+  doctor failures include fixes, resume errors offer copyable commands, and locked rooms
+  and non-interactive launches explain recovery. CLI help includes command examples.
+- Participant pick examples use eligible room members and explain names-only selection.
+- `/save` names contest results from their own topic, shows the result and absolute path,
+  and explains missing folders or denied permissions while preserving the draft.
+- All contest modes now show a clear terminal outcome and a save or rerun hint,
+  retaining reports while retiring stale phases and internal judging cards on completion,
+  stop, failure and cancellation, including after resume.
+- Text fields accept question marks, including an empty composer; F1 opens help.
+  Escape hints match their actions, replies stop immediately, and contests retain
+  confirmation while idle Escape leaves the room alone.
+- Typed error banners persist until related recovery or dismissal; cap refusals
+  require a sufficient limit increase or a new day. Help commands and all key
+  bindings have executable coverage guards.
+- Export failures explain folder and permission problems without suggesting
+  unusable alternate names. Pick and pending setting cues return to the input
+  chrome; dead-end outcomes are cached by contest state version.
+- Esc dismisses panels before confirming a stop; recovered errors retire, unavailable F-keys explain their purpose, and failed exports preserve paths with numbered alternatives.
+
 ## [0.2.2] - 2026-11-29
 
 ### Added

@@ -22,6 +22,25 @@ impl Respond for Answers {
     fn respond(&self, r: &HttpRequest) -> ResponseTemplate {
         let body: Value = serde_json::from_slice(&r.body).unwrap();
         let user = body["messages"][1]["content"].as_str().unwrap();
+        if body["response_format"]["json_schema"]["name"] == "forecast_response" {
+            let data = serde_json::Deserializer::from_str(
+                user.split("Authorized input: ").nth(1).unwrap(),
+            )
+            .into_iter::<Value>()
+            .next()
+            .unwrap()
+            .unwrap();
+            let output = if user.contains("Freeze a forecast") {
+                json!({"question":data["question"],"resolutionCriteria":"Public production release","resolutionDate":"2027-12-31","resolutionSource":"Official release notes","voidRule":"Void if project ceases","forecastable":true,"reason":"Dated observable event"})
+            } else if user.contains("Independently forecast") {
+                json!({"probabilityPct":50,"baseRate":{"referenceClass":"Comparable launches","ratePct":25},"factors":[{"direction":"up","text":"Team staffed"},{"direction":"down","text":"No external validation"},{"direction":"up","text":"Working prototype"}],"rationale":"Evidence is mixed"})
+            } else if user.contains("Revise your own") {
+                json!({"probabilityPct":55,"changeReason":"Peer reasons persuaded me","citedLabels":data["labels"].as_array().unwrap().iter().take(1).cloned().collect::<Vec<_>>()})
+            } else {
+                json!({"cruxes":[{"text":"Readiness","higherLabels":[data["labels"][0].clone()],"lowerLabels":[data["labels"][1].clone()]}],"signposts":[{"observable":"Public beta","direction":"up","byWhen":"2027-06-30"}],"sharedAssumptions":["The project continues"],"weakEvidence":["No verified reference class"]})
+            };
+            return streaming(&output.to_string(), "stop").set_delay(Duration::from_millis(100));
+        }
         let input = user
             .char_indices()
             .filter(|(_, c)| *c == '{')
@@ -143,11 +162,20 @@ async fn completes_in_timeline(kind: ContestKind, command: &str, summary: &str, 
     let mut composed = Composed::default();
     let palette = Palette::new(ColorTier::TrueColor);
     let mut saw_active = false;
+    let mut interactive = squad_tui::app::App::new(
+        squad_tui::fx::TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap(),
+    );
+    let mut active_phases = std::collections::BTreeSet::new();
     let id = tokio::time::timeout(Duration::from_secs(25), async {
         loop {
             let delivery = feed.recv().await.unwrap();
             let terminal = match &delivery.item {
                 FeedItem::Committed(e) => match &e.content {
+                    EnvelopePayload::ForecastState(s)
+                        if s.state == forecast::ForecastStatus::Complete =>
+                    {
+                        Some(s.contest_id)
+                    }
                     EnvelopePayload::TuneState(s) if s.state == tune::TuneStatus::Complete => {
                         Some(s.contest_id)
                     }
@@ -160,8 +188,50 @@ async fn completes_in_timeline(kind: ContestKind, command: &str, summary: &str, 
                 },
                 _ => None,
             };
+            interactive.session.reduce(
+                delivery.item.clone(),
+                delivery.origin,
+                Duration::ZERO,
+                &mut FxQueue::new(),
+            );
+            let active = interactive.session.active_contest()
+                || interactive.session.contests.values().any(|c| {
+                    c.state
+                        .as_ref()
+                        .is_some_and(squad_tui::session::contest_active)
+                });
+            if active && interactive.session.snapshot.preflights.is_empty() {
+                use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+                active_phases.insert(format!("{:?}", interactive.session.contests));
+                for code in [KeyCode::F(8), KeyCode::Esc] {
+                    interactive.handle(
+                        Event::Key(KeyEvent::new(code, KeyModifiers::NONE)),
+                        Duration::ZERO,
+                    );
+                }
+                assert!(!interactive.participant_details);
+                assert!(
+                    interactive.pending.is_none(),
+                    "dismissal must not submit a stop during real provider work"
+                );
+                assert!(interactive.stop_confirmation.is_none());
+                for code in [KeyCode::Esc, KeyCode::Esc] {
+                    interactive.handle(
+                        Event::Key(KeyEvent::new(code, KeyModifiers::NONE)),
+                        Duration::ZERO,
+                    );
+                }
+                assert!(
+                    matches!(interactive.pending, Some(Request::Stop { .. })),
+                    "real active mode must require two Escape presses"
+                );
+                interactive.pending = None;
+                interactive.awaiting_ack = false;
+                interactive.notice = None;
+                interactive.stop_confirmation = None;
+            }
             session.reduce(delivery.item, delivery.origin, Duration::ZERO, &mut queue);
-            saw_active |= session.active_contest();
+            saw_active |= active;
             // Exercise the same cached composition as the running room on every delivery.
             composed.prepare(&session, 120, &palette);
             if let Some(id) = terminal {
@@ -179,7 +249,9 @@ async fn completes_in_timeline(kind: ContestKind, command: &str, summary: &str, 
     assert!(room.state().await.active_contest.is_none());
     assert!(
         room.export(
-            if kind == ContestKind::Tune {
+            if kind == ContestKind::Forecast {
+                ExportScope::Forecast
+            } else if kind == ContestKind::Tune {
                 ExportScope::Tune
             } else {
                 ExportScope::BlowItUp
@@ -192,9 +264,10 @@ async fn completes_in_timeline(kind: ContestKind, command: &str, summary: &str, 
     );
     let events = history(&room).await.unwrap();
     assert!(
-        events.iter().any(
-            |e| matches!(&e.content, EnvelopePayload::CaseOpened(c) if c.contest_id == Some(id))
-        ),
+        kind == ContestKind::Forecast
+            || events.iter().any(
+                |e| matches!(&e.content, EnvelopePayload::CaseOpened(c) if c.contest_id == Some(id))
+            ),
         "fixture must exercise internal judge cases"
     );
     if early_case {
@@ -202,6 +275,18 @@ async fn completes_in_timeline(kind: ContestKind, command: &str, summary: &str, 
     }
     assert_timeline(&session, &mut composed, id, summary, &palette);
     assert!(saw_active, "contest never appeared active");
+    assert!(
+        active_phases.len() >= 2,
+        "must exercise early and later live states"
+    );
+    if kind == ContestKind::Forecast {
+        for phase in ["Framing", "Explaining"] {
+            assert!(
+                active_phases.iter().any(|state| state.contains(phase)),
+                "missing live {phase} state"
+            );
+        }
+    }
     let mut restored = Session::default();
     restored.restore(snapshot(&room.state().await, events));
     assert_timeline(&restored, &mut Composed::default(), id, summary, &palette);
@@ -374,4 +459,15 @@ fn assert_early_case(
     authoritative.events.pop();
     restored.restore(authoritative);
     check(&restored);
+}
+
+#[tokio::test]
+async fn forecast_live_framing_and_later_phases_dismiss_f8_without_stopping() {
+    completes_in_timeline(
+        ContestKind::Forecast,
+        "@all $forecast Will we launch by 2027-12-31?",
+        "Readiness",
+        false,
+    )
+    .await;
 }

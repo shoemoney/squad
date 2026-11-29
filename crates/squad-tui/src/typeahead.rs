@@ -68,6 +68,15 @@ pub fn rank(candidate: &str, query: &str) -> Option<u8> {
 }
 
 pub fn describe(token: &str, models: &[Model]) -> String {
+    if token == "/help" {
+        return crate::help::command_hint(token);
+    }
+    if let Some(context) = crate::help::HelpContext::ALL
+        .iter()
+        .find(|c| crate::help::topic(**c).id == token)
+    {
+        return crate::help::topic(*context).title.into();
+    }
     if let Some(nick) = token.strip_prefix('@') {
         if nick == "all" {
             return "Every room member".into();
@@ -77,6 +86,9 @@ pub fn describe(token: &str, models: &[Model]) -> String {
             .find(|m| m.nick.to_string() == nick)
             .map(|m| m.resolved_slug.to_string())
             .unwrap_or_default();
+    }
+    if token == "/set" {
+        return squad_protocol::parser::variable_usage();
     }
     MODES
         .iter()

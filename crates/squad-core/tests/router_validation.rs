@@ -286,7 +286,7 @@ fn forged_staged_census_passes_cannot_change_stored_variables() {
     assert_eq!(error.code, ErrorCode::INVALID_COMMAND);
     assert_eq!(
         error.text.as_str(),
-        "CENSUS_PASSES must be an integer from 1 to 5."
+        "CENSUS_PASSES must be an integer from 1 to 5.\nTry: /set CENSUS_PASSES 2"
     );
     assert_eq!(
         row_count(&store, "SELECT value FROM vars WHERE name='CENSUS_PASSES'"),

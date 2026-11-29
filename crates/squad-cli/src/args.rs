@@ -1,16 +1,20 @@
 use std::path::PathBuf;
 
-use clap::{Args, FromArgMatches, Parser, Subcommand};
+use clap::{Args, CommandFactory, FromArgMatches, Parser, Subcommand};
 use squad_protocol::{ContestId, ExportScope};
 
-#[derive(Debug, Parser)]
+#[derive(Debug, Args)]
 #[command(
     name = "squad",
     version,
-    about = "Open main and run the TUI",
+    about = "Start a new session and run the TUI",
+    after_help = "Examples:\n  squad                     Start a new interactive session\n  squad -r                  Resume the newest session\n  squad -r <session-id>     Resume a selected session\n  squad send '@all hello'   Send to the newest session\n  squad doctor              Check setup without opening a room",
     propagate_version = true
 )]
 pub struct Cli {
+    /// Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix
+    #[arg(short = 'r', long, global = true, num_args = 0..=1, default_missing_value = "", value_name = "session-id")]
+    pub resume: Option<String>,
     /// Select the environment file explicitly
     #[arg(long, global = true, value_name = "path")]
     pub env_file: Option<PathBuf>,
@@ -27,17 +31,85 @@ pub struct Cli {
     pub command: Option<Command>,
 }
 
+// Normalize optional resume values before clap can consume a command or message.
+impl CommandFactory for Cli {
+    fn command() -> clap::Command {
+        Self::augment_args(clap::Command::new("squad"))
+    }
+    fn command_for_update() -> clap::Command {
+        Self::augment_args_for_update(clap::Command::new("squad"))
+    }
+}
+impl Parser for Cli {
+    fn parse() -> Self {
+        Self::parse_from(std::env::args_os())
+    }
+    fn try_parse() -> Result<Self, clap::Error> {
+        Self::try_parse_from(std::env::args_os())
+    }
+    fn parse_from<I, T>(args: I) -> Self
+    where
+        I: IntoIterator<Item = T>,
+        T: Into<std::ffi::OsString> + Clone,
+    {
+        Self::try_parse_from(args).unwrap_or_else(|e| e.exit())
+    }
+    fn try_parse_from<I, T>(args: I) -> Result<Self, clap::Error>
+    where
+        I: IntoIterator<Item = T>,
+        T: Into<std::ffi::OsString> + Clone,
+    {
+        let mut args = args.into_iter().map(Into::into).peekable();
+        let mut normalized = Vec::new();
+        let command = Self::command();
+        while let Some(arg) = args.next() {
+            if arg == "--" {
+                normalized.push(arg);
+                normalized.extend(args);
+                break;
+            }
+            if arg == "-r" || arg == "--resume" {
+                let id = args.peek().and_then(|s| s.to_str()).filter(|s| {
+                    !command.get_subcommands().any(|c| c.get_name() == *s)
+                        && s.len() >= 8
+                        && s.bytes().all(|c| c.is_ascii_hexdigit() || c == b'-')
+                });
+                let value = format!("--resume={}", id.unwrap_or(""));
+                if id.is_some() {
+                    args.next();
+                }
+                normalized.push(value.into());
+            } else {
+                normalized.push(arg);
+            }
+        }
+        let matches = Self::command().try_get_matches_from(normalized)?;
+        Self::from_arg_matches(&matches)
+    }
+}
+
 #[derive(Debug, Subcommand)]
 pub enum Command {
     /// Serve Squad tools over MCP (stdio by default, authenticated HTTP optionally)
+    #[command(after_help = "Examples:\n  squad mcp\n  squad -r <session-id> mcp")]
     Mcp(Box<Mcp>),
     /// Open the room headless and submit one message through RoomHandle
+    #[command(
+        after_help = "Examples:\n  squad send '@all hello'\n  squad -r <session-id> send '@all hello' --json"
+    )]
     Send(Send),
     /// Read SQLite without opening the room runtime
+    #[command(
+        after_help = "Examples:\n  squad export room\n  squad -r <session-id> export room -o transcript.md"
+    )]
     Export(Export),
     /// Print the resolved roster in roster order
+    #[command(after_help = "Examples:\n  squad models")]
     Models,
     /// Run independent checks and print one labeled result per check
+    #[command(
+        after_help = "Examples:\n  squad doctor\n  squad doctor --env\n  squad doctor --online"
+    )]
     Doctor {
         /// Additionally print every supported variable, its default, effective nonsecret value, and source
         #[arg(long)]
@@ -75,6 +147,7 @@ pub struct Mcp {
 
 #[derive(Debug, Args)]
 pub struct Send {
+    /// Message with recipients, for example @all hello
     #[arg(value_name = "message")]
     pub message: String,
     /// Resolve committed event sequences to quote references; accept at most 12
@@ -148,10 +221,20 @@ impl Args for Export {
                 .value_parser(clap::value_parser!(PathBuf)),
         );
         for (scope, name) in Self::scopes() {
-            let mut subcommand = clap::Command::new(name.clone()).about(format!("Export {name}"));
+            let mut subcommand = clap::Command::new(name.clone())
+                .about(format!("Export {name}"))
+                .after_help(format!(
+                    "Examples:\n  squad export {name}{}",
+                    if scope == ExportScope::Room {
+                        ""
+                    } else {
+                        " <contest-id>"
+                    }
+                ));
             if scope != ExportScope::Room {
                 subcommand = subcommand.arg(
                     clap::Arg::new("id")
+                        .help("Contest ID to export")
                         .required(true)
                         .value_name("contest-id")
                         .value_parser(clap::value_parser!(ContestId)),
@@ -392,5 +475,83 @@ mod tests {
         ] {
             assert_eq!(Cli::try_parse_from(args).unwrap_err().exit_code(), 2);
         }
+    }
+}
+
+#[cfg(test)]
+mod resume_tests {
+    use super::*;
+    #[test]
+    fn resume_help_and_documentation_use_space_form() {
+        let help = Cli::command().render_long_help().to_string();
+        assert!(help.contains("-r, --resume [<session-id>]"), "{help}");
+        for doc in [
+            include_str!("../../../README.md"),
+            include_str!("../../../docs/mcp.md"),
+            include_str!("../../../CHANGELOG.md"),
+            include_str!("../../../docs/prd/05-foundations-room-api-and-cli.md"),
+        ] {
+            assert!(!doc.contains("-r="));
+            assert!(doc.contains("-r <"));
+        }
+        assert!(
+            !std::path::Path::new(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../docs/session-migration-verification.md"
+            ))
+            .exists()
+        );
+    }
+    #[test]
+    fn resume_accepts_space_separated_ids_and_equals() {
+        for id in ["01900000-0000-7000-8000-000000000001", "aBcDeF12"] {
+            for flag in ["-r", "--resume"] {
+                assert_eq!(
+                    Cli::try_parse_from(["squad", flag, id])
+                        .unwrap()
+                        .resume
+                        .as_deref(),
+                    Some(id)
+                );
+                assert_eq!(
+                    Cli::try_parse_from(["squad", &format!("{flag}={id}")])
+                        .unwrap()
+                        .resume
+                        .as_deref(),
+                    Some(id)
+                );
+            }
+        }
+        assert_eq!(
+            Cli::try_parse_from(["squad", "-r"])
+                .unwrap()
+                .resume
+                .as_deref(),
+            Some("")
+        );
+    }
+    #[test]
+    fn resume_never_consumes_commands_or_messages() {
+        let cli = Cli::try_parse_from(["squad", "-r", "doctor"]).unwrap();
+        assert_eq!(cli.resume.as_deref(), Some(""));
+        assert!(matches!(cli.command, Some(Command::Doctor { .. })));
+        let cli = Cli::try_parse_from(["squad", "send", "-r", "@a hi"]).unwrap();
+        assert_eq!(cli.resume.as_deref(), Some(""));
+        assert!(
+            matches!(cli.command, Some(Command::Send(Send { message, .. })) if message == "@a hi")
+        );
+        assert_eq!(
+            Cli::try_parse_from(["squad", "--resume=abcdef12"])
+                .unwrap()
+                .resume
+                .as_deref(),
+            Some("abcdef12")
+        );
+        assert!(Cli::try_parse_from(["squad", "-r", "1234567"]).is_err());
+        let cli = Cli::try_parse_from(["squad", "send", "-r", "1234567"]).unwrap();
+        assert_eq!(cli.resume.as_deref(), Some(""));
+        assert!(
+            matches!(cli.command, Some(Command::Send(Send { message, .. })) if message == "1234567")
+        );
     }
 }

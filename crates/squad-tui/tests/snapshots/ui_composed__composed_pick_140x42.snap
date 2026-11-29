@@ -4,25 +4,24 @@ expression: output
 ---
  SQUAD   /   main   ·   six minds, one room
 $1.57 ▰▰▰▰▰▰▱▱ $2.00 · pending $0.10 · remaining $0.33
-claude · claude-opus │▌  product before a real provider is connected.
-idle W1 L0           │
-n/a tok · n/a        │Round 3 · claude 8 : 7 openai · tally 24 : 21
-fable · claude-fable │Round tally
-idle W0 L0           │claude 24 [━━━━━━━━━━━━━━━━━━━━━━━━] 21 openai
-n/a tok · n/a
-openai · gpt-sol-lat │╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-idle W0 L1           ││VERDICT                                                                                                             │
-n/a tok · n/a        ││                                         ____ _        _   _   _ ____  _____                                        │
-gemini · 4-neon      ││                                        / ___| |      / \ | | | |  _ \| ____|                                       │
-idle W0 L0           ││                                       | |   | |     / _ \| | | | | | |  _|                                         │
-n/a tok · n/a        ││                                       | |___| |___ / ___ \ |_| | |_| | |___                                        │
-grok · grok-latest   ││                                        \____|_____/_/   \_\___/|____/|_____|                                       │
-idle W0 L0           ││Winner: @claude                                                                                                     │
-n/a tok · n/a        ││Weighted score                                                                                                      │
-muse · muse-wonder   ││claude 8.00 : 7.00 openai                                                                                           │
-idle W0 L0           ││Round tally 24 : 21 · Judge demo/judge                                                                              │
-n/a tok · n/a        ││Decision                                                                                                            │
-                     ││Durability wins the foundation; take bounded, input-first scheduling from the other proposal. Together they make a  │
+claude · claude-opus │  Round 3 · @openai
+idle W1 L0           │  Closing: make both promises observable. Track commit receipts and p99 draw time in the same rehearsal. Fail the
+n/a tok · n/a        │  release if either regresses. Keep the writer small, keep input immediate, and let a deterministic demo prove the
+fable · claude-fable │  product before a real provider is connected.
+idle W0 L0
+n/a tok · n/a        │╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+openai · gpt-sol-lat ││VERDICT                                                                                                             │
+idle W0 L1           ││                                         ____ _        _   _   _ ____  _____                                        │
+n/a tok · n/a        ││                                        / ___| |      / \ | | | |  _ \| ____|                                       │
+gemini · 4-neon      ││                                       | |   | |     / _ \| | | | | | |  _|                                         │
+idle W0 L0           ││                                       | |___| |___ / ___ \ |_| | |_| | |___                                        │
+n/a tok · n/a        ││                                        \____|_____/_/   \_\___/|____/|_____|                                       │
+grok · grok-latest   ││Winner: @claude                                                                                                     │
+idle W0 L0           ││Weighted score                                                                                                      │
+n/a tok · n/a        ││claude 8.00 : 7.00 openai                                                                                           │
+muse · muse-wonder   ││Round tally 24 : 21 · Judge demo/judge                                                                              │
+idle W0 L0           ││Decision                                                                                                            │
+n/a tok · n/a        ││Durability wins the foundation; take bounded, input-first scheduling from the other proposal. Together they make a  │
                      ││responsive room that survives restarts.                                                                             │
                      ││Takeaway · What to steal from the loser                                                                             │
                      ││• Bounded input-first scheduling                                                                                    │
@@ -34,13 +33,14 @@ n/a tok · n/a        ││Decision                                            
                      │  writer stalls; my answer is bounded backpressure and visible pending receipts, never a frozen keyboard.
 
                      │CHOOSE WHO GETS GRILLED
-                     │Type one name, e.g. @grok · Esc to cancel
+                     │Select: @grok · names only · Esc to cancel
+                     │Adding text sends an ordinary message; quotes are not picks.
                      │
                      │pick pending
                      │▸ @grok · answered · eligible
 
-─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
-> Ask the squad…
+─ Input · To squad · Pick: @grok · quotes 0 ────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
 
 
-Pick 1: @grok · other messages remain available
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit

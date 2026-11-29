@@ -279,11 +279,17 @@ async fn execute(make: &impl Fn() -> Local<Rig>, crash_at: Option<Crash>, label:
     .await;
     let mut room = open(&rig).await;
     for text in &rig.starts {
-        let result = room.submit(request(&rig.config, text)).await;
-        assert!(
-            matches!(result, RequestResult::Accepted { .. }),
-            "{label}: {text}: {result:?}"
-        );
+        let command = request(&rig.config, text);
+        let configuring = matches!(command, Request::Configure { .. });
+        let result = room.submit(command).await;
+        let accepted = match &result {
+            RequestResult::Internal(InternalResult::Text { text }) if configuring => {
+                text.ends_with("· applies to the next contest")
+            }
+            RequestResult::Accepted { .. } => !configuring,
+            _ => false,
+        };
+        assert!(accepted, "{label}: {text}: {result:?}");
     }
     let deadline = Instant::now() + Duration::from_secs(90);
     let mut crash_at = crash_at;

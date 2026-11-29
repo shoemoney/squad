@@ -154,6 +154,8 @@ async fn run_env(
     env: &[(&str, &str)],
     seconds: u64,
 ) -> (Output, bool) {
+    // One-shot invocations require an existing session.
+    session_dir(root);
     let mut command = squad(root);
     command.envs(env.iter().copied());
     command
@@ -258,8 +260,21 @@ fn stderr(output: &Output) -> String {
     String::from_utf8_lossy(&output.stderr).into_owned()
 }
 
+fn session_dir(root: &Path) -> PathBuf {
+    let data = root.join("data");
+    squad_cli::sessions::select(&data, Some(""), false)
+        .or_else(|error| {
+            if error.code == ErrorCode::SESSION_NOT_FOUND {
+                squad_cli::sessions::select(&data, None, true)
+            } else {
+                Err(error)
+            }
+        })
+        .unwrap()
+        .data_dir
+}
 fn db(root: &Path) -> rusqlite::Connection {
-    squad_store::open(root.join("data/squad.db")).unwrap()
+    squad_store::open(session_dir(root).join("squad.db")).unwrap()
 }
 
 fn count(root: &Path, kind: &str) -> i64 {
@@ -807,7 +822,7 @@ async fn human_preflight_is_printed_and_not_confirmed_when_noninteractive() {
 // ---------------------------------------------------------------------------
 
 fn lock(root: &Path) -> squad_store::room_lock::RoomLock {
-    squad_store::room_lock::RoomLock::acquire(&root.join("data/main.lock")).unwrap()
+    squad_store::room_lock::RoomLock::acquire(&session_dir(root).join("main.lock")).unwrap()
 }
 
 #[tokio::test]
@@ -1157,7 +1172,7 @@ async fn interrupting_a_running_contest_cleans_up_and_leaves_exportable_state() 
     let slow = fake_openrouter::streaming("x", "stop").set_delay(std::time::Duration::from_secs(8));
     let server = provider_with(vec![slow; 60]).await;
     let root = tempfile::tempdir().unwrap();
-    let database = root.path().join("data/squad.db");
+    let database = session_dir(root.path()).join("squad.db");
     let watcher = {
         let database = database.clone();
         tokio::spawn(async move {
@@ -1203,7 +1218,10 @@ async fn interrupting_a_running_contest_cleans_up_and_leaves_exportable_state() 
         "data",
     ]);
     let interrupter = tokio::spawn(async move {
-        watcher.await.unwrap();
+        tokio::time::timeout(std::time::Duration::from_secs(20), watcher)
+            .await
+            .expect("probe setup was not committed before interrupt deadline")
+            .unwrap();
         tokio::time::sleep(std::time::Duration::from_millis(500)).await;
         let pid = std::process::Command::new("pgrep")
             .args(["-n", "-f", "indicator only interrupt-test"])
@@ -1333,7 +1351,7 @@ fn census_fixture(status: CensusStatus, reason: Option<&str>) -> (ContestId, Vec
 }
 
 fn seed_census(root: &Path, payloads: Vec<EnvelopePayload>) {
-    let data = root.join("data");
+    let data = session_dir(root);
     std::fs::create_dir_all(&data).unwrap();
     let store = squad_store::Store::open(data.join("squad.db")).unwrap();
     let request = EventId::new();

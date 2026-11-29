@@ -18,6 +18,7 @@ pub enum EditorAction {
     Home(bool),
     End(bool),
     Backspace,
+    ClearToStart,
     Delete,
     SelectAll,
     HistoryPrevious,
@@ -115,6 +116,10 @@ impl InputState {
         match action {
             EditorAction::Insert(value) => {
                 self.replace(self.selection().unwrap_or(self.cursor..self.cursor), &value)?
+            }
+            EditorAction::ClearToStart => {
+                let start = self.text[..self.cursor].rfind('\n').map_or(0, |i| i + 1);
+                self.replace(start..self.cursor, "")?;
             }
             EditorAction::Backspace => {
                 self.replace(self.selection().unwrap_or(previous..self.cursor), "")?
@@ -308,7 +313,10 @@ impl StatefulWidget for InputWidget {
             buf.set_stringn(
                 area.x + 2,
                 area.y,
-                "Ask the squad…",
+                format!(
+                    "@all your question…  ·  {} help",
+                    crate::help::bindings::key(crate::help::bindings::Action::Help)
+                ),
                 usize::from(area.width - 2),
                 Style::default().add_modifier(Modifier::DIM),
             );

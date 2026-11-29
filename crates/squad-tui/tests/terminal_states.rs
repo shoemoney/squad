@@ -1,0 +1,584 @@
+use serde_json::json;
+use squad_protocol::*;
+use squad_tui::{
+    composed::Composed,
+    fx::{ColorTier, FeedOrigin, FxQueue, Palette},
+    session::{FakeRoom, RoomPort, Session},
+};
+use std::time::Duration;
+
+const MODES: [&str; 18] = [
+    "debate",
+    "tournament",
+    "grill",
+    "census",
+    "crosscheck",
+    "survey",
+    "probe",
+    "forge",
+    "tune",
+    "bass_ackwards_prd",
+    "forecast",
+    "decide",
+    "negotiate",
+    "blow_it_up",
+    "readback",
+    "debug",
+    "trace",
+    "rank",
+];
+
+fn state(mode: &str, id: ContestId, status: &str, version: u64) -> ContestState {
+    let reason = match status {
+        "CANCELLED" => Some("cancelled"),
+        "FAILED" => Some("insufficient_comparisons"),
+        "STOPPED" => Some("stopped"),
+        "COMPLETE" => Some("complete"),
+        _ => None,
+    };
+    let mut fields = json!({"contestId": id, "stateVersion": version, "state": status, "stepId": null, "round": 0, "artifactEventIds": [], "terminalReason": reason});
+    // Modes without a cancelled enum persist cancellation as STOPPED with a reason.
+    if status == "CANCELLED" && mode != "debate" {
+        fields["state"] = json!("STOPPED");
+    }
+    match mode {
+        "crosscheck" => {
+            return ContestState::Generic(GenericContestState {
+                contest_id: id,
+                kind: ContestKind::Crosscheck,
+                state_version: version,
+                status: status.parse().unwrap(),
+                step_id: None,
+                artifact_event_ids: vec![],
+                terminal_reason: reason.map(|r| r.parse().unwrap()),
+            });
+        }
+        "debate" => {
+            fields = json!({"debateId": id, "state": if status == "COMPLETE" { "COMPLETED" } else { status }, "debaters": ["a","b"], "round": 0, "totalRounds": 2, "judgeModel": "fixture/judge", "judgeRequested": true, "stateVersion": version, "terminalReason": reason, "caseId": null, "caseIds": []});
+        }
+        "tournament" => {
+            fields.as_object_mut().unwrap().remove("stepId");
+            fields.as_object_mut().unwrap().remove("artifactEventIds");
+            fields["replay"] = json!(0);
+            fields["survivors"] = json!([]);
+            fields["eliminated"] = json!([]);
+        }
+        "grill" => {
+            fields.as_object_mut().unwrap().remove("stepId");
+            fields.as_object_mut().unwrap().remove("artifactEventIds");
+            for (k, v) in [
+                ("totalRounds", json!(2)),
+                ("leader", json!("a")),
+                ("grillerOrder", json!(["b"])),
+                ("turn", json!(0)),
+                ("planVersion", json!(0)),
+                ("questionsAsked", json!(0)),
+                ("passed", json!(0)),
+            ] {
+                fields[k] = v;
+            }
+        }
+        "survey" => {
+            fields.as_object_mut().unwrap().remove("round");
+        }
+        "probe" => {
+            fields.as_object_mut().unwrap().remove("round");
+            fields["skippedWorkIds"] = json!([]);
+            fields["skippedMembers"] = json!([]);
+        }
+        "census" => {
+            let status = fields.as_object_mut().unwrap().remove("state").unwrap();
+            fields["status"] = status;
+            fields.as_object_mut().unwrap().remove("round");
+            fields["pass"] = json!(0);
+            fields["planVersion"] = json!(0);
+            fields["unfinishedWorkIds"] = json!([]);
+        }
+        _ => {}
+    }
+    serde_json::from_value(json!({"kind":mode,"state":fields}))
+        .unwrap_or_else(|e| panic!("{mode}/{status}: {e}"))
+}
+
+fn payload(state: ContestState) -> EnvelopePayload {
+    match state {
+        ContestState::Debate(s) => EnvelopePayload::DebateState(s),
+        ContestState::Tournament(s) => EnvelopePayload::TournamentState(s),
+        ContestState::Grill(s) => EnvelopePayload::GrillState(s),
+        ContestState::Census(s) => EnvelopePayload::CensusState(s),
+        ContestState::Survey(s) => EnvelopePayload::SurveyState(s),
+        ContestState::Probe(s) => EnvelopePayload::ProbeState(s),
+        ContestState::Forge(s) => EnvelopePayload::ForgeState(s),
+        ContestState::Tune(s) => EnvelopePayload::TuneState(s),
+        ContestState::BassAckwardsPrd(s) => EnvelopePayload::BassAckwardsPrdState(s),
+        ContestState::Forecast(s) => EnvelopePayload::ForecastState(s),
+        ContestState::Decide(s) => EnvelopePayload::DecideState(s),
+        ContestState::Negotiate(s) => EnvelopePayload::NegotiateState(s),
+        ContestState::BlowItUp(s) => EnvelopePayload::BlowItUpState(s),
+        ContestState::Readback(s) => EnvelopePayload::ReadbackState(s),
+        ContestState::Debugging(s) => EnvelopePayload::DebuggingState(s),
+        ContestState::Trace(s) => EnvelopePayload::TraceState(s),
+        ContestState::Rank(s) => EnvelopePayload::RankState(s),
+        ContestState::Generic(s) if s.kind == ContestKind::Crosscheck => {
+            let status = if s.status.as_str() == "CANCELLED" {
+                "STOPPED"
+            } else {
+                s.status.as_str()
+            };
+            EnvelopePayload::CrosscheckState(CrosscheckState {
+                contest_id: s.contest_id,
+                plan_id: s.contest_id.to_string().parse().unwrap(),
+                plan_version: 1,
+                grid_version: 1,
+                state_version: s.state_version,
+                status: serde_json::from_value(json!(status)).unwrap(),
+                step_id: s.step_id,
+                terminal_reason: s.terminal_reason,
+            })
+        }
+        other => EnvelopePayload::ContestState(other),
+    }
+}
+
+fn check(session: &Session, composed: &mut Composed, id: ContestId, heading: &str) {
+    composed.prepare(session, 100, &Palette::new(ColorTier::TrueColor));
+    let card = composed
+        .transcript
+        .message(id.to_string().parse().unwrap())
+        .expect("terminal card");
+    let text = [
+        card.source.clone(),
+        card.widget_rows
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join("\n"),
+    ]
+    .into_iter()
+    .filter(|part| !part.is_empty())
+    .collect::<Vec<_>>()
+    .join("\n");
+    assert_eq!(
+        text.lines().next().map(str::trim_end),
+        Some(heading),
+        "{text}"
+    );
+    assert!(
+        text.contains(if heading == "Complete" {
+            "/save"
+        } else {
+            "press Up"
+        }),
+        "missing action: {text}"
+    );
+    for forbidden in [
+        "awaiting",
+        "waiting",
+        "COMPARING",
+        "explaining",
+        "reporting",
+        "insufficient_comparisons",
+        "Topic unavailable",
+        "preflight",
+        "queued",
+        "BACKWARD TREES",
+        "LAST MUST-HAVES",
+        "framing",
+        "forecasting",
+        "aggregating",
+        "extracting",
+        "revoting",
+        "selecting",
+        "judging",
+        "collecting",
+        "hypothesizing",
+        "mutating",
+        "scoring",
+    ] {
+        assert!(!text.contains(forbidden), "{forbidden}: {text}");
+    }
+    if heading == "Failed" {
+        assert!(
+            text.contains("Too few valid comparisons"),
+            "missing readable reason: {text}"
+        );
+    }
+    assert!(!session.active_contest());
+    assert!(
+        session
+            .cases
+            .values()
+            .all(|c| c.opened.contest_id != Some(id))
+    );
+}
+
+#[tokio::test]
+async fn all_modes_terminal_cards_live_restore_and_replay() {
+    for mode in MODES {
+        for (status, heading) in [
+            ("COMPLETE", "Complete"),
+            ("STOPPED", "Stopped"),
+            ("FAILED", "Failed"),
+            ("CANCELLED", "Cancelled"),
+        ] {
+            let room = FakeRoom::new();
+            let id = ContestId::new();
+            // An internal case can arrive before the first owner state, and again after termination.
+            let case = CaseOpened {
+                case_id: CaseId::new(),
+                judge_invocation_id: EventId::new(),
+                work_id: None,
+                judge_model: "fixture/judge".parse().unwrap(),
+                material: CaseMaterial::Standalone {
+                    messages: vec![],
+                    question: "fixture question".parse().unwrap(),
+                },
+                debate_id: None,
+                contest_id: Some(id),
+            };
+            room.commit(Actor::System, EnvelopePayload::CaseOpened(case.clone()));
+            let active = match mode {
+                "debate" => "JUDGING",
+                "tournament" => "JUDGING",
+                "grill" => "PREFLIGHT",
+                "census" | "survey" | "probe" | "crosscheck" => "PREFLIGHT",
+                "rank" => "COMPARING",
+                "forecast" => "EXPLAINING",
+                _ => "PREFLIGHT",
+            };
+            room.commit(Actor::System, payload(state(mode, id, active, 1)));
+            room.commit(
+                Actor::System,
+                EnvelopePayload::WorkState(WorkStateEvent {
+                    work_id: WorkId::new(),
+                    trigger_event_id: EventId::new(),
+                    target: Target::Member("a".parse().unwrap()),
+                    context_id: ContextId("fixture".into()),
+                    attempt: 1,
+                    status: WorkStatus::Queued,
+                    error: None,
+                    debate_id: None,
+                    case_id: None,
+                    contest_id: Some(id),
+                }),
+            );
+            room.commit(Actor::System, payload(state(mode, id, status, 2)));
+            room.commit(
+                Actor::System,
+                EnvelopePayload::CaseOpened(CaseOpened {
+                    case_id: CaseId::new(),
+                    ..case
+                }),
+            );
+            let snapshot = room.state().await;
+            let mut live = Session::default();
+            let mut composed = Composed::default();
+            for event in &snapshot.events {
+                live.reduce(
+                    FeedItem::Committed(event.clone()),
+                    FeedOrigin::Live,
+                    Duration::ZERO,
+                    &mut FxQueue::new(),
+                );
+                composed.prepare(&live, 100, &Palette::new(ColorTier::TrueColor));
+            }
+            check(&live, &mut composed, id, heading);
+            let mut replay = Session::default();
+            for event in &snapshot.events {
+                replay.reduce(
+                    FeedItem::Committed(event.clone()),
+                    FeedOrigin::Replay,
+                    Duration::ZERO,
+                    &mut FxQueue::new(),
+                );
+            }
+            check(&replay, &mut Composed::default(), id, heading);
+            let mut restored = Session::default();
+            restored.restore(snapshot);
+            check(&restored, &mut Composed::default(), id, heading);
+        }
+    }
+}
+
+#[tokio::test]
+async fn terminal_rank_keeps_report_without_comparison_phase() {
+    use squad_protocol::rank::*;
+    use std::collections::BTreeMap;
+    let room = FakeRoom::new();
+    let id = ContestId::new();
+    let participants = vec![
+        "a".parse().unwrap(),
+        "b".parse().unwrap(),
+        "c".parse().unwrap(),
+    ];
+    let (pairs, votes_per_pair, deal) = squad_core::orchestrator::rank::design(3, &participants, 2);
+    let report = RankReport {
+        setup: RankSetup {
+            criterion: "Impact".into(),
+            items: (1..=3)
+                .map(|i| RankItem {
+                    item_id: format!("I{i}"),
+                    text: format!("Proposal {i}"),
+                })
+                .collect(),
+            participants,
+            pairs,
+            votes_per_pair,
+            deal,
+            models: BTreeMap::new(),
+            prompt_refs: BTreeMap::new(),
+            room_words: 500,
+        },
+        batches: BTreeMap::new(),
+        tally: None,
+        explanation: None,
+        skipped: vec![],
+        reason: "ranked".into(),
+    };
+    room.commit(Actor::System, payload(state("rank", id, "COMPARING", 1)));
+    room.commit(
+        Actor::System,
+        EnvelopePayload::ContestArtifact(ContestArtifact {
+            contest_id: id,
+            step_id: StepId::new(),
+            artifact_kind: "rank.report".parse().unwrap(),
+            work_id: None,
+            source_refs: vec![],
+            data: json!({}),
+            kind: Some(ContestKind::Rank),
+            round: Some(0),
+            actor: Some(Actor::Judge),
+            audience: Some(ArtifactAudience::Human),
+            body: Some(serde_json::to_value(report).unwrap()),
+        }),
+    );
+    room.commit(Actor::System, payload(state("rank", id, "COMPLETE", 2)));
+    let mut session = Session::default();
+    session.restore(room.state().await);
+    let mut composed = Composed::default();
+    check(&session, &mut composed, id, "Complete");
+    let card = composed
+        .transcript
+        .message(id.to_string().parse().unwrap())
+        .unwrap();
+    assert!(card.source.contains("Result: ranked"), "{}", card.source);
+}
+
+#[test]
+fn failed_rank_report_explains_insufficient_comparisons() {
+    use squad_tui::widgets::contest_status::terminal_report;
+    // Reuse a public serialized report with no accepted batches; no engine or API needed.
+    let participants = vec![
+        "a".parse().unwrap(),
+        "b".parse().unwrap(),
+        "c".parse().unwrap(),
+    ];
+    let (pairs, votes_per_pair, deal) = squad_core::orchestrator::rank::design(3, &participants, 2);
+    let body = json!({"setup":{"criterion":"Impact", "items":[], "participants":participants, "pairs":pairs,"votesPerPair":votes_per_pair,"deal":deal,"models":{},"promptRefs":{},"roomWords":500},"batches":{},"tally":null,"explanation":null,"skipped":[],"reason":"insufficient_comparisons"});
+    let artifact = EnvelopePayload::ContestArtifact(ContestArtifact {
+        contest_id: ContestId::new(),
+        step_id: StepId::new(),
+        artifact_kind: "rank.report".parse().unwrap(),
+        work_id: None,
+        source_refs: vec![],
+        data: json!({}),
+        kind: Some(ContestKind::Rank),
+        round: Some(0),
+        actor: Some(Actor::Judge),
+        audience: Some(ArtifactAudience::Human),
+        body: Some(body),
+    });
+    let text = terminal_report(&artifact).expect("rank report");
+    assert!(text.contains("Too few valid comparisons"), "{text}");
+    assert!(!text.contains("insufficient_comparisons"));
+}
+
+#[tokio::test]
+async fn terminal_debate_preserves_committed_arguments() {
+    let room = FakeRoom::new();
+    let id = ContestId::new();
+    room.commit(Actor::System, payload(state("debate", id, "JUDGING", 1)));
+    room.commit(
+        Actor::Member("a".parse().unwrap()),
+        EnvelopePayload::DebateTurn(DebateTurn {
+            generation: GenerationIdentity {
+                message_id: MessageId::new(),
+                work_id: WorkId::new(),
+                trigger_event_id: EventId::new(),
+                attempt: 1,
+            },
+            debate_id: id,
+            round: 1,
+            speaker: "a".parse().unwrap(),
+            outcome: DebateTurnOutcome::Completed {
+                content: "Preserve durable receipts.".into(),
+                model: "fixture/member".parse().unwrap(),
+                finish_reason: FinishReason::Stop,
+                usage: None,
+            },
+        }),
+    );
+    room.commit(Actor::System, payload(state("debate", id, "COMPLETE", 2)));
+    let mut session = Session::default();
+    session.restore(room.state().await);
+    let mut composed = Composed::default();
+    check(&session, &mut composed, id, "Complete");
+    assert!(
+        composed
+            .transcript
+            .message(id.to_string().parse().unwrap())
+            .unwrap()
+            .source
+            .contains("Preserve durable receipts.")
+    );
+}
+
+#[test]
+fn unjudged_debate_is_complete_and_offers_save() {
+    let state = state("debate", ContestId::new(), "COMPLETE_UNJUDGED", 2);
+    let lines = squad_tui::widgets::contest_status::terminal_lines(&state).unwrap();
+    assert_eq!(lines[0], "Complete · unjudged");
+    assert!(lines[2].contains("/save"));
+}
+
+#[tokio::test]
+async fn terminal_cleanup_preserves_explicit_judge_conversations() {
+    use squad_tui::widgets::case::CaseEntry;
+    for timing in ["before", "after", "followup"] {
+        let room = FakeRoom::new();
+        let id = ContestId::new();
+        room.commit(Actor::System, payload(state("debate", id, "JUDGING", 1)));
+        let opened = CaseOpened {
+            case_id: CaseId::new(),
+            judge_invocation_id: EventId::new(),
+            work_id: None,
+            judge_model: "fixture/judge".parse().unwrap(),
+            material: CaseMaterial::Standalone {
+                messages: vec![],
+                question: "Explain the result".parse().unwrap(),
+            },
+            debate_id: Some(id),
+            contest_id: Some(id),
+        };
+        room.commit(Actor::System, EnvelopePayload::CaseOpened(opened.clone()));
+        let invocation = if timing == "followup" {
+            EventId::new()
+        } else {
+            opened.judge_invocation_id
+        };
+        let ruling = CaseRuling {
+            completed: CompletedGeneration {
+                generation: GenerationIdentity {
+                    message_id: MessageId::new(),
+                    work_id: WorkId::new(),
+                    trigger_event_id: EventId::new(),
+                    attempt: 1,
+                },
+                model: opened.judge_model.clone(),
+                finish_reason: FinishReason::Stop,
+                usage: None,
+            },
+            case_id: opened.case_id,
+            judge_invocation_id: invocation,
+            in_reply_to_event_id: EventId::new(),
+            content: "Accepted judge answer.".parse().unwrap(),
+        };
+        if timing == "before" {
+            room.commit(Actor::Judge, EnvelopePayload::CaseRuling(ruling.clone()));
+        }
+        room.commit(Actor::System, payload(state("debate", id, "COMPLETE", 2)));
+        if timing == "followup" {
+            room.commit(
+                Actor::System,
+                EnvelopePayload::CaseFollowup(CaseFollowup {
+                    case_id: opened.case_id,
+                    user_event_id: EventId::new(),
+                    judge_invocation_id: invocation,
+                    work_id: WorkId::new(),
+                }),
+            );
+        }
+        if timing != "before" {
+            room.commit(Actor::Judge, EnvelopePayload::CaseRuling(ruling));
+        }
+        // A repeated authoritative boundary must not discard an accepted answer.
+        room.commit(Actor::System, payload(state("debate", id, "COMPLETE", 3)));
+        let snapshot = room.state().await;
+        for restore in [false, true] {
+            let mut session = Session::default();
+            if restore {
+                session.restore(snapshot.clone());
+            } else {
+                for event in &snapshot.events {
+                    session.reduce(
+                        FeedItem::Committed(event.clone()),
+                        FeedOrigin::Live,
+                        Duration::ZERO,
+                        &mut FxQueue::new(),
+                    );
+                }
+            }
+            let case = session
+                .cases
+                .get(&opened.case_id)
+                .expect("accepted conversation");
+            assert!(case.entries.iter().any(|entry| matches!(entry, CaseEntry::Ruling(r) if r.content.as_str() == "Accepted judge answer.")));
+            if timing == "followup" {
+                assert!(
+                    case.entries
+                        .iter()
+                        .any(|entry| matches!(entry, CaseEntry::Followup { .. }))
+                );
+            }
+            let mut composed = Composed::default();
+            composed.prepare(&session, 100, &Palette::new(ColorTier::TrueColor));
+            let card = composed
+                .transcript
+                .message(opened.case_id.to_string().parse().unwrap())
+                .unwrap();
+            let text = card
+                .widget_rows
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join("\n");
+            assert!(text.contains("Accepted judge answer."));
+            assert!(!text.contains("awaiting"));
+        }
+    }
+}
+
+#[test]
+fn accepted_verdict_case_offers_followup_without_waiting() {
+    use ratatui::{buffer::Buffer, layout::Rect};
+    use squad_tui::widgets::case::{CaseView, render};
+    let opened = CaseOpened {
+        case_id: CaseId::new(),
+        judge_invocation_id: EventId::new(),
+        work_id: None,
+        judge_model: "fixture/judge".parse().unwrap(),
+        material: CaseMaterial::Standalone {
+            messages: vec![],
+            question: "Explain the result".parse().unwrap(),
+        },
+        debate_id: None,
+        contest_id: Some(ContestId::new()),
+    };
+    let mut view = CaseView::from(&opened);
+    view.original_verdict = Some(EventId::new());
+    let mut buffer = Buffer::empty(Rect::new(0, 0, 100, 20));
+    render(
+        &view,
+        buffer.area,
+        &mut buffer,
+        &Palette::new(ColorTier::TrueColor),
+    );
+    let text = buffer
+        .content
+        .iter()
+        .map(|cell| cell.symbol())
+        .collect::<String>();
+    assert!(text.contains("Accepted verdict"));
+    assert!(text.contains("Ask a follow-up with @judge"));
+    assert!(!text.contains("awaiting"));
+}

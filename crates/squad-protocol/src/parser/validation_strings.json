@@ -27,7 +27,7 @@
   "$rank takes three to forty items after --, one per line.",
   "Add at least one source after -- for $trace.",
   "$trace takes at most twelve sources.",
-  "Nothing is waiting for an answer.",
+  "Nothing is waiting; /answer responds to human review prompts.\nTry: @all $debug Describe the failure",
   "Answer with entry and reading, like 1b 2a, or /answer 3: your own reading.",
   "Entry {n} has no reading {x}.",
   "Answer with an outcome label and what you saw, like /answer O2 p99 fell to 180 ms, or /answer other <what you saw>, or /answer unknown.",
@@ -98,7 +98,7 @@
   "@{nick} has no plan for $crosscheck yet. Ask it something first.",
   "No parallel answers are available for $survey. Add a question after $survey.",
   "Add an observation, what is ruled out, and what can be inspected after $probe.",
-  "No census is waiting for a plan.",
+  "Nothing is waiting; /continue resumes a paused plan or review.\nTry: @all $census Draft a plan",
   "Select exactly one member reply or grill plan version for /continue.",
   "No complete crosscheck is available for acceptance.",
   "Crosscheck acceptance is stale. Refresh the coverage ledger."

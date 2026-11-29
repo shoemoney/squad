@@ -293,6 +293,9 @@ fn configured_squad(root: &Path, provider: &FakeOpenRouter) -> Command {
 }
 
 fn configured_squad_with_policy(root: &Path, provider: &FakeOpenRouter, allow: bool) -> Command {
+    if !root.join("room/sessions.db").exists() {
+        squad_cli::sessions::select(&root.join("room"), None, true).unwrap();
+    }
     let mut command = squad(root, provider);
     if allow {
         command.arg("--allow-self-confirm");
@@ -484,7 +487,10 @@ async fn stdio_tournament_confirms_runs_and_retries_once_per_request() {
 
     assert_eq!(provider.captured_bodies().await.len(), 7);
     let db = rusqlite::Connection::open_with_flags(
-        root.path().join("room/squad.db"),
+        squad_cli::sessions::select(&root.path().join("room"), Some(""), false)
+            .unwrap()
+            .data_dir
+            .join("squad.db"),
         rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
     )
     .unwrap();
@@ -568,7 +574,13 @@ async fn stdio_read_tools_preserve_expired_preflight_until_next_start() {
 
     // Backdate the estimate in both persisted copies to exercise the real
     // deadline without waiting for the production approval window.
-    let mut db = rusqlite::Connection::open(root.path().join("room/squad.db")).unwrap();
+    let mut db = rusqlite::Connection::open(
+        squad_cli::sessions::select(&root.path().join("room"), Some(""), false)
+            .unwrap()
+            .data_dir
+            .join("squad.db"),
+    )
+    .unwrap();
     db.busy_timeout(Duration::from_secs(2)).unwrap();
     let tx = db.transaction().unwrap();
     let deadline = "2000-01-01T00:00:00Z";

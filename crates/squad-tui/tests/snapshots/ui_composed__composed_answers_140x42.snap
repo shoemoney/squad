@@ -40,7 +40,7 @@ n/a tok · n/a        │  • Deduplicate by message and attempt
                      │  keeps the best part of both answers.
 
 ─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
-> Ask the squad…
+> @all your question…  ·  F1 help
 
 
-TIP: @all what's the most underrated Unix command?
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit

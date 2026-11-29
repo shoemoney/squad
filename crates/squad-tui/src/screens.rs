@@ -24,8 +24,9 @@ pub fn missing_key(area: Rect, buffer: &mut Buffer, env_path: &Path) {
         area,
         buffer,
         &format!(
-            "Squad — missing API key\n\nOPENROUTER_API_KEY is required. Add it to .env or the process environment.\n\nSelected .env: {}\nRun squad doctor to check configuration.\n\nCtrl+C / q: Exit",
-            env_path.display()
+            "Squad — missing API key\n\nOPENROUTER_API_KEY is required. Add it to .env or the process environment.\n\nSelected .env: {}\nRun squad doctor to check configuration.\n\n{}",
+            env_path.display(),
+            crate::help::next_action_line(crate::help::DeadEnd::MissingKey)
         ),
     );
 }
@@ -37,7 +38,7 @@ pub fn room_locked(area: Rect, buffer: &mut Buffer, pid: u32) {
         area,
         buffer,
         &format!(
-            "Room main is already open in another squad process (pid {pid}).\n\nCtrl+C / q: Exit"
+            "Room main is already open in another squad process (pid {pid}).\n\nNext: Close the other process before reopening. Ctrl+C / q: Exit · ? help"
         ),
     );
 }
