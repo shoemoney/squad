@@ -433,6 +433,14 @@ impl Session {
     }
     fn update_mode_state(&mut self, state: ContestState) {
         self.restore_contest(state.clone());
+        // Catch-up events still advance their own views, but another running
+        // contest can already own the room in the authoritative snapshot.
+        if let Some(active) = &self.snapshot.context.active_contest
+            && contest_active(active)
+            && mode_identity(active).map(|(id, _)| id) != mode_identity(&state).map(|(id, _)| id)
+        {
+            return;
+        }
         if contest_active(&state) {
             self.snapshot.context.active_contest = Some(state);
         } else if mode_identity(&state).map(|(id, _)| id)

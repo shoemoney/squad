@@ -337,3 +337,77 @@ fn restored_tune_uses_newer_authoritative_state_before_live_delivery() {
         );
     }
 }
+
+#[test]
+fn catch_up_for_an_older_contest_cannot_replace_the_restored_active_contest() {
+    let mut old = TuneState {
+        contest_id: ContestId::new(),
+        state_version: 1,
+        state: TuneStatus::Scoring,
+        step_id: None,
+        round: 1,
+        artifact_event_ids: vec![],
+        terminal_reason: None,
+    };
+    let mut active = old.clone();
+    active.contest_id = ContestId::new();
+    let mut snapshot = RoomSnapshot {
+        events: vec![event(EnvelopePayload::TuneState(old.clone()), 1)],
+        ..Default::default()
+    };
+    snapshot.context.active_contest = Some(ContestState::Tune(active.clone()));
+    let mut session = Session::default();
+    session.restore(snapshot);
+
+    old.state_version = 2;
+    old.state = TuneStatus::Mutating;
+    feed(
+        &mut session,
+        event(EnvelopePayload::TuneState(old.clone()), 2),
+    );
+    assert_eq!(
+        session.contests[&old.contest_id].tune.state.as_ref(),
+        Some(&old)
+    );
+    assert_eq!(
+        session.snapshot.context.active_contest,
+        Some(ContestState::Tune(active.clone())),
+        "catch-up progress must not take ownership from the restored contest"
+    );
+
+    old.state_version = 3;
+    old.state = TuneStatus::Complete;
+    feed(
+        &mut session,
+        event(EnvelopePayload::TuneState(old.clone()), 3),
+    );
+    assert_eq!(
+        session.contests[&old.contest_id].tune.state.as_ref(),
+        Some(&old)
+    );
+    // The restored version's delayed event is legitimately ignored. The old
+    // contest's completion must not have cleared the authoritative owner.
+    feed(
+        &mut session,
+        event(EnvelopePayload::TuneState(active.clone()), 4),
+    );
+    assert_eq!(
+        session.snapshot.context.active_contest,
+        Some(ContestState::Tune(active.clone()))
+    );
+
+    active.state_version = 2;
+    active.state = TuneStatus::Mutating;
+    feed(
+        &mut session,
+        event(EnvelopePayload::TuneState(active.clone()), 5),
+    );
+    assert_eq!(
+        session.snapshot.context.active_contest,
+        Some(ContestState::Tune(active.clone()))
+    );
+    active.state_version = 3;
+    active.state = TuneStatus::Complete;
+    feed(&mut session, event(EnvelopePayload::TuneState(active), 6));
+    assert!(!session.active_contest());
+}
