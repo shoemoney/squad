@@ -240,7 +240,7 @@ impl Composed {
                     widgets::contest_status::identity(state).2.as_str(),
                     lines[0]
                 ),
-                widgets::contest_status::action_row(state),
+                widgets::contest_status::action_row(session, state),
             ];
         }
         self.signature = Some(signature);
@@ -936,7 +936,7 @@ impl Composed {
                         .map(|s| widgets::contest_status::compact_report(&s))
                         .collect();
                 }
-                let action = widgets::contest_status::action_row(state);
+                let action = widgets::contest_status::action_row(session, state);
                 lines.push(action.clone());
                 let mut model = TranscriptMessage::new(key, title, lines.join("\n"));
                 model.presentation.report_revision = self.terminal_exports as u64;

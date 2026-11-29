@@ -30,6 +30,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Outcome actions and recovery help share result availability: /save for available partial results, /export otherwise.
+
 - Terminal report caches invalidate on state version, palette/no-color, width and Details changes, with fresh presentation revisions.
 
 - Search consumes unhandled editing keys; search, help filters and export paths cannot edit the hidden composer.

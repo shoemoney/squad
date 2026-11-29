@@ -107,7 +107,9 @@ pub fn next_action(state: DeadEnd) -> NextAction {
         DeadEnd::CapRefusal => {
             "Raise SQUAD_DAILY_MAX_USD in configuration and restart, or wait: the daily max resets tomorrow."
         }
-        DeadEnd::Stopped => "Review partial results with /save or start a new contest.",
+        DeadEnd::Stopped => {
+            "Use /save when partial results exist; otherwise /export <scope> inspects the contest."
+        }
         DeadEnd::Failed => "Inspect failed work; select a failed reply and press t to retry.",
         DeadEnd::UnknownCommand => "Use /help to find supported commands.",
         DeadEnd::OfflineMember => {
@@ -122,6 +124,21 @@ pub fn next_action(state: DeadEnd) -> NextAction {
         keys: bindings::RECOVERY_KEYS,
     }
 }
+pub fn recovery_message(app: &crate::app::App, dead_end: DeadEnd) -> String {
+    if matches!(
+        dead_end,
+        DeadEnd::Stopped | DeadEnd::Failed | DeadEnd::InvalidOutput
+    ) && let Some(id) = crate::widgets::contest_status::latest_contest(&app.session)
+        && let Some(state) = app.session.contests.get(&id).and_then(|v| v.state.as_ref())
+    {
+        return format!(
+            "Review results with {} or start a new contest.",
+            crate::widgets::contest_status::result_action(&app.session, state)
+        );
+    }
+    next_action(dead_end).message
+}
+
 pub fn next_action_line(state: DeadEnd) -> String {
     let n = next_action(state);
     format!("Next: {} · Ctrl+C exit · ? help", n.message)

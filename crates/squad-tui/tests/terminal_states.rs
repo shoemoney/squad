@@ -205,6 +205,7 @@ fn check(session: &Session, composed: &mut Composed, id: ContestId, heading: &st
     }
     assert!(
         text.contains(&squad_tui::widgets::contest_status::action_row(
+            session,
             session.contests[&id].state.as_ref().unwrap()
         )),
         "terminal action row: {text}"
@@ -814,4 +815,43 @@ fn compact_styled_reports_preserve_severity_and_split_identifiers() {
             .any(|s| s.content == "item" && s.style.fg == Some(Color::Green))
     );
     assert_eq!(result[0].spans.last().unwrap().style.fg, Some(Color::Blue));
+}
+
+#[tokio::test]
+async fn partial_result_action_is_shared_with_recovery_help() {
+    use squad_tui::{
+        app::App,
+        fx::TerminalCaps,
+        help::{self, DeadEnd},
+        widgets::contest_status,
+    };
+    let mut room = FakeRoom::default();
+    let id = ContestId::new();
+    room.commit(Actor::System, payload(state("rank", id, "FAILED", 1)));
+    let mut a = App::new(
+        TerminalCaps::resolve(|_| None, false, ratatui::layout::Size::new(80, 24)).unwrap(),
+    );
+    a.session.restore(room.state().await);
+    let s = a.session.contests[&id].state.as_ref().unwrap();
+    assert_eq!(contest_status::result_action(&a.session, s), "/export rank");
+    assert!(help::recovery_message(&a, DeadEnd::Failed).contains("/export rank"));
+    a.session.contests.get_mut(&id).unwrap().artifacts.insert(
+        EventId::new(),
+        ContestArtifact {
+            contest_id: id,
+            step_id: StepId::new(),
+            artifact_kind: "rank.report".parse().unwrap(),
+            work_id: None,
+            source_refs: vec![],
+            data: json!({}),
+            kind: Some(ContestKind::Rank),
+            round: Some(0),
+            actor: Some(Actor::Judge),
+            audience: Some(ArtifactAudience::Human),
+            body: Some(json!({})),
+        },
+    );
+    let s = a.session.contests[&id].state.as_ref().unwrap();
+    assert_eq!(contest_status::result_action(&a.session, s), "/save");
+    assert!(help::recovery_message(&a, DeadEnd::Failed).contains("/save"));
 }

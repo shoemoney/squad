@@ -100,6 +100,22 @@ pub struct App {
     pub working: Option<String>,
 }
 impl App {
+    fn add_recovery_help(&self, help: &mut crate::widgets::help::HelpState) {
+        if let Some(dead_end) = crate::help::dead_end(self)
+            && matches!(
+                dead_end,
+                crate::help::DeadEnd::Stopped
+                    | crate::help::DeadEnd::Failed
+                    | crate::help::DeadEnd::InvalidOutput
+            )
+        {
+            let message = crate::help::recovery_message(self, dead_end);
+            help.notice = Some(match help.notice.take() {
+                Some(notice) => format!("{notice}\n{message}"),
+                None => message,
+            });
+        }
+    }
     pub fn help_context(&self) -> crate::help::HelpContext {
         use crate::help::HelpContext as H;
         if self.debug_open {
@@ -266,6 +282,7 @@ impl App {
                 help.filter = query;
                 help.selected = 0;
             }
+            self.add_recovery_help(&mut help);
             self.help = Some(help);
             self.clear_submitted_input();
             self.dirty = true;
@@ -1057,10 +1074,9 @@ impl App {
             if crate::help::bindings::matches(key, crate::help::bindings::Action::Help)
                 && (key.code == KeyCode::F(1) || !self.text_entry_focused())
             {
-                self.help = Some(crate::widgets::help::HelpState::from_app(
-                    self,
-                    self.help_context(),
-                ));
+                let mut help = crate::widgets::help::HelpState::from_app(self, self.help_context());
+                self.add_recovery_help(&mut help);
+                self.help = Some(help);
                 self.dirty = true;
                 return;
             }

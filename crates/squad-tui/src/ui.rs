@@ -36,7 +36,7 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         .clone()
         .or_else(|| app.session.last_error.clone());
     if let Some(state) = crate::help::dead_end(app) {
-        let next = crate::help::next_action(state).message;
+        let next = crate::help::recovery_message(app, state);
         notice = Some(match notice {
             Some(text) => format!("{text}\nNext: {next}"),
             None => format!("Next: {next}"),
