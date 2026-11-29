@@ -197,6 +197,14 @@ pub const BINDINGS: &[Binding] = &[
     },
     Binding {
         context: Some(HelpContext::Composer),
+        key: "Esc",
+        code: KeyCode::Esc,
+        modifiers: M::NONE,
+        action: Action::Editor,
+        description: "Put your draft back after recalling history",
+    },
+    Binding {
+        context: Some(HelpContext::Composer),
         key: "Ctrl+A",
         code: KeyCode::Char('a'),
         modifiers: M::CONTROL,

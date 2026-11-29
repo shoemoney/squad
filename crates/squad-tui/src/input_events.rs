@@ -20,7 +20,7 @@ pub struct InputEvents {
 impl InputEvents {
     pub fn translate(&self, event: Event) -> Option<EditorAction> {
         if let Event::Paste(text) = event {
-            return Some(EditorAction::Insert(text));
+            return Some(EditorAction::Paste(text));
         }
         let Event::Key(key) = event else {
             return None;

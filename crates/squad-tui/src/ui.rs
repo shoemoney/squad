@@ -20,7 +20,8 @@ use std::time::Duration;
 
 pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     let area = frame.area();
-    let mut geometry = layout::with_input_rows(area, app.input.desired_height(area.width));
+    let mut geometry =
+        layout::with_input_rows(area, app.input.desired_height(area.width, area.height));
     app.input_area = geometry.input;
     let theme = app.theme.clone();
     if geometry.viewport == layout::Viewport::TooSmall {
@@ -309,8 +310,18 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         theme.quiet_chrome()
     };
     let mut input_status = String::new();
-    if let Some(pick) = &app.session.snapshot.context.pending_pick {
+    if let Some((at, total)) = app.input.history_position() {
         input_status.push_str(&format!(
+            " · history {at}/{total} · Down newer · {} restore draft",
+            crate::help::bindings::key(crate::help::bindings::Action::Escape),
+        ));
+    }
+    if let Some(receipt) = app.input.paste_receipt() {
+        input_status.push_str(&format!(" · {receipt}"));
+    }
+    let mut to_status = String::new();
+    if let Some(pick) = &app.session.snapshot.context.pending_pick {
+        to_status.push_str(&format!(
             " · Pick: {}",
             pick.eligible
                 .iter()
@@ -321,18 +332,26 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     }
     for update in &app.pending_updates {
         let name = update.name.as_str();
-        input_status.push_str(&format!(" · {name}={} pending", update.value));
+        to_status.push_str(&format!(" · {name}={} pending", update.value));
     }
+    let title = Rect::new(geometry.input.x, geometry.input.y, geometry.input.width, 1);
     Paragraph::new(format!(
-        "─ Input · To {recipients}{input_status} · quotes {} {}",
+        "─ Input{input_status} · To {recipients}{to_status} · quotes {} {}",
         app.quotes.ids.len(),
         "─".repeat(usize::from(geometry.input.width))
     ))
     .style(chrome)
-    .render(
-        Rect::new(geometry.input.x, geometry.input.y, geometry.input.width, 1),
-        frame.buffer_mut(),
-    );
+    .render(title, frame.buffer_mut());
+    app.input.cursor_in(editor);
+    if let Some(position) = app.input.position_label(editor.height) {
+        let label = format!(" {position} ─");
+        let width = label.chars().count() as u16;
+        if title.width > width + 2 {
+            frame
+                .buffer_mut()
+                .set_string(title.right() - width, title.y, label, chrome);
+        }
+    }
     frame.render_stateful_widget(InputWidget, editor, &mut app.input);
     if app.focus_input
         && let Some((x, y)) = app.input.cursor_in(editor)

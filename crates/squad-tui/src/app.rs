@@ -27,6 +27,7 @@ pub enum EscapeAction {
     Actions,
     Search,
     Completion,
+    History,
     Quotes,
     Notice,
     Stop,
@@ -39,6 +40,7 @@ impl EscapeAction {
     pub fn hint(self) -> &'static str {
         match self {
             Self::Stop => "Esc stop",
+            Self::History => "Esc restore draft",
             Self::Arm | Self::Wait => "",
             _ => "Esc close",
         }
@@ -892,6 +894,8 @@ impl App {
             Search
         } else if self.completion_open {
             Completion
+        } else if self.input.history_position().is_some() {
+            History
         } else if !self.quotes.ids.is_empty() {
             Quotes
         } else if self.awaiting_ack {
@@ -945,6 +949,11 @@ impl App {
             }
             Search => self.close_search(),
             Completion => self.completion_open = false,
+            History => {
+                self.input.restore_draft();
+                self.completion_open = false;
+                self.refresh_preview();
+            }
             Quotes => self.quotes.clear(),
             Notice => {
                 self.notice = None;
@@ -1688,11 +1697,16 @@ impl App {
         );
     }
     fn edit(&mut self, action: EditorAction) {
+        let pasted = matches!(action, EditorAction::Paste(_));
         if let Err(e) = self.input.apply(action) {
-            self.notice = Some(format!(
-                "Input is {} bytes; maximum is {}.",
-                e.bytes, e.max_bytes
-            ));
+            self.notice = Some(if pasted {
+                format!(
+                    "Paste refused: the draft would be {} bytes and the limit is {}. Nothing was inserted.",
+                    e.bytes, e.max_bytes
+                )
+            } else {
+                format!("Input is {} bytes; maximum is {}.", e.bytes, e.max_bytes)
+            });
         }
         self.refresh_preview();
         let starters = self.completion_open && self.completion_starters;

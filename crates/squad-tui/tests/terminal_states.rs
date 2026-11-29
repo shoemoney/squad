@@ -811,9 +811,9 @@ async fn outcome_bar_survives_scroll_and_notice_at_80x24() {
             .map(|c| c.symbol())
             .collect::<String>()
     };
-    assert!(row(13).contains("rank · Complete"));
-    assert!(row(14).contains("/save · /export rank"));
-    assert!(row(15).contains("Saved report"));
+    assert!(row(15).contains("rank · Complete"));
+    assert!(row(16).contains("/save · /export rank"));
+    assert!(row(17).contains("Saved report"));
     assert!(row(23).contains("F1 help"));
 }
 
