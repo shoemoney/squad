@@ -45,7 +45,8 @@ jobs:
       CARGO_PROFILE_TEST_DEBUG: ${{ matrix.os == 'ubuntu-latest' && 'line-tables-only' || '2' }}
       CARGO_PROFILE_TEST_DEBUG_ASSERTIONS: 'true'
       CARGO_PROFILE_TEST_OVERFLOW_CHECKS: 'true'
-      CI_TEST_CARGO_CONFIG: ${{ matrix.os == 'ubuntu-latest' && 'profile.test.package={"*"={opt-level=3},"squad-protocol"={opt-level=2}}' || 'profile.test.opt-level=0' }}
+      CI_TEST_DEPENDENCY_CONFIG: ${{ matrix.os == 'ubuntu-latest' && 'profile.test.package."*".opt-level=3' || 'profile.test.opt-level=0' }}
+      CI_TEST_PROTOCOL_CONFIG: ${{ matrix.os == 'ubuntu-latest' && 'profile.test.package.squad-protocol.opt-level=2' || 'profile.test.opt-level=0' }}
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned toolchain and development tools
@@ -63,9 +64,9 @@ jobs:
       # Nextest builds the workspace and runs unit/integration tests once.
       # It does not run rustdoc tests, so keep the separate documentation gate.
       - name: Nextest
-        run: cargo nextest run --workspace --locked --config "$CI_TEST_CARGO_CONFIG"
+        run: cargo nextest run --workspace --locked --config "$CI_TEST_DEPENDENCY_CONFIG" --config "$CI_TEST_PROTOCOL_CONFIG"
       - name: Documentation tests
-        run: cargo test --workspace --doc --locked --config "$CI_TEST_CARGO_CONFIG"
+        run: cargo test --workspace --doc --locked --config "$CI_TEST_DEPENDENCY_CONFIG" --config "$CI_TEST_PROTOCOL_CONFIG"
 
   shellcheck:
     runs-on: ${{ fromJSON(github.event_name != 'pull_request' && vars.CI_LINUX_RUNNER || '["ubuntu-latest"]') }}
