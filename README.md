@@ -1418,7 +1418,9 @@ A participants list on the left, the conversation on the right. Everything below
 
 - **Opens automatically** after `@` (live roster), `$` (18 contest modes), or `/` at the start (supported slash commands).
 - **`Tab` always opens suggestions**, including a starter menu in an empty draft, or matches for an unmarked word (`gro` → `@grok`, `deb` → `$debate`).
-- **Accept** with `Tab` again or `Enter`, which inserts the selection and a space. `Up`/`Down` and `Shift+Tab` choose entries; `Esc` dismisses. `Enter` accepts an open suggestion instead of sending.
+- **Accept** with `Tab` again, which inserts the selection and a space. `Up`/`Down` and `Shift+Tab` choose entries; `Esc` dismisses.
+- **`Enter` inserts the selection only** after you picked one with `Tab` or the arrows, or while the word under the cursor is a partial prefix (`gro`). A fully typed command always sends.
+- **After `Enter`** the box clears (`Up` recalls it), the status line shows the message is sending, and a rejected request puts your text back with the reason.
 - **Still works:** `F6` switches message/composer focus, `Alt+Up`/`Alt+Down` recalls history, and `Ctrl+J` / `Alt+Enter` (or `Shift+Enter` with enhanced keyboards) inserts a newline.
 - **Tips:** `SQUAD_TIPS=off` disables the idle TIP line; tips hide while typing or completing.
 
@@ -1490,6 +1492,7 @@ Commands start with `$` (contests) or `/` (room controls). `$` commands are only
 | `/continue` | Continues a waiting census or closes a pending human step with the supplied answers. |
 | `/stop` or `/stop @nick` | Stops all work, or one member's work. |
 | `/export <scope> [id]` | Writes a Markdown export. Scopes: `room`, `debate`, `grill`, `tournament`, `census`, `crosscheck`, `survey`, `probe`, `forge`, `forecast`, `decide`, `negotiate`, `blow_it_up`, `readback`, `debug`, `trace`, `rank`, `tune`, `bass_ackwards_prd`. |
+| `/save [path]` | Saves the headline result of the newest finished contest (the winning artifact, plan or report, not the evidence) as Markdown in the folder squad was launched from. With no contest it saves the last reply, or the focused message. Default name is the first 20 characters of your prompt (mentions and `$mode` dropped) as a slug plus a number, e.g. `write-a-full-plan-fo-1.md`; the number is one past the highest already there. Never overwrites, and an existing explicit path is refused with the next free name suggested; file mode `0600`. |
 | `/clear` | **Wipes the stored room.** It is not a display-only action. |
 
 Each mode has its own rules and cost preview. Those are covered in the mode sections of this README.
@@ -1550,7 +1553,7 @@ The bottom bar shows the most useful keys for your terminal width.
 
 | Key | What it does |
 |---|---|
-| `Enter` | Accepts an open suggestion; otherwise sends the message. |
+| `Enter` | Sends the message. Inserts a suggestion only after you picked one with `Tab` or the arrows, or while typing a partial prefix. |
 | `Ctrl+J`, `Alt+Enter` (or `Shift+Enter` in kitty-protocol terminals) | Inserts a new line. |
 | `Tab` | Opens or pins completion; another Tab accepts the selected item. |
 | `Shift+Tab` | Opens completion or selects the previous suggestion. |

@@ -68,6 +68,9 @@ where
             if let Some(request) = app.pending.take() {
                 let room = room.clone(); ack = Some(tokio::spawn(async move { room.submit(request).await }));
             }
+            if let Some(job) = app.pending_save.take() {
+                let room = room.clone(); ack = Some(tokio::spawn(async move { crate::save::save_file(&*room, job).await }));
+            }
             if let Some(job) = app.pending_export.take() {
                 let room = room.clone(); ack = Some(tokio::spawn(async move { crate::actions::export_file(&*room, job).await }));
             }
@@ -134,6 +137,13 @@ fn reduce(app: &mut App, delivery: FeedDelivery) {
     let old_pick = app.session.pick.as_ref().map(|p| p.request.contest_id);
     let was_active = app.session.active_contest();
     // Successful completion is the result reveal's trigger, not a cancellation.
+    let sender = match &delivery.item {
+        squad_protocol::FeedItem::Committed(e) => &e.base.sender,
+        squad_protocol::FeedItem::Delta(e) | squad_protocol::FeedItem::Presence(e) => {
+            &e.base.sender
+        }
+    };
+    app.observe_feed_sender(sender);
     let completed = matches!(&delivery.item, squad_protocol::FeedItem::Committed(event)
         if matches!(&event.content, squad_protocol::EnvelopePayload::DebateState(state)
             if state.state == squad_protocol::DebateStatus::Completed));
