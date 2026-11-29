@@ -27,20 +27,25 @@
 
 **Do these three things first, then paste one block.**
 
-1. 🔑 **Get your key.** Create an [OpenRouter key](https://openrouter.ai/keys) and put some credit on it. Keep it in a tab, you paste it in step 3.
-2. 🧰 **Check the prerequisites for your machine.**
-   - **Linux x64:** `curl` and `xz`. No Homebrew needed. On a minimal Debian or Ubuntu, install them first:
+**1. 🔑 Get your key.** Create an [OpenRouter key](https://openrouter.ai/keys) and put some credit on it. Keep it in a tab, you paste it in step 3.
 
-     ```bash
-     sudo apt-get install -y curl xz-utils ca-certificates
-     ```
+**2. 🧰 Check the prerequisites for your machine.**
 
-   - **macOS Apple silicon:** [Homebrew](https://brew.sh) must already be installed (`brew --version` should print a version). If it is not, follow the [Homebrew install](https://brew.sh) first.
-3. ✏️ **Put your key in the block before you run it.** Every block below has one line that reads `OPENROUTER_API_KEY=your-key-here`. Replace `your-key-here` with your real key. Each block is complete on its own, and its steps are chained with `&&`, so a failed download or checksum stops it before anything is installed.
+**Linux x64** needs `curl` and `xz`, and no Homebrew. On a minimal Debian or Ubuntu, install them first:
+
+```bash
+sudo apt-get install -y \
+  curl xz-utils ca-certificates
+```
+
+**macOS Apple silicon** needs [Homebrew](https://brew.sh) installed first. `brew --version` should print a version; if it does not, follow the [Homebrew install](https://brew.sh).
+
+**3. ✏️ Put your key in the block before you run it.** Every block below starts with one short line, `KEY='your-key-here'`. Replace `your-key-here` with your real key. Each block is complete on its own, and its steps are chained with `&&`, so a failed download or checksum stops it before anything is installed.
 
 **🐧 Linux x64**
 
 ```bash
+KEY='your-key-here'
 B=https://github.com/shoemoney/squad/releases/latest/download
 A=squad-cli-x86_64-unknown-linux-gnu
 curl -fsSL -O "$B/$A.tar.xz" \
@@ -54,7 +59,7 @@ curl -fsSL -O "$B/$A.tar.xz" \
   && K="${XDG_CONFIG_HOME:-$HOME/.config}/squad" \
   && mkdir -p "$K" \
   && ( umask 077; echo \
-       'OPENROUTER_API_KEY=your-key-here' \
+       "OPENROUTER_API_KEY=$KEY" \
        > "$K/.env" ) \
   && chmod 600 "$K/.env" \
   && squad doctor \
@@ -66,11 +71,12 @@ curl -fsSL -O "$B/$A.tar.xz" \
 **🍎 macOS Apple silicon**
 
 ```bash
+KEY='your-key-here'
 brew install shoemoney/tap/squad \
   && K="$HOME/Library/Application Support/squad" \
   && mkdir -p "$K" \
   && ( umask 077; echo \
-       'OPENROUTER_API_KEY=your-key-here' \
+       "OPENROUTER_API_KEY=$KEY" \
        > "$K/.env" ) \
   && chmod 600 "$K/.env" \
   && squad doctor \
