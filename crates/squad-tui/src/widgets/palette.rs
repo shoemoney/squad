@@ -14,7 +14,7 @@ pub fn render(state: &crate::palette::Palette, area: Rect, buffer: &mut Buffer) 
         width,
         height,
     );
-    Clear.render(rect, buffer);
+    Clear.render(area, buffer);
     let block = Block::bordered().title("Commands");
     let inner = block.inner(rect);
     block.render(rect, buffer);

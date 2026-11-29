@@ -47,6 +47,7 @@ impl EscapeAction {
     }
 }
 pub struct App {
+    pub viewport_size: ratatui::layout::Size,
     pub palette: Option<crate::palette::Palette>,
     pub help: Option<crate::widgets::help::HelpState>,
     pub session_id: Option<String>,
@@ -223,6 +224,7 @@ impl App {
         let clock = SystemClock::default();
         let theme = crate::theme::Theme::with_mode(caps.color, caps.theme);
         Self {
+            viewport_size: caps.size,
             palette: None,
             help: None,
             session: Session::default(),
@@ -961,7 +963,6 @@ impl App {
             Search => self.close_search(),
             Completion => self.completion_open = false,
             History => {
-                self.input.restore_draft();
                 self.completion_open = false;
                 self.refresh_preview();
             }
@@ -1132,7 +1133,17 @@ impl App {
         }
         self.dirty = true;
     }
+    pub(crate) fn palette_fits(&self) -> bool {
+        self.viewport_size.width >= crate::layout::MIN_WIDTH
+            && self.viewport_size.height >= crate::layout::MIN_HEIGHT
+    }
     pub fn handle(&mut self, event: Event, now: Duration) {
+        if let Event::Resize(width, height) = event {
+            self.viewport_size = (width, height).into();
+            if !self.palette_fits() {
+                self.palette = None;
+            }
+        }
         if self.palette.is_some() {
             self.palette_event(event, now);
             return;
@@ -1140,6 +1151,7 @@ impl App {
         if let Event::Key(key) = &event
             && key.kind == KeyEventKind::Press
             && bindings::matches(key, Action::Palette)
+            && self.palette_fits()
         {
             self.palette = Some(crate::palette::Palette::from_app(self));
             self.dirty = true;

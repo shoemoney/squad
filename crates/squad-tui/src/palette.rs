@@ -323,6 +323,14 @@ impl App {
         let Some(mut palette) = self.palette.take() else {
             return;
         };
+        if let Event::Key(key) = &event
+            && key.kind != KeyEventKind::Release
+            && help::bindings::matches(key, Action::Quit)
+        {
+            self.quit = true;
+            self.dirty = true;
+            return;
+        }
         let mut activate = false;
         match event {
             Event::Paste(text) => {

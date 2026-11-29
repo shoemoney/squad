@@ -32,6 +32,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Keep Ctrl+C active in the command palette, prevent hidden palettes below 80×24, and clear the full background behind the overlay.
+
 - Reconcile contest outcomes with terminal state after human answers, continuation and stopping; keep the pinned result through lifecycle commands, replay and resume.
 
 - Expose a lifecycle context accessor with “Latest result” and terminal save/export actions for contextual help consumers.

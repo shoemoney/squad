@@ -273,3 +273,47 @@ fn palette_requires_reply_targets_and_unavailable_save_explains() {
     assert!(app.palette.as_ref().unwrap().notice.is_some()); // No report exists in this empty fixture.
     assert!(app.pending.is_none());
 }
+
+#[test]
+fn palette_preserves_quit_and_respects_small_viewports() {
+    let mut a = app();
+    open(&mut a);
+    a.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char('c'), KeyModifiers::CONTROL)),
+        Duration::ZERO,
+    );
+    assert!(a.quit);
+    let mut a = app();
+    open(&mut a);
+    a.handle(Event::Resize(79, 24), Duration::ZERO);
+    assert!(a.palette.is_none());
+    open(&mut a);
+    assert!(a.palette.is_none());
+    a.handle(Event::Resize(80, 24), Duration::ZERO);
+    open(&mut a);
+    assert!(a.palette.is_some());
+    let mut terminal = Terminal::new(TestBackend::new(80, 23)).unwrap();
+    terminal
+        .draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
+        .unwrap();
+    assert!(a.palette.is_none());
+    open(&mut a);
+    assert!(a.palette.is_none());
+}
+
+#[test]
+fn palette_clears_background_and_snapshot() {
+    use ratatui::{buffer::Buffer, layout::Rect};
+    let area = Rect::new(0, 0, 80, 24);
+    let mut buf = Buffer::empty(area);
+    for cell in &mut buf.content {
+        cell.set_symbol("X");
+    }
+    squad_tui::widgets::palette::render(&Palette::from_app(&app()), area, &mut buf);
+    assert_eq!(buf[(0, 0)].symbol(), " ");
+    let screen = (0..24)
+        .map(|y| (0..80).map(|x| buf[(x, y)].symbol()).collect::<String>())
+        .collect::<Vec<_>>()
+        .join("\n");
+    insta::assert_snapshot!("palette_80x24", screen);
+}
