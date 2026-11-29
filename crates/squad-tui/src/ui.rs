@@ -1,5 +1,6 @@
 //! Complete static shell. Region adapters are intentionally thin so the widget
 //! workers can replace them without changing application or scheduler state.
+use crate::help::bindings::{self, Action};
 use crate::{
     app::App,
     fx::FxCue,
@@ -19,7 +20,7 @@ use std::time::Duration;
 
 pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     let area = frame.area();
-    let geometry = layout::with_input_rows(area, app.input.desired_height(area.width));
+    let mut geometry = layout::with_input_rows(area, app.input.desired_height(area.width));
     let theme = app.theme.clone();
     if geometry.viewport == layout::Viewport::TooSmall {
         crate::screens::terminal_too_small(
@@ -30,6 +31,47 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         app.fx.settle();
         return;
     }
+    let mut notice = app
+        .notice
+        .clone()
+        .or_else(|| app.session.last_error.clone());
+    if let Some(state) = crate::help::dead_end(app) {
+        let next = crate::help::next_action(state).message;
+        notice = Some(match notice {
+            Some(text) => format!("{text}\nNext: {next}"),
+            None => format!("Next: {next}"),
+        });
+    }
+    if notice.is_none()
+        && !app.session.transcript.follow
+        && app.session.transcript.new_activity() > 0
+    {
+        notice = Some(format!(
+            "↓ {} new · back to live · End",
+            app.session.transcript.new_activity()
+        ));
+    }
+    if notice.is_none() {
+        notice = app.working.clone().or_else(|| {
+            app.awaiting_ack
+                .then(|| "Waiting for acknowledgement…".into())
+        });
+    }
+    if app.search_open {
+        notice = Some(format!(
+            "{} · {} Next · {} Prev · {} Close",
+            app.search.status(),
+            bindings::key(Action::Enter),
+            bindings::key(Action::Up),
+            bindings::key(Action::Escape)
+        ));
+    }
+    // Notice text has a bounded, stable height while visible.
+    let rows = if notice.is_some() { 4 } else { 0 };
+    geometry.transcript.height = geometry.transcript.height.saturating_sub(rows);
+    geometry.participants.height = geometry.participants.height.saturating_sub(rows);
+    geometry.divider.height = geometry.divider.height.saturating_sub(rows);
+    let notice_area = Rect::new(area.x, geometry.input.y - rows, area.width, rows);
     app.composed
         .prepare(&app.session, geometry.transcript.width, &theme.palette);
     let top = if app.session.transcript.follow {
@@ -59,9 +101,20 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     };
     let buffer = frame.buffer_mut();
     Clear.render(area, buffer);
-    Paragraph::new(" SQUAD   /   main   ·   six minds, one room")
-        .style(theme.quiet_chrome())
+    Paragraph::new(app.session_id.as_ref().map_or_else(
+        || " SQUAD   /   main   ·   six minds, one room".to_owned(),
+        |id| format!(" SQUAD   /   {id}"),
+    ))
+    .style(theme.quiet_chrome())
+    .render(geometry.status, buffer);
+    if let (Some(id), Some(count)) = (&app.session_id, app.session.restored_messages)
+        && count > 0
+    {
+        Paragraph::new(format!(
+            " SQUAD   / Resumed session {id} · {count} messages"
+        ))
         .render(geometry.status, buffer);
+    }
     let spend = &app.session.snapshot.daily_spend;
     let budget = crate::widgets::budget::DailySpendView {
         day: spend.day.clone(),
@@ -146,20 +199,35 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     app.composed.roster_rows = roster.total_rows;
     app.composed.logo = Rect::default();
     if app.composed.transcript.is_empty() {
-        let art = app.composed.banners.get(
-            "SQUAD",
-            squad_core::banner::BannerMode::On,
-            transcript_area.width,
+        let first = app
+            .session
+            .snapshot
+            .context
+            .roster
+            .first()
+            .map(ToString::to_string)
+            .unwrap_or_else(|| "all".into());
+        let mut guide = format!(
+            "Ask everyone: @all <question>\nAsk one: @{first} …\nRun a contest: type $ to see 18 modes\n{}",
+            bindings::help_quit_hint()
         );
-        let height = (art.height() as u16).min(transcript_area.height);
-        let rect = Rect::new(
-            transcript_area.x,
-            transcript_area.y + transcript_area.height.saturating_sub(height) / 2,
-            transcript_area.width,
-            height,
-        );
-        crate::widgets::banner::render_art(&art, rect, buffer, &theme.palette);
-        app.composed.logo = rect;
+        if app.tips_enabled
+            && app.input.text().is_empty()
+            && !app.completion_open
+            && !app.search_open
+        {
+            guide.push_str(&format!(
+                "\n{}",
+                crate::typeahead::tip(&app.session.snapshot.context, now.as_secs())
+            ));
+        }
+        if app.session.cleared_notice {
+            guide.push_str("\nCleared messages and contest results; kept spend.");
+        }
+        Paragraph::new(guide)
+            .wrap(Wrap { trim: false })
+            .block(Block::bordered().title("Start here"))
+            .render(transcript_area, buffer);
     }
     let mut protected = transcript.protected.clone();
     protected.extend(roster.protected.iter().copied());
@@ -228,8 +296,23 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     } else {
         theme.quiet_chrome()
     };
+    let mut input_status = String::new();
+    if let Some(pick) = &app.session.snapshot.context.pending_pick {
+        input_status.push_str(&format!(
+            " · Pick: {}",
+            pick.eligible
+                .iter()
+                .map(|n| format!("@{n}"))
+                .collect::<Vec<_>>()
+                .join(" ")
+        ));
+    }
+    for update in &app.pending_updates {
+        let name = update.name.as_str();
+        input_status.push_str(&format!(" · {name}={} pending", update.value));
+    }
     Paragraph::new(format!(
-        "─ Input · To {recipients} · quotes {} {}",
+        "─ Input · To {recipients}{input_status} · quotes {} {}",
         app.quotes.ids.len(),
         "─".repeat(usize::from(geometry.input.width))
     ))
@@ -244,86 +327,40 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     {
         frame.set_cursor_position((x, y));
     }
-    let new_activity = app.session.transcript.new_activity();
-    let footer = if app.search_open {
-        format!("{} · Enter Next · ↑ Prev · Esc Close", app.search.status())
-    } else if !app.session.transcript.follow && app.stop_confirmation.is_none() {
-        if new_activity > 0 {
-            format!(
-                "↓ {new_activity} new · back to live · End   |   PgUp/PgDn Scroll · F7 Scores · F6 Focus"
-            )
+    if let Some(text) = notice {
+        let details = Rect {
+            height: notice_area.height.saturating_sub(1),
+            ..notice_area
+        };
+        let paragraph = Paragraph::new(text).wrap(Wrap { trim: false });
+        let clipped = paragraph.line_count(details.width) > usize::from(details.height);
+        paragraph.render(details, frame.buffer_mut());
+        let hint = app.escape_action(now).hint();
+        let hint = if hint.is_empty() && !app.session.transcript.follow {
+            "End: back to live"
         } else {
-            "↓ back to live · End   |   PgUp/PgDn Scroll · F7 Scores · F6 Focus".into()
-        }
-    } else if let Some(working) = &app.working {
-        format!(
-            "{working} {}",
-            app.pending_updates
-                .iter()
-                .map(|v| format!("{}={} pending", v.name.as_str(), v.value))
-                .collect::<Vec<_>>()
-                .join(" · ")
-        )
-        .trim_end()
-        .to_string()
-    } else if app.awaiting_ack {
-        format!(
-            "Waiting for acknowledgement… {}",
-            app.pending_updates
-                .iter()
-                .map(|v| format!("{}={} pending", v.name.as_str(), v.value))
-                .collect::<Vec<_>>()
-                .join(" · ")
-        )
-    } else if app.stop_confirmation.is_some_and(|until| now < until) {
-        "Press Esc again within 2 s to stop the active contest.".into()
-    } else if let Some(notice) = &app.notice {
-        notice.clone()
-    } else if let Some(error) = &app.session.last_error {
-        error.clone()
-    } else if app.input.text().is_empty()
-        && let Some(pick) = &app.session.pick
-    {
-        let pick = &pick.request;
-        format!(
-            "Pick {}: {} · other messages remain available",
-            pick.required_picks,
-            pick.eligible
-                .iter()
-                .map(|n| format!("@{n}"))
-                .collect::<Vec<_>>()
-                .join(" ")
-        )
-    } else if app.tips_enabled
-        && app.input.text().is_empty()
-        && !app.completion_open
-        && !app.search_open
-        && app.export_path.is_none()
-        && area.width >= 60
-    {
-        crate::typeahead::tip(&app.session.snapshot.context, now.as_secs())
-    } else if area.width < 100 {
-        "F6 Focus · Tab Complete · Esc Stop · F7 Scores · F8 Models · Ctrl+C Quit".into()
-    } else {
-        "F6 Focus · Tab Complete · Ctrl+J Newline · Ctrl+R Recipients · F7 Scores · F8 Models · Esc Stop · Ctrl+C Quit".into()
-    };
-    let help_style = if !app.session.transcript.follow
-        || app.awaiting_ack
-        || app.working.is_some()
-        || app.stop_confirmation.is_some_and(|until| now < until)
-        || app.session.pick.is_some()
-    {
-        theme.event_accent()
-    } else {
-        theme.quiet_chrome()
-    };
-    if footer.starts_with("TIP: ") {
-        crate::typeahead::render_tip(&footer, geometry.help, frame.buffer_mut(), help_style);
-    } else {
-        Paragraph::new(footer)
-            .style(help_style)
-            .render(geometry.help, frame.buffer_mut());
+            hint
+        };
+        Paragraph::new(if clipped {
+            format!("… F1 for details · {hint}")
+        } else {
+            hint.into()
+        })
+        .style(theme.event_accent())
+        .render(
+            Rect::new(notice_area.x, details.bottom(), notice_area.width, 1),
+            frame.buffer_mut(),
+        );
     }
+    let footer = crate::help::bindings::key_strip(app.text_entry_focused());
+    let footer = if app.session.transcript.follow {
+        footer
+    } else {
+        format!("End: back to live · {footer}")
+    };
+    Paragraph::new(footer)
+        .style(theme.quiet_chrome())
+        .render(geometry.help, frame.buffer_mut());
     if app.participant_details
         && let Some(member) = members.get(app.composed.participants.focused)
     {
@@ -416,7 +453,7 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     }
     if let Some(path) = &mut app.export_path {
         Clear.render(geometry.transcript, frame.buffer_mut());
-        Paragraph::new("Save Markdown export\n\nEnter a destination path below. Existing files are preserved.\nEnter Save · Esc Cancel").block(Block::default().borders(Borders::ALL).title("Export")).render(geometry.transcript, frame.buffer_mut());
+        Paragraph::new(format!("Save Markdown export\n\nEnter a destination path below. Existing files are preserved.\nEnter Save · Esc Cancel\n{}", app.export_error.as_deref().unwrap_or(""))).wrap(Wrap { trim: false }).block(Block::default().borders(Borders::ALL).title("Export")).render(geometry.transcript, frame.buffer_mut());
         frame.render_stateful_widget(InputWidget, geometry.input, path);
         if let Some((x, y)) = path.cursor_in(geometry.input) {
             frame.set_cursor_position((x, y));
@@ -476,8 +513,16 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
                 .counter("feed_items", app.feed_items)
                 .counter("max_feed_batch", app.max_feed_batch as u64);
             let mut diagnostic_rect = debug_rect;
-            diagnostic_rect.y += 1;
-            diagnostic_rect.height = diagnostic_rect.height.saturating_sub(1);
+            Paragraph::new(
+                "draws = frames · feed = events · max_feed_batch = peak events per tick",
+            )
+            .wrap(Wrap { trim: false })
+            .render(
+                Rect::new(debug_rect.x, debug_rect.y + 1, debug_rect.width, 2),
+                frame.buffer_mut(),
+            );
+            diagnostic_rect.y += 3;
+            diagnostic_rect.height = diagnostic_rect.height.saturating_sub(3);
             crate::widgets::debug::render_diagnostics(
                 &diagnostics,
                 diagnostic_rect,
@@ -504,12 +549,15 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
                 details.push_str(&format!("\nContest {id}"));
             }
             let mut detail_rect = debug_rect;
-            detail_rect.y += 5;
-            detail_rect.height = detail_rect.height.saturating_sub(5);
+            detail_rect.y += 7;
+            detail_rect.height = detail_rect.height.saturating_sub(7);
             Paragraph::new(details)
                 .wrap(Wrap { trim: false })
                 .render(detail_rect, frame.buffer_mut());
         }
+    }
+    if let Some(help) = &app.help {
+        crate::widgets::help::render(help, area, frame.buffer_mut());
     }
 }
 

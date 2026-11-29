@@ -4,21 +4,21 @@ expression: output
 ---
  SQUAD   /   main   ·   six minds, one room
 $1.57 ▰▰▰▰▰▰▱▱ $2.00 · pending $0.10 · remaining $0.33
-claude · claude-opus │                           |  _|  | || |\  |/ ___ \| |___  |  _ <| |_| | |_| | |\  | |_| |
-idle W1 L0           │                           |_|   |___|_| \_/_/   \_\_____| |_| \_\\___/ \___/|_| \_|____/
-n/a tok · n/a        │▌  @claude · complete
-fable · claude-fable │▌  Closing: start with one source of truth. Commit receipts, usage, and final outcomes atomically. Replay
-idle W0 L0           │▌  reconstructs the room without replaying celebrations. I accept the input-first scheduler as part of the delivery
-n/a tok · n/a        │▌  contract: durability is the foundation, and latency is how people experience it.
-openai · gpt-sol-lat │
-idle W0 L1           │▌  @openai · complete
-n/a tok · n/a        │▌  Closing: make both promises observable. Track commit receipts and p99 draw time in the same rehearsal. Fail the
-gemini · 4-neon      │▌  release if either regresses. Keep the writer small, keep input immediate, and let a deterministic demo prove the
-idle W0 L0           │▌  product before a real provider is connected.
-n/a tok · n/a        │
-grok · grok-latest   │Round 3 · claude 8 : 7 openai · tally 24 : 21
-idle W0 L0           │Round tally
-n/a tok · n/a        │claude 24 [━━━━━━━━━━━━━━━━━━━━━━━━] 21 openai
+claude · claude-opus │  Your scheduling contract is necessary, but what does it preserve after a crash? Keep transient deltas outside the
+idle W1 L0           │  authoritative log. The reducer must replace previews with committed outcomes by message and attempt, so a
+n/a tok · n/a        │  reconnect cannot turn one answer into three copies.
+fable · claude-fable │  Round 2 · @openai
+idle W0 L0           │  Agreed on identities. Now test the hostile path: a long code fence, a resize, and a delayed verdict while twelve
+n/a tok · n/a        │  replies arrive. Cache Markdown blocks, virtualize visible rows, and reserve a frame deadline. Correct recovery and
+openai · gpt-sol-lat │  responsive presentation should share one test harness.
+idle W0 L1           │  Round 3 · @claude
+n/a tok · n/a        │  Closing: start with one source of truth. Commit receipts, usage, and final outcomes atomically. Replay
+gemini · 4-neon      │  reconstructs the room without replaying celebrations. I accept the input-first scheduler as part of the delivery
+idle W0 L0           │  contract: durability is the foundation, and latency is how people experience it.
+n/a tok · n/a        │  Round 3 · @openai
+grok · grok-latest   │  Closing: make both promises observable. Track commit receipts and p99 draw time in the same rehearsal. Fail the
+idle W0 L0           │  release if either regresses. Keep the writer small, keep input immediate, and let a deterministic demo prove the
+n/a tok · n/a        │  product before a real provider is connected.
 muse · muse-wonder
 idle W0 L0           │╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 n/a tok · n/a        ││VERDICT                                                                                                             │
@@ -40,7 +40,7 @@ n/a tok · n/a        ││VERDICT                                             
                      │╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 ─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
-> Ask the squad…
+> @all your question…  ·  F1 help
 
 
-TIP: @all what's the most underrated Unix command?
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit

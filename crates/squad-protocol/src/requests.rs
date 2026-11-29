@@ -50,6 +50,11 @@ pub enum Request {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         debate_id: Option<DebateId>,
     },
+    /// Interactive settings query/update, returning teaching text.
+    Configure {
+        request_id: EventId,
+        updates: Vec<VariableUpdate>,
+    },
     SetVars {
         request_id: EventId,
         updates: Vec<VariableUpdate>,
@@ -346,7 +351,11 @@ impl Request {
                         message: "continuation and acceptance require Request::from_parsed_with_context".into(),
                     });
                     }
-                    SlashAction::Set { variable, value } => Self::SetVars {
+                    SlashAction::Settings => Self::Configure {
+                        request_id,
+                        updates: vec![],
+                    },
+                    SlashAction::Set { variable, value } => Self::Configure {
                         request_id,
                         updates: vec![VariableUpdate {
                             name: variable.clone(),

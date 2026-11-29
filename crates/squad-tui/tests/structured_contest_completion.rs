@@ -332,7 +332,7 @@ fn restored_tune_uses_newer_authoritative_state_before_live_delivery() {
         assert_eq!(session.active_contest(), !terminal);
         let text = screen(session, 80);
         assert!(
-            text.contains(if terminal { "RESULT" } else { "GENERATION 1" }),
+            text.contains(if terminal { "Complete" } else { "GENERATION 1" }),
             "stale restored Tune card: {text}"
         );
     }

@@ -4,32 +4,32 @@ expression: "draw(&mut app, width, height)"
 ---
  SQUAD   /   main   ·   six minds, one room
 $0.00 ???????? $0.00 · pending $0.00 · remaining $0.00
-alpha
-idle W0 L0
-n/a tok · n/a
-beta
-idle W0 L0
-n/a tok · n/a
-gamma
-idle W0 L0
-n/a tok · n/a
-
-
-
-                                                       ____   ___  _   _   _    ____
-                                                      / ___| / _ \| | | | / \  |  _ \
-                                                      \___ \| | | | | | |/ _ \ | | | |
-                                                       ___) | |_| | |_| / ___ \| |_| |
-                                                      |____/ \__\_\\___/_/   \_\____/
-
-
-
-
-
-
-
-
-
+alpha                ┌Start here───────────────────────────────────────────────────────────────────────────────────────┐
+idle W0 L0           │Ask everyone: @all <question>                                                                    │
+n/a tok · n/a        │Ask one: @alpha …                                                                                │
+beta                 │Run a contest: type $ to see 18 modes                                                            │
+idle W0 L0           │F1 help · Ctrl+C quit                                                                            │
+n/a tok · n/a        │                                                                                                 │
+gamma                │                                                                                                 │
+idle W0 L0           │                                                                                                 │
+n/a tok · n/a        │                                                                                                 │
+                     │                                                                                                 │
+                     │                                                                                                 │
+                     │                                                                                                 │
+                     │                                                                                                 │
+                     │                                                                                                 │
+                     │                                                                                                 │
+                     │                                                                                                 │
+                     │                                                                                                 │
+                     │                                                                                                 │
+                     │                                                                                                 │
+                     │                                                                                                 │
+                     │                                                                                                 │
+                     │                                                                                                 │
+                     │                                                                                                 │
+                     │                                                                                                 │
+                     └─────────────────────────────────────────────────────────────────────────────────────────────────┘
+Next: Write @all and a question, then press Enter.
 
 
 
@@ -41,4 +41,4 @@ n/a tok · n/a
   line 9
   line 10
 
-F6 Focus · Tab Complete · Ctrl+J Newline · Ctrl+R Recipients · F7 Scores · F8 Models · Esc Stop · Ctrl+C Quit
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit

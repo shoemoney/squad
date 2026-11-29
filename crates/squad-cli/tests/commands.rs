@@ -21,6 +21,18 @@ async fn provider(responses: Vec<wiremock::ResponseTemplate>) -> FakeOpenRouter 
 }
 
 async fn invoke_provider(root: &Path, args: &[&str], server: &FakeOpenRouter) -> Output {
+    // Provider command tests exercise existing sessions; send cannot create one.
+    let data = args
+        .windows(2)
+        .find(|pair| pair[0] == "--data-dir")
+        .map(|pair| root.join(pair[1]))
+        .unwrap_or_else(|| root.join("data"));
+    if args.first() == Some(&"send")
+        && !data.join("sessions.db").exists()
+        && !data.join("squad.db").exists()
+    {
+        squad_cli::sessions::select(&data, None, true).unwrap();
+    }
     let mut command = Command::new(env!("CARGO_BIN_EXE_squad"));
     command
         .env_clear()
@@ -53,7 +65,8 @@ async fn invoke_provider(root: &Path, args: &[&str], server: &FakeOpenRouter) ->
 }
 
 fn user_messages(data: &Path) -> Vec<(i64, serde_json::Value)> {
-    let db = squad_store::open(data.join("squad.db")).unwrap();
+    let session = squad_cli::sessions::select(data, Some(""), false).unwrap();
+    let db = squad_store::open(session.data_dir.join("squad.db")).unwrap();
     let mut query = db
         .prepare("SELECT seq, payload FROM events WHERE kind = 'user.message' ORDER BY seq")
         .unwrap();
@@ -122,7 +135,7 @@ async fn bound_commands_only_report_real_provider_output() {
     assert!(output.stdout.is_empty(), "{output:?}");
     assert_eq!(
         String::from_utf8_lossy(&output.stderr).trim(),
-        "Terminal application failed."
+        squad_cli::onboarding::TERMINAL_HELP
     );
     assert!(server.captured_bodies().await.is_empty());
     // Terminal setup now precedes room startup, so a piped interactive
@@ -166,7 +179,13 @@ async fn bound_commands_only_report_real_provider_output() {
         "{records:?}"
     );
     assert_eq!(server.captured_bodies().await.len(), 1);
-    let db = squad_store::open(temp.path().join("data/squad.db")).unwrap();
+    let db = squad_store::open(
+        squad_cli::sessions::select(&temp.path().join("data"), Some(""), false)
+            .unwrap()
+            .data_dir
+            .join("squad.db"),
+    )
+    .unwrap();
     let finals: i64 = db
         .query_row(
             "SELECT COUNT(*) FROM events WHERE kind = 'message.final'",
@@ -201,7 +220,7 @@ async fn bound_commands_validate_before_provider_calls() {
         .collect::<std::collections::BTreeSet<_>>();
     assert_eq!(
         entries,
-        ["logs", "main.lock", "squad.db"]
+        ["logs", "sessions", "sessions.db", "sessions.lock"]
             .into_iter()
             .map(std::ffi::OsString::from)
             .collect()
@@ -369,21 +388,39 @@ async fn doctor_warns_about_existing_public_directory_and_send_accepts_symlinks(
         let output = invoke(temp.path(), &["doctor", "--data-dir", path], None);
         let text = String::from_utf8(output.stdout).unwrap();
         assert!(text.contains("Data directory: writable"), "{text}");
-        assert!(text.contains("Data directory mode: 0755"));
-        assert!(text.contains("Data directory permissions: WARN"), "{text}");
+        let has_session = data.join("sessions.db").exists();
+        assert!(text.contains(if has_session {
+            "Data directory mode: 0700"
+        } else {
+            "Data directory mode: 0755"
+        }));
+        assert_eq!(
+            text.contains("Data directory permissions: WARN"),
+            !has_session,
+            "{text}"
+        );
         // The warning names the same directory the "writable" line reports (macOS temp
         // dirs canonicalize under /private), and that directory is the one under test.
         let reported = text
             .lines()
             .find_map(|l| l.strip_prefix("Data directory: writable - "))
             .expect("writable line");
-        assert!(
-            text.contains(&format!("chmod 700 '{}'", reported.replace("'", "'\\''"))),
-            "{text}"
-        );
+        if !has_session {
+            assert!(
+                text.contains(&format!("chmod 700 '{}'", reported.replace("'", "'\\''"))),
+                "{text}"
+            );
+        }
         assert_eq!(
             std::fs::canonicalize(reported).unwrap(),
-            std::fs::canonicalize(&data).unwrap(),
+            std::fs::canonicalize(if has_session {
+                squad_cli::sessions::select(&data, Some(""), false)
+                    .unwrap()
+                    .data_dir
+            } else {
+                data.clone()
+            })
+            .unwrap(),
             "{text}"
         );
         let output = invoke_provider(
@@ -488,6 +525,8 @@ async fn quoted_references_do_not_consume_the_message() {
 fn all_export_scopes_are_visible_typed_and_preserve_renderer_errors() {
     let temp = tempfile::tempdir().unwrap();
     let help = invoke(temp.path(), &["export", "--help"], None);
+    let data = temp.path().join("sessions-root");
+    squad_cli::sessions::select(&data, None, true).unwrap();
     let help = String::from_utf8(help.stdout).unwrap();
     for scope in [
         "room",
@@ -509,7 +548,7 @@ fn all_export_scopes_are_visible_typed_and_preserve_renderer_errors() {
             args.pop();
             args.push("01900000-0000-7000-8000-000000000001");
         }
-        args.extend(["-o", "out.md"]);
+        args.extend(["-o", "out.md", "--data-dir", data.to_str().unwrap()]);
         let output = invoke(temp.path(), &args, None);
         assert_eq!(output.status.code(), Some(1));
         assert!(output.stdout.is_empty());
@@ -518,7 +557,7 @@ fn all_export_scopes_are_visible_typed_and_preserve_renderer_errors() {
             "could not read export snapshot"
         );
     }
-    assert_eq!(std::fs::read_dir(temp.path()).unwrap().count(), 0);
+    assert!(!temp.path().join("out.md").exists());
 }
 
 #[cfg(unix)]
@@ -568,7 +607,9 @@ fn offline_export_ignores_invalid_generation_config_and_a_live_room_lock() {
     squad_store::schema::migrate(&mut db).unwrap();
     db.execute("INSERT INTO room_meta VALUES ('main',1,1,1,1,NULL)", [])
         .unwrap();
-    let _lock = squad_store::room_lock::RoomLock::acquire(&temp.path().join("main.lock")).unwrap();
+    let session = squad_cli::sessions::select(temp.path(), Some(""), false).unwrap();
+    let _lock =
+        squad_store::room_lock::RoomLock::acquire(&session.data_dir.join("main.lock")).unwrap();
     std::fs::write(
         temp.path().join(".env"),
         "SQUAD_ROUNDS=invalid\nOPENROUTER_API_KEY=\n",

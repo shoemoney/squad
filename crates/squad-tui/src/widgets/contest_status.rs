@@ -102,6 +102,7 @@ pub enum RunOutcome {
     Complete,
     Stopped,
     Failed,
+    Cancelled,
 }
 pub fn outcome(state: &ContestState) -> RunOutcome {
     let word = match state {
@@ -127,9 +128,20 @@ pub fn outcome(state: &ContestState) -> RunOutcome {
         ContestState::Grill(s) => format!("{:?}", s.state).to_ascii_lowercase(),
     };
     match word.as_str() {
-        "stopped" | "cancelled" | "canceled" => RunOutcome::Stopped,
+        "stopped" => {
+            let value = serde_json::to_value(state).expect("serializable contest state");
+            if value["state"]["terminalReason"]
+                .as_str()
+                .is_some_and(|r| r.to_ascii_lowercase().contains("cancel"))
+            {
+                RunOutcome::Cancelled
+            } else {
+                RunOutcome::Stopped
+            }
+        }
+        "cancelled" | "canceled" => RunOutcome::Cancelled,
         "failed" | "rejected" | "expired" => RunOutcome::Failed,
-        "complete" | "completed" => RunOutcome::Complete,
+        "complete" | "completed" | "completeunjudged" => RunOutcome::Complete,
         _ => RunOutcome::Running,
     }
 }
@@ -143,6 +155,7 @@ pub fn report_header(outcome: RunOutcome, skipped: &[String]) -> String {
         RunOutcome::Complete => "Report complete · some members skipped",
         RunOutcome::Stopped => "Stopped · incomplete report",
         RunOutcome::Failed => "Failed · incomplete report",
+        RunOutcome::Cancelled => "Cancelled · no report",
     };
     if skipped.is_empty() {
         base.to_owned()
@@ -160,4 +173,115 @@ pub fn step_lines(kind: ContestKind, step: &ContestStep, cards: &[&WorkCard]) ->
 /// Tally progress counts only applications the core committed.
 pub fn tally_progress(applied: u32, total: u32) -> String {
     format!("tally {applied}/{total} applications committed")
+}
+
+/// A single terminal presentation contract, independent of the last engine phase.
+/// Report bodies are projected separately; progress and executor state never enter here.
+pub fn terminal_lines(state: &ContestState) -> Option<Vec<String>> {
+    let result = outcome(state);
+    let (heading, fallback, action) = match result {
+        RunOutcome::Running => return None,
+        RunOutcome::Complete => (
+            "Complete",
+            "The contest has finished.",
+            "Save the result: /save",
+        ),
+        RunOutcome::Stopped => (
+            "Stopped",
+            "The contest ended before all work finished.",
+            "Run it again: press Up to recall and edit the command; submitting starts a new contest.",
+        ),
+        RunOutcome::Failed => (
+            "Failed",
+            "The contest could not produce a complete result.",
+            "Run it again: press Up to recall and edit the command; submitting starts a new contest.",
+        ),
+        RunOutcome::Cancelled => (
+            "Cancelled",
+            "The contest was cancelled before it finished.",
+            "Run it again: press Up to recall and edit the command; submitting starts a new contest.",
+        ),
+    };
+    // All state variants share this public field; selection states have no reason.
+    let value = serde_json::to_value(state).expect("serializable contest state");
+    let reason = value["state"]["terminalReason"].as_str().unwrap_or("");
+    let explanation = match reason {
+        "insufficient_comparisons" => {
+            "Too few valid comparisons were returned to rank the items.".into()
+        }
+        "" | "stopped" | "cancelled" | "completed" | "complete" => fallback.into(),
+        other => other.replace('_', " "),
+    };
+    let heading = if matches!(state, ContestState::Debate(s) if s.state == DebateStatus::CompleteUnjudged)
+    {
+        "Complete · unjudged"
+    } else {
+        heading
+    };
+    Some(vec![heading.into(), explanation, action.into()])
+}
+
+/// Only accepted human report fields are rendered after a terminal heading.
+/// Reuse the export projections so private judge material cannot leak into cards.
+pub fn terminal_report(payload: &EnvelopePayload) -> Option<String> {
+    let EnvelopePayload::ContestArtifact(a) = payload else {
+        return None;
+    };
+    if a.audience != Some(ArtifactAudience::Human) {
+        return None;
+    }
+    let body = a.body.as_ref()?;
+    macro_rules! report {
+        ($ty:ty, $render:expr) => {{
+            let report = serde_json::from_value::<$ty>(body.clone()).ok()?;
+            Some(($render)(&report))
+        }};
+    }
+    match a.artifact_kind.as_str() {
+        "forecast.report" => report!(
+            forecast::ForecastReport,
+            squad_core::export::forecast::report_text
+        ),
+        "rank.report" => report!(rank::RankReport, |r: &rank::RankReport| {
+            let mut report = r.clone();
+            if report.reason == "insufficient_comparisons" {
+                report.reason = "Too few valid comparisons were returned to rank the items.".into();
+            }
+            squad_core::export::rank::report_text(&report, false)
+        }),
+        "forge.report" => report!(forge::ForgeReport, squad_core::export::forge::report),
+        "decide.report" => report!(
+            decide::DecideReport,
+            squad_core::export::decide::report_text
+        ),
+        "negotiate.report" => report!(
+            negotiate::NegotiateReport,
+            squad_core::export::negotiate::report
+        ),
+        "blow_it_up.report" => report!(blow_it_up::BlowItUpReport, |r| {
+            squad_core::export::blow_it_up::report_text(r, false)
+        }),
+        "readback.report" => report!(readback::ReadbackReport, |r| {
+            squad_core::export::readback::report_text(r, false)
+        }),
+        "debug.report" => report!(debugging::DebuggingReport, |r| {
+            squad_core::export::debugging::report_text(r, false)
+        }),
+        "trace.report" => report!(trace::TraceReport, |r| {
+            squad_core::export::trace::report_text(r, false)
+        }),
+        "bass_ackwards_prd.saved" => report!(
+            bass_ackwards_prd::BassAckwardsPrdSaved,
+            |r: &bass_ackwards_prd::BassAckwardsPrdSaved| format!("PRD saved to {}", r.path)
+        ),
+        "bass_ackwards_prd.report" => report!(
+            bass_ackwards_prd::BassAckwardsPrdReport,
+            |r: &bass_ackwards_prd::BassAckwardsPrdReport| r.markdown.clone()
+        ),
+        "tune.report" => report!(tune::TuneReport, |r: &tune::TuneReport| format!(
+            "{}\n\n{}\n\n{}",
+            r.result_line, r.prompt, r.diff
+        )),
+        _ => None,
+    }
 }

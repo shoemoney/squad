@@ -132,6 +132,7 @@ pub struct PendingPick {
     rename_all_fields = "camelCase"
 )]
 pub enum SlashAction {
+    Settings,
     Answer {
         text: String,
     },
@@ -393,17 +394,111 @@ pub struct RoomVariables {
 }
 impl Default for RoomVariables {
     fn default() -> Self {
-        Self {
-            negotiate_rounds: 3,
-            readback_rounds: 2,
-            debug_rounds: 3,
-            tune_generations: 3,
+        let mut vars = Self {
+            rounds: 0,
+            grill_rounds: 0,
+            census_passes: 0,
+            negotiate_rounds: 0,
+            readback_rounds: 0,
+            debug_rounds: 0,
+            tune_generations: 0,
             prd_human_review: 0,
-            rounds: 10,
-            grill_rounds: 2,
-            census_passes: 2,
+        };
+        for spec in VARIABLE_INVENTORY {
+            spec.name.set(&mut vars, spec.default);
         }
+        vars
     }
+}
+/// One inventory for settings discovery, validation and environment seeds.
+#[derive(Debug)]
+pub struct VariableSpec {
+    pub name: VariableName,
+    pub min: u8,
+    pub max: u8,
+    pub default: u8,
+    pub description: &'static str,
+}
+pub const VARIABLE_INVENTORY: &[VariableSpec] = &[
+    VariableSpec {
+        name: VariableName::Rounds,
+        min: 1,
+        max: 20,
+        default: 10,
+        description: "Debate argument rounds",
+    },
+    VariableSpec {
+        name: VariableName::GrillRounds,
+        min: 1,
+        max: 10,
+        default: 2,
+        description: "Grill questioning rounds",
+    },
+    VariableSpec {
+        name: VariableName::CensusPasses,
+        min: 1,
+        max: 5,
+        default: 2,
+        description: "Census refinement passes",
+    },
+    VariableSpec {
+        name: VariableName::NegotiateRounds,
+        min: 1,
+        max: 6,
+        default: 3,
+        description: "Negotiation rehearsal rounds",
+    },
+    VariableSpec {
+        name: VariableName::ReadbackRounds,
+        min: 1,
+        max: 4,
+        default: 2,
+        description: "Spec clarification rounds",
+    },
+    VariableSpec {
+        name: VariableName::DebugRounds,
+        min: 1,
+        max: 6,
+        default: 3,
+        description: "Debugging experiment rounds",
+    },
+    VariableSpec {
+        name: VariableName::TuneGenerations,
+        min: 1,
+        max: 6,
+        default: 3,
+        description: "Prompt evolution generations",
+    },
+    VariableSpec {
+        name: VariableName::PrdHumanReview,
+        min: 0,
+        max: 1,
+        default: 0,
+        description: "Pause PRD for human review (1 enables)",
+    },
+];
+pub fn variable_usage() -> String {
+    VARIABLE_INVENTORY
+        .iter()
+        .map(|v| format!("{} <{}-{}>", v.name.as_str(), v.min, v.max))
+        .collect::<Vec<_>>()
+        .join(" | ")
+}
+pub fn settings_table(vars: &RoomVariables) -> String {
+    let mut text = String::from("Setting | Current | Range | Default | Purpose\n");
+    for v in VARIABLE_INVENTORY {
+        text.push_str(&format!(
+            "{} | {} | {}-{} | {} | {}\n",
+            v.name.as_str(),
+            v.name.value(vars),
+            v.min,
+            v.max,
+            v.default,
+            v.description
+        ));
+    }
+    text.push_str("Changes apply to the next contest.\nTry: /set ROUNDS 2");
+    text
 }
 impl VariableName {
     pub fn as_str(&self) -> &'static str {
@@ -420,19 +515,18 @@ impl VariableName {
         }
     }
     pub fn from_name(name: &str) -> Option<Self> {
-        match name {
-            "ROUNDS" => Some(Self::Rounds),
-            "NEGOTIATE_ROUNDS" => Some(Self::NegotiateRounds),
-            "READBACK_ROUNDS" => Some(Self::ReadbackRounds),
-            "DEBUG_ROUNDS" => Some(Self::DebugRounds),
-            "TUNE_GENERATIONS" => Some(Self::TuneGenerations),
-            "PRD_HUMAN_REVIEW" => Some(Self::PrdHumanReview),
-
-            "GRILL_ROUNDS" => Some(Self::GrillRounds),
-            "CENSUS_PASSES" => Some(Self::CensusPasses),
-            _ => None,
-        }
+        VARIABLE_INVENTORY
+            .iter()
+            .find(|v| v.name.as_str() == name)
+            .map(|v| v.name.clone())
     }
+    pub fn spec(&self) -> &'static VariableSpec {
+        VARIABLE_INVENTORY
+            .iter()
+            .find(|v| &v.name == self)
+            .expect("registered variable")
+    }
+
     pub fn value(&self, vars: &RoomVariables) -> u8 {
         match self {
             Self::Rounds => vars.rounds,
@@ -535,6 +629,7 @@ macro_rules! verbs {
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub enum Verb { $($variant),+ }
         impl Verb {
+            pub const NAMES: &'static [&'static str] = &[$($name),+];
             pub fn from_name(name: &str) -> Option<Self> {
                 match name { $($name => Some(Self::$variant),)+ _ => None }
             }

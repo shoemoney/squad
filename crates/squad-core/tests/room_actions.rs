@@ -68,16 +68,10 @@ async fn stop_all_cancels_every_queued_work_item_and_reports_one_receipt() {
         .await,
         result
     );
-    // A fresh stop with nothing left is a typed rejection.
-    assert_eq!(
-        rejected_code(
-            room.submit(Request::Stop {
-                request_id: EventId::new(),
-                target: None
-            })
-            .await
-        ),
-        ErrorCode::NOTHING_TO_STOP
+    // An idle global stop is informational, so the composer need not restore it.
+    assert!(
+        matches!(room.submit(Request::Stop { request_id: EventId::new(), target: None }).await,
+        RequestResult::Internal(InternalResult::Text {text}) if text == "Nothing is running.\nTry: @all <question>")
     );
     room.shutdown().await.unwrap();
 }

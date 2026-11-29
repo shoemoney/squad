@@ -77,8 +77,13 @@ pub fn render(view: &CaseView, area: Rect, buf: &mut Buffer, palette: &Palette) 
     let body = Style::default();
     out.heading = c.line(
         &format!(
-            "{} Judging · @judge · {}",
+            "{} {} · @judge · {}",
             if view.collapsed { "▸" } else { "▾" },
+            if view.original_verdict.is_some() {
+                "Accepted verdict"
+            } else {
+                "Judging"
+            },
             view.opened.judge_model
         ),
         accent,
@@ -154,10 +159,12 @@ pub fn render(view: &CaseView, area: Rect, buf: &mut Buffer, palette: &Palette) 
             }
         }
     }
-    if view.entries.is_empty() && view.original_verdict.is_none() {
-        c.line("@judge · awaiting ruling", body);
-    } else if view.entries.is_empty() {
-        c.line("Verdict accepted", body);
+    if view.entries.is_empty() {
+        if view.original_verdict.is_some() {
+            c.line("Ask a follow-up with @judge", body);
+        } else {
+            c.line("@judge · awaiting ruling", body);
+        }
     }
     if let Some(error) = &view.failure {
         c.line(&format!("Judging failed: {error}"), body);

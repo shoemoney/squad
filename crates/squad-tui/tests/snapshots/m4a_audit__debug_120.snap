@@ -5,11 +5,11 @@ expression: debug
  SQUAD   /   main   ·   six minds, one room
 $0.00 ???????? $0.00 · pending $0.00 · remaining $0.00
 alpha                Debug · Esc Close · draws 23 · feed 41
-idle W0 L0           draws 23
-n/a tok · n/a        feed_items 41
-beta                 max_feed_batch 17
-idle W0 L0
+idle W0 L0           draws = frames · feed = events · max_feed_batch = peak events per tick
 n/a tok · n/a
+beta                 draws 23
+idle W0 L0           feed_items 41
+n/a tok · n/a        max_feed_batch 17
 gamma
 idle W0 L0
 n/a tok · n/a
@@ -29,10 +29,10 @@ n/a tok · n/a
 
 
 
+Next: Write @all and a question, then press Enter.
 
 
-
-
+Esc close
 ─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────
                                                                                                               more above
   line 6
@@ -41,4 +41,4 @@ n/a tok · n/a
   line 9
   line 10
 
-F6 Focus · Tab Complete · Ctrl+J Newline · Ctrl+R Recipients · F7 Scores · F8 Models · Esc Stop · Ctrl+C Quit
+TRANSCRIPT · Ctrl+F search · F6 focus · ? help · Ctrl+C quit

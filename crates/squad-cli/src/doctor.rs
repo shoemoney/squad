@@ -61,11 +61,6 @@ pub fn run(
                 text,
                 "Configuration: PASS - {source}; process environment overrides file values; parsing and references validated"
             );
-            let _ = writeln!(
-                text,
-                "SQUAD_CENSUS_PASSES seed: {} (default 2, range 1..=5; stored CENSUS_PASSES takes precedence)",
-                config.defaults.census_passes
-            );
             for agent in &config.agents {
                 let _ = writeln!(text, "  {}: {}", agent.nick, agent.model);
             }
@@ -81,7 +76,22 @@ pub fn run(
         }
         Err(errors) => {
             for error in errors {
-                let _ = writeln!(text, "Configuration: FAIL - {error}");
+                let _ = writeln!(
+                    text,
+                    "Configuration: FAIL - {error}\nFix: {}",
+                    squad_cli::onboarding::config_fix(error, options)
+                );
+            }
+            if errors.iter().any(|error| {
+                matches!(
+                    error,
+                    ConfigError::MissingApiKey
+                        | ConfigError::EnvironmentFileNotFound(_)
+                        | ConfigError::EnvironmentFileUnreadable(_)
+                        | ConfigError::EnvironmentFileSyntax { .. }
+                )
+            }) {
+                text.push_str(&squad_cli::onboarding::setup(options));
             }
             failed = true;
         }
@@ -125,7 +135,10 @@ pub fn run(
             true
         }
         Err(error) => {
-            let _ = writeln!(text, "Data directory: FAIL - {error}");
+            let _ = writeln!(
+                text,
+                "Data directory: FAIL - {error}\nFix: squad doctor --data-dir <writable-directory> (choose a directory owned by your user)."
+            );
             false
         }
     };
@@ -180,7 +193,10 @@ pub fn run(
             match check {
                 Ok(report) => text.push_str(&report),
                 Err(error) => {
-                    let _ = writeln!(text, "Diagnostics: FAIL - {error}");
+                    let _ = writeln!(
+                        text,
+                        "Diagnostics: FAIL - {error}\nFix: close other Squad processes; restore squad.db from a backup, or run squad to create a new session."
+                    );
                     failed = true;
                 }
             }
@@ -190,7 +206,10 @@ pub fn run(
                 let _ = writeln!(text, "Cached model resolution:\n{report}");
             }
             Err(error) => {
-                let _ = writeln!(text, "Model resolution: FAIL - {error}");
+                let _ = writeln!(
+                    text,
+                    "Model resolution: FAIL - {error}\nFix: run squad in an interactive terminal to refresh model resolution; check SQUAD_MODEL_<NICK> and SQUAD_JUDGE_MODEL."
+                );
                 failed = true;
             }
         }
@@ -201,7 +220,10 @@ pub fn run(
             crate::logging::level(config.log_level),
             &config.openrouter_api_key,
         ) {
-            let _ = writeln!(text, "Logging: FAIL - {error}");
+            let _ = writeln!(
+                text,
+                "Logging: FAIL - {error}\nFix: squad doctor --data-dir <writable-directory> (logs must be writable by your user)."
+            );
             failed = true;
         } else {
             tracing::info!("Doctor initialized");
@@ -210,7 +232,7 @@ pub fn run(
     if show_env {
         text.push_str("\nSupported environment variables and defaults:\n");
         text.push_str(include_str!("env-help.md"));
-        text.push_str("\nProcess environment overrides file values, including empty values. Load exactly one environment file.\nPersisted ROUNDS, GRILL_ROUNDS and CENSUS_PASSES override their environment seeds.\nLoaded roster and numeric values are reported above; credential values are never displayed.\n");
+        text.push_str("\nProcess environment overrides file values, including empty values. Load exactly one environment file.\nPersisted /set settings override their environment seeds.\nLoaded roster and numeric values are reported above; credential values are never displayed.\n");
     }
     let _ = writeln!(text, "Overall: {}", if failed { "FAIL" } else { "PASS" });
     Report {
@@ -227,13 +249,13 @@ pub async fn online(config: &SquadConfig) -> Report {
         .build()
     else {
         return Report {
-            text: "Online checks: FAIL - HTTP client unavailable\n".into(),
+            text: "Online checks: FAIL - HTTP client unavailable\nFix: check system TLS certificates and rerun squad doctor --online.\n".into(),
             code: 1,
         };
     };
     let Ok(base) = reqwest::Url::parse(&config.openrouter_base_url) else {
         return Report {
-            text: "Online checks: FAIL - invalid provider URL\n".into(),
+            text: "Online checks: FAIL - invalid provider URL\nFix: unset OPENROUTER_BASE_URL and remove its file override to use https://openrouter.ai/api/v1/.\n".into(),
             code: 1,
         };
     };
@@ -244,13 +266,13 @@ pub async fn online(config: &SquadConfig) -> Report {
         || base.fragment().is_some()
     {
         return Report {
-            text: "Online checks: FAIL - invalid provider URL\n".into(),
+            text: "Online checks: FAIL - invalid provider URL\nFix: unset OPENROUTER_BASE_URL and remove its file override to use https://openrouter.ai/api/v1/.\n".into(),
             code: 1,
         };
     }
     let Ok(authorization) = config.openrouter_api_key.authorization_header() else {
         return Report {
-            text: "Online checks: FAIL - invalid credential format\n".into(),
+            text: "Online checks: FAIL - invalid credential format\nFix: replace OPENROUTER_API_KEY with a key from https://openrouter.ai/keys without whitespace or control characters.\n".into(),
             code: 1,
         };
     };
@@ -265,26 +287,35 @@ pub async fn online(config: &SquadConfig) -> Report {
             .header(reqwest::header::AUTHORIZATION, authorization.clone())
             .send()
             .await;
-        match result {
+        let mut fix = "check connectivity and OPENROUTER_BASE_URL; rerun squad doctor --online.";
+        let check_failed = match result {
             Ok(response) if response.status().is_success() => {
                 match response.json::<serde_json::Value>().await {
                     Ok(value) if value.get("data").is_some() => {
                         let _ = writeln!(text, "{label}: PASS");
+                        false
                     }
                     _ => {
                         let _ = writeln!(text, "{label}: FAIL - invalid endpoint response");
-                        failed = true;
+                        true
                     }
                 }
             }
             Ok(response) => {
                 let _ = writeln!(text, "{label}: FAIL - HTTP {}", response.status().as_u16());
-                failed = true;
+                if response.status().as_u16() == 401 || response.status().as_u16() == 403 {
+                    fix = "replace OPENROUTER_API_KEY with a valid key from https://openrouter.ai/keys, then rerun squad doctor --online.";
+                }
+                true
             }
             Err(_) => {
                 let _ = writeln!(text, "{label}: FAIL - network request failed");
-                failed = true;
+                true
             }
+        };
+        if check_failed {
+            let _ = writeln!(text, "Fix: {fix}");
+            failed = true;
         }
     }
     Report {
@@ -333,12 +364,6 @@ fn environment_lines(config: &SquadConfig, effective: &EffectiveEnvironment) -> 
             "positive finite number",
         ),
         (
-            "SQUAD_GRILL_ROUNDS",
-            config.defaults.grill_rounds.to_string(),
-            "2",
-            "1..=10",
-        ),
-        (
             "SQUAD_PLAN_WORDS",
             config.prompts.limits.plan_words.to_string(),
             "1200",
@@ -355,6 +380,38 @@ fn environment_lines(config: &SquadConfig, effective: &EffectiveEnvironment) -> 
             text,
             "{name}: effective {effective_value}; source {}; default {default}; accepted {accepted}",
             source(name)
+        );
+    }
+    for spec in squad_protocol::parser::VARIABLE_INVENTORY {
+        let name = spec.name.as_str();
+        let value = match spec.name {
+            squad_protocol::parser::VariableName::Rounds => config.defaults.rounds,
+            squad_protocol::parser::VariableName::GrillRounds => config.defaults.grill_rounds,
+            squad_protocol::parser::VariableName::NegotiateRounds => {
+                config.defaults.negotiate_rounds
+            }
+            squad_protocol::parser::VariableName::ReadbackRounds => config.defaults.readback_rounds,
+            squad_protocol::parser::VariableName::DebugRounds => config.defaults.debug_rounds,
+            squad_protocol::parser::VariableName::PrdHumanReview => {
+                config.defaults.prd_human_review
+            }
+            squad_protocol::parser::VariableName::TuneGenerations => {
+                config.defaults.tune_generations
+            }
+            squad_protocol::parser::VariableName::CensusPasses => config.defaults.census_passes,
+        };
+        let _ = writeln!(
+            text,
+            "SQUAD_{name} seed: {value} (default {}, range {}..={}; stored {name} takes precedence) — {}",
+            spec.default, spec.min, spec.max, spec.description
+        );
+        let _ = writeln!(
+            text,
+            "SQUAD_{name}: effective {value}; source {}; default {}; accepted {}..={}",
+            source(&format!("SQUAD_{name}")),
+            spec.default,
+            spec.min,
+            spec.max
         );
     }
     for agent in &config.agents {
@@ -378,6 +435,37 @@ fn environment_lines(config: &SquadConfig, effective: &EffectiveEnvironment) -> 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn database_cache_and_logging_failures_have_fixes() {
+        let root = tempfile::tempdir().unwrap();
+        let env = std::collections::BTreeMap::from([
+            ("HOME".into(), root.path().to_str().unwrap().into()),
+            ("OPENROUTER_API_KEY".into(), "offline-fixture-key".into()),
+        ]);
+        let mut options = LoadOptions::from_environment(root.path().into(), &env);
+        options.data_dir = Some(root.path().into());
+        let effective = EffectiveEnvironment::load(&options, &env);
+        let config = effective.validate(&options);
+        assert!(config.is_ok());
+        std::fs::write(root.path().join("squad.db"), "not a database").unwrap();
+        std::fs::write(root.path().join("logs"), "not a directory").unwrap();
+        let report = run(&config, &options, &effective, &|_| None, false, None, false);
+        assert_eq!(report.code, 1);
+        let lines: Vec<_> = report.text.lines().collect();
+        for label in [
+            "Diagnostics: FAIL",
+            "Model resolution: FAIL",
+            "Logging: FAIL",
+        ] {
+            let i = lines
+                .iter()
+                .position(|line| line.starts_with(label))
+                .expect(&report.text);
+            assert!(lines[i + 1].starts_with("Fix:"), "{}", report.text);
+        }
+        assert!(!report.text.contains("offline-fixture-key"));
+    }
+
     #[test]
     fn colour_tiers_and_no_color_precedence() {
         for (term, colorterm, no_color, expected) in [

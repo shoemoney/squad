@@ -97,7 +97,7 @@
     "input": "@all -unknown Hello",
     "condition": "None",
     "description": "`Unknown recipient: @unknown.`",
-    "error": "Unknown recipient: @unknown.",
+    "error": "Unknown recipient; live roster: @openai, @grok, @claude, @fable, @gemini, @muse.\nTry: @openai Hello",
     "code": "UNKNOWN_RECIPIENT",
     "span": {
       "end": 13,
@@ -182,7 +182,7 @@
     "input": "@Claude Hello",
     "condition": "None",
     "description": "`Unknown recipient: @Claude.`",
-    "error": "Unknown recipient: @Claude.",
+    "error": "Unknown recipient; live roster: @claude, @fable, @muse, @openai, @gemini, @grok.\nTry: @claude Hello",
     "code": "UNKNOWN_RECIPIENT",
     "span": {
       "end": 7,
@@ -194,7 +194,7 @@
     "input": "@unknown Hello",
     "condition": "None",
     "description": "`Unknown recipient: @unknown.`",
-    "error": "Unknown recipient: @unknown.",
+    "error": "Unknown recipient; live roster: @openai, @grok, @claude, @fable, @gemini, @muse.\nTry: @openai Hello",
     "code": "UNKNOWN_RECIPIENT",
     "span": {
       "end": 8,
@@ -452,7 +452,7 @@
     "input": "$ROUNDS=0",
     "condition": "None",
     "description": "`ROUNDS must be an integer from 1 to 20.`",
-    "error": "ROUNDS must be an integer from 1 to 20.",
+    "error": "ROUNDS must be an integer from 1 to 20.\nTry: /set ROUNDS 10",
     "code": "INVALID_COMMAND",
     "span": {
       "end": 9,
@@ -464,7 +464,7 @@
     "input": "$ROUNDS=3.5",
     "condition": "None",
     "description": "Same integer error.",
-    "error": "ROUNDS must be an integer from 1 to 20.",
+    "error": "ROUNDS must be an integer from 1 to 20.\nTry: /set ROUNDS 10",
     "code": "INVALID_COMMAND",
     "span": {
       "end": 11,
@@ -476,7 +476,7 @@
     "input": "$ROUNDS=",
     "condition": "None",
     "description": "Same integer error.",
-    "error": "ROUNDS must be an integer from 1 to 20.",
+    "error": "ROUNDS must be an integer from 1 to 20.\nTry: /set ROUNDS 10",
     "code": "INVALID_COMMAND",
     "span": {
       "end": 8,
@@ -488,7 +488,7 @@
     "input": "@grok Hello $ROUNDS=0",
     "condition": "Current value 3",
     "description": "Reject; current value remains 3.",
-    "error": "ROUNDS must be an integer from 1 to 20.",
+    "error": "ROUNDS must be an integer from 1 to 20.\nTry: /set ROUNDS 10",
     "code": "INVALID_COMMAND",
     "span": {
       "end": 21,
@@ -500,7 +500,7 @@
     "input": "$OTHER=2",
     "condition": "None",
     "description": "`Unknown variable: OTHER.`",
-    "error": "Unknown variable: OTHER.",
+    "error": "Unknown variable; did you mean ROUNDS? Valid: ROUNDS, GRILL_ROUNDS, CENSUS_PASSES, NEGOTIATE_ROUNDS, READBACK_ROUNDS, DEBUG_ROUNDS, TUNE_GENERATIONS, PRD_HUMAN_REVIEW.\nTry: /set ROUNDS 10",
     "code": "INVALID_COMMAND",
     "span": {
       "end": 8,
@@ -512,7 +512,7 @@
     "input": "@grok Use $OTHER",
     "condition": "None",
     "description": "`Unknown variable: OTHER.`",
-    "error": "Unknown variable: OTHER.",
+    "error": "Unknown variable; did you mean ROUNDS? Valid: ROUNDS, GRILL_ROUNDS, CENSUS_PASSES, NEGOTIATE_ROUNDS, READBACK_ROUNDS, DEBUG_ROUNDS, TUNE_GENERATIONS, PRD_HUMAN_REVIEW.\nTry: /set ROUNDS 10",
     "code": "INVALID_COMMAND",
     "span": {
       "end": 16,
@@ -560,7 +560,7 @@
     "input": "@grok $dance",
     "condition": "None",
     "description": "`Unknown command: $dance.`",
-    "error": "Unknown command: $dance.",
+    "error": "Unknown mode; did you mean $debate?\nTry: @all $debate <prompt>",
     "code": "INVALID_COMMAND",
     "span": {
       "end": 12,
@@ -632,7 +632,7 @@
     "row": 43,
     "input": "@judge Explain your decision",
     "condition": "`quote: [v1]`; v1 is a verdict",
-    "description": "Judge follow-up on v1\u2019s sealed case.",
+    "description": "Judge follow-up on v1’s sealed case.",
     "ast": {
       "kind": "judge",
       "raw": "@judge Explain your decision",
@@ -1056,7 +1056,7 @@
     "input": "/export",
     "condition": "None",
     "description": "`Usage: /export room\\|debate\\|grill\\|tournament\\|census\\|crosscheck\\|survey\\|probe [id]`",
-    "error": "Usage: /export room | /export debate|grill|tournament|census|crosscheck|survey|probe [id]",
+    "error": "Invalid export scope or arguments; see /help export.\nTry: /export room",
     "code": "INVALID_COMMAND",
     "span": {
       "end": 7,
@@ -1068,7 +1068,7 @@
     "input": "/unknown",
     "condition": "None",
     "description": "`Unknown slash command: /unknown.`",
-    "error": "Unknown slash command: /unknown.",
+    "error": "Unknown command; did you mean /answer? See /help.\nTry: /answer",
     "code": "INVALID_COMMAND",
     "span": {
       "end": 8,
@@ -1111,7 +1111,7 @@
     "input": "$GRILL_ROUNDS=0",
     "condition": "None",
     "description": "`GRILL_ROUNDS must be an integer from 1 to 10.`",
-    "error": "GRILL_ROUNDS must be an integer from 1 to 10.",
+    "error": "GRILL_ROUNDS must be an integer from 1 to 10.\nTry: /set GRILL_ROUNDS 2",
     "code": "INVALID_COMMAND",
     "span": {
       "end": 15,
@@ -1123,7 +1123,7 @@
     "input": "$GRILL_ROUNDS=11",
     "condition": "None",
     "description": "Same integer error.",
-    "error": "GRILL_ROUNDS must be an integer from 1 to 10.",
+    "error": "GRILL_ROUNDS must be an integer from 1 to 10.\nTry: /set GRILL_ROUNDS 2",
     "code": "INVALID_COMMAND",
     "span": {
       "end": 16,
@@ -1155,7 +1155,7 @@
     "input": "$ROUNDS=5 $GRILL_ROUNDS=0",
     "condition": "Stored values 10 and 2",
     "description": "Reject; both stored values remain unchanged.",
-    "error": "GRILL_ROUNDS must be an integer from 1 to 10.",
+    "error": "GRILL_ROUNDS must be an integer from 1 to 10.\nTry: /set GRILL_ROUNDS 2",
     "code": "INVALID_COMMAND",
     "span": {
       "end": 25,
@@ -2031,7 +2031,7 @@
     "input": "$CENSUS_PASSES=0",
     "condition": "None",
     "description": "`CENSUS_PASSES must be an integer from 1 to 5.`",
-    "error": "CENSUS_PASSES must be an integer from 1 to 5.",
+    "error": "CENSUS_PASSES must be an integer from 1 to 5.\nTry: /set CENSUS_PASSES 2",
     "code": "INVALID_COMMAND",
     "span": {
       "end": 16,
@@ -2043,7 +2043,7 @@
     "input": "$CENSUS_PASSES=6",
     "condition": "None",
     "description": "Same integer error.",
-    "error": "CENSUS_PASSES must be an integer from 1 to 5.",
+    "error": "CENSUS_PASSES must be an integer from 1 to 5.\nTry: /set CENSUS_PASSES 2",
     "code": "INVALID_COMMAND",
     "span": {
       "end": 16,
@@ -2055,7 +2055,7 @@
     "input": "$CENSUS_PASSES=2.5",
     "condition": "None",
     "description": "Same integer error.",
-    "error": "CENSUS_PASSES must be an integer from 1 to 5.",
+    "error": "CENSUS_PASSES must be an integer from 1 to 5.\nTry: /set CENSUS_PASSES 2",
     "code": "INVALID_COMMAND",
     "span": {
       "end": 18,
@@ -2067,7 +2067,7 @@
     "input": "$CENSUS_PASSES=",
     "condition": "None",
     "description": "Same integer error.",
-    "error": "CENSUS_PASSES must be an integer from 1 to 5.",
+    "error": "CENSUS_PASSES must be an integer from 1 to 5.\nTry: /set CENSUS_PASSES 2",
     "code": "INVALID_COMMAND",
     "span": {
       "end": 15,
@@ -2100,7 +2100,7 @@
     "input": "$ROUNDS=5 $GRILL_ROUNDS=3 $CENSUS_PASSES=0",
     "condition": "Stored values 10, 2, and 2",
     "description": "Reject; all stored values remain unchanged.",
-    "error": "CENSUS_PASSES must be an integer from 1 to 5.",
+    "error": "CENSUS_PASSES must be an integer from 1 to 5.\nTry: /set CENSUS_PASSES 2",
     "code": "INVALID_COMMAND",
     "span": {
       "end": 42,
@@ -2273,7 +2273,7 @@
     "row": 142,
     "input": "@all $survey",
     "condition": "Most recent eligible parallel-answer set exists",
-    "description": "Survey reusing that set\u2019s selected-member answers and original question.",
+    "description": "Survey reusing that set’s selected-member answers and original question.",
     "ast": {
       "kind": "survey",
       "raw": "@all $survey",
@@ -2649,7 +2649,7 @@
   {
     "input": "/export room 01900000-0000-7000-8000-000000000001",
     "description": "Review resolution: duplicate all / persistent room",
-    "error": "Usage: /export room | /export debate|grill|tournament|census|crosscheck|survey|probe [id]",
+    "error": "Invalid export scope or arguments; see /help export.\nTry: /export room",
     "code": "INVALID_COMMAND",
     "span": {
       "start": 0,
@@ -3156,7 +3156,7 @@
     "row": 245,
     "input": "/set NEGOTIATE_ROUNDS 0",
     "m8": true,
-    "error": "NEGOTIATE_ROUNDS must be an integer from 1 to 6."
+    "error": "NEGOTIATE_ROUNDS must be an integer from 1 to 6.\nTry: /set NEGOTIATE_ROUNDS 3"
   },
   {
     "row": 246,
@@ -3168,7 +3168,7 @@
     "row": 247,
     "input": "/set READBACK_ROUNDS 0",
     "m8": true,
-    "error": "READBACK_ROUNDS must be an integer from 1 to 4."
+    "error": "READBACK_ROUNDS must be an integer from 1 to 4.\nTry: /set READBACK_ROUNDS 2"
   },
   {
     "row": 248,
@@ -3180,7 +3180,7 @@
     "row": 249,
     "input": "/set DEBUG_ROUNDS 0",
     "m8": true,
-    "error": "DEBUG_ROUNDS must be an integer from 1 to 6."
+    "error": "DEBUG_ROUNDS must be an integer from 1 to 6.\nTry: /set DEBUG_ROUNDS 3"
   },
   {
     "row": 250,
@@ -3234,7 +3234,7 @@
     "row": 257,
     "input": "/answer anything",
     "m8": true,
-    "error": "Nothing is waiting for an answer."
+    "error": "Nothing is waiting; /answer responds to human review prompts.\nTry: @all $debug Describe the failure"
   },
   {
     "row": 258,
@@ -3318,7 +3318,7 @@
     "row": 270,
     "m8": true,
     "input": "/set TUNE_GENERATIONS 0",
-    "error": "TUNE_GENERATIONS must be an integer from 1 to 6."
+    "error": "TUNE_GENERATIONS must be an integer from 1 to 6.\nTry: /set TUNE_GENERATIONS 3"
   },
   {
     "row": 271,
@@ -3480,7 +3480,7 @@
     "m8": true,
     "m9": true,
     "input": "/set PRD_HUMAN_REVIEW 2",
-    "error": "PRD_HUMAN_REVIEW must be 0 or 1."
+    "error": "PRD_HUMAN_REVIEW must be an integer from 0 to 1.\nTry: /set PRD_HUMAN_REVIEW 0"
   },
   {
     "row": 293,

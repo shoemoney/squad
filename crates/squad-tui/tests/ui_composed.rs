@@ -92,7 +92,7 @@ async fn composed_screens() {
             assert!(!output.contains("estimated"));
             assert!(!output.contains("Press Esc again"));
             assert!(output.contains("Input · To"));
-            assert!(output.contains("Ask the squad…"));
+            assert!(output.contains("@all your question…"));
             assert!(output.contains("remaining"));
             assert!(!output.lines().any(|l| l.ends_with("Ctrl+C")));
             for word in output.split_whitespace() {
@@ -104,8 +104,11 @@ async fn composed_screens() {
                 assert!(output.contains("Round tally 24 : 21"));
             }
             insta::assert_snapshot!(format!("composed_{stage}_{width}x{height}"), output);
-            app.stop_confirmation = Some(Duration::from_secs(2));
-            assert!(screen(&mut app, width, height).contains("Press Esc again within 2 s"));
+            app.escape(Duration::ZERO);
+            assert_eq!(
+                screen(&mut app, width, height).contains("Press Esc again within 2 s"),
+                matches!(stage, "debate" | "pick")
+            );
             app.expire(Duration::from_secs(3));
             assert!(!screen(&mut app, width, height).contains("Press Esc again"));
             assert!(app.fx.queue_mut().is_empty());
@@ -121,7 +124,7 @@ async fn composed_screens() {
                 assert!(expanded.contains("VERDICT"), "{expanded}");
                 assert!(expanded.contains("Winner: @claude"), "{expanded}");
                 assert!(expanded.contains("Weighted score"), "{expanded}");
-                assert!(expanded.contains("↓ back to live"));
+                assert!(expanded.contains("End: back to live"));
                 let anchor = app.composed.anchor;
                 let resized = screen(&mut app, if width == 80 { 140 } else { 80 }, height);
                 assert_eq!(app.composed.anchor, anchor);
@@ -138,7 +141,7 @@ async fn composed_screens() {
                 );
                 assert!(app.session.transcript.follow);
                 assert!(app.composed.anchor.is_none());
-                assert!(!screen(&mut app, width, height).contains("↓ back to live"));
+                assert!(!screen(&mut app, width, height).contains("End: back to live"));
                 app.handle(
                     Event::Key(KeyEvent::new(KeyCode::F(12), KeyModifiers::NONE)),
                     Duration::ZERO,

@@ -4,25 +4,25 @@ expression: text(&first)
 ---
  SQUAD   /   main   ·   six minds, one room
 $0.00 ???????? $0.00 · pending $0.00 · remaining $0.00
-
-
-
-
-
-
-                                 ____   ___  _   _   _    ____
-                                / ___| / _ \| | | | / \  |  _ \
-                                \___ \| | | | | | |/ _ \ | | | |
-                                 ___) | |_| | |_| / ___ \| |_| |
-                                |____/ \__\_\\___/_/   \_\____/
-
-
-
+                 ┌Start here───────────────────────────────────────────────────┐
+                 │Ask everyone: @all <question>                                │
+                 │Ask one: @all …                                              │
+                 │Run a contest: type $ to see 18 modes                        │
+                 │F1 help · Ctrl+C quit                                        │
+                 │TIP: /set ROUNDS 3                                           │
+                 │                                                             │
+                 │                                                             │
+                 │                                                             │
+                 │                                                             │
+                 │                                                             │
+                 │                                                             │
+                 └─────────────────────────────────────────────────────────────┘
+Next: Write @all and a question, then press Enter.
 
 
 
 ─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
-> Ask the squad…
+> @all your question…  ·  F1 help
 
 
-TIP: /set ROUNDS 3
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit

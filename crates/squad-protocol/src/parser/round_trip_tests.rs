@@ -72,6 +72,7 @@ fn format_valid(ast: &ParsedInput, ctx: &ParseContext) -> String {
         }
         ParsedInput::Slash { action, .. } => {
             return match action {
+                SlashAction::Settings => "/set".into(),
                 SlashAction::Answer { text } => format!("/answer {text}"),
                 SlashAction::Set { variable, value } => {
                     format!("/set {} {value}", variable.as_str())
@@ -373,4 +374,13 @@ fn all_round_trip_generator_branches() {
             "case {case}: {formatted}"
         );
     }
+}
+
+#[test]
+fn bare_settings_round_trip_preserves_the_command() {
+    let ctx = context();
+    let parsed = parse("/set", &ctx).unwrap();
+    let formatted = format_valid(&parsed, &ctx);
+    assert_eq!(formatted, "/set");
+    assert_eq!(parse(&formatted, &ctx).unwrap(), parsed);
 }

@@ -415,7 +415,10 @@ async fn sqlite_admission_replays_rejects_competing_stale_and_expired_plans_and_
         )
         .unwrap_err();
         assert_eq!(error.code, ErrorCode::INVALID_COMMAND);
-        assert_eq!(error.to_string(), "ROUNDS must be an integer from 1 to 20.");
+        assert_eq!(
+            error.to_string(),
+            "ROUNDS must be an integer from 1 to 20.\nTry: /set ROUNDS 10"
+        );
     }
     for rounds in [1, 20] {
         let ParsedInput::Debate { rounds: actual, .. } = parse(

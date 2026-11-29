@@ -263,7 +263,7 @@ fn assert_debate_case_settled(session: &Session) {
             &Palette::new(ColorTier::TrueColor),
         );
         let text: String = buffer.content.iter().map(|cell| cell.symbol()).collect();
-        assert!(text.contains("Verdict accepted"), "{text}");
+        assert!(text.contains("Accepted verdict"), "{text}");
         assert!(!text.contains("awaiting ruling"), "{text}");
     }
 }

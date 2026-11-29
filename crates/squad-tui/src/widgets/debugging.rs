@@ -137,3 +137,13 @@ pub fn styled_lines(view: &View) -> Vec<ratatui::text::Line<'static>> {
     }
     out
 }
+
+/// Committed differential/report rows without the engine's phase and prompts.
+pub fn terminal_report(view: &View) -> Vec<ratatui::text::Line<'static>> {
+    let prefix = view
+        .state
+        .as_ref()
+        .map(lines)
+        .map_or(0, |lines| lines.len());
+    styled_lines(view).into_iter().skip(prefix).collect()
+}

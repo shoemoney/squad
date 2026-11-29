@@ -1,0 +1,106 @@
+// Response contracts taken from squad-core/tests/blow_it_up_workflows.rs.
+#![allow(dead_code, unused_imports)]
+use super::*;
+use squad_protocol::*;
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex};
+#[derive(Clone, Copy, PartialEq)]
+enum Scenario {
+    Happy,
+    Repair,
+    InvalidAttacks,
+    TwoAttackSets,
+    NoAttacks,
+    SkipOne,
+    JudgeFailure,
+    SlowAttack,
+    SlowChallenge,
+}
+
+pub struct Answers {
+    scenario: Scenario,
+    counts: Arc<Mutex<BTreeMap<String, usize>>>,
+}
+
+fn vector(id: &str, diversity: bool) -> Value {
+    json!({"localId":id,"title":"Unbounded access","targetQuote":"All requests are accepted without authentication.","exploit":"An outsider submits arbitrary requests.","severity":"high","likelihood":"likely","blastRadius":"All stored data","diversity":diversity})
+}
+
+fn input(body: &Value) -> Value {
+    let user = body["messages"][1]["content"].as_str().unwrap();
+    let start = user.find("Authorized input: ").unwrap() + "Authorized input: ".len();
+    serde_json::Deserializer::from_str(&user[start..])
+        .into_iter::<Value>()
+        .next()
+        .unwrap()
+        .unwrap()
+}
+
+impl Respond for Answers {
+    fn respond(&self, r: &HttpRequest) -> ResponseTemplate {
+        let body: Value = serde_json::from_slice(&r.body).unwrap();
+        if !body["messages"][1]["content"]
+            .as_str()
+            .unwrap()
+            .contains("Authorized input: ")
+        {
+            return streaming("All requests are accepted without authentication.", "stop");
+        }
+        let data = input(&body);
+        let model = body["model"].as_str().unwrap();
+        let stage = if data.get("lens").is_some() {
+            "attack"
+        } else if data.get("tallies").is_some() {
+            "rule"
+        } else {
+            "challenge"
+        };
+        let key = format!("{model}:{stage}");
+        let mut counts = self.counts.lock().unwrap();
+        let count = counts.entry(key).or_default();
+        *count += 1;
+        let count = *count;
+        drop(counts);
+        if matches!(self.scenario, Scenario::NoAttacks)
+            || (matches!(self.scenario, Scenario::TwoAttackSets)
+                && model
+                    .strip_prefix("fixture/member")
+                    .is_some_and(|i| i.parse::<usize>().is_ok_and(|i| i >= 2)))
+            || (matches!(self.scenario, Scenario::SkipOne) && model == "fixture/member0")
+        {
+            return ResponseTemplate::new(500)
+                .set_body_json(json!({"error":{"message":"upstream failed"}}));
+        }
+        let output = if matches!(self.scenario, Scenario::JudgeFailure) && stage == "rule" {
+            json!({"findings":[{"invented":true}]})
+        } else if (matches!(self.scenario, Scenario::Repair) && count == 1
+            || matches!(self.scenario, Scenario::InvalidAttacks))
+            && stage == "attack"
+        {
+            json!({"vectors":[vector("a",false)]})
+        } else if stage == "attack" {
+            json!({"vectors":[vector("a",false),vector("b",true)]})
+        } else if stage == "challenge" {
+            json!({"verdicts":data["vectors"].as_array().unwrap().iter().map(|v|json!({"vectorId":v["vectorId"],"verdict":"holds","reason":"Authentication is explicitly absent.","duplicateOf":null,"defeatingQuote":null})).collect::<Vec<_>>(),"additions":[]})
+        } else {
+            json!({"findings":[{"findingId":"f1","title":"Unauthenticated arbitrary requests","sourceVectorIds":data["vectors"].as_array().unwrap().iter().map(|v|v["vectorId"].clone()).collect::<Vec<_>>(),"severity":"high","likelihood":"likely","exploit":"Any outsider submits requests.","blastRadius":"All stored data","mitigation":"Authenticate and authorize each request.","rebuttalStatus":"survived","residual":"Credentials may still be abused.","challengeRejection":null}],"killedNotes":[]})
+        };
+        let response = streaming(&output.to_string(), "stop");
+        if (matches!(self.scenario, Scenario::SlowAttack) && stage == "attack")
+            || (matches!(self.scenario, Scenario::SlowChallenge) && stage == "challenge")
+        {
+            response.set_delay(Duration::from_secs(2))
+        } else {
+            response
+        }
+    }
+}
+
+impl Default for Answers {
+    fn default() -> Self {
+        Self {
+            scenario: Scenario::Happy,
+            counts: Default::default(),
+        }
+    }
+}

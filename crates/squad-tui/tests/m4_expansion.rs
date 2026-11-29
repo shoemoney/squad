@@ -670,6 +670,9 @@ fn large_ledger_grid_map_tree_and_matrix_reports_navigate_and_render_visible_row
                     assert_slice(&mut app, &mut terminal, &reference, target, &label);
                 }
                 report_key(&mut app, KeyCode::Esc, KeyModifiers::NONE);
+                terminal
+                    .draw(|f| ui::render(&mut app, f, Duration::ZERO))
+                    .unwrap();
                 if needle == "navrow000" {
                     let page = viewport_height - 1;
                     for n in 1..=2 {

@@ -11,3 +11,7 @@ pub mod room_api;
 pub mod send;
 
 pub mod adapter;
+
+pub mod sessions;
+
+pub mod onboarding;
