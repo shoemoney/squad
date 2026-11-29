@@ -347,7 +347,8 @@ impl App {
                         alternative.display()
                     ));
                 }
-                self.notice = Some(message);
+                // Request errors have one owner so budget/feed recovery can retire them.
+                self.notice = None;
                 // Put the rejected text back unless the user already started
                 // typing something new.
                 if let Some(draft) = self.submitted_draft.take()

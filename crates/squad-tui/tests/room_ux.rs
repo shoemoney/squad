@@ -376,7 +376,7 @@ fn escape_dismisses_visible_overlay_before_underlying_surfaces() {
 #[test]
 fn cap_notice_retires_when_the_limit_has_room_again() {
     let mut a = app();
-    a.session.last_error = Some("Daily max of $0.00 reached".into());
+    a.acknowledge(RequestResult::Rejected { request_id:EventId::new(), error:serde_json::from_value(serde_json::json!({"code":"DAILY_MAX_REACHED","text":"Daily max of $0.00 reached","retryable":true})).unwrap() });
     feed(
         &mut a,
         EnvelopePayload::BudgetState(BudgetStateEvent {
@@ -390,4 +390,5 @@ fn cap_notice_retires_when_the_limit_has_room_again() {
         }),
     );
     assert!(a.session.last_error.is_none());
+    assert!(!screen(&mut a).contains("Daily max of $0.00 reached"));
 }
