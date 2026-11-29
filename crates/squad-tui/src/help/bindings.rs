@@ -3,6 +3,8 @@ use super::HelpContext;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
+    Redraw,
+    Suspend,
     Help,
     Escape,
     Focus,
@@ -60,6 +62,20 @@ macro_rules! b {
 }
 use KeyModifiers as M;
 pub const BINDINGS: &[Binding] = &[
+    b!(
+        "Ctrl+L",
+        KeyCode::Char('l'),
+        M::CONTROL,
+        Redraw,
+        "Clear and repaint the screen"
+    ),
+    b!(
+        "Ctrl+Z",
+        KeyCode::Char('z'),
+        M::CONTROL,
+        Suspend,
+        "Suspend unavailable: notice explains Ctrl+C to quit"
+    ),
     b!("F1", KeyCode::F(1), M::NONE, Help, "Help"),
     b!("?", KeyCode::Char('?'), M::NONE, Help, "help"),
     b!(
@@ -244,12 +260,68 @@ pub const BINDINGS: &[Binding] = &[
         description: "Scroll transcript or roster under pointer",
     },
     Binding {
+        context: Some(HelpContext::Composer),
+        key: "Left click",
+        code: KeyCode::Null,
+        modifiers: M::NONE,
+        action: Action::Editor,
+        description: "Focus composer or transcript; select clicked reply (SQUAD_MOUSE=off disables capture for native selection)",
+    },
+    Binding {
+        context: Some(HelpContext::Composer),
+        key: "Ctrl+R",
+        code: KeyCode::Char('r'),
+        modifiers: M::CONTROL,
+        action: Action::Editor,
+        description: "Insert last recipients and focus composer",
+    },
+    Binding {
         context: Some(HelpContext::Commands),
         key: "g",
         code: KeyCode::Char('g'),
         modifiers: M::NONE,
         action: Action::Globals,
         description: "Global keys in help",
+    },
+    Binding {
+        context: Some(HelpContext::Participants),
+        key: "q",
+        code: KeyCode::Char('q'),
+        modifiers: M::NONE,
+        action: Action::Escape,
+        description: "Close panel",
+    },
+    Binding {
+        context: Some(HelpContext::Debug),
+        key: "q",
+        code: KeyCode::Char('q'),
+        modifiers: M::NONE,
+        action: Action::Escape,
+        description: "Close panel",
+    },
+    Binding {
+        context: Some(HelpContext::Settings),
+        key: "q",
+        code: KeyCode::Char('q'),
+        modifiers: M::NONE,
+        action: Action::Escape,
+        description: "Close panel",
+    },
+    Binding {
+        context: Some(HelpContext::Actions),
+        key: "q",
+        code: KeyCode::Char('q'),
+        modifiers: M::NONE,
+        action: Action::Escape,
+        description: "Close panel",
+    },
+    Binding {
+        context: Some(HelpContext::Confirm),
+        key: "q",
+        code: KeyCode::Char('q'),
+        modifiers: M::NONE,
+        action: Action::Escape,
+        description: "Close panel",
     },
     Binding {
         context: Some(HelpContext::Transcript),

@@ -612,3 +612,244 @@ fn restore_clears_pending_retry_request_from_previous_projection() {
         "resync retained an unacknowledged stale retry request"
     );
 }
+
+fn key(a: &mut App, code: crossterm::event::KeyCode) {
+    a.handle(
+        crossterm::event::Event::Key(crossterm::event::KeyEvent::new(
+            code,
+            crossterm::event::KeyModifiers::NONE,
+        )),
+        Duration::ZERO,
+    );
+}
+
+#[test]
+fn quote_moves_to_composer_and_followup_is_literal() {
+    use crossterm::event::KeyCode::*;
+    let mut a = app();
+    complete(&mut a.session, &generation(), "a reply");
+    key(&mut a, F(6));
+    key(&mut a, Down);
+    key(&mut a, Enter);
+    key(&mut a, Enter);
+    assert!(a.focus_input);
+    assert_eq!(a.quotes.ids.len(), 1);
+    assert!(a.notice.as_deref().unwrap().contains("type your follow-up"));
+    for c in "why".chars() {
+        key(&mut a, Char(c));
+    }
+    assert_eq!(a.input.text(), "why");
+    assert!(a.pending.is_none());
+}
+
+#[test]
+fn read_only_panels_own_keys_and_paste() {
+    use crossterm::event::{Event, KeyCode::*};
+    for panel in ["models", "debug", "settings", "actions", "confirm"] {
+        let mut a = app();
+        complete(&mut a.session, &generation(), "a reply");
+        match panel {
+            "models" => key(&mut a, F(8)),
+            "debug" => key(&mut a, F(12)),
+            "settings" => a.transient = Some("settings".into()),
+            "confirm" => a
+                .session
+                .snapshot
+                .preflights
+                .push(PendingPreflight::Contest(ContestPreflight {
+                    contest_id: ContestId::new(),
+                    kind: ContestKind::Survey,
+                    plan_id: PlanId::new(),
+                    expires_at: "2026-11-30T00:00:00Z".parse().unwrap(),
+                    estimate: DebateEstimate {
+                        estimated_usd: 1.,
+                        reserved_usd: 1.,
+                        remaining_usd: 10.,
+                        model_calls: 2,
+                    },
+                    participants: vec![],
+                    confirmation_required: true,
+                    warning: None,
+                    settings: serde_json::json!({}),
+                })),
+            _ => {
+                key(&mut a, F(6));
+                key(&mut a, Down);
+                key(&mut a, Enter);
+            }
+        }
+        for c in "wht".chars() {
+            key(&mut a, Char(c));
+        }
+        a.last_recipients = vec!["@claude".into()];
+        a.handle(
+            Event::Key(crossterm::event::KeyEvent::new(
+                Char('r'),
+                crossterm::event::KeyModifiers::CONTROL,
+            )),
+            Duration::ZERO,
+        );
+        a.handle(Event::Paste("hidden".into()), Duration::ZERO);
+        assert_eq!(a.input.text(), "", "{panel}");
+        assert!(a.pending.is_none(), "{panel}");
+        key(&mut a, Char('q'));
+        assert!(!a.quit);
+        if panel == "confirm" {
+            assert!(matches!(a.pending, Some(Request::ContestCancel { .. })));
+        }
+        assert!(!a.debug_open && !a.participant_details && a.transient.is_none() && !a.action_menu);
+    }
+}
+
+#[test]
+fn reply_actions_follow_eligibility_and_menu_explains_absence() {
+    use crossterm::event::KeyCode::*;
+    for (state, expected) in [
+        (WorkStatus::Completed, "r Regen"),
+        (WorkStatus::Failed, "t Retry"),
+        (WorkStatus::Running, "x Stop"),
+        (WorkStatus::Cancelled, ""),
+    ] {
+        let mut a = app();
+        let g = generation();
+        complete(&mut a.session, &g, "a reply");
+        status(&mut a.session, &g, state.clone());
+        key(&mut a, F(6));
+        key(&mut a, Down);
+        let notice = a.notice.as_deref().unwrap();
+        for hint in ["r Regen", "t Retry", "x Stop"] {
+            assert_eq!(
+                notice.contains(hint),
+                hint == expected,
+                "{state:?}: {notice}"
+            );
+        }
+        key(&mut a, Enter);
+        let menu = a.notice.as_deref().unwrap();
+        assert!(menu.contains(if state == WorkStatus::Failed {
+            "t Retry"
+        } else {
+            "Retry — only for failed replies"
+        }));
+        assert!(menu.contains(if state == WorkStatus::Completed {
+            "r Regen"
+        } else {
+            "Regenerate — only for completed ordinary replies"
+        }));
+        assert!(menu.contains(if state == WorkStatus::Running {
+            "x Stop"
+        } else {
+            "Stop — only for running replies"
+        }));
+    }
+}
+
+#[test]
+fn control_keys_redraw_and_explain_suspend() {
+    use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+    let mut a = app();
+    for c in ['l', 'z'] {
+        a.handle(
+            Event::Key(KeyEvent::new(KeyCode::Char(c), KeyModifiers::CONTROL)),
+            Duration::ZERO,
+        );
+    }
+    assert!(a.redraw && a.dirty);
+    assert!(a.notice.unwrap().contains("Ctrl+C"));
+    assert!(squad_tui::terminal::mouse_capture_enabled(None));
+    assert!(!squad_tui::terminal::mouse_capture_enabled(Some("off")));
+}
+
+#[test]
+fn mouse_click_focuses_composer_and_selects_visible_reply() {
+    use crossterm::event::{Event, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
+    let mut a = app();
+    let g = generation();
+    complete(&mut a.session, &g, "click target");
+    let mut terminal = ratatui::Terminal::new(ratatui::backend::TestBackend::new(120, 36)).unwrap();
+    terminal
+        .draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
+        .unwrap();
+    let click = |a: &mut App, column, row| {
+        a.handle(
+            Event::Mouse(MouseEvent {
+                kind: MouseEventKind::Down(MouseButton::Left),
+                column,
+                row,
+                modifiers: KeyModifiers::NONE,
+            }),
+            Duration::ZERO,
+        )
+    };
+    let r = a.composed.viewport;
+    click(&mut a, r.x, r.y);
+    assert!(!a.focus_input);
+    assert_eq!(
+        a.session
+            .snapshot
+            .context
+            .record(a.msg_focus.unwrap())
+            .unwrap()
+            .message_id,
+        Some(g.message_id)
+    );
+    let r = a.input_area;
+    click(&mut a, r.x, r.y);
+    assert!(a.focus_input);
+}
+
+#[test]
+fn provider_help_requires_retryable_work() {
+    for failed in [false, true] {
+        let mut a = app();
+        let g = generation();
+        if failed {
+            status(&mut a.session, &g, WorkStatus::Failed);
+        }
+        let mut e = error(g.work_id, g.trigger_event_id);
+        e.provider_status = Some(500);
+        if !failed {
+            e.work_id = None;
+        }
+        a.session.error_payload = Some(e);
+        let d = squad_tui::help::dead_end(&a).unwrap();
+        let text = squad_tui::help::recovery_message(&a, d);
+        assert_eq!(text.contains("then t"), failed, "{text}");
+    }
+}
+
+#[test]
+fn recipient_recall_from_transcript_focuses_composer() {
+    use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+    let mut a = app();
+    a.focus_input = false;
+    a.last_recipients = vec!["@claude".into()];
+    a.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char('r'), KeyModifiers::CONTROL)),
+        Duration::ZERO,
+    );
+    assert!(a.focus_input);
+    assert_eq!(a.input.text(), "@claude ");
+    key(&mut a, KeyCode::Char('w'));
+    assert_eq!(a.input.text(), "@claude w");
+}
+
+#[test]
+fn focused_actions_refresh_after_work_finishes_without_idle_redraws() {
+    use crossterm::event::KeyCode::*;
+    let mut a = app();
+    a.tips_enabled = false;
+    let g = generation();
+    complete(&mut a.session, &g, "a reply");
+    status(&mut a.session, &g, WorkStatus::Running);
+    key(&mut a, F(6));
+    key(&mut a, Down);
+    assert!(a.notice.as_deref().unwrap().contains("x Stop"));
+    status(&mut a.session, &g, WorkStatus::Completed);
+    a.expire(Duration::ZERO);
+    assert!(a.notice.as_deref().unwrap().contains("r Regen"));
+    assert!(!a.notice.as_deref().unwrap().contains("x Stop"));
+    a.dirty = false;
+    a.expire(Duration::ZERO);
+    assert!(!a.dirty);
+}

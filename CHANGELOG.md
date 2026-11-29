@@ -20,6 +20,16 @@ All notable changes to Squad will be documented in this file, following
 
 - Scope pinned-outcome dismissal to a state version, so queuing a human answer or stop cannot hide the later terminal outcome; flatten multiline pending prompts and use the full room width.
 
+- Quote transfers focus to the composer and teaches the next step; recipient recall also focuses its draft.
+
+- Models, Debug, Settings, Actions and confirmation panels consume their own keys and paste; q closes the visible panel.
+
+- Focused reply hints and Actions share retry/regenerate/stop eligibility; unavailable menu actions explain why, and failed cards teach the exact F6 route.
+
+- Ctrl+L clears and repaints; Ctrl+Z explains the portable suspend no-op. Click focuses the composer or selects a reply; SQUAD_MOUSE=off enables native selection. All controls are in the binding inventory.
+
+- Provider/rate-limit notices offer reply retry only when the error identifies eligible failed work.
+
 ## [0.4.0] - 2026-11-29
 
 ### Added

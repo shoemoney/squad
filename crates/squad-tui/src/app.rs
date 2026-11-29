@@ -65,6 +65,8 @@ pub struct App {
     pub participant_details: bool,
     pub quit: bool,
     pub dirty: bool,
+    pub redraw: bool,
+    pub input_area: ratatui::layout::Rect,
     pub pending: Option<Request>,
     pub export_path: Option<InputState>,
     pub export_error: Option<String>,
@@ -229,6 +231,8 @@ impl App {
             participant_details: false,
             quit: false,
             dirty: true,
+            redraw: false,
+            input_area: Default::default(),
             pending: None,
             export_path: None,
             export_error: None,
@@ -480,15 +484,57 @@ impl App {
         records.sort_by_key(|r| r.seq);
         records.into_iter().map(|r| r.event_id).collect()
     }
+    fn reply_action_hints(&self, reasons: bool) -> String {
+        let message = self
+            .msg_focus
+            .and_then(|id| self.session.snapshot.context.record(id))
+            .and_then(|r| r.message_id);
+        let work = message
+            .and_then(|id| self.session.transcript.cards.get(&id))
+            .and_then(|c| c.work_id);
+        let mut hints = Vec::new();
+        for (action, label, eligible, reason) in [
+            (
+                Action::Regenerate,
+                "Regen",
+                message.is_some_and(|id| self.session.can_regenerate(id)),
+                "Regenerate — only for completed ordinary replies",
+            ),
+            (
+                Action::Retry,
+                "Retry",
+                work.is_some_and(|id| self.session.can_retry(id)),
+                "Retry — only for failed replies",
+            ),
+            (
+                Action::Stop,
+                "Stop",
+                message.is_some_and(|id| self.session.can_stop(id)),
+                "Stop — only for running replies",
+            ),
+        ] {
+            if eligible {
+                hints.push(format!("{} {label}", bindings::key(action)));
+            } else if reasons {
+                hints.push(reason.into());
+            }
+        }
+        if hints.is_empty() {
+            String::new()
+        } else {
+            format!(" · {}", hints.join(" · "))
+        }
+    }
     fn message_notice(&mut self) {
         let context = &self.session.snapshot.context;
         let focus = self.msg_focus.and_then(|id| context.record(id));
         self.notice = Some(match (self.action_menu, focus) {
             (true, _) => format!(
-                "Actions · Enter Quote ({} selected) · Esc Close",
+                "Actions · Enter Quote ({} selected) · Esc Close{}",
                 self.msg_selected
                     .len()
-                    .max(usize::from(self.msg_focus.is_some()))
+                    .max(usize::from(self.msg_focus.is_some())),
+                self.reply_action_hints(true)
             ),
             (false, Some(r)) => format!(
                 "{} {} · {} · ↑/↓ Move · Space Select · Enter Actions{}",
@@ -502,11 +548,7 @@ impl App {
                     .chars()
                     .take(60)
                     .collect::<String>(),
-                if matches!(r.author, Actor::Member(_)) {
-                    " · r Regen · t Retry · x Stop"
-                } else {
-                    ""
-                }
+                self.reply_action_hints(false)
             ),
             (false, None) => "No quotable message".into(),
         });
@@ -548,7 +590,10 @@ impl App {
     pub fn regenerate_focused(&mut self) {
         if self.msg_focus.is_none() {
             self.queue(actions::regenerate(None));
-        } else if let Some((id, _, _)) = self.focused_reply() {
+        } else if let Some((id, _, _)) = self
+            .focused_reply()
+            .filter(|(id, _, _)| self.session.can_regenerate(*id))
+        {
             self.queue(actions::regenerate(Some(id)));
         } else {
             self.notice = Some("Focus a member reply to regenerate it".into());
@@ -575,11 +620,11 @@ impl App {
                         .into(),
                 );
             }
-            Some((_, nick, _)) => {
+            Some((id, nick, _)) if self.session.can_stop(id) => {
                 self.notice = Some(format!("Stopping @{nick}…"));
                 self.queue(actions::stop_target(Some(nick)));
             }
-            None => self.notice = Some("Focus a member reply to stop it".into()),
+            _ => self.notice = Some("Stop — only for running replies".into()),
         }
         self.dirty = true;
     }
@@ -609,17 +654,23 @@ impl App {
         };
         let order = self.selectable_records();
         ids.sort_by_key(|id| order.iter().position(|o| o == id));
-        let before = self.quotes.ids.len();
         for id in ids {
             if !self.quotes.ids.contains(&id) {
                 self.quotes.toggle(id);
             }
         }
-        let added = self.quotes.ids.len() - before;
+        self.focus_input = true;
+        let _ = self.input.apply(EditorAction::End(false));
         self.action_menu = false;
         self.notice = Some(format!(
-            "Quoted {added} message(s) · {} attached · Esc removes",
-            self.quotes.ids.len()
+            "Quoted {} · type your follow-up",
+            self.msg_focus
+                .and_then(|id| self.session.snapshot.context.record(id))
+                .map(|r| match &r.author {
+                    Actor::Member(nick) => format!("@{nick}"),
+                    author => author.to_string(),
+                })
+                .unwrap_or_else(|| "selection".into())
         ));
         self.dirty = true;
     }
@@ -933,6 +984,18 @@ impl App {
         self.dirty = true;
     }
     pub fn expire(&mut self, now: Duration) {
+        if !self.focus_input
+            && self.msg_focus.is_some()
+            && self.notice.as_deref().is_some_and(|n| {
+                n.starts_with("[ ]") || n.starts_with("[x]") || n.starts_with("Actions ·")
+            })
+        {
+            let previous = self.notice.clone();
+            let dirty = self.dirty;
+            self.message_notice();
+            self.dirty = dirty || self.notice != previous;
+        }
+
         if self.tips_enabled && self.tip_epoch != now.as_secs() / 8 {
             self.tip_epoch = now.as_secs() / 8;
             self.dirty = true;
@@ -1001,6 +1064,13 @@ impl App {
             self.dirty = true;
         }
     }
+    fn read_only_surface(&self) -> bool {
+        self.debug_open
+            || self.participant_details
+            || self.transient.is_some()
+            || self.action_menu
+            || !self.session.snapshot.preflights.is_empty()
+    }
     pub fn text_entry_focused(&self) -> bool {
         self.search_open
             || self.export_path.is_some()
@@ -1024,6 +1094,7 @@ impl App {
                 .push_str(&crate::widgets::input::single_line(text));
             self.refresh_search();
         } else if self.focus_input
+            && !self.read_only_surface()
             && let Some(action) = self.input_events.translate(Event::Paste(text.into()))
         {
             self.edit(action);
@@ -1046,11 +1117,42 @@ impl App {
             return;
         }
         if let Event::Mouse(mouse) = &event {
+            if mouse.kind
+                == crossterm::event::MouseEventKind::Down(crossterm::event::MouseButton::Left)
+                && !self.read_only_surface()
+                && self.export_path.is_none()
+                && !self.search_open
+            {
+                let point = (mouse.column, mouse.row).into();
+                if self.input_area.contains(point) {
+                    self.focus_input = true;
+                } else if self.composed.viewport.contains(point) {
+                    self.focus_input = false;
+                    let row = self.composed.top + usize::from(mouse.row - self.composed.viewport.y);
+                    self.msg_focus = self.composed.transcript.anchor_at(row).and_then(|anchor| {
+                        self.session
+                            .snapshot
+                            .context
+                            .records
+                            .iter()
+                            .find(|r| {
+                                r.message_id == Some(anchor.id) && r.eligible && !r.superseded
+                            })
+                            .map(|r| r.event_id)
+                    });
+                    self.message_notice();
+                }
+                self.dirty = true;
+                return;
+            }
             let delta = match mouse.kind {
                 crossterm::event::MouseEventKind::ScrollUp => -3,
                 crossterm::event::MouseEventKind::ScrollDown => 3,
                 _ => 0,
             };
+            if self.read_only_surface() || self.export_path.is_some() || self.search_open {
+                return;
+            }
             if delta != 0 {
                 self.fx.settle();
                 if self
@@ -1077,6 +1179,16 @@ impl App {
         }
         if let Event::Key(key) = &event {
             if key.kind == KeyEventKind::Release {
+                return;
+            }
+            if bindings::matches(key, Action::Redraw) {
+                self.redraw = true;
+                self.dirty = true;
+                return;
+            }
+            if bindings::matches(key, Action::Suspend) {
+                self.notice = Some(crate::terminal::SUSPEND_NOTICE.into());
+                self.dirty = true;
                 return;
             }
             if let Some(help) = &self.help
@@ -1126,6 +1238,37 @@ impl App {
             if key.kind == KeyEventKind::Press && bindings::matches(key, Action::Escape) {
                 self.escape(now);
                 return;
+            }
+            // Visible read-only surfaces own all keys, including otherwise-global actions.
+            if self.export_path.is_none() && self.read_only_surface() {
+                if key.code == KeyCode::Char('q') && key.modifiers.is_empty() {
+                    self.escape(now);
+                    return;
+                }
+                let allowed = if self.debug_open {
+                    bindings::matches(key, Action::Debug)
+                } else if self.transient.is_some() {
+                    false
+                } else if self.participant_details {
+                    bindings::matches(key, Action::Participants)
+                        || matches!(key.code, KeyCode::Up | KeyCode::Down)
+                } else if !self.session.snapshot.preflights.is_empty() {
+                    bindings::matches(key, Action::Confirm)
+                        || bindings::matches(key, Action::Cancel)
+                } else {
+                    !key.modifiers
+                        .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
+                        && matches!(
+                            key.code,
+                            bindings::ENTER
+                                | bindings::RETRY
+                                | bindings::REGENERATE
+                                | bindings::STOP
+                        )
+                };
+                if !allowed {
+                    return;
+                }
             }
             if key.kind == KeyEventKind::Press && self.export_path.is_none() {
                 if crate::help::bindings::matches(key, crate::help::bindings::Action::Search) {
@@ -1409,6 +1552,7 @@ impl App {
                         if key.modifiers.contains(KeyModifiers::CONTROL) =>
                     {
                         let text = format!("{} ", self.last_recipients.join(" "));
+                        self.focus_input = true;
                         self.edit(EditorAction::Insert(text));
                         return;
                     }

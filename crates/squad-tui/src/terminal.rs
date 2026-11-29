@@ -20,6 +20,11 @@ use std::{
     time::{Duration, Instant},
 };
 
+pub const SUSPEND_NOTICE: &str = "Suspend is unavailable · use Ctrl+C to quit";
+pub fn mouse_capture_enabled(value: Option<&str>) -> bool {
+    value != Some("off")
+}
+
 pub const CAPABILITY_TIMEOUT: Duration = Duration::from_millis(100);
 pub const SYNC_QUERY: &[u8] = b"\x1b[?2026$p";
 
@@ -182,13 +187,10 @@ impl TerminalGuard {
         terminal::enable_raw_mode()?;
         STATE.fetch_or(RAW | MODES, Ordering::SeqCst);
         let mut output = io::stdout();
-        execute!(
-            output,
-            EnterAlternateScreen,
-            EnableBracketedPaste,
-            EnableMouseCapture,
-            Hide
-        )?;
+        execute!(output, EnterAlternateScreen, EnableBracketedPaste, Hide)?;
+        if mouse_capture_enabled(std::env::var("SQUAD_MOUSE").ok().as_deref()) {
+            execute!(output, EnableMouseCapture)?;
+        }
         guard.capabilities.synchronized_output =
             receive.is_some_and(|receive| query_synchronized_output(&mut output, receive));
         if probe_keyboard {
