@@ -1099,6 +1099,10 @@ fn lifecycle_waits_for_real_human_step_and_terminal_wins() {
     assert!(composed.outcome_bar.join(" ").contains("waiting for you"));
     assert!(composed.outcome_bar[0].contains("Run the test"));
     assert!(!composed.outcome_bar[0].contains('\n'));
+    // A partial /answer may retain the same contest state version.
+    composed.dismiss_outcome(Some(id));
+    composed.prepare(&session, 80, &Palette::new(ColorTier::TrueColor));
+    assert!(composed.outcome_bar[0].contains("waiting for you"));
     session
         .snapshot
         .context
@@ -1166,6 +1170,11 @@ fn lifecycle_summaries_use_actual_cell_width_and_rounded_numbers() {
     assert_eq!(fit_summary("winner: 界界", 12), "winner: 界界");
     assert_eq!(fit_summary("Repair data loss", 13), "Repair data…");
     assert_eq!(fit_summary("abc", 0), "");
+    assert_eq!(fit_summary("👩‍💻👩‍💻界界", 7), "👩‍💻👩‍💻界…");
+    assert!(
+        owned_summary(ContestKind::Rank, "1. Repair data loss (score 0.440500497)")
+            .contains("1. Repair")
+    );
 }
 
 #[test]
@@ -1190,7 +1199,7 @@ fn pinned_bar_uses_room_width_instead_of_sidebar_transcript_width() {
         composed.set_outcome_width(width);
         composed.prepare(&session, 59, &Palette::new(ColorTier::TrueColor));
         assert!(composed.outcome_bar[0].width() <= usize::from(width));
-        assert!(composed.outcome_bar[0].width() > 59);
+        assert!(composed.outcome_bar[0].width() > usize::from(width) - 20);
         assert!(composed.outcome_bar[1].contains("F1 help"));
     }
 }

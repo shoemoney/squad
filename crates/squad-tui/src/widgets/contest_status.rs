@@ -348,7 +348,7 @@ pub fn identity(state: &ContestState) -> (ContestId, u64, ContestKind) {
 }
 
 /// Scope names come from the protocol inventory used by the export parser.
-fn command(name: &str) -> &'static str {
+pub(crate) fn command(name: &str) -> &'static str {
     squad_protocol::parser::SLASH_COMMANDS
         .iter()
         .find_map(|(command, _)| (*command == name).then_some(*command))
@@ -636,6 +636,7 @@ pub fn owned_summary(kind: ContestKind, text: &str) -> String {
                 number.push(chars.next().unwrap());
             }
             if number.contains('.')
+                && !number.ends_with('.')
                 && let Ok(value) = number.parse::<f64>()
             {
                 rounded.push_str(
@@ -659,7 +660,8 @@ pub fn owned_summary(kind: ContestKind, text: &str) -> String {
 
 /// Clip by terminal cells, retaining whole words where possible and marking omission.
 pub fn fit_summary(text: &str, width: usize) -> String {
-    use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
+    use unicode_segmentation::UnicodeSegmentation;
+    use unicode_width::UnicodeWidthStr;
     if text.width() <= width {
         return text.into();
     }
@@ -668,13 +670,13 @@ pub fn fit_summary(text: &str, width: usize) -> String {
     }
     let mut used = 0;
     let mut end = 0;
-    for (i, c) in text.char_indices() {
-        let cells = c.width().unwrap_or(0);
+    for (i, grapheme) in text.grapheme_indices(true) {
+        let cells = grapheme.width();
         if used + cells > width - 1 {
             break;
         }
         used += cells;
-        end = i + c.len_utf8();
+        end = i + grapheme.len();
     }
     let prefix = &text[..end];
     let prefix = if text[end..].starts_with(char::is_whitespace) {

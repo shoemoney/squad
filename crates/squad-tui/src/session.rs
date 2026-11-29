@@ -773,11 +773,8 @@ impl Session {
             .filter(|p| p.contest_id == id)
         {
             status = LifecycleStatus::HumanWaiting;
-            let answer = squad_protocol::parser::SLASH_COMMANDS
-                .iter()
-                .find(|(name, _)| *name == "/answer")
-                .expect("answer command")
-                .0;
+            let answer = contest_status::command("/answer");
+            let continue_command = contest_status::command("/continue");
             match pending.kind {
                 ContestKind::Debugging => format!(
                     "{answer} {} <what you saw>",
@@ -788,12 +785,12 @@ impl Session {
                         .unwrap_or("other")
                 ),
                 ContestKind::Readback => format!(
-                    "{answer} {}: <your reading> · /continue leaves items open",
+                    "{answer} {}: <your reading> · {continue_command} leaves items open",
                     (1..=pending.items.len() as u32)
                         .find(|n| !pending.answers.contains_key(n))
                         .unwrap_or(1)
                 ),
-                _ => format!("{answer} <your note> · /continue"),
+                _ => format!("{answer} <your note> · {continue_command}"),
             }
         } else if let Some(pick) = self.pick.as_ref().filter(|p| p.request.contest_id == id) {
             status = LifecycleStatus::HumanWaiting;
@@ -808,7 +805,7 @@ impl Session {
                     .join(" ")
             )
         } else {
-            "/stop".into()
+            contest_status::command("/stop").into()
         };
         Some(ContestLifecycle {
             id,

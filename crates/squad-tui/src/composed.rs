@@ -20,6 +20,7 @@ pub struct Composed {
     pub transcript: TranscriptView,
     pub outcome_bar: Vec<String>,
     outcome_width: Option<u16>,
+    outcome_dirty: bool,
     dismissed_outcome: Option<(ContestId, u64)>,
     terminal_cache: BTreeMap<ContestId, (TerminalKey, TranscriptMessage)>,
     terminal_signature: Vec<(ContestId, TerminalKey)>,
@@ -125,7 +126,7 @@ impl Composed {
     pub fn set_outcome_width(&mut self, width: u16) {
         if self.outcome_width != Some(width) {
             self.outcome_width = Some(width);
-            self.signature = None;
+            self.outcome_dirty = true;
         }
     }
     pub fn dismiss_outcome(&mut self, id: Option<ContestId>) {
@@ -218,9 +219,10 @@ impl Composed {
             session.transcript.revision as usize,
             width,
         );
-        if self.signature == Some(signature) {
+        if self.signature == Some(signature) && !self.outcome_dirty {
             return;
         }
+        self.outcome_dirty = false;
         let full = self.signature.is_none_or(|old| old.1 > signature.1);
         if full {
             let mut retained = std::collections::BTreeSet::new();
@@ -253,15 +255,16 @@ impl Composed {
         self.pick_id = pick_id;
         self.outcome_bar.clear();
         if let Some(lifecycle) = session.latest_lifecycle()
-            && self.dismissed_outcome
-                != Some((
-                    lifecycle.id,
-                    session
-                        .contests
-                        .get(&lifecycle.id)
-                        .and_then(|v| v.state.as_ref())
-                        .map_or(0, |s| widgets::contest_status::identity(s).1),
-                ))
+            && (lifecycle.status == crate::session::LifecycleStatus::HumanWaiting
+                || self.dismissed_outcome
+                    != Some((
+                        lifecycle.id,
+                        session
+                            .contests
+                            .get(&lifecycle.id)
+                            .and_then(|v| v.state.as_ref())
+                            .map_or(0, |s| widgets::contest_status::identity(s).1),
+                    )))
             && lifecycle.status != crate::session::LifecycleStatus::Running
         {
             self.outcome_bar = vec![
