@@ -315,7 +315,12 @@ fn descriptions_use_resolved_models_and_parser_command_hints() {
     );
     assert_eq!(typeahead::describe("/stop", &[]), "[@nick]");
     for (name, hint) in SLASH_COMMANDS {
-        assert_eq!(typeahead::describe(name, &[]), *hint);
+        let expected = if *name == "/help" {
+            "Open context help [topic]"
+        } else {
+            hint
+        };
+        assert_eq!(typeahead::describe(name, &[]), expected);
     }
     for (name, _) in typeahead::MODES {
         let raw = match *name {

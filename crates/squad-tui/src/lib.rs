@@ -28,3 +28,5 @@ pub mod room_adapter;
 pub use room_adapter::run;
 
 pub mod typeahead;
+
+pub mod help;

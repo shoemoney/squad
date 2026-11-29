@@ -298,6 +298,10 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
                 .join(" ")
         )
     } else if app.tips_enabled
+        && !app.participant_details
+        && !app.debug_open
+        && !app.action_menu
+        && !app.composed.verdict_expanded
         && app.input.text().is_empty()
         && !app.completion_open
         && !app.search_open
@@ -305,11 +309,41 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         && area.width >= 60
     {
         crate::typeahead::tip(&app.session.snapshot.context, now.as_secs())
-    } else if area.width < 100 {
-        "F6 Focus · Tab Complete · Esc Stop · F7 Scores · F8 Models · Ctrl+C Quit".into()
     } else {
-        "F6 Focus · Tab Complete · Ctrl+J Newline · Ctrl+R Recipients · F7 Scores · F8 Models · Esc Stop · Ctrl+C Quit".into()
+        crate::help::bindings::footer(app.help_context())
     };
+    let footer = if let Some(state) = crate::help::dead_end(app) {
+        if app.notice.is_some() || app.session.last_error.is_some() {
+            format!(
+                "{} · Next: {}",
+                crate::text::help_prefix(
+                    &footer,
+                    usize::from(geometry.help.width.saturating_sub(9)) / 2
+                ),
+                crate::help::next_action(state).message
+            )
+        } else {
+            format!(
+                "{}Next: {}",
+                if footer.starts_with("TIP: ") {
+                    "TIP: "
+                } else {
+                    ""
+                },
+                crate::help::next_action(state).message
+            )
+        }
+    } else {
+        footer
+    };
+    // Reserve suffix width so even a long diagnostic retains the help affordance.
+    let footer = format!(
+        "{} · ? help",
+        crate::text::help_prefix(
+            footer.trim_end_matches(" · ? help"),
+            geometry.help.width.saturating_sub(9) as usize
+        )
+    );
     let help_style = if !app.session.transcript.follow
         || app.awaiting_ack
         || app.working.is_some()
@@ -513,6 +547,9 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
                 .wrap(Wrap { trim: false })
                 .render(detail_rect, frame.buffer_mut());
         }
+    }
+    if let Some(help) = &app.help {
+        crate::widgets::help::render(help, area, frame.buffer_mut());
     }
 }
 
