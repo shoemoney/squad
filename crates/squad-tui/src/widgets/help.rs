@@ -155,11 +155,36 @@ impl HelpState {
             .copied()
             .filter(|c| {
                 let t = help::topic(*c);
-                format!("{} {} {}", t.id, t.title, t.summary)
-                    .to_lowercase()
-                    .contains(&self.filter.to_lowercase())
+                let body = format!(
+                    "{} {} {} {:?} {:?} {:?} {} {}",
+                    t.id,
+                    t.title,
+                    t.summary,
+                    t.keys,
+                    t.commands,
+                    t.tips,
+                    help::reference(*c, &self.vars),
+                    if *c == HelpContext::Composer {
+                        bindings::BINDINGS
+                            .iter()
+                            .filter(|b| b.action == Action::Editor)
+                            .map(|b| format!("{} {}", b.key, b.description))
+                            .collect::<Vec<_>>()
+                            .join(" ")
+                    } else {
+                        String::new()
+                    }
+                );
+                body.to_lowercase().contains(&self.filter.to_lowercase())
             })
             .collect()
+    }
+    /// Literal bracketed paste belongs to this widget, never the room composer.
+    pub fn paste(&mut self, text: &str) {
+        self.filtering = true;
+        self.filter.extend(text.chars().filter(|c| !c.is_control()));
+        self.selected = 0;
+        self.scroll = 0;
     }
     /// Returns true when the modal should close.
     pub fn key(&mut self, key: &KeyEvent) -> bool {
@@ -176,11 +201,11 @@ impl HelpState {
             }
             _ if bindings::matches(key, Action::Up) => {
                 self.selected = self.selected.saturating_sub(1);
-                self.scroll = self.scroll.saturating_sub(1);
+                self.scroll = 0;
             }
             _ if bindings::matches(key, Action::Down) => {
                 self.selected = (self.selected + 1).min(self.topics().len().saturating_sub(1));
-                self.scroll = self.scroll.saturating_add(1);
+                self.scroll = 0;
             }
             _ if bindings::matches(key, Action::PageUp) => {
                 self.scroll = self.scroll.saturating_sub(10)
@@ -227,7 +252,7 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
         } else {
             " Help · Esc / ? / F1 close "
         })
-        .title_bottom(" / filter · Up/Down select/scroll · PgUp/PgDn scroll · Enter open ");
+        .title_bottom(" / filter · Up/Down select · PgUp/PgDn scroll · Enter open ");
     let inner = block.inner(modal);
     block.render(modal, buf);
     let t = help::topic(state.context);
@@ -311,7 +336,13 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
         .scroll((state.scroll.min(max.min(u16::MAX as usize) as u16), 0))
         .render(content_area, buf);
     let mut index = vec![Line::raw(format!(
-        "All topics · / filter: {}",
+        "All topics · {}/{} · / filter: {}",
+        if state.topics().is_empty() {
+            0
+        } else {
+            state.selected + 1
+        },
+        state.topics().len(),
         state.filter
     ))];
     let topics = state.topics();

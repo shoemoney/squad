@@ -545,3 +545,26 @@ fn mode_example_enters_composer_without_submission() {
         assert!(help::bindings::parse(key).is_some(), "{key}");
     }
 }
+
+#[test]
+fn full_help_search_accepts_paste_and_navigation_does_not_scroll() {
+    let mut a = app();
+    press(&mut a, KeyCode::F(1));
+    a.handle(Event::Paste("Ctrl+J".into()), Duration::ZERO);
+    let h = a.help.as_mut().unwrap();
+    assert_eq!(h.filter, "Ctrl+J");
+    assert!(h.topics().contains(&HelpContext::Composer));
+    for (query, expected) in [
+        ("newline", HelpContext::Composer),
+        ("retry", HelpContext::Transcript),
+        ("/export", HelpContext::Rank),
+    ] {
+        h.filter = query.into();
+        assert!(h.topics().contains(&expected), "{query}");
+    }
+    h.filter.clear();
+    h.scroll = 4;
+    h.key(&KeyEvent::new(KeyCode::Down, KeyModifiers::NONE));
+    assert_eq!(h.scroll, 0);
+    assert!(a.input.text().is_empty());
+}

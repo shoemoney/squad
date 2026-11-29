@@ -14,6 +14,8 @@ All notable changes to Squad will be documented in this file, following
 
 - Help teaches newline, selection, history, suggestion and mouse controls; Enter on a mode example inserts an editable draft.
 
+- Help search includes full topic text, commands, generated references and editor bindings, accepts literal paste, and shows result position and count.
+
 ## [0.3.0] - 2026-11-29
 
 ### Added

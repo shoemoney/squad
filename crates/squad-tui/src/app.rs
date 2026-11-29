@@ -955,7 +955,13 @@ impl App {
             || (self.focus_input && !self.participant_details && !self.debug_open)
     }
     pub fn handle(&mut self, event: Event, now: Duration) {
-        if self.help.is_some() && !matches!(event, Event::Key(_) | Event::Resize(..)) {
+        if let Some(help) = &mut self.help
+            && !matches!(event, Event::Key(_) | Event::Resize(..))
+        {
+            if let Event::Paste(text) = &event {
+                help.paste(text);
+                self.dirty = true;
+            }
             return;
         }
         if let Event::Resize(_, _) = event {
