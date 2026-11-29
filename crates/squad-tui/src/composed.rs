@@ -359,7 +359,25 @@ impl Composed {
                 model.widget_rows = rows(&scratch, height);
                 models.push(model);
             }
-            for (id, view) in &session.cases {
+            for (id, source) in &session.cases {
+                let mut view = source.clone();
+                if let Some(owner) = view.opened.contest_id.or(view.opened.debate_id)
+                    && let CaseMaterial::Debate { setup, .. } = &mut view.opened.material
+                    && let Some(topic) = session.snapshot.events.iter().rev().find_map(|event| {
+                        match &event.content {
+                            EnvelopePayload::DebateOpening(s) if s.debate_id == owner => {
+                                Some(s.topic_text.to_string())
+                            }
+                            EnvelopePayload::DebateSetup(s) if s.debate_id == owner => {
+                                Some(s.topic_text.clone())
+                            }
+                            _ => None,
+                        }
+                    })
+                {
+                    setup.topic_text = topic;
+                }
+                let view = &view;
                 let mut scratch = Buffer::empty(Rect::new(0, 0, body_width, 512));
                 let rect = scratch.area;
                 let mut geometry = widgets::case::render(view, rect, &mut scratch, palette);

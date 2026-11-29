@@ -12,6 +12,8 @@ All notable changes to Squad will be documented in this file, following
 
 - Collapse terminal diagnostics behind Details, remove stale Census stop guidance, and recap Readback open items.
 
+- Resolve accepted Debate case titles from their owning contest when displaying live or resumed history.
+
 ## [0.3.0] - 2026-11-29
 
 ### Added

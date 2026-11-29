@@ -619,3 +619,79 @@ fn readback_reports_complete_with_open_questions() {
     assert!(text.starts_with("Complete with 1 open items"));
     assert!(text.lines().take(4).any(|l| l.contains("How long?")));
 }
+
+#[tokio::test]
+async fn accepted_case_title_uses_owning_debate_live_and_resume() {
+    let room = FakeRoom::new();
+    let id = ContestId::new();
+    let setup = DebateSetup {
+        debate_id: id,
+        topic_message_id: MessageId::new(),
+        topic_text: "Earlier unrelated chat".into(),
+        solutions: ["a", "b"].map(|nick| DebateSolution {
+            nick: nick.parse().unwrap(),
+            message_id: MessageId::new(),
+            text: "Solution".into(),
+        }),
+        instruction: String::new(),
+        rounds: 1,
+        judge_model: "fixture/judge".into(),
+        judge_swapped: false,
+    };
+    room.commit(Actor::System, EnvelopePayload::DebateSetup(setup.clone()));
+    room.commit(
+        Actor::System,
+        EnvelopePayload::DebateOpening(DebateOpening {
+            debate_id: id,
+            debaters: ["a".parse().unwrap(), "b".parse().unwrap()],
+            topic_message_id: setup.topic_message_id,
+            topic_text: "Compare designs".parse().unwrap(),
+            instruction: String::new(),
+            rounds: 1,
+            round: 0,
+        }),
+    );
+    let opened = CaseOpened {
+        case_id: CaseId::new(),
+        judge_invocation_id: EventId::new(),
+        work_id: None,
+        judge_model: "fixture/judge".parse().unwrap(),
+        material: CaseMaterial::Debate {
+            setup,
+            rubric_version: "v1".parse().unwrap(),
+        },
+        debate_id: Some(id),
+        contest_id: Some(id),
+    };
+    room.commit(Actor::System, EnvelopePayload::CaseOpened(opened.clone()));
+    let snapshot = room.state().await;
+    for restored in [false, true] {
+        let mut session = Session::default();
+        if restored {
+            session.restore(snapshot.clone());
+        } else {
+            for event in &snapshot.events {
+                session.reduce(
+                    FeedItem::Committed(event.clone()),
+                    FeedOrigin::Live,
+                    Duration::ZERO,
+                    &mut FxQueue::new(),
+                );
+            }
+        }
+        let mut composed = Composed::default();
+        composed.prepare(&session, 80, &Palette::new(ColorTier::TrueColor));
+        let card = composed
+            .transcript
+            .message(opened.case_id.to_string().parse().unwrap())
+            .unwrap();
+        let text = card
+            .widget_rows
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(text.contains("Compare designs"), "{text}");
+        assert!(!text.contains("Earlier unrelated chat"), "{text}");
+    }
+}
