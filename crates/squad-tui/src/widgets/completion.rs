@@ -40,7 +40,12 @@ impl CompletionState {
                 .filter(|id| crate::typeahead::rank(id, query).is_some())
                 .map(str::to_owned)
                 .collect();
-            items.sort_by_key(|id| crate::typeahead::rank(id, query));
+            items.sort_by_key(|id| {
+                (
+                    !id.eq_ignore_ascii_case(query),
+                    crate::typeahead::rank(id, query),
+                )
+            });
             return Self {
                 items,
                 selected: 0,

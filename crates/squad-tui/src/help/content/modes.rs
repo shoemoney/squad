@@ -254,7 +254,7 @@ pub static Negotiate: HelpTopic = HelpTopic {
 };
 #[allow(non_upper_case_globals)]
 pub static BlowItUp: HelpTopic = HelpTopic {
-    id: "blowitup",
+    id: "blow_it_up",
     title: "BlowItUp mode",
     summary: "Red-team a plan and retain surviving attacks. Review the preflight, then follow progress and any human prompts in the transcript.",
     keys: &[super::super::bindings::hint(
@@ -300,7 +300,7 @@ pub static Readback: HelpTopic = HelpTopic {
 };
 #[allow(non_upper_case_globals)]
 pub static Debugging: HelpTopic = HelpTopic {
-    id: "debugging",
+    id: "debug",
     title: "Debugging mode",
     summary: "Narrow a failure with tests you run. Review the preflight, then follow progress and any human prompts in the transcript.",
     keys: &[super::super::bindings::hint(
@@ -392,7 +392,7 @@ pub static Tune: HelpTopic = HelpTopic {
 };
 #[allow(non_upper_case_globals)]
 pub static BassAckwardsPrd: HelpTopic = HelpTopic {
-    id: "bassackwardsprd",
+    id: "bass_ackwards_prd",
     title: "BassAckwardsPrd mode",
     summary: "Plan backward from a desired result into a PRD. Review the preflight, then follow progress and any human prompts in the transcript.",
     keys: &[super::super::bindings::hint(

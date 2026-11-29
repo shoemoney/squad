@@ -15,7 +15,7 @@ pub static Participants: HelpTopic = HelpTopic {
 };
 #[allow(non_upper_case_globals)]
 pub static Debug: HelpTopic = HelpTopic {
-    id: "debug",
+    id: "debug-panel",
     title: "Debug panel",
     summary: "F12 shows diagnostic state and full identities. Toggle it again to return to the room.",
     keys: &[super::super::bindings::hint(
