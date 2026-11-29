@@ -809,6 +809,10 @@ impl App {
         }
     }
     pub fn escape(&mut self, now: Duration) {
+        if self.stop_confirmation.is_some_and(|until| now >= until) {
+            self.stop_confirmation = None;
+            self.notice = None;
+        }
         let action = self.escape_action(now);
         use EscapeAction::*;
         match action {

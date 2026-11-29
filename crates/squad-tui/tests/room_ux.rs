@@ -472,3 +472,29 @@ fn input_chrome_preserves_pick_and_pending_settings() {
         });
     assert!(screen(&mut a).contains("ROUNDS=3 pending"));
 }
+
+#[test]
+fn notice_hints_describe_real_escape_effects() {
+    let mut a = app();
+    let initial = screen(&mut a);
+    assert!(initial.contains("Next: Write @all"));
+    assert!(!initial.contains("Esc close"));
+    a.notice = Some("A dismissible notice".into());
+    assert!(screen(&mut a).contains("Esc close"));
+    key(&mut a, KeyCode::Esc);
+    a.session.snapshot.context.active_contest = Some(ContestState::Generic(GenericContestState {
+        contest_id: ContestId::new(),
+        kind: ContestKind::Crosscheck,
+        state_version: 1,
+        status: Text::new("framing").unwrap(),
+        step_id: None,
+        artifact_event_ids: vec![],
+        terminal_reason: None,
+    }));
+    key(&mut a, KeyCode::Esc);
+    assert!(screen(&mut a).contains("Esc stop"));
+    a.session.snapshot.context.active_contest = None;
+    a.expire(Duration::ZERO);
+    a.session.transcript.pause_follow();
+    assert!(screen(&mut a).contains("End: back to live"));
+}
