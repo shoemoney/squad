@@ -153,7 +153,7 @@ impl App {
         if self.action_menu {
             return H::Actions;
         }
-        if self.session.snapshot.context.pending_human.is_some() {
+        if crate::help::pending_human(self).is_some() {
             return H::HumanStep;
         }
         if self.session.pick.is_some() {

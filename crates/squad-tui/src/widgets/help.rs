@@ -67,14 +67,14 @@ impl HelpState {
         if context == HelpContext::Settings {
             help.notice = app.transient.clone();
         }
-        if context == HelpContext::Composer {
-            if let Some((mode, notice)) = help::task_context(app) {
-                help.mode = Some(mode);
-                help.notice = Some(notice);
-            }
+        if let Some((mode, notice)) = help::task_context(app)
+            && (context == HelpContext::Composer || context == mode)
+        {
+            help.mode = Some(mode);
+            help.notice = Some(notice);
         }
         if context == HelpContext::HumanStep
-            && let Some(pending) = &app.session.snapshot.context.pending_human
+            && let Some(pending) = help::pending_human(app)
         {
             help.notice = Some(Self::human_prompt(pending));
         }
@@ -91,7 +91,9 @@ impl HelpState {
     }
     /// Refresh dynamic context only; browsing, filters and scroll remain owned by the reader.
     pub fn refresh(&mut self, app: &crate::app::App, context: HelpContext) -> bool {
-        if !matches!(self.context, HelpContext::Composer | HelpContext::HumanStep) {
+        if !matches!(self.context, HelpContext::Composer | HelpContext::HumanStep)
+            && self.mode != Some(self.context)
+        {
             return false;
         }
         let next_context =
@@ -256,6 +258,10 @@ impl HelpState {
             }
             _ if bindings::matches(key, Action::Enter) => {
                 if let Some(ctx) = self.topics().get(self.selected) {
+                    if self.context != *ctx {
+                        self.notice = None;
+                        self.mode = None;
+                    }
                     self.context = *ctx;
                 }
                 self.scroll = 0;

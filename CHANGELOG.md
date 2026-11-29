@@ -14,6 +14,8 @@ All notable changes to Squad will be documented in this file, following
 
 - Composer help and search teach last-recipient insertion, wheel scrolling, click focus, help search/global keys and the registered redraw/suspend behavior. Error help places the applicable fix before diagnostics.
 
+- Lifecycle help distinguishes running, human review, completed, open-item, failed, stopped, cancelled and unjudged results, with supported next actions and protection against stale human prompts.
+
 ## [0.4.0] - 2026-11-29
 
 ### Added

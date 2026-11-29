@@ -406,20 +406,79 @@ pub fn task_context(app: &crate::app::App) -> Option<(HelpContext, String)> {
                 .and_then(|c| c.state.as_ref())
         })?;
     let mode = contest_context(state);
-    let (_, _, kind) = contest_status::identity(state);
+    let (id, _, kind) = contest_status::identity(state);
     let value = serde_json::to_value(state).ok()?;
     let phase = value["state"]["state"]
         .as_str()
         .or_else(|| value["state"]["status"].as_str())
         .unwrap_or("current phase");
-    let notice = if contest_status::outcome(state) == RunOutcome::Running {
+    let normalized: String = phase
+        .chars()
+        .filter(|c| c.is_ascii_alphabetic())
+        .flat_map(char::to_lowercase)
+        .collect();
+    let open = app
+        .session
+        .contests
+        .get(&id)
+        .and_then(|c| {
+            c.artifacts
+                .values()
+                .filter(|a| {
+                    a.artifact_kind.as_str() == "readback.report"
+                        && a.audience == Some(squad_protocol::ArtifactAudience::Human)
+                })
+                .filter_map(|a| {
+                    serde_json::from_value::<squad_protocol::readback::ReadbackReport>(
+                        a.body.clone()?,
+                    )
+                    .ok()
+                })
+                .filter_map(|r| r.convergence.last().map(|c| c.open))
+                .next_back()
+        })
+        .unwrap_or(0);
+    let outcome = contest_status::outcome(state);
+    let (label, explanation) = match outcome {
+        RunOutcome::Running => ("Running", "Work is progressing; /stop stops active work."),
+        RunOutcome::Complete if normalized == "completeunjudged" => {
+            ("Unjudged", "Arguments finished without a ruling.")
+        }
+        RunOutcome::Complete if open > 0 => (
+            "Complete with open items",
+            "Review the OPEN entries before relying on the result.",
+        ),
+        RunOutcome::Complete => (
+            "Complete",
+            "The contest finished; review or save the result.",
+        ),
+        RunOutcome::Failed => (
+            "Failed",
+            "The contest could not finish; inspect its evidence and rerun the mode example.",
+        ),
+        RunOutcome::Stopped => (
+            "Stopped",
+            "Work was stopped; available partial evidence remains in the room.",
+        ),
+        RunOutcome::Cancelled => (
+            "Cancelled",
+            "The contest was cancelled; review retained evidence or start again.",
+        ),
+    };
+    let notice = if outcome == RunOutcome::Running {
         format!(
-            "Now running: {} · {phase}\n/stop stops work · F7 details",
+            "Now running: {} · {phase}\n{explanation}\nF7 details",
             topic(mode).title
         )
     } else {
+        let judge =
+            if normalized == "completeunjudged" && kind == squad_protocol::ContestKind::Debate {
+                format!("\n/judge {id}: request a ruling")
+            } else {
+                String::new()
+            };
         format!(
-            "Latest result: {} · Complete\n{}",
+            "Latest result: {} · {label}\n{explanation}\n{}{judge}",
             kind.as_str(),
             contest_status::action_row(&app.session, state)
         )
@@ -441,4 +500,29 @@ pub fn keyboard_reference() -> String {
         .map(|b| format!("{}: {}", b.key, b.description))
         .collect::<Vec<_>>()
         .join("\n")
+}
+
+/// Terminal committed state fences a stale pending-human projection.
+pub fn pending_human(app: &crate::app::App) -> Option<&squad_protocol::parser::PendingHuman> {
+    let pending = app.session.snapshot.context.pending_human.as_ref()?;
+    let state = app
+        .session
+        .contests
+        .get(&pending.contest_id)
+        .and_then(|c| c.state.as_ref())
+        .or_else(|| {
+            app.session
+                .snapshot
+                .context
+                .active_contest
+                .as_ref()
+                .filter(|s| crate::widgets::contest_status::identity(s).0 == pending.contest_id)
+        });
+    if state.is_some_and(|s| {
+        crate::widgets::contest_status::outcome(s)
+            != crate::widgets::contest_status::RunOutcome::Running
+    }) {
+        return None;
+    }
+    Some(pending)
 }

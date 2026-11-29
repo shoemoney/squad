@@ -945,3 +945,155 @@ fn help_coverage_keyboard_audit_is_searchable_and_true() {
         assert!(help::keyboard_reference().contains(&format!("{}: {}", b.key, b.description)));
     }
 }
+
+#[test]
+fn help_coverage_every_lifecycle_has_a_real_next_action() {
+    use squad_protocol::*;
+    for (status, label, explanation) in [
+        ("COLLECTING", "Now running", "/stop"),
+        ("COMPLETE", "Complete", "/save"),
+        ("FAILED", "Failed", "rerun"),
+        ("STOPPED", "Stopped", "partial evidence"),
+        ("CANCELLED", "Cancelled", "start again"),
+        ("CompleteUnjudged", "Unjudged", "without a ruling"),
+    ] {
+        let mut a = app();
+        let state = help_state(status);
+        a.session.snapshot.context.active_contest = Some(state);
+        let (_, n) = help::task_context(&a).unwrap();
+        assert!(
+            n.contains(label) && n.contains(explanation),
+            "{status}: {n}"
+        );
+        if status != "COLLECTING" {
+            assert!(!n.contains("/stop"), "{n}");
+            assert!(n.contains("/export survey") && n.contains("F7 details"));
+        }
+    }
+    let mut a = app();
+    let mut state = help_state("CompleteUnjudged");
+    if let ContestState::Generic(s) = &mut state {
+        s.kind = ContestKind::Debate;
+    }
+    let id = squad_tui::widgets::contest_status::identity(&state).0;
+    a.session.snapshot.context.active_contest = Some(state);
+    assert!(
+        help::task_context(&a)
+            .unwrap()
+            .1
+            .contains(&format!("/judge {id}"))
+    );
+}
+
+#[test]
+fn help_coverage_open_items_and_stale_human_refresh() {
+    use squad_protocol::*;
+    let mut a = app();
+    let mut state = help_state("AWAITING_HUMAN");
+    if let ContestState::Generic(s) = &mut state {
+        s.kind = ContestKind::Readback;
+    }
+    let id = squad_tui::widgets::contest_status::identity(&state).0;
+    let pending = parser::PendingHuman {
+        contest_id: id,
+        kind: ContestKind::Readback,
+        state_version: 1,
+        step_id: StepId::new(),
+        prompt: "How long should data be retained?".into(),
+        items: vec!["Retention".into()],
+        choices: vec![],
+        outcome_labels: vec![],
+        answers: Default::default(),
+    };
+    a.session.snapshot.context.active_contest = Some(state.clone());
+    a.session.snapshot.context.pending_human = Some(pending);
+    press(&mut a, KeyCode::F(1));
+    assert_eq!(a.help.as_ref().unwrap().context, HelpContext::HumanStep);
+    assert!(
+        a.help
+            .as_ref()
+            .unwrap()
+            .notice
+            .as_ref()
+            .unwrap()
+            .contains("/answer 1:")
+    );
+    if let ContestState::Generic(s) = &mut state {
+        s.status = Text::new("COMPLETE").unwrap();
+        s.state_version += 1;
+    }
+    let artifact = ContestArtifact {
+        kind: Some(ContestKind::Readback),
+        round: None,
+        actor: None,
+        audience: Some(ArtifactAudience::Human),
+        body: Some(
+            serde_json::json!({"rounds":[],"rawAnswers":[],"finalSpec":"Keep data for thirty days",
+            "reason":"round_limit", "lastRewriteNotReadBack":false,
+            "convergence":[{"round":1,"specVersion":1,"acceptedInterpretations":1,"ledgerEntries":1,"resolved":0,"open":1,"cut":0}]}),
+        ),
+        contest_id: id,
+        step_id: StepId::new(),
+        artifact_kind: Text::new("readback.report").unwrap(),
+        work_id: None,
+        source_refs: vec![],
+        data: serde_json::json!({}),
+    };
+    a.session.contests.insert(
+        id,
+        squad_tui::session::ContestView {
+            state: Some(state.clone()),
+            artifacts: [(EventId::new(), artifact)].into(),
+            ..Default::default()
+        },
+    );
+    a.session.snapshot.context.active_contest = None;
+    a.session
+        .snapshot
+        .events
+        .push(help_event(EnvelopePayload::ContestState(state), 1));
+    // Intentionally leave the pending projection behind, as a delayed feed can.
+    assert_eq!(a.help_context(), HelpContext::Composer);
+    a.expire(Duration::ZERO);
+    let h = a.help.as_ref().unwrap();
+    assert_eq!(h.context, HelpContext::Composer);
+    let notice = h.notice.as_ref().unwrap();
+    assert!(
+        notice.contains("Complete with open items") && notice.contains("OPEN entries"),
+        "{notice}"
+    );
+    assert!(notice.contains("/save") && !notice.contains("/answer"));
+    // A manually selected reference cannot inherit the old task's prompt.
+    let h = a.help.as_mut().unwrap();
+    h.selected = HelpContext::ALL
+        .iter()
+        .position(|c| *c == HelpContext::Error)
+        .unwrap();
+    h.index_open = true;
+    h.key(&KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+    assert_eq!(h.context, HelpContext::Error);
+    assert!(h.notice.is_none());
+}
+
+#[test]
+fn help_coverage_mode_reference_refreshes_without_resetting_reader() {
+    let mut a = app();
+    a.session.snapshot.context.active_contest = Some(help_state("COLLECTING"));
+    a.focus_input = false;
+    press(&mut a, KeyCode::F(1));
+    let h = a.help.as_mut().unwrap();
+    assert_eq!(h.context, HelpContext::Survey);
+    assert!(h.notice.as_ref().unwrap().contains("COLLECTING"));
+    h.scroll = 5;
+    h.filter = "survey".into();
+    if let Some(squad_protocol::ContestState::Generic(s)) =
+        &mut a.session.snapshot.context.active_contest
+    {
+        s.status = squad_protocol::Text::new("COMPLETE").unwrap();
+    }
+    a.expire(Duration::ZERO);
+    let h = a.help.as_ref().unwrap();
+    assert!(h.notice.as_ref().unwrap().contains("Latest result"));
+    assert_eq!(h.scroll, 5);
+    assert_eq!(h.filter, "survey");
+}
