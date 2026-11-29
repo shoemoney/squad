@@ -215,12 +215,9 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
             .map(ToString::to_string)
             .unwrap_or_else(|| "all".into());
         let mut guide = format!(
-            "Ask everyone: @all <question>\nAsk one: @{first} …\nRun a contest: type $ to see 18 modes\n{}",
-            format!(
-                "{} commands · {}",
-                bindings::key(bindings::Action::Palette),
-                bindings::help_quit_hint()
-            )
+            "Ask everyone: @all <question>\nAsk one: @{first} …\nRun a contest: type $ to see 18 modes\n{} commands · {}",
+            bindings::key(bindings::Action::Palette),
+            bindings::help_quit_hint()
         );
         if app.tips_enabled
             && app.input.text().is_empty()

@@ -200,3 +200,40 @@ fn palette_ctrl_p_from_every_focus_surface_and_renders_at_80x24() {
         assert!(app.palette.is_none());
     }
 }
+
+#[test]
+fn palette_local_commands_run_and_argument_commands_only_insert() {
+    let mut app = app();
+    open(&mut app);
+    query(&mut app, "/who");
+    assert_eq!(
+        app.palette
+            .as_ref()
+            .unwrap()
+            .selected_entry()
+            .unwrap()
+            .effect
+            .label(),
+        "runs"
+    );
+    press(&mut app, KeyCode::Enter);
+    assert!(matches!(app.pending, Some(squad_protocol::Request::Who)));
+    for (query_text, expected) in [("Set ROUNDS", "/set ROUNDS "), ("/export", "/export ")] {
+        let mut app = self::app();
+        open(&mut app);
+        query(&mut app, query_text);
+        assert_eq!(
+            app.palette
+                .as_ref()
+                .unwrap()
+                .selected_entry()
+                .unwrap()
+                .effect
+                .label(),
+            "inserts"
+        );
+        press(&mut app, KeyCode::Enter);
+        assert_eq!(app.input.text(), expected);
+        assert!(app.pending.is_none());
+    }
+}
