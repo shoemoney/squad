@@ -200,7 +200,10 @@ impl App {
             }
             return H::Transcript;
         }
-        if self.notice.is_some() || self.session.last_error.is_some() || self.accounting_visible() {
+        if self.session.last_error.is_some()
+            || self.session.error_payload.is_some()
+            || crate::help::accounting_uncertain(self)
+        {
             return H::Error;
         }
         H::Composer
@@ -933,6 +936,14 @@ impl App {
         self.dirty = true;
     }
     pub fn expire(&mut self, now: Duration) {
+        // Refresh the live task block without resetting the reader's topic or scroll.
+        if let Some(mut help) = self.help.take() {
+            let context = self.help_context();
+            if help.refresh(self, context) {
+                self.dirty = true;
+            }
+            self.help = Some(help);
+        }
         if self.tips_enabled && self.tip_epoch != now.as_secs() / 8 {
             self.tip_epoch = now.as_secs() / 8;
             self.dirty = true;

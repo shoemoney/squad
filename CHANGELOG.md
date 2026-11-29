@@ -6,6 +6,10 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Fixed
+
+- Context help distinguishes healthy in-flight accounting from unsettled costs, labels completed results accurately, and refreshes the task block while open.
+
 ## [0.4.0] - 2026-11-29
 
 ### Added

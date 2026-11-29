@@ -1,0 +1,36 @@
+ SQUAD   /   01a228a0-5e5d-7346-ba70-6544103acc17
+$0.00 ▱▱▱▱┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────────────────────────┐
+member0 · │Room composer                                                                                     │
+idle W0 L0│Address members with @nick or @all, then write your message. Tab offers recipients, modes and     │
+28 tok · $│commands.                                                                                         │
+member1 · │                                                                                                  │
+idle W0 L0│Local keys                                                                                        │
+28 tok · $│Ctrl+U: Clear to line start                                                                       │
+member2 · │F6: Focus                                                                                         │.
+idle W0 L0│Tab: Complete                                                                                     │
+28 tok · $│Enter: Open / submit                                                                              │
+member3 · │F1: Help                                                                                          │
+idle W0 L0│Now running: Survey mode · COMPLETE                                                               │
+28 tok · $│F1: Help · Esc: Close / stop / dismiss outcome · PgUp: Page up · PgDn: Page down                  │
+member4 · │/stop stops work · /save saves a result                                                           │
+idle W0 L0│/help survey: mode reference                                                                      │
+28 tok · $│Ctrl+J newline · Enter send                                                                       │
+member5 · │Ctrl+J: newline                                                                                   │
+idle W0 L0│Alt+Enter: newline                                                                                │
+28 tok · $│Up / Down: Recall previous / next submitted input on the first / last line                        │
+          │Ctrl+A: Select all input                                                                          │
+          │Shift+Left: Extend selection left                                                                 │
+          │Shift+Right: Extend selection right                                                               │
+          │Shift+Up: Extend selection up                                                                     │
+          │Shift+Down: Extend selection down                                                                 │
+          │Shift+Home: Select to line start                                                                  │
+          │Shift+End: Select to line end                                                                     │
+          │Shift+Tab: Previous suggestion                                                                    │
+          │All topics · 10/46 · / filter:                                                                    │
+survey · C│  Survey claim map report                                                                         │
+/save · /e│  Probe matrix and decision tree                                                                  │
+─ Input · │  Missing API key                                                                                 │──────────
+> @all you│  Terminal too small                                                                              │
+          │> Room composer                                                                                   │
+          └ / filter · Up/Down select · PgUp/PgDn scroll · Enter open · g globals ───────────────────────────┘
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit

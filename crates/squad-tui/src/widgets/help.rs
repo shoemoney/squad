@@ -66,40 +66,9 @@ impl HelpState {
             help.notice = app.transient.clone();
         }
         if context == HelpContext::Composer {
-            let state = app
-                .session
-                .snapshot
-                .context
-                .active_contest
-                .as_ref()
-                .or_else(|| {
-                    app.session
-                        .contests
-                        .values()
-                        .next_back()
-                        .and_then(|c| c.state.as_ref())
-                });
-            if let Some(state) = state {
-                let mode = help::contest_context(state);
+            if let Some((mode, notice)) = help::task_context(app) {
                 help.mode = Some(mode);
-                let value = serde_json::to_value(state).unwrap_or_default();
-                let phase = value["state"]["state"]
-                    .as_str()
-                    .or_else(|| value["state"]["status"].as_str())
-                    .unwrap_or("current phase");
-                let topic = help::topic(mode);
-                help.notice = Some(format!(
-                    "Now running: {} · {}\n{}\n/stop stops work · /save saves a result\n/help {}: mode reference",
-                    topic.title,
-                    phase,
-                    topic
-                        .keys
-                        .iter()
-                        .map(|(k, d)| format!("{k}: {d}"))
-                        .collect::<Vec<_>>()
-                        .join(" · "),
-                    topic.id
-                ));
+                help.notice = Some(notice);
             }
         }
         if context == HelpContext::HumanStep
@@ -108,6 +77,25 @@ impl HelpState {
             help.notice = Some(Self::human_prompt(pending));
         }
         help
+    }
+    /// Refresh dynamic context only; browsing, filters and scroll remain owned by the reader.
+    pub fn refresh(&mut self, app: &crate::app::App, context: HelpContext) -> bool {
+        if !matches!(self.context, HelpContext::Composer | HelpContext::HumanStep) {
+            return false;
+        }
+        let next_context =
+            if self.context == HelpContext::HumanStep && context != HelpContext::HumanStep {
+                context
+            } else {
+                self.context
+            };
+        let fresh = Self::from_app(app, next_context);
+        let changed = self.context != next_context || self.notice != fresh.notice;
+        self.context = next_context;
+        self.notice = fresh.notice;
+        self.mode = fresh.mode;
+        self.vars = fresh.vars;
+        changed
     }
     pub fn human_prompt(p: &squad_protocol::parser::PendingHuman) -> String {
         use squad_protocol::ContestKind as K;

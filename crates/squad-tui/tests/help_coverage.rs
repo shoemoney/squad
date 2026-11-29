@@ -753,3 +753,107 @@ fn help_coverage_editing_keys_stay_in_export_path() {
     }
     assert_ne!(a.export_path.as_ref().unwrap().text(), "my export.md");
 }
+
+fn help_event(
+    content: squad_protocol::EnvelopePayload,
+    seq: i64,
+) -> squad_protocol::CommittedEnvelope {
+    use squad_protocol::*;
+    CommittedEnvelope {
+        base: EnvelopeBase {
+            version: 1,
+            id: EventId::new(),
+            room_id: MainRoom::Main,
+            correlation_id: EventId::new(),
+            causation_id: None,
+            sender: Actor::System,
+            recipients: vec![Recipient::Me],
+            created_at: "2026-11-29T00:00:00Z".parse().unwrap(),
+        },
+        content,
+        commit: CommitFields {
+            seq: Cursor::new(seq).unwrap(),
+            accepted_at: "2026-11-29T00:00:00Z".parse().unwrap(),
+            commit_index: 0,
+            commit_size: 1,
+        },
+    }
+}
+fn help_state(status: &str) -> squad_protocol::ContestState {
+    use squad_protocol::*;
+    ContestState::Generic(GenericContestState {
+        contest_id: ContestId::new(),
+        kind: ContestKind::Survey,
+        state_version: 1,
+        status: Text::new(status).unwrap(),
+        step_id: None,
+        artifact_event_ids: vec![],
+        terminal_reason: None,
+    })
+}
+#[test]
+fn help_coverage_healthy_accounting_and_live_completion() {
+    use squad_protocol::*;
+    let mut a = app();
+    let state = help_state("COLLECTING");
+    a.session.snapshot.context.active_contest = Some(state.clone());
+    a.session.snapshot.daily_spend.unknown_calls = 1;
+    a.session.snapshot.daily_spend.reserved_usd = 0.5;
+    a.session.snapshot.events.push(help_event(
+        EnvelopePayload::WorkState(WorkStateEvent {
+            work_id: WorkId::new(),
+            trigger_event_id: EventId::new(),
+            target: Target::Member("alice".parse().unwrap()),
+            context_id: ContextId("member:alice".into()),
+            attempt: 1,
+            status: WorkStatus::Running,
+            error: None,
+            debate_id: None,
+            case_id: None,
+            contest_id: None,
+        }),
+        1,
+    ));
+    assert_eq!(a.help_context(), HelpContext::Composer);
+    press(&mut a, KeyCode::F(1));
+    assert!(
+        a.help
+            .as_ref()
+            .unwrap()
+            .notice
+            .as_ref()
+            .unwrap()
+            .contains("Now running")
+    );
+    let mut done = state;
+    if let ContestState::Generic(s) = &mut done {
+        s.status = Text::new("COMPLETE").unwrap();
+        s.state_version += 1;
+    }
+    let id = squad_tui::widgets::contest_status::identity(&done).0;
+    a.session.snapshot.context.active_contest = None;
+    a.session.snapshot.daily_spend.unknown_calls = 0;
+    a.session.contests.insert(
+        id,
+        squad_tui::session::ContestView {
+            state: Some(done.clone()),
+            ..Default::default()
+        },
+    );
+    a.session
+        .snapshot
+        .events
+        .push(help_event(EnvelopePayload::ContestState(done), 2));
+    a.expire(Duration::ZERO);
+    let notice = a.help.as_ref().unwrap().notice.as_ref().unwrap();
+    assert!(
+        notice.contains("Latest result: survey · Complete"),
+        "{notice}"
+    );
+    assert!(notice.contains("/save") && notice.contains("/export survey"));
+    assert!(!notice.contains("/stop"));
+    a.session.snapshot.daily_spend.unknown_calls = 2;
+    assert_eq!(a.help_context(), HelpContext::Error);
+    a.participant_details = true;
+    assert_eq!(a.help_context(), HelpContext::Participants);
+}

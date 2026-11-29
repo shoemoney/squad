@@ -371,3 +371,64 @@ pub fn command_hint(name: &str) -> String {
         hint.into()
     }
 }
+
+/// The store counts live provider calls as unknown until billing arrives.
+/// Only the portion not explained by currently running work is uncertainty.
+pub fn accounting_uncertain(app: &crate::app::App) -> bool {
+    if !app.accounting_visible() {
+        return false;
+    }
+    let mut work = std::collections::BTreeMap::new();
+    for event in &app.session.snapshot.events {
+        if let squad_protocol::EnvelopePayload::WorkState(w) = &event.content {
+            work.insert(w.work_id, &w.status);
+        }
+    }
+    let running = work
+        .values()
+        .filter(|s| matches!(s, squad_protocol::WorkStatus::Running))
+        .count();
+    usize::try_from(app.session.snapshot.daily_spend.unknown_calls).unwrap_or(usize::MAX) > running
+}
+
+/// Single lifecycle seam; replace this projection with Session's shared accessor when integrated.
+pub fn task_context(app: &crate::app::App) -> Option<(HelpContext, String)> {
+    use crate::widgets::contest_status::{self, RunOutcome};
+    let state = app
+        .session
+        .snapshot
+        .context
+        .active_contest
+        .as_ref()
+        .or_else(|| {
+            contest_status::latest_contest(&app.session)
+                .and_then(|id| app.session.contests.get(&id))
+                .and_then(|c| c.state.as_ref())
+        })?;
+    let mode = contest_context(state);
+    let (_, _, kind) = contest_status::identity(state);
+    let value = serde_json::to_value(state).ok()?;
+    let phase = value["state"]["state"]
+        .as_str()
+        .or_else(|| value["state"]["status"].as_str())
+        .unwrap_or("current phase");
+    let notice = if contest_status::outcome(state) == RunOutcome::Running {
+        format!(
+            "Now running: {} · {phase}\n/stop stops work · F7 details",
+            topic(mode).title
+        )
+    } else {
+        format!(
+            "Latest result: {} · Complete\n{}",
+            kind.as_str(),
+            contest_status::action_row(&app.session, state)
+        )
+    };
+    Some((
+        mode,
+        format!(
+            "{notice}\n/help {}: mode reference\nSee also: /help participants · budget and pending reserves",
+            topic(mode).id
+        ),
+    ))
+}
