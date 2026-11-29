@@ -578,3 +578,15 @@ fn global_keys_are_explicitly_disclosed() {
     h.key(&KeyEvent::new(KeyCode::Char('g'), KeyModifiers::NONE));
     assert!(!h.globals);
 }
+
+#[test]
+fn diagnostics_and_budget_explain_visible_counters() {
+    let debug = help::topic(HelpContext::Debug).summary;
+    for name in ["draws", "feed_items", "max_feed_batch"] {
+        assert!(debug.contains(name));
+    }
+    let budget = help::topic(HelpContext::Participants).summary;
+    for name in ["spent", "pending", "reserve", "Unknown", "Remaining"] {
+        assert!(budget.contains(name));
+    }
+}

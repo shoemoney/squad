@@ -18,6 +18,8 @@ All notable changes to Squad will be documented in this file, following
 
 - Help presents local keys first and discloses global keys with `g`.
 
+- Debug and participant help explain F12 counters and budget spent, pending reserves, remaining funds and unknown costs.
+
 ## [0.3.0] - 2026-11-29
 
 ### Added
