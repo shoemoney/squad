@@ -61,8 +61,8 @@ fn a_single_line_takes_one_editor_row_and_a_long_draft_stops_at_a_third_of_the_s
     assert_eq!(state.desired_height(80, 24), 8, "a third of 24");
     assert_eq!(state.desired_height(120, 36), 12, "a third of 36");
     assert_eq!(state.desired_height(120, 60), 20);
-    assert!(max_input_rows(24) - 1 >= 3, "three editor rows at 80x24");
-    assert!(max_input_rows(10) - 1 >= 3);
+    assert!(max_input_rows(24) > 3, "three editor rows at 80x24");
+    assert!(max_input_rows(10) > 3);
 }
 
 #[test]
