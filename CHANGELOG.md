@@ -6,6 +6,20 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Fixed
+
+- Reconcile contest outcomes with terminal state after human answers, continuation and stopping; keep the pinned result through lifecycle commands, replay and resume.
+
+- Expose a lifecycle context accessor with “Latest result” and terminal save/export actions for contextual help consumers.
+
+- Give outcome summaries mode-specific labels, rounded numbers and word-aware Unicode cell clipping across the available terminal width.
+
+- Pin the real pending human prompt with an answer command derived from its current outcome label or unanswered Readback item.
+
+- Clear pending retry requests on session restoration/resync so stale acknowledgements cannot suppress retry eligibility.
+
+- Scope pinned-outcome dismissal to a state version, so queuing a human answer or stop cannot hide the later terminal outcome; flatten multiline pending prompts and use the full room width.
+
 ## [0.4.0] - 2026-11-29
 
 ### Added

@@ -348,7 +348,7 @@ pub fn identity(state: &ContestState) -> (ContestId, u64, ContestKind) {
 }
 
 /// Scope names come from the protocol inventory used by the export parser.
-fn command(name: &str) -> &'static str {
+pub(crate) fn command(name: &str) -> &'static str {
     squad_protocol::parser::SLASH_COMMANDS
         .iter()
         .find_map(|(command, _)| (*command == name).then_some(*command))
@@ -392,12 +392,28 @@ pub fn action_row(session: &crate::session::Session, state: &ContestState) -> St
 }
 
 pub fn latest_contest(session: &crate::session::Session) -> Option<ContestId> {
-    if session.active_contest() || session.pick.is_some() {
-        return None;
+    if let Some(state) = &session.snapshot.context.active_contest
+        && crate::session::contest_active(state)
+    {
+        return Some(identity(state).0);
     }
     for event in session.snapshot.events.iter().rev() {
         let id = match &event.content {
-            EnvelopePayload::UserMessage(_) => return None,
+            EnvelopePayload::UserMessage(m) => {
+                let text = m.input.text.as_str().trim_start();
+                if ["/answer", "/continue", "/stop", "/accept", "/cancel"]
+                    .iter()
+                    .any(|cmd| {
+                        text == *cmd
+                            || text
+                                .strip_prefix(cmd)
+                                .is_some_and(|tail| tail.starts_with(char::is_whitespace))
+                    })
+                {
+                    continue;
+                }
+                return None;
+            }
             EnvelopePayload::DebateState(s) => s.debate_id,
             EnvelopePayload::TournamentState(s) => s.contest_id,
             EnvelopePayload::CensusState(s) => s.contest_id,
@@ -584,4 +600,92 @@ pub fn compact_styled_report(
             line
         })
         .collect()
+}
+
+/// Concise mode-owned result vocabulary; precision belongs to Details.
+pub fn owned_summary(kind: ContestKind, text: &str) -> String {
+    let label = match kind {
+        ContestKind::Debate => "Winner",
+        ContestKind::Tournament => "Champion",
+        ContestKind::Grill => "Revised plan",
+        ContestKind::Census => "Findings",
+        ContestKind::Crosscheck => "Coverage",
+        ContestKind::Survey => "Claim map",
+        ContestKind::Probe => "Diagnostic brief",
+        ContestKind::Forge => "Deliverable",
+        ContestKind::Tune => "Winning prompt",
+        ContestKind::BassAckwardsPrd => "Final spec",
+        ContestKind::Forecast => "Pooled probability",
+        ContestKind::Decide => "Winner",
+        ContestKind::Negotiate => "Opening",
+        ContestKind::BlowItUp => "Surviving attack",
+        ContestKind::Readback => "Final reading",
+        ContestKind::Debugging => "Next test",
+        ContestKind::Trace => "Supported claims",
+        ContestKind::Rank => "Top choice",
+    };
+    let mut rounded = String::new();
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c.is_ascii_digit() {
+            let mut number = String::from(c);
+            while chars
+                .peek()
+                .is_some_and(|c| c.is_ascii_digit() || *c == '.')
+            {
+                number.push(chars.next().unwrap());
+            }
+            if number.contains('.')
+                && !number.ends_with('.')
+                && let Ok(value) = number.parse::<f64>()
+            {
+                rounded.push_str(
+                    format!("{value:.2}")
+                        .trim_end_matches('0')
+                        .trim_end_matches('.'),
+                );
+            } else {
+                rounded.push_str(&number);
+            }
+        } else {
+            rounded.push(c);
+        }
+    }
+    if rounded.starts_with(&format!("{label}:")) {
+        rounded
+    } else {
+        format!("{label}: {rounded}")
+    }
+}
+
+/// Clip by terminal cells, retaining whole words where possible and marking omission.
+pub fn fit_summary(text: &str, width: usize) -> String {
+    use unicode_segmentation::UnicodeSegmentation;
+    use unicode_width::UnicodeWidthStr;
+    if text.width() <= width {
+        return text.into();
+    }
+    if width == 0 {
+        return String::new();
+    }
+    let mut used = 0;
+    let mut end = 0;
+    for (i, grapheme) in text.grapheme_indices(true) {
+        let cells = grapheme.width();
+        if used + cells > width - 1 {
+            break;
+        }
+        used += cells;
+        end = i + grapheme.len();
+    }
+    let prefix = &text[..end];
+    let prefix = if text[end..].starts_with(char::is_whitespace) {
+        prefix
+    } else {
+        prefix
+            .rfind(char::is_whitespace)
+            .filter(|&i| i > 0)
+            .map_or(prefix, |i| &prefix[..i])
+    };
+    format!("{}…", prefix.trim_end())
 }

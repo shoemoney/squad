@@ -670,6 +670,33 @@ fn readback_reports_complete_with_open_questions() {
         "lastRewriteNotReadBack":false,"convergence":[]
     }))
     .unwrap();
+    let id = ContestId::new();
+    let mut session = Session::default();
+    let mut view = squad_tui::session::ContestView {
+        state: Some(state("readback", id, "COMPLETE", 2)),
+        ..Default::default()
+    };
+    view.artifacts.insert(
+        EventId::new(),
+        ContestArtifact {
+            contest_id: id,
+            step_id: StepId::new(),
+            artifact_kind: "readback.report".parse().unwrap(),
+            work_id: None,
+            source_refs: vec![],
+            data: json!({}),
+            kind: Some(ContestKind::Readback),
+            round: None,
+            actor: None,
+            audience: Some(ArtifactAudience::Human),
+            body: Some(serde_json::to_value(&report).unwrap()),
+        },
+    );
+    session.contests.insert(id, view);
+    assert_eq!(
+        session.contest_lifecycle(id).unwrap().status,
+        squad_tui::session::LifecycleStatus::CompleteWithOpenItems
+    );
     let text = squad_core::export::readback::report_text(&report, false);
     assert!(text.starts_with("Complete with 1 open items"));
     assert!(text.lines().take(4).any(|l| l.contains("How long?")));
@@ -930,4 +957,278 @@ async fn refused_local_save_clears_draft_keeps_history_and_recipient_label() {
     assert!(screen.contains("Input · To squad"), "{screen}");
     let _ = app.input.apply(EditorAction::HistoryPrevious);
     assert_eq!(app.input.text(), "/save");
+}
+
+fn human(id: ContestId, kind: ContestKind) -> squad_protocol::parser::PendingHuman {
+    squad_protocol::parser::PendingHuman {
+        contest_id: id,
+        kind,
+        state_version: 1,
+        step_id: StepId::new(),
+        prompt: "Run the test\nand report the observation".into(),
+        items: vec![],
+        choices: vec![],
+        outcome_labels: vec!["O1".into()],
+        answers: Default::default(),
+    }
+}
+
+#[tokio::test]
+async fn lifecycle_all_modes_commands_replay_and_resume() {
+    use squad_tui::session::LifecycleStatus;
+    for mode in MODES {
+        for command in [
+            "ordinary",
+            "/answer O1 observed",
+            "/continue",
+            "/stop",
+            "cancel preflight",
+        ] {
+            let room = FakeRoom::new();
+            let id = ContestId::new();
+            let active = state(
+                mode,
+                id,
+                if mode == "debate" {
+                    "JUDGING"
+                } else if mode == "rank" {
+                    "COMPARING"
+                } else {
+                    "PREFLIGHT"
+                },
+                1,
+            );
+            let kind = squad_tui::widgets::contest_status::identity(&active).2;
+            room.commit(Actor::System, payload(active.clone()));
+            let terminal = if command == "/stop" {
+                "STOPPED"
+            } else if command == "cancel preflight" {
+                "CANCELLED"
+            } else {
+                "COMPLETE"
+            };
+            room.commit(Actor::System, payload(state(mode, id, terminal, 2)));
+            // Commands can be echoed after the terminal state; they are not new chat.
+            if command.starts_with('/') {
+                room.commit(
+                    Actor::Me,
+                    EnvelopePayload::UserMessage(UserMessage {
+                        input: UserMessageInput {
+                            message_id: MessageId::new(),
+                            text: command.parse().unwrap(),
+                            quote: None,
+                            reply_to: None,
+                        },
+                        body: command.into(),
+                        resolved_quotes: vec![],
+                        debate_id: None,
+                        case_id: None,
+                        contest_id: Some(id),
+                    }),
+                );
+            }
+            let snapshot = room.state().await;
+            for origin in [FeedOrigin::Live, FeedOrigin::Replay] {
+                let mut session = Session::default();
+                for event in &snapshot.events {
+                    session.reduce(
+                        FeedItem::Committed(event.clone()),
+                        origin,
+                        Duration::ZERO,
+                        &mut FxQueue::new(),
+                    );
+                }
+                assert!(
+                    !session.active_contest(),
+                    "{mode} {command} left active state"
+                );
+                assert!(
+                    session.snapshot.context.active_contest.is_none(),
+                    "{mode} {command} retained the active flag"
+                );
+                // Simulate a stale room context delivered across a resync.
+                session.snapshot.context.active_contest = Some(active.clone());
+                session.snapshot.context.pending_human = Some(human(id, kind));
+                assert!(
+                    !session.active_contest(),
+                    "canonical terminal state must win over a stale active flag"
+                );
+                let lifecycle = session.latest_lifecycle().unwrap();
+                assert!(lifecycle.status.is_terminal(), "{mode} {command}");
+                assert!(lifecycle.context_line().starts_with("Latest result:"));
+                assert!(!lifecycle.next_actions.contains("/stop"));
+                let mut composed = Composed::default();
+                composed.prepare(&session, 120, &Palette::new(ColorTier::TrueColor));
+                assert!(
+                    composed.outcome_bar[0].contains(lifecycle.status.label()),
+                    "{mode} {command}: {:?}",
+                    composed.outcome_bar
+                );
+                session.snapshot.context.active_contest = None;
+                session.snapshot.context.pending_human = None;
+                let mut resumed = Session::default();
+                resumed.restore(session.snapshot.clone());
+                assert_eq!(resumed.latest_lifecycle().unwrap().status, lifecycle.status);
+                if terminal == "COMPLETE" {
+                    assert_eq!(lifecycle.status, LifecycleStatus::Complete);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn lifecycle_waits_for_real_human_step_and_terminal_wins() {
+    use squad_tui::session::{ContestView, LifecycleStatus};
+    let id = ContestId::new();
+    let mut session = Session::default();
+    session.contests.insert(
+        id,
+        ContestView {
+            state: Some(state("debug", id, "PREFLIGHT", 1)),
+            ..Default::default()
+        },
+    );
+    session.snapshot.context.active_contest = session.contests[&id].state.clone();
+    session.snapshot.context.pending_human = Some(human(id, ContestKind::Debugging));
+    assert_eq!(
+        session.latest_lifecycle().unwrap().status,
+        LifecycleStatus::HumanWaiting
+    );
+    assert!(
+        session
+            .latest_lifecycle()
+            .unwrap()
+            .next_actions
+            .contains("/answer O1")
+    );
+    let mut composed = Composed::default();
+    composed.prepare(&session, 80, &Palette::new(ColorTier::TrueColor));
+    assert!(composed.outcome_bar.join(" ").contains("waiting for you"));
+    assert!(composed.outcome_bar[0].contains("Run the test"));
+    assert!(!composed.outcome_bar[0].contains('\n'));
+    // A partial /answer may retain the same contest state version.
+    composed.dismiss_outcome(Some(id));
+    composed.prepare(&session, 80, &Palette::new(ColorTier::TrueColor));
+    assert!(composed.outcome_bar[0].contains("waiting for you"));
+    session
+        .snapshot
+        .context
+        .pending_human
+        .as_mut()
+        .unwrap()
+        .outcome_labels = vec!["O7".into()];
+    assert!(
+        session
+            .latest_lifecycle()
+            .unwrap()
+            .next_actions
+            .contains("/answer O7")
+    );
+    session.contests.get_mut(&id).unwrap().state = Some(state("debug", id, "COMPLETE", 2));
+    assert_eq!(
+        session.latest_lifecycle().unwrap().status,
+        LifecycleStatus::Complete
+    );
+}
+
+#[test]
+fn help_lifecycle_accessor_distinguishes_running_from_latest_result() {
+    use squad_tui::session::ContestView;
+    let id = ContestId::new();
+    let mut session = Session::default();
+    session.contests.insert(
+        id,
+        ContestView {
+            state: Some(state("survey", id, "PREFLIGHT", 1)),
+            ..Default::default()
+        },
+    );
+    session.snapshot.context.active_contest = session.contests[&id].state.clone();
+    assert_eq!(
+        session.latest_lifecycle().unwrap().context_line(),
+        "Now running: survey · Running"
+    );
+    session.contests.get_mut(&id).unwrap().state = Some(state("survey", id, "COMPLETE", 2));
+    let result = session.latest_lifecycle().unwrap();
+    assert_eq!(result.context_line(), "Latest result: survey · Complete");
+    assert!(result.next_actions.contains("/save"));
+    assert!(!result.next_actions.contains("/stop"));
+}
+
+#[test]
+fn lifecycle_summaries_use_actual_cell_width_and_rounded_numbers() {
+    use squad_tui::widgets::contest_status::{fit_summary, owned_summary};
+    use unicode_width::UnicodeWidthStr;
+    for mode in MODES {
+        let id = ContestId::new();
+        let kind = squad_tui::widgets::contest_status::identity(&state(mode, id, "COMPLETE", 1)).2;
+        let summary = owned_summary(
+            kind,
+            "Repair data loss (score 0.440500497); 界界 preserve every accepted answer and its provenance with enough words to fill a wide terminal",
+        );
+        assert!(summary.contains("0.44"));
+        assert!(!summary.contains("0.4405"));
+        for width in [80, 120] {
+            let line = fit_summary(&summary, width);
+            assert!(line.width() <= width);
+            assert!(line.ends_with('…'));
+        }
+    }
+    assert_eq!(fit_summary("winner: 界界", 12), "winner: 界界");
+    assert_eq!(fit_summary("Repair data loss", 13), "Repair data…");
+    assert_eq!(fit_summary("abc", 0), "");
+    assert_eq!(fit_summary("👩‍💻👩‍💻界界", 7), "👩‍💻👩‍💻界…");
+    assert!(
+        owned_summary(ContestKind::Rank, "1. Repair data loss (score 0.440500497)")
+            .contains("1. Repair")
+    );
+}
+
+#[test]
+fn pinned_bar_uses_room_width_instead_of_sidebar_transcript_width() {
+    use squad_tui::session::ContestView;
+    use unicode_width::UnicodeWidthStr;
+    let id = ContestId::new();
+    let mut session = Session::default();
+    session.contests.insert(
+        id,
+        ContestView {
+            state: Some(state("debug", id, "PREFLIGHT", 1)),
+            ..Default::default()
+        },
+    );
+    session.snapshot.context.active_contest = session.contests[&id].state.clone();
+    let mut pending = human(id, ContestKind::Debugging);
+    pending.prompt = "Check the resolver output and report whether the name resolves to the expected address before making the next change".into();
+    session.snapshot.context.pending_human = Some(pending);
+    let mut composed = Composed::default();
+    for width in [80, 120] {
+        composed.set_outcome_width(width);
+        composed.prepare(&session, 59, &Palette::new(ColorTier::TrueColor));
+        assert!(composed.outcome_bar[0].width() <= usize::from(width));
+        assert!(composed.outcome_bar[0].width() > usize::from(width) - 20);
+        assert!(composed.outcome_bar[1].contains("F1 help"));
+    }
+}
+
+#[tokio::test]
+async fn queued_human_command_dismissal_does_not_hide_terminal_transition() {
+    use squad_tui::{app::App, fx::TerminalCaps};
+    for mode in ["debug", "readback", "bass_ackwards_prd", "forecast"] {
+        let room = FakeRoom::new();
+        let id = ContestId::new();
+        room.commit(Actor::System, payload(state(mode, id, "PREFLIGHT", 1)));
+        let mut app = App::new(TerminalCaps::resolve(|_| None, false, (120, 36).into()).unwrap());
+        app.session.restore(room.state().await);
+        app.composed.prepare(&app.session, 99, &app.theme.palette);
+        app.queue(Request::Stop {
+            request_id: EventId::new(),
+            target: None,
+        });
+        room.commit(Actor::System, payload(state(mode, id, "COMPLETE", 2)));
+        app.session.restore(room.state().await);
+        app.composed.prepare(&app.session, 99, &app.theme.palette);
+        assert!(app.composed.outcome_bar[0].contains("Complete"), "{mode}");
+    }
 }

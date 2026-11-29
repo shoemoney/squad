@@ -88,8 +88,8 @@ async fn composed_screens() {
             let output = screen(&mut app, width, height);
             if stage == "pick" {
                 assert!(
-                    app.composed.outcome_bar.is_empty(),
-                    "prior result during a new pick: {output}"
+                    app.composed.outcome_bar[0].starts_with("grill · waiting for you"),
+                    "new pick must show its own pending lifecycle: {output}"
                 );
             }
             assert!(!output.contains("RoundRunning"));

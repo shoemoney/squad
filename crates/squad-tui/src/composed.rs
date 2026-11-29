@@ -19,7 +19,9 @@ use std::collections::BTreeMap;
 pub struct Composed {
     pub transcript: TranscriptView,
     pub outcome_bar: Vec<String>,
-    dismissed_outcome: Option<ContestId>,
+    outcome_width: Option<u16>,
+    outcome_dirty: bool,
+    dismissed_outcome: Option<(ContestId, u64)>,
     terminal_cache: BTreeMap<ContestId, (TerminalKey, TranscriptMessage)>,
     terminal_signature: Vec<(ContestId, TerminalKey)>,
     palette_tier: Option<crate::fx::ColorTier>,
@@ -120,8 +122,23 @@ fn rows(buffer: &Buffer, height: usize) -> Vec<Line<'static>> {
         .collect()
 }
 impl Composed {
+    /// The pinned bar spans the room, independently of the transcript sidebar.
+    pub fn set_outcome_width(&mut self, width: u16) {
+        if self.outcome_width != Some(width) {
+            self.outcome_width = Some(width);
+            self.outcome_dirty = true;
+        }
+    }
     pub fn dismiss_outcome(&mut self, id: Option<ContestId>) {
-        self.dismissed_outcome = id;
+        self.dismissed_outcome = id.map(|id| {
+            (
+                id,
+                self.terminal_signature
+                    .iter()
+                    .find(|(candidate, _)| *candidate == id)
+                    .map_or(0, |(_, key)| key.version),
+            )
+        });
         self.outcome_bar.clear();
         self.signature = None;
     }
@@ -202,9 +219,10 @@ impl Composed {
             session.transcript.revision as usize,
             width,
         );
-        if self.signature == Some(signature) {
+        if self.signature == Some(signature) && !self.outcome_dirty {
             return;
         }
+        self.outcome_dirty = false;
         let full = self.signature.is_none_or(|old| old.1 > signature.1);
         if full {
             let mut retained = std::collections::BTreeSet::new();
@@ -236,22 +254,51 @@ impl Composed {
         }
         self.pick_id = pick_id;
         self.outcome_bar.clear();
-        if let Some(id) = widgets::contest_status::latest_contest(session)
-            && self.dismissed_outcome != Some(id)
-            && let Some(state) = session.contests.get(&id).and_then(|c| c.state.as_ref())
-            && let Some(lines) = widgets::contest_status::terminal_lines(state)
+        if let Some(lifecycle) = session.latest_lifecycle()
+            && (lifecycle.status == crate::session::LifecycleStatus::HumanWaiting
+                || self.dismissed_outcome
+                    != Some((
+                        lifecycle.id,
+                        session
+                            .contests
+                            .get(&lifecycle.id)
+                            .and_then(|v| v.state.as_ref())
+                            .map_or(0, |s| widgets::contest_status::identity(s).1),
+                    )))
+            && lifecycle.status != crate::session::LifecycleStatus::Running
         {
             self.outcome_bar = vec![
-                format!(
-                    "{} · {}",
-                    widgets::contest_status::identity(state).2.as_str(),
-                    lines[0]
-                ),
-                format!(
-                    "{} · {} dismiss",
-                    widgets::contest_status::action_row(session, state),
-                    crate::help::bindings::key(crate::help::bindings::Action::Escape)
-                ),
+                if lifecycle.status == crate::session::LifecycleStatus::HumanWaiting {
+                    let prompt = session
+                        .snapshot
+                        .context
+                        .pending_human
+                        .as_ref()
+                        .filter(|p| p.contest_id == lifecycle.id)
+                        .map(|p| p.prompt.as_str())
+                        .unwrap_or("Choose participants");
+                    format!(
+                        "{} · {} · {}",
+                        lifecycle.kind.as_str(),
+                        lifecycle.status.label(),
+                        prompt.split_whitespace().collect::<Vec<_>>().join(" ")
+                    )
+                } else {
+                    format!("{} · {}", lifecycle.kind.as_str(), lifecycle.status.label())
+                },
+                if lifecycle.status.is_terminal() {
+                    format!(
+                        "{} · {} dismiss",
+                        lifecycle.next_actions,
+                        crate::help::bindings::key(crate::help::bindings::Action::Escape)
+                    )
+                } else {
+                    format!(
+                        "{} · {} help",
+                        lifecycle.next_actions,
+                        crate::help::bindings::key(crate::help::bindings::Action::Help)
+                    )
+                },
             ];
         }
         self.signature = Some(signature);
@@ -812,6 +859,9 @@ impl Composed {
                 let Some(mut lines) = widgets::contest_status::terminal_lines(state) else {
                     continue;
                 };
+                if let Some(lifecycle) = session.contest_lifecycle(*id) {
+                    lines[0] = lifecycle.status.label().into();
+                }
                 if matches!(state, ContestState::Debate(s) if matches!(s.state, DebateStatus::Stopped | DebateStatus::CompleteUnjudged | DebateStatus::Failed))
                     && contest.verdict.is_none()
                 {
@@ -1051,14 +1101,21 @@ impl Composed {
                 .and_then(|c| c.verdict.as_ref())
                 .map(|v| format!("Winner: @{}", v.verdict.verdict.winner));
             if let Some(result) = winner.as_deref().or(result) {
-                let result: String = result
-                    .replace("**", "")
-                    .replace('`', "")
-                    .chars()
-                    .take(44)
-                    .collect();
+                let result: String = result.replace("**", "").replace('`', "").to_owned();
+                let kind = session
+                    .contest_lifecycle(id)
+                    .map(|l| l.kind)
+                    .expect("contest lifecycle");
+                let result = widgets::contest_status::owned_summary(kind, &result);
                 self.outcome_bar[0].push_str(&format!(" · {result}"));
             }
+        }
+
+        for line in &mut self.outcome_bar {
+            *line = widgets::contest_status::fit_summary(
+                line,
+                usize::from(self.outcome_width.unwrap_or(width)),
+            );
         }
 
         // Shared script progress belongs inside the same anchored, cached card.
