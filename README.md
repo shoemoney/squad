@@ -55,7 +55,8 @@ A=squad-cli-$T
 F=$A.tar.xz
 B=https://github.com
 B=$B/shoemoney/squad
-B=$B/releases/latest/download
+B=$B/releases/latest
+B=$B/download
 D=$HOME/.config
 X=${XDG_CONFIG_HOME:-$D}
 K=$X/squad
@@ -74,7 +75,8 @@ curl -fsSL -O "$B/$F" \
        ~/.local/bin/squad \
   && eval "$L" \
   && touch "$RC" \
-  && { grep -qxF "$L" "$RC" \
+  && { grep -qxF "$L" \
+       "$RC" \
        || echo "$L" \
        >> "$RC"; } \
   && { [ -f "$K/.env" ] \
@@ -131,6 +133,8 @@ Homebrew puts `squad` on your `PATH` already, so nothing else to persist. A new 
 **Jump to:** [Install](#-quick-start) · [Contest modes](#-the-arena-eighteen-contest-modes) · [New modes](#-new-modes-in-v020) · [The room](#-the-room) · [Costs](#-costs-and-the-safety-net) · [MCP](#-mcp-server) · [CLI](#-cli-one-shot-use) · [Config](#-configuration) · [Architecture](#-architecture) · [Manual](#-reference-manual) · [Troubleshooting](#-troubleshooting) · [Roadmap](#-roadmap)
 
 ## 📟 Squad at a glance
+
+> 📱 **On a phone?** Wide commands and tables scroll sideways in this part: swipe → to read the whole line.
 
 Squad is a terminal chat room for several LLMs at once, through [OpenRouter](https://openrouter.ai). Address them with `@nick` or `@all`; **a model only ever sees what was addressed to it**. One Rust binary, a [Ratatui](https://ratatui.rs) UI, one SQLite file, your own key. Nothing runs on a server of ours.
 
@@ -392,6 +396,8 @@ Check the install any time with `squad --version` and `squad --help`.
 
 ## 🥋 The arena: eighteen contest modes
 
+> 📱 **On a phone?** Wide commands and tables scroll sideways in this part: swipe → to read the whole line.
+
 Squad has **eighteen contest modes**: the seven original ones, documented first below, and the [eleven added in v0.2.0](#-new-modes-in-v020), documented right after them. Each one is a script on the same shared engine, and **only one contest runs per room at a time**. Start one with a `$command` in a message. Every clip below is a real recording with the idle startup trimmed and the long model waits cut; full-length originals are in [`docs/media/full/`](docs/media/full/).
 
 ### 🧭 Which one? Pick by the job
@@ -447,7 +453,7 @@ The reference matrix is split into four short tables so each fits a phone screen
 
 **1. What each mode is for**
 
-| Mode | What it's for | Blind steps? |
+| Mode | What it's for | Blind? |
 |:--|:--|:--|
 | 🥊 Debate | Two members argue a question, optionally scored by a judge | No |
 | 🏆 Tournament | Entrants answer; a blind judge eliminates one entrant per round | Yes (judge) |
@@ -1079,15 +1085,34 @@ The export has the brief, the explainers and checkers, any sit-out, every explan
 
 Every new-mode report says which members were skipped. Here is what happens when things go wrong.
 
-| Mode | A member fails or times out | A judge fails | Contest result |
-|---|---|---|---|
-| Debate | Turn forfeited after 2 attempts | Round judge unscored after 2 attempts. Final judge gets 3 attempts. | Continues to the report |
-| Tournament | Entrant forfeited, ranked last, eliminated first | Round replayed once. Then fails with `JUDGE_INVALID_VERDICT`. | Continues, or fails |
-| Grill | Griller: automatic pass (not a voluntary PASS). Leader: fails with `leader_failed`. | No judge | Continues, or fails |
-| Census | Step skipped and listed as `Missing` | Fails with `judge_attempts_exhausted` | Continues, or fails |
-| Crosscheck | Failed inventory, reviewer or auditor is listed. Bounded stop stays false. | Fails | Reports as COMPLETE, but not bounded |
-| Survey | Missing answer, vote or revote makes it DEGRADED | Fails | DEGRADED or fails |
-| Probe | Skipped, and its prediction row is missing | Report judge gets 3 attempts including one repair, then fails with `JUDGE_INVALID_VERDICT` | Continues, or fails if nothing usable is left |
+- **Debate**
+  - A member fails or times out: Turn forfeited after 2 attempts
+  - A judge fails: Round judge unscored after 2 attempts. Final judge gets 3 attempts.
+  - Contest result: Continues to the report
+- **Tournament**
+  - A member fails or times out: Entrant forfeited, ranked last, eliminated first
+  - A judge fails: Round replayed once. Then fails with `JUDGE_INVALID_VERDICT`.
+  - Contest result: Continues, or fails
+- **Grill**
+  - A member fails or times out: Griller: automatic pass (not a voluntary PASS). Leader: fails with `leader_failed`.
+  - A judge fails: No judge
+  - Contest result: Continues, or fails
+- **Census**
+  - A member fails or times out: Step skipped and listed as `Missing`
+  - A judge fails: Fails with `judge_attempts_exhausted`
+  - Contest result: Continues, or fails
+- **Crosscheck**
+  - A member fails or times out: Failed inventory, reviewer or auditor is listed. Bounded stop stays false.
+  - A judge fails: Fails
+  - Contest result: Reports as COMPLETE, but not bounded
+- **Survey**
+  - A member fails or times out: Missing answer, vote or revote makes it DEGRADED
+  - A judge fails: Fails
+  - Contest result: DEGRADED or fails
+- **Probe**
+  - A member fails or times out: Skipped, and its prediction row is missing
+  - A judge fails: Report judge gets 3 attempts including one repair, then fails with `JUDGE_INVALID_VERDICT`
+  - Contest result: Continues, or fails if nothing usable is left
 
 ### 🧭 Recommended pipeline (human-directed v1)
 
@@ -1171,6 +1196,8 @@ Census, crosscheck, survey and probe set their own judge effort. Every judge cal
 <p align="center"><img src="docs/media/divider.svg" alt="" width="100%"></p>
 
 ## 🆕 New modes in v0.2.0
+
+> 📱 **On a phone?** Wide commands and tables scroll sideways in this part: swipe → to read the whole line.
 
 > ✅ **Shipped in v0.2.0** (2026-11-27). Together with the seven modes above, Squad has **eighteen** contest modes. Every clip was recorded live with the default six-model roster on the v0.2.0 or v0.2.1 release binary (each caption says which); costs are the measured per-run figures in [docs/costs.md](docs/costs.md). Each mode has its own guide in [docs/modes](docs/modes/).
 
@@ -1550,6 +1577,8 @@ The bottom bar shows the most useful keys for your terminal width.
 
 ## 💸 Costs and the safety net
 
+> 📱 **On a phone?** Wide commands and tables scroll sideways in this part: swipe → to read the whole line.
+
 Squad reserves money **before** it sends any provider call, shows you a preflight card, and refuses anything that would pass today's cap. Real runs are far cheaper than the reserve.
 
 Measured on 2026-11-25 and 2026-11-26 (the original seven modes) and on 2026-11-27 (the eleven v0.2.0 modes), default roster and settings, one fresh data directory per run. Every run fits the **$150** default cap. Method, estimates, per-run numbers and failures: [docs/costs.md](docs/costs.md).
@@ -1738,6 +1767,8 @@ For each call:
 
 ## 🔌 MCP server
 
+> 📱 **On a phone?** Wide commands and tables scroll sideways in this part: swipe → to read the whole line.
+
 Use Squad from Claude Code, Codex, ChatGPT, or the OpenAI API. The built-in MCP server exposes roster discovery and tournament start, confirmation, status, result, cancellation, and history tools. Tournaments use the configured room and its existing daily budget.
 
 In short: **the client starts a tournament, Squad prices it, a human confirms the spend, the room runs, the client polls status and reads the result.**
@@ -1789,6 +1820,8 @@ Local clients use stdio. Remote clients use Streamable HTTP through an HTTPS pro
 <p align="center"><img src="docs/media/divider.svg" alt="" width="100%"></p>
 
 ## 💻 CLI one-shot use
+
+> 📱 **On a phone?** Wide commands and tables scroll sideways in this part: swipe → to read the whole line.
 
 Besides the room, `squad` has a few commands you can run from a script.
 
@@ -1882,6 +1915,8 @@ squad doctor [--env] [--online]
 <p align="center"><img src="docs/media/divider.svg" alt="" width="100%"></p>
 
 ## 🔩 Configuration
+
+> 📱 **On a phone?** Wide commands and tables scroll sideways in this part: swipe → to read the whole line.
 
 Squad reads configuration from environment variables only. Values in an environment file are read literally. Squad never runs them through a shell, so `$` and `~` are not expanded.
 
@@ -2101,6 +2136,8 @@ flowchart TD
 <p align="center"><img src="docs/media/divider.svg" alt="" width="100%"></p>
 
 ## 📚 Reference manual
+
+> 📱 **On a phone?** Wide commands and tables scroll sideways in this part: swipe → to read the whole line.
 
 Everything below is reference. Open what you need.
 
@@ -2393,6 +2430,8 @@ Terminal requirements:
 
 ## 🔧 Troubleshooting
 
+> 📱 **On a phone?** Wide commands and tables scroll sideways in this part: swipe → to read the whole line.
+
 | You see | What to do |
 |---|---|
 | `OPENROUTER_API_KEY is required. Add it to .env or the process environment.` | Add the key to `.env`, or export it in your shell. Remember that a process variable wins over the file. |
@@ -2416,6 +2455,8 @@ Logs are written to `<data directory>/logs/squad.jsonl`. The file is created wit
 
 ## 📍 Roadmap
 
+> 📱 **On a phone?** Wide commands and tables scroll sideways in this part: swipe → to read the whole line.
+
 | | Release | What it brings | Date |
 |:--:|:--|:--|:--|
 | ✅ | **v0.1.0** | Seven contest modes, Linux x64 and macOS arm64 binaries, Homebrew formula | 2026-11-25 |
@@ -2435,6 +2476,8 @@ Release binaries are published from tagged releases on [GitHub Releases](https:/
 Development follows D63: independent coding units use separate worktrees, most go to the fast coding worker, overflow goes to the other workers, and each milestone receives one review pass before integration. D71 fixes the shared-engine script build order: debate, grill, census, crosscheck, tournament, survey, then probe. The [Contests contract](docs/prd/08-contests-debate-tournament-grill-census-crosscheck-survey-probe.md) owns the moves and scripts; [M5](docs/prd/milestones/M5-contests-seven-modes.md) tracks their phases.
 
 ## 🧪 Development checks
+
+> 📱 **On a phone?** Wide commands and tables scroll sideways in this part: swipe → to read the whole line.
 
 CI runs these on macOS and Ubuntu. Trusted pushes can use the project's own Linux and ARM Mac workers; pull requests use GitHub-hosted machines. See [automatic CI and runner operations](docs/ci.md) for setup, isolation and hosted fallback. Run the commands below from the repository root with the pinned toolchain from `rust-toolchain.toml`.
 
