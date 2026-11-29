@@ -270,7 +270,7 @@ pub fn command_hint(name: &str) -> String {
         .find(|(n, _)| *n == name)
         .map_or("", |(_, s)| *s);
     if name == "/help" && hint.is_empty() {
-        topic(HelpContext::Commands).summary.into()
+        "Open context help [topic]".into()
     } else {
         hint.into()
     }
