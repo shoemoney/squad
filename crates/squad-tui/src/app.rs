@@ -817,6 +817,9 @@ impl App {
         });
         if let Some(id) = next {
             self.select_trace_claim(&id);
+        } else {
+            self.notice = Some("F9 selects Trace claims · run $trace first".into());
+            self.dirty = true;
         }
     }
     pub fn handle(&mut self, event: Event, now: Duration) {
@@ -1094,6 +1097,10 @@ impl App {
                             }
                             self.composed.invalidate_artifacts();
                             self.dirty = true;
+                        } else {
+                            self.notice =
+                                Some("F5 opens the Crosscheck grid · run $crosscheck first".into());
+                            self.dirty = true;
                         }
                         return;
                     }
@@ -1102,6 +1109,17 @@ impl App {
                         crate::help::bindings::Action::Detail,
                     ) =>
                     {
+                        if self.session.debates.is_empty()
+                            && self.session.probes.is_empty()
+                            && !self.session.contests.values().any(|c| {
+                                c.survey.is_some()
+                                    || matches!(c.state, Some(ContestState::Decide(_)))
+                            })
+                        {
+                            self.notice = Some("F7 expands scores and reports · complete a Debate, Probe, Survey or Decide first".into());
+                            self.dirty = true;
+                            return;
+                        }
                         self.composed.toggle_verdict();
                         self.session.transcript.pause_follow();
                         for view in self.session.probes.values_mut() {

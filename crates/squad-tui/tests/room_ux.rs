@@ -238,3 +238,21 @@ async fn export_collision_keeps_path_and_offers_numbered_alternative() {
         assert!(message.contains("folder") || message.contains("disk"));
     }
 }
+#[test]
+fn unavailable_function_keys_explain_without_pausing_and_focus_is_visible() {
+    for (n, word) in [(5, "Crosscheck"), (9, "Trace"), (7, "expands")] {
+        let mut a = app();
+        key(&mut a, KeyCode::F(n));
+        assert!(a.notice.as_ref().unwrap().contains(word));
+        assert!(a.session.transcript.follow);
+        assert!(screen(&mut a).contains(word));
+    }
+    let mut a = app();
+    key(&mut a, KeyCode::F(6));
+    assert!(screen(&mut a).contains("TRANSCRIPT"));
+    a.open_search();
+    assert!(screen(&mut a).contains("No matches · edit the search or Esc"));
+    a.close_search();
+    key(&mut a, KeyCode::F(12));
+    assert!(screen(&mut a).contains("draws = frames"));
+}

@@ -304,14 +304,7 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
             frame.buffer_mut(),
         );
     }
-    let footer = format!(
-        "{} · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit",
-        if app.focus_input {
-            "INPUT"
-        } else {
-            "TRANSCRIPT"
-        }
-    );
+    let footer = crate::help::bindings::key_strip(app.focus_input);
     Paragraph::new(footer)
         .style(theme.quiet_chrome())
         .render(geometry.help, frame.buffer_mut());
@@ -467,8 +460,16 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
                 .counter("feed_items", app.feed_items)
                 .counter("max_feed_batch", app.max_feed_batch as u64);
             let mut diagnostic_rect = debug_rect;
-            diagnostic_rect.y += 1;
-            diagnostic_rect.height = diagnostic_rect.height.saturating_sub(1);
+            Paragraph::new(
+                "draws = frames · feed = events · max_feed_batch = peak events per tick",
+            )
+            .wrap(Wrap { trim: false })
+            .render(
+                Rect::new(debug_rect.x, debug_rect.y + 1, debug_rect.width, 2),
+                frame.buffer_mut(),
+            );
+            diagnostic_rect.y += 3;
+            diagnostic_rect.height = diagnostic_rect.height.saturating_sub(3);
             crate::widgets::debug::render_diagnostics(
                 &diagnostics,
                 diagnostic_rect,
@@ -495,8 +496,8 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
                 details.push_str(&format!("\nContest {id}"));
             }
             let mut detail_rect = debug_rect;
-            detail_rect.y += 5;
-            detail_rect.height = detail_rect.height.saturating_sub(5);
+            detail_rect.y += 7;
+            detail_rect.height = detail_rect.height.saturating_sub(7);
             Paragraph::new(details)
                 .wrap(Wrap { trim: false })
                 .render(detail_rect, frame.buffer_mut());

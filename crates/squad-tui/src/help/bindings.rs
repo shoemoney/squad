@@ -142,3 +142,26 @@ pub const REGENERATE: KeyCode = code(Action::Regenerate);
 pub const STOP: KeyCode = code(Action::Stop);
 pub const CONFIRM: KeyCode = code(Action::Confirm);
 pub const CANCEL: KeyCode = code(Action::Cancel);
+
+pub fn key_strip(input: bool) -> String {
+    let keys = [Action::Search, Action::Focus, Action::Help, Action::Quit];
+    let mut parts = vec![if input {
+        "INPUT".to_owned()
+    } else {
+        "TRANSCRIPT".to_owned()
+    }];
+    for action in keys {
+        let (key, description) = hint(action);
+        parts.push(format!(
+            "{key} {}",
+            match action {
+                Action::Help => "help",
+                Action::Quit => "quit",
+                Action::Focus => "focus",
+                Action::Search => "search",
+                _ => description,
+            }
+        ));
+    }
+    parts.join(" · ")
+}
