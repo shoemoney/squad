@@ -1100,6 +1100,7 @@ impl App {
             if let Some(help) = &self.help
                 && !help.filtering
                 && !help.index_open
+                && !help.globals
                 && bindings::matches(key, Action::Enter)
                 && let Some(example) = help.example()
             {

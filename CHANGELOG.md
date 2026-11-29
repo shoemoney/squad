@@ -24,6 +24,10 @@ All notable changes to Squad will be documented in this file, following
 
 - Help queries entered through `/help <text>` immediately own filter editing, so Backspace works on the advertised no-match instruction.
 
+- Help filters advertise only editing controls, and global-key browsing cannot insert a hidden mode example. Opening an indexed topic restores its topic view.
+
+- Human question text containing a step label stays in the answer block; only the generated trailing step metadata moves behind the reference.
+
 ## [0.4.0] - 2026-11-29
 
 ### Added

@@ -1124,7 +1124,7 @@ fn help_coverage_search_ranks_exact_keys_and_commands() {
         .draw(|f| squad_tui::widgets::help::render(&h, f.area(), f.buffer_mut()))
         .unwrap();
     assert!(text(&terminal).contains("no matches · Backspace to edit"));
-    h.filtering = true;
+    assert!(!text(&terminal).contains("Enter open topic"));
     h.key(&KeyEvent::new(KeyCode::Backspace, KeyModifiers::NONE));
     assert_eq!(h.filter, "no-such-help-topi");
 }
@@ -1152,7 +1152,7 @@ fn help_coverage_human_examples_parse_and_metadata_is_last() {
             kind,
             state_version: 3,
             step_id: StepId::new(),
-            prompt: "What did you observe?".into(),
+            prompt: "What did you observe · step carefully?".into(),
             items: vec!["Retention".into()],
             choices: vec![],
             outcome_labels: vec!["O1".into()],
@@ -1176,7 +1176,8 @@ fn help_coverage_human_examples_parse_and_metadata_is_last() {
             .draw(|f| squad_tui::widgets::help::render(&h, f.area(), f.buffer_mut()))
             .unwrap();
         let frame = text(&terminal);
-        assert!(frame.find("Local keys").unwrap() < frame.find(" · step ").unwrap());
+        assert!(frame.find("What did you observe").unwrap() < frame.find("/answer ").unwrap());
+        assert!(frame.find("Local keys").unwrap() < frame.rfind(" · step ").unwrap());
     }
 }
 
@@ -1271,4 +1272,40 @@ fn help_coverage_command_query_edits_immediately_with_backspace() {
     press(&mut a, KeyCode::Char('c'));
     assert_eq!(a.help.as_ref().unwrap().filter, "no-such-topic");
     assert!(a.input.text().is_empty());
+}
+
+#[test]
+fn help_coverage_help_controls_globals_never_insert_a_hidden_example() {
+    let mut a = app();
+    a.help = Some(HelpState::new(HelpContext::Rank));
+    press(&mut a, KeyCode::Char('g'));
+    assert!(a.help.as_ref().unwrap().globals);
+    press(&mut a, KeyCode::Enter);
+    assert!(a.help.is_some(), "Enter in global keys must keep help open");
+    assert!(a.input.text().is_empty());
+    press(&mut a, KeyCode::Tab);
+    press(&mut a, KeyCode::Enter);
+    assert!(!a.help.as_ref().unwrap().globals);
+    assert_eq!(a.help.as_ref().unwrap().context, HelpContext::Rank);
+    press(&mut a, KeyCode::Enter);
+    assert!(a.help.is_none() && a.input.text().contains("$rank"));
+}
+
+#[test]
+fn help_coverage_help_controls_filter_footer_only_offers_working_keys() {
+    let mut h = HelpState::new(HelpContext::Rank);
+    h.key(&KeyEvent::new(KeyCode::Char('/'), KeyModifiers::NONE));
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|f| squad_tui::widgets::help::render(&h, f.area(), f.buffer_mut()))
+        .unwrap();
+    let footer: String = terminal.backend().buffer().content[22 * 80..23 * 80]
+        .iter()
+        .map(|c| c.symbol())
+        .collect();
+    assert!(!footer.contains("g globals"), "{footer}");
+    assert!(footer.contains("Backspace edit") && footer.contains("Enter open topic"));
+    h.key(&KeyEvent::new(KeyCode::Char('g'), KeyModifiers::NONE));
+    assert_eq!(h.filter, "g");
+    assert!(!h.globals);
 }

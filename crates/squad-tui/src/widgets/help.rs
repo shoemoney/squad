@@ -300,8 +300,12 @@ impl HelpState {
                 self.scroll = 0;
                 self.filtering = false;
                 self.index_open = false;
+                self.globals = false;
             }
-            KeyCode::Backspace if self.filtering => {
+            KeyCode::Backspace
+                if self.filtering || (self.index_open && !self.filter.is_empty()) =>
+            {
+                self.filtering = true;
                 self.filter.pop();
                 self.selected = 0;
                 self.scroll = 0;
@@ -327,14 +331,23 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
         area.height - 2,
     );
     Clear.render(modal, buf);
+    let has_topics = !state.topics().is_empty();
     let block = Block::bordered()
         .title(if state.filtering {
             " Help · Esc / F1 close "
         } else {
             " Help · Esc / ? / F1 close "
         })
-        .title_bottom(if state.index_open || state.filtering {
+        .title_bottom(if state.filtering && !has_topics {
+            " Type to search · Backspace edit · Tab reader "
+        } else if state.filtering {
+            " Type to search · Backspace edit · Enter open topic · Tab reader "
+        } else if state.index_open && !has_topics {
+            " Backspace edit · / search · Tab reader · g globals "
+        } else if state.index_open {
             " / search · Up/Down select · Enter open topic · Tab reader · g globals "
+        } else if state.globals {
+            " PgUp/PgDn scroll · Tab index · / search · g topic "
         } else if state.example().is_some() {
             " Enter insert example · PgUp/PgDn scroll · Tab index · g globals "
         } else {
@@ -355,8 +368,12 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
     let mut lines = vec![Line::raw(t.title)];
     let mut details = Vec::new();
     if let Some(notice) = &state.notice {
-        for line in notice.lines() {
-            if state.context == HelpContext::HumanStep && line.contains(" · step ") {
+        let mut notice_lines = notice.lines().peekable();
+        while let Some(line) = notice_lines.next() {
+            if state.context == HelpContext::HumanStep
+                && notice_lines.peek().is_none()
+                && line.contains(" · step ")
+            {
                 details.push(Line::raw(line.to_owned()));
             } else {
                 lines.push(Line::raw(line.to_owned()));
