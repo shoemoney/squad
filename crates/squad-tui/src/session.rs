@@ -484,7 +484,21 @@ impl Session {
                 })
                 .or_insert_with(|| s.into());
         }
-        view.state = Some(state);
+        view.state = Some(state.clone());
+        if crate::widgets::contest_status::outcome(&state)
+            == crate::widgets::contest_status::RunOutcome::Complete
+            && self
+                .error_payload
+                .as_ref()
+                .and_then(|error| error.contest_id)
+                .and_then(|failed| self.contests.get(&failed))
+                .and_then(|failed| failed.state.as_ref())
+                .is_some_and(|failed| {
+                    crate::help::contest_context(failed) == crate::help::contest_context(&state)
+                })
+        {
+            self.dismiss_error();
+        }
     }
     /// Register every request, including local save/export jobs, before its result.
     /// Recovery only retires request errors from the same request kind.

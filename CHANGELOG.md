@@ -13,6 +13,7 @@ All notable changes to Squad will be documented in this file, following
 - Save the latest stopped or failed contest by ID with partial labels and an acknowledgement naming its prompt.
 - Keep failed judge cards visible when their contest ends without a ruling.
 - Preserve provider Retry-After timing in failed reply diagnostics and recognize HTTP 429 recovery.
+- Retire scoped contest recovery after a successful rerun, including modes that produce only artifacts.
 
 ## [0.3.0] - 2026-11-29
 

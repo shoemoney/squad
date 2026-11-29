@@ -172,3 +172,47 @@ fn sibling_success_keeps_failure_but_later_request_retires_notice() {
     complete(&mut s, &generation(), "next request answer");
     assert!(s.last_error.is_none());
 }
+
+#[test]
+fn later_successful_contest_of_same_kind_retires_artifact_only_failure() {
+    let mut s = Session::default();
+    let g = generation();
+    let state = |id, kind, status| {
+        ContestState::Generic(GenericContestState {
+            contest_id: id,
+            kind,
+            state_version: 1,
+            status: Text::new(status).unwrap(),
+            step_id: None,
+            artifact_event_ids: vec![],
+            terminal_reason: None,
+        })
+    };
+    let failed = ContestId::new();
+    commit(
+        &mut s,
+        &g,
+        EnvelopePayload::ContestState(state(failed, ContestKind::Forge, "FAILED")),
+    );
+    let mut error = error(g.work_id, g.trigger_event_id);
+    error.contest_id = Some(failed);
+    commit(&mut s, &g, EnvelopePayload::Error(error));
+    commit(
+        &mut s,
+        &g,
+        EnvelopePayload::ContestState(state(ContestId::new(), ContestKind::Rank, "COMPLETE")),
+    );
+    assert!(
+        s.last_error.is_some(),
+        "unrelated contest keeps scoped recovery"
+    );
+    commit(
+        &mut s,
+        &g,
+        EnvelopePayload::ContestState(state(ContestId::new(), ContestKind::Forge, "COMPLETE")),
+    );
+    assert!(
+        s.last_error.is_none(),
+        "a successful rerun retires recovery without an ordinary reply"
+    );
+}
