@@ -1843,6 +1843,9 @@ impl Session {
 }
 fn mode_payload(payload: &EnvelopePayload) -> Option<ContestState> {
     match payload {
+        EnvelopePayload::ContestState(state) if mode_identity(state).is_some() => {
+            Some(state.clone())
+        }
         EnvelopePayload::TuneState(s) => Some(ContestState::Tune(s.clone())),
         EnvelopePayload::BassAckwardsPrdState(s) => Some(ContestState::BassAckwardsPrd(s.clone())),
         EnvelopePayload::ForgeState(s) => Some(ContestState::Forge(s.clone())),

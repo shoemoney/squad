@@ -293,6 +293,73 @@ fn older_mode_states_cannot_clear_running_or_reopen_completed_contests() {
 }
 
 #[test]
+fn wrapped_tune_states_preserve_versions_history_and_newer_updates() {
+    let id = ContestId::new();
+    let mut state = TuneState {
+        contest_id: id,
+        state_version: 2,
+        state: TuneStatus::Scoring,
+        step_id: None,
+        round: 1,
+        artifact_event_ids: vec![],
+        terminal_reason: None,
+    };
+    let mut session = Session::default();
+    feed(
+        &mut session,
+        event(EnvelopePayload::TuneState(state.clone()), 1),
+    );
+
+    for version in [1, 2] {
+        let mut stale = state.clone();
+        stale.state_version = version;
+        stale.state = TuneStatus::Complete;
+        feed(
+            &mut session,
+            event(
+                EnvelopePayload::ContestState(ContestState::Tune(stale)),
+                version as i64 + 1,
+            ),
+        );
+        assert_eq!(
+            session.contests[&id].tune.state.as_ref(),
+            Some(&state),
+            "stale or equal-version wrappers must not replace the typed widget"
+        );
+        assert_eq!(
+            session.snapshot.context.active_contest,
+            Some(ContestState::Tune(state.clone()))
+        );
+    }
+    assert_eq!(
+        session.snapshot.events.len(),
+        3,
+        "ignored wrappers stay in history"
+    );
+
+    for (seq, status) in [(4, TuneStatus::Mutating), (5, TuneStatus::Complete)] {
+        state.state_version = seq as u64 - 1;
+        state.state = status;
+        feed(
+            &mut session,
+            event(
+                EnvelopePayload::ContestState(ContestState::Tune(state.clone())),
+                seq,
+            ),
+        );
+        assert_eq!(session.contests[&id].tune.state.as_ref(), Some(&state));
+        assert_eq!(
+            session.contests[&id].state,
+            Some(ContestState::Tune(state.clone()))
+        );
+        assert_eq!(session.active_contest(), status != TuneStatus::Complete);
+    }
+    assert_eq!(session.snapshot.events.len(), 5);
+    assert_eq!(session.snapshot.cursor, Some(Cursor::new(5).unwrap()));
+    assert!(screen(session, 80).contains("Complete"));
+}
+
+#[test]
 fn restored_tune_uses_newer_authoritative_state_before_live_delivery() {
     for terminal in [false, true] {
         let id = ContestId::new();
