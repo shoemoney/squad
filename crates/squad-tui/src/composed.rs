@@ -69,6 +69,34 @@ pub struct Graphics {
 fn identity(id: impl ToString) -> MessageId {
     id.to_string().parse().expect("protocol UUID")
 }
+fn debate_title(session: &Session, owner: ContestId) -> Option<String> {
+    let setup = session
+        .snapshot
+        .events
+        .iter()
+        .rev()
+        .find_map(|event| match &event.content {
+            EnvelopePayload::DebateSetup(s) if s.debate_id == owner => Some(s),
+            _ => None,
+        });
+    setup
+        .filter(|s| !s.instruction.trim().is_empty())
+        .map(|s| s.instruction.clone())
+        .or_else(|| {
+            session
+                .snapshot
+                .events
+                .iter()
+                .rev()
+                .find_map(|event| match &event.content {
+                    EnvelopePayload::DebateOpening(s) if s.debate_id == owner => {
+                        Some(s.topic_text.to_string())
+                    }
+                    _ => None,
+                })
+        })
+        .or_else(|| setup.map(|s| s.topic_text.clone()))
+}
 fn rows(buffer: &Buffer, height: usize) -> Vec<Line<'static>> {
     (0..height.min(usize::from(buffer.area.height)))
         .map(|y| {
@@ -278,13 +306,10 @@ impl Composed {
                 view.rounds
                     .iter_mut()
                     .for_each(|round| round.reasons_expanded = expanded);
-                view.topic = session.snapshot.events.iter().rev().find_map(|event| {
-                    if let EnvelopePayload::DebateOpening(opening) = &event.content {
-                        (opening.debate_id == *id).then(|| opening.topic_text.to_string())
-                    } else {
-                        None
-                    }
-                });
+                view.topic = debate_title(session, *id);
+                if let (Some(setup), Some(topic)) = (&mut view.setup, &view.topic) {
+                    setup.topic_text = topic.clone();
+                }
                 view.records = view.state.debaters.each_ref().map(|nick| {
                     session
                         .snapshot
@@ -383,27 +408,7 @@ impl Composed {
                 let mut view = source.clone();
                 if let Some(owner) = view.opened.contest_id.or(view.opened.debate_id)
                     && let CaseMaterial::Debate { setup, .. } = &mut view.opened.material
-                    && let Some(topic) = session
-                        .snapshot
-                        .events
-                        .iter()
-                        .rev()
-                        .find_map(|event| match &event.content {
-                            EnvelopePayload::DebateOpening(s) if s.debate_id == owner => {
-                                Some(s.topic_text.to_string())
-                            }
-                            _ => None,
-                        })
-                        .or_else(|| {
-                            session.snapshot.events.iter().rev().find_map(|event| {
-                                match &event.content {
-                                    EnvelopePayload::DebateSetup(s) if s.debate_id == owner => {
-                                        Some(s.topic_text.clone())
-                                    }
-                                    _ => None,
-                                }
-                            })
-                        })
+                    && let Some(topic) = debate_title(session, owner)
                 {
                     setup.topic_text = topic;
                 }
@@ -811,6 +816,17 @@ impl Composed {
                     if !belongs {
                         continue;
                     }
+                    match &event.content {
+                        EnvelopePayload::CrosscheckReport(r) => {
+                            lines.push(format!("Coverage: {} cases", r.ledger.len()))
+                        }
+                        EnvelopePayload::SurveyReport(r) => lines.push(format!(
+                            "Claim map: {} consensus · {} contested",
+                            r.report.consensus.len(),
+                            r.report.contested.len()
+                        )),
+                        _ => {}
+                    }
                     if let Some(report) =
                         widgets::contest_status::terminal_report_details(&event.content, expanded)
                     {
@@ -842,8 +858,8 @@ impl Composed {
                     );
                 }
                 if let Some(view) = session.debates.get(id) {
-                    if let Some(topic) = &view.topic {
-                        lines.push(topic.clone());
+                    if let Some(topic) = debate_title(session, *id) {
+                        lines.push(topic);
                     }
                     for round in &view.rounds {
                         for turn in &round.turns {
@@ -970,6 +986,10 @@ impl Composed {
                 .iter()
                 .find(|s| {
                     [
+                        "Coverage:",
+                        "Claim map:",
+                        "Opening:",
+                        "Next test:",
                         "Winner:",
                         "Champion:",
                         "Pooled probability:",
@@ -983,7 +1003,8 @@ impl Composed {
                     candidates
                         .iter()
                         .find(|s| {
-                            !s.starts_with('#')
+                            s.chars().any(char::is_lowercase)
+                                && !s.starts_with('#')
                                 && !s.starts_with("/save")
                                 && !s.starts_with("/export")
                                 && !s.contains("plan version")

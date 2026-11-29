@@ -615,6 +615,12 @@ fn compact_report_hides_diagnostics_but_preserves_answer() {
     assert!(compact.contains("Inspect lamp"));
     assert!(!compact.contains("private tally"));
     assert!(!compact.contains('-'));
+    let stable_id = "99a22acf-d81d-4f60-a249-0a372ec7cd13";
+    let compact = squad_tui::widgets::contest_status::compact_report(&format!(
+        "Case {stable_id}: preserve this finding"
+    ));
+    assert!(!compact.contains(stable_id), "{compact}");
+    assert!(compact.contains("preserve this finding"));
     let census = squad_tui::widgets::contest_status::compact_report(
         "Findings\nChao1 provenance: raw counts\nDiscovery curve\nPass 1: one finding",
     );
@@ -651,7 +657,7 @@ async fn accepted_case_title_uses_owning_debate_live_and_resume() {
             message_id: MessageId::new(),
             text: "Solution".into(),
         }),
-        instruction: String::new(),
+        instruction: "Compare designs".into(),
         rounds: 1,
         judge_model: "fixture/judge".into(),
         judge_swapped: false,
@@ -663,7 +669,7 @@ async fn accepted_case_title_uses_owning_debate_live_and_resume() {
             debate_id: id,
             debaters: ["a".parse().unwrap(), "b".parse().unwrap()],
             topic_message_id: setup.topic_message_id,
-            topic_text: "Compare designs".parse().unwrap(),
+            topic_text: "Earlier unrelated chat".parse().unwrap(),
             instruction: String::new(),
             rounds: 1,
             round: 0,

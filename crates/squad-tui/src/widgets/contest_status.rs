@@ -441,7 +441,15 @@ pub fn compact_report(text: &str) -> String {
             let mut clean = String::new();
             for word in words {
                 let token = word.trim_end_matches(|c: char| !(c.is_ascii_hexdigit() || c == '-'));
-                if token.len() == 36 && token.parse::<CaseId>().is_ok() {
+                if token.len() == 36
+                    && token.bytes().enumerate().all(|(i, b)| {
+                        if [8, 13, 18, 23].contains(&i) {
+                            b == b'-'
+                        } else {
+                            b.is_ascii_hexdigit()
+                        }
+                    })
+                {
                     clean.push_str("item");
                     clean.push_str(&word[token.len()..]);
                 } else {
