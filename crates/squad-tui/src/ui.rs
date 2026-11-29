@@ -217,7 +217,8 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
             .map(ToString::to_string)
             .unwrap_or_else(|| "all".into());
         let mut guide = format!(
-            "Ask everyone: @all <question>\nAsk one: @{first} …\nRun a contest: type $ to see 18 modes\n{}",
+            "Ask everyone: @all <question>\nAsk one: @{first} …\nRun a contest: type $ to see 18 modes\n{} commands · {}",
+            bindings::key(bindings::Action::Palette),
             bindings::help_quit_hint()
         );
         if app.tips_enabled
@@ -364,6 +365,12 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         );
     }
     let footer = crate::help::bindings::key_strip(app.text_entry_focused());
+    let commands = format!(" · {} commands", bindings::key(bindings::Action::Palette));
+    let footer = if footer.chars().count() + commands.len() <= usize::from(geometry.help.width) {
+        format!("{footer}{commands}")
+    } else {
+        footer
+    };
     let footer = if app.session.transcript.follow {
         footer
     } else {
@@ -569,6 +576,9 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     }
     if let Some(help) = &app.help {
         crate::widgets::help::render(help, area, frame.buffer_mut());
+    }
+    if let Some(palette) = &app.palette {
+        crate::widgets::palette::render(palette, area, frame.buffer_mut());
     }
 }
 

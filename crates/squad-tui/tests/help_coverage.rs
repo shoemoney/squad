@@ -369,6 +369,7 @@ fn every_binding_drives_real_dispatch() {
         let mut a = app();
         a.focus_input = false;
         match binding.action {
+            Action::Palette => {}
             Action::Editor | Action::Globals => unreachable!(),
             Action::Redraw | Action::Suspend => {}
             Action::Help => {}
@@ -466,6 +467,7 @@ fn every_binding_drives_real_dispatch() {
             Duration::ZERO,
         );
         match binding.action {
+            Action::Palette => assert!(a.palette.is_some()),
             Action::Editor | Action::Globals => unreachable!(),
             Action::Redraw => assert!(a.redraw),
             Action::Suspend => assert!(a.notice.as_deref().unwrap().contains("Ctrl+C")),

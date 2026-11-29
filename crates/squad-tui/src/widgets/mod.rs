@@ -46,3 +46,5 @@ pub mod tune;
 pub mod bass_ackwards_prd;
 
 pub mod help;
+
+pub mod palette;

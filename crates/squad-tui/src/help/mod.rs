@@ -2,6 +2,7 @@
 mod content {
     pub mod errors;
     pub mod modes;
+    pub mod palette;
     pub mod panels;
     pub mod room;
     pub mod startup;
@@ -23,6 +24,7 @@ macro_rules! contexts { ($($v:ident => $area:ident),+ $(,)?) => {
  pub fn topic(ctx: HelpContext) -> &'static HelpTopic { match ctx { $(HelpContext::$v => &content::$area::$v),+ } }
 }; }
 contexts! {
+Palette => palette,
 Startup => startup,
 RoomLocked => startup,
 Case => panels,

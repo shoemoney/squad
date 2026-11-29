@@ -8,7 +8,7 @@ $0.00 ???????? $0.00 · pending $0.00 · remaining $0.00
                  │Ask everyone: @all <question>                                │
                  │Ask one: @all …                                              │
                  │Run a contest: type $ to see 18 modes                        │
-                 │F1 help · Ctrl+C quit                                        │
+                 │Ctrl+P commands · F1 help · Ctrl+C quit                      │
                  │TIP: /set ROUNDS 3                                           │
                  │                                                             │
                  │                                                             │
@@ -25,4 +25,4 @@ Next: Write @all and a question, then press Enter.
 > @all your question…  ·  F1 help
 
 
-INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
