@@ -102,7 +102,7 @@ fn status(session: &mut Session, g: &GenerationIdentity, status: WorkStatus) {
             context_id: ContextId("main".into()),
             attempt: g.attempt,
             status,
-            error: Some(error(g.work_id)),
+            error: Some(error(g.work_id, g.trigger_event_id)),
             debate_id: None,
             case_id: None,
             contest_id: None,
@@ -110,8 +110,8 @@ fn status(session: &mut Session, g: &GenerationIdentity, status: WorkStatus) {
     );
 }
 
-fn error(work: WorkId) -> ErrorPayload {
-    serde_json::from_value(serde_json::json!({"code":"PROVIDER_ERROR", "text":"HTTP 401 fixture", "retryable":true, "workId":work,"providerStatus":401})).unwrap()
+fn error(work: WorkId, trigger: EventId) -> ErrorPayload {
+    serde_json::from_value(serde_json::json!({"code":"PROVIDER_ERROR", "text":"HTTP 401 fixture", "retryable":true, "workId":work,"relatedEventId":trigger,"providerStatus":401})).unwrap()
 }
 #[test]
 fn failed_work_before_tokens_and_partial_are_selectable_and_retryable() {
@@ -158,4 +158,17 @@ fn failed_work_before_tokens_and_partial_are_selectable_and_retryable() {
         assert!(a.session.last_error.is_none());
         assert_eq!(a.session.transcript.cards[&g.message_id].text, "recovered");
     }
+}
+
+#[test]
+fn sibling_success_keeps_failure_but_later_request_retires_notice() {
+    let mut s = Session::default();
+    let failed = generation();
+    status(&mut s, &failed, WorkStatus::Failed);
+    let mut sibling = generation();
+    sibling.trigger_event_id = failed.trigger_event_id;
+    complete(&mut s, &sibling, "sibling answer");
+    assert!(s.last_error.is_some());
+    complete(&mut s, &generation(), "next request answer");
+    assert!(s.last_error.is_none());
 }

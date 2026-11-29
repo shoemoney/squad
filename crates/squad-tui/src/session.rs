@@ -995,7 +995,12 @@ impl Session {
                     m.completed.generation.work_id,
                     m.completed.generation.message_id,
                 );
-                self.dismiss_error();
+                if self.error_payload.as_ref().is_none_or(|error| {
+                    error.work_id == Some(m.completed.generation.work_id)
+                        || error.related_event_id != Some(m.completed.generation.trigger_event_id)
+                }) {
+                    self.dismiss_error();
+                }
                 self.transcript.complete(
                     m.completed.generation.message_id,
                     base.sender.clone(),
