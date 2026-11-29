@@ -123,14 +123,14 @@ impl App {
         if !self.session.snapshot.preflights.is_empty() || self.stop_confirmation.is_some() {
             return H::Confirm;
         }
+        if self.action_menu {
+            return H::Actions;
+        }
         if self.session.snapshot.context.pending_human.is_some() {
             return H::HumanStep;
         }
         if self.session.pick.is_some() {
             return H::Pick;
-        }
-        if self.action_menu {
-            return H::Actions;
         }
         if !self.focus_input {
             if let Some(id) = self.msg_focus

@@ -531,6 +531,9 @@ fn human_help_projects_real_choices_labels_and_answer_syntax() {
     assert!(readback.contains("a: No address") && readback.contains("OPEN"));
     let mut a = app();
     a.session.snapshot.context.pending_human = Some(p);
+    a.action_menu = true;
+    assert_eq!(a.help_context(), HelpContext::Actions);
+    a.action_menu = false;
     press(&mut a, KeyCode::F(1));
     assert_eq!(a.help.as_ref().unwrap().context, HelpContext::HumanStep);
     assert!(a.help.unwrap().notice.unwrap().contains("a: No address"));
