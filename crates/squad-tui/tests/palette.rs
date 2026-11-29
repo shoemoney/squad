@@ -387,3 +387,40 @@ fn confirm_help_labels_q_as_cancel_and_q_cancels_plan() {
         Some(squad_protocol::Request::DebateCancel { .. })
     ));
 }
+
+fn recalled_draft() -> App {
+    let mut a = app();
+    a.input
+        .apply(EditorAction::Insert("old submission".into()))
+        .unwrap();
+    a.input.accept_submission();
+    a.input
+        .apply(EditorAction::Insert("real draft".into()))
+        .unwrap();
+    a.input.apply(EditorAction::HistoryPrevious).unwrap();
+    assert_eq!(a.input.text(), "old submission");
+    a
+}
+
+#[test]
+fn palette_and_help_save_real_draft_after_history_recall() {
+    for path in ["Start $debate", "/who", "help"] {
+        let mut a = recalled_draft();
+        if path == "help" {
+            a.help = Some(HelpState::new(HelpContext::Debate));
+        } else {
+            open(&mut a);
+            query(&mut a, path);
+        }
+        press(&mut a, KeyCode::Enter);
+        assert!(a.notice.as_ref().unwrap().contains("Draft saved"), "{path}");
+        a.input.apply(EditorAction::HistoryPrevious).unwrap();
+        if path == "/who" {
+            assert_eq!(a.input.text(), "/who");
+            a.input.apply(EditorAction::HistoryPrevious).unwrap();
+        }
+        assert_eq!(a.input.text(), "real draft", "{path}");
+        a.input.apply(EditorAction::HistoryPrevious).unwrap();
+        assert_eq!(a.input.text(), "old submission", "{path}");
+    }
+}

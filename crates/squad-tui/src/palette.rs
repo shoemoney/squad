@@ -362,6 +362,7 @@ impl App {
                         self.help = Some(crate::widgets::help::HelpState::new(context));
                     }
                     Effect::Insert(text) | Effect::Local(text) => {
+                        self.input.restore_draft();
                         if !self.input.text().is_empty() {
                             self.input.accept_submission();
                             self.notice = Some("Draft saved to history · Up recalls it.".into());

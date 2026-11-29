@@ -963,6 +963,7 @@ impl App {
             Search => self.close_search(),
             Completion => self.completion_open = false,
             History => {
+                self.input.restore_draft();
                 self.completion_open = false;
                 self.refresh_preview();
             }
@@ -1252,6 +1253,7 @@ impl App {
                 && bindings::matches(key, Action::Enter)
                 && let Some(example) = help.example()
             {
+                self.input.restore_draft();
                 if !self.input.text().is_empty() {
                     self.input.accept_submission();
                     self.notice = Some("Draft saved to history · Up recalls it.".into());

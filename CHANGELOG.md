@@ -32,6 +32,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Restore a stashed draft before saving it to history when a palette command or help example replaces recalled input.
+
 - Remove contradictory and duplicate help bindings, keep working composer and redraw commands available, and label q as cancelling a pending plan.
 
 - Keep Ctrl+C active in the command palette, prevent hidden palettes below 80×24, and clear the full background behind the overlay.
