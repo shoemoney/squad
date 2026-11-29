@@ -1,0 +1,1358 @@
+//! The shareable `/save` artifact, rendered from a contest's full `/export`.
+//!
+//! `/export` is the complete transcript and evidence. This module turns the same
+//! Markdown into a document someone else can read: a title, a one-paragraph
+//! result, the full deliverable, how it was produced, and an appendix where the
+//! IDs and provenance live. No raw JSON is emitted and no UUID appears before the
+//! appendix. A contest that did not finish is labelled PARTIAL at the top.
+use serde_json::Value;
+use squad_protocol::ContestKind;
+use std::fmt::Write;
+
+/// First line of a `/save` file; `/export` output starts with [`EXPORT_NOTE`].
+pub const EXPORT_NOTE_PREFIX: &str = "<!-- Squad /export";
+pub const PARTIAL_LABEL: &str = "PARTIAL — stopped before completion";
+
+/// First line of an `/export` file: which artifact this is and how to get the other.
+pub fn export_note() -> String {
+    format!(
+        "{EXPORT_NOTE_PREFIX} · complete transcript and evidence. For the shareable result, run /save. -->\n"
+    )
+}
+/// The same promise, for `/save` output.
+pub fn save_note(scope: &str) -> String {
+    format!(
+        "<!-- Squad /save · shareable result. For the complete transcript and evidence, run /export {scope}. -->\n"
+    )
+}
+
+/// Run facts the exporter cannot see; the caller reads them from its session.
+#[derive(Debug, Clone, Default)]
+pub struct ResultMeta {
+    /// Capitalised mode name, such as `Survey`.
+    pub label: String,
+    /// The `/export` scope word, such as `survey`.
+    pub scope: String,
+    pub topic: String,
+    pub partial: bool,
+    pub members: Vec<String>,
+    pub judge: Option<String>,
+    pub rounds: Option<u32>,
+    pub cost_usd: Option<f64>,
+    pub date: Option<String>,
+    pub session_id: Option<String>,
+    pub contest_id: Option<String>,
+}
+
+struct Sec {
+    level: usize,
+    title: String,
+    body: String,
+}
+struct Doc {
+    preamble: String,
+    secs: Vec<Sec>,
+}
+struct Parts {
+    summary: String,
+    body: String,
+    appendix: String,
+}
+
+fn parse(md: &str) -> Doc {
+    let mut doc = Doc {
+        preamble: String::new(),
+        secs: Vec::new(),
+    };
+    let mut fence: Option<(char, usize)> = None;
+    for line in md.split_inclusive('\n') {
+        let trimmed = line.trim_start();
+        let marker = trimmed.chars().next().unwrap_or(' ');
+        let count = trimmed.chars().take_while(|c| *c == marker).count();
+        let opens_inline = marker == '`' && trimmed[count..].contains('`');
+        if matches!(marker, '`' | '~') && count >= 3 && !opens_inline {
+            match fence {
+                Some((c, n)) if c == marker && count >= n => fence = None,
+                None => fence = Some((marker, count)),
+                _ => {}
+            }
+        } else if fence.is_none() {
+            let level = line.chars().take_while(|c| *c == '#').count();
+            if (1..=6).contains(&level) && line[level..].starts_with(' ') {
+                doc.secs.push(Sec {
+                    level,
+                    title: line[level..].trim().to_owned(),
+                    body: String::new(),
+                });
+                continue;
+            }
+        }
+        match doc.secs.last_mut() {
+            Some(sec) => sec.body.push_str(line),
+            None => doc.preamble.push_str(line),
+        }
+    }
+    doc
+}
+
+impl Doc {
+    fn find(&self, title: &str) -> Option<&Sec> {
+        self.secs.iter().find(|s| s.title == title)
+    }
+    fn prefixed(&self, prefix: &str) -> impl Iterator<Item = &Sec> {
+        let prefix = prefix.to_owned();
+        self.secs
+            .iter()
+            .filter(move |s| s.title.starts_with(&prefix))
+    }
+    fn index(&self, title: &str) -> Option<usize> {
+        self.secs.iter().position(|s| s.title == title)
+    }
+    /// Concatenate sections from `from` up to (excluding) `to`.
+    fn span(&self, from: usize, to: usize) -> String {
+        self.secs[from..to.min(self.secs.len())]
+            .iter()
+            .map(|s| sec_md(s, 1))
+            .collect()
+    }
+}
+
+fn is_uuid_at(b: &[u8], i: usize) -> bool {
+    if i + 36 > b.len() {
+        return false;
+    }
+    (0..36).all(|k| match k {
+        8 | 13 | 18 | 23 => b[i + k] == b'-',
+        _ => b[i + k].is_ascii_hexdigit(),
+    }) && (i == 0 || !b[i - 1].is_ascii_alphanumeric())
+        && b.get(i + 36).is_none_or(|c| !c.is_ascii_alphanumeric())
+}
+/// Replace every UUID with its first eight characters.
+fn shorten_uuids(text: &str) -> String {
+    let b = text.as_bytes();
+    let mut out = String::with_capacity(text.len());
+    let mut i = 0;
+    while i < b.len() {
+        if is_uuid_at(b, i) {
+            out.push_str(&text[i..i + 8]);
+            i += 36;
+        } else {
+            let ch = text[i..].chars().next().unwrap();
+            out.push(ch);
+            i += ch.len_utf8();
+        }
+    }
+    out
+}
+fn has_uuid(text: &str) -> bool {
+    let b = text.as_bytes();
+    (0..b.len()).any(|i| is_uuid_at(b, i))
+}
+
+fn humanize(key: &str) -> String {
+    let mut out = String::new();
+    for (i, c) in key.chars().enumerate() {
+        if c == '_' || c == '-' {
+            out.push(' ');
+        } else if c.is_uppercase() && i > 0 {
+            out.push(' ');
+            out.extend(c.to_lowercase());
+        } else if i == 0 {
+            out.extend(c.to_uppercase());
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+fn scalar(v: &Value) -> Option<String> {
+    match v {
+        Value::Null => Some("—".into()),
+        Value::Bool(b) => Some(if *b { "yes" } else { "no" }.into()),
+        Value::Number(n) => Some(n.to_string()),
+        Value::String(s) => Some(s.replace('\n', " ").replace('|', "\\|")),
+        _ => None,
+    }
+}
+fn value_md(v: &Value, depth: usize, out: &mut String) {
+    let pad = "  ".repeat(depth);
+    match v {
+        Value::Object(map) => {
+            for (k, v) in map {
+                match scalar(v) {
+                    Some(s) => {
+                        let _ = writeln!(out, "{pad}- **{}:** {s}", humanize(k));
+                    }
+                    None => {
+                        let _ = writeln!(out, "{pad}- **{}:**", humanize(k));
+                        value_md(v, depth + 1, out);
+                    }
+                }
+            }
+        }
+        Value::Array(items) => {
+            let flat_objects = !items.is_empty()
+                && items.iter().all(|i| {
+                    i.as_object()
+                        .is_some_and(|o| !o.is_empty() && o.values().all(|v| scalar(v).is_some()))
+                });
+            if flat_objects {
+                let first = items[0].as_object().unwrap();
+                let keys: Vec<&String> = first.keys().collect();
+                let same = items.iter().all(|i| {
+                    let o = i.as_object().unwrap();
+                    o.len() == keys.len() && keys.iter().all(|k| o.contains_key(*k))
+                });
+                if same && keys.len() <= 8 {
+                    let _ = writeln!(
+                        out,
+                        "{pad}| {} |",
+                        keys.iter()
+                            .map(|k| humanize(k))
+                            .collect::<Vec<_>>()
+                            .join(" | ")
+                    );
+                    let _ = writeln!(out, "{pad}|{}|", vec!["---"; keys.len()].join("|"));
+                    for item in items {
+                        let o = item.as_object().unwrap();
+                        let cells: Vec<String> = keys
+                            .iter()
+                            .map(|k| scalar(&o[*k]).unwrap_or_default())
+                            .collect();
+                        let _ = writeln!(out, "{pad}| {} |", cells.join(" | "));
+                    }
+                    return;
+                }
+            }
+            for item in items {
+                match scalar(item) {
+                    Some(s) => {
+                        let _ = writeln!(out, "{pad}- {s}");
+                    }
+                    None => {
+                        let _ = writeln!(out, "{pad}-");
+                        value_md(item, depth + 1, out);
+                    }
+                }
+            }
+        }
+        other => {
+            let _ = writeln!(out, "{pad}{}", scalar(other).unwrap_or_default());
+        }
+    }
+}
+fn json_md(raw: &str) -> String {
+    match serde_json::from_str::<Value>(raw) {
+        Ok(v) => {
+            let mut out = String::new();
+            value_md(&v, 0, &mut out);
+            out
+        }
+        Err(_) => "_(structured data omitted; see /export)_\n".into(),
+    }
+}
+
+/// Rewrite one section body: JSON fences become lists and tables, banner art and
+/// engine state chatter disappear, and all-caps label lines become bold.
+fn clean(body: &str) -> String {
+    let mut out = String::new();
+    let mut lines = body.lines().peekable();
+    while let Some(line) = lines.next() {
+        let t = line.trim_start();
+        if let Some(info) = t.strip_prefix("```").filter(|info| !info.contains('`')) {
+            let lang = info.trim();
+            let mut inner = String::new();
+            for l in lines.by_ref() {
+                if l.trim_start().starts_with("```") {
+                    break;
+                }
+                inner.push_str(l);
+                inner.push('\n');
+            }
+            match lang {
+                "json" => out.push_str(&json_md(&inner)),
+                "text" => {}
+                _ => {
+                    let _ = write!(out, "```{lang}\n{inner}```\n");
+                }
+            }
+            continue;
+        }
+        if line.contains(" state: ")
+            && line
+                .split(" state: ")
+                .next()
+                .is_some_and(|w| !w.contains(' '))
+        {
+            continue;
+        }
+        let caps = line.len() >= 4
+            && line.chars().any(|c| c.is_ascii_uppercase())
+            && line.chars().all(|c| c.is_ascii_uppercase() || c == ' ');
+        if caps {
+            let mut chars = line.trim().chars();
+            let first = chars.next().unwrap();
+            let _ = writeln!(out, "**{first}{}**", chars.as_str().to_lowercase());
+        } else {
+            out.push_str(line);
+            out.push('\n');
+        }
+    }
+    squeeze(&out)
+}
+fn squeeze(text: &str) -> String {
+    let mut out = String::new();
+    let mut blank = 0;
+    for line in text.lines() {
+        if line.trim().is_empty() {
+            blank += 1;
+            if blank > 1 {
+                continue;
+            }
+        } else {
+            blank = 0;
+        }
+        out.push_str(line.trim_end());
+        out.push('\n');
+    }
+    out.trim().to_owned()
+}
+
+fn sec_md(sec: &Sec, shift: usize) -> String {
+    let body = clean(&sec.body);
+    let level = (sec.level + shift).min(6);
+    let mut out = format!("{} {}\n\n", "#".repeat(level), sec.title);
+    if !body.is_empty() {
+        out.push_str(&body);
+        out.push_str("\n\n");
+    }
+    out
+}
+fn first_prose(text: &str) -> Option<String> {
+    clean(text)
+        .split("\n\n")
+        .map(str::trim)
+        .find(|p| {
+            !p.is_empty()
+                && !p.starts_with(['#', '-', '|', '`', '*', '>'])
+                && !p.starts_with("Result:")
+        })
+        .map(|p| p.replace('\n', " "))
+}
+fn trunc(text: &str, max: usize) -> String {
+    let flat = text.replace('\n', " ");
+    if flat.chars().count() <= max {
+        return flat;
+    }
+    let cut: String = flat.chars().take(max).collect();
+    format!("{}…", cut.trim_end())
+}
+fn bullets(text: &str) -> usize {
+    text.lines().filter(|l| l.starts_with("- ")).count()
+}
+fn plural(n: usize, one: &str, many: &str) -> String {
+    format!("{n} {}", if n == 1 { one } else { many })
+}
+
+// ---------------------------------------------------------------- modes
+
+fn survey(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
+    let map_at = doc.index("Survey claim map")?;
+    let mut claims: Vec<(String, String)> = Vec::new();
+    for s in &doc.secs[..map_at] {
+        if let Some((id, text)) = s.title.split_once(" · ")
+            && has_uuid(id)
+            && id.len() == 36
+        {
+            claims.push((id.to_owned(), text.to_owned()));
+        }
+    }
+    let status = doc.secs[map_at]
+        .body
+        .lines()
+        .find(|l| !l.trim().is_empty())?
+        .trim()
+        .to_owned();
+    let mut body = String::new();
+    for s in &doc.secs[map_at + 1..] {
+        let mut sec = Sec {
+            level: s.level,
+            title: s.title.clone(),
+            body: String::new(),
+        };
+        for l in s.body.lines() {
+            if l.trim() == status {
+                continue;
+            }
+            sec.body.push_str(l);
+            sec.body.push('\n');
+        }
+        body.push_str(&sec_md(&sec, 0));
+    }
+    let mut body = format!("{status}\n\n{body}");
+    for (id, text) in &claims {
+        body = body.replace(id, &format!("“{text}”"));
+    }
+    let count = |name: &str| {
+        doc.secs[map_at..]
+            .iter()
+            .find(|s| s.title == name)
+            .map_or(0, |s| bullets(&s.body))
+    };
+    let top = doc.secs[map_at..]
+        .iter()
+        .find(|s| s.title == "Consensus")
+        .and_then(|s| s.body.lines().find(|l| l.starts_with("- ")))
+        .and_then(|l| {
+            let id = l.trim_start_matches("- ").split(':').next()?;
+            claims.iter().find(|(c, _)| c == id).map(|(_, t)| t.clone())
+        });
+    let members = if meta.members.is_empty() {
+        doc.prefixed("Source @").count()
+    } else {
+        meta.members.len()
+    };
+    let mut summary = format!(
+        "{} answered and voted. Claim map: {} consensus · {} contested · {} · {}.",
+        plural(members, "member", "members"),
+        count("Consensus"),
+        count("Contested"),
+        plural(count("Lone insights"), "lone insight", "lone insights"),
+        plural(count("Lone dissents"), "lone dissent", "lone dissents"),
+    );
+    if let Some(top) = top {
+        let _ = write!(summary, " Strongest consensus: “{top}”.");
+    }
+    let mut appendix = String::from("### Claims and their IDs\n\n");
+    for (id, text) in &claims {
+        let _ = writeln!(appendix, "- `{id}` — {text}");
+    }
+    appendix.push('\n');
+    for s in doc.prefixed("Source @") {
+        appendix.push_str(&sec_md(s, 0));
+    }
+    Some(Parts {
+        summary,
+        body,
+        appendix,
+    })
+}
+
+fn debate(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
+    let v = doc
+        .secs
+        .iter()
+        .position(|s| s.title.starts_with("Verdict · debate "))?;
+    let winner = doc.secs[v]
+        .body
+        .lines()
+        .find_map(|l| l.strip_prefix("Winner: "))?
+        .trim()
+        .to_owned();
+    let decision = doc
+        .find("Decision")
+        .map_or(String::new(), |s| clean(&s.body));
+    let mut scores = String::from("| Member | Criterion | Score | Reason |\n|---|---|---:|---|\n");
+    let mut any = false;
+    for s in &doc.secs[v..] {
+        let parts: Vec<&str> = s.title.split(" · ").collect();
+        if parts.len() == 3
+            && let Some(score) = parts[2].strip_suffix("/10")
+            && score.chars().all(|c| c.is_ascii_digit())
+        {
+            any = true;
+            let _ = writeln!(
+                scores,
+                "| {} | {} | {}/10 | {} |",
+                parts[0],
+                parts[1],
+                score,
+                clean(&s.body)
+                    .split("\n\n")
+                    .next()
+                    .unwrap_or("")
+                    .replace('\n', " ")
+            );
+        }
+    }
+    let mut totals = String::new();
+    for line in doc.secs[v..].iter().flat_map(|s| s.body.lines()) {
+        if line.starts_with("Weighted total · ") || line.starts_with("roundTally · ") {
+            let (k, rest) = line.split_once(" · ")?;
+            let k = if k == "roundTally" {
+                "Round tally"
+            } else {
+                "Weighted total"
+            };
+            let _ = writeln!(totals, "- {k} · {rest}");
+        }
+    }
+    let mut body = format!("**Winner:** {winner}\n\n");
+    if !decision.is_empty() {
+        let _ = write!(body, "### Decision\n\n{decision}\n\n");
+    }
+    if any {
+        let _ = write!(body, "### Scores\n\n{scores}\n");
+    }
+    if !totals.is_empty() {
+        let _ = write!(body, "### Totals\n\n{totals}\n");
+    }
+    for s in &doc.secs[v..] {
+        if s.title == "What to steal from loser" {
+            body.push_str(&sec_md(s, 1));
+        }
+    }
+    let judge = meta
+        .judge
+        .as_deref()
+        .or_else(|| doc.secs[v].title.split("judge ").nth(1));
+    let mut summary = format!("{winner} won the debate");
+    if let Some(j) = judge {
+        let _ = write!(summary, ", ruled by {j}");
+    }
+    summary.push('.');
+    if !decision.is_empty() {
+        let _ = write!(
+            summary,
+            " Reason: {}.",
+            trunc(decision.trim_end_matches('.'), 200)
+        );
+    }
+    let mut appendix = String::new();
+    if let Some(t) = doc.find("Topic") {
+        appendix.push_str(&sec_md(t, 0));
+    }
+    for s in doc.prefixed("Original solution") {
+        appendix.push_str(&sec_md(s, 0));
+    }
+    for s in doc
+        .secs
+        .iter()
+        .filter(|s| s.title.contains(" · debate ") && s.title.contains("· round "))
+    {
+        appendix.push_str(&sec_md(s, 0));
+    }
+    for s in doc
+        .secs
+        .iter()
+        .filter(|s| s.title.starts_with("Debate ") && s.title.ends_with(" score"))
+    {
+        appendix.push_str(&sec_md(s, 0));
+    }
+    appendix.push_str(
+        &sec_md(&doc.secs[v], 0)
+            .lines()
+            .take(1)
+            .collect::<Vec<_>>()
+            .join("\n"),
+    );
+    appendix.push('\n');
+    Some(Parts {
+        summary,
+        body,
+        appendix,
+    })
+}
+
+fn tournament(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
+    let at = doc
+        .secs
+        .iter()
+        .position(|s| s.title.starts_with("Champion: "))?;
+    let champ = doc.secs[at]
+        .title
+        .trim_start_matches("Champion: ")
+        .to_owned();
+    let name = champ.split(" · ").next().unwrap_or(&champ).to_owned();
+    let mut body = format!("**Champion:** {champ}\n\n");
+    let table = clean(&doc.secs[at].body);
+    if !table.is_empty() {
+        let _ = write!(body, "### Final placements\n\n{table}\n\n");
+    }
+    let answer = doc
+        .secs
+        .iter()
+        .rev()
+        .find(|s| s.title.starts_with("Round ") && s.title.contains(&format!("· {name} ·")));
+    if let Some(a) = answer {
+        let _ = write!(body, "### Champion's final answer\n\n{}\n", clean(&a.body));
+    }
+    let rounds = doc.prefixed("Accepted ranking").count();
+    let mut appendix = String::new();
+    for s in doc.prefixed("Accepted ranking") {
+        appendix.push_str(&sec_md(s, 0));
+    }
+    Some(Parts {
+        summary: format!(
+            "{name} won the tournament after {}.",
+            plural(rounds, "elimination round", "elimination rounds")
+        ),
+        body,
+        appendix,
+    })
+}
+
+fn grill(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
+    let at = doc
+        .secs
+        .iter()
+        .position(|s| s.title.starts_with("FINAL PLAN v"))?;
+    let end = doc.index("Complete attributed question-and-answer appendix")?;
+    let body = doc.span(at, end);
+    let questions = doc.secs[end..]
+        .iter()
+        .filter(|s| s.title.contains(" · question "))
+        .count();
+    let mut appendix = String::new();
+    appendix.push_str(&doc.span(end, doc.secs.len()));
+    Some(Parts {
+        summary: format!(
+            "The final plan below survived {}.",
+            plural(questions, "attributed question", "attributed questions")
+        ),
+        body,
+        appendix,
+    })
+}
+
+fn census(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
+    let full: String = doc.secs.last()?.body.clone();
+    let from = full.lines().position(|l| l.starts_with("CENSUS · pass "))?;
+    let lines: Vec<&str> = full.lines().skip(from).collect();
+    let to = lines
+        .iter()
+        .rposition(|l| l.contains(" · reporting"))
+        .unwrap_or(lines.len());
+    let report = lines[..to].join("\n");
+    let mut it = report.lines();
+    let head = it.next().unwrap_or("").to_owned();
+    let rest: String = it.collect::<Vec<_>>().join("\n");
+    let found = rest
+        .lines()
+        .find(|l| l.starts_with("Found "))
+        .unwrap_or("")
+        .to_owned();
+    let body = format!("**{head}**\n\n{}", clean(&rest));
+    let mut appendix = String::new();
+    for s in doc.prefixed("Plan version") {
+        appendix.push_str(&sec_md(s, 0));
+    }
+    if let Some(s) = doc
+        .secs
+        .iter()
+        .rev()
+        .find(|s| s.title.starts_with("Anonymous ledger"))
+    {
+        appendix.push_str(&sec_md(s, 0));
+    }
+    Some(Parts {
+        summary: format!("{head}. {found}").replace("..", "."),
+        body,
+        appendix,
+    })
+}
+
+fn crosscheck(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
+    let ruling = doc.secs.iter().find(|s| s.title == "Ruling")?;
+    let mut groups: Vec<(String, usize)> = Vec::new();
+    let mut lines = ruling.body.lines().peekable();
+    let mut extra = String::new();
+    while let Some(line) = lines.next() {
+        let Some(item) = line.strip_prefix("- ") else {
+            continue;
+        };
+        let kind = item.split_once(" · ").map_or(item, |(_, k)| k).to_owned();
+        let fix = lines
+            .peek()
+            .and_then(|l| l.trim().strip_prefix("Proposed fix: "))
+            .map(str::to_owned);
+        if fix.is_some() {
+            lines.next();
+        }
+        let key = match fix {
+            Some(f) => format!("{kind} → fix: {f}"),
+            None => kind,
+        };
+        if item.starts_with("Addition ") {
+            let _ = writeln!(extra, "- {}", shorten_uuids(&key));
+        } else if let Some(g) = groups.iter_mut().find(|g| g.0 == key) {
+            g.1 += 1;
+        } else {
+            groups.push((key, 1));
+        }
+    }
+    let total: usize = groups.iter().map(|g| g.1).sum();
+    let mut body = String::from("### Ruling\n\n| Finding | Count |\n|---|---:|\n");
+    for (k, n) in &groups {
+        let _ = writeln!(body, "| {} | {n} |", k.replace('|', "\\|"));
+    }
+    if !extra.is_empty() {
+        let _ = write!(body, "\n### Additions\n\n{extra}");
+    }
+    let ledger_at = doc.index("Coverage ledger")?;
+    let tail = doc.secs[ledger_at].body.lines().filter(|l| {
+        !l.starts_with("- ") && !l.trim().starts_with("Proposed fix:") && !l.trim().is_empty()
+    });
+    let tail: Vec<&str> = tail.collect();
+    if !tail.is_empty() {
+        let _ = write!(body, "\n### Audit\n\n{}\n", tail.join("\n\n"));
+    }
+    let clean_audit = tail.iter().any(|l| l.contains("Clean audit: true"));
+    let summary = format!(
+        "{} ruled on the grid; the audit was {}.",
+        plural(total, "gap", "gaps"),
+        if clean_audit { "clean" } else { "not clean" }
+    );
+    let appendix = sec_md(&doc.secs[ledger_at], 0);
+    Some(Parts {
+        summary,
+        body,
+        appendix,
+    })
+}
+
+fn probe(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
+    let tree = doc.index("Decision tree")?;
+    let end = doc.index("Probe · complete").unwrap_or(doc.secs.len());
+    let body = doc.span(tree, end);
+    let limitation = doc.secs[tree..end]
+        .iter()
+        .rev()
+        .find(|s| s.title == "Limitation")
+        .map(|s| clean(&s.body));
+    let root = doc.secs[tree..end]
+        .iter()
+        .find(|s| s.title.starts_with("Node "))
+        .and_then(|s| {
+            s.body
+                .lines()
+                .map(str::trim)
+                .filter(|l| !l.is_empty())
+                .nth(1)
+                .map(str::to_owned)
+        });
+    let summary = format!(
+        "{}{}",
+        root.map_or("The probe produced a decision tree.".into(), |r| format!(
+            "Decision tree: {r}."
+        )),
+        limitation
+            .and_then(|l| l.lines().next().map(|f| format!(" {f}.")))
+            .unwrap_or_default()
+    );
+    let mut appendix = String::new();
+    for name in [
+        "Diagnostic brief",
+        "Ruled out",
+        "Inspectable resources",
+        "Explainers",
+        "Checkers",
+    ] {
+        if let Some(s) = doc.find(name) {
+            appendix.push_str(&sec_md(s, 0));
+        }
+    }
+    for s in doc.secs[..tree]
+        .iter()
+        .filter(|s| s.title.starts_with("Explanation ") || s.title.starts_with("Check "))
+    {
+        appendix.push_str(&sec_md(s, 0));
+    }
+    Some(Parts {
+        summary,
+        body,
+        appendix,
+    })
+}
+
+fn forge(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
+    let h1 = doc.secs.first()?;
+    let mut paras = h1.body.trim().splitn(2, "\n\n");
+    let verdict = paras.next()?.trim().to_owned();
+    let artifact = paras.next().unwrap_or("").trim().to_owned();
+    let stop = doc.index("Ballot label maps").unwrap_or(doc.secs.len());
+    let appendix = doc.span(1, stop);
+    Some(Parts {
+        summary: verdict,
+        body: clean(&artifact),
+        appendix,
+    })
+}
+
+fn forecast(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
+    let h1 = doc.secs.first()?;
+    let pooled = h1
+        .body
+        .lines()
+        .find(|l| l.starts_with("Pooled probability:"))?
+        .replace("**", "");
+    let question = h1
+        .body
+        .lines()
+        .find(|l| !l.trim().is_empty())
+        .unwrap_or("")
+        .to_owned();
+    let stop = doc
+        .secs
+        .iter()
+        .position(|s| s.title.starts_with("forecast."))
+        .unwrap_or(doc.secs.len());
+    let mut body = clean(&h1.body);
+    for s in &doc.secs[1..stop] {
+        body.push_str("\n\n");
+        body.push_str(&sec_md(s, 1));
+    }
+    let mut appendix = String::new();
+    for s in doc.secs[stop..].iter().filter(|s| {
+        s.title.starts_with("forecast.frame")
+            || s.title.starts_with("forecast.estimate")
+            || s.title.starts_with("forecast.revise")
+    }) {
+        appendix.push_str(&sec_md(s, 0));
+    }
+    let spread = h1
+        .body
+        .lines()
+        .find(|l| l.starts_with("Spread of the room"))
+        .unwrap_or("");
+    Some(Parts {
+        summary: format!("{question} {pooled}. {spread}").trim().to_owned(),
+        body: squeeze(&body),
+        appendix,
+    })
+}
+
+fn decide(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
+    let h1 = doc.secs.first()?;
+    let stop = doc
+        .index("Committed proposals and tally inputs")
+        .unwrap_or(doc.secs.len());
+    let names: Vec<(String, String)> = h1
+        .body
+        .lines()
+        .filter_map(|l| l.strip_prefix("- "))
+        .filter_map(|l| {
+            let (id, rest) = l.split_once(": ")?;
+            Some((id.to_owned(), rest.split(" — ").next()?.to_owned()))
+        })
+        .collect();
+    let winner = h1
+        .body
+        .lines()
+        .find_map(|l| l.strip_prefix("Winner: "))?
+        .trim()
+        .to_owned();
+    let how = h1
+        .body
+        .lines()
+        .skip_while(|l| !l.starts_with("Winner: "))
+        .nth(1)
+        .unwrap_or("")
+        .to_owned();
+    let label = names
+        .iter()
+        .find(|(id, _)| *id == winner)
+        .map_or(winner.clone(), |(id, n)| format!("{n} ({id})"));
+    let mut body = clean(&h1.body.replace("DECIDE\n", ""));
+    for s in &doc.secs[1..stop] {
+        body.push_str("\n\n");
+        body.push_str(&sec_md(s, 1));
+    }
+    let mut appendix = String::new();
+    for s in doc.secs[stop..]
+        .iter()
+        .filter(|s| s.title.starts_with("decide.options") || s.title.starts_with("decide.criteria"))
+    {
+        appendix.push_str(&sec_md(s, 0));
+    }
+    Some(Parts {
+        summary: format!("Winner: {label}. {how}"),
+        body,
+        appendix,
+    })
+}
+
+fn negotiate(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
+    let h1 = doc.secs.first()?;
+    let playbook = doc.index("PLAYBOOK")?;
+    let mut body = String::new();
+    let caveat = h1.body.lines().find(|l| !l.trim().is_empty()).unwrap_or("");
+    let _ = write!(body, "_{caveat}_\n\n");
+    for name in [
+        "Strategy sheet",
+        "Public scenario",
+        "Assumptions to confirm",
+    ] {
+        if let Some(s) = doc.find(name) {
+            body.push_str(&sec_md(s, 1));
+        }
+    }
+    body.push_str(&doc.span(playbook, doc.secs.len()));
+    let opening = doc.find("Opening").map(|s| clean(&s.body));
+    let tables = doc.prefixed("TABLE ").count();
+    let summary = format!(
+        "A rehearsal across {} against modelled counterparts{}. These are hypothetical counterparts, not facts.",
+        plural(tables, "table", "tables"),
+        opening.map_or(String::new(), |o| format!(
+            "; the playbook opens: {}",
+            trunc(&o, 120)
+        ))
+    );
+    let mut appendix = String::new();
+    for name in ["Role draw", "Outcome counts", "Packages"] {
+        if let Some(s) = doc.find(name) {
+            appendix.push_str(&sec_md(s, 0));
+        }
+    }
+    Some(Parts {
+        summary,
+        body: squeeze(&body),
+        appendix,
+    })
+}
+
+fn blow_it_up(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
+    let h1_body = &doc.preamble;
+    let at = h1_body.find("WHAT SURVIVED").map(|i| &h1_body[i..])?;
+    let mut body = clean(at);
+    let stop = doc.index("Target snapshot").unwrap_or(doc.secs.len());
+    let mut vectors = doc.secs[..stop]
+        .iter()
+        .filter(|s| s.title.contains(" · score "))
+        .peekable();
+    let top = vectors.peek().map(|s| s.title.clone());
+    let n = doc.secs[..stop]
+        .iter()
+        .filter(|s| s.title.contains(" · score "))
+        .count();
+    for s in &doc.secs[..stop] {
+        body.push_str("\n\n");
+        body.push_str(&sec_md(s, 0));
+    }
+    let summary = format!(
+        "{} survived the attack{}.",
+        plural(n, "vector", "vectors"),
+        top.map_or(String::new(), |t| format!("; the worst is {t}"))
+    );
+    let mut appendix = String::new();
+    if let Some(s) = doc.find("Target snapshot") {
+        appendix.push_str(&sec_md(s, 0));
+    }
+    if let Some(s) = doc.find("Private lens draw") {
+        appendix.push_str(&sec_md(s, 0));
+    }
+    Some(Parts {
+        summary,
+        body: squeeze(&body),
+        appendix,
+    })
+}
+
+fn rank(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
+    let h1 = doc.secs.first()?;
+    let stop = doc
+        .index("Win matrix and fitted strengths")
+        .unwrap_or(doc.secs.len());
+    let mut body = clean(&h1.body);
+    for s in &doc.secs[1..stop] {
+        body.push_str("\n\n");
+        body.push_str(&sec_md(s, 1));
+    }
+    let order = doc.find("ORDER")?;
+    let top = order
+        .body
+        .lines()
+        .find(|l| l.starts_with("1. "))?
+        .trim_start_matches("1. ")
+        .to_owned();
+    let n = order
+        .body
+        .lines()
+        .filter(|l| l.chars().next().is_some_and(|c| c.is_ascii_digit()))
+        .count();
+    let judgments = doc.find("All judgments").map_or(0, |s| bullets(&s.body));
+    let appendix = format!(
+        "{} are listed in the full export, with the win matrix and fitted strengths.\n",
+        plural(judgments, "pairwise judgment", "pairwise judgments")
+    );
+    Some(Parts {
+        summary: format!(
+            "{} ranked; the top item is {}.",
+            plural(n, "item", "items"),
+            top.split(" (").next().unwrap_or(&top)
+        ),
+        body: squeeze(&body),
+        appendix,
+    })
+}
+
+fn readback(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
+    let status = doc
+        .preamble
+        .lines()
+        .find(|l| !l.trim().is_empty())?
+        .to_owned();
+    let mut body = format!(
+        "**{status}**\n\n{}\n\n",
+        doc.preamble
+            .lines()
+            .filter(|l| l.starts_with("- "))
+            .collect::<Vec<_>>()
+            .join("\n")
+    );
+    for name in ["Final spec", "Convergence"] {
+        body.push_str(&sec_md(doc.find(name)?, 1));
+    }
+    let open = bullets(&doc.preamble);
+    let mut appendix = String::new();
+    for s in doc.secs.iter().filter(|s| {
+        s.title == "Human raw answers"
+            || s.title
+                .split_once(". ")
+                .is_some_and(|(n, _)| n.chars().all(|c| c.is_ascii_digit()))
+    }) {
+        appendix.push_str(&sec_md(s, 0));
+    }
+    Some(Parts {
+        summary: format!(
+            "{status}. {} to settle before building from this spec.",
+            plural(open, "open question", "open questions")
+        ),
+        body: squeeze(&body),
+        appendix,
+    })
+}
+
+fn debugging(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
+    let h1 = doc.secs.first()?;
+    let result = h1
+        .body
+        .lines()
+        .find_map(|l| l.strip_prefix("Result: "))?
+        .to_owned();
+    let mut body = String::new();
+    for name in ["Brief", "DIFFERENTIAL", "Report", "Suggested patch"] {
+        if let Some(s) = doc.find(name) {
+            body.push_str(&sec_md(s, 1));
+        }
+    }
+    let report = doc
+        .find("Report")
+        .and_then(|s| first_prose(&s.body))
+        .unwrap_or_default();
+    let mut appendix = String::new();
+    for s in doc
+        .secs
+        .iter()
+        .filter(|s| s.title == "Hypothesis tables" || s.title.starts_with("ROUND "))
+    {
+        appendix.push_str(&sec_md(s, 0));
+    }
+    Some(Parts {
+        summary: format!("Result: {result}. {report}"),
+        body: squeeze(&body),
+        appendix,
+    })
+}
+
+fn trace(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
+    let brief = doc.index("BRIEF")?;
+    let stop = doc
+        .index("Numbered source packet")
+        .unwrap_or(doc.secs.len());
+    let body = doc.span(brief, stop);
+    let result = doc
+        .secs
+        .first()?
+        .body
+        .lines()
+        .find_map(|l| l.strip_prefix("Result: "))
+        .unwrap_or("complete")
+        .to_owned();
+    let claims = doc.secs[brief..stop]
+        .iter()
+        .filter(|s| s.title.starts_with('['))
+        .count();
+    let gist = doc.secs[brief + 1..stop]
+        .iter()
+        .find_map(|s| first_prose(&s.body))
+        .unwrap_or_default();
+    let mut appendix = String::new();
+    if let Some(s) = doc.find("Numbered source packet") {
+        appendix.push_str(
+            &doc.span(
+                doc.index(&s.title)?,
+                doc.index("Extraction and verification evidence")
+                    .unwrap_or(doc.secs.len()),
+            ),
+        );
+    }
+    Some(Parts {
+        summary: format!(
+            "Trace {result}: {} checked against the source packet. {gist}",
+            plural(claims, "claim", "claims")
+        ),
+        body,
+        appendix,
+    })
+}
+
+fn tune(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
+    let h1 = doc.secs.first()?;
+    let headline = h1
+        .body
+        .lines()
+        .find(|l| !l.trim().is_empty())?
+        .replace('`', "");
+    let mut body = format!("{}\n\n", headline);
+    for name in ["Winning prompt", "Diff", "Lineage", "Held-out scores"] {
+        if let Some(s) = doc.find(name) {
+            body.push_str(&sec_md(s, 1));
+        }
+    }
+    let mut appendix = String::new();
+    for name in ["Train scores (last sheet)", "Generations"] {
+        if let Some(s) = doc.find(name) {
+            appendix.push_str(&sec_md(s, 0));
+        }
+    }
+    Some(Parts {
+        summary: headline,
+        body: squeeze(&body),
+        appendix,
+    })
+}
+
+fn prd(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
+    let h1 = doc.secs.first()?;
+    let stop = doc.index("Appendix")?;
+    let end = doc.index("Full contest record").unwrap_or(doc.secs.len());
+    let mut body = format!("# {}\n\n{}", h1.title, clean(&h1.body));
+    for s in &doc.secs[1..stop] {
+        body.push_str("\n\n");
+        body.push_str(&sec_md(s, 1));
+    }
+    let milestones = doc.secs[1..stop]
+        .iter()
+        .filter(|s| s.level == 3 && s.title.starts_with('M'))
+        .count();
+    let done = doc
+        .find("Definition of done")
+        .map_or(0, |s| bullets(&s.body));
+    let checks = h1
+        .body
+        .lines()
+        .find(|l| !l.trim().is_empty() && !l.starts_with("**"))
+        .unwrap_or("")
+        .to_owned();
+    let appendix = doc.span(stop + 1, end);
+    // The deliverable already carries its own title; demote it under "Full result".
+    let body = body.replacen(
+        &format!("# {}\n\n", h1.title),
+        &format!("### {}\n\n", h1.title),
+        1,
+    );
+    Some(Parts {
+        summary: format!(
+            "A PRD for “{}” with {} and {}. {checks}",
+            h1.title,
+            plural(milestones, "milestone", "milestones"),
+            plural(done, "definition-of-done item", "definition-of-done items"),
+        ),
+        body: squeeze(&body),
+        appendix: format!("### Appendix from the PRD\n\n{appendix}"),
+    })
+}
+
+/// Everything that exists, in human terms, for a contest that did not finish.
+fn partial(doc: &Doc, meta: &ResultMeta) -> Parts {
+    let min = doc.secs.iter().map(|s| s.level).min().unwrap_or(3);
+    let shift = 3usize.saturating_sub(min);
+    let mut body = clean(&doc.preamble);
+    for s in &doc.secs {
+        if s.title == "Squad transcript" {
+            body.push_str("\n\n");
+            body.push_str(&clean(&s.body));
+            continue;
+        }
+        if clean(&s.body).is_empty() && s.title.contains("state") {
+            continue;
+        }
+        body.push_str("\n\n");
+        body.push_str(&sec_md(s, shift));
+    }
+    let outcome = doc
+        .secs
+        .iter()
+        .flat_map(|s| s.body.lines())
+        .chain(doc.preamble.lines())
+        .find_map(|l| l.strip_prefix("Outcome: "))
+        .map(|o| format!(" It ended as: {o}."))
+        .unwrap_or_default();
+    Parts {
+        summary: format!(
+            "This {} stopped before it produced a final result.{outcome} Everything it had produced by then is listed below; nothing here is a verdict.",
+            meta.label.to_lowercase()
+        ),
+        body: squeeze(&body),
+        appendix: String::new(),
+    }
+}
+
+/// An export whose layout this renderer does not know: kept whole, cleaned of JSON.
+fn unrecognised(doc: &Doc, meta: &ResultMeta) -> Parts {
+    let mut whole = partial(doc, meta);
+    whole.summary = first_prose(&doc.preamble)
+        .or_else(|| doc.secs.iter().find_map(|s| first_prose(&s.body)))
+        .unwrap_or_else(|| "The full export is reproduced below.".into());
+    whole
+}
+
+fn parts(kind: ContestKind, doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
+    if meta.partial {
+        return Some(partial(doc, meta));
+    }
+    match kind {
+        ContestKind::Survey => survey(doc, meta),
+        ContestKind::Debate => debate(doc, meta),
+        ContestKind::Tournament => tournament(doc, meta),
+        ContestKind::Grill => grill(doc, meta),
+        ContestKind::Census => census(doc, meta),
+        ContestKind::Crosscheck => crosscheck(doc, meta),
+        ContestKind::Probe => probe(doc, meta),
+        ContestKind::Forge => forge(doc, meta),
+        ContestKind::Forecast => forecast(doc, meta),
+        ContestKind::Decide => decide(doc, meta),
+        ContestKind::Negotiate => negotiate(doc, meta),
+        ContestKind::BlowItUp => blow_it_up(doc, meta),
+        ContestKind::Rank => rank(doc, meta),
+        ContestKind::Readback => readback(doc, meta),
+        ContestKind::Debugging => debugging(doc, meta),
+        ContestKind::Trace => trace(doc, meta),
+        ContestKind::Tune => tune(doc, meta),
+        ContestKind::BassAckwardsPrd => prd(doc, meta),
+    }
+}
+
+fn strip_note(full: &str) -> &str {
+    if full.starts_with(EXPORT_NOTE_PREFIX) {
+        full.split_once('\n').map_or("", |(_, rest)| rest)
+    } else {
+        full
+    }
+}
+fn strip_saved_line(full: &str) -> &str {
+    if full.starts_with("PRD saved to ") {
+        full.split_once("\n\n").map_or(full, |(_, rest)| rest)
+    } else {
+        full
+    }
+}
+
+/// Render the shareable artifact. An export whose shape is not recognised is kept
+/// whole, cleaned of JSON, rather than dropped.
+pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
+    let doc = parse(strip_saved_line(strip_note(full)));
+    let parts = parts(kind, &doc, meta).unwrap_or_else(|| unrecognised(&doc, meta));
+    compose(parts, meta)
+}
+
+/// Answers collected from the room before a pick or a final result existed.
+pub fn render_answers(answers: &str, meta: &ResultMeta) -> String {
+    let doc = parse(answers);
+    let n = doc.secs.len();
+    let note = if meta.partial {
+        "No answer was picked, so there is no final result."
+    } else {
+        "The answers are below."
+    };
+    let body = doc.span(0, n);
+    compose(
+        Parts {
+            summary: format!("{} from the room. {note}", plural(n, "answer", "answers")),
+            body: squeeze(&body),
+            appendix: String::new(),
+        },
+        meta,
+    )
+}
+
+fn compose(parts: Parts, meta: &ResultMeta) -> String {
+    let topic = trunc(&meta.topic.replace('`', ""), 110);
+    let mut out = save_note(&meta.scope);
+    let _ = write!(out, "# {}: {topic}\n\n", meta.label);
+    if meta.partial {
+        let _ = write!(
+            out,
+            "> **{PARTIAL_LABEL}.** This is what the contest had produced; it is not a final result.\n\n"
+        );
+    }
+    let _ = write!(
+        out,
+        "## Result\n\n{}\n\n",
+        shorten_uuids(parts.summary.trim())
+    );
+    let heading = if meta.partial {
+        "What exists so far"
+    } else {
+        "Full result"
+    };
+    let _ = write!(
+        out,
+        "## {heading}\n\n{}\n\n",
+        shorten_uuids(parts.body.trim())
+    );
+    out.push_str("## How this was produced\n\n");
+    let members = if meta.members.is_empty() {
+        "not recorded".to_owned()
+    } else {
+        meta.members.join(", ")
+    };
+    let _ = writeln!(out, "- **Members:** {members}");
+    if let Some(judge) = &meta.judge {
+        let _ = writeln!(out, "- **Judge:** {judge}");
+    }
+    if let Some(rounds) = meta.rounds {
+        let _ = writeln!(out, "- **Rounds:** {rounds}");
+    }
+    let _ = writeln!(
+        out,
+        "- **Cost:** {}",
+        meta.cost_usd
+            .map_or("not recorded".into(), |c| format!("${c:.4}"))
+    );
+    let _ = writeln!(
+        out,
+        "- **Date:** {}",
+        meta.date.as_deref().unwrap_or("not recorded")
+    );
+    let session = meta.session_id.as_deref().map(shorten_uuids);
+    let _ = writeln!(
+        out,
+        "- **Session:** {}",
+        session.as_deref().unwrap_or("not recorded")
+    );
+    out.push_str("\n## Appendix: evidence and provenance\n\n");
+    if let Some(id) = &meta.contest_id {
+        let _ = writeln!(out, "- **Contest ID:** `{id}`");
+    }
+    let _ = writeln!(
+        out,
+        "- **Complete transcript and evidence:** run `/export {}`.\n",
+        meta.scope
+    );
+    let appendix = parts.appendix.trim();
+    if !appendix.is_empty() {
+        out.push_str(appendix);
+        out.push('\n');
+    }
+    out
+}
+
+/// Number of lines in the rendered artifact, for the acknowledgement.
+pub fn line_count(markdown: &str) -> usize {
+    markdown.lines().count()
+}
+
+/// Where the appendix starts; everything before it is the shareable body.
+pub const APPENDIX_HEADING: &str = "## Appendix: evidence and provenance";
