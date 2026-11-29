@@ -1,0 +1,259 @@
+//! Every CLI failure explains itself: one sentence, a `Fix:` line, no debug text.
+use rusqlite::params;
+use std::{
+    path::Path,
+    process::{Command, Output, Stdio},
+};
+
+const BAD: [&str; 6] = ["Some(", "Err(", "Ok(", "os error", "Error {", "{:?}"];
+
+fn squad(root: &Path, args: &[&str], env: &[(&str, &str)]) -> Output {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_squad"));
+    command
+        .env_clear()
+        .env("HOME", root)
+        .current_dir(root)
+        .stdin(Stdio::null())
+        .args(args);
+    for (key, value) in env {
+        command.env(key, value);
+    }
+    command.output().unwrap()
+}
+
+fn assert_explained(output: &Output, what: &str) {
+    assert!(!output.status.success(), "{what}: {output:?}");
+    let text = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        text.lines().any(|l| l.trim_start().starts_with("Fix:")),
+        "{what}: no Fix line\n{text}"
+    );
+    for bad in BAD {
+        assert!(!text.contains(bad), "{what}: contains {bad}\n{text}");
+    }
+    assert!(text.lines().count() >= 2, "{what}: no sentence\n{text}");
+}
+
+fn seed(root: &Path, prompts: &[(&str, u32)]) -> Vec<String> {
+    let data = root.join("data");
+    let mut ids = Vec::new();
+    for (prompt, replies) in prompts {
+        let session = squad_cli::sessions::select(&data, None, true).unwrap();
+        let mut db = squad_store::open(session.data_dir.join("squad.db")).unwrap();
+        squad_store::schema::migrate(&mut db).unwrap();
+        let mut seq = 0;
+        let mut insert = |kind: &str, payload: String| {
+            seq += 1;
+            db.execute("INSERT INTO events(seq,id,room_id,epoch,version,kind,correlation_id,sender,recipients,payload,created_at,accepted_at,commit_start_seq,commit_index,commit_size) VALUES(?1,?2,'main',1,1,?3,'request','me','[\"me\"]',?4,'2026-11-25T00:00:00Z','2026-11-25T00:00:00Z',?1,0,1)",
+                params![seq, format!("event-{seq}"), kind, payload]).unwrap();
+        };
+        insert("user.message", format!("{{\"text\":\"{prompt}\"}}"));
+        for _ in 0..*replies {
+            insert("message.final", "{}".into());
+        }
+        ids.push(session.id);
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    ids
+}
+
+#[test]
+fn every_failing_exit_has_a_sentence_a_fix_and_no_debug_text() {
+    let root = tempfile::tempdir().unwrap();
+    let key = [("OPENROUTER_API_KEY", "offline-fixture-key")];
+    type Case<'a> = (&'a str, Vec<&'a str>, Vec<(&'a str, &'a str)>);
+    let table: Vec<Case> = vec![
+        ("send, no sessions", vec!["send", "@all hi"], key.to_vec()),
+        ("export, no sessions", vec!["export", "room"], key.to_vec()),
+        ("bare squad, piped", vec![], key.to_vec()),
+        ("send, no key", vec!["send", "@all hi"], vec![]),
+        (
+            "models, bad setting",
+            vec!["models"],
+            vec![("SQUAD_ROUNDS", "0")],
+        ),
+        ("doctor, bad flag", vec!["doctor", "--nope"], vec![]),
+        ("export, missing id", vec!["export", "debate"], key.to_vec()),
+        (
+            "mcp, token without http",
+            vec!["mcp", "--token-file", "x"],
+            key.to_vec(),
+        ),
+        ("unknown command", vec!["frobnicate"], vec![]),
+        (
+            "mcp, no auth over http",
+            vec!["mcp", "--http", "127.0.0.1:0"],
+            key.to_vec(),
+        ),
+    ];
+    for (what, args, env) in table {
+        assert_explained(&squad(root.path(), &args, &env), what);
+    }
+    seed(root.path(), &[("hello", 1)]);
+    for (what, args) in [
+        (
+            "resume unknown id",
+            vec!["-r", "ffffffff", "send", "@all hi"],
+        ),
+        (
+            "export bad contest",
+            vec!["export", "debate", "01900000-0000-7000-8000-000000000001"],
+        ),
+        (
+            "export unwritable file",
+            vec!["export", "room", "-o", "/nonexistent-dir/out.md"],
+        ),
+    ] {
+        assert_explained(&squad(root.path(), &args, &key), what);
+    }
+}
+
+#[test]
+fn catalog_down_explains_cause_retry_cache_and_doctor() {
+    let root = tempfile::tempdir().unwrap();
+    seed(root.path(), &[("hello", 0)]);
+    let runtime = tokio::runtime::Runtime::new().unwrap();
+    let output = runtime.block_on(async {
+        use wiremock::{Mock, MockServer, ResponseTemplate, matchers::method};
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .respond_with(ResponseTemplate::new(503).set_body_string("upstream unavailable"))
+            .mount(&server)
+            .await;
+        let base = format!("{}/api/v1/", server.uri());
+        let root = root.path().to_owned();
+        let data = root.join("data").to_str().unwrap().to_owned();
+        tokio::task::spawn_blocking(move || {
+            squad(
+                &root,
+                &["send", "@all hi", "--data-dir", &data],
+                &[
+                    ("OPENROUTER_API_KEY", "fixture"),
+                    ("OPENROUTER_BASE_URL", &base),
+                    ("SQUAD_MODEL_A", "fixture/a"),
+                    ("SQUAD_MODEL_B", "fixture/b"),
+                    ("SQUAD_JUDGE_MODEL", "fixture/a"),
+                ],
+            )
+        })
+        .await
+        .unwrap()
+    });
+    assert_explained(&output, "catalog down");
+    let text = String::from_utf8_lossy(&output.stderr);
+    assert!(text.contains("HTTP 503"), "{text}");
+    assert!(text.contains("usually temporary"), "{text}");
+    assert!(text.contains("saved model list"), "{text}");
+    assert!(text.contains("squad send '@all hi'"), "{text}");
+    assert!(text.contains("squad doctor --online"), "{text}");
+    assert!(!text.contains("MODEL_RESOLUTION_FAILED"), "{text}");
+}
+
+#[test]
+fn doctor_ends_with_the_next_step_or_ready() {
+    let root = tempfile::tempdir().unwrap();
+    let failing = squad(root.path(), &["doctor"], &[]);
+    let text = String::from_utf8_lossy(&failing.stdout);
+    let last = text.lines().last().unwrap();
+    assert!(last.starts_with("Most important next step: "), "{text}");
+    assert!(last.contains("OPENROUTER_API_KEY"), "{last}");
+    assert!(last.ends_with("rerun `squad doctor`."), "{last}");
+
+    let passing = squad(
+        root.path(),
+        &["doctor"],
+        &[("OPENROUTER_API_KEY", "offline-fixture-key")],
+    );
+    let text = String::from_utf8_lossy(&passing.stdout);
+    assert!(passing.status.success(), "{text}");
+    assert_eq!(
+        text.lines().last(),
+        Some("You're ready: run `squad`."),
+        "{text}"
+    );
+}
+
+#[test]
+fn sessions_lists_newest_first_with_resolvable_ids_and_json() {
+    let root = tempfile::tempdir().unwrap();
+    let ids = seed(
+        root.path(),
+        &[("first question", 2), ("second question", 0)],
+    );
+    let data = root.path().join("data");
+    let data = data.to_str().unwrap();
+    let output = squad(root.path(), &["sessions", "--data-dir", data], &[]);
+    assert!(output.status.success(), "{output:?}");
+    let text = String::from_utf8_lossy(&output.stdout);
+    let rows: Vec<&str> = text.lines().filter(|l| l.contains("question")).collect();
+    assert_eq!(rows.len(), 2, "{text}");
+    assert!(
+        rows[0].ends_with("second question") && rows[0].contains(" 1 message  "),
+        "{text}"
+    );
+    assert!(
+        rows[1].ends_with("first question") && rows[1].contains(" 3 messages  "),
+        "{text}"
+    );
+    for (row, id) in rows.iter().zip(ids.iter().rev()) {
+        let short = row.split_whitespace().next().unwrap();
+        assert!(short.len() >= 8 && id.starts_with(short), "{short} vs {id}");
+        // The printed id must actually resume that session.
+        let resumed = squad(
+            root.path(),
+            &["-r", short, "models", "--data-dir", data],
+            &[],
+        );
+        assert!(resumed.status.success(), "{resumed:?}");
+    }
+    assert!(text.contains("A bare squad starts a new session"), "{text}");
+
+    let json = squad(
+        root.path(),
+        &["sessions", "--json", "--data-dir", data],
+        &[],
+    );
+    let value: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();
+    let list = value.as_array().unwrap();
+    assert_eq!(list.len(), 2);
+    assert_eq!(list[0]["id"], ids[1].as_str());
+    assert_eq!(list[0]["messages"], 1);
+    assert_eq!(list[0]["firstPrompt"], "second question");
+    assert!(list[0]["lastOpened"].as_str().unwrap().ends_with('Z'));
+    assert!(list[0]["shortId"].as_str().unwrap().len() >= 8);
+}
+
+#[test]
+fn sessions_with_nothing_yet_is_friendly_and_creates_nothing() {
+    let root = tempfile::tempdir().unwrap();
+    let data = root.path().join("fresh");
+    let flag = ["--data-dir", data.to_str().unwrap()];
+    let output = squad(root.path(), &["sessions", flag[0], flag[1]], &[]);
+    assert!(output.status.success(), "{output:?}");
+    let text = String::from_utf8_lossy(&output.stdout);
+    assert!(text.contains("No sessions yet"), "{text}");
+    assert!(text.contains("Fix: run squad"), "{text}");
+    assert!(!data.exists(), "listing must not create a data directory");
+    let json = squad(root.path(), &["sessions", "--json", flag[0], flag[1]], &[]);
+    assert_eq!(String::from_utf8_lossy(&json.stdout).trim(), "[]");
+}
+
+#[test]
+fn sessions_is_in_help_and_exit_hint_is_one_tidy_line() {
+    use clap::CommandFactory;
+    let help = squad_cli::args::Cli::command()
+        .render_long_help()
+        .to_string();
+    assert!(help.contains("sessions"), "{help}");
+    let hint = squad_cli::sessions::exit_hint("0193abcd");
+    assert_eq!(
+        hint,
+        "Resume this session: squad -r 0193abcd · a bare squad starts a new one."
+    );
+    assert!(!hint.contains('\n'));
+    let ids = vec![
+        "0193abcd-1111-7000-8000-000000000001".to_owned(),
+        "0193abcd-2222-7000-8000-000000000002".to_owned(),
+    ];
+    assert_eq!(squad_cli::sessions::short_id(&ids[0], &ids), "0193abcd-1");
+}

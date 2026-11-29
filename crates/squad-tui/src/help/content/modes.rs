@@ -4,9 +4,12 @@ pub static Debate: HelpTopic = HelpTopic {
     id: "debate",
     title: "Debate mode",
     summary: "Head-to-head arguments followed by a judge. Review the preflight, then follow progress and any human prompts in the transcript.",
-    keys: &[super::super::bindings::hint(
-        super::super::bindings::Action::Help,
-    )],
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Help),
+        super::super::bindings::hint(super::super::bindings::Action::Escape),
+        super::super::bindings::hint(super::super::bindings::Action::PageUp),
+        super::super::bindings::hint(super::super::bindings::Action::PageDown),
+    ],
     commands: &[
         (
             "@all $debate tabs or spaces",
@@ -27,9 +30,12 @@ pub static Grill: HelpTopic = HelpTopic {
     id: "grill",
     title: "Grill mode",
     summary: "Question and improve a plan through rounds. Review the preflight, then follow progress and any human prompts in the transcript.",
-    keys: &[super::super::bindings::hint(
-        super::super::bindings::Action::Help,
-    )],
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Help),
+        super::super::bindings::hint(super::super::bindings::Action::Escape),
+        super::super::bindings::hint(super::super::bindings::Action::PageUp),
+        super::super::bindings::hint(super::super::bindings::Action::PageDown),
+    ],
     commands: &[
         (
             "@all $grill Design a backup plan",
@@ -50,9 +56,12 @@ pub static Tournament: HelpTopic = HelpTopic {
     id: "tournament",
     title: "Tournament mode",
     summary: "Elimination rounds choose a winner. Review the preflight, then follow progress and any human prompts in the transcript.",
-    keys: &[super::super::bindings::hint(
-        super::super::bindings::Action::Help,
-    )],
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Help),
+        super::super::bindings::hint(super::super::bindings::Action::Escape),
+        super::super::bindings::hint(super::super::bindings::Action::PageUp),
+        super::super::bindings::hint(super::super::bindings::Action::PageDown),
+    ],
     commands: &[
         (
             "@all $tournament Design a puzzle game",
@@ -73,9 +82,12 @@ pub static Census: HelpTopic = HelpTopic {
     id: "census",
     title: "Census mode",
     summary: "Collect independent findings and refine a plan. Review the preflight, then follow progress and any human prompts in the transcript.",
-    keys: &[super::super::bindings::hint(
-        super::super::bindings::Action::Help,
-    )],
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Help),
+        super::super::bindings::hint(super::super::bindings::Action::Escape),
+        super::super::bindings::hint(super::super::bindings::Action::PageUp),
+        super::super::bindings::hint(super::super::bindings::Action::PageDown),
+    ],
     commands: &[
         (
             "@all $census Launch one region first",
@@ -96,9 +108,12 @@ pub static Crosscheck: HelpTopic = HelpTopic {
     id: "crosscheck",
     title: "Crosscheck mode",
     summary: "Audit a plan for gaps and risks. Review the preflight, then follow progress and any human prompts in the transcript.",
-    keys: &[super::super::bindings::hint(
-        super::super::bindings::Action::Help,
-    )],
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Help),
+        super::super::bindings::hint(super::super::bindings::Action::Escape),
+        super::super::bindings::hint(super::super::bindings::Action::PageUp),
+        super::super::bindings::hint(super::super::bindings::Action::PageDown),
+    ],
     commands: &[
         (
             "@all $crosscheck Launch one region first",
@@ -119,9 +134,12 @@ pub static Survey: HelpTopic = HelpTopic {
     id: "survey",
     title: "Survey mode",
     summary: "Compare independent answers and claim votes. Review the preflight, then follow progress and any human prompts in the transcript.",
-    keys: &[super::super::bindings::hint(
-        super::super::bindings::Action::Help,
-    )],
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Help),
+        super::super::bindings::hint(super::super::bindings::Action::Escape),
+        super::super::bindings::hint(super::super::bindings::Action::PageUp),
+        super::super::bindings::hint(super::super::bindings::Action::PageDown),
+    ],
     commands: &[
         (
             "@all $survey Which database fits a small CLI?",
@@ -142,9 +160,12 @@ pub static Probe: HelpTopic = HelpTopic {
     id: "probe",
     title: "Probe mode",
     summary: "Investigate hypotheses against evidence. Review the preflight, then follow progress and any human prompts in the transcript.",
-    keys: &[super::super::bindings::hint(
-        super::super::bindings::Action::Help,
-    )],
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Help),
+        super::super::bindings::hint(super::super::bindings::Action::Escape),
+        super::super::bindings::hint(super::super::bindings::Action::PageUp),
+        super::super::bindings::hint(super::super::bindings::Action::PageDown),
+    ],
     commands: &[
         (
             "@all $probe Requests stall; logs can be inspected locally",
@@ -165,9 +186,12 @@ pub static Forge: HelpTopic = HelpTopic {
     id: "forge",
     title: "Forge mode",
     summary: "Fuse blind drafts into one artifact. Review the preflight, then follow progress and any human prompts in the transcript.",
-    keys: &[super::super::bindings::hint(
-        super::super::bindings::Action::Help,
-    )],
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Help),
+        super::super::bindings::hint(super::super::bindings::Action::Escape),
+        super::super::bindings::hint(super::super::bindings::Action::PageUp),
+        super::super::bindings::hint(super::super::bindings::Action::PageDown),
+    ],
     commands: &[
         (
             "@all $forge Write a launch post",
@@ -188,9 +212,12 @@ pub static Forecast: HelpTopic = HelpTopic {
     id: "forecast",
     title: "Forecast mode",
     summary: "Pool probabilities with cruxes and signposts. Review the preflight, then follow progress and any human prompts in the transcript.",
-    keys: &[super::super::bindings::hint(
-        super::super::bindings::Action::Help,
-    )],
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Help),
+        super::super::bindings::hint(super::super::bindings::Action::Escape),
+        super::super::bindings::hint(super::super::bindings::Action::PageUp),
+        super::super::bindings::hint(super::super::bindings::Action::PageDown),
+    ],
     commands: &[
         (
             "@all $forecast Will we ship by June 30?",
@@ -211,9 +238,12 @@ pub static Decide: HelpTopic = HelpTopic {
     id: "decide",
     title: "Decide mode",
     summary: "Score options on a frozen rubric. Review the preflight, then follow progress and any human prompts in the transcript.",
-    keys: &[super::super::bindings::hint(
-        super::super::bindings::Action::Help,
-    )],
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Help),
+        super::super::bindings::hint(super::super::bindings::Action::Escape),
+        super::super::bindings::hint(super::super::bindings::Action::PageUp),
+        super::super::bindings::hint(super::super::bindings::Action::PageDown),
+    ],
     commands: &[
         (
             "@all $decide Choose a database\n--\nSQLite\nPostgreSQL",
@@ -234,9 +264,12 @@ pub static Negotiate: HelpTopic = HelpTopic {
     id: "negotiate",
     title: "Negotiate mode",
     summary: "Rehearse a negotiation with private roles. Review the preflight, then follow progress and any human prompts in the transcript.",
-    keys: &[super::super::bindings::hint(
-        super::super::bindings::Action::Help,
-    )],
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Help),
+        super::super::bindings::hint(super::super::bindings::Action::Escape),
+        super::super::bindings::hint(super::super::bindings::Action::PageUp),
+        super::super::bindings::hint(super::super::bindings::Action::PageDown),
+    ],
     commands: &[
         (
             "@all $negotiate Agree a support contract\n--\nThe vendor wants predictable scope.",
@@ -257,9 +290,12 @@ pub static BlowItUp: HelpTopic = HelpTopic {
     id: "blow_it_up",
     title: "BlowItUp mode",
     summary: "Red-team a plan and retain surviving attacks. Review the preflight, then follow progress and any human prompts in the transcript.",
-    keys: &[super::super::bindings::hint(
-        super::super::bindings::Action::Help,
-    )],
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Help),
+        super::super::bindings::hint(super::super::bindings::Action::Escape),
+        super::super::bindings::hint(super::super::bindings::Action::PageUp),
+        super::super::bindings::hint(super::super::bindings::Action::PageDown),
+    ],
     commands: &[
         (
             "@all $blow_it_up All requests are accepted without authentication.",
@@ -280,9 +316,12 @@ pub static Readback: HelpTopic = HelpTopic {
     id: "readback",
     title: "Readback mode",
     summary: "Find ambiguous readings and propose repairs. Review the preflight, then follow progress and any human prompts in the transcript.",
-    keys: &[super::super::bindings::hint(
-        super::super::bindings::Action::Help,
-    )],
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Help),
+        super::super::bindings::hint(super::super::bindings::Action::Escape),
+        super::super::bindings::hint(super::super::bindings::Action::PageUp),
+        super::super::bindings::hint(super::super::bindings::Action::PageDown),
+    ],
     commands: &[
         (
             "@all $readback The service retains records.",
@@ -303,9 +342,12 @@ pub static Debugging: HelpTopic = HelpTopic {
     id: "debug",
     title: "Debugging mode",
     summary: "Narrow a failure with tests you run. Review the preflight, then follow progress and any human prompts in the transcript.",
-    keys: &[super::super::bindings::hint(
-        super::super::bindings::Action::Help,
-    )],
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Help),
+        super::super::bindings::hint(super::super::bindings::Action::Escape),
+        super::super::bindings::hint(super::super::bindings::Action::PageUp),
+        super::super::bindings::hint(super::super::bindings::Action::PageDown),
+    ],
     commands: &[
         (
             "@all $debug Requests stall after deployment\n--\nInspect local logs only",
@@ -326,9 +368,12 @@ pub static Trace: HelpTopic = HelpTopic {
     id: "trace",
     title: "Trace mode",
     summary: "Build claims backed by source quotations. Review the preflight, then follow progress and any human prompts in the transcript.",
-    keys: &[super::super::bindings::hint(
-        super::super::bindings::Action::Help,
-    )],
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Help),
+        super::super::bindings::hint(super::super::bindings::Action::Escape),
+        super::super::bindings::hint(super::super::bindings::Action::PageUp),
+        super::super::bindings::hint(super::super::bindings::Action::PageDown),
+    ],
     commands: &[
         (
             "@all $trace When is support available?\n--\nSupport is available Monday through Friday.",
@@ -349,9 +394,12 @@ pub static Rank: HelpTopic = HelpTopic {
     id: "rank",
     title: "Rank mode",
     summary: "Order items through pairwise comparisons. Review the preflight, then follow progress and any human prompts in the transcript.",
-    keys: &[super::super::bindings::hint(
-        super::super::bindings::Action::Help,
-    )],
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Help),
+        super::super::bindings::hint(super::super::bindings::Action::Escape),
+        super::super::bindings::hint(super::super::bindings::Action::PageUp),
+        super::super::bindings::hint(super::super::bindings::Action::PageDown),
+    ],
     commands: &[
         (
             "@all $rank impact for effort\n--\nfeature A\nfeature B\nfeature C",
@@ -372,9 +420,12 @@ pub static Tune: HelpTopic = HelpTopic {
     id: "tune",
     title: "Tune mode",
     summary: "Evolve a prompt against a hidden test set. Review the preflight, then follow progress and any human prompts in the transcript.",
-    keys: &[super::super::bindings::hint(
-        super::super::bindings::Action::Help,
-    )],
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Help),
+        super::super::bindings::hint(super::super::bindings::Action::Escape),
+        super::super::bindings::hint(super::super::bindings::Action::PageUp),
+        super::super::bindings::hint(super::super::bindings::Action::PageDown),
+    ],
     commands: &[
         (
             "@all $tune Answer in one concise sentence\n--\nSummarize a support ticket",
@@ -395,9 +446,12 @@ pub static BassAckwardsPrd: HelpTopic = HelpTopic {
     id: "bass_ackwards_prd",
     title: "BassAckwardsPrd mode",
     summary: "Plan backward from a desired result into a PRD. Review the preflight, then follow progress and any human prompts in the transcript.",
-    keys: &[super::super::bindings::hint(
-        super::super::bindings::Action::Help,
-    )],
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Help),
+        super::super::bindings::hint(super::super::bindings::Action::Escape),
+        super::super::bindings::hint(super::super::bindings::Action::PageUp),
+        super::super::bindings::hint(super::super::bindings::Action::PageDown),
+    ],
     commands: &[
         (
             "@all $bass_ackwards_prd Our CLI is installed by 1000 teams",

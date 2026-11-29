@@ -38,6 +38,27 @@ pub struct Report {
     pub code: u8,
 }
 
+/// The closing line: the single most important next step, or "ready".
+pub fn summary(text: &str, code: u8) -> String {
+    if code == 0 {
+        return "You're ready: run `squad`.\n".into();
+    }
+    let mut lines = text.lines();
+    let fix = lines
+        .by_ref()
+        .find(|line| line.contains(": FAIL"))
+        .and_then(|_| lines.find(|line| line.starts_with("Fix:")))
+        .map(|line| line.trim_start_matches("Fix:").trim());
+    match fix {
+        Some(fix) => format!(
+            "Most important next step: {}. Then rerun `squad doctor`.\n",
+            fix.trim_end_matches('.')
+        ),
+        None => "Most important next step: fix the first FAIL above, then rerun `squad doctor`.\n"
+            .into(),
+    }
+}
+
 pub fn run(
     config: &Result<SquadConfig, Vec<ConfigError>>,
     options: &LoadOptions,
@@ -434,6 +455,22 @@ fn environment_lines(config: &SquadConfig, effective: &EffectiveEnvironment) -> 
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn summary_names_one_next_step_or_ready() {
+        assert_eq!(
+            summary("Overall: PASS\n", 0),
+            "You're ready: run `squad`.\n"
+        );
+        assert_eq!(
+            summary(
+                "A: PASS\nB: FAIL - x\nFix: do b.\nC: FAIL - y\nFix: do c.\nOverall: FAIL\n",
+                1
+            ),
+            "Most important next step: do b. Then rerun `squad doctor`.\n"
+        );
+        assert!(summary("Overall: FAIL\n", 1).contains("first FAIL above"));
+    }
+
     use super::*;
     #[test]
     fn database_cache_and_logging_failures_have_fixes() {

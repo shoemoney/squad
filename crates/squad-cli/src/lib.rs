@@ -2,6 +2,7 @@
 pub mod args;
 pub mod buslog;
 pub mod diagnostics;
+pub mod explain;
 pub mod export;
 pub mod lifecycle;
 pub mod mcp;

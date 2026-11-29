@@ -19,11 +19,18 @@ pub enum EditorAction {
     End(bool),
     Backspace,
     ClearToStart,
+    DeleteWord,
+    KillToEnd,
     Delete,
     SelectAll,
     HistoryPrevious,
     HistoryNext,
     Submit,
+}
+
+/// Literal text for a single-line field: every newline form becomes one space.
+pub fn single_line(text: &str) -> String {
+    text.replace("\r\n", " ").replace(['\r', '\n'], " ")
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -121,6 +128,23 @@ impl InputState {
                 let start = self.text[..self.cursor].rfind('\n').map_or(0, |i| i + 1);
                 self.replace(start..self.cursor, "")?;
             }
+            EditorAction::DeleteWord => {
+                let range = self.selection().unwrap_or_else(|| {
+                    let head = self.text[..self.cursor].trim_end_matches(char::is_whitespace);
+                    let word = head.trim_end_matches(|c: char| !c.is_whitespace());
+                    word.len()..self.cursor
+                });
+                self.replace(range, "")?;
+            }
+            EditorAction::KillToEnd => {
+                let rest = &self.text[self.cursor..];
+                let end = match rest.find('\n') {
+                    Some(0) => self.cursor + 1,
+                    Some(i) => self.cursor + i,
+                    None => self.text.len(),
+                };
+                self.replace(self.cursor..end, "")?;
+            }
             EditorAction::Backspace => {
                 self.replace(self.selection().unwrap_or(previous..self.cursor), "")?
             }
@@ -157,6 +181,14 @@ impl InputState {
                 let down = matches!(action, EditorAction::Down(_));
                 let rows = wrap(&self.text, self.width.max(1));
                 let (row, column) = cursor_position(&rows, self.cursor);
+                // Shell and chat convention: Up on the first row recalls the
+                // previous input, Down on the last row steps forward again.
+                if !select && !down && row == 0 && !self.history.is_empty() {
+                    return self.apply(EditorAction::HistoryPrevious);
+                }
+                if !select && down && row + 1 >= rows.len() && self.history_index.is_some() {
+                    return self.apply(EditorAction::HistoryNext);
+                }
                 let target = if down {
                     (row + 1).min(rows.len() - 1)
                 } else {
@@ -210,6 +242,13 @@ impl InputState {
             }
         }
         Ok(None)
+    }
+    /// Seeds recall history (oldest first) once, for a restored session. A
+    /// composer that already has history of its own is left alone.
+    pub fn seed_history(&mut self, entries: &[String]) {
+        if self.history.is_empty() {
+            self.history = entries.iter().filter(|e| !e.is_empty()).cloned().collect();
+        }
     }
     /// Call only after the application accepts a human submission.
     pub fn accept_submission(&mut self) {

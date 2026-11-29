@@ -31,6 +31,8 @@ pub enum EscapeAction {
     Notice,
     Stop,
     Arm,
+    Outcome,
+    Accounting,
     Wait,
 }
 impl EscapeAction {
@@ -74,6 +76,7 @@ pub struct App {
     pub awaiting_ack: bool,
     pub pending_updates: Vec<VariableUpdate>,
     pub notice: Option<String>,
+    accounting_dismissed: Option<(String, u32)>,
     pub stop_confirmation: Option<Duration>,
     stop_was_contest: bool,
     pub transient: Option<String>,
@@ -100,10 +103,40 @@ pub struct App {
     pub working: Option<String>,
 }
 impl App {
+    fn add_recovery_help(&self, help: &mut crate::widgets::help::HelpState) {
+        if let Some(dead_end) = crate::help::dead_end(self)
+            && matches!(
+                dead_end,
+                crate::help::DeadEnd::Stopped
+                    | crate::help::DeadEnd::Failed
+                    | crate::help::DeadEnd::InvalidOutput
+            )
+        {
+            let message = crate::help::recovery_message(self, dead_end);
+            help.notice = Some(match help.notice.take() {
+                Some(notice) => format!("{notice}\n{message}"),
+                None => message,
+            });
+        }
+    }
+    pub fn accounting_visible(&self) -> bool {
+        let spend = &self.session.snapshot.daily_spend;
+        spend.unknown_calls > 0
+            && !self
+                .accounting_dismissed
+                .as_ref()
+                .is_some_and(|(day, count)| *day == spend.day && spend.unknown_calls <= *count)
+    }
     pub fn help_context(&self) -> crate::help::HelpContext {
         use crate::help::HelpContext as H;
+        if self.debug_open {
+            return H::Debug;
+        }
         if self.export_path.is_some() {
             return H::ExportPath;
+        }
+        if self.transient.is_some() {
+            return H::Settings;
         }
         if self.search_open {
             return H::Search;
@@ -111,26 +144,20 @@ impl App {
         if self.participant_details {
             return H::Participants;
         }
-        if self.debug_open {
-            return H::Debug;
-        }
         if self.completion_open {
             return H::Typeahead;
         }
         if !self.session.snapshot.preflights.is_empty() || self.stop_confirmation.is_some() {
             return H::Confirm;
         }
+        if self.action_menu {
+            return H::Actions;
+        }
         if self.session.snapshot.context.pending_human.is_some() {
             return H::HumanStep;
         }
         if self.session.pick.is_some() {
             return H::Pick;
-        }
-        if self.composed.verdict_expanded {
-            return H::Detail;
-        }
-        if self.action_menu {
-            return H::Actions;
         }
         if !self.focus_input {
             if let Some(id) = self.msg_focus
@@ -154,6 +181,9 @@ impl App {
                     _ => {}
                 }
             }
+            if self.composed.verdict_expanded {
+                return H::Detail;
+            }
             if let Some(state) = &self.session.snapshot.context.active_contest {
                 return crate::help::contest_context(state);
             }
@@ -170,7 +200,7 @@ impl App {
             }
             return H::Transcript;
         }
-        if self.notice.is_some() || self.session.last_error.is_some() {
+        if self.notice.is_some() || self.session.last_error.is_some() || self.accounting_visible() {
             return H::Error;
         }
         H::Composer
@@ -210,6 +240,7 @@ impl App {
             awaiting_ack: false,
             pending_updates: vec![],
             notice: None,
+            accounting_dismissed: None,
             stop_confirmation: None,
             stop_was_contest: false,
             transient: None,
@@ -237,6 +268,10 @@ impl App {
     }
     pub fn queue(&mut self, request: Request) {
         if !self.awaiting_ack {
+            self.composed
+                .dismiss_outcome(crate::widgets::contest_status::latest_contest(
+                    &self.session,
+                ));
             self.session.begin_request(&request);
             self.pending = Some(request);
             self.awaiting_ack = true;
@@ -258,15 +293,12 @@ impl App {
                     t.id == query || t.title.to_lowercase() == query
                 })
                 .unwrap_or_else(|| self.help_context());
-            let mut help = crate::widgets::help::HelpState::new(context);
+            let mut help = crate::widgets::help::HelpState::from_app(self, context);
             if !query.is_empty() && crate::help::topic(context).id != query {
                 help.filter = query;
+                help.selected = 0;
             }
-            help.vars = self.session.snapshot.context.vars.clone();
-            help.notice = self
-                .notice
-                .clone()
-                .or_else(|| self.session.last_error.clone());
+            self.add_recovery_help(&mut help);
             self.help = Some(help);
             self.clear_submitted_input();
             self.dirty = true;
@@ -309,6 +341,8 @@ impl App {
                                     self.pending_updates.clear();
                                     self.submitted_recipients.clear();
                                     self.notice = Some(message);
+                                    self.submitted_draft = None;
+                                    self.clear_submitted_input();
                                 }
                             }
                         } else if let Request::Export { scope, id } = request {
@@ -506,7 +540,7 @@ impl App {
             .transcript
             .cards
             .get(&message_id)
-            .filter(|c| matches!(c.terminal, Some(WorkStatus::Failed | WorkStatus::Cancelled)))
+            .filter(|c| c.work_id.is_some_and(|w| self.session.can_retry(w)))
             .and_then(|c| c.work_id);
         Some((message_id, nick.clone(), work_id))
     }
@@ -521,11 +555,13 @@ impl App {
         }
         self.dirty = true;
     }
-    /// `t`: retry the focused reply's failed or cancelled work item only.
+    /// `t`: retry the focused reply's failed ordinary work item only.
     pub fn retry_focused(&mut self) {
         match self.focused_reply() {
             Some((_, _, Some(work_id))) => self.queue(actions::retry(work_id)),
-            Some(_) => self.notice = Some("Only a failed or cancelled reply can be retried".into()),
+            Some(_) => {
+                self.notice = Some("Only an unretried failed ordinary reply can be retried".into())
+            }
             None => self.notice = Some("Focus a member reply to retry it".into()),
         }
         self.dirty = true;
@@ -817,6 +853,10 @@ impl App {
             Stop
         } else if self.contest_running() {
             Arm
+        } else if !self.composed.outcome_bar.is_empty() {
+            Outcome
+        } else if self.accounting_visible() {
+            Accounting
         } else {
             Wait
         }
@@ -876,6 +916,16 @@ impl App {
                     self.notice =
                         Some("Press Esc again within 2 s to stop the active contest.".into());
                 }
+            }
+            Outcome => {
+                self.composed
+                    .dismiss_outcome(crate::widgets::contest_status::latest_contest(
+                        &self.session,
+                    ))
+            }
+            Accounting => {
+                let spend = &self.session.snapshot.daily_spend;
+                self.accounting_dismissed = Some((spend.day.clone(), spend.unknown_calls));
             }
             Wait => return,
         }
@@ -956,7 +1006,37 @@ impl App {
             || self.export_path.is_some()
             || (self.focus_input && !self.participant_details && !self.debug_open)
     }
+    /// Paste goes to the top-most focused text field and nowhere else: the help
+    /// filter, the export path, the search query, then the composer. Single-line
+    /// fields take it literally with newlines turned into spaces.
+    fn paste(&mut self, text: &str) {
+        if let Some(help) = &mut self.help {
+            help.paste(text);
+        } else if let Some(editor) = &mut self.export_path {
+            if !self.awaiting_ack {
+                let _ = editor.apply(EditorAction::Insert(crate::widgets::input::single_line(
+                    text,
+                )));
+            }
+        } else if self.search_open {
+            self.search
+                .query
+                .push_str(&crate::widgets::input::single_line(text));
+            self.refresh_search();
+        } else if self.focus_input
+            && let Some(action) = self.input_events.translate(Event::Paste(text.into()))
+        {
+            self.edit(action);
+            return;
+        }
+        self.dirty = true;
+    }
     pub fn handle(&mut self, event: Event, now: Duration) {
+        self.input.seed_history(&self.session.sent_inputs);
+        if let Event::Paste(text) = &event {
+            self.paste(text);
+            return;
+        }
         if self.help.is_some() && !matches!(event, Event::Key(_) | Event::Resize(..)) {
             return;
         }
@@ -999,8 +1079,22 @@ impl App {
             if key.kind == KeyEventKind::Release {
                 return;
             }
-            if key.code != KeyCode::Esc && self.stop_confirmation.take().is_some() {
-                self.notice = None;
+            if let Some(help) = &self.help
+                && !help.filtering
+                && bindings::matches(key, Action::Enter)
+                && help.topics().get(help.selected) == Some(&help.context)
+                && let Some(example) = help.example()
+            {
+                if !self.input.text().is_empty() {
+                    self.input.accept_submission();
+                    self.notice = Some("Draft saved to history · Up recalls it.".into());
+                }
+                let _ = self.input.apply(EditorAction::Insert(example.into()));
+                self.help = None;
+                self.focus_input = true;
+                self.refresh_preview();
+                self.dirty = true;
+                return;
             }
             if let Some(help) = &mut self.help {
                 if crate::help::bindings::matches(key, crate::help::bindings::Action::Quit) {
@@ -1014,15 +1108,14 @@ impl App {
             if crate::help::bindings::matches(key, crate::help::bindings::Action::Help)
                 && (key.code == KeyCode::F(1) || !self.text_entry_focused())
             {
-                let mut help = crate::widgets::help::HelpState::new(self.help_context());
-                help.vars = self.session.snapshot.context.vars.clone();
-                help.notice = self
-                    .notice
-                    .clone()
-                    .or_else(|| self.session.last_error.clone());
+                let mut help = crate::widgets::help::HelpState::from_app(self, self.help_context());
+                self.add_recovery_help(&mut help);
                 self.help = Some(help);
                 self.dirty = true;
                 return;
+            }
+            if key.code != KeyCode::Esc && self.stop_confirmation.take().is_some() {
+                self.notice = None;
             }
             // Settle animation without consuming the key. Input always proceeds.
             self.fx.settle();
@@ -1030,7 +1123,7 @@ impl App {
                 self.quit = true;
                 return;
             }
-            if key.kind == KeyEventKind::Press && key.code == KeyCode::Esc {
+            if key.kind == KeyEventKind::Press && bindings::matches(key, Action::Escape) {
                 self.escape(now);
                 return;
             }
@@ -1047,7 +1140,8 @@ impl App {
                     self.copy_selected();
                     return;
                 }
-                if self.search_open && self.search_key(key) {
+                if self.search_open {
+                    self.search_key(key);
                     return;
                 }
             }

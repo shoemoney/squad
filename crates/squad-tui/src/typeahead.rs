@@ -142,7 +142,7 @@ const ALL_KEY_TIPS: &[&str] = &[
     "Ctrl+F searches the transcript",
     "F6 focuses messages; x stops the selected model",
     "F6 focuses messages; t retries the selected reply",
-    "Ctrl+J inserts a newline; Alt+Up/Down recalls history",
+    "Ctrl+J inserts a newline; Up/Down recalls history",
     "Tab opens suggestions; ↑/↓ choose; Enter accepts; Esc dismisses",
     "A contest waiting on you: type the answer, or /continue to move on",
 ];

@@ -3,7 +3,7 @@ use super::super::{HelpContext, HelpTopic};
 pub static Participants: HelpTopic = HelpTopic {
     id: "participants",
     title: "Participant details",
-    summary: "F8 shows model identity, presence, queue and accounting details. Up and Down choose a member.",
+    summary: "F8 shows model identity, presence, queue and accounting details. Up and Down choose a member. Budget: spent is known daily cost; pending is reserved money for admitted work, including unsettled calls. Remaining is the limit minus spent and reserve. Unknown counts calls whose final cost is unavailable; ~ marks incomplete accounting. A completed answer may still retain a reservation while accounting is unknown.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Participants),
         super::super::bindings::hint(super::super::bindings::Action::Up),
@@ -17,7 +17,7 @@ pub static Participants: HelpTopic = HelpTopic {
 pub static Debug: HelpTopic = HelpTopic {
     id: "debug-panel",
     title: "Debug panel",
-    summary: "F12 shows diagnostic state and full identities. Toggle it again to return to the room.",
+    summary: "F12 shows diagnostic state and full identities. draws counts rendered frames; feed_items counts received feed events; max_feed_batch is the largest event batch. Error codes and provider status help diagnose failures. Toggle F12 or Esc to return to the room.",
     keys: &[super::super::bindings::hint(
         super::super::bindings::Action::Debug,
     )],

@@ -1,6 +1,9 @@
 //! Crossterm event translation. Release events never edit; repeated Enter never
 //! submits. Paste is one literal insertion, never recursively parsed as keys.
-use crate::widgets::input::EditorAction;
+use crate::{
+    help::bindings::{self, Action},
+    widgets::input::EditorAction,
+};
 use crossterm::{
     event::{
         DisableBracketedPaste, EnableBracketedPaste, Event, KeyCode, KeyEventKind, KeyModifiers,
@@ -38,8 +41,13 @@ impl InputEvents {
             }
             crate::help::bindings::ENTER => None,
             KeyCode::Char('a') if control => Some(EditorAction::SelectAll),
-            crate::help::bindings::UP if alt => Some(EditorAction::HistoryPrevious),
-            crate::help::bindings::DOWN if alt => Some(EditorAction::HistoryNext),
+            _ if bindings::matches(&key, Action::HistoryPrevious) => {
+                Some(EditorAction::HistoryPrevious)
+            }
+            _ if bindings::matches(&key, Action::HistoryNext) => Some(EditorAction::HistoryNext),
+            _ if bindings::matches(&key, Action::DeleteWord) => Some(EditorAction::DeleteWord),
+            _ if bindings::matches(&key, Action::KillLine) => Some(EditorAction::KillToEnd),
+            _ if bindings::matches(&key, Action::LineEnd) => Some(EditorAction::End(false)),
             KeyCode::Left => Some(EditorAction::Left(shift)),
             KeyCode::Right => Some(EditorAction::Right(shift)),
             crate::help::bindings::UP => Some(EditorAction::Up(shift)),

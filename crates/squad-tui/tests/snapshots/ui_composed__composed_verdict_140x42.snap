@@ -4,26 +4,24 @@ expression: output
 ---
  SQUAD   /   main   ·   six minds, one room
 $1.57 ▰▰▰▰▰▰▱▱ $2.00 · pending $0.10 · remaining $0.33
-claude · claude-opus │  Your scheduling contract is necessary, but what does it preserve after a crash? Keep transient deltas outside the
-idle W1 L0           │  authoritative log. The reducer must replace previews with committed outcomes by message and attempt, so a
-n/a tok · n/a        │  reconnect cannot turn one answer into three copies.
-fable · claude-fable │  Round 2 · @openai
-idle W0 L0           │  Agreed on identities. Now test the hostile path: a long code fence, a resize, and a delayed verdict while twelve
+claude · claude-opus │  Round 2 · @openai
+idle W1 L0           │  Agreed on identities. Now test the hostile path: a long code fence, a resize, and a delayed verdict while twelve
 n/a tok · n/a        │  replies arrive. Cache Markdown blocks, virtualize visible rows, and reserve a frame deadline. Correct recovery and
-openai · gpt-sol-lat │  responsive presentation should share one test harness.
-idle W0 L1           │  Round 3 · @claude
+fable · claude-fable │  responsive presentation should share one test harness.
+idle W0 L0           │  Round 3 · @claude
 n/a tok · n/a        │  Closing: start with one source of truth. Commit receipts, usage, and final outcomes atomically. Replay
-gemini · 4-neon      │  reconstructs the room without replaying celebrations. I accept the input-first scheduler as part of the delivery
-idle W0 L0           │  contract: durability is the foundation, and latency is how people experience it.
+openai · gpt-sol-lat │  reconstructs the room without replaying celebrations. I accept the input-first scheduler as part of the delivery
+idle W0 L1           │  contract: durability is the foundation, and latency is how people experience it.
 n/a tok · n/a        │  Round 3 · @openai
-grok · grok-latest   │  Closing: make both promises observable. Track commit receipts and p99 draw time in the same rehearsal. Fail the
+gemini · 4-neon      │  Closing: make both promises observable. Track commit receipts and p99 draw time in the same rehearsal. Fail the
 idle W0 L0           │  release if either regresses. Keep the writer small, keep input immediate, and let a deterministic demo prove the
 n/a tok · n/a        │  product before a real provider is connected.
-muse · muse-wonder
-idle W0 L0           │╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-n/a tok · n/a        ││VERDICT                                                                                                             │
-                     ││                                         ____ _        _   _   _ ____  _____                                        │
-                     ││                                        / ___| |      / \ | | | |  _ \| ____|                                       │
+grok · grok-latest   │  /save · /export debate · F7 details
+idle W0 L0
+n/a tok · n/a        │╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+muse · muse-wonder   ││VERDICT                                                                                                             │
+idle W0 L0           ││                                         ____ _        _   _   _ ____  _____                                        │
+n/a tok · n/a        ││                                        / ___| |      / \ | | | |  _ \| ____|                                       │
                      ││                                       | |   | |     / _ \| | | | | | |  _|                                         │
                      ││                                       | |___| |___ / ___ \ |_| | |_| | |___                                        │
                      ││                                        \____|_____/_/   \_\___/|____/|_____|                                       │
@@ -39,6 +37,8 @@ n/a tok · n/a        ││VERDICT                                             
                      ││F7 Expand scores & reasons · Follow up with @judge                                                                  │
                      │╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
+debate · Complete · Winner: @claude
+/save · /export debate · F7 details · Esc dismiss
 ─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 > @all your question…  ·  F1 help
 

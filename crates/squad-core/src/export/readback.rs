@@ -7,6 +7,37 @@ pub fn report_text(report: &ReadbackReport, details: bool) -> String {
         "# READBACK\n\nResult: {}\n\n## Final spec\n\n{}\n",
         report.reason, report.final_spec
     );
+    if let Some(round) = report.rounds.last()
+        && let Some(ledger) = &round.ledger
+    {
+        let open = ledger
+            .entries
+            .iter()
+            .filter(|entry| {
+                round
+                    .choices
+                    .as_ref()
+                    .and_then(|c| c.answers.get(&entry.entry_id))
+                    .is_none()
+            })
+            .collect::<Vec<_>>();
+        if !open.is_empty() {
+            let complete = matches!(
+                report.reason.as_str(),
+                "no_readings_chosen" | "converged" | "rounds_complete"
+            );
+            let prefix = if complete { "Complete with " } else { "" };
+            let recap = format!(
+                "{prefix}{} open items\n\n{}\n\n",
+                open.len(),
+                open.iter()
+                    .map(|e| format!("- {}", e.question))
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            );
+            out.insert_str(0, &recap);
+        }
+    }
     if report.last_rewrite_not_read_back {
         out.push_str("\nThe last rewrite was not read back.\n");
     }
