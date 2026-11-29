@@ -118,7 +118,7 @@ pub static HumanStep: HelpTopic = HelpTopic {
 pub static Commands: HelpTopic = HelpTopic {
     id: "commands",
     title: "Commands",
-    summary: "Open context help [topic]",
+    summary: "Supported room commands and their syntax",
     keys: super::super::bindings::RECOVERY_KEYS,
     commands: &[],
     tips: &[],

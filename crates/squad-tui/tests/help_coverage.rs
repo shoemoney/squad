@@ -227,7 +227,7 @@ fn question_marks_belong_to_every_text_editor() {
     ] {
         let mut a = app();
         if field == "composer" {
-            a.input.apply(EditorAction::Insert("why".into()));
+            let _ = a.input.apply(EditorAction::Insert("why".into()));
         }
         if field == "search" {
             a.open_search();
@@ -296,4 +296,28 @@ fn every_help_token_is_registered() {
             }
         }
     }
+}
+
+#[test]
+fn binding_labels_and_uppercase_confirmation_are_canonical() {
+    use help::bindings::{self, Action};
+    for c in ['y', 'Y'] {
+        assert!(bindings::matches(
+            &KeyEvent::new(KeyCode::Char(c), KeyModifiers::SHIFT),
+            Action::Confirm
+        ));
+    }
+    assert!(
+        bindings::BINDINGS
+            .iter()
+            .any(|b| b.key == "q" && b.context == Some(HelpContext::Transcript))
+    );
+    assert_eq!(
+        bindings::admission_hint(),
+        "Admission pending · Y Confirm · N Cancel"
+    );
+    assert_eq!(
+        help::topic(HelpContext::Commands).summary,
+        "Supported room commands and their syntax"
+    );
 }

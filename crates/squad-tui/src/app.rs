@@ -1,4 +1,5 @@
 //! Human interaction state; durable room facts live in Session.
+use crate::help::bindings::{self, Action};
 use crate::{
     actions,
     fx::{Clock, FxContext, FxManager, SystemClock, TerminalCaps},
@@ -395,7 +396,7 @@ impl App {
             }
             RequestResult::PendingConfirmation { preflight, .. } => {
                 self.session.snapshot.preflights = vec![preflight];
-                self.notice = Some("Admission pending · Y Confirm · N Cancel".into());
+                self.notice = Some(bindings::admission_hint());
                 // The direct request and its draft remain pending until admission.
                 self.dirty = true;
                 return;
@@ -727,7 +728,12 @@ impl App {
             .collect::<Vec<_>>()
             .join("\n\n");
         if text.is_empty() {
-            self.notice = Some("Nothing selected to copy. Focus a message first (F6, ↑/↓).".into());
+            self.notice = Some(format!(
+                "Nothing selected to copy. Focus a message first ({}, {}/{}).",
+                bindings::key(Action::Focus),
+                bindings::key(Action::Up),
+                bindings::key(Action::Down)
+            ));
         } else {
             match crate::clipboard::request_copy(
                 &text,
@@ -914,7 +920,10 @@ impl App {
         if let Some(id) = next {
             self.select_trace_claim(&id);
         } else {
-            self.notice = Some("F9 selects Trace claims · run $trace first".into());
+            self.notice = Some(format!(
+                "{} selects Trace claims · run $trace first",
+                bindings::key(Action::Trace)
+            ));
             self.dirty = true;
         }
     }
@@ -1203,8 +1212,10 @@ impl App {
                             self.composed.invalidate_artifacts();
                             self.dirty = true;
                         } else {
-                            self.notice =
-                                Some("F5 opens the Crosscheck grid · run $crosscheck first".into());
+                            self.notice = Some(format!(
+                                "{} opens the Crosscheck grid · run $crosscheck first",
+                                bindings::key(Action::Grid)
+                            ));
                             self.dirty = true;
                         }
                         return;
@@ -1223,7 +1234,10 @@ impl App {
                                     || matches!(c.state, Some(ContestState::Decide(_)))
                             })
                         {
-                            self.notice = Some("F7 expands scores and reports · complete a Debate, Probe, Survey or Decide first".into());
+                            self.notice = Some(format!(
+                                "{} expands scores and reports · complete a Debate, Probe, Survey or Decide first",
+                                bindings::key(Action::Detail)
+                            ));
                             self.dirty = true;
                             return;
                         }
@@ -1269,7 +1283,7 @@ impl App {
                         self.dirty = true;
                         return;
                     }
-                    KeyCode::Char('q') if !self.focus_input => {
+                    bindings::TRANSCRIPT_QUIT if !self.focus_input => {
                         self.quit = true;
                         return;
                     }
@@ -1280,16 +1294,18 @@ impl App {
                         self.edit(EditorAction::Insert(text));
                         return;
                     }
-                    crate::help::bindings::CONFIRM | crate::help::bindings::CANCEL
-                        if !self.session.snapshot.preflights.is_empty() && !self.awaiting_ack =>
+                    _ if (bindings::matches(key, Action::Confirm)
+                        || bindings::matches(key, Action::Cancel))
+                        && !self.session.snapshot.preflights.is_empty()
+                        && !self.awaiting_ack =>
                     {
-                        if key.code == crate::help::bindings::CANCEL {
+                        if bindings::matches(key, Action::Cancel) {
                             self.submitted_draft = None;
                             self.submitted_recipients.clear();
                         }
                         self.queue(actions::preflight(
                             &self.session.snapshot.preflights[0],
-                            key.code == crate::help::bindings::CONFIRM,
+                            bindings::matches(key, Action::Confirm),
                         ));
                         return;
                     }

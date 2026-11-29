@@ -1,5 +1,6 @@
 //! Complete static shell. Region adapters are intentionally thin so the widget
 //! workers can replace them without changing application or scheduler state.
+use crate::help::bindings::{self, Action};
 use crate::{
     app::App,
     fx::FxCue,
@@ -56,13 +57,13 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
                 .then(|| "Waiting for acknowledgement…".into())
         });
     }
-    if app.stop_confirmation.is_some_and(|until| now < until) {
-        notice = Some("Press Esc again within 2 s to stop the active contest.".into());
-    }
     if app.search_open {
         notice = Some(format!(
-            "{} · Enter Next · ↑ Prev · Esc Close",
-            app.search.status()
+            "{} · {} Next · {} Prev · {} Close",
+            app.search.status(),
+            bindings::key(Action::Enter),
+            bindings::key(Action::Up),
+            bindings::key(Action::Escape)
         ));
     }
     // Notice text has a bounded, stable height while visible.
@@ -207,7 +208,8 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
             .map(ToString::to_string)
             .unwrap_or_else(|| "all".into());
         let mut guide = format!(
-            "Ask everyone: @all <question>\nAsk one: @{first} …\nRun a contest: type $ to see 18 modes\nF1 help · Ctrl+C quit"
+            "Ask everyone: @all <question>\nAsk one: @{first} …\nRun a contest: type $ to see 18 modes\n{}",
+            bindings::help_quit_hint()
         );
         if app.tips_enabled
             && app.input.text().is_empty()
