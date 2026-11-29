@@ -736,9 +736,17 @@ impl Composed {
                     .to_uppercase();
                 let mut model = TranscriptMessage::new(key, title, lines.join("\n"));
                 model.presentation.report_revision = session.snapshot.events.len() as u64;
-                if !styled_report.is_empty() {
-                    let mut styled: Vec<Line<'static>> =
-                        lines.into_iter().map(Line::from).collect();
+                if !styled_report.is_empty()
+                    || matches!(
+                        state,
+                        ContestState::Census(_) | ContestState::Survey(_) | ContestState::Probe(_)
+                    )
+                    || matches!(state, ContestState::Generic(s) if s.kind == ContestKind::Crosscheck)
+                {
+                    let mut styled: Vec<Line<'static>> = lines
+                        .iter()
+                        .flat_map(|text| text.lines().map(|line| Line::from(line.to_owned())))
+                        .collect();
                     styled.extend(styled_report);
                     let height = styled
                         .iter()
