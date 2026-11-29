@@ -1,7 +1,9 @@
-//! `/save`: write the headline deliverable of the newest finished contest (or the
-//! last assistant message) as Markdown next to where squad was launched.
+//! `/save`: write a shareable result of the newest finished contest (or the last
+//! assistant message) as Markdown next to where squad was launched. The result is
+//! answer-first; `/export` stays the complete transcript and evidence.
 use crate::actions::scope_for;
 use crate::session::{RoomPort, Session, contest_active};
+use squad_core::export::result::{self, ResultMeta};
 use squad_protocol::*;
 use std::path::{Path, PathBuf};
 
@@ -21,6 +23,8 @@ pub struct SaveJob {
     pub prompt: String,
     pub explicit: Option<PathBuf>,
     pub cwd: PathBuf,
+    /// Run facts for the "How this was produced" section.
+    pub meta: ResultMeta,
 }
 
 pub(crate) fn kind_of(state: &ContestState) -> ContestKind {
@@ -149,22 +153,41 @@ pub fn plan(
                 (setup.contest_id == id).then_some(setup)
             })
         });
+        let key = match kind {
+            ContestKind::Rank => "criterion",
+            ContestKind::Forge | ContestKind::Debugging => "brief",
+            ContestKind::Decide => "decision",
+            ContestKind::Negotiate => "ourSide",
+            ContestKind::Readback => "spec",
+            ContestKind::BlowItUp => "target",
+            ContestKind::BassAckwardsPrd => "endResult",
+            ContestKind::Tune => "prompt",
+            _ => "question",
+        };
         let prompt = setup
-            .and_then(|setup| {
-                let key = match kind {
-                    ContestKind::Rank => "criterion",
-                    ContestKind::Forge | ContestKind::Debugging => "brief",
-                    ContestKind::Decide => "decision",
-                    ContestKind::Negotiate => "ourSide",
-                    ContestKind::Readback => "spec",
-                    ContestKind::BlowItUp => "target",
-                    ContestKind::BassAckwardsPrd => "endResult",
-                    ContestKind::Tune => "prompt",
-                    _ => "question",
-                };
-                setup.settings.get(key)?.as_str().map(str::to_owned)
+            .and_then(|setup| setup.settings.get(key)?.as_str().map(str::to_owned))
+            .or_else(|| {
+                session
+                    .snapshot
+                    .events
+                    .iter()
+                    .find_map(|event| match &event.content {
+                        EnvelopePayload::ContestPreflight(p) if p.contest_id == id => {
+                            p.settings.get(key)?.as_str().map(str::to_owned)
+                        }
+                        EnvelopePayload::CrosscheckSetup(c) if c.contest_id == id => {
+                            Some(c.plan.to_string())
+                        }
+                        _ => None,
+                    })
             })
-            .or_else(|| session.debates.get(&id).and_then(|v| v.topic.clone()))
+            .or_else(|| {
+                let view = session.debates.get(&id)?;
+                view.setup
+                    .as_ref()
+                    .map(|setup| setup.topic_text.to_string())
+                    .or_else(|| view.topic.clone())
+            })
             .or_else(|| session.tournaments.get(&id).map(|v| v.prompt.clone()))
             .or_else(|| {
                 session
@@ -238,6 +261,7 @@ pub fn plan(
                 mode_name(kind)
             ));
         }
+        let meta = run_meta(session, id, kind, &prompt, partial);
         return Ok(SaveJob {
             request_id,
             source: if let Some(ContestState::Selection(selection)) = view.state.as_ref() {
@@ -268,6 +292,7 @@ pub fn plan(
             prompt,
             explicit,
             cwd,
+            meta,
         });
     }
     let message = focused
@@ -289,84 +314,95 @@ pub fn plan(
         prompt: message.content.clone(),
         explicit,
         cwd,
+        meta: ResultMeta::default(),
     })
 }
 
-/// Locate exporter-owned headings without interpreting headings inside code fences.
-fn heading_offsets(md: &str) -> Vec<(usize, &str)> {
-    let mut out = Vec::new();
-    let mut fence: Option<(char, usize)> = None;
-    let mut offset = 0;
-    for line in md.split_inclusive('\n') {
-        let trimmed = line.trim_start();
-        let marker = trimmed.chars().next().unwrap_or(' ');
-        let count = trimmed.chars().take_while(|c| *c == marker).count();
-        if matches!(marker, '`' | '~') && count >= 3 {
-            match fence {
-                Some((c, n)) if c == marker && count >= n => fence = None,
-                None => fence = Some((marker, count)),
-                _ => {}
+/// Facts about the run that the exporter cannot see: who took part, what it
+/// cost, and when it finished. Read from the committed events of this contest.
+fn run_meta(
+    session: &Session,
+    id: ContestId,
+    kind: ContestKind,
+    prompt: &str,
+    partial: bool,
+) -> ResultMeta {
+    let mut members = std::collections::BTreeSet::new();
+    let mut listed = std::collections::BTreeSet::new();
+    let mut rounds = None;
+    let mut judge = None;
+    let mut cost = None::<f64>;
+    let mut date = None;
+    for event in &session.snapshot.events {
+        match &event.content {
+            EnvelopePayload::ContestPreflight(p) if p.contest_id == id => {
+                listed.extend(p.participants.iter().map(ToString::to_string));
+                rounds = rounds.or(p.settings.get("rounds").and_then(|r| r.as_u64()));
             }
-        } else if fence.is_none()
-            && let Some(title) = line.strip_prefix("## ")
+            EnvelopePayload::TournamentPreflight(t) if t.base.contest_id == id => {
+                listed.extend(t.base.participants.iter().map(ToString::to_string));
+                rounds = Some(u64::from(t.total_rounds));
+            }
+            EnvelopePayload::DebateSetup(d) if d.debate_id == id => {
+                listed.extend(d.solutions.iter().map(|s| s.nick.to_string()));
+            }
+            EnvelopePayload::CrosscheckSetup(c) if c.contest_id == id => {
+                listed.extend(c.participants.iter().map(ToString::to_string));
+            }
+            EnvelopePayload::DebateState(d)
+            | EnvelopePayload::ContestState(ContestState::Debate(d))
+                if d.debate_id == id =>
+            {
+                rounds = Some(u64::from(d.total_rounds));
+            }
+            _ => {}
+        }
+        let EnvelopePayload::UsageRecord(usage) = &event.content else {
+            continue;
+        };
+        if usage.contest_id != Some(id) {
+            continue;
+        }
+        match &event.base.sender {
+            Actor::Member(nick) => {
+                members.insert(nick.to_string());
+            }
+            Actor::Judge => judge = Some(usage.model.to_string()),
+            _ => {}
+        }
+        if let Some(c) = usage
+            .usage
+            .as_ref()
+            .and_then(|u| u.cost_usd)
+            .or(usage.estimated_cost_usd)
         {
-            out.push((offset, title.trim()));
+            *cost.get_or_insert(0.0) += c;
         }
-        offset += line.len();
+        date = Some(event.base.created_at.format("%Y-%m-%d").to_string());
     }
-    out
-}
-/// Extract standalone artifacts only at known exporter boundaries. Reports with
-/// multiple substantive sections stay intact; unknown or ambiguous shapes are lossless.
-pub fn headline(md: &str, kind: ContestKind) -> String {
-    let headings = heading_offsets(md);
-    let unique = |title: &str| {
-        let mut matches = headings.iter().filter(|(_, t)| *t == title);
-        let offset = matches.next()?.0;
-        matches.next().is_none().then_some(offset)
+    let label = {
+        let label = squad_protocol::human::label(&kind);
+        let mut chars = label.chars();
+        chars
+            .next()
+            .map(|c| c.to_uppercase().to_string() + chars.as_str())
+            .unwrap_or_default()
     };
-    let unique_prefix = |prefix: &str| {
-        let mut matches = headings.iter().filter(|(_, t)| t.starts_with(prefix));
-        let offset = matches.next()?.0;
-        matches.next().is_none().then_some(offset)
-    };
-    let section = |title: &str, end: &str| {
-        let start = unique(title)?;
-        let body = start + md[start..].find('\n')? + 1;
-        let stop = unique(end)?;
-        (stop >= body).then(|| md[body..stop].trim())
-    };
-    let picked = match kind {
-        ContestKind::Debate => unique_prefix("Verdict · debate ").map(|start| md[start..].trim()),
-        ContestKind::Grill => unique_prefix("FINAL PLAN v").and_then(|start| {
-            let stop = unique("Complete attributed question-and-answer appendix")?;
-            (stop > start).then(|| md[start..stop].trim())
-        }),
-        ContestKind::Decide => {
-            unique("Committed proposals and tally inputs").map(|stop| md[..stop].trim())
-        }
-        ContestKind::Forge => unique("Borda").and_then(|end| {
-            // The exporter writes a title, a verdict paragraph, then the full artifact.
-            md[..end]
-                .strip_prefix("# FORGE\n\n")?
-                .split_once("\n\n")
-                .map(|(_, body)| body.trim())
-        }),
-        ContestKind::Tune => section("Winning prompt", "Diff"),
-        ContestKind::Readback => section("Final spec", "Convergence"),
-        ContestKind::Tournament => {
-            let mut champions = headings.iter().filter(|(_, t)| t.starts_with("Champion: "));
-            let first = champions.next();
-            champions
-                .next()
-                .is_none()
-                .then_some(first)
-                .flatten()
-                .map(|(start, _)| md[*start..].trim())
-        }
-        _ => None,
-    };
-    picked.unwrap_or(md.trim()).to_owned() + "\n"
+    ResultMeta {
+        label,
+        scope: mode_name(kind),
+        topic: prompt.to_owned(),
+        partial,
+        members: if members.is_empty() { listed } else { members }
+            .into_iter()
+            .collect(),
+        judge,
+        rounds: rounds.and_then(|r| u32::try_from(r).ok()),
+        cost_usd: cost,
+        date,
+        session_id: None,
+        contest_id: Some(id.to_string()),
+    }
 }
 
 fn create_new(path: &Path) -> std::io::Result<std::fs::File> {
@@ -461,37 +497,60 @@ fn reject(request_id: EventId, message: String) -> RequestResult {
         },
     }
 }
+/// A contest whose prompt never reached the session (a PRD's end result lives
+/// only in the room's store) is named from the first line of its own export.
+fn topic_from_export(md: &str) -> Option<String> {
+    md.lines()
+        .find_map(|l| l.strip_prefix("**End result:** "))
+        .map(|t| t.trim().to_owned())
+        .filter(|t| !t.is_empty())
+}
 pub async fn save_file(room: &dyn RoomPort, job: SaveJob) -> RequestResult {
     let partial = matches!(
         job.source,
         SaveSource::Partial { .. } | SaveSource::PartialText(_)
     );
-    let markdown = match &job.source {
-        SaveSource::PartialText(text) => format!(
-            "# Partial {} result\n\nPrompt: {}\n\n{}\n",
-            job.mode, job.prompt, text
-        ),
-        SaveSource::Partial { scope, id } => match room.export(scope.clone(), Some(*id)).await {
-            Ok(md) if !md.trim().is_empty() => format!(
-                "# Partial {} result\n\nPrompt: {}\n\n{}",
-                job.mode, job.prompt, md
-            ),
-            _ => {
-                return reject(
-                    job.request_id,
-                    format!(
-                        "No partial {} result is available for ‘{}’. Try /export {} to inspect this contest.",
-                        job.mode, job.prompt, job.mode
-                    ),
-                );
-            }
-        },
-        SaveSource::Text(text) => text.trim().to_owned() + "\n",
-        SaveSource::Export { scope, id } => match room.export(scope.clone(), Some(*id)).await {
-            Ok(md) => headline(&md, job.kind.unwrap_or(ContestKind::Debate)),
-            Err(e) => return reject(job.request_id, e.message),
-        },
+    let mut meta = job.meta.clone();
+    meta.partial = partial;
+    let mut prompt = job.prompt.clone();
+    let exported = match &job.source {
+        SaveSource::Export { scope, id } | SaveSource::Partial { scope, id } => {
+            Some(room.export(scope.clone(), Some(*id)).await)
+        }
+        _ => None,
     };
+    if let Some(Ok(md)) = &exported
+        && prompt == job.mode
+        && let Some(topic) = topic_from_export(md)
+    {
+        meta.topic.clone_from(&topic);
+        prompt = topic;
+    }
+    let kind = job.kind.unwrap_or(ContestKind::Debate);
+    let markdown = match (&job.source, exported) {
+        (SaveSource::PartialText(text) | SaveSource::Text(text), _) if job.kind.is_some() => {
+            result::render_answers(text, &meta)
+        }
+        (SaveSource::Text(text) | SaveSource::PartialText(text), _) => {
+            text.trim().to_owned() + "\n"
+        }
+        (SaveSource::Partial { .. }, Some(Ok(md))) if !md.trim().is_empty() => {
+            result::render(&md, kind, &meta)
+        }
+        (SaveSource::Partial { .. }, _) => {
+            return reject(
+                job.request_id,
+                format!(
+                    "No partial {} result is available for ‘{}’. Try /export {} to inspect this contest.",
+                    job.mode, prompt, job.mode
+                ),
+            );
+        }
+        (SaveSource::Export { .. }, Some(Ok(md))) => result::render(&md, kind, &meta),
+        (SaveSource::Export { .. }, Some(Err(e))) => return reject(job.request_id, e.message),
+        (SaveSource::Export { .. }, None) => unreachable!("export sources always export"),
+    };
+    let lines = result::line_count(&markdown);
     let cwd = job.cwd.clone();
     let request_id = job.request_id;
     let explicit = job.explicit.as_ref().map(|p| {
@@ -502,9 +561,9 @@ pub async fn save_file(room: &dyn RoomPort, job: SaveJob) -> RequestResult {
         }
     });
     let name = if partial {
-        format!("{}-partial", slug(&job.prompt))
+        format!("{}-partial", slug(&prompt))
     } else {
-        slug(&job.prompt)
+        slug(&prompt)
     };
     let destination = explicit
         .clone()
@@ -517,21 +576,13 @@ pub async fn save_file(room: &dyn RoomPort, job: SaveJob) -> RequestResult {
     {
         Ok(Ok(path)) => RequestResult::Internal(InternalResult::Text {
             text: format!(
-                "Saved {} → {} · {}: {}",
-                job.kind.map_or_else(
-                    || "message".into(),
-                    |kind| format!("{} result", {
-                        let label = squad_protocol::human::label(&kind);
-                        let mut chars = label.chars();
-                        chars
-                            .next()
-                            .map(|c| c.to_uppercase().to_string() + chars.as_str())
-                            .unwrap_or_default()
-                    })
-                ),
-                path.display(),
-                if partial { "partial" } else { &job.mode },
-                job.prompt
+                "Saved {} ({lines} lines) → {}",
+                match job.kind {
+                    None => "message".to_owned(),
+                    Some(_) if partial => format!("partial {} result", meta.label),
+                    Some(_) => format!("{} result", meta.label),
+                },
+                path.display()
             ),
         }),
         Ok(Err(e)) => reject(request_id, write_error(&destination, &e)),

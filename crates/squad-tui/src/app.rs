@@ -348,7 +348,8 @@ impl App {
                                 EventId::new(),
                                 std::env::current_dir().unwrap_or_default(),
                             ) {
-                                Ok(job) => {
+                                Ok(mut job) => {
+                                    job.meta.session_id = self.session_id.clone();
                                     self.pending_save = Some(job);
                                     self.export_inflight = true;
                                     self.awaiting_ack = true;

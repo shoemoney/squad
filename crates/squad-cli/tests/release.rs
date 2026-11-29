@@ -946,7 +946,17 @@ async fn every_contest_scope_exports_from_the_release_binary_while_locked() {
             stderr(&exported)
         );
         assert!(
-            text(&exported).starts_with('#'),
+            text(&exported).lines().next().is_some_and(|first| first
+                .starts_with("<!-- Squad /export")
+                && first.contains("/save")),
+            "{scope}: the first line says this is /export and how to get /save: {}",
+            text(&exported)
+        );
+        assert!(
+            text(&exported)
+                .lines()
+                .nth(1)
+                .is_some_and(|l| l.starts_with('#')),
             "{scope}: {}",
             text(&exported)
         );
@@ -1025,7 +1035,13 @@ async fn grill_scope_exports_after_a_plan_is_grilled_while_locked() {
         text(&exported),
         stderr(&exported)
     );
-    assert!(text(&exported).starts_with('#'));
+    assert!(text(&exported).starts_with("<!-- Squad /export"));
+    assert!(
+        text(&exported)
+            .lines()
+            .nth(1)
+            .is_some_and(|l| l.starts_with('#'))
+    );
     let mismatch = squad(root.path())
         .args(["export", "tournament", &id, "--data-dir", "data"])
         .output()

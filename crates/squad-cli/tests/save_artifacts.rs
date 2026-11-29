@@ -1,0 +1,474 @@
+//! `/save` result artifacts rendered from the real exporter over the offline fixture room.
+#[path = "../../squad-agents/tests/support/offline/mod.rs"]
+mod offline;
+use squad_agents::openrouter::OpenRouterClient;
+use squad_core::room::RoomHandle;
+use squad_protocol::*;
+use std::{collections::BTreeMap, time::Duration};
+
+pub struct Driven {
+    pub room: RoomHandle,
+    pub contest: ContestId,
+    pub kind: ContestKind,
+    pub full: String,
+    _root: tempfile::TempDir,
+    _server: offline::OfflineServer,
+}
+
+async fn drive(command: &str, scenario: &str, kind: ContestKind) -> Driven {
+    let root = tempfile::tempdir().unwrap();
+    let server = offline::OfflineServer::start(scenario, 0, 0).await.unwrap();
+    let options = config::LoadOptions {
+        env_file: None,
+        data_dir: Some(root.path().join("data")),
+        working_dir: root.path().into(),
+        config_dir: None,
+        default_data_dir: root.path().join("data"),
+    };
+    let mut config = SquadConfig::load_with_env(
+        &options,
+        &BTreeMap::from([
+            ("OPENROUTER_API_KEY".into(), "fixture-key".into()),
+            ("SQUAD_ROUNDS".into(), "1".into()),
+        ]),
+    )
+    .unwrap();
+    config.agents = (0..6)
+        .map(|i| config::AgentConfig {
+            nick: format!("member{i}").parse().unwrap(),
+            model: format!("fixture/member{i}"),
+            persona: String::new(),
+            reasoning_effort: None,
+        })
+        .collect();
+    config.judge.model = "fixture/judge".into();
+    config.budget.daily_max_usd = 200.;
+    config.budget.debate_confirm_usd = 100.;
+    let room = RoomHandle::open_with_client(
+        config.clone(),
+        "main",
+        OpenMode::Interactive,
+        OpenRouterClient::new(&server.base_url, "fixture-key").unwrap(),
+    )
+    .await
+    .unwrap();
+    let ctx = parser::ParseContext {
+        roster: config.agents.iter().map(|a| a.nick.clone()).collect(),
+        vars: BTreeMap::from([(parser::VariableName::Rounds, 1)]),
+        ..Default::default()
+    };
+    let meta = Default::default();
+    let parsed = parse(command, &meta, &ctx).unwrap();
+    let result = room
+        .submit(
+            Request::from_parsed_with_context(EventId::new(), parsed, &meta, &ctx, true).unwrap(),
+        )
+        .await;
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{command}: {result:?}"
+    );
+    let db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
+    tokio::time::timeout(Duration::from_secs(90), async {
+        loop {
+            let status: Option<(bool, String)> = db
+                .query_row(
+                    "SELECT active=0,COALESCE(json_extract(state_json,'$.state'),json_extract(state_json,'$.status')) FROM contests ORDER BY rowid DESC LIMIT 1",
+                    [],
+                    |r| Ok((r.get(0)?, r.get(1)?)),
+                )
+                .ok();
+            if let Some((true, _)) = status {
+                break;
+            }
+            if let Some(ContestState::Selection(selection)) = room.state().await.active_contest
+                && selection.state == ContestSelectionStatus::AwaitingPick
+            {
+                let receipt = room
+                    .submit(Request::ContestPick {
+                        request_id: EventId::new(),
+                        contest_id: selection.contest_id,
+                        nicks: vec!["member0".parse().unwrap()],
+                    })
+                    .await;
+                assert!(matches!(receipt, RequestResult::Accepted { .. }), "{receipt:?}");
+            }
+            let raw: String = db
+                .query_row("SELECT state_json FROM contests ORDER BY rowid DESC LIMIT 1", [], |r| r.get(0))
+                .unwrap();
+            let state: serde_json::Value = serde_json::from_str(&raw).unwrap();
+            if state["status"] == "WAITING_FOR_PLAN" {
+                let receipt = room
+                    .submit(Request::CensusContinue {
+                        request_id: EventId::new(),
+                        contest_id: serde_json::from_value(state["contestId"].clone()).unwrap(),
+                        expected_state_version: state["stateVersion"].as_u64().unwrap(),
+                        plan_event_id: None,
+                        replacement_text: None,
+                    })
+                    .await;
+                assert!(matches!(receipt, RequestResult::Accepted { .. }), "{receipt:?}");
+            }
+            if let Some(pending) = squad_store::contest_steps::pending_human(&db).unwrap() {
+                let text = command
+                    .contains("$debug")
+                    .then(|| "O1 resolver returned no address".into());
+                let receipt = room
+                    .submit(Request::HumanAnswer {
+                        request_id: EventId::new(),
+                        contest_id: pending.contest_id,
+                        expected_state_version: pending.state_version,
+                        text,
+                    })
+                    .await;
+                assert!(matches!(receipt, RequestResult::Accepted { .. }), "{receipt:?}");
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .unwrap_or_else(|_| panic!("{command}: timed out"));
+    let contest: ContestId = {
+        let id: String = db
+            .query_row(
+                "SELECT contest_id FROM contests ORDER BY rowid DESC LIMIT 1",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        serde_json::from_value(serde_json::Value::String(id)).unwrap()
+    };
+    let scope = squad_tui::actions::scope_for(kind);
+    let full = room.export(scope, Some(contest)).await.unwrap();
+    Driven {
+        room,
+        contest,
+        kind,
+        full,
+        _root: root,
+        _server: server,
+    }
+}
+
+fn is_uuid_at(b: &[u8], i: usize) -> bool {
+    i + 36 <= b.len()
+        && (0..36).all(|k| match k {
+            8 | 13 | 18 | 23 => b[i + k] == b'-',
+            _ => b[i + k].is_ascii_hexdigit(),
+        })
+}
+fn has_uuid(text: &str) -> bool {
+    let b = text.as_bytes();
+    (0..b.len()).any(|i| is_uuid_at(b, i))
+}
+
+/// Plan and write `/save` for the newest contest exactly as the TUI does.
+async fn save(d: &Driven, session_id: Option<&str>) -> (String, String) {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = squad_tui::app::App::new(
+        squad_tui::fx::TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap(),
+    );
+    app.session
+        .restore(squad_tui::session::RoomPort::state(&d.room).await);
+    let mut job =
+        squad_tui::save::plan(&app.session, None, None, EventId::new(), dir.path().into())
+            .unwrap_or_else(|e| panic!("{:?}: {e}", d.kind));
+    job.meta.session_id = session_id.map(str::to_owned);
+    let ack = match squad_tui::save::save_file(&d.room, job).await {
+        RequestResult::Internal(InternalResult::Text { text }) => text,
+        other => panic!("{:?}: {other:?}", d.kind),
+    };
+    let path = ack.rsplit("→ ").next().unwrap().trim();
+    let body = std::fs::read_to_string(path).unwrap();
+    assert!(
+        std::path::Path::new(path).starts_with(dir.path()),
+        "{path} not under {}",
+        dir.path().display()
+    );
+    (ack, body)
+}
+
+fn check_result(d: &Driven, ack: &str, saved: &str, topic: &str) {
+    let kind = d.kind;
+    let mut lines = saved.lines();
+    let first = lines.next().unwrap();
+    assert!(
+        first.starts_with("<!-- Squad /save") && first.contains("/export"),
+        "{kind:?}: first line must name /save and /export: {first}"
+    );
+    let title = lines.next().unwrap();
+    assert!(title.starts_with("# "), "{kind:?}: title first: {title}");
+    assert!(
+        title.contains(topic),
+        "{kind:?}: title carries the topic: {title}"
+    );
+    let appendix = saved
+        .find("\n## Appendix: evidence and provenance")
+        .unwrap_or_else(|| panic!("{kind:?}: appendix heading missing"));
+    let main = &saved[..appendix];
+    let result_at = main
+        .find("\n## Result\n\n")
+        .unwrap_or_else(|| panic!("{kind:?}: result missing"));
+    let paragraph = main[result_at + 13..].split("\n\n").next().unwrap();
+    assert!(
+        paragraph.trim().len() > 20,
+        "{kind:?}: result paragraph too thin: {paragraph:?}"
+    );
+    assert!(main.contains("\n## How this was produced\n"), "{kind:?}");
+    assert!(
+        !main.contains("{\""),
+        "{kind:?}: raw JSON before the appendix"
+    );
+    assert!(
+        !main.contains("```json"),
+        "{kind:?}: json fence before the appendix"
+    );
+    assert!(!has_uuid(main), "{kind:?}: UUID before the appendix");
+    assert!(
+        saved.len() < d.full.len(),
+        "{kind:?}: save ({}) must be shorter than export ({})",
+        saved.len(),
+        d.full.len()
+    );
+    assert!(
+        ack.starts_with(&format!("Saved {} result (", label(kind))),
+        "{ack}"
+    );
+    assert!(
+        ack.contains(&format!("({} lines) → ", saved.lines().count())),
+        "{ack}"
+    );
+}
+fn label(kind: ContestKind) -> String {
+    let l = squad_protocol::human::label(&kind);
+    let mut c = l.chars();
+    c.next().unwrap().to_uppercase().to_string() + c.as_str()
+}
+fn topic_for(name: &str) -> &'static str {
+    match name {
+        "debate" => "Compare designs",
+        "tournament" => "Propose a service",
+        "grill" => "Build a database service",
+        "census" => "Build a database service",
+        "crosscheck" => "Maintain service",
+        "survey" => "Why test software",
+        "probe" => "Intermittent noise",
+        "forge" => "Write a concise announcement",
+        "forecast" => "Will the project launch",
+        "decide" => "Choose a database",
+        "negotiate" => "Reliable delivery",
+        "blow_it_up" => "All requests are accepted",
+        "rank" => "prioritize by user impact",
+        "readback" => "The service retains records",
+        "debug" => "DNS resolution fails",
+        "trace" => "Retention",
+        "tune" => "PROMPT answer clearly",
+        "bass_ackwards_prd" => "a self-hosted status page",
+        _ => unreachable!(),
+    }
+}
+macro_rules! golden {
+    ($name:ident, $idx:expr) => {
+        #[tokio::test]
+        async fn $name() {
+            let (name, cmd, scenario, kind) = COMMANDS[$idx];
+            let d = drive(cmd, scenario, kind).await;
+            assert!(
+                d.full.starts_with("<!-- Squad /export"),
+                "export first line: {}",
+                d.full.lines().next().unwrap()
+            );
+            let (ack, saved) = save(&d, Some("01a22887")).await;
+            if let Ok(dir) = std::env::var("SAVE_DUMP") {
+                std::fs::write(format!("{dir}/{name}.save.md"), &saved).unwrap();
+                std::fs::write(format!("{dir}/{name}.md"), &d.full).unwrap();
+            }
+            check_result(&d, &ack, &saved, topic_for(name));
+            assert!(saved.contains("- **Session:** 01a22887"), "{saved}");
+            d.room.shutdown().await.unwrap();
+        }
+    };
+}
+golden!(golden_debate, 0);
+golden!(golden_tournament, 1);
+golden!(golden_grill, 2);
+golden!(golden_census, 3);
+golden!(golden_crosscheck, 4);
+golden!(golden_survey, 5);
+golden!(golden_probe, 6);
+golden!(golden_forge, 7);
+golden!(golden_forecast, 8);
+golden!(golden_decide, 9);
+golden!(golden_negotiate, 10);
+golden!(golden_blow_it_up, 11);
+golden!(golden_rank, 12);
+golden!(golden_readback, 13);
+golden!(golden_debug, 14);
+golden!(golden_trace, 15);
+golden!(golden_tune, 16);
+golden!(golden_bass_ackwards_prd, 17);
+
+pub const COMMANDS: &[(&str, &str, &str, ContestKind)] = &[
+    (
+        "debate",
+        "@member0 @member1 $debate Compare designs @judge",
+        "happy",
+        ContestKind::Debate,
+    ),
+    (
+        "tournament",
+        "@all $tournament Propose a service",
+        "happy",
+        ContestKind::Tournament,
+    ),
+    (
+        "grill",
+        "@all $grill Build a database service",
+        "happy",
+        ContestKind::Grill,
+    ),
+    (
+        "census",
+        "@all $census Build a database service",
+        "happy",
+        ContestKind::Census,
+    ),
+    (
+        "crosscheck",
+        "@all $crosscheck Maintain service.\n--\nKeep the service available; no extra staff.",
+        "happy",
+        ContestKind::Crosscheck,
+    ),
+    (
+        "survey",
+        "@all $survey Why test software?",
+        "happy",
+        ContestKind::Survey,
+    ),
+    (
+        "probe",
+        "@all $probe Intermittent noise, fan ruled out, inspect indicator only",
+        "happy",
+        ContestKind::Probe,
+    ),
+    (
+        "forge",
+        "@all $forge Write a concise announcement -- Keep it direct",
+        "happy",
+        ContestKind::Forge,
+    ),
+    (
+        "forecast",
+        "@all $forecast Will the project launch by 2027-12-31?",
+        "happy",
+        ContestKind::Forecast,
+    ),
+    (
+        "decide",
+        "@all $decide Choose a database",
+        "happy",
+        ContestKind::Decide,
+    ),
+    (
+        "negotiate",
+        "@all $negotiate Reliable delivery -- Supplier needs cash",
+        "happy",
+        ContestKind::Negotiate,
+    ),
+    (
+        "blow_it_up",
+        "@all $blow_it_up ```All requests are accepted without authentication.``` -- access abuse",
+        "happy",
+        ContestKind::BlowItUp,
+    ),
+    (
+        "rank",
+        "@all $rank prioritize by user impact\n--\nRepair data loss\nImprove search\nRefresh icons",
+        "happy",
+        ContestKind::Rank,
+    ),
+    (
+        "readback",
+        "@all $readback The service retains records. The operator deletes backups. The client retries requests.",
+        "happy",
+        ContestKind::Readback,
+    ),
+    (
+        "debug",
+        "@all $debug DNS resolution fails",
+        "happy",
+        ContestKind::Debugging,
+    ),
+    (
+        "trace",
+        "@all $trace Retention\n--\nRecords are retained for thirty days.",
+        "happy",
+        ContestKind::Trace,
+    ),
+    (
+        "tune",
+        "$TUNE_GENERATIONS=1 @all $tune PROMPT answer clearly\n--\nprovide helpful concise answers",
+        "happy",
+        ContestKind::Tune,
+    ),
+    (
+        "bass_ackwards_prd",
+        "@all $bass_ackwards_prd a self-hosted status page for a small SaaS, live with alerts",
+        "happy",
+        ContestKind::BassAckwardsPrd,
+    ),
+];
+
+/// A contest that failed part-way is saved as a labelled partial, in human terms.
+async fn partial(index: usize, scenario: &str) {
+    let (name, cmd, _, kind) = COMMANDS[index];
+    let d = drive(cmd, scenario, kind).await;
+    let (ack, saved) = save(&d, Some("01a22887")).await;
+    if let Ok(dir) = std::env::var("SAVE_DUMP") {
+        std::fs::write(format!("{dir}/{name}.partial.md"), &saved).unwrap();
+        std::fs::write(format!("{dir}/{name}.partial.export.md"), &d.full).unwrap();
+    }
+    let mut lines = saved.lines();
+    assert!(
+        lines.next().unwrap().starts_with("<!-- Squad /save"),
+        "{saved}"
+    );
+    assert!(
+        lines
+            .next()
+            .unwrap()
+            .starts_with(&format!("# {}: ", label(kind))),
+        "{saved}"
+    );
+    assert_eq!(
+        lines.find(|l| !l.is_empty()).unwrap(),
+        "> **PARTIAL — stopped before completion.** This is what the contest had produced; it is not a final result.",
+        "{saved}"
+    );
+    let appendix = saved
+        .find("\n## Appendix: evidence and provenance")
+        .unwrap();
+    let main = &saved[..appendix];
+    assert!(
+        !main.contains("{\"") && !main.contains("```json"),
+        "raw JSON in {kind:?}:\n{main}"
+    );
+    assert!(!has_uuid(main), "UUID before appendix in {kind:?}");
+    assert!(
+        ack.starts_with(&format!("Saved partial {} result (", label(kind))),
+        "{ack}"
+    );
+    d.room.shutdown().await.unwrap();
+}
+#[tokio::test]
+async fn partial_forecast() {
+    partial(8, "malformed").await;
+}
+#[tokio::test]
+async fn partial_survey() {
+    partial(5, "malformed").await;
+}
+#[tokio::test]
+async fn partial_rank() {
+    partial(12, "malformed").await;
+}
