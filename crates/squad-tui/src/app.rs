@@ -696,8 +696,13 @@ impl App {
         self.pending_copy.take()
     }
     pub fn escape(&mut self, now: Duration) {
-        if self.export_path.take().is_some() {
+        if self.help.take().is_some() {
+        } else if self.export_path.take().is_some() {
             self.export_scope = None;
+        } else if self.search_open {
+            self.close_search();
+        } else if self.participant_details {
+            self.participant_details = false;
         } else if self.action_menu {
             self.action_menu = false;
             self.notice = None;
@@ -715,6 +720,11 @@ impl App {
             self.queue(actions::preflight(&plan, false));
         } else if !self.quotes.ids.is_empty() {
             self.quotes.clear();
+        } else if self.session.pick.is_some() {
+            self.queue(actions::stop());
+        } else if self.stop_confirmation.is_none()
+            && (self.notice.take().is_some() || self.session.last_error.take().is_some())
+        {
         } else if self.session.active_contest() {
             if self.stop_confirmation.is_some_and(|until| now < until) {
                 self.stop_confirmation = None;
@@ -724,9 +734,6 @@ impl App {
                 self.stop_confirmation = Some(now + Duration::from_secs(2));
                 self.notice = Some("Press Esc again within 2 s to stop the active contest.".into());
             }
-        } else {
-            self.notice = Some("Stopping…".into());
-            self.queue(actions::stop());
         }
         self.refresh_preview();
         self.dirty = true;
@@ -952,6 +959,9 @@ impl App {
                 if key.code == crate::help::bindings::COMPLETE && key.kind == KeyEventKind::Repeat {
                     return;
                 }
+            }
+            if key.kind == KeyEventKind::Press && key.code != KeyCode::Esc {
+                self.stop_confirmation = None;
             }
             if self.export_path.is_none() && key.kind == KeyEventKind::Press {
                 match key.code {
