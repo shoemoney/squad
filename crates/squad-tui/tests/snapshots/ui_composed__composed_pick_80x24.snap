@@ -4,18 +4,20 @@ expression: output
 ---
  SQUAD   /   main   ·   six minds, one room
 $1.57 ▰▰▰▰▰▰▱▱ $2.00 · pending $0.10 · remaining $0.33
-claude · claude- │╰────────────────────────────────────────────────────────────╯
-idle W1 L0
-fable · claude-f │grok · complete
-idle W0 L0       │  Grill me on this plan: ship one writer, one reducer, and a
-openai · gpt-sol │  twelve-stream release gate. Ask what happens when the
-idle W0 L1       │  writer stalls; my answer is bounded backpressure and
-gemini · 4-neon  │  visible pending receipts, never a frozen keyboard.
+claude · claude- ││• Bounded input-first scheduling                            │
+idle W1 L0       ││F7 Expand scores & reasons · Follow up with @judge          │
+fable · claude-f │╰────────────────────────────────────────────────────────────╯
 idle W0 L0
-grok · grok-late │CHOOSE WHO GETS GRILLED
+openai · gpt-sol │grok · complete
+idle W0 L1       │  Grill me on this plan: ship one writer, one reducer, and a
+gemini · 4-neon  │  twelve-stream release gate. Ask what happens when the
+idle W0 L0       │  writer stalls; my answer is bounded backpressure and
+grok · grok-late │  visible pending receipts, never a frozen keyboard.
+idle W0 L0
+muse · muse-wond │CHOOSE WHO GETS GRILLED
 idle W0 L0       │Select: @grok · names only · Esc to cancel
-muse · muse-wond │Adding text sends an ordinary message; quotes are not picks.
-idle W0 L0       │
+                 │Adding text sends an ordinary message; quotes are not picks.
+                 │
                  │pick pending
                  │▸ @grok · answered · eligible
 
@@ -23,6 +25,4 @@ grill · waiting for you · Choose participants
 Choose 1: @grok · F1 help
 ─ Input · To squad · Pick: @grok · quotes 0 ────────────────────────────────────
 > @all your question…  ·  F1 help
-
-
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
