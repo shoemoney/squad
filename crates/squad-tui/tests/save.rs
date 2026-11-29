@@ -254,12 +254,9 @@ fn newest_terminal_contest_keeps_failed_subject_over_older_success() {
                 terminal_reason: None,
             }));
     }
-    let selected = job(&app, None, PathBuf::from("."));
-    assert!(
-        matches!(selected.source, save::SaveSource::Partial { id, .. } if id == ids[2]),
-        "must select the latest terminal contest, got {:?}",
-        selected.source
-    );
+    let error =
+        save::plan(&app.session, None, None, EventId::new(), PathBuf::from(".")).unwrap_err();
+    assert!(error.contains("No partial forge") && error.contains("/export forge"));
 }
 
 // Export-shaped fixtures mirror the human report sections in squad-core/src/export.
@@ -874,6 +871,17 @@ async fn stopped_contest_save_keeps_subject_and_labels_partial() {
     if let Some(ContestState::Generic(s)) = &mut a.session.contests.get_mut(&id).unwrap().state {
         s.status = Text::new("STOPPED").unwrap();
     }
+    let work = WorkId::new();
+    a.session.contests.get_mut(&id).unwrap().work.insert(
+        work,
+        squad_tui::widgets::contest_status::WorkCard {
+            work_id: work,
+            target: "alpha".into(),
+            attempt: 1,
+            status: WorkStatus::Completed,
+            error: None,
+        },
+    );
     let dir = tempfile::tempdir().unwrap();
     let j = job(&a, None, dir.path().into());
     assert!(matches!(j.source, save::SaveSource::Partial { id: subject, .. } if subject == id));

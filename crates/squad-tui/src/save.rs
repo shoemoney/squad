@@ -196,6 +196,29 @@ pub fn plan(
                     .map(|r| r.content.clone())
             })
             .unwrap_or_else(|| mode_name(kind));
+        let partial = !view.state.as_ref().is_some_and(finished_ok);
+        let has_partial = !view.artifacts.is_empty()
+            || !view.reports.is_empty()
+            || view
+                .work
+                .values()
+                .any(|w| w.status == WorkStatus::Completed)
+            || session.snapshot.context.records.iter().any(|r| {
+                r.contest_id == Some(id)
+                    && matches!(r.author, Actor::Member(_))
+                    && !r.content.trim().is_empty()
+            })
+            || session.transcript.cards.values().any(|c| {
+                c.work_id.is_some_and(|w| view.work.contains_key(&w)) && !c.text.trim().is_empty()
+            });
+        if partial && !has_partial {
+            return Err(format!(
+                "No partial {} result is available for ‘{}’. Try /export {} to inspect this contest.",
+                mode_name(kind),
+                prompt,
+                mode_name(kind)
+            ));
+        }
         return Ok(SaveJob {
             request_id,
             source: if view.state.as_ref().is_some_and(finished_ok) {

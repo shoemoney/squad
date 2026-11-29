@@ -1074,9 +1074,21 @@ impl Session {
                     .transcript
                     .cards
                     .values_mut()
-                    .filter(|c| c.work_id == Some(w.work_id) && c.attempt == w.attempt)
+                    .filter(|c| c.work_id == Some(w.work_id) && c.attempt <= w.attempt)
                 {
+                    if card.attempt < w.attempt {
+                        card.text.clear();
+                        card.pending_text.clear();
+                    }
+                    card.attempt = w.attempt;
                     card.text.push_str(&std::mem::take(&mut card.pending_text));
+                    if card.text.is_empty() && w.error.is_none() {
+                        card.text = format!(
+                            "Work {} before output. {} retry",
+                            squad_protocol::human::label(&w.status),
+                            crate::help::bindings::key(crate::help::bindings::Action::Retry)
+                        );
+                    }
                     card.complete = true;
                     card.terminal = Some(w.status.clone());
                     cue = Some(FxCue::BubbleFailed { id: card.id });
