@@ -311,7 +311,14 @@ impl Session {
         {
             self.pick = None;
         }
-        self.restored_messages = Some(self.snapshot.context.records.len());
+        self.restored_messages = Some(
+            self.snapshot
+                .context
+                .records
+                .iter()
+                .filter(|r| r.message_id.is_some())
+                .count(),
+        );
         self.last_error = None; // Historical errors stay beside their failed work, never in the active banner.
         self.transcript.anchor = anchor.filter(|(id, _)| self.transcript.cards.contains_key(id));
         self.transcript.follow = follow;
@@ -419,7 +426,7 @@ impl Session {
     pub fn note_result(&mut self, result: &RequestResult) {
         match result {
             RequestResult::Rejected { error, .. } => {
-                self.last_error = Some(error.text.to_string());
+                self.last_error = Some(crate::actions::notice_message(error.text.as_str()));
             }
             RequestResult::Accepted { .. } => self.last_error = None,
             _ => {}
@@ -427,6 +434,28 @@ impl Session {
     }
     pub fn active_contest(&self) -> bool {
         self.snapshot.context.active_contest.is_some()
+    }
+    /// Keep a work-scoped failure with its reply when the active notice retires.
+    fn annotate_error(&mut self, error: &ErrorPayload) {
+        let Some(work) = error.work_id else {
+            return;
+        };
+        let message = crate::actions::notice_message(error.text.as_str());
+        let mut changed = Vec::new();
+        for card in self
+            .transcript
+            .cards
+            .values_mut()
+            .filter(|c| c.work_id == Some(work))
+        {
+            if !card.text.contains(&message) {
+                card.text.push_str(&format!("\n\nError: {message}"));
+                changed.push(card.id);
+            }
+        }
+        for id in changed {
+            self.transcript.finish(id);
+        }
     }
     /// Returns whether static content changed immediately. Stream deltas become
     /// visible on their 50 ms batching deadline, independent of feed pressure.
@@ -828,7 +857,8 @@ impl Session {
                     self.transcript.finish(id);
                 }
                 if let Some(error) = &w.error {
-                    self.last_error = Some(error.text.to_string());
+                    self.annotate_error(error);
+                    self.last_error = Some(crate::actions::notice_message(error.text.as_str()));
                 }
             }
             EnvelopePayload::Presence(p) => {
@@ -841,10 +871,10 @@ impl Session {
             }
             EnvelopePayload::BudgetState(b) => {
                 if b.spent_usd + b.reserved_usd < b.limit_usd
-                    && self
-                        .last_error
-                        .as_ref()
-                        .is_some_and(|e| e.to_lowercase().contains("cap"))
+                    && self.last_error.as_ref().is_some_and(|e| {
+                        let text = e.to_lowercase();
+                        text.contains("cap") || text.contains("daily max")
+                    })
                 {
                     self.last_error = None;
                 }
@@ -1504,7 +1534,10 @@ impl Session {
                 self.transcript
                     .supersede(s.superseded_message_id, s.replacement_message_id);
             }
-            EnvelopePayload::Error(e) => self.last_error = Some(e.text.to_string()),
+            EnvelopePayload::Error(e) => {
+                self.annotate_error(e);
+                self.last_error = Some(crate::actions::notice_message(e.text.as_str()))
+            }
             EnvelopePayload::RoomCleared(_) => {
                 self.cleared_notice = true;
                 self.last_error = None;

@@ -315,3 +315,13 @@ pub fn next_export_path(path: &std::path::Path) -> std::path::PathBuf {
     }
     unreachable!()
 }
+
+/// Normalize I/O failures arriving from other adapters through the same mapping.
+pub fn notice_message(message: &str) -> String {
+    if let Some((_, tail)) = message.split_once("(os error ")
+        && let Some(code) = tail.split(')').next().and_then(|v| v.parse::<i32>().ok())
+    {
+        return io_error_message(&std::io::Error::from_raw_os_error(code));
+    }
+    message.to_owned()
+}

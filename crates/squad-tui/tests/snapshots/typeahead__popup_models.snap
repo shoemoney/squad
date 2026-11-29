@@ -4,25 +4,25 @@ expression: "screen(&mut app, 80)"
 ---
  SQUAD   /   main   ·   six minds, one room
 $0.00 ???????? $0.00 · pending $0.00 · remaining $0.00
-···· · grok-reso
-idle W0 L0
-········ · deeps
-idle W0 L0
-······· · debora
-idle W0 L0
-                                 ____   ___  _   _   _    ____
-                                / ___| / _ \| | | | / \  |  _ \
-                                \___ \| | | | | | |/ _ \ | | | |
-                                 ___) | |_| | |_| / ___ \| |_| |
-                                |____/ \__\_\\___/_/   \_\____/
-
-
-  @grok  vendor/grok-resolved
+···· · grok-reso ┌Start here───────────────────────────────────────────────────┐
+idle W0 L0       │Ask everyone: @all <question>                                │
+········ · deeps │Ask one: @grok …                                             │
+idle W0 L0       │Run a contest: type $ to see 18 modes                        │
+······· · debora │F1 help · Ctrl+C quit                                        │
+idle W0 L0       │                                                             │
+                 │                                                             │
+                 │                                                             │
+                 │                                                             │
+                 │                                                             │
+                 │                                                             │
+                 │                                                             │
+                 └─────────────────────────────────────────────────────────────┘
+Ne@grok  vendor/grok-resolved
   @deepseek  vendor/deepseek-resolved
   @deborah  vendor/deborah-resolved
-  @all  Every room member
+Es@all  Every room member
 ─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
 > @
 
 
-Next: Write @all and a question, then press Enter. · ? help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit

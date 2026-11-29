@@ -123,7 +123,8 @@ fn errors_clear_after_success_clear_restore_and_dismiss() {
         }),
     );
     assert!(a.session.last_error.is_none());
-    a.session.last_error = Some("old".into());
+    feed(&mut a, EnvelopePayload::Error(serde_json::from_value(serde_json::json!({"code":"PROVIDER_ERROR", "text":"historical failure", "retryable":false})).unwrap()));
+    assert!(a.session.last_error.is_some());
     a.session.restore(a.session.snapshot.clone());
     assert!(a.session.last_error.is_none());
     a.session.last_error = Some("old".into());
@@ -228,6 +229,18 @@ async fn export_collision_keeps_path_and_offers_numbered_alternative() {
             .ends_with("squad-export-2.md")
     );
     assert_eq!(std::fs::read_to_string(path).unwrap(), "keep");
+    key(&mut a, KeyCode::Enter);
+    let result = squad_tui::actions::export_file(
+        &Stub("retried markdown".into()),
+        a.pending_export.take().expect("retry job"),
+    )
+    .await;
+    a.acknowledge(result);
+    assert!(a.export_path.is_none());
+    assert_eq!(
+        std::fs::read_to_string(dir.path().join("squad-export-2.md")).unwrap(),
+        "retried markdown"
+    );
     for kind in [
         std::io::ErrorKind::NotFound,
         std::io::ErrorKind::PermissionDenied,
@@ -255,4 +268,104 @@ fn unavailable_function_keys_explain_without_pausing_and_focus_is_visible() {
     a.close_search();
     key(&mut a, KeyCode::F(12));
     assert!(screen(&mut a).contains("draws = frames"));
+}
+
+#[test]
+fn escape_confirms_ordinary_running_work_and_other_keys_cancel() {
+    let mut a = app();
+    feed(
+        &mut a,
+        EnvelopePayload::Presence(Presence {
+            nick: MemberNick::new("alice").unwrap(),
+            status: PresenceStatus::Thinking,
+            work_id: Some(WorkId::new()),
+            queue_depth: 0,
+            error_code: None,
+            observed_at: "2026-11-29T00:00:00Z".parse().unwrap(),
+        }),
+    );
+    key(&mut a, KeyCode::Esc);
+    assert!(a.pending.is_none());
+    assert!(a.stop_confirmation.is_some());
+    key(&mut a, KeyCode::Char('a'));
+    assert!(a.stop_confirmation.is_none());
+    assert!(a.notice.is_none());
+    key(&mut a, KeyCode::Esc);
+    key(&mut a, KeyCode::F(8));
+    assert!(a.stop_confirmation.is_none());
+    key(&mut a, KeyCode::Esc);
+    assert!(a.pending.is_none());
+    key(&mut a, KeyCode::Esc);
+    key(&mut a, KeyCode::Esc);
+    assert!(matches!(a.pending, Some(Request::Stop { .. })));
+}
+
+#[test]
+fn work_scoped_errors_remain_with_failed_reply_after_dismissal() {
+    let mut a = app();
+    let id = MessageId::new();
+    let work = WorkId::new();
+    a.session.transcript.cards.insert(
+        id,
+        squad_tui::transcript::ReplyCard {
+            id,
+            work_id: Some(work),
+            terminal: Some(WorkStatus::Failed),
+            author: Actor::Member(MemberNick::new("alice").unwrap()),
+            attempt: 1,
+            text: "partial answer".into(),
+            pending_text: String::new(),
+            next_chunk: 0,
+            complete: true,
+        },
+    );
+    let error:ErrorPayload=serde_json::from_value(serde_json::json!({"code":"PROVIDER_ERROR","text":"Provider declined the request","retryable":true,"workId":work})).unwrap();
+    feed(&mut a, EnvelopePayload::Error(error));
+    key(&mut a, KeyCode::Esc);
+    assert!(a.session.last_error.is_none());
+    assert!(
+        a.session.transcript.cards[&id]
+            .text
+            .contains("Provider declined the request")
+    );
+    assert!(!squad_tui::actions::notice_message("File exists (os error 17)").contains("os error"));
+}
+
+#[test]
+fn escape_dismisses_visible_overlay_before_underlying_surfaces() {
+    let mut a = app();
+    a.participant_details = true;
+    a.debug_open = true;
+    key(&mut a, KeyCode::Esc);
+    assert!(!a.debug_open);
+    assert!(a.participant_details);
+    assert!(a.pending.is_none());
+    key(&mut a, KeyCode::Esc);
+    assert!(!a.participant_details);
+    assert!(a.pending.is_none());
+    a.completion_open = true;
+    a.open_search();
+    key(&mut a, KeyCode::Esc);
+    assert!(!a.search_open);
+    assert!(a.completion_open);
+    assert!(a.pending.is_none());
+}
+
+#[test]
+fn cap_notice_retires_when_the_limit_has_room_again() {
+    let mut a = app();
+    a.session.last_error = Some("Daily max of $0.00 reached".into());
+    feed(
+        &mut a,
+        EnvelopePayload::BudgetState(BudgetStateEvent {
+            spent_usd: 0.,
+            reserved_usd: 0.,
+            limit_usd: 200.,
+            estimated_usd: 0.,
+            unresolved_attempts: 0,
+            day: "2026-11-29".into(),
+            unknown_calls: 0,
+        }),
+    );
+    assert!(a.session.last_error.is_none());
 }

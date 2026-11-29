@@ -233,6 +233,10 @@ impl App {
                 help.filter = query;
             }
             help.vars = self.session.snapshot.context.vars.clone();
+            help.notice = self
+                .notice
+                .clone()
+                .or_else(|| self.session.last_error.clone());
             self.help = Some(help);
             self.clear_submitted_input();
             self.dirty = true;
@@ -333,12 +337,7 @@ impl App {
         }
         match result {
             RequestResult::Rejected { error, .. } => {
-                let message = error.text.to_string();
-                let message = if message.contains("(os error ") {
-                    "Could not write the file. Choose a writable destination.".into()
-                } else {
-                    message
-                };
+                let message = actions::notice_message(error.text.as_str());
                 if let Some(path) = &self.export_path {
                     let alternative = actions::next_export_path(std::path::Path::new(path.text()));
                     self.export_alternative = Some(alternative.display().to_string());
@@ -720,19 +719,11 @@ impl App {
     }
     pub fn escape(&mut self, now: Duration) {
         if self.help.take().is_some() {
-        } else if self.export_path.take().is_some() {
-            self.export_scope = None;
-        } else if self.search_open {
-            self.close_search();
-        } else if self.participant_details {
-            self.participant_details = false;
-        } else if self.action_menu {
-            self.action_menu = false;
-            self.notice = None;
         } else if self.debug_open {
             self.debug_open = false;
-        } else if self.completion_open {
-            self.completion_open = false;
+        } else if self.export_path.take().is_some() {
+            self.export_scope = None;
+            self.export_error = None;
         } else if self.transient.take().is_some() {
         } else if let Some(plan) = self.session.snapshot.preflights.first().cloned() {
             if self.awaiting_ack {
@@ -741,14 +732,35 @@ impl App {
             self.submitted_draft = None;
             self.submitted_recipients.clear();
             self.queue(actions::preflight(&plan, false));
+        } else if self.participant_details {
+            self.participant_details = false;
+        } else if self.action_menu {
+            self.action_menu = false;
+            self.notice = None;
+        } else if self.search_open {
+            self.close_search();
+        } else if self.completion_open {
+            self.completion_open = false;
         } else if !self.quotes.ids.is_empty() {
             self.quotes.clear();
-        } else if self.session.pick.is_some() {
-            self.queue(actions::stop());
         } else if self.stop_confirmation.is_none()
-            && (self.notice.take().is_some() || self.session.last_error.take().is_some())
+            && (self.notice.is_some() || self.session.last_error.is_some())
         {
-        } else if self.session.active_contest() {
+            self.notice = None;
+            self.session.last_error = None;
+        } else if self.session.snapshot.participants.iter().any(|p| {
+            p.queue_depth > 0
+                || matches!(
+                    p.status,
+                    PresenceStatus::Thinking | PresenceStatus::Streaming
+                )
+        }) || self.session.active_contest()
+            || self
+                .session
+                .contests
+                .values()
+                .any(|c| c.state.as_ref().is_some_and(crate::session::contest_active))
+        {
             if self.stop_confirmation.is_some_and(|until| now < until) {
                 self.stop_confirmation = None;
                 self.notice = Some("Stopping…".into());
@@ -866,6 +878,9 @@ impl App {
             if key.kind == KeyEventKind::Release {
                 return;
             }
+            if key.code != KeyCode::Esc && self.stop_confirmation.take().is_some() {
+                self.notice = None;
+            }
             if let Some(help) = &mut self.help {
                 if crate::help::bindings::matches(key, crate::help::bindings::Action::Quit) {
                     self.quit = true;
@@ -884,7 +899,13 @@ impl App {
                     || self.export_path.is_some()
                     || self.input.text().is_empty())
             {
-                self.help = Some(crate::widgets::help::HelpState::new(self.help_context()));
+                let mut help = crate::widgets::help::HelpState::new(self.help_context());
+                help.vars = self.session.snapshot.context.vars.clone();
+                help.notice = self
+                    .notice
+                    .clone()
+                    .or_else(|| self.session.last_error.clone());
+                self.help = Some(help);
                 self.dirty = true;
                 return;
             }
@@ -892,6 +913,10 @@ impl App {
             self.fx.settle();
             if crate::help::bindings::matches(key, crate::help::bindings::Action::Quit) {
                 self.quit = true;
+                return;
+            }
+            if key.kind == KeyEventKind::Press && key.code == KeyCode::Esc {
+                self.escape(now);
                 return;
             }
             if key.kind == KeyEventKind::Press && self.export_path.is_none() {
@@ -985,9 +1010,6 @@ impl App {
                 if key.code == crate::help::bindings::COMPLETE && key.kind == KeyEventKind::Repeat {
                     return;
                 }
-            }
-            if key.kind == KeyEventKind::Press && key.code != KeyCode::Esc {
-                self.stop_confirmation = None;
             }
             if self.export_path.is_none() && key.kind == KeyEventKind::Press {
                 match key.code {
@@ -1111,6 +1133,8 @@ impl App {
                     ) =>
                     {
                         if self.session.debates.is_empty()
+                            && self.session.grills.is_empty()
+                            && self.session.tournaments.is_empty()
                             && self.session.probes.is_empty()
                             && !self.session.contests.values().any(|c| {
                                 c.survey.is_some()
@@ -1191,13 +1215,13 @@ impl App {
                 }
             }
         }
-        if self.export_path.is_some() {
+        if let Some(editor) = &mut self.export_path {
             if self.awaiting_ack {
                 return;
             }
             if matches!(&event, Event::Key(k) if k.code == KeyCode::Tab) {
                 if let Some(next) = self.export_alternative.take() {
-                    let path = self.export_path.as_mut().expect("path editor");
+                    let path = &mut *editor;
                     let _ = path.apply(EditorAction::SelectAll);
                     let _ = path.apply(EditorAction::Insert(next));
                     self.export_error = None;
@@ -1207,15 +1231,9 @@ impl App {
             }
             if let Some(action) = self.input_events.translate(event) {
                 if action == EditorAction::Submit {
-                    let path = self
-                        .export_path
-                        .as_ref()
-                        .expect("path editor")
-                        .text()
-                        .trim()
-                        .to_owned();
+                    let path = editor.text().trim().to_owned();
                     if !path.is_empty()
-                        && let Some((scope, id)) = self.export_scope.take()
+                        && let Some((scope, id)) = self.export_scope.clone()
                     {
                         self.pending_export = Some(actions::ExportJob {
                             request_id: EventId::new(),
@@ -1227,11 +1245,7 @@ impl App {
                         self.awaiting_ack = true;
                     }
                 } else {
-                    let _ = self
-                        .export_path
-                        .as_mut()
-                        .expect("path editor")
-                        .apply(action);
+                    let _ = editor.apply(action);
                 }
                 self.dirty = true;
             }

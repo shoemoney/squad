@@ -17,6 +17,7 @@ pub struct HelpState {
     pub filtering: bool,
     pub selected: usize,
     pub scroll: u16,
+    pub notice: Option<String>,
     pub vars: std::collections::BTreeMap<squad_protocol::parser::VariableName, u8>,
 }
 impl HelpState {
@@ -30,6 +31,7 @@ impl HelpState {
                 .position(|c| *c == context)
                 .unwrap_or(0),
             scroll: 0,
+            notice: None,
             vars: Default::default(),
         }
     }
@@ -116,6 +118,9 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
     ];
     for (k, d) in t.keys {
         lines.push(Line::raw(format!("{k}: {d}")));
+    }
+    if let Some(notice) = &state.notice {
+        lines.extend(notice.lines().map(|line| Line::raw(line.to_owned())));
     }
     lines.push(Line::raw("Commands"));
     for (k, d) in t.commands {

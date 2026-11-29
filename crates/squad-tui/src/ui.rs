@@ -41,25 +41,36 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
             None => format!("Next: {next}"),
         });
     }
+    if notice.is_none()
+        && !app.session.transcript.follow
+        && app.session.transcript.new_activity() > 0
+    {
+        notice = Some(format!(
+            "↓ {} new · back to live · End",
+            app.session.transcript.new_activity()
+        ));
+    }
+    if notice.is_none() {
+        notice = app.working.clone().or_else(|| {
+            app.awaiting_ack
+                .then(|| "Waiting for acknowledgement…".into())
+        });
+    }
+    if app.stop_confirmation.is_some_and(|until| now < until) {
+        notice = Some("Press Esc again within 2 s to stop the active contest.".into());
+    }
     if app.search_open {
         notice = Some(format!(
             "{} · Enter Next · ↑ Prev · Esc Close",
             app.search.status()
         ));
     }
-    let notice_area = if let Some(text) = &notice {
-        let rows = (Paragraph::new(text.as_str())
-            .wrap(Wrap { trim: false })
-            .line_count(area.width) as u16
-            + 1)
-        .min(4);
-        geometry.transcript.height = geometry.transcript.height.saturating_sub(rows);
-        geometry.participants.height = geometry.participants.height.saturating_sub(rows);
-        geometry.divider.height = geometry.divider.height.saturating_sub(rows);
-        Rect::new(area.x, geometry.input.y - rows, area.width, rows)
-    } else {
-        Rect::default()
-    };
+    // Notice text has a bounded, stable height while visible.
+    let rows = if notice.is_some() { 4 } else { 0 };
+    geometry.transcript.height = geometry.transcript.height.saturating_sub(rows);
+    geometry.participants.height = geometry.participants.height.saturating_sub(rows);
+    geometry.divider.height = geometry.divider.height.saturating_sub(rows);
+    let notice_area = Rect::new(area.x, geometry.input.y - rows, area.width, rows);
     app.composed
         .prepare(&app.session, geometry.transcript.width, &theme.palette);
     let top = if app.session.transcript.follow {
@@ -194,6 +205,16 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         let mut guide = format!(
             "Ask everyone: @all <question>\nAsk one: @{first} …\nRun a contest: type $ to see 18 modes\nF1 help · Ctrl+C quit"
         );
+        if app.tips_enabled
+            && app.input.text().is_empty()
+            && !app.completion_open
+            && !app.search_open
+        {
+            guide.push_str(&format!(
+                "\n{}",
+                crate::typeahead::tip(&app.session.snapshot.context, now.as_secs())
+            ));
+        }
         if app.session.cleared_notice {
             guide.push_str("\nCleared messages and contest results; kept spend.");
         }
@@ -305,6 +326,11 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         );
     }
     let footer = crate::help::bindings::key_strip(app.focus_input);
+    let footer = if app.session.transcript.follow {
+        footer
+    } else {
+        format!("↓ back to live · {footer}")
+    };
     Paragraph::new(footer)
         .style(theme.quiet_chrome())
         .render(geometry.help, frame.buffer_mut());

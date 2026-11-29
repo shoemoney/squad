@@ -25,4 +25,4 @@ expression: terminal.backend()
 "│  Terminal too small                                                          │"
 "│> Room composer                                                               │"
 "└ / filter · Up/Down select/scroll · PgUp/PgDn scroll · Enter open ────────────┘"
-"TIP: Next: Write @all and a question, then press Enter. · ? help                "
+"INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit                        "

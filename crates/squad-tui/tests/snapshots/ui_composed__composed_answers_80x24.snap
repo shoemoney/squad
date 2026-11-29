@@ -22,7 +22,7 @@ idle W0 L0       │  Ship a rehearsal before asking for credentials. Let
                  │  verdict that keeps the best part of both answers.
 
 ─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
-> Ask the squad…
+> @all your question…  ·  F1 help
 
 
-TIP: @all what's the most underrated Unix command? · ? help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit

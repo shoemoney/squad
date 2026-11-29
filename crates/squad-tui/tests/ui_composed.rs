@@ -92,7 +92,7 @@ async fn composed_screens() {
             assert!(!output.contains("estimated"));
             assert!(!output.contains("Press Esc again"));
             assert!(output.contains("Input · To"));
-            assert!(output.contains("Ask the squad…"));
+            assert!(output.contains("@all your question…"));
             assert!(output.contains("remaining"));
             assert!(!output.lines().any(|l| l.ends_with("Ctrl+C")));
             for word in output.split_whitespace() {
