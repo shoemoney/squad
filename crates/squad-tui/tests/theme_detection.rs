@@ -2,7 +2,7 @@
 use ratatui::layout::Size;
 use squad_tui::{
     fx::{Background, ColorTier, TerminalCaps, ThemeMode},
-    terminal::{BackgroundReplies, parse_background_reply},
+    terminal::parse_background_reply,
 };
 use std::{collections::BTreeMap, time::Duration};
 
