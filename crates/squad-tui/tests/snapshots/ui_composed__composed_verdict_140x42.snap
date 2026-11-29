@@ -4,24 +4,26 @@ expression: output
 ---
  SQUAD   /   main   ·   six minds, one room
 $1.57 ▰▰▰▰▰▰▱▱ $2.00 · pending $0.10 · remaining $0.33
-claude · claude-opus │  Round 2 · @openai
-idle W1 L0           │  Agreed on identities. Now test the hostile path: a long code fence, a resize, and a delayed verdict while twelve
-n/a tok · n/a        │  replies arrive. Cache Markdown blocks, virtualize visible rows, and reserve a frame deadline. Correct recovery and
-fable · claude-fable │  responsive presentation should share one test harness.
-idle W0 L0           │  Round 3 · @claude
-n/a tok · n/a        │  Closing: start with one source of truth. Commit receipts, usage, and final outcomes atomically. Replay
-openai · gpt-sol-lat │  reconstructs the room without replaying celebrations. I accept the input-first scheduler as part of the delivery
-idle W0 L1           │  contract: durability is the foundation, and latency is how people experience it.
-n/a tok · n/a        │  Round 3 · @openai
-gemini · 4-neon      │  Closing: make both promises observable. Track commit receipts and p99 draw time in the same rehearsal. Fail the
-idle W0 L0           │  release if either regresses. Keep the writer small, keep input immediate, and let a deterministic demo prove the
-n/a tok · n/a        │  product before a real provider is connected.
-grok · grok-latest   │  /save · /export debate · F7 details
-idle W0 L0
-n/a tok · n/a        │╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-muse · muse-wonder   ││VERDICT                                                                                                             │
-idle W0 L0           ││                                         ____ _        _   _   _ ____  _____                                        │
-n/a tok · n/a        ││                                        / ___| |      / \ | | | |  _ \| ____|                                       │
+claude · claude-opus │  authoritative log. The reducer must replace previews with committed outcomes by message and attempt, so a
+idle W1 L0           │  reconnect cannot turn one answer into three copies.
+n/a tok · n/a        │  Round 2 · @openai
+fable · claude-fable │  Agreed on identities. Now test the hostile path: a long code fence, a resize, and a delayed verdict while twelve
+idle W0 L0           │  replies arrive. Cache Markdown blocks, virtualize visible rows, and reserve a frame deadline. Correct recovery and
+n/a tok · n/a        │  responsive presentation should share one test harness.
+openai · gpt-sol-lat │  Round 3 · @claude
+idle W0 L1           │  Closing: start with one source of truth. Commit receipts, usage, and final outcomes atomically. Replay
+n/a tok · n/a        │  reconstructs the room without replaying celebrations. I accept the input-first scheduler as part of the delivery
+gemini · 4-neon      │  contract: durability is the foundation, and latency is how people experience it.
+idle W0 L0           │  Round 3 · @openai
+n/a tok · n/a        │  Closing: make both promises observable. Track commit receipts and p99 draw time in the same rehearsal. Fail the
+grok · grok-latest   │  release if either regresses. Keep the writer small, keep input immediate, and let a deterministic demo prove the
+idle W0 L0           │  product before a real provider is connected.
+n/a tok · n/a        │  /save · /export debate · F7 details
+muse · muse-wonder
+idle W0 L0           │╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+n/a tok · n/a        ││VERDICT                                                                                                             │
+                     ││                                         ____ _        _   _   _ ____  _____                                        │
+                     ││                                        / ___| |      / \ | | | |  _ \| ____|                                       │
                      ││                                       | |   | |     / _ \| | | | | | |  _|                                         │
                      ││                                       | |___| |___ / ___ \ |_| | |_| | |___                                        │
                      ││                                        \____|_____/_/   \_\___/|____/|_____|                                       │
@@ -41,6 +43,4 @@ debate · Complete · Winner: @claude
 /save · /export debate · F7 details · Esc dismiss
 ─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 > @all your question…  ·  F1 help
-
-
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit

@@ -4,18 +4,20 @@ expression: output
 ---
  SQUAD   /   main   ·   six minds, one room
 $1.57 ▰▰▰▰▰▰▱▱ $2.00 · pending $0.10 · remaining $0.33
-claude · claude- │╭────────────────────────────────────────────────────────────╮
-idle W1 L0       ││VERDICT                                                     │
-fable · claude-f ││Winner: @claude                                             │
-idle W0 L0       ││Weighted score                                              │
-openai · gpt-sol ││claude 8.00 : 7.00 openai                                   │
-idle W0 L1       ││Round tally 24 : 21 · Judge demo/judge                      │
-gemini · 4-neon  ││Decision                                                    │
+claude · claude- │  /save · /export debate · F7 details
+idle W1 L0
+fable · claude-f │╭────────────────────────────────────────────────────────────╮
+idle W0 L0       ││VERDICT                                                     │
+openai · gpt-sol ││Winner: @claude                                             │
+idle W0 L1       ││Weighted score                                              │
+gemini · 4-neon  ││claude 8.00 : 7.00 openai                                   │
+idle W0 L0       ││Round tally 24 : 21 · Judge demo/judge                      │
+grok · grok-late ││Decision                                                    │
 idle W0 L0       ││Durability wins the foundation; take bounded, input-first   │
-grok · grok-late ││scheduling from the other proposal. Together they make a    │
+muse · muse-wond ││scheduling from the other proposal. Together they make a    │
 idle W0 L0       ││responsive room that survives restarts.                     │
-muse · muse-wond ││Takeaway · What to steal from the loser                     │
-idle W0 L0       ││• Bounded input-first scheduling                            │
+                 ││Takeaway · What to steal from the loser                     │
+                 ││• Bounded input-first scheduling                            │
                  ││F7 Expand scores & reasons · Follow up with @judge          │
                  │╰────────────────────────────────────────────────────────────╯
 
@@ -23,6 +25,4 @@ debate · Complete · Winner: @claude
 /save · /export debate · F7 details · Esc dismiss
 ─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
 > @all your question…  ·  F1 help
-
-
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit

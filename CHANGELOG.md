@@ -6,6 +6,18 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Added
+
+- The composer grows with its draft: one editor row for a single line, up to a third of the screen (never fewer than three editor rows at 80x24), then it scrolls with the caret line visible, `▲`/`▼` edge marks and a `line 4/9` indicator in the title. The transcript gives up the rows and takes them back when the draft is sent or cleared.
+- Long lines wrap with a `↩` marker, and a grapheme too wide for the editor shows `…` instead of vanishing. Home, End and Ctrl+E now follow the visual row, like Up and Down.
+- While a recalled history entry is shown, the composer title reads `history 3/12 · Down newer · Esc restore draft`, and Esc puts the stashed draft back.
+- A pasted multi-line block shows `pasted 14 lines` in the composer title until the next edit.
+
+### Changed
+
+- A selected line break is drawn as a reverse-video block, so a multi-line selection is visible with and without colour.
+- A paste over the size limit says `Paste refused`, names the limit and that nothing was inserted.
+
 ## [0.4.0] - 2026-11-29
 
 ### Added

@@ -16,6 +16,8 @@ idle W0 L0       │                                                            
                  │                                                             │
                  │                                                             │
                  │                                                             │
+                 │                                                             │
+                 │                                                             │
                  └─────────────────────────────────────────────────────────────┘
 Ne@grok  vendor/grok-resolved
   @deepseek  vendor/deepseek-resolved
@@ -23,6 +25,4 @@ Ne@grok  vendor/grok-resolved
 Es@all  Every room member
 ─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
 > @
-
-
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit

@@ -300,8 +300,10 @@ fn run(width: u16, height: u16, seconds: u64) -> io::Result<()> {
                 }
             }
         }
-        let geometry =
-            squad_tui::layout::with_input_rows(area, app.input.desired_height(area.width));
+        let geometry = squad_tui::layout::with_input_rows(
+            area,
+            app.input.desired_height(area.width, area.height),
+        );
         for (column, character) in app.input.text().chars().enumerate() {
             assert_eq!(
                 completed.buffer[(geometry.input.x + 2 + column as u16, geometry.input.y + 1)]
