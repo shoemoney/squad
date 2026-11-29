@@ -9,10 +9,14 @@ All notable changes to Squad will be documented in this file, following
 ### Added
 
 - Readline keys in the composer and the export path editor: Ctrl+W deletes the previous word, Ctrl+K deletes to the end of the line (joining the next line at a line end) and Ctrl+E jumps to the end of the line. Ctrl+A still selects the whole draft. All three are in the key table.
+- `squad sessions [--json]` lists sessions newest first as `<short-id>  <last opened>  <N messages>  <first prompt…>`, so nobody has to trigger an error to find an ID.
+- `squad doctor` ends with its single most important next step, or "You're ready: run `squad`" when every check passes.
 
 ### Changed
 
 - Search says what it could not find (`No matches for "dns" · edit or Esc`) and its hint lists every navigation key from the key table: `Enter/Down Next · Up/Shift+Enter Prev · Esc Close`.
+- Every CLI failure now prints one sentence, a `Fix:` line and no raw debug text (`Some(..)`, `os error N`, `Http(503)`). A catalog outage explains the cause, that it is usually temporary, the exact retry command and `squad doctor --online`. A table test covers every error code.
+- Leaving the TUI prints one tidy line, `Resume this session: squad -r <short-id> · a bare squad starts a new one.`, and a failed launch no longer prints a resume line.
 
 ### Fixed
 

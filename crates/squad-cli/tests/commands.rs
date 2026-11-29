@@ -552,10 +552,12 @@ fn all_export_scopes_are_visible_typed_and_preserve_renderer_errors() {
         let output = invoke(temp.path(), &args, None);
         assert_eq!(output.status.code(), Some(1));
         assert!(output.stdout.is_empty());
+        let stderr = String::from_utf8_lossy(&output.stderr);
         assert_eq!(
-            String::from_utf8_lossy(&output.stderr).trim(),
-            "could not read export snapshot"
+            stderr.lines().next(),
+            Some("could not read export snapshot")
         );
+        assert!(stderr.lines().any(|l| l.starts_with("Fix: ")), "{stderr}");
     }
     assert!(!temp.path().join("out.md").exists());
 }

@@ -140,7 +140,7 @@ fn resume_errors_offer_commands_or_create_session() {
         let output = invoke(root.path(), &args, true);
         let text = String::from_utf8_lossy(&output.stderr);
         assert!(text.contains("No sessions yet"), "{text}");
-        assert!(text.contains("Run squad in an interactive terminal"));
+        assert!(text.contains("run squad in an interactive terminal"));
         assert!(!text.contains("Recent sessions:"));
     }
     let session = sessions::select(root.path(), None, true).unwrap();
@@ -245,7 +245,7 @@ fn locked_room_names_real_owner_and_recovery() {
     assert!(!output.status.success());
     for expected in [
         format!("pid {}", owner.id()),
-        "Close the other Squad process".into(),
+        "close the other Squad process".into(),
         "bare squad".into(),
     ] {
         assert!(text.contains(&expected), "{text}");

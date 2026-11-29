@@ -244,7 +244,12 @@ fn invalid_values_report_exact_diagnostics_and_independent_checks_continue() {
         assert!(text.contains(check), "{check} missing from:\n{text}");
     }
     assert!(!text.contains("DOCTOR-SENTINEL-KEY"));
-    assert!(text.trim_end().ends_with("Overall: FAIL"));
+    let lines: Vec<_> = text.trim_end().lines().collect();
+    assert_eq!(lines[lines.len() - 2], "Overall: FAIL");
+    assert!(
+        lines[lines.len() - 1].starts_with("Most important next step: "),
+        "{text}"
+    );
 }
 
 #[tokio::test]

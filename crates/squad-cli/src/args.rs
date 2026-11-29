@@ -8,7 +8,7 @@ use squad_protocol::{ContestId, ExportScope};
     name = "squad",
     version,
     about = "Start a new session and run the TUI",
-    after_help = "Examples:\n  squad                     Start a new interactive session\n  squad -r                  Resume the newest session\n  squad -r <session-id>     Resume a selected session\n  squad send '@all hello'   Send to the newest session\n  squad doctor              Check setup without opening a room",
+    after_help = "Examples:\n  squad                     Start a new interactive session\n  squad -r                  Resume the newest session\n  squad -r <session-id>     Resume a selected session\n  squad sessions            List sessions and their ids\n  squad send '@all hello'   Send to the newest session\n  squad doctor              Check setup without opening a room",
     propagate_version = true
 )]
 pub struct Cli {
@@ -106,6 +106,15 @@ pub enum Command {
     /// Print the resolved roster in roster order
     #[command(after_help = "Examples:\n  squad models")]
     Models,
+    /// List your sessions, newest first, with the id to resume each one
+    #[command(
+        after_help = "Examples:\n  squad sessions\n  squad sessions --json\n  squad -r <short-id>"
+    )]
+    Sessions {
+        /// Print one JSON array instead of the table
+        #[arg(long)]
+        json: bool,
+    },
     /// Run independent checks and print one labeled result per check
     #[command(
         after_help = "Examples:\n  squad doctor\n  squad doctor --env\n  squad doctor --online"
@@ -278,7 +287,17 @@ impl FromArgMatches for Export {
 impl Cli {
     pub fn validated() -> Self {
         use clap::CommandFactory;
-        let cli = Self::parse();
+        let cli = match Self::try_parse() {
+            Ok(cli) => cli,
+            Err(error) => {
+                let usage = error.use_stderr();
+                let _ = error.print();
+                if usage {
+                    eprintln!("Fix: run squad --help, or squad <command> --help for one command.");
+                }
+                std::process::exit(error.exit_code());
+            }
+        };
         if let Some(Command::Send(send)) = &cli.command
             && send.quote.len() > 12
         {

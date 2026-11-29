@@ -2,9 +2,9 @@
 use squad_protocol::config::{ConfigError, LoadOptions};
 use std::path::Path;
 
-pub const TERMINAL_HELP: &str = "Squad needs an interactive terminal. Open a terminal and run squad.\nFor non-interactive use: squad send '@all <question>', squad export room, or squad doctor.";
+pub const TERMINAL_HELP: &str = "Squad needs an interactive terminal to open the room.\nFix: open a terminal and run squad. For non-interactive use: squad send '@all <question>', squad export room, or squad doctor.";
 pub const NO_SESSIONS: &str =
-    "SESSION_NOT_FOUND: No sessions yet. Run squad in an interactive terminal to create one.";
+    "SESSION_NOT_FOUND: No sessions yet.\nFix: run squad in an interactive terminal to create one.";
 
 pub fn quote(path: &Path) -> String {
     format!("'{}'", path.to_string_lossy().replace('\'', "'\\''"))
@@ -45,7 +45,7 @@ pub fn setup(options: &LoadOptions) -> String {
 pub fn config_errors(errors: &[ConfigError], options: &LoadOptions) -> String {
     let mut text = errors
         .iter()
-        .map(ToString::to_string)
+        .map(|error| format!("{error}\nFix: {}", config_fix(error, options)))
         .collect::<Vec<_>>()
         .join("\n");
     if errors.contains(&ConfigError::MissingApiKey) {
@@ -60,7 +60,7 @@ pub fn room_error(code: squad_protocol::ErrorCode, message: String) -> String {
         && message.starts_with("Room main is already open in another squad process (pid ")
     {
         format!(
-            "{message}\nClose the other Squad process, or run bare squad to start a new session."
+            "{message}\nFix: close the other Squad process, or run a bare squad to start a new session."
         )
     } else {
         message
