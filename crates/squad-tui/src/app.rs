@@ -73,6 +73,7 @@ pub struct App {
     pub pending_updates: Vec<VariableUpdate>,
     pub notice: Option<String>,
     pub stop_confirmation: Option<Duration>,
+    stop_was_contest: bool,
     pub transient: Option<String>,
     pub debug_open: bool,
     /// Ctrl+F literal search over the loaded durable transcript.
@@ -208,6 +209,7 @@ impl App {
             pending_updates: vec![],
             notice: None,
             stop_confirmation: None,
+            stop_was_contest: false,
             transient: None,
             debug_open: false,
             search: Default::default(),
@@ -744,6 +746,23 @@ impl App {
     pub fn take_copy(&mut self) -> Option<crate::clipboard::CopyRequest> {
         self.pending_copy.take()
     }
+    fn contest_running(&self) -> bool {
+        self.session.active_contest()
+            || self
+                .session
+                .contests
+                .values()
+                .any(|c| c.state.as_ref().is_some_and(crate::session::contest_active))
+    }
+    fn reply_running(&self) -> bool {
+        self.session.snapshot.participants.iter().any(|p| {
+            p.queue_depth > 0
+                || matches!(
+                    p.status,
+                    PresenceStatus::Thinking | PresenceStatus::Streaming
+                )
+        })
+    }
     pub fn escape_action(&self, now: Duration) -> EscapeAction {
         use EscapeAction::*;
         if self.help.is_some() {
@@ -770,6 +789,8 @@ impl App {
             Stop
         } else if self.notice.is_some() || self.session.last_error.is_some() {
             Notice
+        } else if self.reply_running() && !self.contest_running() {
+            Stop
         } else {
             Arm
         }
@@ -810,11 +831,22 @@ impl App {
         } else {
             if action == EscapeAction::Stop {
                 self.stop_confirmation = None;
-                self.notice = Some("Stopping…".into());
+                self.notice = Some(
+                    if self.contest_running() {
+                        "Stopping contest…"
+                    } else {
+                        "Stopping reply…"
+                    }
+                    .into(),
+                );
                 self.queue(actions::stop());
             } else {
                 self.stop_confirmation = Some(now + Duration::from_secs(2));
-                self.notice = Some("Press Esc again within 2 s to stop the active contest.".into());
+                self.stop_was_contest = self.contest_running();
+                if self.stop_was_contest {
+                    self.notice =
+                        Some("Press Esc again within 2 s to stop the active contest.".into());
+                }
             }
         }
         self.refresh_preview();
@@ -825,7 +857,11 @@ impl App {
             self.tip_epoch = now.as_secs() / 8;
             self.dirty = true;
         }
-        if self.stop_confirmation.is_some_and(|until| now >= until) {
+        if self.stop_confirmation.is_some_and(|until| now >= until)
+            || (self.stop_confirmation.is_some()
+                && self.stop_was_contest
+                && !self.contest_running())
+        {
             self.stop_confirmation = None;
             self.notice = None;
             self.dirty = true;

@@ -307,19 +307,8 @@ fn escape_confirms_ordinary_running_work_and_other_keys_cancel() {
         }),
     );
     key(&mut a, KeyCode::Esc);
-    assert!(a.pending.is_none());
-    assert!(a.stop_confirmation.is_some());
-    key(&mut a, KeyCode::Char('a'));
-    assert!(a.stop_confirmation.is_none());
-    assert!(a.notice.is_none());
-    key(&mut a, KeyCode::Esc);
-    key(&mut a, KeyCode::F(8));
-    assert!(a.stop_confirmation.is_none());
-    key(&mut a, KeyCode::Esc);
-    assert!(a.pending.is_none());
-    key(&mut a, KeyCode::Esc);
-    key(&mut a, KeyCode::Esc);
     assert!(matches!(a.pending, Some(Request::Stop { .. })));
+    assert_eq!(a.notice.as_deref(), Some("Stopping reply…"));
 }
 
 #[test]
@@ -416,4 +405,19 @@ fn estimate_refusal_requires_a_sufficiently_raised_cap() {
         );
         assert_eq!(a.session.last_error.is_some(), remains);
     }
+}
+
+#[test]
+fn contest_completion_retires_stop_confirmation_and_idle_double_escape_stops() {
+    let mut a = app();
+    a.session.snapshot.context.active_contest = Some(ContestId::new());
+    key(&mut a, KeyCode::Esc);
+    assert!(a.stop_confirmation.is_some());
+    a.session.snapshot.context.active_contest = None;
+    a.expire(Duration::ZERO);
+    assert!(a.notice.is_none());
+    assert!(a.stop_confirmation.is_none());
+    key(&mut a, KeyCode::Esc);
+    key(&mut a, KeyCode::Esc);
+    assert!(matches!(a.pending, Some(Request::Stop { .. })));
 }
