@@ -519,6 +519,16 @@ impl Session {
             {
                 self.dismiss_error()
             }
+            RequestResult::Internal(_)
+                if self.error_kind.is_some()
+                    && self.error_kind == self.current_kind
+                    && self
+                        .error_payload
+                        .as_ref()
+                        .is_some_and(|e| e.work_id.is_none()) =>
+            {
+                self.dismiss_error()
+            }
             _ => {}
         }
     }

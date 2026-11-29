@@ -498,3 +498,38 @@ fn notice_hints_describe_real_escape_effects() {
     a.session.transcript.pause_follow();
     assert!(screen(&mut a).contains("End: back to live"));
 }
+
+#[test]
+fn request_success_retires_only_the_related_request_kind() {
+    let mut a = app();
+    a.session.begin_request(&Request::Configure {
+        request_id: EventId::new(),
+        updates: vec![],
+    });
+    a.session.note_result(&RequestResult::Rejected {
+        request_id: EventId::new(),
+        error: serde_json::from_value(serde_json::json!({
+            "code":"INVALID_COMMAND","text":"Invalid setting","retryable":false
+        }))
+        .unwrap(),
+    });
+    a.session.begin_request(&Request::Stop {
+        request_id: EventId::new(),
+        target: None,
+    });
+    a.session.note_result(&RequestResult::Accepted {
+        request_id: EventId::new(),
+        event_ids: vec![],
+        cursor: None,
+    });
+    assert!(a.session.last_error.is_some());
+    a.session.begin_request(&Request::Configure {
+        request_id: EventId::new(),
+        updates: vec![],
+    });
+    a.session
+        .note_result(&RequestResult::Internal(InternalResult::Text {
+            text: "Updated".into(),
+        }));
+    assert!(a.session.last_error.is_none());
+}
