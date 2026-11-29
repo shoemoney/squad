@@ -455,6 +455,22 @@ fn environment_lines(config: &SquadConfig, effective: &EffectiveEnvironment) -> 
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn summary_names_one_next_step_or_ready() {
+        assert_eq!(
+            summary("Overall: PASS\n", 0),
+            "You're ready: run `squad`.\n"
+        );
+        assert_eq!(
+            summary(
+                "A: PASS\nB: FAIL - x\nFix: do b.\nC: FAIL - y\nFix: do c.\nOverall: FAIL\n",
+                1
+            ),
+            "Most important next step: do b. Then rerun `squad doctor`.\n"
+        );
+        assert!(summary("Overall: FAIL\n", 1).contains("first FAIL above"));
+    }
+
     use super::*;
     #[test]
     fn database_cache_and_logging_failures_have_fixes() {

@@ -140,7 +140,7 @@ fn resume_errors_offer_commands_or_create_session() {
         let output = invoke(root.path(), &args, true);
         let text = String::from_utf8_lossy(&output.stderr);
         assert!(text.contains("No sessions yet"), "{text}");
-        assert!(text.contains("Run squad in an interactive terminal"));
+        assert!(text.contains("run squad in an interactive terminal"));
         assert!(!text.contains("Recent sessions:"));
     }
     let session = sessions::select(root.path(), None, true).unwrap();

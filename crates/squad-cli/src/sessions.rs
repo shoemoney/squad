@@ -443,12 +443,7 @@ pub struct Summary {
 pub fn short_id(id: &str, all: &[String]) -> String {
     (8..id.len())
         .map(|n| &id[..n])
-        .find(|prefix| {
-            all.iter()
-                .filter(|other| other.starts_with(prefix))
-                .count()
-                == 1
-        })
+        .find(|prefix| all.iter().filter(|other| other.starts_with(prefix)).count() == 1)
         .unwrap_or(id)
         .to_owned()
 }

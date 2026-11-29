@@ -207,8 +207,39 @@ pub const MESSAGE_FIXES: &[(&str, &str)] = &[
     ),
 ];
 
+/// Rewrites the transport layer's debug-formatted variants, such as
+/// `OpenRouter transport: Http(503)`, into words.
+fn transport_words(message: &str) -> String {
+    const MARK: &str = "OpenRouter transport: ";
+    let Some(start) = message.find(MARK) else {
+        return message.to_owned();
+    };
+    let tail = &message[start + MARK.len()..];
+    let end = tail
+        .find(|c: char| !(c.is_ascii_alphanumeric() || c == '(' || c == ')'))
+        .unwrap_or(tail.len());
+    let variant = &tail[..end];
+    let words = match variant {
+        "Network" => "OpenRouter could not be reached".to_owned(),
+        "Deadline" | "FirstTokenTimeout" | "IdleTimeout" => {
+            "OpenRouter took too long to answer".to_owned()
+        }
+        "Disconnected" => "OpenRouter closed the connection early".to_owned(),
+        v if v.starts_with("Http(")
+            && v.ends_with(')')
+            && v[5..v.len() - 1].bytes().all(|b| b.is_ascii_digit()) =>
+        {
+            format!("OpenRouter HTTP {}", &v[5..v.len() - 1])
+        }
+        _ => "OpenRouter returned an unexpected response".to_owned(),
+    };
+    format!("{}{words}{}", &message[..start], &tail[end..])
+}
+
 /// Plain text only: drop low-level debug fragments such as `(os error 2)`.
 pub fn scrub(message: &str) -> String {
+    let message = transport_words(message);
+    let message = message.as_str();
     let mut out = String::with_capacity(message.len());
     let mut rest = message;
     while let Some(start) = rest.find("(os error ") {
@@ -230,19 +261,31 @@ pub fn scrub(message: &str) -> String {
 
 /// Explains a catalog failure; `None` when the message is not one.
 fn catalog(message: &str, retry: &str) -> Option<String> {
-    let detail = message.strip_prefix(CATALOG_PREFIX).map(str::trim).or_else(|| {
-        message
-            .starts_with("MODEL_RESOLUTION_FAILED invalid catalog")
-            .then_some("")
-    })?;
+    let detail = message
+        .strip_prefix(CATALOG_PREFIX)
+        .map(str::trim)
+        .or_else(|| {
+            message
+                .starts_with("MODEL_RESOLUTION_FAILED invalid catalog")
+                .then_some("")
+        })?;
     let status = detail
         .split("HTTP ")
         .nth(1)
-        .map(|s| s.chars().take_while(char::is_ascii_digit).collect::<String>())
+        .map(|s| {
+            s.chars()
+                .take_while(char::is_ascii_digit)
+                .collect::<String>()
+        })
         .filter(|s| !s.is_empty());
     let what = match (&status, detail.is_empty()) {
         (_, true) => "OpenRouter's model list could not be read".to_owned(),
-        (Some(status), _) => format!("Could not load the model list from OpenRouter (HTTP {status})"),
+        (Some(status), _) => {
+            format!("Could not load the model list from OpenRouter (HTTP {status})")
+        }
+        (None, _) if detail.contains("took too long") => {
+            "OpenRouter took too long to send the model list".to_owned()
+        }
         (None, _) => "Could not reach OpenRouter to load the model list".to_owned(),
     };
     Some(format!(
@@ -278,7 +321,10 @@ pub fn human(code: ErrorCode, message: &str, retry: &str) -> String {
         return text;
     }
     let message = message.trim_end();
-    if message.lines().any(|line| line.trim_start().starts_with("Fix:")) {
+    if message
+        .lines()
+        .any(|line| line.trim_start().starts_with("Fix:"))
+    {
         message.to_owned()
     } else {
         let fix = MESSAGE_FIXES
@@ -326,7 +372,10 @@ mod tests {
         for code in codes {
             let text = human(code, "Something happened.", "squad");
             let last = text.lines().last().unwrap();
-            assert!(last.starts_with("Fix: ") && last.len() > 20, "{code:?}: {text}");
+            assert!(
+                last.starts_with("Fix: ") && last.len() > 20,
+                "{code:?}: {text}"
+            );
             assert_eq!(text.lines().next(), Some("Something happened."));
         }
     }
@@ -341,21 +390,26 @@ mod tests {
         for code in all_codes() {
             let text = fix(code);
             let words: Vec<_> = text.split_whitespace().collect();
-            for pair in words.windows(2) {
-                if pair[0] == "squad" {
+            for (i, pair) in words.windows(2).enumerate() {
+                if pair[0] == "squad" && !(i > 0 && words[i - 1] == "bare") {
                     let next = pair[1].trim_matches(|c: char| !c.is_alphanumeric() && c != '-');
                     let known = subcommands.iter().any(|name| name == next)
                         || next.starts_with('-')
                         || matches!(next, "to" | "and" | "in" | "or" | "shows" | "lists");
-                    assert!(known, "{code:?} names unknown command `squad {next}`: {text}");
+                    assert!(
+                        known,
+                        "{code:?} names unknown command `squad {next}`: {text}"
+                    );
                 }
             }
             for flag in words.iter().filter(|w| w.starts_with("--")) {
                 let name = flag.trim_matches(|c: char| !c.is_alphanumeric() && c != '-');
-                let known = command.get_arguments().any(|a| a.get_long() == Some(&name[2..]))
-                    || command.get_subcommands().any(|c| {
-                        c.get_arguments().any(|a| a.get_long() == Some(&name[2..]))
-                    })
+                let known = command
+                    .get_arguments()
+                    .any(|a| a.get_long() == Some(&name[2..]))
+                    || command
+                        .get_subcommands()
+                        .any(|c| c.get_arguments().any(|a| a.get_long() == Some(&name[2..])))
                     || name == "--help";
                 assert!(known, "{code:?} names unknown flag {name}: {text}");
             }
@@ -371,12 +425,37 @@ mod tests {
             }
         }
         assert_eq!(scrub("No such file (os error 2)."), "No such file.");
+        for (raw, plain) in [
+            ("OpenRouter transport: Http(503)", "OpenRouter HTTP 503"),
+            (
+                "OpenRouter transport: Network",
+                "OpenRouter could not be reached",
+            ),
+            (
+                "OpenRouter transport: Deadline",
+                "OpenRouter took too long to answer",
+            ),
+            (
+                "OpenRouter transport: InvalidModel",
+                "OpenRouter returned an unexpected response",
+            ),
+        ] {
+            assert_eq!(scrub(raw), plain);
+            assert_eq!(
+                scrub(&format!("MODEL_RESOLUTION_FAILED catalog: {raw}")),
+                format!("MODEL_RESOLUTION_FAILED catalog: {plain}")
+            );
+        }
         assert_eq!(scrub("keep (os error x) this"), "keep (os error x) this");
     }
 
     #[test]
     fn existing_fix_lines_are_kept_not_doubled() {
-        let text = human(ErrorCode::CONFIG_INVALID, "Bad.\nFix: do the thing.", "squad");
+        let text = human(
+            ErrorCode::CONFIG_INVALID,
+            "Bad.\nFix: do the thing.",
+            "squad",
+        );
         assert_eq!(text.matches("Fix:").count(), 1);
     }
 

@@ -107,7 +107,9 @@ pub enum Command {
     #[command(after_help = "Examples:\n  squad models")]
     Models,
     /// List your sessions, newest first, with the id to resume each one
-    #[command(after_help = "Examples:\n  squad sessions\n  squad sessions --json\n  squad -r <short-id>")]
+    #[command(
+        after_help = "Examples:\n  squad sessions\n  squad sessions --json\n  squad -r <short-id>"
+    )]
     Sessions {
         /// Print one JSON array instead of the table
         #[arg(long)]

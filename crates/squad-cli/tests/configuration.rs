@@ -90,9 +90,17 @@ fn doctor_loads_dotenv_defaults_without_exposing_key_and_rejects_bad_roster() {
     assert_secret_absent(&output, &log);
     let output = invoke(root, &["models"], &[]);
     assert_eq!(output.status.code(), Some(1));
+    let stderr = std::str::from_utf8(&output.stderr).unwrap();
     assert_eq!(
-        std::str::from_utf8(&output.stderr).unwrap(),
-        "SQUAD_MODEL_CLAUDE must contain an OpenRouter model slug.\n"
+        stderr.lines().next(),
+        Some("SQUAD_MODEL_CLAUDE must contain an OpenRouter model slug.")
+    );
+    assert!(
+        stderr
+            .lines()
+            .nth(1)
+            .is_some_and(|l| l.starts_with("Fix: remove SQUAD_MODEL_CLAUDE")),
+        "{stderr}"
     );
     assert_secret_absent(&output, &log);
 

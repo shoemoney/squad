@@ -248,7 +248,9 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
                 });
             }
         }
-        report.text.push_str(&doctor::summary(&report.text, report.code));
+        report
+            .text
+            .push_str(&doctor::summary(&report.text, report.code));
         print!("{}", report.text);
         // Doctor never opens the room, so there are no bus events to record; the
         // log is still created (owner-only) so the flag is honored consistently.

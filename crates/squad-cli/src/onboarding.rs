@@ -45,12 +45,7 @@ pub fn setup(options: &LoadOptions) -> String {
 pub fn config_errors(errors: &[ConfigError], options: &LoadOptions) -> String {
     let mut text = errors
         .iter()
-        .map(|error| {
-            format!(
-                "{error}\nFix: {}",
-                config_fix(error, options)
-            )
-        })
+        .map(|error| format!("{error}\nFix: {}", config_fix(error, options)))
         .collect::<Vec<_>>()
         .join("\n");
     if errors.contains(&ConfigError::MissingApiKey) {
