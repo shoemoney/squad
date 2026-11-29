@@ -769,6 +769,8 @@ impl Session {
             next_actions,
         })
     }
+    /// Shared help/hint snapshot: read this at render time so completion cannot leave
+    /// a stale "Now running" notice. Actions are parser/binding inventory backed.
     pub fn latest_lifecycle(&self) -> Option<ContestLifecycle> {
         self.snapshot
             .context

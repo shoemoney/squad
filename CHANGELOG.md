@@ -10,6 +10,8 @@ All notable changes to Squad will be documented in this file, following
 
 - Reconcile contest outcomes with terminal state after human answers, continuation and stopping; keep the pinned result through lifecycle commands, replay and resume.
 
+- Expose a lifecycle context accessor with “Latest result” and terminal save/export actions for contextual help consumers.
+
 ## [0.4.0] - 2026-11-29
 
 ### Added

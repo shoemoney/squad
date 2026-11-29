@@ -1072,3 +1072,27 @@ fn lifecycle_waits_for_real_human_step_and_terminal_wins() {
         LifecycleStatus::Complete
     );
 }
+
+#[test]
+fn help_lifecycle_accessor_distinguishes_running_from_latest_result() {
+    use squad_tui::session::ContestView;
+    let id = ContestId::new();
+    let mut session = Session::default();
+    session.contests.insert(
+        id,
+        ContestView {
+            state: Some(state("survey", id, "PREFLIGHT", 1)),
+            ..Default::default()
+        },
+    );
+    session.snapshot.context.active_contest = session.contests[&id].state.clone();
+    assert_eq!(
+        session.latest_lifecycle().unwrap().context_line(),
+        "Now running: survey · Running"
+    );
+    session.contests.get_mut(&id).unwrap().state = Some(state("survey", id, "COMPLETE", 2));
+    let result = session.latest_lifecycle().unwrap();
+    assert_eq!(result.context_line(), "Latest result: survey · Complete");
+    assert!(result.next_actions.contains("/save"));
+    assert!(!result.next_actions.contains("/stop"));
+}
