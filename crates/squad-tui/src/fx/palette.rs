@@ -167,20 +167,21 @@ pub fn cube256(color: Color) -> Color {
         _ => color,
     }
 }
-/// Light-terminal member colours for the ANSI-16 tier. Only hues that stay legible on a white
-/// background under the standard 16-colour table; the rest repeat and lean on the nick text.
+/// Light-terminal member colours for the ANSI-16 tier. xterm's own table makes green, cyan
+/// and yellow nearly invisible on white (about 2:1), so only red, blue and magenta are used,
+/// and the rest repeat and lean on the nick text.
 pub const ANSI_MEMBERS_LIGHT: [Color; 12] = [
     Color::Red,
     Color::Blue,
     Color::Magenta,
-    Color::Green,
-    Color::Cyan,
     Color::Reset,
     Color::Red,
     Color::Blue,
     Color::Magenta,
-    Color::Green,
-    Color::Cyan,
+    Color::Reset,
+    Color::Red,
+    Color::Blue,
+    Color::Magenta,
     Color::Reset,
 ];
 /// Foreground of an ordinary glyph on a light background.
@@ -257,8 +258,8 @@ fn role_ansi(mode: ThemeMode, role: Role) -> Color {
         (ThemeMode::Light, Role::Accent) => Color::Blue,
         (ThemeMode::Light, Role::Error) => Color::Red,
         (ThemeMode::Light, Role::Warning) => Color::Magenta,
-        (ThemeMode::Light, Role::Success) => Color::Green,
-        (ThemeMode::Light, Role::Link) => Color::Cyan,
+        (ThemeMode::Light, Role::Success) => Color::Reset,
+        (ThemeMode::Light, Role::Link) => Color::Blue,
         (ThemeMode::Light, Role::Code) => Color::Magenta,
         (ThemeMode::Light, Role::Muted) => Color::Reset,
         (ThemeMode::Light, Role::Rule) => Color::DarkGray,
@@ -493,12 +494,10 @@ impl Palette {
 }
 
 /// Foreground colours that stay legible on a white background in the ANSI-16 tier.
-const LIGHT_ANSI_SAFE: [Color; 7] = [
+const LIGHT_ANSI_SAFE: [Color; 5] = [
     Color::Red,
-    Color::Green,
     Color::Blue,
     Color::Magenta,
-    Color::Cyan,
     Color::Black,
     Color::DarkGray,
 ];

@@ -239,3 +239,20 @@ fn mono_strips_every_colour_but_keeps_modifiers() {
             .contains(Modifier::REVERSED | Modifier::BOLD)
     );
 }
+
+#[test]
+fn light_ansi16_avoids_the_hues_xterm_draws_faintly_on_white() {
+    let palette = Palette::with_mode(ColorTier::Ansi16, ThemeMode::Light);
+    let mut used: Vec<_> = (0..12).map(|slot| palette.member("extra", slot)).collect();
+    used.extend(Role::ALL.iter().map(|role| palette.role(*role)));
+    used.push(palette.chrome());
+    for color in used {
+        assert!(
+            matches!(
+                color,
+                Color::Red | Color::Blue | Color::Magenta | Color::Reset | Color::DarkGray
+            ),
+            "{color:?} washes out on a white background in xterm's own 16-colour table"
+        );
+    }
+}

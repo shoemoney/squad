@@ -27,9 +27,9 @@ pub const SYNC_QUERY: &[u8] = b"\x1b[?2026$p";
 /// terminal answers DA1, so its reply marks "nothing more is coming" and lets a terminal
 /// that ignores OSC 11 finish at once; a terminal that answers neither costs the timeout.
 pub const BACKGROUND_QUERY: &[u8] = b"\x1b]11;?\x07\x1b[c";
-pub const BACKGROUND_TIMEOUT: Duration = Duration::from_millis(100);
+pub const BACKGROUND_TIMEOUT: Duration = Duration::from_millis(200);
 /// Over SSH the reply has a network round trip to make.
-pub const BACKGROUND_TIMEOUT_REMOTE: Duration = Duration::from_millis(250);
+pub const BACKGROUND_TIMEOUT_REMOTE: Duration = Duration::from_millis(500);
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct TerminalCapabilities {
