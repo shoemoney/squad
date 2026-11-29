@@ -227,3 +227,12 @@ pub fn kind_context(kind: squad_protocol::ContestKind) -> HelpContext {
         K::BassAckwardsPrd => HelpContext::BassAckwardsPrd,
     }
 }
+
+/// Recognize local help without extending the room command grammar.
+pub fn command_query(raw: &str) -> Option<&str> {
+    let mut words = raw.trim().splitn(2, char::is_whitespace);
+    if words.next()? != "/help" {
+        return None;
+    }
+    Some(words.next().unwrap_or_default().trim())
+}

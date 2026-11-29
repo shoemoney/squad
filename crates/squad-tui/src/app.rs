@@ -213,13 +213,8 @@ impl App {
         if self.awaiting_ack {
             return;
         }
-        let draft = self.input.text().trim();
-        if draft == "/help" || draft.starts_with("/help ") {
-            let query = draft
-                .strip_prefix("/help")
-                .unwrap_or_default()
-                .trim()
-                .to_lowercase();
+        if let Some(query) = crate::help::command_query(self.input.text()) {
+            let query = query.to_lowercase();
             self.completion_open = false;
             let context = crate::help::HelpContext::ALL
                 .iter()
@@ -1219,8 +1214,14 @@ impl App {
         self.dirty = true;
     }
     pub fn refresh_preview(&mut self) {
+        let raw = self.input.text();
+        let source = if crate::help::command_query(raw).is_some() {
+            "/help"
+        } else {
+            raw
+        };
         self.preview = validation::validate(
-            self.input.text(),
+            source,
             &self.quotes.metadata(),
             &self.session.snapshot.context,
         );
