@@ -212,6 +212,12 @@ pub fn terminal_lines(state: &ContestState) -> Option<Vec<String>> {
         "" | "stopped" | "cancelled" | "completed" | "complete" => fallback.into(),
         other => other.replace('_', " "),
     };
+    let heading = if matches!(state, ContestState::Debate(s) if s.state == DebateStatus::CompleteUnjudged)
+    {
+        "Complete · unjudged"
+    } else {
+        heading
+    };
     Some(vec![heading.into(), explanation, action.into()])
 }
 

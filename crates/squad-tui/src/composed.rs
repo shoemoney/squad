@@ -657,11 +657,27 @@ impl Composed {
                 let Some(mut lines) = widgets::contest_status::terminal_lines(state) else {
                     continue;
                 };
+                if matches!(state, ContestState::Debate(s) if matches!(s.state, DebateStatus::Stopped | DebateStatus::CompleteUnjudged | DebateStatus::Failed))
+                    && contest.verdict.is_none()
+                {
+                    lines.push("[/judge] Final verdict using existing scores".into());
+                }
                 let styled_report = match state {
                     ContestState::BlowItUp(_) => {
                         let mut view = contest.blow_it_up.clone();
                         view.killed_expanded = expanded;
                         widgets::blow_it_up::terminal_report(&view)
+                    }
+                    ContestState::Negotiate(_) => {
+                        let mut report = contest.negotiate.clone();
+                        report.artifacts.retain(|_, artifact| {
+                            artifact.artifact_kind.as_str() == "negotiate.report"
+                        });
+                        widgets::negotiate::render_width(&report, usize::from(body_width))
+                            .into_iter()
+                            .skip(3)
+                            .map(Line::from)
+                            .collect()
                     }
                     ContestState::Debugging(_) => {
                         widgets::debugging::terminal_report(&contest.debugging)

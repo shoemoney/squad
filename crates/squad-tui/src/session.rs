@@ -413,8 +413,11 @@ impl Session {
             || matches!(&state, ContestState::Tune(_) | ContestState::BlowItUp(_))
         {
             let previous = self.cases.len();
-            self.cases
-                .retain(|_, case| case.opened.contest_id != Some(id) || !case.entries.is_empty());
+            self.cases.retain(|_, case| {
+                case.opened.contest_id != Some(id)
+                    || !case.entries.is_empty()
+                    || case.original_verdict.is_some()
+            });
             if self.cases.len() != previous {
                 self.presentation_epoch = self.presentation_epoch.wrapping_add(1);
             }
@@ -1312,6 +1315,10 @@ impl Session {
                 });
             }
             EnvelopePayload::Verdict(v) => {
+                self.restore_case(v.case_id);
+                if let Some(case) = self.cases.get_mut(&v.case_id) {
+                    case.original_verdict = Some(base.id);
+                }
                 self.contests.entry(v.debate_id).or_default().verdict = Some(v.clone());
                 self.record(
                     base,

@@ -437,7 +437,7 @@ async fn terminal_debate_preserves_committed_arguments() {
 fn unjudged_debate_is_complete_and_offers_save() {
     let state = state("debate", ContestId::new(), "COMPLETE_UNJUDGED", 2);
     let lines = squad_tui::widgets::contest_status::terminal_lines(&state).unwrap();
-    assert_eq!(lines[0], "Complete");
+    assert_eq!(lines[0], "Complete · unjudged");
     assert!(lines[2].contains("/save"));
 }
 
@@ -546,4 +546,39 @@ async fn terminal_cleanup_preserves_explicit_judge_conversations() {
             assert!(!text.contains("awaiting"));
         }
     }
+}
+
+#[test]
+fn accepted_verdict_case_offers_followup_without_waiting() {
+    use ratatui::{buffer::Buffer, layout::Rect};
+    use squad_tui::widgets::case::{CaseView, render};
+    let opened = CaseOpened {
+        case_id: CaseId::new(),
+        judge_invocation_id: EventId::new(),
+        work_id: None,
+        judge_model: "fixture/judge".parse().unwrap(),
+        material: CaseMaterial::Standalone {
+            messages: vec![],
+            question: "Explain the result".parse().unwrap(),
+        },
+        debate_id: None,
+        contest_id: Some(ContestId::new()),
+    };
+    let mut view = CaseView::from(&opened);
+    view.original_verdict = Some(EventId::new());
+    let mut buffer = Buffer::empty(Rect::new(0, 0, 100, 20));
+    render(
+        &view,
+        buffer.area,
+        &mut buffer,
+        &Palette::new(ColorTier::TrueColor),
+    );
+    let text = buffer
+        .content
+        .iter()
+        .map(|cell| cell.symbol())
+        .collect::<String>();
+    assert!(text.contains("Accepted verdict"));
+    assert!(text.contains("Ask a follow-up with @judge"));
+    assert!(!text.contains("awaiting"));
 }
