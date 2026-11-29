@@ -113,7 +113,7 @@ async fn forge_winner_is_saved_alone_with_default_name_and_0600() {
     assert_eq!(
         text,
         format!(
-            "Saved Forge result → {}",
+            "Saved Forge result → {} · forge: Write a launch plan for Squad!",
             dir.path().join("write-a-launch-plan-1.md").display()
         )
     );
@@ -143,7 +143,7 @@ async fn saving_twice_never_overwrites() {
         assert_eq!(
             text,
             format!(
-                "Saved Forge result → {}",
+                "Saved Forge result → {} · forge: Write a launch plan for Squad!",
                 dir.path()
                     .join(expected.strip_prefix("Saved ").unwrap())
                     .display()
@@ -164,7 +164,7 @@ async fn explicit_path_is_relative_to_cwd_and_refuses_existing_files() {
     assert_eq!(
         first,
         format!(
-            "Saved Forge result → {}",
+            "Saved Forge result → {} · forge: Write a launch plan for Squad!",
             dir.path().join("out/plan.md").display()
         )
     );
@@ -234,7 +234,7 @@ async fn no_contest_falls_back_to_last_assistant_message_or_the_focused_one() {
 }
 
 #[test]
-fn newest_finished_contest_wins_over_older_finished_and_newer_unfinished() {
+fn newest_terminal_contest_keeps_failed_subject_over_older_success() {
     let mut app = app();
     let ids: Vec<ContestId> = (1..=4)
         .map(|n| format!("00000000-0000-7000-8000-{n:012}").parse().unwrap())
@@ -256,8 +256,8 @@ fn newest_finished_contest_wins_over_older_finished_and_newer_unfinished() {
     }
     let selected = job(&app, None, PathBuf::from("."));
     assert!(
-        matches!(selected.source, save::SaveSource::Export { id, .. } if id == ids[1]),
-        "must select the last successful contest, got {:?}",
+        matches!(selected.source, save::SaveSource::Partial { id, .. } if id == ids[2]),
+        "must select the latest terminal contest, got {:?}",
         selected.source
     );
 }
@@ -658,7 +658,7 @@ async fn rank_uses_own_setup_after_unrelated_failed_prompt() {
     assert_eq!(
         result,
         format!(
-            "Saved Rank result → {}",
+            "Saved Rank result → {} · rank: impact",
             dir.path().join("impact-1.md").display()
         )
     );
@@ -865,4 +865,26 @@ fn local_file_failures_survive_unrelated_send_and_retire_on_same_kind_success() 
         a.acknowledge(local_success());
         assert!(a.session.error_payload.is_none());
     }
+}
+
+#[tokio::test]
+async fn stopped_contest_save_keeps_subject_and_labels_partial() {
+    let mut a = app();
+    let id = finished_forge(&mut a);
+    if let Some(ContestState::Generic(s)) = &mut a.session.contests.get_mut(&id).unwrap().state {
+        s.status = Text::new("STOPPED").unwrap();
+    }
+    let dir = tempfile::tempdir().unwrap();
+    let j = job(&a, None, dir.path().into());
+    assert!(matches!(j.source, save::SaveSource::Partial { id: subject, .. } if subject == id));
+    let ack = saved(save::save_file(&Stub("A partial draft".into()), j).await);
+    assert!(ack.contains("partial") && ack.contains("Write a launch plan"));
+    let file = dir.path().join("write-a-launch-plan-partial-1.md");
+    let body = std::fs::read_to_string(file).unwrap();
+    assert!(body.contains("# Partial forge result") && body.contains("A partial draft"));
+    let result = save::save_file(&Stub(String::new()), job(&a, None, dir.path().into())).await;
+    let RequestResult::Rejected { error, .. } = result else {
+        panic!()
+    };
+    assert!(error.text.as_str().contains("/export forge"));
 }
