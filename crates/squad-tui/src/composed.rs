@@ -694,9 +694,6 @@ impl Composed {
                         EnvelopePayload::ProbeReport(r) => r.contest_id == *id,
                         EnvelopePayload::GrillComplete(r) => r.contest_id == *id,
                         EnvelopePayload::GrillPlan(r) => r.contest_id == *id,
-                        EnvelopePayload::DebateOpening(r) => r.debate_id == *id,
-                        EnvelopePayload::DebateTurn(r) => r.debate_id == *id,
-                        EnvelopePayload::DebateRoundScore(r) => r.debate_id == *id,
                         _ => false,
                     };
                     if !belongs {
@@ -719,6 +716,21 @@ impl Composed {
                             .trim_start_matches("# Squad transcript\n\n")
                             .to_owned(),
                     );
+                }
+                if let Some(view) = session.debates.get(id) {
+                    if let Some(topic) = &view.topic {
+                        lines.push(topic.clone());
+                    }
+                    for round in &view.rounds {
+                        for turn in &round.turns {
+                            if turn.is_final {
+                                lines.push(format!(
+                                    "Round {} · @{}\n{}",
+                                    round.round, turn.nick, turn.text
+                                ));
+                            }
+                        }
+                    }
                 }
                 if let Some(view) = session.tournaments.get(id) {
                     if let Some(champion) = &view.champion {

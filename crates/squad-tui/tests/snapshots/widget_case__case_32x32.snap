@@ -2,8 +2,8 @@
 source: crates/squad-tui/tests/widget_case.rs
 expression: text
 ---
-▾ Judging · @judge · judge/
-actual
+▾ Accepted verdict · @judge ·
+judge/actual
 Follow-up to accepted verdict
 Question: Which proposal is
 safer?
