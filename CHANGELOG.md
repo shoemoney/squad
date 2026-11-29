@@ -16,6 +16,8 @@ All notable changes to Squad will be documented in this file, following
 
 - Lifecycle help distinguishes running, human review, completed, open-item, failed, stopped, cancelled and unjudged results, with supported next actions and protection against stale human prompts.
 
+- Help search ranks exact topics, keys and commands before incidental text, includes a dedicated retry guide, and explains how to edit an empty search.
+
 ## [0.4.0] - 2026-11-29
 
 ### Added

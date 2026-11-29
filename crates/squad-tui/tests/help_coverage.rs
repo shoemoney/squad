@@ -1097,3 +1097,34 @@ fn help_coverage_mode_reference_refreshes_without_resetting_reader() {
     assert_eq!(h.scroll, 5);
     assert_eq!(h.filter, "survey");
 }
+
+#[test]
+fn help_coverage_search_ranks_exact_keys_and_commands() {
+    let mut h = HelpState::new(HelpContext::Composer);
+    for (query, expected) in [
+        ("retry", HelpContext::Retry),
+        ("Ctrl+J", HelpContext::Composer),
+        ("RETRY", HelpContext::Retry),
+    ] {
+        h.filter = query.into();
+        assert_eq!(h.topics().first(), Some(&expected), "{query}");
+    }
+    h.filter = "/answer".into();
+    let best = help::topic(h.topics()[0]);
+    assert!(
+        best.commands
+            .iter()
+            .any(|(command, _)| command.starts_with("/answer"))
+    );
+    h.filter = "no-such-help-topic".into();
+    h.index_open = true;
+    assert!(h.topics().is_empty());
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|f| squad_tui::widgets::help::render(&h, f.area(), f.buffer_mut()))
+        .unwrap();
+    assert!(text(&terminal).contains("no matches · Backspace to edit"));
+    h.filtering = true;
+    h.key(&KeyEvent::new(KeyCode::Backspace, KeyModifiers::NONE));
+    assert_eq!(h.filter, "no-such-help-topi");
+}

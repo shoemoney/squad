@@ -170,7 +170,8 @@ impl HelpState {
             .map(|(c, _)| *c)
     }
     pub fn topics(&self) -> Vec<HelpContext> {
-        HelpContext::ALL
+        let query = self.filter.trim().to_lowercase();
+        let mut topics: Vec<_> = HelpContext::ALL
             .iter()
             .copied()
             .filter(|c| {
@@ -199,9 +200,36 @@ impl HelpState {
                 if t.commands.iter().any(|(c, _)| c.contains('\n')) {
                     body.push_str(&bindings::newline_hint());
                 }
-                body.to_lowercase().contains(&self.filter.to_lowercase())
+                body.to_lowercase().contains(&query)
             })
-            .collect()
+            .collect();
+        if !query.is_empty() {
+            topics.sort_by_key(|c| {
+                let t = help::topic(*c);
+                if t.id.eq_ignore_ascii_case(&query) {
+                    return 0;
+                }
+                let exact = |s: &str| s.eq_ignore_ascii_case(&query);
+                if t.keys.iter().any(|(key, _)| exact(key))
+                    || (*c == HelpContext::Composer
+                        && bindings::composer_rows().any(|b| exact(b.key)))
+                {
+                    return 1;
+                }
+                if t.commands.iter().any(|(command, _)| {
+                    command
+                        .split_whitespace()
+                        .any(|token| exact(token) || exact(token.trim_start_matches(['/', '$'])))
+                }) {
+                    return 2;
+                }
+                if t.title.eq_ignore_ascii_case(&query) {
+                    return 3;
+                }
+                4
+            });
+        }
+        topics
     }
     /// Literal bracketed paste belongs to this widget, never the room composer.
     /// Newlines become spaces and other control characters are dropped.
@@ -445,7 +473,7 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
         )));
     }
     if topics.is_empty() {
-        index.push(Line::raw("No topics match. Backspace edits the filter."));
+        index.push(Line::raw("no matches · Backspace to edit"));
     }
     Paragraph::new(index).render(index_area, buf);
 }
