@@ -73,6 +73,9 @@ All notable changes to Squad will be documented in this file, following
 - CLI setup errors now include a private, non-overwriting key-file recipe and doctor checks;
   doctor failures include fixes, resume errors offer copyable commands, and locked rooms
   and non-interactive launches explain recovery. CLI help includes command examples.
+- Participant pick examples use eligible room members and explain names-only selection.
+- `/save` names contest results from their own topic, shows the result and absolute path,
+  and explains missing folders or denied permissions while preserving the draft.
 
 ### Internal
 

@@ -120,18 +120,81 @@ pub fn plan(
         (finished_ok(state)).then(|| kind_of(state).map(|k| (*id, k)))?
     });
     if let Some((id, kind)) = latest {
-        let prompt = records
-            .iter()
-            .filter(|r| r.author == Actor::Me && r.contest_id == Some(id))
-            .max_by_key(|r| r.seq)
+        let view = &session.contests[&id];
+        // Setup belongs to this contest, even when its initiating room message
+        // had no contest id (or has been paged out of the transcript).
+        let setup = view.setup.as_ref().or_else(|| {
+            session.snapshot.events.iter().find_map(|event| {
+                let setup = match &event.content {
+                    EnvelopePayload::ContestSetup(s)
+                    | EnvelopePayload::RankSetup(s)
+                    | EnvelopePayload::ForgeSetup(s)
+                    | EnvelopePayload::ForecastSetup(s)
+                    | EnvelopePayload::DecideSetup(s)
+                    | EnvelopePayload::NegotiateSetup(s)
+                    | EnvelopePayload::BlowItUpSetup(s)
+                    | EnvelopePayload::ReadbackSetup(s)
+                    | EnvelopePayload::DebuggingSetup(s)
+                    | EnvelopePayload::TraceSetup(s)
+                    | EnvelopePayload::TuneSetup(s)
+                    | EnvelopePayload::BassAckwardsPrdSetup(s) => s,
+                    _ => return None,
+                };
+                (setup.contest_id == id).then_some(setup)
+            })
+        });
+        let prompt = setup
+            .and_then(|setup| {
+                let key = match kind {
+                    ContestKind::Rank => "criterion",
+                    ContestKind::Forge | ContestKind::Debugging => "brief",
+                    ContestKind::Decide => "decision",
+                    ContestKind::Negotiate => "ourSide",
+                    ContestKind::Readback => "spec",
+                    ContestKind::BlowItUp => "target",
+                    ContestKind::BassAckwardsPrd => "endResult",
+                    ContestKind::Tune => "prompt",
+                    _ => "question",
+                };
+                setup.settings.get(key)?.as_str().map(str::to_owned)
+            })
+            .or_else(|| session.debates.get(&id).and_then(|v| v.topic.clone()))
+            .or_else(|| session.tournaments.get(&id).map(|v| v.prompt.clone()))
+            .or_else(|| {
+                session
+                    .census
+                    .get(&id)?
+                    .setup
+                    .as_ref()
+                    .map(|s| s.plan.text.to_string())
+            })
+            .or_else(|| {
+                session
+                    .probes
+                    .get(&id)?
+                    .setup
+                    .as_ref()
+                    .map(|s| s.brief.observation.to_string())
+            })
+            .or_else(|| session.grills.get(&id).map(|v| v.focus.clone()))
+            .or_else(|| {
+                view.survey
+                    .as_ref()?
+                    .artifacts
+                    .iter()
+                    .find_map(|p| match p {
+                        EnvelopePayload::SurveySetup(s) => Some(s.question.to_string()),
+                        _ => None,
+                    })
+            })
             .or_else(|| {
                 records
                     .iter()
-                    .filter(|r| r.author == Actor::Me)
-                    .max_by_key(|r| r.seq)
+                    .filter(|r| r.author == Actor::Me && r.contest_id == Some(id))
+                    .min_by_key(|r| r.seq)
+                    .map(|r| r.content.clone())
             })
-            .map(|r| r.content.clone())
-            .unwrap_or_default();
+            .unwrap_or_else(|| mode_name(kind));
         return Ok(SaveJob {
             request_id,
             source: SaveSource::Export {
@@ -303,8 +366,19 @@ pub fn write_explicit(path: &Path, markdown: &str) -> std::io::Result<PathBuf> {
         Err(e) => Err(e),
     }
 }
-fn shown(path: &Path, cwd: &Path) -> String {
-    path.strip_prefix(cwd).unwrap_or(path).display().to_string()
+fn write_error(path: &Path, error: &std::io::Error) -> String {
+    let parent = path.parent().unwrap_or_else(|| Path::new("/"));
+    match error.kind() {
+        std::io::ErrorKind::NotFound if !parent.exists() => format!(
+            "Folder {} does not exist. Try: /save out.md",
+            parent.display()
+        ),
+        std::io::ErrorKind::PermissionDenied => format!(
+            "Permission denied saving {}. Try: /save out.md in a writable folder.",
+            path.display()
+        ),
+        _ => format!("Could not save {}: {error}", path.display()),
+    }
 }
 fn reject(request_id: EventId, message: String) -> RequestResult {
     RequestResult::Rejected {
@@ -334,7 +408,6 @@ pub async fn save_file(room: &dyn RoomPort, job: SaveJob) -> RequestResult {
         },
     };
     let cwd = job.cwd.clone();
-    let cwd2 = cwd.clone();
     let request_id = job.request_id;
     let explicit = job.explicit.as_ref().map(|p| {
         if p.is_absolute() {
@@ -344,16 +417,33 @@ pub async fn save_file(room: &dyn RoomPort, job: SaveJob) -> RequestResult {
         }
     });
     let name = slug(&job.prompt);
+    let destination = explicit
+        .clone()
+        .unwrap_or_else(|| cwd.join(format!("{name}-{}.md", next_number(&cwd, &name, "md"))));
     match tokio::task::spawn_blocking(move || match explicit {
         Some(path) => write_explicit(&path, &markdown),
-        None => write_numbered(&cwd2, &name, &markdown),
+        None => write_numbered(&cwd, &name, &markdown),
     })
     .await
     {
         Ok(Ok(path)) => RequestResult::Internal(InternalResult::Text {
-            text: format!("Saved {}", shown(&path, &cwd)),
+            text: format!(
+                "Saved {} → {}",
+                job.kind.map_or_else(
+                    || "message".into(),
+                    |kind| format!("{} result", {
+                        let label = squad_protocol::human::label(&kind);
+                        let mut chars = label.chars();
+                        chars
+                            .next()
+                            .map(|c| c.to_uppercase().to_string() + chars.as_str())
+                            .unwrap_or_default()
+                    })
+                ),
+                path.display()
+            ),
         }),
-        Ok(Err(e)) => reject(request_id, format!("Could not save: {e}")),
+        Ok(Err(e)) => reject(request_id, write_error(&destination, &e)),
         Err(e) => reject(request_id, format!("Could not save: {e}")),
     }
 }
