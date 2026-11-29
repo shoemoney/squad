@@ -72,7 +72,8 @@ curl -fsSL -O "$B/$A.tar.xz" \
 
 ```bash
 KEY='your-key-here'
-brew install shoemoney/tap/squad \
+brew install \
+  shoemoney/tap/squad \
   && K="$HOME/Library/Application Support/squad" \
   && mkdir -p "$K" \
   && ( umask 077; echo \
@@ -139,7 +140,8 @@ Pick **one** route. The two quickest routes are stacked as full-width blocks so 
 **🍺 Homebrew** (macOS arm64 and Linux x64; on macOS [install Homebrew](https://brew.sh) first)
 
 ```bash
-brew install shoemoney/tap/squad
+brew install \
+  shoemoney/tap/squad
 ```
 
 **🛠️ From source** (from a checkout of the repository)
@@ -161,8 +163,8 @@ brew install shoemoney/tap/squad
 
 </details>
 
-<details open>
-<summary><b>🍺 Homebrew</b></summary>
+<details>
+<summary><b>🍺 Homebrew (more detail)</b></summary>
 
 ```bash
 brew install shoemoney/tap/squad
@@ -235,14 +237,15 @@ Prefer plain Cargo? `cargo install --path crates/squad-cli --root <empty-temp-di
 
 ### 2️⃣ Add your key
 
-Squad reads configuration from environment variables only, and from exactly one env file. The quickest private setup is a file in your config directory (Linux and macOS use different directories, so pick your block; each assumes Squad is already installed):
+Squad reads configuration from environment variables only, and from exactly one env file. The quickest private setup is a file in your config directory (Linux and macOS use different directories, so pick your block; each assumes Squad is already installed). Replace `your-key-here` on the first line with your key:
 
 **Linux x64**
 
 ```bash
+KEY='your-key-here'
 KEYDIR="${XDG_CONFIG_HOME:-$HOME/.config}/squad"
 mkdir -p "$KEYDIR"
-( umask 077; echo 'OPENROUTER_API_KEY=your-key-here' > "$KEYDIR/.env" )
+( umask 077; echo "OPENROUTER_API_KEY=$KEY" > "$KEYDIR/.env" )
 chmod 600 "$KEYDIR/.env"
 squad doctor
 ```
@@ -250,9 +253,10 @@ squad doctor
 **macOS Apple silicon**
 
 ```bash
+KEY='your-key-here'
 KEYDIR="$HOME/Library/Application Support/squad"
 mkdir -p "$KEYDIR"
-( umask 077; echo 'OPENROUTER_API_KEY=your-key-here' > "$KEYDIR/.env" )
+( umask 077; echo "OPENROUTER_API_KEY=$KEY" > "$KEYDIR/.env" )
 chmod 600 "$KEYDIR/.env"
 squad doctor
 ```
