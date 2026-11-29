@@ -14,6 +14,7 @@ All notable changes to Squad will be documented in this file, following
 - Keep failed judge cards visible when their contest ends without a ruling.
 - Preserve provider Retry-After timing in failed reply diagnostics and recognize HTTP 429 recovery.
 - Retire scoped contest recovery after a successful rerun, including modes that produce only artifacts.
+- Retire failed reply selection records on recovery, preserve unrelated file errors, and ignore delayed tokens after failure.
 
 ## [0.3.0] - 2026-11-29
 

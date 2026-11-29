@@ -229,6 +229,7 @@ pub struct Session {
     pub presentation_epoch: u64,
     pub snapshot: RoomSnapshot,
     pub transcript: Transcript,
+    failed_replies: BTreeMap<WorkId, MessageId>,
     pub contests: BTreeMap<ContestId, ContestView>,
     pub pick: Option<PickView>,
     pub seen: BTreeSet<EventId>,
@@ -297,6 +298,7 @@ impl Session {
         self.census.clear();
         self.pick = None;
         self.transcript.clear();
+        self.failed_replies.clear();
         // Reduce history, then restore the newer authoritative room snapshot.
         let authoritative = self.snapshot.clone();
         let mut queue = FxQueue::new();
@@ -582,19 +584,19 @@ impl Session {
         self.snapshot.context.active_contest.is_some()
     }
     fn replace_failed_identity(&mut self, work: WorkId, actual: MessageId) {
-        let old: Vec<_> = self
-            .transcript
-            .cards
-            .values()
-            .filter(|c| c.work_id == Some(work) && c.id != actual)
-            .map(|c| c.id)
-            .collect();
-        for id in old {
-            self.transcript.cards.remove(&id);
+        let Some(old) = self.failed_replies.remove(&work) else {
+            return;
+        };
+        self.snapshot
+            .context
+            .records
+            .retain(|r| !(r.kind.as_str() == "work.failed" && r.message_id == Some(old)));
+        if old != actual {
+            self.transcript.cards.remove(&old);
             self.snapshot
                 .context
                 .records
-                .retain(|r| r.message_id != Some(id));
+                .retain(|r| r.message_id != Some(old));
             self.presentation_epoch = self.presentation_epoch.wrapping_add(1);
         }
     }
@@ -903,6 +905,21 @@ impl Session {
                 }
             }
             EnvelopePayload::Delta(d) => {
+                let previous = self
+                    .transcript
+                    .cards
+                    .get(&d.generation.message_id)
+                    .or_else(|| {
+                        self.failed_replies
+                            .get(&d.generation.work_id)
+                            .and_then(|id| self.transcript.cards.get(id))
+                    });
+                if previous.is_some_and(|card| {
+                    card.attempt > d.generation.attempt
+                        || (card.complete && card.attempt == d.generation.attempt)
+                }) {
+                    return false;
+                }
                 self.replace_failed_identity(d.generation.work_id, d.generation.message_id);
                 use std::collections::btree_map::Entry;
                 // Durable terminal outcomes always win over delayed/repeated deltas.
@@ -1010,8 +1027,10 @@ impl Session {
                     m.completed.generation.message_id,
                 );
                 if self.error_payload.as_ref().is_none_or(|error| {
-                    error.work_id == Some(m.completed.generation.work_id)
-                        || error.related_event_id != Some(m.completed.generation.trigger_event_id)
+                    error.work_id.is_some()
+                        && (error.work_id == Some(m.completed.generation.work_id)
+                            || error.related_event_id
+                                != Some(m.completed.generation.trigger_event_id))
                 }) {
                     self.dismiss_error();
                 }
@@ -1066,6 +1085,7 @@ impl Session {
                         );
                         self.transcript.cards.get_mut(&id).unwrap().work_id = Some(w.work_id);
                     }
+                    self.failed_replies.insert(w.work_id, id);
                     let mut author = base.clone();
                     author.sender = Actor::Member(nick.clone());
                     self.snapshot.context.records.retain(|r| {
@@ -1820,6 +1840,7 @@ impl Session {
                 self.dismiss_error();
                 self.presentation_epoch = self.presentation_epoch.wrapping_add(1);
                 self.transcript.clear();
+                self.failed_replies.clear();
                 self.contests.clear();
                 self.debates.clear();
                 self.tournaments.clear();

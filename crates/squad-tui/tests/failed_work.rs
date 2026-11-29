@@ -122,6 +122,7 @@ fn failed_work_before_tokens_and_partial_are_selectable_and_retryable() {
             delta(&mut a.session, &g, 0, "partial");
         }
         status(&mut a.session, &g, WorkStatus::Failed);
+        delta(&mut a.session, &g, 999, "late token must be ignored");
         let r = a
             .session
             .snapshot
@@ -156,6 +157,14 @@ fn failed_work_before_tokens_and_partial_are_selectable_and_retryable() {
         complete(&mut a.session, &g, "recovered");
         assert_eq!(a.session.transcript.cards.len(), 1);
         assert!(a.session.last_error.is_none());
+        assert!(
+            !a.session
+                .snapshot
+                .context
+                .records
+                .iter()
+                .any(|r| r.kind.as_str() == "work.failed")
+        );
         assert_eq!(a.session.transcript.cards[&g.message_id].text, "recovered");
     }
 }
@@ -215,4 +224,19 @@ fn later_successful_contest_of_same_kind_retires_artifact_only_failure() {
         s.last_error.is_none(),
         "a successful rerun retires recovery without an ordinary reply"
     );
+}
+
+#[test]
+fn unrelated_reply_completion_keeps_local_file_error() {
+    let mut s = Session::default();
+    let g = generation();
+    let mut local = error(g.work_id, g.trigger_event_id);
+    local.work_id = None;
+    local.code = ErrorCode::INVALID_COMMAND;
+    s.note_result(&RequestResult::Rejected {
+        request_id: EventId::new(),
+        error: local,
+    });
+    complete(&mut s, &generation(), "unrelated reply");
+    assert!(s.last_error.is_some());
 }
