@@ -235,7 +235,7 @@ pub async fn export_file(room: &dyn crate::session::RoomPort, job: ExportJob) ->
         })
         .await
         .map_err(|e| e.to_string())
-        .and_then(|result| result.map_err(|e| e.to_string())),
+        .and_then(|result| result.map_err(|e| io_error_message(&e))),
         Err(e) => Err(e.message),
     };
     match result {
@@ -288,3 +288,30 @@ pub static EXPORT_SCOPES: std::sync::LazyLock<Vec<ExportScope>> = std::sync::Laz
         .filter_map(|(scope, enabled)| enabled.then_some(scope))
         .collect()
 });
+
+/// Common destination failures, without platform-specific error numbers.
+pub fn io_error_message(error: &std::io::Error) -> String {
+    match error.kind() {
+        std::io::ErrorKind::AlreadyExists => {
+            "That file already exists. Choose another name.".into()
+        }
+        std::io::ErrorKind::NotFound => {
+            "The destination folder does not exist. Choose an existing folder.".into()
+        }
+        std::io::ErrorKind::PermissionDenied => {
+            "Permission denied. Choose a writable folder.".into()
+        }
+        _ => "Could not write the file. Check the destination and available disk space.".into(),
+    }
+}
+pub fn next_export_path(path: &std::path::Path) -> std::path::PathBuf {
+    let stem = path.file_stem().unwrap_or_default().to_string_lossy();
+    let ext = path.extension().unwrap_or_default().to_string_lossy();
+    for n in 2.. {
+        let next = path.with_file_name(format!("{stem}-{n}.{ext}"));
+        if !next.exists() {
+            return next;
+        }
+    }
+    unreachable!()
+}

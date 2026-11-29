@@ -38,6 +38,8 @@ pub struct App {
     pub dirty: bool,
     pub pending: Option<Request>,
     pub export_path: Option<InputState>,
+    pub export_error: Option<String>,
+    pub export_alternative: Option<String>,
     pub export_scope: Option<(ExportScope, Option<ContestId>)>,
     pub pending_export: Option<actions::ExportJob>,
     pub pending_save: Option<crate::save::SaveJob>,
@@ -171,6 +173,8 @@ impl App {
             dirty: true,
             pending: None,
             export_path: None,
+            export_error: None,
+            export_alternative: None,
             export_scope: None,
             pending_export: None,
             pending_save: None,
@@ -328,7 +332,22 @@ impl App {
         }
         match result {
             RequestResult::Rejected { error, .. } => {
-                self.notice = Some(error.text.to_string());
+                let message = error.text.to_string();
+                let message = if message.contains("(os error ") {
+                    "Could not write the file. Choose a writable destination.".into()
+                } else {
+                    message
+                };
+                if let Some(path) = &self.export_path {
+                    let alternative = actions::next_export_path(std::path::Path::new(path.text()));
+                    self.export_alternative = Some(alternative.display().to_string());
+                    self.export_error = Some(format!(
+                        "{}: {message}\nTry: {} · Tab uses this name",
+                        path.text(),
+                        alternative.display()
+                    ));
+                }
+                self.notice = Some(message);
                 // Put the rejected text back unless the user already started
                 // typing something new.
                 if let Some(draft) = self.submitted_draft.take()
@@ -354,6 +373,9 @@ impl App {
             }
             RequestResult::Internal(InternalResult::Text { text }) => {
                 if self.export_inflight {
+                    self.export_path = None;
+                    self.export_scope = None;
+                    self.export_error = None;
                     if self.submitted_draft.as_deref() == Some(self.input.text()) {
                         self.input.accept_submission();
                     }
@@ -1151,6 +1173,19 @@ impl App {
             }
         }
         if self.export_path.is_some() {
+            if self.awaiting_ack {
+                return;
+            }
+            if matches!(&event, Event::Key(k) if k.code == KeyCode::Tab) {
+                if let Some(next) = self.export_alternative.take() {
+                    let path = self.export_path.as_mut().expect("path editor");
+                    let _ = path.apply(EditorAction::SelectAll);
+                    let _ = path.apply(EditorAction::Insert(next));
+                    self.export_error = None;
+                }
+                self.dirty = true;
+                return;
+            }
             if let Some(action) = self.input_events.translate(event) {
                 if action == EditorAction::Submit {
                     let path = self
@@ -1169,7 +1204,6 @@ impl App {
                             id,
                             path: path.into(),
                         });
-                        self.export_path = None;
                         self.export_inflight = true;
                         self.awaiting_ack = true;
                     }

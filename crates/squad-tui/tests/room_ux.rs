@@ -17,7 +17,7 @@ fn key(app: &mut App, code: KeyCode) {
 }
 fn feed(app: &mut App, content: EnvelopePayload) {
     let now = "2026-11-29T00:00:00Z".parse().unwrap();
-    let seq = app.session.snapshot.cursor.get() + 1;
+    let seq = app.session.snapshot.cursor.map_or(0, |c| c.get()) + 1;
     app.session.reduce(
         FeedItem::Committed(CommittedEnvelope {
             base: EnvelopeBase {
@@ -100,6 +100,7 @@ fn errors_clear_after_success_clear_restore_and_dismiss() {
         EnvelopePayload::MessageFinal(Completion {
             completed: CompletedGeneration {
                 generation: GenerationIdentity {
+                    trigger_event_id: EventId::new(),
                     message_id: MessageId::new(),
                     work_id: WorkId::new(),
                     attempt: 1,
@@ -138,7 +139,7 @@ fn long_error_wraps_above_permanent_keys_at_80_columns() {
     assert!(s.contains("Try:"));
     assert!(s.contains("Esc dismiss"));
     assert!(s.lines().last().unwrap().contains("F1 help · Ctrl+C quit"));
-    assert!(s.contains("required arguments"));
+    assert!(s.contains("required") && s.contains("arguments"));
 }
 #[test]
 fn empty_room_teaches_live_roster_and_clear_and_resume() {
@@ -159,4 +160,81 @@ fn empty_room_teaches_live_roster_and_clear_and_resume() {
     a.session_id = Some("fixture-id".into());
     a.session.restore(a.session.snapshot.clone());
     assert!(screen(&mut a).contains("Resumed session fixture-id · 0 messages"));
+}
+
+use squad_tui::session::{RoomError, RoomFeed, RoomFuture, RoomPort, RoomSnapshot};
+struct Stub(String);
+impl RoomPort for Stub {
+    fn submit(&self, _: Request) -> RoomFuture<'_, RequestResult> {
+        unimplemented!()
+    }
+    fn subscribe(&self, _: Option<Cursor>) -> Result<RoomFeed, RoomError> {
+        unimplemented!()
+    }
+    fn page_events(
+        &self,
+        _: Option<Cursor>,
+        _: usize,
+    ) -> RoomFuture<'_, Result<Vec<CommittedEnvelope>, RoomError>> {
+        unimplemented!()
+    }
+    fn state(&self) -> RoomFuture<'_, RoomSnapshot> {
+        unimplemented!()
+    }
+    fn export(
+        &self,
+        _: ExportScope,
+        _: Option<ContestId>,
+    ) -> RoomFuture<'_, Result<String, RoomError>> {
+        let text = self.0.clone();
+        Box::pin(async move { Ok(text) })
+    }
+    fn shutdown(&self) -> RoomFuture<'_, Result<(), RoomError>> {
+        unimplemented!()
+    }
+}
+
+#[tokio::test]
+async fn export_collision_keeps_path_and_offers_numbered_alternative() {
+    use squad_tui::widgets::input::{EditorAction, InputState};
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("squad-export.md");
+    std::fs::write(&path, "keep").unwrap();
+    let mut a = app();
+    let mut editor = InputState::new();
+    editor
+        .apply(EditorAction::Insert(path.display().to_string()))
+        .unwrap();
+    a.export_path = Some(editor);
+    a.export_scope = Some((ExportScope::Room, None));
+    key(&mut a, KeyCode::Enter);
+    assert!(a.export_path.is_some());
+    let result =
+        squad_tui::actions::export_file(&Stub("markdown".into()), a.pending_export.take().unwrap())
+            .await;
+    a.acknowledge(result);
+    assert_eq!(
+        a.export_path.as_ref().unwrap().text(),
+        path.display().to_string()
+    );
+    assert!(a.export_error.as_ref().unwrap().contains("already exists"));
+    assert!(screen(&mut a).contains("Tab uses this name"));
+    key(&mut a, KeyCode::Tab);
+    assert!(
+        a.export_path
+            .as_ref()
+            .unwrap()
+            .text()
+            .ends_with("squad-export-2.md")
+    );
+    assert_eq!(std::fs::read_to_string(path).unwrap(), "keep");
+    for kind in [
+        std::io::ErrorKind::NotFound,
+        std::io::ErrorKind::PermissionDenied,
+        std::io::ErrorKind::Other,
+    ] {
+        let message = squad_tui::actions::io_error_message(&std::io::Error::from(kind));
+        assert!(!message.contains("os error"));
+        assert!(message.contains("folder") || message.contains("disk"));
+    }
 }

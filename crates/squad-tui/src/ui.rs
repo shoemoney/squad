@@ -407,7 +407,7 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     }
     if let Some(path) = &mut app.export_path {
         Clear.render(geometry.transcript, frame.buffer_mut());
-        Paragraph::new("Save Markdown export\n\nEnter a destination path below. Existing files are preserved.\nEnter Save · Esc Cancel").block(Block::default().borders(Borders::ALL).title("Export")).render(geometry.transcript, frame.buffer_mut());
+        Paragraph::new(format!("Save Markdown export\n\nEnter a destination path below. Existing files are preserved.\nEnter Save · Esc Cancel\n{}", app.export_error.as_deref().unwrap_or(""))).wrap(Wrap { trim: false }).block(Block::default().borders(Borders::ALL).title("Export")).render(geometry.transcript, frame.buffer_mut());
         frame.render_stateful_widget(InputWidget, geometry.input, path);
         if let Some((x, y)) = path.cursor_in(geometry.input) {
             frame.set_cursor_position((x, y));
