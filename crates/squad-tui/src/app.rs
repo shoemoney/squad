@@ -368,13 +368,19 @@ impl App {
             RequestResult::Rejected { error, .. } => {
                 let message = actions::notice_message(error.text.as_str());
                 if let Some(path) = &self.export_path {
-                    let alternative = actions::next_export_path(std::path::Path::new(path.text()));
-                    self.export_alternative = Some(alternative.display().to_string());
-                    self.export_error = Some(format!(
-                        "{}: {message}\nTry: {} · Tab uses this name",
-                        path.text(),
-                        alternative.display()
-                    ));
+                    self.export_alternative = None;
+                    self.export_error = Some(message.clone());
+                    if message
+                        == actions::io_error_message(&std::io::ErrorKind::AlreadyExists.into())
+                    {
+                        let alternative =
+                            actions::next_export_path(std::path::Path::new(path.text()));
+                        self.export_alternative = Some(alternative.display().to_string());
+                        self.export_error = Some(format!(
+                            "{message}\nTry: {} · Tab uses this name",
+                            alternative.display()
+                        ));
+                    }
                 }
                 // Request errors have one owner so budget/feed recovery can retire them.
                 self.notice = None;

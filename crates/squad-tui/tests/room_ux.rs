@@ -429,3 +429,28 @@ fn contest_completion_retires_stop_confirmation_and_idle_double_escape_stops() {
     key(&mut a, KeyCode::Esc);
     assert!(matches!(a.pending, Some(Request::Stop { .. })));
 }
+
+#[test]
+fn export_only_suggests_a_numbered_name_for_collisions() {
+    for (message, alternative) in [
+        ("That file already exists. Choose another name.", true),
+        (
+            "The destination folder does not exist. Choose an existing folder.",
+            false,
+        ),
+        ("Permission denied. Choose a writable folder.", false),
+        ("Report is not ready", false),
+    ] {
+        let mut a = app();
+        a.export_path = Some(Default::default());
+        a.acknowledge(RequestResult::Rejected {
+            request_id: EventId::new(),
+            error: serde_json::from_value(
+                serde_json::json!({"code":"INVALID_COMMAND","text":message,"retryable":false}),
+            )
+            .unwrap(),
+        });
+        assert_eq!(a.export_alternative.is_some(), alternative);
+        assert!(a.export_error.as_ref().unwrap().starts_with(message));
+    }
+}
