@@ -163,19 +163,37 @@ temporary-directory cleanup, and detached tmux geometry. The launcher tests use
 disposable stand-ins for the binaries; use the capture recipe above for real TUI
 screens. `shellcheck scripts/offline-room.sh` checks shell portability issues.
 
-Mutation checks on the implementation branch deliberately bypassed the named
-faults (eight failing scenario tests), removed progressive streaming (the slow
-stream test failed), replaced all valid responses with `{}` (all eighteen mode
-tests failed), and prevented the human gate (its real-room test failed).
-Removing environment clearing failed the launcher test; removing an entry from
-`--list` failed its CLI test. Every mutation was restored before the final gate.
+## Verified TUI run (dev3, 2026-11-29)
 
-A real 80×24 tmux smoke on dev2 completed Survey with the isolated launcher,
-using poisoned inherited provider settings to check isolation. Ctrl+C stopped
-the TUI and removed its temporary HOME/data.
+Started `scripts/offline-room.sh --scenario happy --tmux 120x36` and used
+`tmux send-keys -l '<command>'` followed by `tmux send-keys Enter` for Survey,
+Forecast and Debate, using the commands above. Captured each with
+`tmux capture-pane -p`. The session database confirmed:
 
-The Grill regression also requires zero failed work, rather than accepting a
-COMPLETE report that skipped every question. Selecting an earlier history
-message instead of the final instruction reproduces ten MODE_INVALID_OUTPUT
-failures. Dispatch uses the final message, and responder counters persist for
-the lifetime of each server instance.
+```text
+survey    active=0  COMPLETE
+forecast  active=0  COMPLETE
+debate    active=0  COMPLETED
+```
+
+The Forecast pane displayed the pooled 55.0% probability and member revisions;
+the Debate pane displayed the verdict, winner member0 and 7:7 round tally.
+The existing TUI can still show stale “awaiting ruling” cards and an earlier
+prompt title after completion (round-1 review findings 1 and 12). These display
+issues do not prevent the fixture workflows from completing. The fixture does
+not change product rendering. Ctrl+C stopped the provider and removed the
+session's temporary HOME/data directories.
+
+The failure tests also use the real OpenRouter client to check HTTP status
+classification and `Network` on truncated HTTP bodies. The malformed Rank run
+must terminate FAILED with `MODE_INVALID_OUTPUT`, rather than merely contain
+invalid JSON on the wire.
+
+Mutation verification (each mutation restored before the workspace gate):
+
+| Deliberate regression | Observed failures |
+| --- | --- |
+| Ignore named scenarios and always serve happy responses | 10 scenario/failure checks |
+| Replace all contract answers with `{}` | All 18 `happy_*` mode tests |
+| Remove `env -i` from the launcher | `launcher_clears_environment_and_cleans_up_provider_and_home` |
+| Omit happy from the printed list | `list_cli_names_every_scenario` |
