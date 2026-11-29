@@ -113,12 +113,14 @@ pub struct StartupSession {
 }
 impl StartupSession {
     pub fn begin(config: &SquadConfig) -> io::Result<Self> {
-        let guard = TerminalGuard::enter_startup()?;
+        let mut guard = TerminalGuard::enter_startup()?;
         let mut terminal = Terminal::new(CrosstermBackend::new(io::stdout()))?;
         let screen = StartupScreen::new(config);
         let started = Instant::now();
         terminal
             .draw(|frame| screen.render(frame.area(), frame.buffer_mut(), started.elapsed()))?;
+        // After the first frame: a silent terminal costs a short wait, not a blank screen.
+        guard.detect_background();
         Ok(Self {
             guard,
             terminal,

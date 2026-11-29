@@ -1,4 +1,5 @@
 //! Terminal ownership and failure-safe restoration.
+use crate::fx::{Background, TerminalCaps};
 use crossterm::{
     cursor::{Hide, Show},
     event::{
@@ -27,11 +28,109 @@ pub fn mouse_capture_enabled(value: Option<&str>) -> bool {
 
 pub const CAPABILITY_TIMEOUT: Duration = Duration::from_millis(100);
 pub const SYNC_QUERY: &[u8] = b"\x1b[?2026$p";
+/// Ask for the background colour (OSC 11), then for device attributes (DA1). Every
+/// terminal answers DA1, so its reply marks "nothing more is coming" and lets a terminal
+/// that ignores OSC 11 finish at once; a terminal that answers neither costs the timeout.
+pub const BACKGROUND_QUERY: &[u8] = b"\x1b]11;?\x07\x1b[c";
+pub const BACKGROUND_TIMEOUT: Duration = Duration::from_millis(200);
+/// Over SSH the reply has a network round trip to make.
+pub const BACKGROUND_TIMEOUT_REMOTE: Duration = Duration::from_millis(500);
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct TerminalCapabilities {
     pub keyboard_enhancement: bool,
     pub synchronized_output: bool,
+    /// `None`: the terminal did not say (or the probe was skipped).
+    pub background: Option<Background>,
+}
+
+/// Parse an OSC 11 reply (`ESC ] 11 ; rgb:RRRR/GGGG/BBBB` ending in BEL or ST) out of raw input.
+pub fn parse_background_reply(input: &[u8]) -> Option<Background> {
+    let start = input.windows(5).position(|w| w == b"\x1b]11;")? + 5;
+    let rest = &input[start..];
+    let end = rest
+        .iter()
+        .position(|b| *b == 0x07 || *b == 0x1b)
+        .unwrap_or(rest.len());
+    let body = std::str::from_utf8(&rest[..end]).ok()?;
+    let channels = body
+        .strip_prefix("rgb:")
+        .or_else(|| body.strip_prefix("rgba:"))?;
+    let mut values = channels.split('/').map(|digits| {
+        let digits = digits.get(..digits.len().min(4))?;
+        let value = u32::from_str_radix(digits, 16).ok()?;
+        let max = 16u32.checked_pow(digits.len() as u32)? - 1;
+        Some((value * 255 / max.max(1)) as u8)
+    });
+    Some(Background::from_rgb((
+        values.next()??,
+        values.next()??,
+        values.next()??,
+    )))
+}
+
+fn device_attributes_reply(input: &[u8]) -> bool {
+    input
+        .windows(3)
+        .enumerate()
+        .any(|(i, w)| w[..2] == *b"\x1b[" && w[2] == b'?' && input[i + 3..].contains(&b'c'))
+}
+
+/// Ask the terminal for its background colour without ever blocking past `timeout`.
+/// `receive` must honour the timeout it is given. Run it in raw mode before crossterm's
+/// event reader exists: both replies are consumed here, so none of their bytes can reach
+/// the composer. A terminal that never answers yields `None`.
+pub fn query_background<W: Write>(
+    writer: &mut W,
+    mut receive: impl FnMut(Duration) -> io::Result<Option<Vec<u8>>>,
+    timeout: Duration,
+) -> Option<Background> {
+    if writer
+        .write_all(BACKGROUND_QUERY)
+        .and_then(|()| writer.flush())
+        .is_err()
+    {
+        return None;
+    }
+    let deadline = Instant::now() + timeout;
+    let mut reply = Vec::new();
+    while let Some(remaining) = deadline.checked_duration_since(Instant::now()) {
+        match receive(remaining) {
+            Ok(Some(bytes)) if !bytes.is_empty() => {
+                reply.extend(bytes);
+                if device_attributes_reply(&reply) || reply.len() > 1024 {
+                    break;
+                }
+            }
+            Ok(Some(_)) => continue,
+            _ => break,
+        }
+    }
+    parse_background_reply(&reply)
+}
+
+/// Wait up to `timeout` for bytes on standard input and return what is there.
+#[cfg(unix)]
+fn read_stdin(timeout: Duration) -> io::Result<Option<Vec<u8>>> {
+    use rustix::event::{PollFd, PollFlags, Timespec, poll};
+    let stdin = rustix::stdio::stdin();
+    let wait = Timespec {
+        tv_sec: timeout.as_secs() as _,
+        tv_nsec: i64::from(timeout.subsec_nanos()) as _,
+    };
+    let mut fds = [PollFd::new(&stdin, PollFlags::IN)];
+    if poll(&mut fds, Some(&wait))? == 0 {
+        return Ok(None);
+    }
+    let mut buffer = [0u8; 256];
+    match rustix::io::read(stdin, &mut buffer)? {
+        0 => Ok(None),
+        n => Ok(Some(buffer[..n].to_vec())),
+    }
+}
+#[cfg(not(unix))]
+fn read_stdin(_: Duration) -> io::Result<Option<Vec<u8>>> {
+    Ok(None)
 }
 
 /// Query DEC mode 2026 through an input owner that can return raw control
@@ -128,6 +227,7 @@ pub struct TerminalGuard {
     session: u64,
     capabilities: TerminalCapabilities,
     keyboard_probed: bool,
+    background_probed: bool,
 }
 
 impl TerminalGuard {
@@ -183,6 +283,7 @@ impl TerminalGuard {
             session,
             capabilities: TerminalCapabilities::default(),
             keyboard_probed: false,
+            background_probed: false,
         };
         terminal::enable_raw_mode()?;
         STATE.fetch_or(RAW | MODES, Ordering::SeqCst);
@@ -197,6 +298,27 @@ impl TerminalGuard {
             guard.negotiate_keyboard()?;
         }
         Ok(guard)
+    }
+
+    /// Ask the terminal for its background once, and only when `SQUAD_THEME=auto` could
+    /// use the answer. Bounded by a short timeout; run before the event reader starts.
+    pub fn detect_background(&mut self) {
+        if self.background_probed {
+            return;
+        }
+        self.background_probed = true;
+        let Ok(caps) = TerminalCaps::detect(false) else {
+            return;
+        };
+        if !caps.wants_background_query() {
+            return;
+        }
+        let timeout = if std::env::var_os("SSH_TTY").is_some() {
+            BACKGROUND_TIMEOUT_REMOTE
+        } else {
+            BACKGROUND_TIMEOUT
+        };
+        self.capabilities.background = query_background(&mut io::stdout(), read_stdin, timeout);
     }
 
     /// Deferred until a frame is visible; run before the event reader starts.

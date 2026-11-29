@@ -27,6 +27,22 @@ struct Pty {
     raw: Arc<Mutex<Vec<u8>>>,
 }
 
+/// What the emulated terminal answers to startup probes. A real emulator answers
+/// device attributes, and most also report their background colour.
+#[derive(Clone, Copy)]
+struct Answers {
+    attributes: bool,
+    background: Option<&'static [u8]>,
+}
+impl Default for Answers {
+    fn default() -> Self {
+        Self {
+            attributes: true,
+            background: None,
+        }
+    }
+}
+
 impl Pty {
     fn spawn(root: &Path, provider: Option<&FakeOpenRouter>, extra: &[(&str, &str)]) -> Self {
         Self::spawn_sized(root, provider, extra, 100, 32)
@@ -38,6 +54,17 @@ impl Pty {
         extra: &[(&str, &str)],
         cols: u16,
         rows: u16,
+    ) -> Self {
+        Self::spawn_answering(root, provider, extra, cols, rows, Answers::default())
+    }
+
+    fn spawn_answering(
+        root: &Path,
+        provider: Option<&FakeOpenRouter>,
+        extra: &[(&str, &str)],
+        cols: u16,
+        rows: u16,
+        answers: Answers,
     ) -> Self {
         let pair = native_pty_system()
             .openpty(PtySize {
@@ -93,7 +120,16 @@ impl Pty {
                     screen.lock().unwrap().process(&buffer[..n]);
                     tail.extend_from_slice(&buffer[..n]);
                     if tail.windows(3).any(|w| w == b"\x1b[c") {
-                        let _ = writer.lock().unwrap().write_all(b"\x1b[?62;c");
+                        let mut reply = Vec::new();
+                        if tail.windows(7).any(|w| w == b"\x1b]11;?\x07") {
+                            reply.extend_from_slice(answers.background.unwrap_or_default());
+                        }
+                        if answers.attributes {
+                            reply.extend_from_slice(b"\x1b[?62;c");
+                        }
+                        if !reply.is_empty() {
+                            let _ = writer.lock().unwrap().write_all(&reply);
+                        }
                         tail.clear();
                     }
                     if tail.len() > 64 {
@@ -625,3 +661,106 @@ async fn startup_reports_each_seat_before_the_last_probe_finishes() {
 
 #[path = "support/canonical_pty_audit.rs"]
 mod canonical_pty_audit;
+
+const WHITE_BACKGROUND: &[u8] = b"\x1b]11;rgb:ffff/ffff/ffff\x07";
+
+/// The cell at the start of the input divider, as the emulator parsed it.
+fn divider_cell(pty: &Pty) -> Option<(vt100::Color, bool)> {
+    let guard = pty.screen.lock().unwrap();
+    let screen = guard.screen();
+    let (rows, _) = screen.size();
+    (0..rows.get()).find_map(|row| {
+        let text = screen.contents_between(row, 0, row, 40);
+        text.contains("Input").then(|| {
+            let cell = screen.cell(row, 2).unwrap();
+            (cell.fgcolor(), cell.bold())
+        })
+    })
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_silent_terminal_neither_hangs_startup_nor_leaks_probe_bytes_into_the_composer() {
+    if pty_deadline::run_test(
+        "a_silent_terminal_neither_hangs_startup_nor_leaks_probe_bytes_into_the_composer",
+    ) {
+        return;
+    }
+    let server = provider(vec![]).await;
+    let root = tempfile::tempdir().unwrap();
+    let silent = Answers {
+        attributes: false,
+        background: None,
+    };
+    let mut pty = Pty::spawn_answering(root.path(), Some(&server), &[], 100, 32, silent);
+    pty.wait_for("the room to render", ready_screen);
+    // Late or partial replies would show up as typed text once the reader starts.
+    std::thread::sleep(std::time::Duration::from_millis(400));
+    let screen = pty.contents();
+    assert!(
+        !screen.contains("]11") && !screen.contains("rgb:") && !screen.contains("[?62"),
+        "{screen}"
+    );
+    assert!(
+        String::from_utf8_lossy(&pty.raw()).contains("\x1b]11;?\x07"),
+        "auto theme asks the terminal"
+    );
+    pty.send(b"a");
+    pty.wait_for("typed text alone in the composer", |s| s.contains("> a"));
+    pty.send(b"\x03");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert_restored(&pty);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_explicit_theme_or_no_color_never_asks_the_terminal_anything() {
+    if pty_deadline::run_test("an_explicit_theme_or_no_color_never_asks_the_terminal_anything") {
+        return;
+    }
+    let server = provider(vec![]).await;
+    for vars in [
+        vec![("SQUAD_THEME", "dark")],
+        vec![("SQUAD_THEME", "light")],
+        vec![("SQUAD_THEME", "mono")],
+        vec![("NO_COLOR", "1")],
+    ] {
+        let root = tempfile::tempdir().unwrap();
+        let pty = Pty::spawn(root.path(), Some(&server), &vars);
+        pty.wait_for("the room to render", ready_screen);
+        assert!(
+            !String::from_utf8_lossy(&pty.raw()).contains("\x1b]11;?"),
+            "{vars:?} must not probe"
+        );
+        pty.send(b"\x03");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_terminal_reporting_a_white_background_gets_the_light_theme_unless_overridden() {
+    if pty_deadline::run_test(
+        "a_terminal_reporting_a_white_background_gets_the_light_theme_unless_overridden",
+    ) {
+        return;
+    }
+    let server = provider(vec![]).await;
+    let white = Answers {
+        attributes: true,
+        background: Some(WHITE_BACKGROUND),
+    };
+    let light_accent = vt100::Color::Rgb(138, 86, 0);
+    let dark_accent = vt100::Color::Rgb(255, 210, 63);
+    for (extra, expected) in [
+        (vec![("COLORTERM", "truecolor")], light_accent),
+        (
+            vec![("COLORTERM", "truecolor"), ("SQUAD_THEME", "dark")],
+            dark_accent,
+        ),
+    ] {
+        let root = tempfile::tempdir().unwrap();
+        let pty = Pty::spawn_answering(root.path(), Some(&server), &extra, 100, 32, white);
+        pty.wait_for("the room to render", ready_screen);
+        pty.wait_for("the divider", |s| s.contains("Input"));
+        let (colour, _) = divider_cell(&pty).expect("divider");
+        assert_eq!(colour, expected, "{extra:?}");
+        pty.send(b"\x03");
+    }
+}

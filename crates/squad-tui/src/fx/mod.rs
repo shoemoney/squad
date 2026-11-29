@@ -27,13 +27,13 @@ pub mod manager;
 pub mod palette;
 pub mod pass;
 
-pub use caps::{ColorTier, TerminalCaps};
+pub use caps::{Background, ColorTier, TerminalCaps, ThemeMode};
 pub use clock::{Clock, ManualClock, SystemClock};
 pub use cue::{CatalogueEffect, FeedOrigin, FxCue, FxQueue, ReportMode, TimedCue};
 pub use governor::{FrameSample, FxPolicy, Governor, Grade};
 pub use level::FxLevel;
 pub use manager::{Ease, FxContext, FxKey, FxManager, FxView, Tween};
-pub use palette::Palette;
+pub use palette::{Palette, Role};
 pub use pass::{ColorOnly, Pass, PassAccess};
 
 pub mod banner;

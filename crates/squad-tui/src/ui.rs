@@ -14,6 +14,7 @@ use crate::{
 use ratatui::{
     Frame,
     layout::Rect,
+    text::{Line, Span},
     widgets::{Block, Borders, Clear, Paragraph, Widget, Wrap},
 };
 use std::time::Duration;
@@ -108,9 +109,25 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     };
     let buffer = frame.buffer_mut();
     Clear.render(area, buffer);
-    Paragraph::new(app.composed.outcome_bar.join("\n"))
-        .style(theme.event_accent())
-        .render(outcome_area, buffer);
+    // One bold element per row: the headline leads, its actions follow at normal weight.
+    Paragraph::new(
+        app.composed
+            .outcome_bar
+            .iter()
+            .enumerate()
+            .map(|(row, text)| {
+                Line::styled(
+                    text.as_str(),
+                    if row == 0 {
+                        theme.event_accent()
+                    } else {
+                        theme.accent()
+                    },
+                )
+            })
+            .collect::<Vec<_>>(),
+    )
+    .render(outcome_area, buffer);
     Paragraph::new(app.session_id.as_ref().map_or_else(
         || " SQUAD   /   main   ·   six minds, one room".to_owned(),
         |id| format!(" SQUAD   /   {id}"),
@@ -304,8 +321,8 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         .ok()
         .filter(|v| !v.recipients.is_empty())
         .map_or("squad".into(), |v| v.recipients.join(" "));
-    let chrome = if app.focus_input {
-        theme.chrome()
+    let label_style = if app.focus_input {
+        theme.focus_label()
     } else {
         theme.quiet_chrome()
     };
@@ -334,13 +351,18 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         let name = update.name.as_str();
         to_status.push_str(&format!(" · {name}={} pending", update.value));
     }
+    // The label carries focus; the rule behind it stays dim so it never competes with the text.
     let title = Rect::new(geometry.input.x, geometry.input.y, geometry.input.width, 1);
-    Paragraph::new(format!(
-        "─ Input{input_status} · To {recipients}{to_status} · quotes {} {}",
-        app.quotes.ids.len(),
-        "─".repeat(usize::from(geometry.input.width))
-    ))
-    .style(chrome)
+    Paragraph::new(Line::from(vec![
+        Span::styled(
+            format!(
+                "─ Input{input_status} · To {recipients}{to_status} · quotes {} ",
+                app.quotes.ids.len()
+            ),
+            label_style,
+        ),
+        Span::styled("─".repeat(usize::from(geometry.input.width)), theme.rule()),
+    ]))
     .render(title, frame.buffer_mut());
     app.input.cursor_in(editor);
     if let Some(position) = app.input.position_label(editor.height) {
@@ -349,7 +371,7 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         if title.width > width + 2 {
             frame
                 .buffer_mut()
-                .set_string(title.right() - width, title.y, label, chrome);
+                .set_string(title.right() - width, title.y, label, label_style);
         }
     }
     frame.render_stateful_widget(InputWidget, editor, &mut app.input);
@@ -377,7 +399,7 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         } else {
             hint.into()
         })
-        .style(theme.event_accent())
+        .style(theme.accent())
         .render(
             Rect::new(notice_area.x, details.bottom(), notice_area.width, 1),
             frame.buffer_mut(),
@@ -516,7 +538,7 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
                 status: Rect::default(),
                 hue,
                 text: ratatui::style::Color::Reset,
-                error: ratatui::style::Color::Red,
+                error: theme.palette.role(crate::fx::Role::Error),
                 level: app.fx.caps().level,
                 no_color: theme.palette.tier == crate::fx::ColorTier::NoColor,
                 moment: crate::fx::bubble::Moment::Streaming,
@@ -599,6 +621,7 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     if let Some(palette) = &app.palette {
         crate::widgets::palette::render(palette, area, frame.buffer_mut());
     }
+    theme.palette.finish_buffer(frame.buffer_mut());
 }
 
 fn subtract_graphics(row: Rect, graphics: &[Rect]) -> Vec<Rect> {

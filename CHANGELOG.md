@@ -13,11 +13,17 @@ All notable changes to Squad will be documented in this file, following
 - Long lines wrap with a `↩` marker, and a grapheme too wide for the editor shows `…` instead of vanishing. Home, End and Ctrl+E now follow the visual row, like Up and Down.
 - While a recalled history entry is shown, the composer title reads `history 3/12 · Down newer · Esc restore draft`, and Esc puts the stashed draft back.
 - A pasted multi-line block shows `pasted 14 lines` in the composer title until the next edit.
+- `SQUAD_THEME=auto|dark|light|mono` (default `auto`). Auto asks the terminal for its background with OSC 11, then falls back to `COLORFGBG`, then to dark. The probe is bounded by a short timeout, runs before the input reader starts, and consumes its own reply (it follows the query with a device-attributes request), so a silent terminal costs at most that timeout and nothing leaks into the composer.
+- A light palette whose member colours, accent and status colours all reach 4.5:1 against white (3:1 for rules and glyphs), and a test that computes the WCAG contrast of every palette entry for both themes, in true colour and the 256-colour palette. Colours produced elsewhere (markdown, syntax highlighting, effects) are pulled onto the palette as the frame is finished.
+- `scripts/offline-room.sh` passes `NO_COLOR`, `COLORTERM` and `SQUAD_THEME` into the sanitised room (and into `--tmux` sessions); everything else stays cleared.
 
 ### Changed
 
 - A selected line break is drawn as a reverse-video block, so a multi-line selection is visible with and without colour.
 - A paste over the size limit says `Paste refused`, names the limit and that nothing was inserted.
+- Colour depth: `COLORTERM=truecolor|24bit` selects true colour, a TERM with 16 or fewer colours (`xterm-16color`, `linux`, `vt100`, `screen`…) selects the ANSI-16 mapping, and any other TERM gets the 256-colour palette. RGB is never emitted below true colour.
+- `NO_COLOR` with an empty value no longer disables colour (only a non-empty value does, as documented). `SQUAD_THEME=mono` is the same as `NO_COLOR`; focus, severity and identity then rely on bold, reverse, dim and the nick text.
+- Calmer bottom of the screen: the input rule is dim and only its label carries the accent, the outcome bar has one bold row, and the notice hint no longer shouts. No layout or wording changed.
 
 ### Fixed
 
@@ -62,6 +68,8 @@ All notable changes to Squad will be documented in this file, following
 - Help filters advertise only editing controls, and global-key browsing cannot insert a hidden mode example. Opening an indexed topic restores its topic view.
 
 - Human question text containing a step label stays in the answer block; only the generated trailing step metadata moves behind the reference.
+
+- On a light terminal the member labels, the gold input divider and the budget glyphs were nearly invisible.
 
 ## [0.4.0] - 2026-11-29
 

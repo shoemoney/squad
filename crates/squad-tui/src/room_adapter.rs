@@ -204,7 +204,8 @@ pub async fn run(
     config: SquadConfig,
     room: impl RoomPort + 'static,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    let guard = crate::terminal::TerminalGuard::enter()?;
+    let mut guard = crate::terminal::TerminalGuard::enter()?;
+    guard.detect_background();
     let terminal = ratatui::Terminal::new(ratatui::backend::CrosstermBackend::new(io::stdout()))?;
     run_started(config, room, guard, terminal, None).await
 }
@@ -217,8 +218,10 @@ pub async fn run_started(
     mut terminal: crate::startup::StartupTerminal,
     session_id: Option<String>,
 ) -> Result<(), Box<dyn std::error::Error>> {
+    guard.detect_background();
     guard.negotiate_keyboard()?;
     let mut caps = crate::fx::TerminalCaps::detect(guard.capabilities().synchronized_output)?;
+    caps.apply_background(guard.capabilities().background);
     if config.fx_explicit {
         caps.level = match config.fx {
             config::EffectsMode::Full => crate::fx::FxLevel::Full,
@@ -229,6 +232,7 @@ pub async fn run_started(
     caps.debug = config.fx_debug;
     if config.no_color {
         caps.color = crate::fx::ColorTier::NoColor;
+        caps.theme = crate::fx::ThemeMode::Mono;
     }
     let mut app = crate::app::App::new(caps);
     app.session_id = session_id;

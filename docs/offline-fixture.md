@@ -29,6 +29,18 @@ and passes `--env-file /dev/null`. Quit the TUI to remove its files and stop its
 provider. Detached tmux prints an attach command; killing that session also
 terminates its launcher and provider. Captures must be saved outside temporary HOME.
 
+Only three caller variables cross that boundary, because they decide how the room is
+drawn: `NO_COLOR`, `COLORTERM` and `SQUAD_THEME`. Each is passed through when it is set
+(an empty value included) and left out when it is not; `--tmux` hands them to the tmux
+session by name, since a tmux server keeps its own environment. `TERM` was already
+passed. Everything else stays sanitised, so a theme comparison is one prefix:
+
+```bash
+SQUAD_THEME=light COLORTERM=truecolor scripts/offline-room.sh --scenario happy
+NO_COLOR=1 scripts/offline-room.sh --scenario happy --tmux 120x36
+TERM=xterm-16color scripts/offline-room.sh --scenario happy
+```
+
 | Scenario | Behavior |
 | --- | --- |
 | happy | Valid deterministic mode contracts and synthetic accounting |

@@ -91,3 +91,93 @@ fn launcher_passes_detached_tmux_geometry() {
     assert!(output.contains("--run --scenario slow"));
     assert!(output.contains("tmux attach -t squad-offline-"));
 }
+
+fn launcher_repo(squad: &str) -> (tempfile::TempDir, std::path::PathBuf) {
+    let repo = tempfile::tempdir().unwrap();
+    fs::create_dir_all(repo.path().join("scripts")).unwrap();
+    fs::create_dir_all(repo.path().join("target/debug/examples")).unwrap();
+    let script = repo.path().join("scripts/offline-room.sh");
+    fs::write(&script, include_str!("../../../scripts/offline-room.sh")).unwrap();
+    executable(
+        &repo.path().join("target/debug/examples/mock_openrouter"),
+        "#!/usr/bin/env bash\nprintf '%s\\n' 'export SQUAD_DEBATE_CONFIRM_USD=100'\nexec sleep 3600\n",
+    );
+    executable(&repo.path().join("target/debug/squad"), squad);
+    (repo, script)
+}
+
+#[test]
+fn launcher_passes_only_the_presentation_variables_through() {
+    let (_repo, script) = launcher_repo(
+        "#!/usr/bin/env bash\nprintf '%s\\n' \"${NO_COLOR-unset}\" \"${COLORTERM-unset}\" \"${SQUAD_THEME-unset}\" \"${COLORFGBG-unset}\" \"${SQUAD_FX-unset}\"\n",
+    );
+    let run = |envs: &[(&str, &str)]| {
+        let mut command = Command::new("bash");
+        command.arg(&script).arg("--run");
+        for (key, value) in envs {
+            command.env(key, value);
+        }
+        let output = command.output().unwrap();
+        assert!(output.status.success());
+        String::from_utf8(output.stdout)
+            .unwrap()
+            .lines()
+            .map(str::to_owned)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        run(&[
+            ("NO_COLOR", "1"),
+            ("COLORTERM", "truecolor"),
+            ("SQUAD_THEME", "light"),
+            ("COLORFGBG", "0;15"),
+            ("SQUAD_FX", "full"),
+        ]),
+        ["1", "truecolor", "light", "unset", "unset"],
+        "three presentation variables cross; the rest stay sanitised"
+    );
+    assert_eq!(
+        run(&[]),
+        ["unset", "unset", "unset", "unset", "unset"],
+        "unset stays unset"
+    );
+    assert_eq!(
+        run(&[("NO_COLOR", "")])[0],
+        "",
+        "an empty value is still passed, not invented"
+    );
+}
+
+#[test]
+fn launcher_hands_presentation_variables_to_the_tmux_session_by_name() {
+    let repo = tempfile::tempdir().unwrap();
+    fs::create_dir_all(repo.path().join("scripts")).unwrap();
+    let script = repo.path().join("scripts/offline-room.sh");
+    fs::write(&script, include_str!("../../../scripts/offline-room.sh")).unwrap();
+    executable(
+        &repo.path().join("tmux"),
+        "#!/bin/bash\nprintf '%s\\n' \"$@\"\n",
+    );
+    let path = format!("{}:/usr/bin:/bin", repo.path().display());
+    let output = Command::new("bash")
+        .arg(script)
+        .args(["--run", "--tmux", "80x24"])
+        .env("PATH", path)
+        .env("SQUAD_THEME", "light")
+        .env("COLORTERM", "24bit")
+        .env("UNRELATED_SECRET", "must-not-forward")
+        .output()
+        .unwrap();
+    let text = String::from_utf8(output.stdout).unwrap();
+    assert!(text.contains("\n-e\nSQUAD_THEME=light\n"), "{text}");
+    assert!(text.contains("\n-e\nCOLORTERM=24bit\n"), "{text}");
+    assert!(
+        !text.contains("NO_COLOR") && !text.contains("UNRELATED_SECRET"),
+        "{text}"
+    );
+    let flags_end = text.find("--run").unwrap();
+    assert!(
+        text.find("-e\nSQUAD_THEME").unwrap() < flags_end,
+        "flags precede the command"
+    );
+}

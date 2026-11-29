@@ -3840,6 +3840,7 @@ dependencies = [
  "proptest",
  "pulldown-cmark",
  "ratatui",
+ "rustix",
  "serde_json",
  "squad-agents",
  "squad-core",
