@@ -153,6 +153,7 @@ pub struct ContestView {
     pub rank: crate::widgets::rank::View,
 
     pub state: Option<ContestState>,
+    pub outcome_cache: std::cell::Cell<Option<(u64, crate::widgets::contest_status::RunOutcome)>>,
     pub setup: Option<ContestSetup>,
     pub artifacts: BTreeMap<EventId, ContestArtifact>,
     pub reports: BTreeMap<EventId, ContestReport>,
@@ -168,9 +169,36 @@ pub struct ContestView {
 }
 impl ContestView {
     pub fn outcome(&self) -> Option<crate::widgets::contest_status::RunOutcome> {
-        self.state
-            .as_ref()
-            .map(crate::widgets::contest_status::outcome)
+        let state = self.state.as_ref()?;
+        let version = match state {
+            ContestState::Generic(s) => s.state_version,
+            ContestState::Selection(s) => s.state_version,
+            ContestState::Debate(s) => s.state_version,
+            ContestState::Tournament(s) => s.state_version,
+            ContestState::Census(s) => s.state_version,
+            ContestState::Survey(s) => s.state_version,
+            ContestState::Probe(s) => s.state_version,
+            ContestState::Forge(s) => s.state_version,
+            ContestState::Tune(s) => s.state_version,
+            ContestState::BassAckwardsPrd(s) => s.state_version,
+            ContestState::Forecast(s) => s.state_version,
+            ContestState::Decide(s) => s.state_version,
+            ContestState::Negotiate(s) => s.state_version,
+            ContestState::BlowItUp(s) => s.state_version,
+            ContestState::Readback(s) => s.state_version,
+            ContestState::Debugging(s) => s.state_version,
+            ContestState::Trace(s) => s.state_version,
+            ContestState::Rank(s) => s.state_version,
+            ContestState::Grill(s) => s.state_version,
+        };
+        if let Some((cached_version, outcome)) = self.outcome_cache.get()
+            && cached_version == version
+        {
+            return Some(outcome);
+        }
+        let outcome = crate::widgets::contest_status::outcome(state);
+        self.outcome_cache.set(Some((version, outcome)));
+        Some(outcome)
     }
     /// Skipped members named by committed reports, in report order.
     pub fn skipped_members(&self) -> Vec<String> {

@@ -194,3 +194,31 @@ fn escape_hints_follow_the_handler() {
     app.escape(Duration::from_secs(1));
     assert!(app.pending.is_some());
 }
+
+#[test]
+fn dead_end_outcome_is_cached_until_state_version_changes() {
+    use squad_protocol::*;
+    let id = ContestId::new();
+    let mut view = squad_tui::session::ContestView {
+        state: Some(ContestState::Generic(GenericContestState {
+            contest_id: id,
+            kind: ContestKind::Crosscheck,
+            state_version: 1,
+            status: Text::new("stopped").unwrap(),
+            step_id: None,
+            artifact_event_ids: vec![],
+            terminal_reason: None,
+        })),
+        ..Default::default()
+    };
+    let first = view.outcome();
+    assert!(view.outcome_cache.get().is_some());
+    if let Some(ContestState::Generic(s)) = &mut view.state {
+        s.status = Text::new("failed").unwrap();
+    }
+    assert_eq!(view.outcome(), first);
+    if let Some(ContestState::Generic(s)) = &mut view.state {
+        s.state_version += 1;
+    }
+    assert_ne!(view.outcome(), first);
+}

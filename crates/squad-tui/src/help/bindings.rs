@@ -53,14 +53,6 @@ use KeyModifiers as M;
 pub const BINDINGS: &[Binding] = &[
     b!("F1", KeyCode::F(1), M::NONE, Help, "Help"),
     b!("?", KeyCode::Char('?'), M::NONE, Help, "help"),
-    Binding {
-        context: Some(HelpContext::Transcript),
-        key: "q",
-        code: KeyCode::Char('q'),
-        modifiers: M::NONE,
-        action: Action::Quit,
-        description: "Quit from transcript",
-    },
     b!("Esc", KeyCode::Esc, M::NONE, Escape, "Close / stop"),
     b!("F6", KeyCode::F(6), M::NONE, Focus, "Focus"),
     b!("F8", KeyCode::F(8), M::NONE, Participants, "Models"),
@@ -91,6 +83,14 @@ pub const BINDINGS: &[Binding] = &[
     b!("x", KeyCode::Char('x'), M::NONE, Stop, "Stop reply"),
     b!("y", KeyCode::Char('y'), M::NONE, Confirm, "Confirm plan"),
     b!("n", KeyCode::Char('n'), M::NONE, Cancel, "Cancel plan"),
+    Binding {
+        context: Some(HelpContext::Transcript),
+        key: "q",
+        code: KeyCode::Char('q'),
+        modifiers: M::NONE,
+        action: Action::Quit,
+        description: "Quit from transcript",
+    },
 ];
 pub fn key(action: Action) -> &'static str {
     hint(action).0

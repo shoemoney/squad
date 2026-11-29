@@ -138,7 +138,13 @@ pub fn dead_end(app: &crate::app::App) -> Option<DeadEnd> {
             _ => DeadEnd::Error,
         });
     }
-    if app.session.last_error.is_some() || app.preview.is_err() {
+    if app.session.last_error.is_some()
+        || app
+            .preview
+            .as_ref()
+            .err()
+            .is_some_and(|e| app.notice.as_deref() == Some(e.message.as_str()))
+    {
         return Some(DeadEnd::Error);
     }
     if let Some(contest) = app
