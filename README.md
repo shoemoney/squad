@@ -79,12 +79,13 @@ curl -fsSL -O "$B/$F" \
        "$RC" \
        || echo "$L" \
        >> "$RC"; } \
-  && { [ -f "$K/.env" ] \
-       && echo "Kept .env" \
-       || ( umask 077
+  && { if [ -e "$K/.env" ]
+       then echo "Kept .env"
+       else ( umask 077; set -C
        printf '%s\n' \
        "$N=$KEY" \
-       > "$K/.env" ); } \
+       > "$K/.env" )
+       fi; } \
   && chmod 600 "$K/.env" \
   && squad doctor \
   && squad
@@ -113,12 +114,13 @@ N=OPENROUTER_API_KEY
 brew install \
   shoemoney/tap/squad \
   && mkdir -p "$K" \
-  && { [ -f "$K/.env" ] \
-       && echo "Kept .env" \
-       || ( umask 077
+  && { if [ -e "$K/.env" ]
+       then echo "Kept .env"
+       else ( umask 077; set -C
        printf '%s\n' \
        "$N=$KEY" \
-       > "$K/.env" ); } \
+       > "$K/.env" )
+       fi; } \
   && chmod 600 "$K/.env" \
   && squad doctor \
   && squad
@@ -326,11 +328,12 @@ X=${XDG_CONFIG_HOME:-$D}
 K=$X/squad
 N=OPENROUTER_API_KEY
 mkdir -p "$K"
-[ -f "$K/.env" ] \
-  && echo "Kept .env" \
-  || ( umask 077
+if [ -e "$K/.env" ]
+then echo "Kept .env"
+else ( umask 077; set -C
   printf '%s\n' "$N=$KEY" \
   > "$K/.env" )
+fi
 chmod 600 "$K/.env"
 squad doctor
 ```
@@ -344,28 +347,33 @@ S="Application Support"
 K="$D/$S/squad"
 N=OPENROUTER_API_KEY
 mkdir -p "$K"
-[ -f "$K/.env" ] \
-  && echo "Kept .env" \
-  || ( umask 077
+if [ -e "$K/.env" ]
+then echo "Kept .env"
+else ( umask 077; set -C
   printf '%s\n' "$N=$KEY" \
   > "$K/.env" )
+fi
 chmod 600 "$K/.env"
 squad doctor
 ```
 
-**🔁 Already have a `.env`? Change only the key.** This drops the old `OPENROUTER_API_KEY` line, adds the new one, and leaves your roster, budget and every other setting alone. Set `F` to your file first: `$HOME/.config/squad/.env` on Linux, `$HOME/Library/Application Support/squad/.env` on macOS, or `.env` in a checkout.
+**🔁 Already have a `.env`? Change only the key.** This drops the old `OPENROUTER_API_KEY` line (with or without `export`), adds the new one, stops without touching your file if it cannot be read, and leaves your roster, budget and every other setting alone. Set `F` to your file first: `$HOME/.config/squad/.env` on Linux, `$HOME/Library/Application Support/squad/.env` on macOS, or `.env` in a checkout.
 
 ```bash
 KEY='your-key-here'
 F=$HOME/.config/squad/.env
 N=OPENROUTER_API_KEY
-( umask 077
-  grep -v "^$N=" "$F" \
-    > "$F.new"
-  echo "$N=$KEY" \
-    >> "$F.new" ) \
-  && mv "$F.new" "$F" \
-  && squad doctor
+S='[[:space:]]'
+P="^$S*(export$S+)?$N$S*="
+T=$(mktemp "$F.XXXXXX") \
+  && { grep -Ev "$P" "$F"
+       [ $? -le 1 ]; } \
+       > "$T" \
+  && printf '%s\n' \
+       "$N=$KEY" >> "$T" \
+  && mv "$T" "$F" \
+  && squad doctor \
+  || rm -f "$T"
 ```
 
 A `.env` in the directory you run `squad` from works too, and so does `export OPENROUTER_API_KEY=...` in your shell (a shell variable wins over the file). Full rules are in [Configuration](#-configuration).
