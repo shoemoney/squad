@@ -767,3 +767,19 @@ fn provider_help_requires_retryable_work() {
         assert_eq!(text.contains("then t"), failed, "{text}");
     }
 }
+
+#[test]
+fn recipient_recall_from_transcript_focuses_composer() {
+    use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+    let mut a = app();
+    a.focus_input = false;
+    a.last_recipients = vec!["@claude".into()];
+    a.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char('r'), KeyModifiers::CONTROL)),
+        Duration::ZERO,
+    );
+    assert!(a.focus_input);
+    assert_eq!(a.input.text(), "@claude ");
+    key(&mut a, KeyCode::Char('w'));
+    assert_eq!(a.input.text(), "@claude w");
+}

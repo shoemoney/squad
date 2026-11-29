@@ -370,6 +370,7 @@ fn every_binding_drives_real_dispatch() {
         a.focus_input = false;
         match binding.action {
             Action::Editor | Action::Globals => unreachable!(),
+            Action::Redraw | Action::Suspend => {}
             Action::Help => {}
             Action::Escape => a.debug_open = true,
             Action::Focus => {}
@@ -466,6 +467,8 @@ fn every_binding_drives_real_dispatch() {
         );
         match binding.action {
             Action::Editor | Action::Globals => unreachable!(),
+            Action::Redraw => assert!(a.redraw),
+            Action::Suspend => assert!(a.notice.as_deref().unwrap().contains("Ctrl+C")),
             Action::Help => assert!(a.help.is_some()),
             Action::Escape => assert!(!a.debug_open),
             Action::Focus => assert!(a.focus_input),
@@ -496,7 +499,7 @@ fn every_binding_drives_real_dispatch() {
             Action::Select => assert_eq!(a.msg_selected.len(), 1),
             Action::Retry => assert!(a.notice.as_deref().unwrap().contains("retry")),
             Action::Regenerate => assert!(matches!(a.pending, Some(Request::Regen { .. }))),
-            Action::Stop => assert!(a.notice.as_deref().unwrap().contains("stop")),
+            Action::Stop => assert!(a.notice.as_deref().unwrap().contains("Stop")),
             Action::Confirm => assert!(matches!(a.pending, Some(Request::DebateConfirm { .. }))),
             Action::Cancel => assert!(matches!(a.pending, Some(Request::DebateCancel { .. }))),
         }
