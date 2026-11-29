@@ -136,9 +136,10 @@ impl WorkExecutor for MemberExecutor {
                     }
                 };
                 let (outcome, retry_after) = match outcome {
-                    Err(ExecutionError::RetryAfter(error, delay)) => {
-                        (Err(ExecutionError::Transport(error)), delay)
-                    }
+                    Err(ExecutionError::RetryAfter(error, delay)) => (
+                        Err(ExecutionError::Transport(with_retry_after(error, delay))),
+                        delay,
+                    ),
                     other => (other, std::time::Duration::ZERO),
                 };
                 match outcome {
@@ -235,5 +236,39 @@ impl WorkExecutor for MemberExecutor {
                 }
             }
         })
+    }
+}
+
+// Preserve provider timing in the existing diagnostic carrier, without changing
+// scheduling or the protocol's error schema.
+fn with_retry_after(error: TransportError, delay: std::time::Duration) -> TransportError {
+    match error {
+        TransportError::HttpMessage { status, message } => TransportError::HttpMessage {
+            status,
+            message: format!("{message}; retry-after: {} seconds", delay.as_secs_f64()),
+        },
+        TransportError::Http(status) => TransportError::HttpMessage {
+            status,
+            message: format!("retry-after: {} seconds", delay.as_secs_f64()),
+        },
+        other => other,
+    }
+}
+
+#[cfg(test)]
+mod recovery_tests {
+    use super::*;
+    #[test]
+    fn provider_retry_after_reaches_error_diagnostic() {
+        let error = with_retry_after(
+            TransportError::HttpMessage {
+                status: 429,
+                message: "slow down".into(),
+            },
+            std::time::Duration::from_secs(13),
+        );
+        assert!(
+            matches!(error, TransportError::HttpMessage {status:429, message} if message == "slow down; retry-after: 13 seconds")
+        );
     }
 }

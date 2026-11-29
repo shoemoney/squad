@@ -9,6 +9,8 @@ use std::path::{Path, PathBuf};
 pub enum SaveSource {
     Export { scope: ExportScope, id: ContestId },
     Text(String),
+    PartialText(String),
+    Partial { scope: ExportScope, id: ContestId },
 }
 #[derive(Debug, Clone)]
 pub struct SaveJob {
@@ -21,8 +23,8 @@ pub struct SaveJob {
     pub cwd: PathBuf,
 }
 
-fn kind_of(state: &ContestState) -> Option<ContestKind> {
-    Some(match state {
+pub(crate) fn kind_of(state: &ContestState) -> ContestKind {
+    match state {
         ContestState::Tune(_) => ContestKind::Tune,
         ContestState::BassAckwardsPrd(_) => ContestKind::BassAckwardsPrd,
         ContestState::Forge(_) => ContestKind::Forge,
@@ -41,8 +43,8 @@ fn kind_of(state: &ContestState) -> Option<ContestKind> {
         ContestState::Survey(_) => ContestKind::Survey,
         ContestState::Probe(_) => ContestKind::Probe,
         ContestState::Grill(_) => ContestKind::Grill,
-        _ => return None,
-    })
+        ContestState::Selection(s) => s.kind,
+    }
 }
 /// A contest that ended on its own terms, not one that failed or was stopped.
 fn finished_ok(state: &ContestState) -> bool {
@@ -117,7 +119,7 @@ pub fn plan(
     let explicit = path.map(PathBuf::from);
     let latest = session.contests.iter().rev().find_map(|(id, view)| {
         let state = view.state.as_ref()?;
-        (finished_ok(state)).then(|| kind_of(state).map(|k| (*id, k)))?
+        (!contest_active(state)).then(|| (*id, kind_of(state)))
     });
     if let Some((id, kind)) = latest {
         let view = &session.contests[&id];
@@ -187,6 +189,13 @@ pub fn plan(
                         _ => None,
                     })
             })
+            .or_else(|| match view.state.as_ref()? {
+                ContestState::Selection(selection) => records
+                    .iter()
+                    .find(|record| record.message_id == Some(selection.question_message_id))
+                    .map(|record| record.content.clone()),
+                _ => None,
+            })
             .or_else(|| {
                 records
                     .iter()
@@ -195,11 +204,51 @@ pub fn plan(
                     .map(|r| r.content.clone())
             })
             .unwrap_or_else(|| mode_name(kind));
+        let partial = !view.state.as_ref().is_some_and(finished_ok);
+        let has_partial = matches!(view.state.as_ref(), Some(ContestState::Selection(selection)) if !selection.answers.is_empty())
+            || !view.artifacts.is_empty()
+            || !view.reports.is_empty()
+            || view
+                .work
+                .values()
+                .any(|w| w.status == WorkStatus::Completed)
+            || session.snapshot.context.records.iter().any(|r| {
+                r.contest_id == Some(id)
+                    && matches!(r.author, Actor::Member(_))
+                    && !r.content.trim().is_empty()
+            })
+            || session.transcript.cards.values().any(|c| {
+                c.work_id.is_some_and(|w| view.work.contains_key(&w)) && !c.text.trim().is_empty()
+            });
+        if partial && !has_partial {
+            return Err(format!(
+                "No partial {} result is available for ‘{}’. Try /export {} to inspect this contest.",
+                mode_name(kind),
+                prompt,
+                mode_name(kind)
+            ));
+        }
         return Ok(SaveJob {
             request_id,
-            source: SaveSource::Export {
-                scope: scope_for(kind),
-                id,
+            source: if let Some(ContestState::Selection(selection)) = view.state.as_ref() {
+                SaveSource::PartialText(
+                    selection
+                        .answers
+                        .iter()
+                        .map(|answer| format!("## @{}\n\n{}", answer.nick, answer.text))
+                        .collect::<Vec<_>>()
+                        .join("\n\n"),
+                )
+            } else if view.state.as_ref().is_some_and(finished_ok) {
+                SaveSource::Export {
+                    scope: scope_for(kind),
+                    id,
+                }
+            } else {
+                SaveSource::Partial {
+                    scope: scope_for(kind),
+                    id,
+                }
             },
             mode: mode_name(kind),
             kind: Some(kind),
@@ -400,7 +449,30 @@ fn reject(request_id: EventId, message: String) -> RequestResult {
     }
 }
 pub async fn save_file(room: &dyn RoomPort, job: SaveJob) -> RequestResult {
+    let partial = matches!(
+        job.source,
+        SaveSource::Partial { .. } | SaveSource::PartialText(_)
+    );
     let markdown = match &job.source {
+        SaveSource::PartialText(text) => format!(
+            "# Partial {} result\n\nPrompt: {}\n\n{}\n",
+            job.mode, job.prompt, text
+        ),
+        SaveSource::Partial { scope, id } => match room.export(scope.clone(), Some(*id)).await {
+            Ok(md) if !md.trim().is_empty() => format!(
+                "# Partial {} result\n\nPrompt: {}\n\n{}",
+                job.mode, job.prompt, md
+            ),
+            _ => {
+                return reject(
+                    job.request_id,
+                    format!(
+                        "No partial {} result is available for ‘{}’. Try /export {} to inspect this contest.",
+                        job.mode, job.prompt, job.mode
+                    ),
+                );
+            }
+        },
         SaveSource::Text(text) => text.trim().to_owned() + "\n",
         SaveSource::Export { scope, id } => match room.export(scope.clone(), Some(*id)).await {
             Ok(md) => headline(&md, job.kind.unwrap_or(ContestKind::Debate)),
@@ -416,7 +488,11 @@ pub async fn save_file(room: &dyn RoomPort, job: SaveJob) -> RequestResult {
             job.cwd.join(p)
         }
     });
-    let name = slug(&job.prompt);
+    let name = if partial {
+        format!("{}-partial", slug(&job.prompt))
+    } else {
+        slug(&job.prompt)
+    };
     let destination = explicit
         .clone()
         .unwrap_or_else(|| cwd.join(format!("{name}-{}.md", next_number(&cwd, &name, "md"))));
@@ -428,7 +504,7 @@ pub async fn save_file(room: &dyn RoomPort, job: SaveJob) -> RequestResult {
     {
         Ok(Ok(path)) => RequestResult::Internal(InternalResult::Text {
             text: format!(
-                "Saved {} → {}",
+                "Saved {} → {} · {}: {}",
                 job.kind.map_or_else(
                     || "message".into(),
                     |kind| format!("{} result", {
@@ -440,7 +516,9 @@ pub async fn save_file(room: &dyn RoomPort, job: SaveJob) -> RequestResult {
                             .unwrap_or_default()
                     })
                 ),
-                path.display()
+                path.display(),
+                if partial { "partial" } else { &job.mode },
+                job.prompt
             ),
         }),
         Ok(Err(e)) => reject(request_id, write_error(&destination, &e)),

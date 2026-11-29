@@ -113,7 +113,7 @@ async fn forge_winner_is_saved_alone_with_default_name_and_0600() {
     assert_eq!(
         text,
         format!(
-            "Saved Forge result → {}",
+            "Saved Forge result → {} · forge: Write a launch plan for Squad!",
             dir.path().join("write-a-launch-plan-1.md").display()
         )
     );
@@ -143,7 +143,7 @@ async fn saving_twice_never_overwrites() {
         assert_eq!(
             text,
             format!(
-                "Saved Forge result → {}",
+                "Saved Forge result → {} · forge: Write a launch plan for Squad!",
                 dir.path()
                     .join(expected.strip_prefix("Saved ").unwrap())
                     .display()
@@ -164,7 +164,7 @@ async fn explicit_path_is_relative_to_cwd_and_refuses_existing_files() {
     assert_eq!(
         first,
         format!(
-            "Saved Forge result → {}",
+            "Saved Forge result → {} · forge: Write a launch plan for Squad!",
             dir.path().join("out/plan.md").display()
         )
     );
@@ -234,7 +234,7 @@ async fn no_contest_falls_back_to_last_assistant_message_or_the_focused_one() {
 }
 
 #[test]
-fn newest_finished_contest_wins_over_older_finished_and_newer_unfinished() {
+fn newest_terminal_contest_keeps_failed_subject_over_older_success() {
     let mut app = app();
     let ids: Vec<ContestId> = (1..=4)
         .map(|n| format!("00000000-0000-7000-8000-{n:012}").parse().unwrap())
@@ -254,12 +254,9 @@ fn newest_finished_contest_wins_over_older_finished_and_newer_unfinished() {
                 terminal_reason: None,
             }));
     }
-    let selected = job(&app, None, PathBuf::from("."));
-    assert!(
-        matches!(selected.source, save::SaveSource::Export { id, .. } if id == ids[1]),
-        "must select the last successful contest, got {:?}",
-        selected.source
-    );
+    let error =
+        save::plan(&app.session, None, None, EventId::new(), PathBuf::from(".")).unwrap_err();
+    assert!(error.contains("No partial forge") && error.contains("/export forge"));
 }
 
 // Export-shaped fixtures mirror the human report sections in squad-core/src/export.
@@ -658,7 +655,7 @@ async fn rank_uses_own_setup_after_unrelated_failed_prompt() {
     assert_eq!(
         result,
         format!(
-            "Saved Rank result → {}",
+            "Saved Rank result → {} · rank: impact",
             dir.path().join("impact-1.md").display()
         )
     );
@@ -864,5 +861,99 @@ fn local_file_failures_survive_unrelated_send_and_retire_on_same_kind_success() 
         }
         a.acknowledge(local_success());
         assert!(a.session.error_payload.is_none());
+    }
+}
+
+#[tokio::test]
+async fn stopped_contest_save_keeps_subject_and_labels_partial() {
+    let mut a = app();
+    let id = finished_forge(&mut a);
+    if let Some(ContestState::Generic(s)) = &mut a.session.contests.get_mut(&id).unwrap().state {
+        s.status = Text::new("STOPPED").unwrap();
+    }
+    let work = WorkId::new();
+    a.session.contests.get_mut(&id).unwrap().work.insert(
+        work,
+        squad_tui::widgets::contest_status::WorkCard {
+            work_id: work,
+            target: "alpha".into(),
+            attempt: 1,
+            status: WorkStatus::Completed,
+            error: None,
+        },
+    );
+    let dir = tempfile::tempdir().unwrap();
+    let j = job(&a, None, dir.path().into());
+    assert!(matches!(j.source, save::SaveSource::Partial { id: subject, .. } if subject == id));
+    let ack = saved(save::save_file(&Stub("A partial draft".into()), j).await);
+    assert!(ack.contains("partial") && ack.contains("Write a launch plan"));
+    let file = dir.path().join("write-a-launch-plan-partial-1.md");
+    let body = std::fs::read_to_string(file).unwrap();
+    assert!(body.contains("# Partial forge result") && body.contains("A partial draft"));
+    let result = save::save_file(&Stub(String::new()), job(&a, None, dir.path().into())).await;
+    let RequestResult::Rejected { error, .. } = result else {
+        panic!()
+    };
+    assert!(error.text.as_str().contains("/export forge"));
+}
+
+#[tokio::test]
+async fn stopped_pick_saves_only_its_collected_answers_or_reports_none() {
+    for collected in [false, true] {
+        let mut a = app();
+        finished_forge(&mut a);
+        let id: ContestId = "ffffffff-ffff-7fff-8fff-ffffffffffff".parse().unwrap();
+        let question = record(50, Actor::Me, "Which migration is safer?", None);
+        let message = question.message_id.unwrap();
+        a.session.snapshot.context.records.push(question);
+        a.session.contests.entry(id).or_default().state =
+            Some(ContestState::Selection(ContestSelectionState {
+                contest_id: id,
+                kind: ContestKind::Debate,
+                state: ContestSelectionStatus::Stopped,
+                state_version: 2,
+                question_message_id: message,
+                addressed: vec![],
+                required_picks: 2,
+                answers: if collected {
+                    vec![ContestAnswer {
+                        nick: Nick::new("alpha").unwrap(),
+                        message_id: MessageId::new(),
+                        text: "This contest answer only".into(),
+                    }]
+                } else {
+                    vec![]
+                },
+            }));
+        let dir = tempfile::tempdir().unwrap();
+        let planned = save::plan(&a.session, None, None, EventId::new(), dir.path().into());
+        if collected {
+            let job = planned.unwrap();
+            assert!(matches!(job.source, save::SaveSource::PartialText(_)));
+            assert_eq!(job.prompt, "Which migration is safer?");
+            let ack = saved(save::save_file(&Stub(FORGE_EXPORT.into()), job).await);
+            assert!(ack.contains("partial") && ack.contains("Which migration"));
+            let path = std::fs::read_dir(dir.path())
+                .unwrap()
+                .next()
+                .unwrap()
+                .unwrap()
+                .path();
+            assert!(
+                path.file_name()
+                    .unwrap()
+                    .to_string_lossy()
+                    .contains("partial")
+            );
+            let body = std::fs::read_to_string(path).unwrap();
+            assert!(
+                body.contains("# Partial debate result")
+                    && body.contains("This contest answer only")
+                    && !body.contains("winning artifact")
+            );
+        } else {
+            let error = planned.unwrap_err();
+            assert!(error.contains("No partial debate") && error.contains("/export debate"));
+        }
     }
 }

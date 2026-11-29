@@ -81,6 +81,8 @@ pub fn render(view: &CaseView, area: Rect, buf: &mut Buffer, palette: &Palette) 
             if view.collapsed { "▸" } else { "▾" },
             if view.original_verdict.is_some() {
                 "Accepted verdict"
+            } else if view.failure.is_some() {
+                "Judging failed"
             } else {
                 "Judging"
             },
@@ -159,7 +161,7 @@ pub fn render(view: &CaseView, area: Rect, buf: &mut Buffer, palette: &Palette) 
             }
         }
     }
-    if view.entries.is_empty() {
+    if view.entries.is_empty() && view.failure.is_none() {
         if view.original_verdict.is_some() {
             c.line("Ask a follow-up with @judge", body);
         } else {

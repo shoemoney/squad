@@ -35,6 +35,14 @@ All notable changes to Squad will be documented in this file, following
 - Plain Up on an empty draft, or on the first line of a draft, recalls the previous input, and Down on the last line steps forward again, as the failed-run hints already promised. Alt+Up and Alt+Down still work, and multi-line drafts still move between lines first.
 - Input history survives `squad -r`: it is rebuilt from the session's own sent messages.
 - A bracketed paste now lands in the text field that has focus (help filter, export path, search query, then the composer) instead of always in the composer. Single-line fields take it literally with newlines turned into spaces, and the composer draft is left untouched.
+- Materialize selectable failed reply work before tokens arrive and retain partial failures for retry.
+- Explain typed provider, credential, cap, contest output and accounting failures; retire dismissed recovery.
+- Save the latest stopped or failed contest by ID with partial labels and an acknowledgement naming its prompt.
+- Keep failed judge cards visible when their contest ends without a ruling.
+- Preserve provider Retry-After timing in failed reply diagnostics and recognize HTTP 429 recovery.
+- Retire scoped contest recovery after a successful rerun, including modes that produce only artifacts.
+- Retire failed reply selection records on recovery, preserve unrelated file errors, and ignore delayed tokens after failure.
+- Save stopped question-first contests from their collected answers without falling back to older results.
 
 ## [0.3.0] - 2026-11-29
 
