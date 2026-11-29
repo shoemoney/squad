@@ -10,6 +10,8 @@ All notable changes to Squad will be documented in this file, following
 
 - Quote transfers focus to the composer and teaches the next step; recipient recall also focuses its draft.
 
+- Models, Debug, Settings, Actions and confirmation panels consume their own keys and paste; q closes the visible panel.
+
 ## [0.4.0] - 2026-11-29
 
 ### Added

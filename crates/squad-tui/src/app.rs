@@ -1004,6 +1004,13 @@ impl App {
             self.dirty = true;
         }
     }
+    fn read_only_surface(&self) -> bool {
+        self.debug_open
+            || self.participant_details
+            || self.transient.is_some()
+            || self.action_menu
+            || !self.session.snapshot.preflights.is_empty()
+    }
     pub fn text_entry_focused(&self) -> bool {
         self.search_open
             || self.export_path.is_some()
@@ -1027,6 +1034,7 @@ impl App {
                 .push_str(&crate::widgets::input::single_line(text));
             self.refresh_search();
         } else if self.focus_input
+            && !self.read_only_surface()
             && let Some(action) = self.input_events.translate(Event::Paste(text.into()))
         {
             self.edit(action);
@@ -1054,6 +1062,9 @@ impl App {
                 crossterm::event::MouseEventKind::ScrollDown => 3,
                 _ => 0,
             };
+            if self.read_only_surface() || self.export_path.is_some() || self.search_open {
+                return;
+            }
             if delta != 0 {
                 self.fx.settle();
                 if self
@@ -1129,6 +1140,32 @@ impl App {
             if key.kind == KeyEventKind::Press && bindings::matches(key, Action::Escape) {
                 self.escape(now);
                 return;
+            }
+            // Visible read-only surfaces own all keys, including otherwise-global actions.
+            if self.export_path.is_none() && self.read_only_surface() {
+                if key.code == KeyCode::Char('q') && key.modifiers.is_empty() {
+                    self.escape(now);
+                    return;
+                }
+                let allowed = if self.debug_open {
+                    bindings::matches(key, Action::Debug)
+                } else if self.transient.is_some() {
+                    false
+                } else if self.participant_details {
+                    bindings::matches(key, Action::Participants)
+                        || matches!(key.code, KeyCode::Up | KeyCode::Down)
+                } else if !self.session.snapshot.preflights.is_empty() {
+                    bindings::matches(key, Action::Confirm)
+                        || bindings::matches(key, Action::Cancel)
+                } else {
+                    matches!(
+                        key.code,
+                        bindings::ENTER | bindings::RETRY | bindings::REGENERATE | bindings::STOP
+                    )
+                };
+                if !allowed {
+                    return;
+                }
             }
             if key.kind == KeyEventKind::Press && self.export_path.is_none() {
                 if crate::help::bindings::matches(key, crate::help::bindings::Action::Search) {

@@ -622,3 +622,31 @@ fn quote_moves_to_composer_and_followup_is_literal() {
     assert_eq!(a.input.text(), "why");
     assert!(a.pending.is_none());
 }
+
+#[test]
+fn read_only_panels_own_keys_and_paste() {
+    use crossterm::event::{Event, KeyCode::*};
+    for panel in ["models", "debug", "settings", "actions"] {
+        let mut a = app();
+        complete(&mut a.session, &generation(), "a reply");
+        match panel {
+            "models" => key(&mut a, F(8)),
+            "debug" => key(&mut a, F(12)),
+            "settings" => a.transient = Some("settings".into()),
+            _ => {
+                key(&mut a, F(6));
+                key(&mut a, Down);
+                key(&mut a, Enter);
+            }
+        }
+        for c in "why".chars() {
+            key(&mut a, Char(c));
+        }
+        a.handle(Event::Paste("hidden".into()), Duration::ZERO);
+        assert_eq!(a.input.text(), "", "{panel}");
+        assert!(a.pending.is_none(), "{panel}");
+        key(&mut a, Char('q'));
+        assert!(!a.quit);
+        assert!(!a.debug_open && !a.participant_details && a.transient.is_none() && !a.action_menu);
+    }
+}
