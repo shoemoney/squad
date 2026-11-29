@@ -402,6 +402,11 @@ pub fn compact_report(text: &str) -> String {
     let mut visible = Vec::new();
     let mut hidden = false;
     for line in text.lines() {
+        // File locators must remain usable, including their UUID path components.
+        if line.starts_with("PRD saved to ") {
+            visible.push(line.to_owned());
+            continue;
+        }
         let heading = line.trim_start_matches('#').trim();
         if [
             "Complete attributed question-and-answer appendix",
