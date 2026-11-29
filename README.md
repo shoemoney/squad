@@ -7,8 +7,14 @@
 [![Rust](https://img.shields.io/badge/Rust-Ratatui%20TUI-e57f84?style=flat-square&logo=rust&logoColor=white&labelColor=1e1e2e)](rust-toolchain.toml)
 ![Modes](https://img.shields.io/badge/contest%20modes-18%20shipping-4fae82?style=flat-square&labelColor=1e1e2e)
 ![Models](https://img.shields.io/badge/models-1%20to%2012-8b9cf0?style=flat-square&labelColor=1e1e2e)
+![Status](https://img.shields.io/badge/status-early%20beta%200.4.x-e0916f?style=flat-square&labelColor=1e1e2e)
 
 </div>
+
+> 🧪 **EARLY BETA.** Squad works end to end, and it changes fast: several releases landed in the last few days. Expect rough edges and breaking changes before 1.0 (v0.3.0 already changed what a bare `squad` does).
+> 🖥️ **Tested on macOS arm64 and Linux x64 only.** Native macOS and Windows terminal key handling and screen-reader use have not been verified.
+> 💸 **It spends real money on your own OpenRouter key,** guarded by a daily cap (default `$150`) and a cost preview before anything runs.
+> 🐛 **Found a bug?** [Open an issue](https://github.com/shoemoney/Squad/issues). More in [Known limitations](#-known-limitations-beta).
 
 ## ⚡ TL;DR
 
@@ -130,9 +136,9 @@ Homebrew puts `squad` on your `PATH` already, so nothing else to persist. A new 
 
 <sub>More install routes, the from-source setup script and troubleshooting: [Install](#-quick-start).</sub>
 
-> 🚧 **Honest status:** Squad is an early release (**v0.4.0 is out**). All **eighteen** contest modes, the seven originals and the [eleven added in v0.2.0](#-new-modes-in-v020), run end to end against OpenRouter. You need your own [OpenRouter key](https://openrouter.ai/keys) with credit on it. Every cost is measured and sourced in [docs/costs.md](docs/costs.md).
+> 🚧 **Honest status:** Squad is an **early beta** (**v0.4.0 is out**; see the banner at the top). All **eighteen** contest modes, the seven originals and the [eleven added in v0.2.0](#-new-modes-in-v020), run end to end against OpenRouter. You need your own [OpenRouter key](https://openrouter.ai/keys) with credit on it. Every cost is measured and sourced in [docs/costs.md](docs/costs.md).
 
-**Jump to:** [Install](#-quick-start) · [Contest modes](#-the-arena-eighteen-contest-modes) · [New modes](#-new-modes-in-v020) · [The room](#-the-room) · [Costs](#-costs-and-the-safety-net) · [MCP](#-mcp-server) · [CLI](#-cli-one-shot-use) · [Config](#-configuration) · [Architecture](#-architecture) · [Manual](#-reference-manual) · [Troubleshooting](#-troubleshooting) · [Roadmap](#-roadmap)
+**Jump to:** [Install](#-quick-start) · [Contest modes](#-the-arena-eighteen-contest-modes) · [New modes](#-new-modes-in-v020) · [The room](#-the-room) · [Costs](#-costs-and-the-safety-net) · [MCP](#-mcp-server) · [CLI](#-cli-one-shot-use) · [Config](#-configuration) · [Architecture](#-architecture) · [Manual](#-reference-manual) · [Troubleshooting](#-troubleshooting) · [Known limitations](#-known-limitations-beta) · [Roadmap](#-roadmap)
 
 ## 📟 Squad at a glance
 
@@ -167,7 +173,6 @@ Squad is a terminal chat room for several LLMs at once, through [OpenRouter](htt
 
 ![Platforms](https://img.shields.io/badge/platforms-macOS%20arm64%20%C2%B7%20Linux%20x64-5b8def?style=flat-square&labelColor=1e1e2e)
 ![Daily cap](https://img.shields.io/badge/daily%20cap-%24150%20default-f9e2af?style=flat-square&labelColor=1e1e2e)
-![Status](https://img.shields.io/badge/status-early%20release%200.2.x-e0916f?style=flat-square&labelColor=1e1e2e)
 
 </details>
 
@@ -385,7 +390,7 @@ squad doctor
 squad
 ```
 
-`squad doctor` runs the offline checks; add `--online` to also test OpenRouter reachability and your key. `squad` opens the room.
+`squad doctor` runs the offline checks; add `--online` to also test OpenRouter reachability and your key. Every failing check prints a `Fix:` line, and the last line names the single next step. `squad` opens the room, as a new session (`squad -r` resumes the newest one, `squad -r <id>` a specific one, `squad sessions` lists them).
 
 <p align="center"><img src="docs/media/doctor-pass.png" alt="Terminal screenshot after installing: squad --version prints squad 0.2.1 and squad doctor reports Configuration PASS, Credential presence present, a writable data directory and Overall PASS." width="760"></p>
 
@@ -397,6 +402,7 @@ squad
 |:--|:--|
 | `@all In one sentence: what is the most underrated Unix command?` | All six default members answer, streaming side by side. |
 | `@grok @gemini $debate Which pick would save a new developer more time? @judge` | A judged two-member debate. Squad shows a cost preview first. |
+| Press `F1` (or `?` outside a text field) | Context help. `/help [topic]` opens a topic, and `/` filters. No model call, no cost. |
 | Press `Tab` on an empty line | The starter menu. `@`+Tab lists members, `$`+Tab lists modes, `/`+Tab lists commands. |
 
 Check the install any time with `squad --version` and `squad --help`.
@@ -949,7 +955,7 @@ The export has the setup (plan and goal), the inventories, the normalised items,
 
 ![Survey on the default six models, followed by the same run's offline claim-map export and limitations.](docs/media/survey.gif)
 
-[Recording details and time cuts](docs/demo.md#survey-and-probe-follow-up-2026-11-26-v012). The v0.1.2 survey card remains on “awaiting ruling”; the labelled export continuation shows the completed report.
+[Recording details and time cuts](docs/demo.md#survey-and-probe-follow-up-2026-11-26-v012). On v0.1.2 the survey card stayed on “awaiting ruling” (fixed in v0.2.2); the labelled export continuation shows the completed report.
 
 > 🏁 **Result, in text:** the exported claim map opens with a **Consensus** band of four claims, each voted **6 to 0**, for example that silent note loss breaks a notes app's core trust promise. 🔍 [View the clip full size](docs/media/survey.gif)
 
@@ -1442,6 +1448,15 @@ The room runs in as little as 80x24 (its minimum). The layout narrows, and the k
 
 Squad's effects (banners, the verdict reveal, motion in the room) scale down with your terminal and `NO_COLOR`. Pick the level with `SQUAD_FX` (`full`, `lite`, `off`) and the banner size with `SQUAD_BANNERS`. This is the effects reel from the repository, recorded in a full-colour terminal.
 
+### 🆘 Help, failed replies and the outcome bar
+
+- **Help is one key away.** `F1` opens help for what you are looking at (composer, transcript, a pending question, a failure), and `?` does the same when focus is not in a text field. `/help [topic]` jumps to a topic. Inside help, `/` searches the full text of topics, commands and keys, `g` reveals the global keys, and `Enter` on a mode example inserts it as an editable draft (your existing draft is kept in history).
+- **Failed replies stay on screen as cards.** A reply that fails shows what went wrong and what to do next. Focus it with `F6` and the arrows, then press `t` to retry it once; siblings are not restarted, and a retry is single-use.
+- **The outcome bar is pinned.** When a contest finishes, stops or fails, its result stays above the notices with `/save`, `/export` and `F7` actions. `/save` writes the headline result as Markdown; `Esc` dismisses the bar.
+- **The composer behaves like a text box.** `Up` / `Down` recall earlier input (it survives `squad -r`), `Ctrl+J` or `Alt+Enter` adds a newline, `Ctrl+U`, `Ctrl+W`, `Ctrl+K` and `Ctrl+E` edit the line, and a paste lands in whichever field has focus (help filter, export path, search, then the composer).
+- **Esc order:** it closes panels first; `Esc Esc` stops a running contest.
+- **Try it with no key.** From a checkout, `scripts/offline-room.sh` runs the real TUI against a loopback fake provider with synthetic answers and no spend. See [docs/offline-fixture.md](docs/offline-fixture.md).
+
 <details>
 <summary><b>📖 Room manual: addressing, commands, question-first debates and every key</b></summary>
 
@@ -1485,12 +1500,16 @@ Commands start with `$` (contests) or `/` (room controls). `$` commands are only
 | `$rank` | Order human-supplied items by pair comparison. |
 | `$tune` | Improve a prompt against a frozen test suite. |
 | `$bass_ackwards_prd` | Work backward from a finished result. |
-| `/help [topic]` | Opens searchable context help in the TUI. Makes no model call. |
+| `/help [topic]` | Opens searchable context help in the TUI (`F1` does the same from anywhere). Full-text search with `/`; on a mode example, `Enter` inserts it as an editable draft. Makes no model call. |
 | `/who` | Shows the roster, resolved models and records. |
-| `/set NAME value` | Changes a stored contest variable; see the configuration table. |
+| `/set` | With no arguments, lists every setting with its current value, range, default and purpose. |
+| `/set NAME value` | Changes a stored contest variable and shows the old and new value and when it applies; see the configuration table. |
 | `/answer <text>` | Records the human's answer at a pending Readback, Debug or PRD review step. |
 | `/continue` | Continues a waiting census or closes a pending human step with the supplied answers. |
 | `/stop` or `/stop @nick` | Stops all work, or one member's work. |
+| `/judge [debateId]` | Reruns only the judge on a finished debate. |
+| `/regen [messageId]` | Regenerates a reply; see [Regeneration](#-regeneration). |
+| `/accept <cellId…> -- <reason>` | Accepts residual crosscheck risks on purpose. |
 | `/export <scope> [id]` | Writes a Markdown export. Scopes: `room`, `debate`, `grill`, `tournament`, `census`, `crosscheck`, `survey`, `probe`, `forge`, `forecast`, `decide`, `negotiate`, `blow_it_up`, `readback`, `debug`, `trace`, `rank`, `tune`, `bass_ackwards_prd`. |
 | `/save [path]` | Saves the headline result of the newest finished contest (the winning artifact, plan or report, not the evidence) as Markdown in the folder squad was launched from. With no contest it saves the last reply, or the focused message. Default name is the first 20 characters of your prompt (mentions and `$mode` dropped) as a slug plus a number, e.g. `write-a-full-plan-fo-1.md`; the number is one past the highest already there. Never overwrites, and an existing explicit path is refused with the next free name suggested; file mode `0600`. |
 | `/clear` | **Wipes the stored room.** It is not a display-only action. |
@@ -1563,6 +1582,7 @@ The bottom bar shows the most useful keys for your terminal width.
 | `Up` / `Down` | In the composer, on the first or last line of the draft, recalls the previous or next submitted input. |
 | `Alt+Up` / `Alt+Down` | Moves through input history from any line. |
 | `Ctrl+A` | Selects all input. |
+| `Ctrl+U` | Clears the composer to the start of the current line. |
 | `Ctrl+W` | Deletes the previous word. |
 | `Ctrl+K` | Deletes to the end of the line. |
 | `Ctrl+E` | Moves to the end of the line. |
@@ -1581,9 +1601,11 @@ The bottom bar shows the most useful keys for your terminal width.
 | `r` (room focused) | Regenerates the focused member reply, or the latest reply when none is focused. |
 | `t` (room focused) | Retries the focused reply's failed or cancelled work item. Siblings are not restarted. |
 | `x` (room focused) | Stops only the focused reply's member. |
-| `Esc` | Closes the topmost open panel first. Then it cancels a pending cost preview, or clears attached quotes. It dismisses notices before stopping work. Press `Esc` twice within 2 seconds to confirm a stop; any other key cancels confirmation. |
+| `Esc` | Closes the topmost open panel first. Then it cancels a pending cost preview, clears attached quotes, and dismisses notices and the pinned outcome bar before stopping work. Press `Esc` twice (`Esc Esc`, within 2 seconds) to stop a running contest; any other key cancels confirmation. Idle, it does nothing. |
 | `q` | Quits, when focus is not in the input. |
-| `F1` / `?` | Context help; `?` stays text in a non-empty composer draft. Esc closes; `/` filters topics. |
+| `F1` | Context help from anywhere, including while typing. Esc closes; `/` filters topics; `g` shows the global keys. |
+| `?` | Context help when focus is not in a text field. In the composer, help filter, export path and search it types a literal `?`. |
+| Mouse wheel | Scrolls the transcript or the roster under the pointer. |
 | `Ctrl+C` | Quits. |
 
 </details>
@@ -2514,6 +2536,17 @@ Logs are written to `<data directory>/logs/squad.jsonl`. The file is created wit
 
 <p align="center"><img src="docs/media/divider.svg" alt="" width="100%"></p>
 
+## 🧪 Known limitations (beta)
+
+- **Platforms tested:** macOS arm64 and Linux x64 (see [Supported platforms](#-supported-platforms-and-terminals)). Nothing else is built or tested.
+- **Unverified:** native macOS and Windows terminal key handling, and screen-reader use. Key bindings follow the table in [Keyboard](#-keyboard-tui) and may differ in terminals that do not pass Ctrl, Alt or function keys through.
+- **Older recordings:** the GIFs were recorded on earlier releases (each caption names its version) and may look slightly different from the current UI.
+- **Costs are estimates until the provider reports usage.** The reserve is an upper bound, and a call whose cost never arrives stays reserved and is marked unknown (`~`); see [Unknown costs](#-unknown-costs).
+- **One self-contained SQLite store per session** under `sessions/<session-id>/`. An older Squad binary cannot see sessions created by 0.3.0 or later, and the store is capped at 1 GiB; see [Storage](#-storage).
+- **Breaking changes can land before 1.0.** Read [CHANGELOG.md](CHANGELOG.md) when you upgrade.
+
+<p align="center"><img src="docs/media/divider.svg" alt="" width="100%"></p>
+
 ## 📍 Roadmap
 
 > 📱 **On a phone?** Wide commands and tables scroll sideways in this part: swipe → to read the whole line.
@@ -2525,6 +2558,9 @@ Logs are written to `<data directory>/logs/squad.jsonl`. The file is created wit
 | ✅ | **v0.1.2** | Built-in MCP server, composer typeahead, rotating TIP line, instant startup checklist, parallel roster resolution | 2026-11-26 |
 | ✅ | **v0.1.3** | Milestone audit evidence, hero and survey and probe GIFs, PTY test hardening, structured-judge fixes. Released via Homebrew (`shoemoney/tap/squad`) and GitHub Releases | 2026-11-26 |
 | ✅ | **v0.2.0** | Eleven new modes: `$forge`, `$decide`, `$blow_it_up`, `$readback`, `$forecast`, `$tune`, `$rank`, `$bass_ackwards_prd`, `$trace`, `$debug`, `$negotiate`. Measured live on the default roster | 2026-11-27 |
+| ✅ | **v0.2.2** | `/save`, a working indicator, composer clears on send, daily-cap and stuck "awaiting ruling" fixes | 2026-11-29 |
+| ✅ | **v0.3.0** | Context help (`F1`, `?`, `/help`), **breaking:** a bare `squad` starts a new session and `squad -r` resumes, per-session stores, offline fixture | 2026-11-29 |
+| ✅ | **v0.4.0** | Retryable failed-reply cards, pinned outcome bar, `squad sessions`, readline keys, typed recovery text, paste to the focused field | 2026-11-29 |
 
 The full history is in [CHANGELOG.md](CHANGELOG.md).
 
