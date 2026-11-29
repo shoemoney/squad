@@ -80,3 +80,19 @@ fn a_finished_run_has_no_partial_label_and_no_uuid_before_the_appendix() {
         "{main}"
     );
 }
+
+#[test]
+fn topic_title_shortens_uuids() {
+    let mut m = meta(false);
+    m.topic = "Review 01a228a1-1f30-70dd-a385-6e9fd6dd5abd".into();
+    let saved = result::render_answers("## @a\n\nAnswer\n", &m);
+    assert_eq!(saved.lines().nth(1).unwrap(), "# Forecast: Review 01a228a1");
+}
+
+#[test]
+fn saved_debate_has_no_empty_verdict_heading() {
+    let export = "# DEBATE\n\n## Verdict · debate abc · judge @judge\n\nWinner: @a\n\n### Decision\n\nBetter evidence.\n";
+    let saved = result::render(export, ContestKind::Debate, &meta(false));
+    assert!(saved.contains("Better evidence."));
+    assert!(!saved.contains("## Verdict · debate"), "{saved}");
+}

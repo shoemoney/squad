@@ -32,6 +32,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Make empty/reversed result section spans safe, shorten UUIDs in saved titles, and omit the empty trailing debate verdict heading.
+
 - Disable palette insert/local commands while a plan or acknowledgement is pending, and recheck before touching the draft.
 
 - Restore a stashed draft before saving it to history when a palette command or help example replaces recalled input.

@@ -110,6 +110,9 @@ impl Doc {
     }
     /// Concatenate sections from `from` up to (excluding) `to`.
     fn span(&self, from: usize, to: usize) -> String {
+        if from >= to.min(self.secs.len()) {
+            return String::new();
+        }
         self.secs[from..to.min(self.secs.len())]
             .iter()
             .map(|s| sec_md(s, 1))
@@ -539,14 +542,6 @@ fn debate(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
     {
         appendix.push_str(&sec_md(s, 0));
     }
-    appendix.push_str(
-        &sec_md(&doc.secs[v], 0)
-            .lines()
-            .take(1)
-            .collect::<Vec<_>>()
-            .join("\n"),
-    );
-    appendix.push('\n');
     Some(Parts {
         summary,
         body,
@@ -1278,7 +1273,7 @@ pub fn render_answers(answers: &str, meta: &ResultMeta) -> String {
 }
 
 fn compose(parts: Parts, meta: &ResultMeta) -> String {
-    let topic = trunc(&meta.topic.replace('`', ""), 110);
+    let topic = trunc(&shorten_uuids(&meta.topic.replace('`', "")), 110);
     let mut out = save_note(&meta.scope);
     let _ = write!(out, "# {}: {topic}\n\n", meta.label);
     if meta.partial {
@@ -1356,3 +1351,15 @@ pub fn line_count(markdown: &str) -> usize {
 
 /// Where the appendix starts; everything before it is the shareable body.
 pub const APPENDIX_HEADING: &str = "## Appendix: evidence and provenance";
+
+#[cfg(test)]
+mod regression_tests {
+    use super::*;
+    #[test]
+    fn empty_or_reversed_section_spans_are_empty() {
+        let doc = parse("## A\n\na\n## B\n\nb\n");
+        assert_eq!(doc.span(1, 0), "");
+        assert_eq!(doc.span(2, 2), "");
+        assert_eq!(doc.span(5, 9), "");
+    }
+}
