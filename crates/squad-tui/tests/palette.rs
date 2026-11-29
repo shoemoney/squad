@@ -237,3 +237,40 @@ fn palette_local_commands_run_and_argument_commands_only_insert() {
         assert!(app.pending.is_none());
     }
 }
+
+#[test]
+fn palette_requires_reply_targets_and_local_save_runs_without_arguments() {
+    let mut app = app();
+    app.focus_input = false;
+    let palette = Palette::from_app(&app);
+    for action in [
+        Action::Copy,
+        Action::Enter,
+        Action::Select,
+        Action::Stop,
+        Action::Cancel,
+    ] {
+        let entry = palette
+            .entries
+            .iter()
+            .find(|e| matches!(e.effect, Effect::Key(i) if bindings::BINDINGS[i].action == action))
+            .unwrap();
+        assert!(entry.unavailable.is_some(), "{action:?}");
+    }
+    open(&mut app);
+    query(&mut app, "/save");
+    assert_eq!(
+        app.palette
+            .as_ref()
+            .unwrap()
+            .selected_entry()
+            .unwrap()
+            .effect
+            .label(),
+        "runs"
+    );
+    press(&mut app, KeyCode::Enter);
+    assert!(app.palette.is_none());
+    assert!(app.notice.is_some()); // No report exists in this empty fixture.
+    assert!(app.pending.is_none());
+}

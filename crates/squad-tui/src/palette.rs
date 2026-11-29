@@ -107,11 +107,43 @@ impl Palette {
             {
                 unavailable = Some("Unavailable in the current context".into());
             }
+            let focused = app
+                .msg_focus
+                .and_then(|id| app.session.snapshot.context.record(id));
+            if (binding.action == Action::Copy
+                && !app
+                    .msg_selected
+                    .iter()
+                    .chain(app.msg_focus.iter())
+                    .any(|id| {
+                        app.session
+                            .snapshot
+                            .context
+                            .record(*id)
+                            .is_some_and(|r| !r.content.as_str().is_empty())
+                    }))
+                || (binding.action == Action::Select && focused.is_none())
+                || (binding.action == Action::Enter
+                    && !app.text_entry_focused()
+                    && app.help.is_none()
+                    && focused.is_none()
+                    && app.msg_selected.is_empty())
+                || (binding.action == Action::Stop
+                    && focused.is_none_or(|r| {
+                        !matches!(r.author, squad_protocol::Actor::Member(_))
+                            || r.message_id.is_none()
+                    }))
+            {
+                unavailable = Some("Focus or select a reply first".into());
+            }
+            if binding.action == Action::Cancel && app.session.snapshot.preflights.is_empty() {
+                unavailable = Some("No plan awaiting confirmation".into());
+            }
             // Printable shortcuts are literal text in an editor.
             if app.text_entry_focused()
                 && matches!(
                     binding.action,
-                    Action::Select | Action::Stop | Action::Cancel | Action::Filter
+                    Action::Select | Action::Stop | Action::Filter
                 )
             {
                 unavailable = Some("Switch to the relevant panel first".into());
@@ -140,7 +172,15 @@ impl Palette {
             }
             entries.push(Entry {
                 title: binding.description.into(),
-                description: binding.description.into(),
+                description: match binding.action {
+                    Action::Participants => help::topic(HelpContext::Participants).summary,
+                    Action::Search => help::topic(HelpContext::Search).summary,
+                    Action::Debug => help::topic(HelpContext::Debug).summary,
+                    Action::Grid => help::topic(HelpContext::Grid).summary,
+                    Action::Detail => help::topic(HelpContext::Detail).summary,
+                    _ => binding.description,
+                }
+                .into(),
                 key: binding.key,
                 effect: Effect::Key(i),
                 unavailable,
@@ -153,7 +193,7 @@ impl Palette {
                 key: "",
                 effect: if *name == "/help" {
                     Effect::Topic(HelpContext::Commands)
-                } else if matches!(*name, "/who" | "/set" | "/clear" | "/stop") {
+                } else if matches!(*name, "/who" | "/set" | "/clear" | "/stop" | "/save") {
                     Effect::Local((*name).into())
                 } else {
                     Effect::Insert(format!("{name} "))
