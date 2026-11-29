@@ -9,6 +9,8 @@ All notable changes to Squad will be documented in this file, following
 ### Added
 
 - Context-sensitive TUI help with F1, `?` and `/help [topic]`, a searchable topic index, shared key hints and recovery guidance. Offline render and keyboard regressions guard help coverage and dead ends.
+- A development-only offline OpenRouter fixture provides named success, delay and failure
+  scenarios, plus an isolated TUI launcher and capture recipes in `docs/offline-fixture.md`.
 
 ### Changed — bare `squad` now starts fresh
 
@@ -30,6 +32,26 @@ All notable changes to Squad will be documented in this file, following
 - Unknown or ambiguous session IDs return `SESSION_NOT_FOUND` with up to five
   recent sessions, last-opened dates, and first prompts.
 
+### Changed
+
+- `/set` lists every setting with current values, ranges, defaults and purpose;
+  updates show old and new values and when they apply. Help and doctor share
+  parser inventories, and command errors suggest valid commands and live nicks.
+
+### Fixed
+
+- CLI setup errors now include a private, non-overwriting key-file recipe and doctor checks;
+  doctor failures include fixes, resume errors offer copyable commands, and locked rooms
+  and non-interactive launches explain recovery. CLI help includes command examples.
+- Participant pick examples use eligible room members and explain names-only selection.
+- `/save` names contest results from their own topic, shows the result and absolute path,
+  and explains missing folders or denied permissions while preserving the draft.
+- All contest modes now show a clear terminal outcome and a save or rerun hint,
+  retaining reports while retiring stale phases and internal judging cards on completion,
+  stop, failure and cancellation, including after resume.
+
+## [0.2.2] - 2026-11-29
+
 ### Added
 
 - `/save [path]` writes the headline result, not the evidence, of the newest finished contest
@@ -40,19 +62,12 @@ All notable changes to Squad will be documented in this file, following
 - A working indicator ("Sending to N members…", "Waiting for the first response…") shows
   until the first visible reply.
 
-- A development-only offline OpenRouter fixture provides named success, delay and failure
-  scenarios, plus an isolated TUI launcher and capture recipes in `docs/offline-fixture.md`.
-
 ### Changed
 
 - The composer clears as soon as a request is accepted for sending and keeps it in history
   (recall with Up). A rejected request restores the text and shows the reason.
 - A request refused by the daily cap no longer claims its request id, so a retry after
   raising the cap is not an idempotency conflict.
-
-- `/set` lists every setting with current values, ranges, defaults and purpose;
-  updates show old and new values and when they apply. Help and doctor share
-  parser inventories, and command errors suggest valid commands and live nicks.
 
 ### Fixed
 
@@ -72,16 +87,6 @@ All notable changes to Squad will be documented in this file, following
   prefix the selection would change.
 - A tournament over the daily cap is rejected at admission with the exact reason, hint and
   estimate. It no longer leaves a FAILED contest card with no visible explanation.
-
-- CLI setup errors now include a private, non-overwriting key-file recipe and doctor checks;
-  doctor failures include fixes, resume errors offer copyable commands, and locked rooms
-  and non-interactive launches explain recovery. CLI help includes command examples.
-- Participant pick examples use eligible room members and explain names-only selection.
-- `/save` names contest results from their own topic, shows the result and absolute path,
-  and explains missing folders or denied permissions while preserving the draft.
-- All contest modes now show a clear terminal outcome and a save or rerun hint,
-  retaining reports while retiring stale phases and internal judging cards on completion,
-  stop, failure and cancellation, including after resume.
 
 ### Internal
 
