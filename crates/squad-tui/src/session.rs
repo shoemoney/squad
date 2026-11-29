@@ -470,6 +470,8 @@ impl Session {
     fn set_error(&mut self, error: &ErrorPayload) {
         self.last_error = Some(crate::actions::notice_message(error.text.as_str()));
         self.error_payload = Some(error.clone());
+        self.error_request = None;
+        self.error_kind = None;
         self.cap_day = self.snapshot.daily_spend.day.clone();
         self.cap_limit = self.snapshot.daily_spend.limit_usd;
         // The wire code identifies cap errors. The optional numeric detail is
@@ -485,7 +487,15 @@ impl Session {
             if amounts.len() == 3 {
                 Some(amounts[1] + amounts[2])
             } else {
-                None
+                self.snapshot.preflights.first().map(|p| {
+                    let estimate = match p {
+                        PendingPreflight::Debate(p) => &p.estimate,
+                        PendingPreflight::Contest(p) => &p.estimate,
+                    };
+                    self.snapshot.daily_spend.spent_usd
+                        + self.snapshot.daily_spend.reserved_usd
+                        + estimate.reserved_usd
+                })
             }
         } else {
             None
@@ -500,7 +510,12 @@ impl Session {
             }
             RequestResult::Accepted { request_id, .. }
                 if self.error_request == Some(*request_id)
-                    || (self.error_kind.is_some() && self.error_kind == self.current_kind) =>
+                    || (self.error_kind.is_some()
+                        && self.error_kind == self.current_kind
+                        && self
+                            .error_payload
+                            .as_ref()
+                            .is_some_and(|e| e.work_id.is_none())) =>
             {
                 self.dismiss_error()
             }
@@ -592,6 +607,15 @@ impl Session {
             )
         {
             return false;
+        }
+        if let EnvelopePayload::WorkState(w) = content
+            && w.status == WorkStatus::Completed
+            && self
+                .error_payload
+                .as_ref()
+                .is_some_and(|e| e.work_id == Some(w.work_id))
+        {
+            self.dismiss_error();
         }
         let generation = match content {
             EnvelopePayload::MessageFinal(m) | EnvelopePayload::AgentReply(m) => {
