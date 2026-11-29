@@ -1366,29 +1366,29 @@ Measured on 2026-11-25 and 2026-11-26 (the original seven modes) and on 2026-11-
 
 **Mean real cost per run, cheapest last:**
 
-| Run | Mean real cost | Relative |
-|:--|--:|:--|
-| 🥊 `$debate` (10 rounds, judged) | **$2.81** | `██████████` |
-| ✅ `$crosscheck` | **$2.53** | `█████████` |
-| 📋 `$census` (2 passes) | **$2.33** | `████████` |
-| 🍑 `$bass_ackwards_prd` | **$2.15** | `████████` |
-| 🤝 `$negotiate` | **$2.02** | `███████` |
-| 💣 `$blow_it_up` | **$1.77** | `██████` |
-| 🏆 `$tournament` | **$1.75** | `██████` |
-| 📊 `$survey` | **$1.61** | `██████` |
-| 🐛 `$debug` (two rounds) | **$1.36** | `█████` |
-| 🧊 `$grill` | **$0.93** | `███` |
-| 🔬 `$probe` | **$0.91** | `███` |
-| 🎛️ `$tune` | **$0.55** | `██` |
-| 🔮 `$forecast` | **$0.47** | `██` |
-| 🔨 `$forge` | **$0.44** | `██` |
-| ⚖️ `$decide` | **$0.44** | `██` |
-| 📖 `$readback` | **$0.42** | `█` |
-| 🔍 `$trace` | **$0.36** | `█` |
-| 🏅 `$rank` | **$0.16** | `█` |
-| 💬 plain `@all` | **$0.09** | `█` |
+| Run | Mean real cost |
+|:--|:--|
+| 🥊 `$debate` (10 rounds, judged) | **$2.81**<br>`██████████` |
+| ✅ `$crosscheck` | **$2.53**<br>`█████████` |
+| 📋 `$census` (2 passes) | **$2.33**<br>`████████` |
+| 🍑 `$bass_ackwards_prd` | **$2.15**<br>`████████` |
+| 🤝 `$negotiate` | **$2.02**<br>`███████` |
+| 💣 `$blow_it_up` | **$1.77**<br>`██████` |
+| 🏆 `$tournament` | **$1.75**<br>`██████` |
+| 📊 `$survey` | **$1.61**<br>`██████` |
+| 🐛 `$debug` (two rounds) | **$1.36**<br>`█████` |
+| 🧊 `$grill` | **$0.93**<br>`███` |
+| 🔬 `$probe` | **$0.91**<br>`███` |
+| 🎛️ `$tune` | **$0.55**<br>`██` |
+| 🔮 `$forecast` | **$0.47**<br>`██` |
+| 🔨 `$forge` | **$0.44**<br>`██` |
+| ⚖️ `$decide` | **$0.44**<br>`██` |
+| 📖 `$readback` | **$0.42**<br>`█` |
+| 🔍 `$trace` | **$0.36**<br>`█` |
+| 🏅 `$rank` | **$0.16**<br>`█` |
+| 💬 plain `@all` | **$0.09**<br>`█` |
 
-<sub>Bars are scaled to the most expensive mode, the ten-round judged debate. Times, min and max, and the reserved amount per run are in the full table below.</sub>
+<sub>The blocks are scaled to the most expensive mode, the ten-round judged debate. Times, min and max, and the reserved amount per run are in the full table below.</sub>
 
 <details>
 <summary><b>📈 The same costs as charts</b></summary>
