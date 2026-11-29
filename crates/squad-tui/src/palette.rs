@@ -11,6 +11,7 @@ use squad_protocol::parser::{SLASH_COMMANDS, VARIABLE_INVENTORY, Verb};
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Effect {
     Key(usize),
+    Local(String),
     Insert(String),
     Topic(HelpContext),
 }
@@ -68,9 +69,9 @@ impl Palette {
                     .session
                     .contests
                     .values()
-                    .any(|c| c.trace.selected_claim.is_some())
+                    .any(|c| !c.trace.claim_ids().is_empty())
             {
-                unavailable = Some("Select a Trace claim first".into());
+                unavailable = Some("Run a Trace first".into());
             } else if binding.action == Action::Detail
                 && app.session.debates.is_empty()
                 && app.session.grills.is_empty()
@@ -115,6 +116,28 @@ impl Palette {
             {
                 unavailable = Some("Switch to the relevant panel first".into());
             }
+            if (app.text_entry_focused() && binding.key == "?")
+                || (app.help.is_some()
+                    && !help::topic(context)
+                        .keys
+                        .iter()
+                        .any(|(k, _)| *k == binding.key)
+                    && binding.action != Action::Quit)
+                || (app.export_path.is_some()
+                    && !matches!(
+                        binding.action,
+                        Action::Escape
+                            | Action::Help
+                            | Action::Quit
+                            | Action::Editor
+                            | Action::ClearLine
+                            | Action::DeleteWord
+                            | Action::KillLine
+                            | Action::LineEnd
+                    ))
+            {
+                unavailable = Some("Close the current editor or help first".into());
+            }
             entries.push(Entry {
                 title: binding.description.into(),
                 description: binding.description.into(),
@@ -130,6 +153,8 @@ impl Palette {
                 key: "",
                 effect: if *name == "/help" {
                     Effect::Topic(HelpContext::Commands)
+                } else if matches!(*name, "/who" | "/set" | "/clear" | "/stop") {
+                    Effect::Local((*name).into())
                 } else {
                     Effect::Insert(format!("{name} "))
                 },
@@ -283,6 +308,7 @@ impl App {
             if let Some(reason) = entry.unavailable {
                 palette.notice = Some(reason);
             } else {
+                let run_local = matches!(entry.effect, Effect::Local(_));
                 match entry.effect {
                     Effect::Key(i) => {
                         let b = &BINDINGS[i];
@@ -291,7 +317,7 @@ impl App {
                     Effect::Topic(context) => {
                         self.help = Some(crate::widgets::help::HelpState::new(context));
                     }
-                    Effect::Insert(text) => {
+                    Effect::Insert(text) | Effect::Local(text) => {
                         if !self.input.text().is_empty() {
                             self.input.accept_submission();
                             self.notice = Some("Draft saved to history · Up recalls it.".into());
@@ -306,6 +332,9 @@ impl App {
                         self.completion_open = false;
                         self.focus_input = true;
                         self.handle(Event::Paste(text), now);
+                        if run_local {
+                            self.submit();
+                        }
                     }
                 }
                 return;

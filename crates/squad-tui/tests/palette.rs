@@ -95,7 +95,7 @@ fn palette_ranking_prefix_word_then_subsequence() {
 #[test]
 fn palette_runs_models_and_help_but_inserts_contests_and_stashes_draft() {
     let mut app = app();
-    app.input.apply(EditorAction::Insert("keep me".into()));
+    let _ = app.input.apply(EditorAction::Insert("keep me".into()));
     open(&mut app);
     query(&mut app, "Models");
     press(&mut app, KeyCode::Enter);
@@ -111,7 +111,7 @@ fn palette_runs_models_and_help_but_inserts_contests_and_stashes_draft() {
     // The insert ends at the cursor and leaves the previous draft in editor history.
     press(&mut app, KeyCode::Char('x'));
     assert_eq!(app.input.text(), "@all $debate x");
-    app.input.apply(EditorAction::HistoryPrevious);
+    let _ = app.input.apply(EditorAction::HistoryPrevious);
     assert_eq!(app.input.text(), "keep me");
     open(&mut app);
     query(&mut app, "Help: Room composer");
@@ -140,7 +140,7 @@ fn palette_unavailable_explains_without_dispatch() {
 #[test]
 fn palette_owns_keys_paste_pages_escape_and_release() {
     let mut app = app();
-    app.input.apply(EditorAction::Insert("draft".into()));
+    let _ = app.input.apply(EditorAction::Insert("draft".into()));
     open(&mut app);
     press(&mut app, KeyCode::Char('q'));
     assert!(!app.quit);
