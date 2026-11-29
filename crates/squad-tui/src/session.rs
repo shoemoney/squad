@@ -386,6 +386,16 @@ impl Session {
                 s.contest_id
             }
         };
+        // A case can precede its owner's first state event, including in history.
+        // Reclassify those cards once the owner is known (also on restore).
+        if matches!(&state, ContestState::Tune(_) | ContestState::BlowItUp(_)) {
+            let previous = self.cases.len();
+            self.cases
+                .retain(|_, case| case.opened.contest_id != Some(id));
+            if self.cases.len() != previous {
+                self.presentation_epoch = self.presentation_epoch.wrapping_add(1);
+            }
+        }
         let view = self.contests.entry(id).or_default();
         // The room snapshot can be newer than the replayed event page. Keep
         // typed widgets at that authoritative version before rejecting an
@@ -1264,14 +1274,16 @@ impl Session {
                         .entry(id)
                         .or_default()
                         .apply_payload(content, &base.sender);
-                } else if (c.contest_id.is_none() || c.debate_id.is_some())
-                    && matches!(
-                        c.material,
-                        CaseMaterial::Standalone { .. } | CaseMaterial::Debate { .. }
+                } else if !c.contest_id.is_some_and(|id| {
+                    matches!(
+                        self.contests.get(&id).and_then(|view| view.state.as_ref()),
+                        Some(ContestState::Tune(_) | ContestState::BlowItUp(_))
                     )
-                {
-                    // Structured contest judges finish through mode artifacts,
-                    // not CaseRuling. Their mode view owns progress and results.
+                }) {
+                    // These cases scope internal judge work. Their accepted output
+                    // is a contest artifact, not a standalone case.ruling.
+                    // Tune currently uses Standalone material for these jobs, so
+                    // classify by the owning contest rather than case material.
                     self.cases.insert(c.case_id, c.into());
                 }
             }
