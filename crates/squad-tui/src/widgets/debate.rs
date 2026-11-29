@@ -81,8 +81,6 @@ pub struct DebateView {
     pub scroll: usize,
     /// Frozen admission choice. Judge-only requests must not enable round scoring.
     pub round_scoring: bool,
-    /// Supplied by the room's eligibility snapshot, never inferred by the widget.
-    pub can_judge: bool,
     pub action_pending: bool,
 }
 impl From<&DebateState> for DebateView {
@@ -102,7 +100,6 @@ impl From<&DebateState> for DebateView {
             prepared_mode: BannerMode::On,
             scroll: 0,
             round_scoring: state.judge_requested,
-            can_judge: false,
             action_pending: false,
         };
         view.ensure_rounds();
@@ -445,6 +442,11 @@ pub fn render(view: &DebateView, area: Rect, buf: &mut Buffer, palette: &Palette
             c.line(&format!("Instruction: {}", setup.instruction), body);
         }
     }
+    if view.state.state == DebateStatus::WaitingForDebaters {
+        for nick in &view.state.debaters {
+            c.line(&format!("@{nick} · queued"), body);
+        }
+    }
     for round in &view.rounds {
         let banner = Banner::debate_round(round.round as usize, view.state.total_rounds as usize);
         let label = if round.round == 0 {
@@ -628,7 +630,10 @@ pub fn render(view: &DebateView, area: Rect, buf: &mut Buffer, palette: &Palette
         c.line("Judging · awaiting verdict", body);
     }
     let start = c.row;
-    if view.can_judge {
+    if matches!(
+        view.state.state,
+        DebateStatus::Stopped | DebateStatus::CompleteUnjudged | DebateStatus::Failed
+    ) {
         c.line(
             if view.action_pending {
                 "Judge request pending acknowledgement"
