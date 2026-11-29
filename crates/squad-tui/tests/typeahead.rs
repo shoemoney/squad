@@ -593,7 +593,7 @@ fn cap_rejection_restores_text_and_shows_the_exact_reason() {
     });
     assert_eq!(app.input.text(), prompt, "rejected text is kept");
     assert!(app.working.is_none());
-    assert_eq!(app.notice.as_deref(), Some(reason));
+    assert_eq!(app.session.last_error.as_deref(), Some(reason));
     let screen = screen(&mut app, 200);
     assert!(screen.contains("Daily max of $150.00 reached."), "{screen}");
 }

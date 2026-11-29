@@ -109,6 +109,11 @@ fn escape_closes_debug_then_arms_then_expires_then_confirms_stop() {
     app.handle(key(KeyCode::Char('x')), Duration::from_millis(3100));
     assert!(app.input.text().ends_with('x'));
     app.handle(key(KeyCode::Esc), Duration::from_millis(3200));
+    assert!(
+        app.pending.is_none(),
+        "typing cancels the previous stop confirmation"
+    );
+    app.handle(key(KeyCode::Esc), Duration::from_millis(3300));
     assert!(matches!(
         app.pending,
         Some(Request::Stop { target: None, .. })

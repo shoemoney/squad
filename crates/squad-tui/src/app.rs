@@ -1,4 +1,5 @@
 //! Human interaction state; durable room facts live in Session.
+use crate::help::bindings::{self, Action};
 use crate::{
     actions,
     fx::{Clock, FxContext, FxManager, SystemClock, TerminalCaps},
@@ -15,6 +16,32 @@ use crossterm::event::{Event, KeyCode, KeyEventKind, KeyModifiers};
 use squad_protocol::*;
 use std::time::Duration;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EscapeAction {
+    Help,
+    Debug,
+    Export,
+    Transient,
+    Plan,
+    Participants,
+    Actions,
+    Search,
+    Completion,
+    Quotes,
+    Notice,
+    Stop,
+    Arm,
+    Wait,
+}
+impl EscapeAction {
+    pub fn hint(self) -> &'static str {
+        match self {
+            Self::Stop => "Esc stop",
+            Self::Arm | Self::Wait => "",
+            _ => "Esc close",
+        }
+    }
+}
 pub struct App {
     pub help: Option<crate::widgets::help::HelpState>,
     pub session_id: Option<String>,
@@ -38,6 +65,8 @@ pub struct App {
     pub dirty: bool,
     pub pending: Option<Request>,
     pub export_path: Option<InputState>,
+    pub export_error: Option<String>,
+    pub export_alternative: Option<String>,
     pub export_scope: Option<(ExportScope, Option<ContestId>)>,
     pub pending_export: Option<actions::ExportJob>,
     pub pending_save: Option<crate::save::SaveJob>,
@@ -46,6 +75,7 @@ pub struct App {
     pub pending_updates: Vec<VariableUpdate>,
     pub notice: Option<String>,
     pub stop_confirmation: Option<Duration>,
+    stop_was_contest: bool,
     pub transient: Option<String>,
     pub debug_open: bool,
     /// Ctrl+F literal search over the loaded durable transcript.
@@ -171,6 +201,8 @@ impl App {
             dirty: true,
             pending: None,
             export_path: None,
+            export_error: None,
+            export_alternative: None,
             export_scope: None,
             pending_export: None,
             pending_save: None,
@@ -179,6 +211,7 @@ impl App {
             pending_updates: vec![],
             notice: None,
             stop_confirmation: None,
+            stop_was_contest: false,
             transient: None,
             debug_open: false,
             search: Default::default(),
@@ -204,6 +237,7 @@ impl App {
     }
     pub fn queue(&mut self, request: Request) {
         if !self.awaiting_ack {
+            self.session.begin_request(&request);
             self.pending = Some(request);
             self.awaiting_ack = true;
             self.dirty = true;
@@ -228,6 +262,11 @@ impl App {
             if !query.is_empty() && crate::help::topic(context).id != query {
                 help.filter = query;
             }
+            help.vars = self.session.snapshot.context.vars.clone();
+            help.notice = self
+                .notice
+                .clone()
+                .or_else(|| self.session.last_error.clone());
             self.help = Some(help);
             self.clear_submitted_input();
             self.dirty = true;
@@ -328,7 +367,24 @@ impl App {
         }
         match result {
             RequestResult::Rejected { error, .. } => {
-                self.notice = Some(error.text.to_string());
+                let message = actions::notice_message(error.text.as_str());
+                if let Some(path) = &self.export_path {
+                    self.export_alternative = None;
+                    self.export_error = Some(message.clone());
+                    if message
+                        == actions::io_error_message(&std::io::ErrorKind::AlreadyExists.into())
+                    {
+                        let alternative =
+                            actions::next_export_path(std::path::Path::new(path.text()));
+                        self.export_alternative = Some(alternative.display().to_string());
+                        self.export_error = Some(format!(
+                            "{message}\nTry: {} · Tab uses this name",
+                            alternative.display()
+                        ));
+                    }
+                }
+                // Request errors have one owner so budget/feed recovery can retire them.
+                self.notice = None;
                 // Put the rejected text back unless the user already started
                 // typing something new.
                 if let Some(draft) = self.submitted_draft.take()
@@ -347,13 +403,16 @@ impl App {
             }
             RequestResult::PendingConfirmation { preflight, .. } => {
                 self.session.snapshot.preflights = vec![preflight];
-                self.notice = Some("Admission pending · Y Confirm · N Cancel".into());
+                self.notice = Some(bindings::admission_hint());
                 // The direct request and its draft remain pending until admission.
                 self.dirty = true;
                 return;
             }
             RequestResult::Internal(InternalResult::Text { text }) => {
                 if self.export_inflight {
+                    self.export_path = None;
+                    self.export_scope = None;
+                    self.export_error = None;
                     if self.submitted_draft.as_deref() == Some(self.input.text()) {
                         self.input.accept_submission();
                     }
@@ -676,7 +735,12 @@ impl App {
             .collect::<Vec<_>>()
             .join("\n\n");
         if text.is_empty() {
-            self.notice = Some("Nothing selected to copy. Focus a message first (F6, ↑/↓).".into());
+            self.notice = Some(format!(
+                "Nothing selected to copy. Focus a message first ({}, {}/{}).",
+                bindings::key(Action::Focus),
+                bindings::key(Action::Up),
+                bindings::key(Action::Down)
+            ));
         } else {
             match crate::clipboard::request_copy(
                 &text,
@@ -695,38 +759,114 @@ impl App {
     pub fn take_copy(&mut self) -> Option<crate::clipboard::CopyRequest> {
         self.pending_copy.take()
     }
-    pub fn escape(&mut self, now: Duration) {
-        if self.export_path.take().is_some() {
-            self.export_scope = None;
-        } else if self.action_menu {
-            self.action_menu = false;
-            self.notice = None;
+    fn contest_running(&self) -> bool {
+        self.session.active_contest()
+            || self
+                .session
+                .contests
+                .values()
+                .any(|c| c.state.as_ref().is_some_and(crate::session::contest_active))
+    }
+    fn reply_running(&self) -> bool {
+        self.session.snapshot.participants.iter().any(|p| {
+            p.queue_depth > 0
+                || matches!(
+                    p.status,
+                    PresenceStatus::Thinking | PresenceStatus::Streaming
+                )
+        })
+    }
+    pub fn escape_action(&self, now: Duration) -> EscapeAction {
+        use EscapeAction::*;
+        if self.help.is_some() {
+            Help
         } else if self.debug_open {
-            self.debug_open = false;
+            Debug
+        } else if self.export_path.is_some() {
+            Export
+        } else if self.transient.is_some() {
+            Transient
+        } else if !self.session.snapshot.preflights.is_empty() {
+            if self.awaiting_ack { Wait } else { Plan }
+        } else if self.participant_details {
+            Participants
+        } else if self.action_menu {
+            Actions
+        } else if self.search_open {
+            Search
         } else if self.completion_open {
-            self.completion_open = false;
-        } else if self.transient.take().is_some() {
-        } else if let Some(plan) = self.session.snapshot.preflights.first().cloned() {
-            if self.awaiting_ack {
-                return;
-            }
-            self.submitted_draft = None;
-            self.submitted_recipients.clear();
-            self.queue(actions::preflight(&plan, false));
+            Completion
         } else if !self.quotes.ids.is_empty() {
-            self.quotes.clear();
-        } else if self.session.active_contest() {
-            if self.stop_confirmation.is_some_and(|until| now < until) {
-                self.stop_confirmation = None;
-                self.notice = Some("Stopping…".into());
-                self.queue(actions::stop());
-            } else {
-                self.stop_confirmation = Some(now + Duration::from_secs(2));
-                self.notice = Some("Press Esc again within 2 s to stop the active contest.".into());
-            }
+            Quotes
+        } else if self.stop_confirmation.is_some_and(|until| now < until) {
+            Stop
+        } else if self.stop_confirmation.is_none()
+            && (self.notice.is_some() || self.session.last_error.is_some())
+        {
+            Notice
+        } else if self.reply_running() && !self.contest_running() {
+            Stop
         } else {
-            self.notice = Some("Stopping…".into());
-            self.queue(actions::stop());
+            Arm
+        }
+    }
+    pub fn escape(&mut self, now: Duration) {
+        if self.stop_confirmation.is_some_and(|until| now >= until) {
+            self.stop_confirmation = None;
+            self.notice = None;
+        }
+        let action = self.escape_action(now);
+        use EscapeAction::*;
+        match action {
+            Help => self.help = None,
+            Debug => self.debug_open = false,
+            Export => {
+                self.export_path = None;
+                self.export_scope = None;
+                self.export_error = None;
+            }
+            Transient => self.transient = None,
+            Plan => {
+                self.submitted_draft = None;
+                self.submitted_recipients.clear();
+                self.queue(actions::preflight(
+                    &self.session.snapshot.preflights[0],
+                    false,
+                ));
+            }
+            Participants => self.participant_details = false,
+            Actions => {
+                self.action_menu = false;
+                self.notice = None;
+            }
+            Search => self.close_search(),
+            Completion => self.completion_open = false,
+            Quotes => self.quotes.clear(),
+            Notice => {
+                self.notice = None;
+                self.session.dismiss_error();
+            }
+            Stop => {
+                self.stop_confirmation = None;
+                self.notice = Some(
+                    if self.contest_running() {
+                        "Stopping contest…"
+                    } else {
+                        "Stopping reply…"
+                    }
+                    .into(),
+                );
+                self.queue(actions::stop());
+            }
+            Arm => {
+                self.stop_confirmation = Some(now + Duration::from_secs(2));
+                self.stop_was_contest = self.contest_running();
+                if self.stop_was_contest {
+                    self.notice =
+                        Some("Press Esc again within 2 s to stop the active contest.".into());
+                }
+            }
+            Wait => return,
         }
         self.refresh_preview();
         self.dirty = true;
@@ -736,7 +876,11 @@ impl App {
             self.tip_epoch = now.as_secs() / 8;
             self.dirty = true;
         }
-        if self.stop_confirmation.is_some_and(|until| now >= until) {
+        if self.stop_confirmation.is_some_and(|until| now >= until)
+            || (self.stop_confirmation.is_some()
+                && self.stop_was_contest
+                && !self.contest_running())
+        {
             self.stop_confirmation = None;
             self.notice = None;
             self.dirty = true;
@@ -788,7 +932,18 @@ impl App {
         });
         if let Some(id) = next {
             self.select_trace_claim(&id);
+        } else {
+            self.notice = Some(format!(
+                "{} selects Trace claims · run $trace first",
+                bindings::key(Action::Trace)
+            ));
+            self.dirty = true;
         }
+    }
+    pub fn text_entry_focused(&self) -> bool {
+        self.search_open
+            || self.export_path.is_some()
+            || (self.focus_input && !self.participant_details && !self.debug_open)
     }
     pub fn handle(&mut self, event: Event, now: Duration) {
         if self.help.is_some() && !matches!(event, Event::Key(_) | Event::Resize(..)) {
@@ -833,6 +988,9 @@ impl App {
             if key.kind == KeyEventKind::Release {
                 return;
             }
+            if key.code != KeyCode::Esc && self.stop_confirmation.take().is_some() {
+                self.notice = None;
+            }
             if let Some(help) = &mut self.help {
                 if crate::help::bindings::matches(key, crate::help::bindings::Action::Quit) {
                     self.quit = true;
@@ -843,15 +1001,15 @@ impl App {
                 return;
             }
             if crate::help::bindings::matches(key, crate::help::bindings::Action::Help)
-                && (key.code == KeyCode::F(1)
-                    || !self.focus_input
-                    || self.participant_details
-                    || self.search_open
-                    || self.debug_open
-                    || self.export_path.is_some()
-                    || self.input.text().is_empty())
+                && (key.code == KeyCode::F(1) || !self.text_entry_focused())
             {
-                self.help = Some(crate::widgets::help::HelpState::new(self.help_context()));
+                let mut help = crate::widgets::help::HelpState::new(self.help_context());
+                help.vars = self.session.snapshot.context.vars.clone();
+                help.notice = self
+                    .notice
+                    .clone()
+                    .or_else(|| self.session.last_error.clone());
+                self.help = Some(help);
                 self.dirty = true;
                 return;
             }
@@ -859,6 +1017,10 @@ impl App {
             self.fx.settle();
             if crate::help::bindings::matches(key, crate::help::bindings::Action::Quit) {
                 self.quit = true;
+                return;
+            }
+            if key.kind == KeyEventKind::Press && key.code == KeyCode::Esc {
+                self.escape(now);
                 return;
             }
             if key.kind == KeyEventKind::Press && self.export_path.is_none() {
@@ -1062,6 +1224,12 @@ impl App {
                             }
                             self.composed.invalidate_artifacts();
                             self.dirty = true;
+                        } else {
+                            self.notice = Some(format!(
+                                "{} opens the Crosscheck grid · run $crosscheck first",
+                                bindings::key(Action::Grid)
+                            ));
+                            self.dirty = true;
                         }
                         return;
                     }
@@ -1070,6 +1238,22 @@ impl App {
                         crate::help::bindings::Action::Detail,
                     ) =>
                     {
+                        if self.session.debates.is_empty()
+                            && self.session.grills.is_empty()
+                            && self.session.tournaments.is_empty()
+                            && self.session.probes.is_empty()
+                            && !self.session.contests.values().any(|c| {
+                                c.survey.is_some()
+                                    || matches!(c.state, Some(ContestState::Decide(_)))
+                            })
+                        {
+                            self.notice = Some(format!(
+                                "{} expands scores and reports · complete a Debate, Probe, Survey or Decide first",
+                                bindings::key(Action::Detail)
+                            ));
+                            self.dirty = true;
+                            return;
+                        }
                         self.composed.toggle_verdict();
                         self.session.transcript.pause_follow();
                         for view in self.session.probes.values_mut() {
@@ -1112,7 +1296,7 @@ impl App {
                         self.dirty = true;
                         return;
                     }
-                    KeyCode::Char('q') if !self.focus_input => {
+                    bindings::TRANSCRIPT_QUIT if !self.focus_input => {
                         self.quit = true;
                         return;
                     }
@@ -1123,16 +1307,18 @@ impl App {
                         self.edit(EditorAction::Insert(text));
                         return;
                     }
-                    crate::help::bindings::CONFIRM | crate::help::bindings::CANCEL
-                        if !self.session.snapshot.preflights.is_empty() && !self.awaiting_ack =>
+                    _ if (bindings::matches(key, Action::Confirm)
+                        || bindings::matches(key, Action::Cancel))
+                        && !self.session.snapshot.preflights.is_empty()
+                        && !self.awaiting_ack =>
                     {
-                        if key.code == crate::help::bindings::CANCEL {
+                        if bindings::matches(key, Action::Cancel) {
                             self.submitted_draft = None;
                             self.submitted_recipients.clear();
                         }
                         self.queue(actions::preflight(
                             &self.session.snapshot.preflights[0],
-                            key.code == crate::help::bindings::CONFIRM,
+                            bindings::matches(key, Action::Confirm),
                         ));
                         return;
                     }
@@ -1140,18 +1326,25 @@ impl App {
                 }
             }
         }
-        if self.export_path.is_some() {
+        if let Some(editor) = &mut self.export_path {
+            if self.awaiting_ack {
+                return;
+            }
+            if matches!(&event, Event::Key(k) if k.code == KeyCode::Tab) {
+                if let Some(next) = self.export_alternative.take() {
+                    let path = &mut *editor;
+                    let _ = path.apply(EditorAction::SelectAll);
+                    let _ = path.apply(EditorAction::Insert(next));
+                    self.export_error = None;
+                }
+                self.dirty = true;
+                return;
+            }
             if let Some(action) = self.input_events.translate(event) {
                 if action == EditorAction::Submit {
-                    let path = self
-                        .export_path
-                        .as_ref()
-                        .expect("path editor")
-                        .text()
-                        .trim()
-                        .to_owned();
+                    let path = editor.text().trim().to_owned();
                     if !path.is_empty()
-                        && let Some((scope, id)) = self.export_scope.take()
+                        && let Some((scope, id)) = self.export_scope.clone()
                     {
                         self.pending_export = Some(actions::ExportJob {
                             request_id: EventId::new(),
@@ -1159,16 +1352,11 @@ impl App {
                             id,
                             path: path.into(),
                         });
-                        self.export_path = None;
                         self.export_inflight = true;
                         self.awaiting_ack = true;
                     }
                 } else {
-                    let _ = self
-                        .export_path
-                        .as_mut()
-                        .expect("path editor")
-                        .apply(action);
+                    let _ = editor.apply(action);
                 }
                 self.dirty = true;
             }

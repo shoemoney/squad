@@ -133,7 +133,7 @@ fn escape_priority_and_stop_ack_survive_every_effect_and_pending_pick() {
                 app.session.active_contest(),
                 "no optimistic stop before acknowledgement"
             );
-            assert_eq!(app.notice.as_deref(), Some("Stopping…"));
+            assert_eq!(app.notice.as_deref(), Some("Stopping contest…"));
         }
     }
 }

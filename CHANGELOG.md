@@ -9,11 +9,13 @@ All notable changes to Squad will be documented in this file, following
 ### Added
 
 - Context-sensitive TUI help with F1, `?` and `/help [topic]`, a searchable topic index, shared key hints and recovery guidance. Offline render and keyboard regressions guard help coverage and dead ends.
+- Persistent room guidance, generated Commands and Settings help, focus and search hints, and a wrapping notice area with permanent help and quit keys.
 - A development-only offline OpenRouter fixture provides named success, delay and failure
   scenarios, plus an isolated TUI launcher and capture recipes in `docs/offline-fixture.md`.
 
-### Changed — bare `squad` now starts fresh
+### Changed
 
+- **Breaking:** a bare `squad` now starts a new session; `squad -r` resumes.
 - Each launch creates a new session without deleting older transcripts. Use
   `squad -r` / `--resume` for the last opened session, or `squad -r <session-id>`
   with a UUID or unique prefix of at least 8 characters. Interactive recovery
@@ -31,9 +33,6 @@ All notable changes to Squad will be documented in this file, following
 - The TUI displays its session ID and prints a resume command on exit.
 - Unknown or ambiguous session IDs return `SESSION_NOT_FOUND` with up to five
   recent sessions, last-opened dates, and first prompts.
-
-### Changed
-
 - `/set` lists every setting with current values, ranges, defaults and purpose;
   updates show old and new values and when they apply. Help and doctor share
   parser inventories, and command errors suggest valid commands and live nicks.
@@ -49,6 +48,16 @@ All notable changes to Squad will be documented in this file, following
 - All contest modes now show a clear terminal outcome and a save or rerun hint,
   retaining reports while retiring stale phases and internal judging cards on completion,
   stop, failure and cancellation, including after resume.
+- Text fields accept question marks, including an empty composer; F1 opens help.
+  Escape hints match their actions, replies stop immediately, and contests retain
+  confirmation with a fallback for stale activity.
+- Typed error banners persist until related recovery or dismissal; cap refusals
+  require a sufficient limit increase or a new day. Help commands and all key
+  bindings have executable coverage guards.
+- Export failures explain folder and permission problems without suggesting
+  unusable alternate names. Pick and pending setting cues return to the input
+  chrome; dead-end outcomes are cached by contest state version.
+- Esc dismisses panels before confirming a stop; recovered errors retire, unavailable F-keys explain their purpose, and failed exports preserve paths with numbered alternatives.
 
 ## [0.2.2] - 2026-11-29
 

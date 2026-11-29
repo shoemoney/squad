@@ -93,7 +93,7 @@ pub static ExportPath: HelpTopic = HelpTopic {
 pub static Pick: HelpTopic = HelpTopic {
     id: "pick",
     title: "Participant selection",
-    summary: "Choose from the eligible members with /pick. Other room messages remain available while selection waits.",
+    summary: "Choose from the eligible members by typing the @names. Other room messages remain available while selection waits.",
     keys: &[super::super::bindings::hint(
         super::super::bindings::Action::Help,
     )],
@@ -110,6 +110,28 @@ pub static HumanStep: HelpTopic = HelpTopic {
         super::super::bindings::Action::Help,
     )],
     commands: &[("/help", "Open contextual help")],
+    tips: &[],
+    see_also: &[HelpContext::Composer],
+};
+
+#[allow(non_upper_case_globals)]
+pub static Commands: HelpTopic = HelpTopic {
+    id: "commands",
+    title: "Commands",
+    summary: "Supported room commands and their syntax",
+    keys: super::super::bindings::RECOVERY_KEYS,
+    commands: &[],
+    tips: &[],
+    see_also: &[HelpContext::Composer],
+};
+
+#[allow(non_upper_case_globals)]
+pub static Settings: HelpTopic = HelpTopic {
+    id: "settings",
+    title: "Settings (/set)",
+    summary: "Current room values, valid ranges and scope. Use /set NAME VALUE to change the next contest.",
+    keys: super::super::bindings::RECOVERY_KEYS,
+    commands: &[],
     tips: &[],
     see_also: &[HelpContext::Composer],
 };

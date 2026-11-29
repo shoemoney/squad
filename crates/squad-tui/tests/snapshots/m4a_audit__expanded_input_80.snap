@@ -4,16 +4,16 @@ expression: "draw(&mut app, width, height)"
 ---
  SQUAD   /   main   ·   six minds, one room
 $0.00 ???????? $0.00 · pending $0.00 · remaining $0.00
-alpha
-idle W0 L0
-beta
-idle W0 L0
-gamma                            ____   ___  _   _   _    ____
-idle W0 L0                      / ___| / _ \| | | | / \  |  _ \
-                                \___ \| | | | | | |/ _ \ | | | |
-                                 ___) | |_| | |_| / ___ \| |_| |
-                                |____/ \__\_\\___/_/   \_\____/
-
+alpha            ┌Start here───────────────────────────────────────────────────┐
+idle W0 L0       │Ask everyone: @all <question>                                │
+beta             │Ask one: @alpha …                                            │
+idle W0 L0       │Run a contest: type $ to see 18 modes                        │
+gamma            │F1 help · Ctrl+C quit                                        │
+idle W0 L0       │                                                             │
+                 │                                                             │
+                 │                                                             │
+                 └─────────────────────────────────────────────────────────────┘
+Next: Write @all and a question, then press Enter.
 
 
 
@@ -25,4 +25,4 @@ idle W0 L0                      / ___| / _ \| | | | / \  |  _ \
   line 9
   line 10
 
-Next: Write @all and a question, then press Enter. · ? help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit

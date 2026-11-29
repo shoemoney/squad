@@ -153,6 +153,7 @@ pub struct ContestView {
     pub rank: crate::widgets::rank::View,
 
     pub state: Option<ContestState>,
+    pub outcome_cache: std::cell::Cell<Option<(u64, crate::widgets::contest_status::RunOutcome)>>,
     pub setup: Option<ContestSetup>,
     pub artifacts: BTreeMap<EventId, ContestArtifact>,
     pub reports: BTreeMap<EventId, ContestReport>,
@@ -168,9 +169,36 @@ pub struct ContestView {
 }
 impl ContestView {
     pub fn outcome(&self) -> Option<crate::widgets::contest_status::RunOutcome> {
-        self.state
-            .as_ref()
-            .map(crate::widgets::contest_status::outcome)
+        let state = self.state.as_ref()?;
+        let version = match state {
+            ContestState::Generic(s) => s.state_version,
+            ContestState::Selection(s) => s.state_version,
+            ContestState::Debate(s) => s.state_version,
+            ContestState::Tournament(s) => s.state_version,
+            ContestState::Census(s) => s.state_version,
+            ContestState::Survey(s) => s.state_version,
+            ContestState::Probe(s) => s.state_version,
+            ContestState::Forge(s) => s.state_version,
+            ContestState::Tune(s) => s.state_version,
+            ContestState::BassAckwardsPrd(s) => s.state_version,
+            ContestState::Forecast(s) => s.state_version,
+            ContestState::Decide(s) => s.state_version,
+            ContestState::Negotiate(s) => s.state_version,
+            ContestState::BlowItUp(s) => s.state_version,
+            ContestState::Readback(s) => s.state_version,
+            ContestState::Debugging(s) => s.state_version,
+            ContestState::Trace(s) => s.state_version,
+            ContestState::Rank(s) => s.state_version,
+            ContestState::Grill(s) => s.state_version,
+        };
+        if let Some((cached_version, outcome)) = self.outcome_cache.get()
+            && cached_version == version
+        {
+            return Some(outcome);
+        }
+        let outcome = crate::widgets::contest_status::outcome(state);
+        self.outcome_cache.set(Some((version, outcome)));
+        Some(outcome)
     }
     /// Skipped members named by committed reports, in report order.
     pub fn skipped_members(&self) -> Vec<String> {
@@ -205,6 +233,15 @@ pub struct Session {
     pub pick: Option<PickView>,
     pub seen: BTreeSet<EventId>,
     pub last_error: Option<String>,
+    pub error_payload: Option<ErrorPayload>,
+    error_request: Option<EventId>,
+    error_kind: Option<std::mem::Discriminant<Request>>,
+    current_kind: Option<std::mem::Discriminant<Request>>,
+    cap_day: String,
+    cap_limit: f64,
+    cap_needed: Option<f64>,
+    pub restored_messages: Option<usize>,
+    pub cleared_notice: bool,
     pub probes: BTreeMap<ContestId, crate::widgets::probe::ProbeView>,
     pub debates: BTreeMap<ContestId, crate::widgets::debate::DebateView>,
     pub tournaments: BTreeMap<ContestId, crate::widgets::tournament::TournamentView>,
@@ -309,6 +346,15 @@ impl Session {
         {
             self.pick = None;
         }
+        self.restored_messages = Some(
+            self.snapshot
+                .context
+                .records
+                .iter()
+                .filter(|r| r.message_id.is_some())
+                .count(),
+        );
+        self.dismiss_error(); // Historical errors stay beside their failed work, never in the active banner.
         self.transcript.anchor = anchor.filter(|(id, _)| self.transcript.cards.contains_key(id));
         self.transcript.follow = follow;
         if !follow {
@@ -438,17 +484,104 @@ impl Session {
     }
     /// Fold a request acknowledgement into session state. A rejection keeps the
     /// core's wording and never touches a pending pick or collected answers.
+    pub fn begin_request(&mut self, request: &Request) {
+        self.current_kind = Some(std::mem::discriminant(request));
+    }
+    pub fn dismiss_error(&mut self) {
+        self.last_error = None;
+        self.error_payload = None;
+        self.error_request = None;
+        self.error_kind = None;
+    }
+    fn set_error(&mut self, error: &ErrorPayload) {
+        self.last_error = Some(crate::actions::notice_message(error.text.as_str()));
+        self.error_payload = Some(error.clone());
+        self.error_request = None;
+        self.error_kind = None;
+        self.cap_day = self.snapshot.daily_spend.day.clone();
+        self.cap_limit = self.snapshot.daily_spend.limit_usd;
+        // The wire code identifies cap errors. The optional numeric detail is
+        // conservative: absent an estimate, only rollover or success retires it.
+        self.cap_needed = if error.code == ErrorCode::DAILY_MAX_REACHED {
+            let amounts: Vec<f64> = error
+                .text
+                .as_str()
+                .split('$')
+                .skip(1)
+                .filter_map(|s| s.split_whitespace().next()?.parse().ok())
+                .collect();
+            if amounts.len() == 3 {
+                Some(amounts[1] + amounts[2])
+            } else {
+                self.snapshot.preflights.first().map(|p| {
+                    let estimate = match p {
+                        PendingPreflight::Debate(p) => &p.estimate,
+                        PendingPreflight::Contest(p) => &p.estimate,
+                    };
+                    self.snapshot.daily_spend.spent_usd
+                        + self.snapshot.daily_spend.reserved_usd
+                        + estimate.reserved_usd
+                })
+            }
+        } else {
+            None
+        };
+    }
     pub fn note_result(&mut self, result: &RequestResult) {
         match result {
-            RequestResult::Rejected { error, .. } => {
-                self.last_error = Some(error.text.to_string());
+            RequestResult::Rejected { error, request_id } => {
+                self.set_error(error);
+                self.error_request = Some(*request_id);
+                self.error_kind = self.current_kind;
             }
-            RequestResult::Accepted { .. } => self.last_error = None,
+            RequestResult::Accepted { request_id, .. }
+                if self.error_request == Some(*request_id)
+                    || (self.error_kind.is_some()
+                        && self.error_kind == self.current_kind
+                        && self
+                            .error_payload
+                            .as_ref()
+                            .is_some_and(|e| e.work_id.is_none())) =>
+            {
+                self.dismiss_error()
+            }
+            RequestResult::Internal(_)
+                if self.error_kind.is_some()
+                    && self.error_kind == self.current_kind
+                    && self
+                        .error_payload
+                        .as_ref()
+                        .is_some_and(|e| e.work_id.is_none()) =>
+            {
+                self.dismiss_error()
+            }
             _ => {}
         }
     }
     pub fn active_contest(&self) -> bool {
         self.snapshot.context.active_contest.is_some()
+    }
+    /// Keep a work-scoped failure with its reply when the active notice retires.
+    fn annotate_error(&mut self, error: &ErrorPayload) {
+        let Some(work) = error.work_id else {
+            return;
+        };
+        let message = crate::actions::notice_message(error.text.as_str());
+        let mut changed = Vec::new();
+        for card in self
+            .transcript
+            .cards
+            .values_mut()
+            .filter(|c| c.work_id == Some(work))
+        {
+            if !card.text.contains(&message) {
+                card.text.push_str(&format!("\n\nError: {message}"));
+                changed.push(card.id);
+            }
+        }
+        for id in changed {
+            self.transcript.finish(id);
+        }
     }
     /// Returns whether static content changed immediately. Stream deltas become
     /// visible on their 50 ms batching deadline, independent of feed pressure.
@@ -511,8 +644,24 @@ impl Session {
         {
             return false;
         }
+        if let EnvelopePayload::WorkState(w) = content
+            && w.status == WorkStatus::Completed
+            && self
+                .error_payload
+                .as_ref()
+                .is_some_and(|e| e.work_id == Some(w.work_id))
+        {
+            self.dismiss_error();
+        }
         let generation = match content {
             EnvelopePayload::MessageFinal(m) | EnvelopePayload::AgentReply(m) => {
+                if self
+                    .error_payload
+                    .as_ref()
+                    .is_some_and(|e| e.work_id == Some(m.completed.generation.work_id))
+                {
+                    self.dismiss_error();
+                }
                 Some(&m.completed.generation)
             }
             EnvelopePayload::DebateTurn(t) => Some(&t.generation),
@@ -848,7 +997,8 @@ impl Session {
                     self.transcript.finish(id);
                 }
                 if let Some(error) = &w.error {
-                    self.last_error = Some(error.text.to_string());
+                    self.annotate_error(error);
+                    self.set_error(error);
                 }
             }
             EnvelopePayload::Presence(p) => {
@@ -859,6 +1009,16 @@ impl Session {
                 self.snapshot.context.vars.insert(v.name.clone(), v.value);
             }
             EnvelopePayload::BudgetState(b) => {
+                if self
+                    .error_payload
+                    .as_ref()
+                    .is_some_and(|e| e.code == ErrorCode::DAILY_MAX_REACHED)
+                    && ((!self.cap_day.is_empty() && b.day != self.cap_day)
+                        || (b.limit_usd > self.cap_limit
+                            && self.cap_needed.is_some_and(|needed| b.limit_usd > needed)))
+                {
+                    self.dismiss_error();
+                }
                 self.snapshot.daily_spend = DailySpendView {
                     day: b.day.clone(),
                     spent_usd: b.spent_usd,
@@ -1525,8 +1685,13 @@ impl Session {
                 self.transcript
                     .supersede(s.superseded_message_id, s.replacement_message_id);
             }
-            EnvelopePayload::Error(e) => self.last_error = Some(e.text.to_string()),
+            EnvelopePayload::Error(e) => {
+                self.annotate_error(e);
+                self.set_error(e)
+            }
             EnvelopePayload::RoomCleared(_) => {
+                self.cleared_notice = true;
+                self.dismiss_error();
                 self.presentation_epoch = self.presentation_epoch.wrapping_add(1);
                 self.transcript.clear();
                 self.contests.clear();

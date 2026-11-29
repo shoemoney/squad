@@ -308,7 +308,10 @@ impl StatefulWidget for InputWidget {
             buf.set_stringn(
                 area.x + 2,
                 area.y,
-                "Ask the squad…",
+                format!(
+                    "@all your question…  ·  {} help",
+                    crate::help::bindings::key(crate::help::bindings::Action::Help)
+                ),
                 usize::from(area.width - 2),
                 Style::default().add_modifier(Modifier::DIM),
             );

@@ -7,16 +7,7 @@ use squad_tui::{
 use std::time::Duration;
 #[test]
 fn dead_end_recovery_states_render_with_help_and_exit() {
-    for state in [
-        DeadEnd::Error,
-        DeadEnd::EmptyRoom,
-        DeadEnd::MissingKey,
-        DeadEnd::CapRefusal,
-        DeadEnd::Stopped,
-        DeadEnd::Failed,
-        DeadEnd::UnknownCommand,
-        DeadEnd::OfflineMember,
-    ] {
+    for &state in DeadEnd::ALL {
         let n = help::next_action(state);
         assert!(!n.message.is_empty());
         for (key, _) in n.keys {
@@ -54,20 +45,22 @@ fn dead_end_room_empty_error_cap_unknown_render_real_footer() {
         Some("Unknown command"),
     ] {
         let mut app = App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
-        app.notice = notice.map(str::to_owned);
+        app.session.last_error = notice.map(str::to_owned);
         let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
         terminal
             .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
             .unwrap();
-        let frame: String = terminal
-            .backend()
-            .buffer()
-            .content
+        let frame: String = terminal.backend().buffer().content[80 * 15..80 * 19]
             .iter()
             .map(|c| c.symbol())
             .collect();
         assert!(
-            frame.contains("Next:") && frame.contains("? help"),
+            frame.contains("Next:")
+                && frame.contains(if notice.is_none() {
+                    "Write @all"
+                } else {
+                    "Read the error"
+                }),
             "{notice:?}"
         );
     }
@@ -118,8 +111,13 @@ fn dead_end_terminal_and_offline_states_render_real_room() {
             .map(|c| c.symbol())
             .collect();
         assert!(
-            frame.contains("Next:") && frame.contains("? help"),
-            "{status}"
+            frame.contains("Next:")
+                && frame.contains(match status {
+                    "stopped" => "Review partial",
+                    "failed" => "Inspect failed",
+                    _ => "Check model",
+                }),
+            "{status}: {frame}"
         );
     }
 }
@@ -172,8 +170,66 @@ fn dead_end_every_protocol_error_has_visible_recovery() {
             .map(|c| c.symbol())
             .collect();
         assert!(
-            frame.contains("Next:") && frame.contains("? help"),
+            frame.contains("Next:") && frame.contains("Read the error"),
             "{code}"
         );
     }
+}
+
+#[test]
+fn escape_hints_follow_the_handler() {
+    use squad_tui::app::EscapeAction;
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
+    assert_eq!(app.escape_action(Duration::ZERO).hint(), "");
+    app.notice = Some("problem".into());
+    assert_eq!(app.escape_action(Duration::ZERO).hint(), "Esc close");
+    app.escape(Duration::ZERO);
+    assert!(app.notice.is_none());
+    app.escape(Duration::ZERO);
+    assert_eq!(
+        app.escape_action(Duration::from_secs(1)),
+        EscapeAction::Stop
+    );
+    assert_eq!(app.escape_action(Duration::from_secs(1)).hint(), "Esc stop");
+    app.escape(Duration::from_secs(1));
+    assert!(app.pending.is_some());
+}
+
+#[test]
+fn dead_end_outcome_is_cached_until_state_version_changes() {
+    use squad_protocol::*;
+    let id = ContestId::new();
+    let mut view = squad_tui::session::ContestView {
+        state: Some(ContestState::Generic(GenericContestState {
+            contest_id: id,
+            kind: ContestKind::Crosscheck,
+            state_version: 1,
+            status: Text::new("stopped").unwrap(),
+            step_id: None,
+            artifact_event_ids: vec![],
+            terminal_reason: None,
+        })),
+        ..Default::default()
+    };
+    let first = view.outcome();
+    assert!(view.outcome_cache.get().is_some());
+    if let Some(ContestState::Generic(s)) = &mut view.state {
+        s.status = Text::new("failed").unwrap();
+    }
+    assert_eq!(view.outcome(), first);
+    if let Some(ContestState::Generic(s)) = &mut view.state {
+        s.state_version += 1;
+    }
+    assert_ne!(view.outcome(), first);
+}
+
+#[test]
+fn expired_confirmation_hint_matches_rearming_escape() {
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
+    app.stop_confirmation = Some(Duration::from_secs(2));
+    app.notice = Some("Press Esc again".into());
+    assert_eq!(app.escape_action(Duration::from_secs(3)).hint(), "");
+    app.escape(Duration::from_secs(3));
+    assert!(app.pending.is_none());
+    assert_eq!(app.escape_action(Duration::from_secs(3)).hint(), "Esc stop");
 }

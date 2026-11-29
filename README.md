@@ -1566,7 +1566,8 @@ The bottom bar shows the most useful keys for your terminal width.
 | `F6` | Switches focus between the room and your input. |
 | `F7` | Shows or hides scores, verdicts and the probe prediction matrix. |
 | `F8` | Shows or hides the participants panel. While it is open, `Up` / `Down` move through it. |
-| `F12` | Shows or hides the debug overlay. |
+| `F9` | Selects the next source-backed Trace claim; explains when no Trace is available. |
+| `F12` | Shows or hides the debug overlay and counter legend. |
 | `PageUp` / `PageDown` | Scrolls the room. |
 | `Ctrl+F` | Opens or closes search over the loaded transcript. While open, `Enter` / `Down` go to the next match, `Shift+Enter` / `Up` to the previous, `Esc` closes. |
 | `Ctrl+Y` | Copies the selected or focused messages to the clipboard (OSC 52). |
@@ -1576,7 +1577,7 @@ The bottom bar shows the most useful keys for your terminal width.
 | `r` (room focused) | Regenerates the focused member reply, or the latest reply when none is focused. |
 | `t` (room focused) | Retries the focused reply's failed or cancelled work item. Siblings are not restarted. |
 | `x` (room focused) | Stops only the focused reply's member. |
-| `Esc` | Closes the topmost open panel first. Then it cancels a pending cost preview, or clears attached quotes. After that it stops work. During a contest, press `Esc` twice within 2 seconds. |
+| `Esc` | Closes the topmost open panel first. Then it cancels a pending cost preview, or clears attached quotes. It dismisses notices before stopping work. Press `Esc` twice within 2 seconds to confirm a stop; any other key cancels confirmation. |
 | `q` | Quits, when focus is not in the input. |
 | `F1` / `?` | Context help; `?` stays text in a non-empty composer draft. Esc closes; `/` filters topics. |
 | `Ctrl+C` | Quits. |

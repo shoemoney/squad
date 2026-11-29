@@ -69,7 +69,7 @@ pub fn rank(candidate: &str, query: &str) -> Option<u8> {
 
 pub fn describe(token: &str, models: &[Model]) -> String {
     if token == "/help" {
-        return "Open context help [topic]".into();
+        return crate::help::command_hint(token);
     }
     if let Some(context) = crate::help::HelpContext::ALL
         .iter()
