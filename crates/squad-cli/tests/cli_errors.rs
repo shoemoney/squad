@@ -61,7 +61,8 @@ fn seed(root: &Path, prompts: &[(&str, u32)]) -> Vec<String> {
 fn every_failing_exit_has_a_sentence_a_fix_and_no_debug_text() {
     let root = tempfile::tempdir().unwrap();
     let key = [("OPENROUTER_API_KEY", "offline-fixture-key")];
-    let table: Vec<(&str, Vec<&str>, Vec<(&str, &str)>)> = vec![
+    type Case<'a> = (&'a str, Vec<&'a str>, Vec<(&'a str, &'a str)>);
+    let table: Vec<Case> = vec![
         ("send, no sessions", vec!["send", "@all hi"], key.to_vec()),
         ("export, no sessions", vec!["export", "room"], key.to_vec()),
         ("bare squad, piped", vec![], key.to_vec()),
