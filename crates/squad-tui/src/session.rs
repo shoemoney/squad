@@ -874,6 +874,27 @@ impl Session {
             }) && !self.transcript.superseded.contains_key(&message)
         })
     }
+    /// The failed card's diagnostic. A retryable reply always shows the retry
+    /// steps exactly once; a reply that is not a contest is never told to
+    /// rerun one.
+    fn failure_next_step(&self, work: WorkId, error: &ErrorPayload) -> String {
+        const RETRY_STEPS: &str = "F6, then ↑/↓ to this reply, then t";
+        if !self.can_retry(work) {
+            return self.retry_next_action(work).to_string();
+        }
+        let class = crate::help::classify_error(error);
+        let mut next = crate::help::next_action(class).message;
+        if next.to_lowercase().contains("contest") {
+            next = match class {
+                crate::help::DeadEnd::InvalidOutput => "The output was malformed.".into(),
+                _ => "Inspect the error details.".into(),
+            };
+        }
+        if !next.contains(RETRY_STEPS) {
+            next.push_str(&format!(" To retry: {RETRY_STEPS}."));
+        }
+        next
+    }
     pub fn retry_next_action(&self, work: WorkId) -> &'static str {
         if self.can_retry(work) {
             "F6, then ↑/↓ to this reply, then t"
@@ -909,16 +930,7 @@ impl Session {
         let Some(work) = error.work_id else {
             return;
         };
-        let diagnostic = if self.can_retry(work) {
-            crate::help::next_action(crate::help::classify_error(error)).message
-        } else {
-            String::new()
-        };
-        let next = if diagnostic.is_empty() {
-            self.retry_next_action(work)
-        } else {
-            &diagnostic
-        };
+        let next = self.failure_next_step(work, error);
         let message = format!(
             "{}\n{next}",
             crate::actions::notice_message(error.text.as_str()),

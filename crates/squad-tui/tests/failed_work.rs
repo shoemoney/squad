@@ -856,24 +856,98 @@ fn focused_actions_refresh_after_work_finishes_without_idle_redraws() {
 
 #[test]
 fn rate_limit_card_teaches_retry_once() {
+    let text = failed_card_text("PROVIDER_ERROR", Some(429), false);
+    assert_eq!(
+        text.matches("F6, then ↑/↓ to this reply, then t").count(),
+        1,
+        "{text}"
+    );
+}
+
+const RETRY_STEPS: &str = "F6, then ↑/↓ to this reply, then t";
+
+fn failed_card_text(code: &str, status_code: Option<u16>, retry_pending: bool) -> String {
     let mut a = app();
     let g = generation();
-    status(&mut a.session, &g, WorkStatus::Failed);
-    let error: ErrorPayload = serde_json::from_value(serde_json::json!({"code":"PROVIDER_ERROR", "text":"HTTP 429 rate limited", "retryable":true, "workId":g.work_id,"relatedEventId":g.trigger_event_id,"providerStatus":429})).unwrap();
-    commit(&mut a.session, &g, EnvelopePayload::Error(error));
-    let card = a
-        .session
+    if retry_pending {
+        a.session.begin_request(&Request::Retry {
+            request_id: EventId::new(),
+            work_id: g.work_id,
+        });
+    }
+    let error: ErrorPayload = serde_json::from_value(serde_json::json!({
+        "code": code, "text": "fixture failure", "retryable": true,
+        "workId": g.work_id, "relatedEventId": g.trigger_event_id,
+        "providerStatus": status_code
+    }))
+    .unwrap();
+    commit(
+        &mut a.session,
+        &g,
+        EnvelopePayload::WorkState(WorkStateEvent {
+            work_id: g.work_id,
+            trigger_event_id: g.trigger_event_id,
+            target: Target::Member(Nick::new("claude").unwrap()),
+            context_id: ContextId("main".into()),
+            attempt: g.attempt,
+            status: WorkStatus::Failed,
+            error: Some(error),
+            debate_id: None,
+            case_id: None,
+            contest_id: None,
+        }),
+    );
+    a.session
         .transcript
         .cards
         .values()
         .find(|c| c.work_id == Some(g.work_id))
-        .unwrap();
-    assert_eq!(
-        card.text
-            .matches("F6, then ↑/↓ to this reply, then t")
-            .count(),
-        1,
-        "{}",
-        card.text
-    );
+        .unwrap_or_else(|| panic!("{code}: no failed card"))
+        .text
+        .clone()
+}
+
+#[test]
+fn every_failure_class_teaches_retry_exactly_once_when_a_reply_can_be_retried() {
+    let classes: [(&str, Option<u16>); 12] = [
+        ("PROVIDER_ERROR", Some(401)),
+        ("CREDENTIALS_MISSING", None),
+        ("PROVIDER_ERROR", Some(429)),
+        ("RATE_LIMITED", None),
+        ("PROVIDER_TIMEOUT", None),
+        ("MODE_INVALID_OUTPUT", None),
+        ("COST_UNKNOWN", None),
+        ("DAILY_MAX_REACHED", None),
+        ("INTERNAL_ERROR", None),
+        ("STORAGE_LIMIT", None),
+        ("INVALID_COMMAND", None),
+        ("UNKNOWN_RECIPIENT", None),
+    ];
+    for (code, status_code) in classes {
+        let text = failed_card_text(code, status_code, false);
+        assert_eq!(
+            text.matches(RETRY_STEPS).count(),
+            1,
+            "{code} {status_code:?}: {text}"
+        );
+        assert!(
+            !text.to_lowercase().contains("contest"),
+            "{code} {status_code:?} is an ordinary reply and must not mention a contest: {text}"
+        );
+    }
+}
+
+#[test]
+fn no_failure_class_teaches_retry_when_a_retry_is_already_pending() {
+    for (code, status_code) in [
+        ("PROVIDER_ERROR", Some(401)),
+        ("PROVIDER_ERROR", Some(429)),
+        ("MODE_INVALID_OUTPUT", None),
+        ("INTERNAL_ERROR", None),
+    ] {
+        let text = failed_card_text(code, status_code, true);
+        assert!(!text.contains(RETRY_STEPS), "{code}: {text}");
+        assert!(!text.to_lowercase().contains("contest"), "{code}: {text}");
+        assert!(text.contains("fixture failure"), "{code}: {text}");
+    }
 }
