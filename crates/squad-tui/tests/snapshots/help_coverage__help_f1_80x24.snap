@@ -17,7 +17,7 @@ expression: terminal.backend()
 "│Ctrl+J newline · Enter send                                                   │"
 "│Ctrl+J: newline                                                               │"
 "│Alt+Enter: newline                                                            │"
-"│Shift+Enter: newline (Kitty); previous search match                           │"
+"│Up / Down: Recall previous / next submitted input on the first / last line    │"
 "│All topics · 10/46 · / filter:                                                │"
 "│  Survey claim map report                                                     │"
 "│  Probe matrix and decision tree                                              │"

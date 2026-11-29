@@ -373,16 +373,17 @@ pub fn newline_hint() -> String {
 /// Every key the composer help lists: its context rows plus the editing keys
 /// that dispatch through the shared table.
 pub fn composer_rows() -> impl Iterator<Item = &'static Binding> {
-    BINDINGS.iter().filter(|b| {
+    let editor = BINDINGS.iter().filter(|b| b.action == Action::Editor);
+    let shared = BINDINGS.iter().filter(|b| {
         matches!(
             b.action,
-            Action::Editor
-                | Action::HistoryPrevious
+            Action::HistoryPrevious
                 | Action::HistoryNext
                 | Action::SearchPrevious
                 | Action::DeleteWord
                 | Action::KillLine
                 | Action::LineEnd
         )
-    })
+    });
+    editor.chain(shared)
 }
