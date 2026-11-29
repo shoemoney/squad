@@ -1105,6 +1105,14 @@ impl App {
             || self.action_menu
             || !self.session.snapshot.preflights.is_empty()
     }
+    /// The composer is the surface that receives editing keys right now.
+    pub fn composer_active(&self) -> bool {
+        self.focus_input
+            && !self.search_open
+            && self.export_path.is_none()
+            && self.help.is_none()
+            && !self.read_only_surface()
+    }
     pub fn text_entry_focused(&self) -> bool {
         self.search_open
             || self.export_path.is_some()

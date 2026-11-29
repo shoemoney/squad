@@ -125,6 +125,35 @@ impl Palette {
             {
                 unavailable = Some("Switch to the relevant panel first".into());
             }
+            // Keys that only an editor, the composer or search consumes.
+            let editing = app.composer_active() || app.export_path.is_some();
+            if (matches!(
+                binding.action,
+                Action::ClearLine
+                    | Action::Complete
+                    | Action::DeleteWord
+                    | Action::KillLine
+                    | Action::LineEnd
+                    | Action::HistoryPrevious
+                    | Action::HistoryNext
+            ) || (binding.action == Action::Editor
+                && !matches!(binding.key, "Esc" | "Up / Down" | "Ctrl+R")))
+                && !editing
+            {
+                unavailable = Some("Focus the composer first".into());
+            }
+            if binding.action == Action::SearchPrevious
+                && !app.composer_active()
+                && !app.search_open
+            {
+                unavailable = Some("Focus the composer or search first".into());
+            }
+            if binding.action == Action::Filter && app.help.is_none() {
+                unavailable = Some("Open help first".into());
+            }
+            if binding.code == crossterm::event::KeyCode::Null {
+                unavailable = Some("Mouse only".into());
+            }
             if (app.text_entry_focused() && binding.key == "?")
                 || (app.help.is_some()
                     && !help::topic(context)

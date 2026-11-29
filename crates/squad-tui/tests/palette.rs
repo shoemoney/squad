@@ -321,15 +321,105 @@ fn binding_inventory_has_unique_context_keys_and_no_stale_build_claims() {
     }
 }
 
+fn listed(a: &App, key: &str) -> Vec<Option<String>> {
+    Palette::from_app(a)
+        .entries
+        .into_iter()
+        .filter(|e| e.key == key)
+        .map(|e| e.unavailable)
+        .collect()
+}
+
+fn availability(a: &App, key: &str) -> Vec<Option<String>> {
+    let found = listed(a, key);
+    assert!(!found.is_empty(), "no palette entry for {key}");
+    found
+}
+
 #[test]
 fn working_redraw_and_composer_bindings_are_available() {
     let a = app();
-    let p = Palette::from_app(&a);
-    for key in ["Ctrl+L", "Ctrl+J", "Up / Down", "Esc", "Ctrl+R"] {
-        for e in p.entries.iter().filter(|e| e.key == key) {
-            assert!(e.unavailable.is_none(), "{key}: {:?}", e.unavailable);
+    for key in [
+        "Ctrl+L",
+        "Ctrl+J",
+        "Up / Down",
+        "Esc",
+        "Ctrl+R",
+        "Ctrl+U",
+        "Tab",
+        "Ctrl+W",
+        "Ctrl+K",
+        "Ctrl+E",
+        "Alt+Up",
+        "Alt+Down",
+        "Ctrl+A",
+        "Shift+Tab",
+    ] {
+        for unavailable in availability(&a, key) {
+            assert!(unavailable.is_none(), "{key}: {unavailable:?}");
         }
     }
+}
+
+#[test]
+fn composer_editing_keys_are_unavailable_where_pressing_them_does_nothing() {
+    // Always listed; usable only while an editor has the keyboard.
+    let global = [
+        "Ctrl+U",
+        "Tab",
+        "Ctrl+W",
+        "Ctrl+K",
+        "Ctrl+E",
+        "Alt+Up",
+        "Alt+Down",
+        "Shift+Enter",
+    ];
+    // Listed only in the composer context.
+    let contextual = ["Ctrl+J", "Ctrl+A", "Alt+Enter", "Shift+Tab", "Shift+Left"];
+    let still_work = ["Ctrl+L", "Up", "Down", "Esc", "Ctrl+F", "Ctrl+C"];
+    let mut transcript = app();
+    press(&mut transcript, KeyCode::F(6));
+    assert!(!transcript.composer_active());
+    let mut plan = app();
+    pending_plan(&mut plan);
+    assert!(!plan.composer_active());
+    for surface in [&transcript, &plan] {
+        for key in global {
+            assert!(
+                availability(surface, key).iter().all(Option::is_some),
+                "{key} does nothing outside the composer"
+            );
+        }
+        for key in contextual {
+            assert!(
+                listed(surface, key).iter().all(Option::is_some),
+                "{key} does nothing outside the composer"
+            );
+        }
+    }
+    for key in still_work {
+        for unavailable in availability(&transcript, key) {
+            assert!(unavailable.is_none(), "{key}: {unavailable:?}");
+        }
+    }
+    let composer = app();
+    assert!(composer.composer_active());
+    for key in global.into_iter().chain(contextual) {
+        assert!(
+            availability(&composer, key).iter().all(Option::is_none),
+            "{key} works in the composer"
+        );
+    }
+}
+
+#[test]
+fn keys_that_never_act_in_the_current_context_are_unavailable() {
+    let a = app();
+    assert!(availability(&a, "Mouse wheel").iter().all(Option::is_some));
+    assert!(availability(&a, "Left click").iter().all(Option::is_some));
+    let mut transcript = app();
+    press(&mut transcript, KeyCode::F(6));
+    assert!(availability(&transcript, "/").iter().all(Option::is_some));
 }
 
 fn recalled_draft() -> App {
