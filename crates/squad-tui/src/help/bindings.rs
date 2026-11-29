@@ -1,0 +1,123 @@
+//! Canonical key identities shared by dispatch, footer and help.
+use super::HelpContext;
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Action {
+    Help,
+    Escape,
+    Focus,
+    Participants,
+    Detail,
+    Grid,
+    Trace,
+    Debug,
+    PageUp,
+    PageDown,
+    End,
+    Search,
+    Copy,
+    Quit,
+    Up,
+    Down,
+    Enter,
+    Filter,
+    Complete,
+    Select,
+    Retry,
+    Regenerate,
+    Stop,
+    Confirm,
+    Cancel,
+}
+pub struct Binding {
+    pub context: Option<HelpContext>,
+    pub key: &'static str,
+    pub code: KeyCode,
+    pub modifiers: KeyModifiers,
+    pub action: Action,
+    pub description: &'static str,
+}
+macro_rules! b {
+    ($key:literal, $code:expr, $mods:expr, $action:ident, $description:literal) => {
+        Binding {
+            context: None,
+            key: $key,
+            code: $code,
+            modifiers: $mods,
+            action: Action::$action,
+            description: $description,
+        }
+    };
+}
+use KeyModifiers as M;
+pub const BINDINGS: &[Binding] = &[
+    b!("F1", KeyCode::F(1), M::NONE, Help, "Help"),
+    b!("?", KeyCode::Char('?'), M::NONE, Help, "help"),
+    b!("Esc", KeyCode::Esc, M::NONE, Escape, "Close / stop"),
+    b!("F6", KeyCode::F(6), M::NONE, Focus, "Focus"),
+    b!("F8", KeyCode::F(8), M::NONE, Participants, "Models"),
+    b!("F7", KeyCode::F(7), M::NONE, Detail, "Details"),
+    b!("F5", KeyCode::F(5), M::NONE, Grid, "Grid"),
+    b!("F9", KeyCode::F(9), M::NONE, Trace, "Trace claim"),
+    b!("F12", KeyCode::F(12), M::NONE, Debug, "Debug"),
+    b!("PgUp", KeyCode::PageUp, M::NONE, PageUp, "Page up"),
+    b!("PgDn", KeyCode::PageDown, M::NONE, PageDown, "Page down"),
+    b!("End", KeyCode::End, M::NONE, End, "Return live"),
+    b!("Ctrl+F", KeyCode::Char('f'), M::CONTROL, Search, "Search"),
+    b!("Ctrl+Y", KeyCode::Char('y'), M::CONTROL, Copy, "Copy"),
+    b!("Ctrl+C", KeyCode::Char('c'), M::CONTROL, Quit, "Exit"),
+    b!("Up", KeyCode::Up, M::NONE, Up, "Previous"),
+    b!("Down", KeyCode::Down, M::NONE, Down, "Next"),
+    b!("Enter", KeyCode::Enter, M::NONE, Enter, "Open / submit"),
+    b!("/", KeyCode::Char('/'), M::NONE, Filter, "Filter topics"),
+    b!("Tab", KeyCode::Tab, M::NONE, Complete, "Complete"),
+    b!("Space", KeyCode::Char(' '), M::NONE, Select, "Select reply"),
+    b!("t", KeyCode::Char('t'), M::NONE, Retry, "Retry reply"),
+    b!(
+        "r",
+        KeyCode::Char('r'),
+        M::NONE,
+        Regenerate,
+        "Regenerate reply"
+    ),
+    b!("x", KeyCode::Char('x'), M::NONE, Stop, "Stop reply"),
+    b!("y", KeyCode::Char('y'), M::NONE, Confirm, "Confirm plan"),
+    b!("n", KeyCode::Char('n'), M::NONE, Cancel, "Cancel plan"),
+];
+pub const RECOVERY_KEYS: &[(&str, &str)] = &[("F1", "Help"), ("Ctrl+C", "Exit")];
+pub fn parse(key: &str) -> Option<&'static Binding> {
+    BINDINGS.iter().find(|b| b.key == key)
+}
+pub fn matches(key: &KeyEvent, action: Action) -> bool {
+    BINDINGS.iter().any(|b| {
+        b.action == action
+            && b.code == key.code
+            && key.modifiers.difference(M::SHIFT) == b.modifiers
+    })
+}
+pub fn footer(ctx: HelpContext) -> String {
+    let actions: &[Action] = match ctx {
+        HelpContext::Composer => &[Action::Focus, Action::Complete, Action::Search],
+        HelpContext::Transcript => &[Action::Focus, Action::Retry, Action::Copy],
+        _ => &[Action::Escape, Action::Focus],
+    };
+    let mut parts: Vec<_> = actions
+        .iter()
+        .filter_map(|a| BINDINGS.iter().find(|b| b.action == *a))
+        .map(|b| format!("{} {}", b.key, b.description))
+        .collect();
+    let help = parse("?").expect("help binding");
+    parts.push(format!("{} {}", help.key, help.description));
+    parts.join(" · ")
+}
+
+pub const fn hint(action: Action) -> (&'static str, &'static str) {
+    let mut i = 0;
+    while i < BINDINGS.len() {
+        if BINDINGS[i].action as u8 == action as u8 {
+            return (BINDINGS[i].key, BINDINGS[i].description);
+        }
+        i += 1;
+    }
+    panic!("missing binding")
+}

@@ -16,6 +16,7 @@ use squad_protocol::*;
 use std::time::Duration;
 
 pub struct App {
+    pub help: Option<crate::widgets::help::HelpState>,
     pub session_id: Option<String>,
     pub composed: crate::composed::Composed,
     pub session: Session,
@@ -69,10 +70,82 @@ pub struct App {
     pub working: Option<String>,
 }
 impl App {
+    pub fn help_context(&self) -> crate::help::HelpContext {
+        use crate::help::HelpContext as H;
+        if self.export_path.is_some() {
+            return H::ExportPath;
+        }
+        if self.search_open {
+            return H::Search;
+        }
+        if self.participant_details {
+            return H::Participants;
+        }
+        if self.debug_open {
+            return H::Debug;
+        }
+        if self.completion_open {
+            return H::Typeahead;
+        }
+        if !self.session.snapshot.preflights.is_empty() || self.stop_confirmation.is_some() {
+            return H::Confirm;
+        }
+        if self.session.snapshot.context.pending_human.is_some() {
+            return H::HumanStep;
+        }
+        if self.session.pick.is_some() {
+            return H::Pick;
+        }
+        if self.composed.verdict_expanded {
+            return H::Detail;
+        }
+        if self.action_menu {
+            return H::Actions;
+        }
+        if !self.focus_input {
+            if let Some(id) = self.msg_focus
+                && let Some(event) = self
+                    .session
+                    .snapshot
+                    .events
+                    .iter()
+                    .find(|e| e.base.id == id)
+            {
+                match &event.content {
+                    EnvelopePayload::Verdict(_)
+                    | EnvelopePayload::CaseOpened(_)
+                    | EnvelopePayload::CaseRuling(_) => return H::Verdict,
+                    EnvelopePayload::ContestReport(_) => return H::Reports,
+                    _ => {}
+                }
+            }
+            if let Some(state) = &self.session.snapshot.context.active_contest {
+                return crate::help::contest_context(state);
+            }
+            if let Some(contest) = self.session.contests.values().next_back() {
+                if contest.trace.selected_claim.is_some() {
+                    return H::TraceClaim;
+                }
+                if contest.crosscheck.grid.is_some() {
+                    return H::Grid;
+                }
+                if let Some(state) = &contest.state {
+                    return crate::help::contest_context(state);
+                }
+            }
+            return H::Transcript;
+        }
+        if self.notice.is_some() || self.session.last_error.is_some() {
+            return H::Error;
+        }
+        H::Composer
+    }
+
     pub fn new(caps: TerminalCaps) -> Self {
         let clock = SystemClock::default();
         let theme = crate::theme::Theme::new(caps.color);
         Self {
+            help: None,
             session: Session::default(),
             session_id: None,
             composed: crate::composed::Composed::default(),
@@ -133,6 +206,31 @@ impl App {
     }
     pub fn submit(&mut self) {
         if self.awaiting_ack {
+            return;
+        }
+        let draft = self.input.text().trim();
+        if draft == "/help" || draft.starts_with("/help ") {
+            let query = draft
+                .strip_prefix("/help")
+                .unwrap_or_default()
+                .trim()
+                .to_lowercase();
+            self.completion_open = false;
+            let context = crate::help::HelpContext::ALL
+                .iter()
+                .copied()
+                .find(|c| {
+                    let t = crate::help::topic(*c);
+                    t.id == query || t.title.to_lowercase() == query
+                })
+                .unwrap_or_else(|| self.help_context());
+            let mut help = crate::widgets::help::HelpState::new(context);
+            if !query.is_empty() && crate::help::topic(context).id != query {
+                help.filter = query;
+            }
+            self.help = Some(help);
+            self.clear_submitted_input();
+            self.dirty = true;
             return;
         }
         let meta = self.quotes.metadata();
@@ -690,6 +788,9 @@ impl App {
         }
     }
     pub fn handle(&mut self, event: Event, now: Duration) {
+        if self.help.is_some() && !matches!(event, Event::Key(_) | Event::Resize(..)) {
+            return;
+        }
         if let Event::Resize(_, _) = event {
             self.fx.settle();
             self.dirty = true;
@@ -729,14 +830,36 @@ impl App {
             if key.kind == KeyEventKind::Release {
                 return;
             }
+            if let Some(help) = &mut self.help {
+                if crate::help::bindings::matches(key, crate::help::bindings::Action::Quit) {
+                    self.quit = true;
+                } else if help.key(key) {
+                    self.help = None;
+                }
+                self.dirty = true;
+                return;
+            }
+            if crate::help::bindings::matches(key, crate::help::bindings::Action::Help)
+                && (key.code == KeyCode::F(1)
+                    || !self.focus_input
+                    || self.participant_details
+                    || self.search_open
+                    || self.debug_open
+                    || self.export_path.is_some()
+                    || self.input.text().is_empty())
+            {
+                self.help = Some(crate::widgets::help::HelpState::new(self.help_context()));
+                self.dirty = true;
+                return;
+            }
             // Settle animation without consuming the key. Input always proceeds.
             self.fx.settle();
-            if key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL) {
+            if crate::help::bindings::matches(key, crate::help::bindings::Action::Quit) {
                 self.quit = true;
                 return;
             }
             if key.kind == KeyEventKind::Press && self.export_path.is_none() {
-                if key.code == KeyCode::Char('f') && key.modifiers.contains(KeyModifiers::CONTROL) {
+                if crate::help::bindings::matches(key, crate::help::bindings::Action::Search) {
                     if self.search_open {
                         self.close_search();
                     } else {
@@ -744,7 +867,7 @@ impl App {
                     }
                     return;
                 }
-                if key.code == KeyCode::Char('y') && key.modifiers.contains(KeyModifiers::CONTROL) {
+                if crate::help::bindings::matches(key, crate::help::bindings::Action::Copy) {
                     self.copy_selected();
                     return;
                 }
@@ -829,11 +952,19 @@ impl App {
                         self.escape(now);
                         return;
                     }
-                    KeyCode::F(9) => {
+                    _ if crate::help::bindings::matches(
+                        key,
+                        crate::help::bindings::Action::Trace,
+                    ) =>
+                    {
                         self.next_trace_claim();
                         return;
                     }
-                    KeyCode::F(8) => {
+                    _ if crate::help::bindings::matches(
+                        key,
+                        crate::help::bindings::Action::Participants,
+                    ) =>
+                    {
                         self.participant_details = !self.participant_details;
                         self.dirty = true;
                         return;
@@ -887,7 +1018,11 @@ impl App {
                         self.stop_focused();
                         return;
                     }
-                    KeyCode::F(5) => {
+                    _ if crate::help::bindings::matches(
+                        key,
+                        crate::help::bindings::Action::Grid,
+                    ) =>
+                    {
                         if let Some((_, contest)) = self
                             .session
                             .contests
@@ -909,7 +1044,11 @@ impl App {
                         }
                         return;
                     }
-                    KeyCode::F(7) => {
+                    _ if crate::help::bindings::matches(
+                        key,
+                        crate::help::bindings::Action::Detail,
+                    ) =>
+                    {
                         self.composed.toggle_verdict();
                         self.session.transcript.pause_follow();
                         for view in self.session.probes.values_mut() {
@@ -926,7 +1065,11 @@ impl App {
                         self.dirty = true;
                         return;
                     }
-                    KeyCode::F(12) => {
+                    _ if crate::help::bindings::matches(
+                        key,
+                        crate::help::bindings::Action::Debug,
+                    ) =>
+                    {
                         self.debug_open = !self.debug_open;
                         self.dirty = true;
                         return;
@@ -939,7 +1082,11 @@ impl App {
                         self.resume_live();
                         return;
                     }
-                    KeyCode::F(6) => {
+                    _ if crate::help::bindings::matches(
+                        key,
+                        crate::help::bindings::Action::Focus,
+                    ) =>
+                    {
                         self.focus_input = !self.focus_input;
                         self.dirty = true;
                         return;

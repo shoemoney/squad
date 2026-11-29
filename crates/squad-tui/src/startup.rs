@@ -97,7 +97,7 @@ impl StartupScreen {
         };
         Paragraph::new(lines).render(content, buffer);
         if area.height > 0 {
-            Paragraph::new(" Ctrl+C to quit")
+            Paragraph::new(" Ctrl+C quit · ? help")
                 .render(Rect::new(area.x, area.bottom() - 1, area.width, 1), buffer);
         }
     }
@@ -145,24 +145,30 @@ pub async fn wait<T>(
     tokio::pin!(opening);
     let mut tick = tokio::time::interval(Duration::from_millis(30));
     let mut progress_open = true;
+    let mut help: Option<crate::widgets::help::HelpState> = None;
     loop {
         tokio::select! {
             biased;
             _ = tick.tick() => {
                 for _ in 0..32 {
                     if !event::poll(Duration::ZERO)? { break; }
-                    if let Event::Key(key) = event::read()?
-                        && key.kind != KeyEventKind::Release
-                        && key.code == KeyCode::Char('c')
-                        && key.modifiers.contains(KeyModifiers::CONTROL) {
-                        return Ok(None);
+                    if let Event::Key(key) = event::read()? && key.kind != KeyEventKind::Release {
+                        if key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL) { return Ok(None); }
+                        if let Some(state) = &mut help { if state.key(&key) { help = None; } }
+                        else if crate::help::bindings::matches(&key, crate::help::bindings::Action::Help) { help = Some(crate::widgets::help::HelpState::new(crate::help::HelpContext::Startup)); }
                     }
                 }
-                terminal.draw(|frame| screen.render(frame.area(), frame.buffer_mut(), started.elapsed()))?;
+                terminal.draw(|frame| {
+                    screen.render(frame.area(), frame.buffer_mut(), started.elapsed());
+                    if let Some(help) = &help { crate::widgets::help::render(help, frame.area(), frame.buffer_mut()); }
+                })?;
             }
             update = progress.recv(), if progress_open => {
                 match update { Some(update) => screen.update(update), None => progress_open = false }
-                terminal.draw(|frame| screen.render(frame.area(), frame.buffer_mut(), started.elapsed()))?;
+                terminal.draw(|frame| {
+                    screen.render(frame.area(), frame.buffer_mut(), started.elapsed());
+                    if let Some(help) = &help { crate::widgets::help::render(help, frame.area(), frame.buffer_mut()); }
+                })?;
             }
             signal = tokio::signal::ctrl_c() => { signal?; return Ok(None); },
             result = &mut opening => return Ok(Some((result, guard, terminal))),

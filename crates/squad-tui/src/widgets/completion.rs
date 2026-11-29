@@ -31,6 +31,22 @@ impl CompletionState {
         if caret > raw.len() || !raw.is_char_boundary(caret) {
             return Self::default();
         }
+        if let Some(query) = raw.strip_prefix("/help ")
+            && caret == raw.len()
+        {
+            let items = crate::help::HelpContext::ALL
+                .iter()
+                .map(|c| crate::help::topic(*c).id)
+                .filter(|id| crate::typeahead::rank(id, query).is_some())
+                .map(str::to_owned)
+                .collect();
+            return Self {
+                items,
+                selected: 0,
+                replace: 6..caret,
+                descriptions: vec![],
+            };
+        }
         // An unfinished code span is still protected. The shared lexer reports its span.
         let prefix_tokens = match tokenize(&raw[..caret]) {
             Ok(tokens) => tokens,

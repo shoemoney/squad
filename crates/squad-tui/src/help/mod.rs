@@ -1,0 +1,189 @@
+//! Contextual help. The registry macro generates both the enum and exhaustive inventory.
+mod content {
+    pub mod errors;
+    pub mod modes;
+    pub mod panels;
+    pub mod room;
+    pub mod startup;
+}
+pub mod bindings;
+#[derive(Debug)]
+pub struct HelpTopic {
+    pub id: &'static str,
+    pub title: &'static str,
+    pub summary: &'static str,
+    pub keys: &'static [(&'static str, &'static str)],
+    pub commands: &'static [(&'static str, &'static str)],
+    pub tips: &'static [&'static str],
+    pub see_also: &'static [HelpContext],
+}
+macro_rules! contexts { ($($v:ident => $area:ident),+ $(,)?) => {
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)] pub enum HelpContext { $($v),+ }
+ impl HelpContext { pub const ALL: &'static [Self] = &[$(Self::$v),+]; }
+ pub fn topic(ctx: HelpContext) -> &'static HelpTopic { match ctx { $(HelpContext::$v => &content::$area::$v),+ } }
+}; }
+contexts! {
+Startup => startup,
+MissingKey => startup,
+TooSmall => startup,
+Composer => room,
+Transcript => room,
+Search => room,
+Typeahead => room,
+Confirm => room,
+ExportPath => room,
+Pick => room,
+HumanStep => room,
+Participants => panels,
+Debug => panels,
+Grid => panels,
+Detail => panels,
+TraceClaim => panels,
+Verdict => panels,
+Reports => panels,
+Actions => panels,
+Error => errors,
+Debate => modes,
+Grill => modes,
+Tournament => modes,
+Census => modes,
+Crosscheck => modes,
+Survey => modes,
+Probe => modes,
+Forge => modes,
+Forecast => modes,
+Decide => modes,
+Negotiate => modes,
+BlowItUp => modes,
+Readback => modes,
+Debugging => modes,
+Trace => modes,
+Rank => modes,
+Tune => modes,
+BassAckwardsPrd => modes,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub enum DeadEnd {
+    Error,
+    EmptyRoom,
+    MissingKey,
+    CapRefusal,
+    Stopped,
+    Failed,
+    UnknownCommand,
+    OfflineMember,
+}
+pub struct NextAction {
+    pub message: &'static str,
+    pub keys: &'static [(&'static str, &'static str)],
+}
+pub fn next_action(state: DeadEnd) -> NextAction {
+    let message = match state {
+        DeadEnd::Error => "Read the error; select failed reply work and press t to retry.",
+        DeadEnd::EmptyRoom => "Write @all and a question, then press Enter.",
+        DeadEnd::MissingKey => "Set OPENROUTER_API_KEY and restart; run squad doctor.",
+        DeadEnd::CapRefusal => "Review /cost and the configured daily cap before trying again.",
+        DeadEnd::Stopped => "Review partial results with /save or start a new contest.",
+        DeadEnd::Failed => "Inspect failed work; select a failed reply and press t to retry.",
+        DeadEnd::UnknownCommand => "Use /help to find supported commands.",
+        DeadEnd::OfflineMember => {
+            "Check model configuration with squad doctor or choose another @member."
+        }
+    };
+    NextAction {
+        message,
+        keys: bindings::RECOVERY_KEYS,
+    }
+}
+pub fn next_action_line(state: DeadEnd) -> String {
+    let n = next_action(state);
+    format!("Next: {} · Ctrl+C exit · ? help", n.message)
+}
+
+pub fn contest_context(state: &squad_protocol::ContestState) -> HelpContext {
+    use squad_protocol::ContestState as S;
+    match state {
+        S::Debate(_) => HelpContext::Debate,
+        S::Grill(_) => HelpContext::Grill,
+        S::Tournament(_) => HelpContext::Tournament,
+        S::Census(_) => HelpContext::Census,
+        S::Survey(_) => HelpContext::Survey,
+        S::Probe(_) => HelpContext::Probe,
+        S::Forge(_) => HelpContext::Forge,
+        S::Tune(_) => HelpContext::Tune,
+        S::BassAckwardsPrd(_) => HelpContext::BassAckwardsPrd,
+        S::Forecast(_) => HelpContext::Forecast,
+        S::Decide(_) => HelpContext::Decide,
+        S::Negotiate(_) => HelpContext::Negotiate,
+        S::BlowItUp(_) => HelpContext::BlowItUp,
+        S::Readback(_) => HelpContext::Readback,
+        S::Debugging(_) => HelpContext::Debugging,
+        S::Trace(_) => HelpContext::Trace,
+        S::Rank(_) => HelpContext::Rank,
+        S::Generic(s) => kind_context(s.kind),
+        S::Selection(_) => HelpContext::Pick,
+    }
+}
+
+pub fn dead_end(app: &crate::app::App) -> Option<DeadEnd> {
+    if let Some(message) = app.notice.as_ref().or(app.session.last_error.as_ref()) {
+        let message = message.to_lowercase();
+        return Some(if message.contains("cap") {
+            DeadEnd::CapRefusal
+        } else if message.contains("unknown") {
+            DeadEnd::UnknownCommand
+        } else {
+            DeadEnd::Error
+        });
+    }
+    for contest in app.session.contests.values().rev() {
+        match contest.outcome() {
+            Some(crate::widgets::contest_status::RunOutcome::Stopped) => {
+                return Some(DeadEnd::Stopped);
+            }
+            Some(crate::widgets::contest_status::RunOutcome::Failed) => {
+                return Some(DeadEnd::Failed);
+            }
+            _ => {}
+        }
+    }
+    if app
+        .session
+        .snapshot
+        .participants
+        .iter()
+        .any(|p| p.status == squad_protocol::PresenceStatus::Offline)
+    {
+        return Some(DeadEnd::OfflineMember);
+    }
+    if app.session.snapshot.events.is_empty() {
+        return Some(DeadEnd::EmptyRoom);
+    }
+    None
+}
+
+/// Contest kind mapping is exhaustive across the protocol registry.
+pub fn kind_context(kind: squad_protocol::ContestKind) -> HelpContext {
+    use squad_protocol::ContestKind as K;
+    match kind {
+        K::Debate => HelpContext::Debate,
+        K::Grill => HelpContext::Grill,
+        K::Tournament => HelpContext::Tournament,
+        K::Census => HelpContext::Census,
+        K::Crosscheck => HelpContext::Crosscheck,
+        K::Survey => HelpContext::Survey,
+        K::Probe => HelpContext::Probe,
+        K::Forge => HelpContext::Forge,
+        K::Forecast => HelpContext::Forecast,
+        K::Decide => HelpContext::Decide,
+        K::Negotiate => HelpContext::Negotiate,
+        K::BlowItUp => HelpContext::BlowItUp,
+        K::Readback => HelpContext::Readback,
+        K::Debugging => HelpContext::Debugging,
+        K::Trace => HelpContext::Trace,
+        K::Rank => HelpContext::Rank,
+        K::Tune => HelpContext::Tune,
+        K::BassAckwardsPrd => HelpContext::BassAckwardsPrd,
+    }
+}
