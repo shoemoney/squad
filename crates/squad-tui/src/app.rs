@@ -1010,6 +1010,9 @@ impl App {
         self.dirty = true;
     }
     pub fn expire(&mut self, now: Duration) {
+        for event in self.terminal_replies.expire() {
+            self.handle_filtered(event, now);
+        }
         if !self.focus_input
             && self.msg_focus.is_some()
             && self.notice.as_deref().is_some_and(|n| {
@@ -1051,6 +1054,9 @@ impl App {
             self.session.transcript.batch_deadline,
             self.tips_enabled
                 .then(|| Duration::from_secs((self.tip_epoch + 1) * 8)),
+            self.terminal_replies
+                .deadline()
+                .map(|at| self.now() + at.saturating_duration_since(std::time::Instant::now())),
         ]
         .into_iter()
         .flatten()

@@ -42,6 +42,14 @@ All notable changes to Squad will be documented in this file, following
 
 - Restore a stashed draft before saving it to history when a palette command or help example replaces recalled input.
 
+- Never lose an edited recalled history entry when a palette command or help example replaces the composer: the edit and the stashed draft both go to history, and the notice says which were saved.
+
+- Every retryable failed reply shows `F6, then ↑/↓ to this reply, then t` exactly once, whatever the error class, and an ordinary reply is never told to rerun a contest.
+
+- The palette marks a key unavailable exactly where pressing it does nothing (composer editing keys outside the composer, `/` outside help, mouse-only entries).
+
+- The OSC 11 reply filter keeps held keys in order around paste, mouse and resize events, drops an unterminated or timed-out reply instead of typing it into the composer, and the unused synchronous background probe is removed.
+
 - Remove contradictory and duplicate help bindings, keep working composer and redraw commands available, and label q as cancelling a pending plan.
 
 - Keep Ctrl+C active in the command palette, prevent hidden palettes below 80×24, and clear the full background behind the overlay.

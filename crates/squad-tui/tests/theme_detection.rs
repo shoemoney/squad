@@ -2,9 +2,9 @@
 use ratatui::layout::Size;
 use squad_tui::{
     fx::{Background, ColorTier, TerminalCaps, ThemeMode},
-    terminal::{BACKGROUND_QUERY, parse_background_reply, query_background},
+    terminal::{BackgroundReplies, parse_background_reply},
 };
-use std::{collections::BTreeMap, io, time::Duration};
+use std::{collections::BTreeMap, time::Duration};
 
 fn caps(vars: &[(&str, &str)]) -> TerminalCaps {
     let vars: BTreeMap<_, _> = vars.iter().copied().collect();
@@ -149,91 +149,6 @@ fn osc11_replies_parse_in_every_common_shape() {
 }
 
 #[test]
-fn a_silent_terminal_returns_none_within_the_budget_and_reads_nothing_back() {
-    let mut written = Vec::new();
-    let mut calls = 0;
-    let started = std::time::Instant::now();
-    let answer = query_background(
-        &mut written,
-        |timeout| {
-            calls += 1;
-            assert!(timeout <= Duration::from_millis(40));
-            std::thread::sleep(timeout);
-            Ok(None)
-        },
-        Duration::from_millis(40),
-    );
-    assert_eq!(answer, None);
-    assert_eq!(written, BACKGROUND_QUERY);
-    assert!(calls >= 1);
-    assert!(
-        started.elapsed() < Duration::from_millis(500),
-        "must not hang startup"
-    );
-}
-
-#[test]
-fn a_failing_terminal_or_writer_is_not_fatal() {
-    let mut written = Vec::new();
-    let answer = query_background(
-        &mut written,
-        |_| Err(io::Error::from(io::ErrorKind::BrokenPipe)),
-        Duration::from_millis(20),
-    );
-    assert_eq!(answer, None);
-    struct Closed;
-    impl io::Write for Closed {
-        fn write(&mut self, _: &[u8]) -> io::Result<usize> {
-            Err(io::Error::from(io::ErrorKind::BrokenPipe))
-        }
-        fn flush(&mut self) -> io::Result<()> {
-            Ok(())
-        }
-    }
-    assert_eq!(
-        query_background(&mut Closed, |_| Ok(None), Duration::from_millis(20)),
-        None
-    );
-}
-
-#[test]
-fn fragmented_replies_are_collected_and_the_attribute_reply_ends_the_wait() {
-    let mut chunks = [
-        b"\x1b]11;rgb:ff".to_vec(),
-        b"ff/ffff/ffff\x07\x1b[?6".to_vec(),
-        b"2;c".to_vec(),
-    ]
-    .into_iter();
-    let mut reads = 0;
-    let answer = query_background(
-        &mut Vec::new(),
-        |_| {
-            reads += 1;
-            Ok(chunks.next())
-        },
-        Duration::from_secs(5),
-    );
-    assert_eq!(answer, Some(Background::Light));
-    assert_eq!(
-        reads, 3,
-        "stops at the device-attributes reply, not at the timeout"
-    );
-}
-
-#[test]
-fn a_terminal_that_ignores_osc11_but_answers_attributes_finishes_at_once() {
-    let mut chunks = [b"\x1b[?62;4c".to_vec()].into_iter();
-    let started = std::time::Instant::now();
-    let answer = query_background(
-        &mut Vec::new(),
-        |_| Ok(chunks.next()),
-        Duration::from_secs(5),
-    );
-    assert_eq!(answer, None);
-    assert!(started.elapsed() < Duration::from_millis(200));
-}
-
-#[test]
 fn late_background_replies_never_become_composer_text_and_real_keys_survive() {
     use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers as M};
     use squad_tui::app::App;
@@ -268,4 +183,104 @@ fn async_background_probe_cannot_end_keyboard_negotiation_early() {
     squad_tui::terminal::request_background(&mut written).unwrap();
     assert_eq!(written, b"\x1b]11;?\x07");
     assert!(!written.windows(3).any(|bytes| bytes == b"\x1b[c"));
+}
+
+mod reply_filter {
+    use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers as M};
+    use squad_tui::{fx::Background, terminal::BackgroundReplies};
+    use std::time::{Duration, Instant};
+
+    fn key(code: KeyCode, mods: M) -> Event {
+        Event::Key(KeyEvent::new(code, mods))
+    }
+    fn alt_bracket() -> Event {
+        key(KeyCode::Char(']'), M::ALT)
+    }
+    fn chars(text: &str) -> Vec<Event> {
+        text.chars()
+            .map(|c| key(KeyCode::Char(c), M::NONE))
+            .collect()
+    }
+    fn feed(filter: &mut BackgroundReplies, events: Vec<Event>) -> Vec<Event> {
+        events.into_iter().flat_map(|e| filter.push(e)).collect()
+    }
+
+    #[test]
+    fn a_users_own_alt_bracket_then_typing_is_replayed_intact_and_in_order() {
+        let mut filter = BackgroundReplies::default();
+        let mut typed = vec![alt_bracket()];
+        typed.extend(chars("hello"));
+        let mut replayed = feed(&mut filter, typed.clone());
+        assert_eq!(replayed, typed);
+        assert!(filter.deadline().is_none(), "nothing stays held");
+        assert!(filter.background.is_none());
+        // A longer false start that still mismatches the reply prefix.
+        let mut typed = vec![alt_bracket()];
+        typed.extend(chars("11x"));
+        replayed = feed(&mut filter, typed.clone());
+        assert_eq!(replayed, typed);
+    }
+
+    #[test]
+    fn a_held_alt_bracket_is_not_overtaken_by_paste_mouse_or_resize() {
+        for other in [
+            Event::Paste("pasted".into()),
+            Event::Resize(100, 30),
+            Event::FocusGained,
+        ] {
+            let mut filter = BackgroundReplies::default();
+            assert!(filter.push(alt_bracket()).is_empty(), "held");
+            assert_eq!(
+                filter.push(other.clone()),
+                vec![alt_bracket(), other.clone()],
+                "the user's key stays ahead of {other:?}"
+            );
+            assert!(filter.deadline().is_none());
+        }
+    }
+
+    #[test]
+    fn a_resize_in_the_middle_of_a_reply_does_not_leak_it() {
+        let mut filter = BackgroundReplies::default();
+        let mut out = feed(&mut filter, vec![alt_bracket()]);
+        out.extend(feed(&mut filter, chars("11;rgb:ffff")));
+        out.extend(filter.push(Event::Resize(90, 30)));
+        out.extend(feed(&mut filter, chars("/ffff/ffff")));
+        out.extend(filter.push(key(KeyCode::Char('g'), M::CONTROL)));
+        assert_eq!(out, vec![Event::Resize(90, 30)]);
+        assert_eq!(filter.background, Some(Background::Light));
+    }
+
+    #[test]
+    fn an_unterminated_reply_is_dropped_and_only_the_next_real_key_survives() {
+        let mut filter = BackgroundReplies::default();
+        let mut out = feed(&mut filter, vec![alt_bracket()]);
+        out.extend(feed(&mut filter, chars("11;rgb:ffff")));
+        assert!(out.is_empty(), "held while it still looks like a reply");
+        out.extend(filter.push(key(KeyCode::Char('x'), M::NONE)));
+        assert_eq!(out, chars("x"), "no reply bytes reach the composer");
+        assert!(filter.deadline().is_none());
+        assert!(filter.background.is_none(), "never completed");
+    }
+
+    #[test]
+    fn a_timed_out_reply_is_dropped_but_a_timed_out_user_key_is_replayed() {
+        let later = Instant::now() + Duration::from_secs(5);
+        let mut filter = BackgroundReplies::default();
+        feed(&mut filter, vec![alt_bracket()]);
+        feed(&mut filter, chars("11;rgb:ff"));
+        assert!(filter.deadline().is_some());
+        assert!(filter.expire_at(Instant::now()).is_empty(), "not yet");
+        assert!(
+            filter.expire_at(later).is_empty(),
+            "reply bytes are dropped"
+        );
+        assert!(filter.deadline().is_none());
+        assert_eq!(feed(&mut filter, chars("ok")), chars("ok"));
+
+        let mut filter = BackgroundReplies::default();
+        assert!(filter.push(alt_bracket()).is_empty());
+        assert_eq!(filter.expire_at(later), vec![alt_bracket()]);
+        assert!(filter.deadline().is_none());
+    }
 }
