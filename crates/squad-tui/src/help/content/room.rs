@@ -93,7 +93,7 @@ pub static ExportPath: HelpTopic = HelpTopic {
 pub static Pick: HelpTopic = HelpTopic {
     id: "pick",
     title: "Participant selection",
-    summary: "Choose from the eligible members with /pick. Other room messages remain available while selection waits.",
+    summary: "Choose from the eligible members by typing the @names. Other room messages remain available while selection waits.",
     keys: &[super::super::bindings::hint(
         super::super::bindings::Action::Help,
     )],

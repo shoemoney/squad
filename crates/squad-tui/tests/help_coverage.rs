@@ -248,3 +248,52 @@ fn question_marks_belong_to_every_text_editor() {
     assert!(help::bindings::key_strip(true).contains("F1 help"));
     assert!(help::bindings::key_strip(false).contains("? help"));
 }
+
+#[test]
+fn every_help_token_is_registered() {
+    use squad_protocol::parser::SLASH_COMMANDS;
+    for &ctx in HelpContext::ALL {
+        let t = help::topic(ctx);
+        let mut strings = vec![
+            t.id.to_owned(),
+            t.title.into(),
+            t.summary.into(),
+            help::bindings::footer(ctx),
+            help::reference(ctx, &Default::default()),
+        ];
+        strings.extend(
+            t.keys
+                .iter()
+                .chain(t.commands)
+                .flat_map(|(a, b)| [a.to_string(), b.to_string()]),
+        );
+        strings.extend(t.tips.iter().map(|s| s.to_string()));
+        for s in strings {
+            for (i, c) in s.char_indices().filter(|(_, c)| *c == '/' || *c == '$') {
+                let word: String = s[i + 1..]
+                    .chars()
+                    .take_while(|c| c.is_ascii_lowercase() || *c == '_')
+                    .collect();
+                if word.is_empty() {
+                    continue;
+                }
+                if c == '/' {
+                    assert!(
+                        SLASH_COMMANDS
+                            .iter()
+                            .any(|(cmd, _)| *cmd == format!("/{word}")),
+                        "{ctx:?}: /{word}"
+                    );
+                } else {
+                    assert!(
+                        HelpContext::ALL
+                            .iter()
+                            .any(|ctx| help::topic(*ctx).id == word
+                                && !help::topic(*ctx).commands.is_empty()),
+                        "{ctx:?}: ${word}"
+                    );
+                }
+            }
+        }
+    }
+}
