@@ -296,8 +296,26 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     } else {
         theme.quiet_chrome()
     };
+    let mut input_status = String::new();
+    if let Some(pick) = &app.session.snapshot.context.pending_pick {
+        input_status.push_str(&format!(
+            " · Pick: {}",
+            pick.eligible
+                .iter()
+                .map(|n| format!("@{n}"))
+                .collect::<Vec<_>>()
+                .join(" ")
+        ));
+    }
+    for update in &app.pending_updates {
+        let name = serde_json::to_value(&update.name)
+            .ok()
+            .and_then(|v| v.as_str().map(str::to_owned))
+            .unwrap_or_default();
+        input_status.push_str(&format!(" · {name}={} pending", update.value));
+    }
     Paragraph::new(format!(
-        "─ Input · To {recipients} · quotes {} {}",
+        "─ Input · To {recipients}{input_status} · quotes {} {}",
         app.quotes.ids.len(),
         "─".repeat(usize::from(geometry.input.width))
     ))

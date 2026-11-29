@@ -454,3 +454,21 @@ fn export_only_suggests_a_numbered_name_for_collisions() {
         assert!(a.export_error.as_ref().unwrap().starts_with(message));
     }
 }
+
+#[test]
+fn input_chrome_preserves_pick_and_pending_settings() {
+    let mut a = app();
+    a.session.snapshot.context.pending_pick = Some(squad_protocol::parser::PendingPick {
+        contest_id: ContestId::new(),
+        mode: squad_protocol::parser::QuestionFirstMode::Debate,
+        eligible: vec![Nick::new("alice").unwrap()],
+    });
+    assert!(screen(&mut a).contains("Pick: @alice"));
+    a.session.snapshot.context.pending_pick = None;
+    a.pending_updates
+        .push(squad_protocol::parser::VariableUpdate {
+            name: squad_protocol::parser::VariableName::Rounds,
+            value: 3,
+        });
+    assert!(screen(&mut a).contains("ROUNDS=3 pending"));
+}
