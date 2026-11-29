@@ -1256,10 +1256,15 @@ impl App {
                     bindings::matches(key, Action::Confirm)
                         || bindings::matches(key, Action::Cancel)
                 } else {
-                    matches!(
-                        key.code,
-                        bindings::ENTER | bindings::RETRY | bindings::REGENERATE | bindings::STOP
-                    )
+                    !key.modifiers
+                        .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
+                        && matches!(
+                            key.code,
+                            bindings::ENTER
+                                | bindings::RETRY
+                                | bindings::REGENERATE
+                                | bindings::STOP
+                        )
                 };
                 if !allowed {
                     return;

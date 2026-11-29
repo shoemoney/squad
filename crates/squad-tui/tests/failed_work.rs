@@ -662,6 +662,14 @@ fn read_only_panels_own_keys_and_paste() {
         for c in "wht".chars() {
             key(&mut a, Char(c));
         }
+        a.last_recipients = vec!["@claude".into()];
+        a.handle(
+            Event::Key(crossterm::event::KeyEvent::new(
+                Char('r'),
+                crossterm::event::KeyModifiers::CONTROL,
+            )),
+            Duration::ZERO,
+        );
         a.handle(Event::Paste("hidden".into()), Duration::ZERO);
         assert_eq!(a.input.text(), "", "{panel}");
         assert!(a.pending.is_none(), "{panel}");
