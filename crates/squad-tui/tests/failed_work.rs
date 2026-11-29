@@ -663,7 +663,7 @@ fn reply_actions_follow_eligibility_and_menu_explains_absence() {
         let mut a = app();
         let g = generation();
         complete(&mut a.session, &g, "a reply");
-        status(&mut a.session, &g, state);
+        status(&mut a.session, &g, state.clone());
         key(&mut a, F(6));
         key(&mut a, Down);
         let notice = a.notice.as_deref().unwrap();
