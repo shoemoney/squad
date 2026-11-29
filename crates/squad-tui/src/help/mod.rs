@@ -72,17 +72,12 @@ Tune => modes,
 BassAckwardsPrd => modes,
 }
 
-#[derive(Clone, Copy, Debug)]
-pub enum DeadEnd {
-    Error,
-    EmptyRoom,
-    MissingKey,
-    CapRefusal,
-    Stopped,
-    Failed,
-    UnknownCommand,
-    OfflineMember,
-}
+macro_rules! dead_ends { ($($v:ident),+ $(,)?) => {
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub enum DeadEnd { $($v),+ }
+    impl DeadEnd { pub const ALL: &'static [Self] = &[$(Self::$v),+]; }
+}; }
+dead_ends! { Error, EmptyRoom, MissingKey, CapRefusal, Stopped, Failed, UnknownCommand, OfflineMember }
 pub struct NextAction {
     pub message: &'static str,
     pub keys: &'static [(&'static str, &'static str)],

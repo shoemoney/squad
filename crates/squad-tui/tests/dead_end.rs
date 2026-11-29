@@ -7,16 +7,7 @@ use squad_tui::{
 use std::time::Duration;
 #[test]
 fn dead_end_recovery_states_render_with_help_and_exit() {
-    for state in [
-        DeadEnd::Error,
-        DeadEnd::EmptyRoom,
-        DeadEnd::MissingKey,
-        DeadEnd::CapRefusal,
-        DeadEnd::Stopped,
-        DeadEnd::Failed,
-        DeadEnd::UnknownCommand,
-        DeadEnd::OfflineMember,
-    ] {
+    for &state in DeadEnd::ALL {
         let n = help::next_action(state);
         assert!(!n.message.is_empty());
         for (key, _) in n.keys {
@@ -54,7 +45,7 @@ fn dead_end_room_empty_error_cap_unknown_render_real_footer() {
         Some("Unknown command"),
     ] {
         let mut app = App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
-        app.notice = notice.map(str::to_owned);
+        app.session.last_error = notice.map(str::to_owned);
         let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
         terminal
             .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
@@ -66,8 +57,17 @@ fn dead_end_room_empty_error_cap_unknown_render_real_footer() {
             .iter()
             .map(|c| c.symbol())
             .collect();
+        let frame: String = terminal.backend().buffer().content[80 * 17..80 * 23]
+            .iter()
+            .map(|c| c.symbol())
+            .collect();
         assert!(
-            frame.contains("Next:") && frame.contains("F1 help"),
+            frame.contains("Next:")
+                && frame.contains(if notice.is_none() {
+                    "Write @all"
+                } else {
+                    "Read the error"
+                }),
             "{notice:?}"
         );
     }
@@ -118,7 +118,12 @@ fn dead_end_terminal_and_offline_states_render_real_room() {
             .map(|c| c.symbol())
             .collect();
         assert!(
-            frame.contains("Next:") && frame.contains("F1 help"),
+            frame.contains("Next:")
+                && frame.contains(match status {
+                    "stopped" => "Review partial",
+                    "failed" => "Inspect failed",
+                    _ => "Check model",
+                }),
             "{status}"
         );
     }
@@ -172,7 +177,7 @@ fn dead_end_every_protocol_error_has_visible_recovery() {
             .map(|c| c.symbol())
             .collect();
         assert!(
-            frame.contains("Next:") && frame.contains("F1 help"),
+            frame.contains("Next:") && frame.contains("Read the error"),
             "{code}"
         );
     }

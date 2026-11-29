@@ -410,7 +410,15 @@ fn estimate_refusal_requires_a_sufficiently_raised_cap() {
 #[test]
 fn contest_completion_retires_stop_confirmation_and_idle_double_escape_stops() {
     let mut a = app();
-    a.session.snapshot.context.active_contest = Some(ContestId::new());
+    a.session.snapshot.context.active_contest = Some(ContestState::Generic(GenericContestState {
+        contest_id: ContestId::new(),
+        kind: ContestKind::Crosscheck,
+        state_version: 1,
+        status: Text::new("framing").unwrap(),
+        step_id: None,
+        artifact_event_ids: vec![],
+        terminal_reason: None,
+    }));
     key(&mut a, KeyCode::Esc);
     assert!(a.stop_confirmation.is_some());
     a.session.snapshot.context.active_contest = None;

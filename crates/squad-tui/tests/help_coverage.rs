@@ -47,6 +47,15 @@ fn help_coverage_every_context_renders_and_keys_resolve() {
                 .draw(|f| squad_tui::widgets::help::render(&state, f.area(), f.buffer_mut()))
                 .unwrap();
             let frame = text(&terminal);
+            let body: String = terminal.backend().buffer().content
+                [usize::from(w) * 3..usize::from(w) * (usize::from(h) - 9)]
+                .iter()
+                .map(|c| c.symbol())
+                .collect();
+            assert!(
+                body.contains(topic.summary.split_whitespace().next().unwrap()),
+                "{ctx:?}: empty body"
+            );
             assert!(frame.contains(topic.title), "{ctx:?} {w}x{h}");
             assert!(
                 frame.contains("All topics")
@@ -60,7 +69,15 @@ fn help_coverage_every_context_renders_and_keys_resolve() {
             terminal
                 .draw(|f| squad_tui::widgets::help::render(&state, f.area(), f.buffer_mut()))
                 .unwrap();
-            assert!(text(&terminal).contains("All topics"));
+            for _ in 0..HelpContext::ALL.len() {
+                state.key(&KeyEvent::new(KeyCode::Down, KeyModifiers::NONE));
+            }
+            state.key(&KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+            assert_eq!(state.context, *HelpContext::ALL.last().unwrap());
+            terminal
+                .draw(|f| squad_tui::widgets::help::render(&state, f.area(), f.buffer_mut()))
+                .unwrap();
+            assert!(text(&terminal).contains(help::topic(state.context).title));
         }
     }
 }
