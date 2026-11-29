@@ -264,6 +264,7 @@ impl App {
             let mut help = crate::widgets::help::HelpState::from_app(self, context);
             if !query.is_empty() && crate::help::topic(context).id != query {
                 help.filter = query;
+                help.selected = 0;
             }
             self.help = Some(help);
             self.clear_submitted_input();

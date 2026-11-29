@@ -636,3 +636,13 @@ fn composer_help_includes_active_mode_and_phase() {
     assert!(n.contains("Now running: Rank mode · COMPARING"), "{n}");
     assert!(n.contains("/help rank"));
 }
+
+#[test]
+fn help_command_body_query_starts_at_first_match() {
+    let mut a = app();
+    let _ = a.input.apply(EditorAction::Insert("/help newline".into()));
+    press(&mut a, KeyCode::Enter);
+    let h = a.help.as_ref().unwrap();
+    assert_eq!(h.selected, 0);
+    assert_eq!(h.topics(), vec![HelpContext::Composer]);
+}
