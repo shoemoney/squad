@@ -121,7 +121,11 @@ fn tune_and_blow_it_up_reports_replace_internal_judging_in_live_and_restored_roo
                 state,
                 EnvelopePayload::TuneState(s),
                 CaseMaterial::Standalone {
-                    messages: vec![],
+                    messages: vec![ResolvedQuote {
+                        event_id: EventId::new(),
+                        author: Actor::System,
+                        text: "{\"task\":\"Answer\",\"rubric\":[],\"cases\":[]}".into(),
+                    }],
                     question: Text::new("tune.score").unwrap(),
                 },
                 artifacts(
