@@ -666,7 +666,10 @@ impl App {
             "Quoted {} · type your follow-up",
             self.msg_focus
                 .and_then(|id| self.session.snapshot.context.record(id))
-                .map(|r| r.author.to_string())
+                .map(|r| match &r.author {
+                    Actor::Member(nick) => format!("@{nick}"),
+                    author => author.to_string(),
+                })
                 .unwrap_or_else(|| "selection".into())
         ));
         self.dirty = true;

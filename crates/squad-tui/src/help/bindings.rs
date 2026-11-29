@@ -76,22 +76,6 @@ pub const BINDINGS: &[Binding] = &[
         Suspend,
         "Suspend unavailable: notice explains Ctrl+C to quit"
     ),
-    Binding {
-        context: Some(HelpContext::Composer),
-        key: "Left click",
-        code: KeyCode::Null,
-        modifiers: M::NONE,
-        action: Action::Editor,
-        description: "Focus composer or transcript; select clicked reply (SQUAD_MOUSE=off disables capture for native selection)",
-    },
-    Binding {
-        context: Some(HelpContext::Composer),
-        key: "Ctrl+R",
-        code: KeyCode::Char('r'),
-        modifiers: M::CONTROL,
-        action: Action::Editor,
-        description: "Insert last recipients and focus composer",
-    },
     b!("F1", KeyCode::F(1), M::NONE, Help, "Help"),
     b!("?", KeyCode::Char('?'), M::NONE, Help, "help"),
     b!(
@@ -274,6 +258,22 @@ pub const BINDINGS: &[Binding] = &[
         modifiers: M::NONE,
         action: Action::Editor,
         description: "Scroll transcript or roster under pointer",
+    },
+    Binding {
+        context: Some(HelpContext::Composer),
+        key: "Left click",
+        code: KeyCode::Null,
+        modifiers: M::NONE,
+        action: Action::Editor,
+        description: "Focus composer or transcript; select clicked reply (SQUAD_MOUSE=off disables capture for native selection)",
+    },
+    Binding {
+        context: Some(HelpContext::Composer),
+        key: "Ctrl+R",
+        code: KeyCode::Char('r'),
+        modifiers: M::CONTROL,
+        action: Action::Editor,
+        description: "Insert last recipients and focus composer",
     },
     Binding {
         context: Some(HelpContext::Commands),

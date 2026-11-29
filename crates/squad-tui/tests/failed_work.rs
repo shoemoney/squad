@@ -626,20 +626,40 @@ fn quote_moves_to_composer_and_followup_is_literal() {
 #[test]
 fn read_only_panels_own_keys_and_paste() {
     use crossterm::event::{Event, KeyCode::*};
-    for panel in ["models", "debug", "settings", "actions"] {
+    for panel in ["models", "debug", "settings", "actions", "confirm"] {
         let mut a = app();
         complete(&mut a.session, &generation(), "a reply");
         match panel {
             "models" => key(&mut a, F(8)),
             "debug" => key(&mut a, F(12)),
             "settings" => a.transient = Some("settings".into()),
+            "confirm" => a
+                .session
+                .snapshot
+                .preflights
+                .push(PendingPreflight::Contest(ContestPreflight {
+                    contest_id: ContestId::new(),
+                    kind: ContestKind::Survey,
+                    plan_id: PlanId::new(),
+                    expires_at: "2026-11-30T00:00:00Z".parse().unwrap(),
+                    estimate: DebateEstimate {
+                        estimated_usd: 1.,
+                        reserved_usd: 1.,
+                        remaining_usd: 10.,
+                        model_calls: 2,
+                    },
+                    participants: vec![],
+                    confirmation_required: true,
+                    warning: None,
+                    settings: serde_json::json!({}),
+                })),
             _ => {
                 key(&mut a, F(6));
                 key(&mut a, Down);
                 key(&mut a, Enter);
             }
         }
-        for c in "why".chars() {
+        for c in "wht".chars() {
             key(&mut a, Char(c));
         }
         a.handle(Event::Paste("hidden".into()), Duration::ZERO);
@@ -647,6 +667,9 @@ fn read_only_panels_own_keys_and_paste() {
         assert!(a.pending.is_none(), "{panel}");
         key(&mut a, Char('q'));
         assert!(!a.quit);
+        if panel == "confirm" {
+            assert!(matches!(a.pending, Some(Request::ContestCancel { .. })));
+        }
         assert!(!a.debug_open && !a.participant_details && a.transient.is_none() && !a.action_menu);
     }
 }
