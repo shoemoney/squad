@@ -330,6 +330,8 @@ impl App {
                                     self.pending_updates.clear();
                                     self.submitted_recipients.clear();
                                     self.notice = Some(message);
+                                    self.submitted_draft = None;
+                                    self.clear_submitted_input();
                                 }
                             }
                         } else if let Request::Export { scope, id } = request {
@@ -338,6 +340,7 @@ impl App {
                             let _ = path.apply(EditorAction::SelectAll);
                             self.export_path = Some(path);
                             self.export_scope = Some((scope, id));
+                            self.clear_submitted_input();
                         } else {
                             self.queue(request);
                             self.clear_submitted_input();

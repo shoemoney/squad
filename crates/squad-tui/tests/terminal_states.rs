@@ -894,3 +894,40 @@ async fn outcome_bar_dismisses_and_clears_on_new_request_and_clear() {
         assert!(app.composed.outcome_bar.is_empty());
     }
 }
+
+#[tokio::test]
+async fn refused_local_save_clears_draft_keeps_history_and_recipient_label() {
+    use ratatui::{Terminal, backend::TestBackend, layout::Size};
+    use squad_tui::{app::App, fx::TerminalCaps, widgets::input::EditorAction};
+    let room = FakeRoom::new();
+    room.commit(
+        Actor::System,
+        payload(state("forecast", ContestId::new(), "FAILED", 2)),
+    );
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
+    app.session.restore(room.state().await);
+    let _ = app.input.apply(EditorAction::Insert("/save".into()));
+    app.submit();
+    assert!(
+        app.notice
+            .as_deref()
+            .unwrap()
+            .contains("No partial forecast result")
+    );
+    assert_eq!(app.input.text(), "");
+    assert!(app.pending_save.is_none());
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
+        .unwrap();
+    let screen = terminal
+        .backend()
+        .buffer()
+        .content
+        .iter()
+        .map(|c| c.symbol())
+        .collect::<String>();
+    assert!(screen.contains("Input · To squad"), "{screen}");
+    let _ = app.input.apply(EditorAction::HistoryPrevious);
+    assert_eq!(app.input.text(), "/save");
+}

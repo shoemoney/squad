@@ -297,6 +297,8 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     let recipients = app
         .preview
         .as_ref()
+        .ok()
+        .filter(|v| !v.recipients.is_empty())
         .map_or("squad".into(), |v| v.recipients.join(" "));
     let chrome = if app.focus_input {
         theme.chrome()

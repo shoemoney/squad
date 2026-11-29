@@ -30,6 +30,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Handled local commands leave the composer empty and remain in history, including refused /save; the input recipient label always has a fallback.
+
 - Terminal reply failures publish the final released reserve; the store was correct and the pending-dollar header was stale. Unknown-cost attempts keep their holds.
 
 - Budget display refresh failures log a warning and preserve the request outcome and final receipt.
