@@ -61,7 +61,7 @@ pub static Typeahead: HelpTopic = HelpTopic {
         super::super::bindings::hint(super::super::bindings::Action::Escape),
     ],
     commands: &[("/help", "Open contextual help")],
-    tips: &[],
+    tips: &["Shift+Tab selects the previous suggestion."],
     see_also: &[HelpContext::Composer],
 };
 #[allow(non_upper_case_globals)]
@@ -107,7 +107,7 @@ pub static Pick: HelpTopic = HelpTopic {
 pub static HumanStep: HelpTopic = HelpTopic {
     id: "humanstep",
     title: "Human review",
-    summary: "The contest is waiting for your observation or decision. Answer in the composer or use /continue when appropriate.",
+    summary: "The contest is waiting for your observation or decision. Read your pending question, answer example and the effect of /continue below.",
     keys: &[super::super::bindings::hint(
         super::super::bindings::Action::Help,
     )],

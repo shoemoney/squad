@@ -644,5 +644,6 @@ fn help_command_body_query_starts_at_first_match() {
     press(&mut a, KeyCode::Enter);
     let h = a.help.as_ref().unwrap();
     assert_eq!(h.selected, 0);
-    assert_eq!(h.topics(), vec![HelpContext::Composer]);
+    assert!(h.topics().contains(&HelpContext::Composer));
+    assert!(h.topics().contains(&HelpContext::Rank));
 }

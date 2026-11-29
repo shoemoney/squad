@@ -173,7 +173,7 @@ impl HelpState {
             .copied()
             .filter(|c| {
                 let t = help::topic(*c);
-                let body = format!(
+                let mut body = format!(
                     "{} {} {} {:?} {:?} {:?} {} {}",
                     t.id,
                     t.title,
@@ -193,6 +193,9 @@ impl HelpState {
                         String::new()
                     }
                 );
+                if t.commands.iter().any(|(c, _)| c.contains('\n')) {
+                    body.push_str(&bindings::newline_hint());
+                }
                 body.to_lowercase().contains(&self.filter.to_lowercase())
             })
             .collect()
