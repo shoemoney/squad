@@ -1042,9 +1042,17 @@ async fn lifecycle_all_modes_commands_replay_and_resume() {
                     !session.active_contest(),
                     "{mode} {command} left active state"
                 );
+                assert!(
+                    session.snapshot.context.active_contest.is_none(),
+                    "{mode} {command} retained the active flag"
+                );
                 // Simulate a stale room context delivered across a resync.
                 session.snapshot.context.active_contest = Some(active.clone());
                 session.snapshot.context.pending_human = Some(human(id, kind));
+                assert!(
+                    !session.active_contest(),
+                    "canonical terminal state must win over a stale active flag"
+                );
                 let lifecycle = session.latest_lifecycle().unwrap();
                 assert!(lifecycle.status.is_terminal(), "{mode} {command}");
                 assert!(lifecycle.context_line().starts_with("Latest result:"));

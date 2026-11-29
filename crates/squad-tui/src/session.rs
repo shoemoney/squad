@@ -830,7 +830,13 @@ impl Session {
             .context
             .active_contest
             .as_ref()
-            .is_some_and(contest_active)
+            .is_some_and(|state| {
+                self.contest_lifecycle(crate::widgets::contest_status::identity(state).0)
+                    .map_or_else(
+                        || contest_active(state),
+                        |lifecycle| !lifecycle.status.is_terminal(),
+                    )
+            })
     }
     /// Explicit retry is available only for an unsuperseded ordinary failure.
     pub fn can_retry(&self, work: WorkId) -> bool {
