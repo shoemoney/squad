@@ -12,6 +12,8 @@ All notable changes to Squad will be documented in this file, following
 
 - Models, Debug, Settings, Actions and confirmation panels consume their own keys and paste; q closes the visible panel.
 
+- Focused reply hints and Actions share retry/regenerate/stop eligibility; unavailable menu actions explain why, and failed cards teach the exact F6 route.
+
 ## [0.4.0] - 2026-11-29
 
 ### Added

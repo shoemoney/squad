@@ -480,15 +480,57 @@ impl App {
         records.sort_by_key(|r| r.seq);
         records.into_iter().map(|r| r.event_id).collect()
     }
+    fn reply_action_hints(&self, reasons: bool) -> String {
+        let message = self
+            .msg_focus
+            .and_then(|id| self.session.snapshot.context.record(id))
+            .and_then(|r| r.message_id);
+        let work = message
+            .and_then(|id| self.session.transcript.cards.get(&id))
+            .and_then(|c| c.work_id);
+        let mut hints = Vec::new();
+        for (action, label, eligible, reason) in [
+            (
+                Action::Regenerate,
+                "Regen",
+                message.is_some_and(|id| self.session.can_regenerate(id)),
+                "Regenerate — only for completed ordinary replies",
+            ),
+            (
+                Action::Retry,
+                "Retry",
+                work.is_some_and(|id| self.session.can_retry(id)),
+                "Retry — only for failed replies",
+            ),
+            (
+                Action::Stop,
+                "Stop",
+                message.is_some_and(|id| self.session.can_stop(id)),
+                "Stop — only for running replies",
+            ),
+        ] {
+            if eligible {
+                hints.push(format!("{} {label}", bindings::key(action)));
+            } else if reasons {
+                hints.push(reason.into());
+            }
+        }
+        if hints.is_empty() {
+            String::new()
+        } else {
+            format!(" · {}", hints.join(" · "))
+        }
+    }
     fn message_notice(&mut self) {
         let context = &self.session.snapshot.context;
         let focus = self.msg_focus.and_then(|id| context.record(id));
         self.notice = Some(match (self.action_menu, focus) {
             (true, _) => format!(
-                "Actions · Enter Quote ({} selected) · Esc Close",
+                "Actions · Enter Quote ({} selected) · Esc Close{}",
                 self.msg_selected
                     .len()
-                    .max(usize::from(self.msg_focus.is_some()))
+                    .max(usize::from(self.msg_focus.is_some())),
+                self.reply_action_hints(true)
             ),
             (false, Some(r)) => format!(
                 "{} {} · {} · ↑/↓ Move · Space Select · Enter Actions{}",
@@ -502,11 +544,7 @@ impl App {
                     .chars()
                     .take(60)
                     .collect::<String>(),
-                if matches!(r.author, Actor::Member(_)) {
-                    " · r Regen · t Retry · x Stop"
-                } else {
-                    ""
-                }
+                self.reply_action_hints(false)
             ),
             (false, None) => "No quotable message".into(),
         });
@@ -548,7 +586,10 @@ impl App {
     pub fn regenerate_focused(&mut self) {
         if self.msg_focus.is_none() {
             self.queue(actions::regenerate(None));
-        } else if let Some((id, _, _)) = self.focused_reply() {
+        } else if let Some((id, _, _)) = self
+            .focused_reply()
+            .filter(|(id, _, _)| self.session.can_regenerate(*id))
+        {
             self.queue(actions::regenerate(Some(id)));
         } else {
             self.notice = Some("Focus a member reply to regenerate it".into());
@@ -575,11 +616,11 @@ impl App {
                         .into(),
                 );
             }
-            Some((_, nick, _)) => {
+            Some((id, nick, _)) if self.session.can_stop(id) => {
                 self.notice = Some(format!("Stopping @{nick}…"));
                 self.queue(actions::stop_target(Some(nick)));
             }
-            None => self.notice = Some("Focus a member reply to stop it".into()),
+            _ => self.notice = Some("Stop — only for running replies".into()),
         }
         self.dirty = true;
     }

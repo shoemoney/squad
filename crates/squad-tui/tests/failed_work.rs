@@ -650,3 +650,46 @@ fn read_only_panels_own_keys_and_paste() {
         assert!(!a.debug_open && !a.participant_details && a.transient.is_none() && !a.action_menu);
     }
 }
+
+#[test]
+fn reply_actions_follow_eligibility_and_menu_explains_absence() {
+    use crossterm::event::KeyCode::*;
+    for (state, expected) in [
+        (WorkStatus::Completed, "r Regen"),
+        (WorkStatus::Failed, "t Retry"),
+        (WorkStatus::Running, "x Stop"),
+        (WorkStatus::Cancelled, ""),
+    ] {
+        let mut a = app();
+        let g = generation();
+        complete(&mut a.session, &g, "a reply");
+        status(&mut a.session, &g, state);
+        key(&mut a, F(6));
+        key(&mut a, Down);
+        let notice = a.notice.as_deref().unwrap();
+        for hint in ["r Regen", "t Retry", "x Stop"] {
+            assert_eq!(
+                notice.contains(hint),
+                hint == expected,
+                "{state:?}: {notice}"
+            );
+        }
+        key(&mut a, Enter);
+        let menu = a.notice.as_deref().unwrap();
+        assert!(menu.contains(if state == WorkStatus::Failed {
+            "t Retry"
+        } else {
+            "Retry — only for failed replies"
+        }));
+        assert!(menu.contains(if state == WorkStatus::Completed {
+            "r Regen"
+        } else {
+            "Regenerate — only for completed ordinary replies"
+        }));
+        assert!(menu.contains(if state == WorkStatus::Running {
+            "x Stop"
+        } else {
+            "Stop — only for running replies"
+        }));
+    }
+}
