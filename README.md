@@ -1842,7 +1842,8 @@ Local clients use stdio. Remote clients use Streamable HTTP through an HTTPS pro
 A bare `squad` starts a fresh session and keeps all older sessions. Use `squad -r`
 (or `--resume`) to reopen the last opened session, or `squad -r <session-id>` for
 an older one. IDs are UUIDs; unique prefixes of at least 8 characters work too.
-The TUI shows the ID and prints `resume with: squad -r <id>` on exit.
+The TUI shows the ID and, on exit, prints one line: `Resume this session: squad -r <short-id> · a bare squad starts a new one.`
+`squad sessions` lists every session, newest first, so you never need an error message to find an ID.
 
 Each session has its own SQLite store under `<data-dir>/sessions/<session-id>/`.
 The first upgraded launch copies the legacy room into a session, including its
@@ -1912,7 +1913,22 @@ Usage: 3 calls; known cost $0.012345; unknown-cost calls: 0
 </details>
 
 <details>
-<summary><b>squad models, squad doctor and exit codes</b></summary>
+<summary><b>squad sessions, squad models, squad doctor and exit codes</b></summary>
+
+#### `squad sessions`
+
+```text
+squad sessions [--json]
+```
+
+Lists your sessions, newest first, without opening a room or creating a session:
+
+```text
+01a22773-2  2026-11-29 07:16  1 message   second question
+01a22773-1  2026-11-29 07:16  3 messages  first question
+```
+
+Columns: `<short-id>  <last opened>  <N messages>  <first prompt…>`. The short ID is the shortest prefix of at least 8 characters that is unique, so `squad -r <short-id>` always opens exactly that session. `--json` prints one array of `{id, shortId, lastOpened, messages, firstPrompt}` objects. With no sessions it says so and tells you to run `squad`.
 
 #### `squad models`
 
@@ -1936,7 +1952,11 @@ squad doctor [--env] [--online]
 | `--online` | Adds two free checks: OpenRouter reachability (`models`) and key validity (`key`). It never generates text. |
 | `--env` | Also prints every supported variable with its default and meaning. |
 
-`doctor` does not open the room. It prints a `Storage: <used> MiB used of 1024.0 MiB (<percent>%)` line, read-only from the database, and adds `WARNING - near the ceiling` from 90% and `WARNING - at the ceiling` at the limit. A storage warning does not fail doctor. It ends with `Overall: PASS` or `Overall: FAIL`. A failed required check exits with code 1.
+`doctor` does not open the room. It prints a `Storage: <used> MiB used of 1024.0 MiB (<percent>%)` line, read-only from the database, and adds `WARNING - near the ceiling` from 90% and `WARNING - at the ceiling` at the limit. A storage warning does not fail doctor. It ends with `Overall: PASS` or `Overall: FAIL`, then one summary line: `Most important next step: <fix>. Then rerun `squad doctor`.` when anything fails (the first failing check's `Fix:`), or ``You're ready: run `squad`.`` when everything passes. A failed required check exits with code 1.
+
+#### Errors
+
+Every failing command prints what happened in one sentence, then a `Fix:` line with a concrete command or setting, and never raw debug text. When the model catalog cannot be loaded, Squad says so, notes that this is usually temporary, prints the exact command to run again, and points to `squad doctor --online`. A saved model list less than a day old is used automatically when the failure is temporary; there is no other cache.
 
 #### Exit codes
 
