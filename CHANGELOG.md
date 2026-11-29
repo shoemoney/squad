@@ -15,6 +15,7 @@ All notable changes to Squad will be documented in this file, following
 - Preserve provider Retry-After timing in failed reply diagnostics and recognize HTTP 429 recovery.
 - Retire scoped contest recovery after a successful rerun, including modes that produce only artifacts.
 - Retire failed reply selection records on recovery, preserve unrelated file errors, and ignore delayed tokens after failure.
+- Save stopped question-first contests from their collected answers without falling back to older results.
 
 ## [0.3.0] - 2026-11-29
 

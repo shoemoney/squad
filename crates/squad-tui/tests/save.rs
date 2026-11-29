@@ -896,3 +896,64 @@ async fn stopped_contest_save_keeps_subject_and_labels_partial() {
     };
     assert!(error.text.as_str().contains("/export forge"));
 }
+
+#[tokio::test]
+async fn stopped_pick_saves_only_its_collected_answers_or_reports_none() {
+    for collected in [false, true] {
+        let mut a = app();
+        finished_forge(&mut a);
+        let id: ContestId = "ffffffff-ffff-7fff-8fff-ffffffffffff".parse().unwrap();
+        let question = record(50, Actor::Me, "Which migration is safer?", None);
+        let message = question.message_id.unwrap();
+        a.session.snapshot.context.records.push(question);
+        a.session.contests.entry(id).or_default().state =
+            Some(ContestState::Selection(ContestSelectionState {
+                contest_id: id,
+                kind: ContestKind::Debate,
+                state: ContestSelectionStatus::Stopped,
+                state_version: 2,
+                question_message_id: message,
+                addressed: vec![],
+                required_picks: 2,
+                answers: if collected {
+                    vec![ContestAnswer {
+                        nick: Nick::new("alpha").unwrap(),
+                        message_id: MessageId::new(),
+                        text: "This contest answer only".into(),
+                    }]
+                } else {
+                    vec![]
+                },
+            }));
+        let dir = tempfile::tempdir().unwrap();
+        let planned = save::plan(&a.session, None, None, EventId::new(), dir.path().into());
+        if collected {
+            let job = planned.unwrap();
+            assert!(matches!(job.source, save::SaveSource::PartialText(_)));
+            assert_eq!(job.prompt, "Which migration is safer?");
+            let ack = saved(save::save_file(&Stub(FORGE_EXPORT.into()), job).await);
+            assert!(ack.contains("partial") && ack.contains("Which migration"));
+            let path = std::fs::read_dir(dir.path())
+                .unwrap()
+                .next()
+                .unwrap()
+                .unwrap()
+                .path();
+            assert!(
+                path.file_name()
+                    .unwrap()
+                    .to_string_lossy()
+                    .contains("partial")
+            );
+            let body = std::fs::read_to_string(path).unwrap();
+            assert!(
+                body.contains("# Partial debate result")
+                    && body.contains("This contest answer only")
+                    && !body.contains("winning artifact")
+            );
+        } else {
+            let error = planned.unwrap_err();
+            assert!(error.contains("No partial debate") && error.contains("/export debate"));
+        }
+    }
+}

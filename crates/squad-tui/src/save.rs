@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 pub enum SaveSource {
     Export { scope: ExportScope, id: ContestId },
     Text(String),
+    PartialText(String),
     Partial { scope: ExportScope, id: ContestId },
 }
 #[derive(Debug, Clone)]
@@ -22,8 +23,8 @@ pub struct SaveJob {
     pub cwd: PathBuf,
 }
 
-fn kind_of(state: &ContestState) -> Option<ContestKind> {
-    Some(match state {
+fn kind_of(state: &ContestState) -> ContestKind {
+    match state {
         ContestState::Tune(_) => ContestKind::Tune,
         ContestState::BassAckwardsPrd(_) => ContestKind::BassAckwardsPrd,
         ContestState::Forge(_) => ContestKind::Forge,
@@ -42,8 +43,8 @@ fn kind_of(state: &ContestState) -> Option<ContestKind> {
         ContestState::Survey(_) => ContestKind::Survey,
         ContestState::Probe(_) => ContestKind::Probe,
         ContestState::Grill(_) => ContestKind::Grill,
-        _ => return None,
-    })
+        ContestState::Selection(s) => s.kind,
+    }
 }
 /// A contest that ended on its own terms, not one that failed or was stopped.
 fn finished_ok(state: &ContestState) -> bool {
@@ -118,7 +119,7 @@ pub fn plan(
     let explicit = path.map(PathBuf::from);
     let latest = session.contests.iter().rev().find_map(|(id, view)| {
         let state = view.state.as_ref()?;
-        (!contest_active(state)).then(|| kind_of(state).map(|k| (*id, k)))?
+        (!contest_active(state)).then(|| (*id, kind_of(state)))
     });
     if let Some((id, kind)) = latest {
         let view = &session.contests[&id];
@@ -188,6 +189,13 @@ pub fn plan(
                         _ => None,
                     })
             })
+            .or_else(|| match view.state.as_ref()? {
+                ContestState::Selection(selection) => records
+                    .iter()
+                    .find(|record| record.message_id == Some(selection.question_message_id))
+                    .map(|record| record.content.clone()),
+                _ => None,
+            })
             .or_else(|| {
                 records
                     .iter()
@@ -197,7 +205,8 @@ pub fn plan(
             })
             .unwrap_or_else(|| mode_name(kind));
         let partial = !view.state.as_ref().is_some_and(finished_ok);
-        let has_partial = !view.artifacts.is_empty()
+        let has_partial = matches!(view.state.as_ref(), Some(ContestState::Selection(selection)) if !selection.answers.is_empty())
+            || !view.artifacts.is_empty()
             || !view.reports.is_empty()
             || view
                 .work
@@ -221,7 +230,16 @@ pub fn plan(
         }
         return Ok(SaveJob {
             request_id,
-            source: if view.state.as_ref().is_some_and(finished_ok) {
+            source: if let Some(ContestState::Selection(selection)) = view.state.as_ref() {
+                SaveSource::PartialText(
+                    selection
+                        .answers
+                        .iter()
+                        .map(|answer| format!("## @{}\n\n{}", answer.nick, answer.text))
+                        .collect::<Vec<_>>()
+                        .join("\n\n"),
+                )
+            } else if view.state.as_ref().is_some_and(finished_ok) {
                 SaveSource::Export {
                     scope: scope_for(kind),
                     id,
@@ -431,8 +449,15 @@ fn reject(request_id: EventId, message: String) -> RequestResult {
     }
 }
 pub async fn save_file(room: &dyn RoomPort, job: SaveJob) -> RequestResult {
-    let partial = matches!(job.source, SaveSource::Partial { .. });
+    let partial = matches!(
+        job.source,
+        SaveSource::Partial { .. } | SaveSource::PartialText(_)
+    );
     let markdown = match &job.source {
+        SaveSource::PartialText(text) => format!(
+            "# Partial {} result\n\nPrompt: {}\n\n{}\n",
+            job.mode, job.prompt, text
+        ),
         SaveSource::Partial { scope, id } => match room.export(scope.clone(), Some(*id)).await {
             Ok(md) if !md.trim().is_empty() => format!(
                 "# Partial {} result\n\nPrompt: {}\n\n{}",
