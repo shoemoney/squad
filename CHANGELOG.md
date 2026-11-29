@@ -10,6 +10,8 @@ All notable changes to Squad will be documented in this file, following
 
 - Context help distinguishes healthy in-flight accounting from unsettled costs, labels completed results accurately, and refreshes the task block while open.
 
+- Help leads with the current answer and commands, collapses the topic index while reading, labels both Enter actions, and shows wrapped scroll position. Human step identifiers follow the response guidance.
+
 ## [0.4.0] - 2026-11-29
 
 ### Added

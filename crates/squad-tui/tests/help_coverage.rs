@@ -58,9 +58,7 @@ fn help_coverage_every_context_renders_and_keys_resolve() {
             );
             assert!(frame.contains(topic.title), "{ctx:?} {w}x{h}");
             assert!(
-                frame.contains("All topics")
-                    && frame.contains("close")
-                    && frame.contains("Enter open")
+                frame.contains("Topics:") && frame.contains("close") && frame.contains("Tab index")
             );
             // Every topic remains accessible after scrolling, including the last index entry.
             for _ in 0..HelpContext::ALL.len() + 20 {
@@ -856,4 +854,62 @@ fn help_coverage_healthy_accounting_and_live_completion() {
     assert_eq!(a.help_context(), HelpContext::Error);
     a.participant_details = true;
     assert_eq!(a.help_context(), HelpContext::Participants);
+}
+
+#[test]
+fn help_coverage_answer_first_compact_reader_and_index() {
+    let mut h = HelpState::new(HelpContext::HumanStep);
+    h.notice = Some("Which outcome did you observe?\n/answer O1 resolver returned no address\n/continue records unknown".into());
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|f| squad_tui::widgets::help::render(&h, f.area(), f.buffer_mut()))
+        .unwrap();
+    let frame = text(&terminal);
+    assert!(
+        frame.find("/answer O1").unwrap() < frame.find("Local keys").unwrap(),
+        "{frame}"
+    );
+    assert!(frame.contains("Topics: Human") && !frame.contains("All topics"));
+    assert!(frame.contains(" of ") && frame.contains("end"));
+    h.key(&KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE));
+    assert!(h.index_open);
+    terminal
+        .draw(|f| squad_tui::widgets::help::render(&h, f.area(), f.buffer_mut()))
+        .unwrap();
+    assert!(text(&terminal).contains("Enter open topic"));
+    h.key(&KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+    assert!(!h.index_open);
+    let mut a = app();
+    let mut h = HelpState::new(HelpContext::Rank);
+    h.index_open = true;
+    a.help = Some(h);
+    press(&mut a, KeyCode::Enter);
+    assert!(a.help.is_some() && a.input.text().is_empty());
+    terminal
+        .draw(|f| {
+            squad_tui::widgets::help::render(a.help.as_ref().unwrap(), f.area(), f.buffer_mut())
+        })
+        .unwrap();
+    assert!(text(&terminal).contains("Enter insert example"));
+    press(&mut a, KeyCode::Enter);
+    assert!(a.help.is_none() && a.input.text().contains("$rank"));
+}
+
+#[test]
+fn help_coverage_human_identifiers_follow_answer() {
+    use squad_protocol::*;
+    let p = parser::PendingHuman {
+        contest_id: ContestId::new(),
+        kind: ContestKind::Readback,
+        state_version: 9,
+        step_id: StepId::new(),
+        prompt: "What should retention mean?".into(),
+        items: vec!["Retention".into()],
+        choices: vec![],
+        outcome_labels: vec![],
+        answers: Default::default(),
+    };
+    let prompt = HelpState::human_prompt(&p);
+    assert!(prompt.find("/answer 1:").unwrap() < prompt.find("step ").unwrap());
+    assert!(prompt.starts_with("What should retention mean?\n/answer"));
 }

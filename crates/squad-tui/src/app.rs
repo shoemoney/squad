@@ -299,6 +299,7 @@ impl App {
             let mut help = crate::widgets::help::HelpState::from_app(self, context);
             if !query.is_empty() && crate::help::topic(context).id != query {
                 help.filter = query;
+                help.index_open = true;
                 help.selected = 0;
             }
             self.add_recovery_help(&mut help);
@@ -1092,6 +1093,7 @@ impl App {
             }
             if let Some(help) = &self.help
                 && !help.filtering
+                && !help.index_open
                 && bindings::matches(key, Action::Enter)
                 && help.topics().get(help.selected) == Some(&help.context)
                 && let Some(example) = help.example()

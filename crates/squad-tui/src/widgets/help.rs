@@ -29,6 +29,7 @@ pub struct HelpState {
     pub filter: String,
     pub filtering: bool,
     pub globals: bool,
+    pub index_open: bool,
     pub selected: usize,
     pub scroll: u16,
     pub notice: Option<String>,
@@ -42,6 +43,7 @@ impl HelpState {
             filter: String::new(),
             filtering: false,
             globals: false,
+            index_open: false,
             selected: HelpContext::ALL
                 .iter()
                 .position(|c| *c == context)
@@ -99,26 +101,7 @@ impl HelpState {
     }
     pub fn human_prompt(p: &squad_protocol::parser::PendingHuman) -> String {
         use squad_protocol::ContestKind as K;
-        let mut lines = vec![
-            format!(
-                "{} · step {} · version {}",
-                p.kind.as_str(),
-                p.step_id,
-                p.state_version
-            ),
-            p.prompt.clone(),
-        ];
-        for (i, item) in p.items.iter().enumerate() {
-            lines.push(format!("{}. {}", i + 1, item));
-            if let Some(choices) = p.choices.get(i) {
-                for (j, choice) in choices.iter().enumerate() {
-                    lines.push(format!("  {}: {}", (b'a' + j as u8) as char, choice));
-                }
-            }
-        }
-        if !p.outcome_labels.is_empty() {
-            lines.push(format!("Outcomes: {}", p.outcome_labels.join(", ")));
-        }
+        let mut lines = vec![p.prompt.lines().next().unwrap_or("Human review").to_owned()];
         let answer = match p.kind {
             K::Readback => format!(
                 "{}: your own reading",
@@ -145,6 +128,26 @@ impl HelpState {
         lines.push(format!(
             "/stop stops this contest · {} exits the room",
             bindings::key(Action::Quit)
+        ));
+        if p.prompt.contains('\n') {
+            lines.push(p.prompt.clone());
+        }
+        for (i, item) in p.items.iter().enumerate() {
+            lines.push(format!("{}. {}", i + 1, item));
+            if let Some(choices) = p.choices.get(i) {
+                for (j, choice) in choices.iter().enumerate() {
+                    lines.push(format!("  {}: {}", (b'a' + j as u8) as char, choice));
+                }
+            }
+        }
+        if !p.outcome_labels.is_empty() {
+            lines.push(format!("Outcomes: {}", p.outcome_labels.join(", ")));
+        }
+        lines.push(format!(
+            "{} · step {} · version {}",
+            p.kind.as_str(),
+            p.step_id,
+            p.state_version
         ));
         lines.join("\n")
     }
@@ -190,6 +193,7 @@ impl HelpState {
     /// Newlines become spaces and other control characters are dropped.
     pub fn paste(&mut self, text: &str) {
         self.filtering = true;
+        self.index_open = true;
         self.filter.extend(
             super::input::single_line(text)
                 .chars()
@@ -214,13 +218,17 @@ impl HelpState {
         match key.code {
             _ if bindings::matches(key, Action::Filter) && !self.filtering => {
                 self.filtering = true;
+                self.index_open = true;
+                self.selected = 0;
                 self.scroll = 0;
             }
             _ if bindings::matches(key, Action::Up) => {
+                self.index_open = true;
                 self.selected = self.selected.saturating_sub(1);
                 self.scroll = 0;
             }
             _ if bindings::matches(key, Action::Down) => {
+                self.index_open = true;
                 self.selected = (self.selected + 1).min(self.topics().len().saturating_sub(1));
                 self.scroll = 0;
             }
@@ -230,12 +238,17 @@ impl HelpState {
             _ if bindings::matches(key, Action::PageDown) => {
                 self.scroll = self.scroll.saturating_add(10)
             }
+            KeyCode::Tab => {
+                self.index_open = !self.index_open;
+                self.filtering = false;
+            }
             _ if bindings::matches(key, Action::Enter) => {
                 if let Some(ctx) = self.topics().get(self.selected) {
                     self.context = *ctx;
                 }
                 self.scroll = 0;
                 self.filtering = false;
+                self.index_open = false;
             }
             KeyCode::Backspace if self.filtering => {
                 self.filter.pop();
@@ -269,7 +282,13 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
         } else {
             " Help · Esc / ? / F1 close "
         })
-        .title_bottom(" / filter · Up/Down select · PgUp/PgDn scroll · Enter open · g globals ");
+        .title_bottom(if state.index_open || state.filtering {
+            " / search · Up/Down select · Enter open topic · Tab reader · g globals "
+        } else if state.example().is_some() {
+            " Enter insert example · PgUp/PgDn scroll · Tab index · g globals "
+        } else {
+            " PgUp/PgDn scroll · Tab index · / search · g globals "
+        });
     let inner = block.inner(modal);
     block.render(modal, buf);
     let t = if state.context == HelpContext::Confirm
@@ -282,17 +301,21 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
     } else {
         help::topic(state.context)
     };
-    let mut lines = vec![
-        Line::raw(t.title),
-        Line::raw(t.summary),
-        Line::raw(""),
-        Line::raw("Local keys"),
-    ];
-    for (k, d) in t.keys {
-        lines.push(Line::raw(format!("{k}: {d}")));
-    }
+    let mut lines = vec![Line::raw(t.title)];
     if let Some(notice) = &state.notice {
         lines.extend(notice.lines().map(|line| Line::raw(line.to_owned())));
+    }
+    for (command, description) in t.commands {
+        let answer = format!("{command}: {description}");
+        lines.extend(answer.lines().map(|line| Line::raw(line.to_owned())));
+    }
+    lines.push(Line::raw(t.summary));
+    for tip in t.tips {
+        lines.push(Line::raw(format!("Tip: {tip}")));
+    }
+    lines.push(Line::raw("Local keys"));
+    for (k, d) in t.keys {
+        lines.push(Line::raw(format!("{k}: {d}")));
     }
     if state.context == HelpContext::Composer {
         lines.push(Line::raw(bindings::newline_hint()));
@@ -305,18 +328,6 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
             "{} inserts this example as a draft; review before sending.",
             bindings::key(Action::Enter)
         )));
-    }
-    lines.push(Line::raw("Commands"));
-    for (k, d) in t.commands {
-        // Ratatui Line removes embedded newlines; preserve command separators.
-        if k.contains('\n') {
-            lines.push(Line::raw(bindings::newline_hint()));
-        }
-        let display = format!("{k}: {d}");
-        lines.extend(display.lines().map(|line| Line::raw(line.to_owned())));
-    }
-    for tip in t.tips {
-        lines.push(Line::raw(format!("Tip: {tip}")));
     }
     lines.extend(
         help::reference(state.context, &state.vars)
@@ -352,19 +363,42 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
             lines.push(Line::raw(format!("{}: {}", b.key, b.description)));
         }
     }
-    let index_height = inner.height.min(6);
-    let content_area = Rect {
-        height: inner.height.saturating_sub(index_height),
+    let index_height = if state.index_open || state.filtering {
+        inner.height.min(6)
+    } else {
+        1
+    };
+    // One row for the wrapped content position, independent of the topic index.
+    let reader = Rect {
+        height: inner.height.saturating_sub(1),
         ..inner
+    };
+
+    let content_area = Rect {
+        height: reader.height.saturating_sub(index_height),
+        ..reader
     };
     let index_area = Rect::new(inner.x, content_area.bottom(), inner.width, index_height);
     let paragraph = Paragraph::new(lines).wrap(Wrap { trim: false });
-    let max = paragraph
-        .line_count(content_area.width)
-        .saturating_sub(usize::from(content_area.height));
+    let total = paragraph.line_count(content_area.width);
+    let max = total.saturating_sub(usize::from(content_area.height));
+    let offset = usize::from(state.scroll).min(max);
     paragraph
-        .scroll((state.scroll.min(max.min(u16::MAX as usize) as u16), 0))
+        .scroll((offset.min(u16::MAX as usize) as u16, 0))
         .render(content_area, buf);
+    Paragraph::new(format!(
+        "{}-{} of {} · {}",
+        offset + 1,
+        (offset + usize::from(content_area.height)).min(total),
+        total,
+        if offset < max { "PgDn more" } else { "end" }
+    ))
+    .render(Rect::new(inner.x, inner.bottom() - 1, inner.width, 1), buf);
+    if !state.index_open && !state.filtering {
+        Paragraph::new(format!("Topics: {} · / search · Tab index", t.title))
+            .render(index_area, buf);
+        return;
+    }
     let mut index = vec![Line::raw(format!(
         "All topics · {}/{} · / filter: {}",
         if state.topics().is_empty() {
