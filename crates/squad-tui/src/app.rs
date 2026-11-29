@@ -16,6 +16,7 @@ use squad_protocol::*;
 use std::time::Duration;
 
 pub struct App {
+    pub session_id: Option<String>,
     pub composed: crate::composed::Composed,
     pub session: Session,
     pub input: InputState,
@@ -70,6 +71,7 @@ impl App {
         let theme = crate::theme::Theme::new(caps.color);
         Self {
             session: Session::default(),
+            session_id: None,
             composed: crate::composed::Composed::default(),
             input: InputState::new(),
             quotes: Quotes::default(),

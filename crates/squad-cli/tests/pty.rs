@@ -55,6 +55,10 @@ impl Pty {
         command.cwd(root);
         command.arg("--data-dir");
         command.arg(root.join("data"));
+        // Recovery tests explicitly resume the last session after the first launch.
+        if root.join("data/sessions.db").exists() {
+            command.arg("-r");
+        }
         if let Some(provider) = provider {
             command.env("OPENROUTER_API_KEY", "fixture-key");
             command.env("OPENROUTER_BASE_URL", provider.base_url());
@@ -229,7 +233,7 @@ async fn provider(responses: Vec<wiremock::ResponseTemplate>) -> FakeOpenRouter 
 }
 
 fn ready_screen(screen: &str) -> bool {
-    screen.contains("six minds, one room")
+    screen.contains("SQUAD   /")
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -245,6 +249,8 @@ async fn at_all_hello_streams_replies_and_ctrl_c_restores_the_terminal() {
     let root = tempfile::tempdir().unwrap();
     let mut pty = Pty::spawn(root.path(), Some(&server), &[("SQUAD_LOG_LEVEL", "debug")]);
     pty.wait_for("the room to render", ready_screen);
+    let session = squad_cli::sessions::select(&root.path().join("data"), Some(""), false).unwrap();
+    assert!(pty.contents().contains(&session.id));
     pty.send(b"@all hello");
     pty.wait_for("the draft in the input", |s| s.contains("@all hello"));
     pty.send(b"\r");
@@ -260,6 +266,7 @@ async fn at_all_hello_streams_replies_and_ctrl_c_restores_the_terminal() {
     let log = std::fs::read_to_string(root.path().join("data/logs/squad.jsonl")).unwrap();
     assert!(log.contains("Router commit accepted"));
     let terminal = String::from_utf8_lossy(&pty.raw()).into_owned();
+    assert!(terminal.contains(&format!("resume with: squad -r {}", session.id)));
     assert!(!terminal.contains("Router commit accepted"));
     for line in log.lines() {
         serde_json::from_str::<serde_json::Value>(line).unwrap();
@@ -272,9 +279,15 @@ async fn at_all_hello_streams_replies_and_ctrl_c_restores_the_terminal() {
     );
 }
 
+fn session_dir(root: &Path) -> std::path::PathBuf {
+    squad_cli::sessions::select(&root.join("data"), Some(""), false)
+        .unwrap()
+        .data_dir
+}
+
 fn work_statuses(root: &Path) -> Vec<(String, String)> {
     let connection = rusqlite::Connection::open_with_flags(
-        root.join("data/squad.db"),
+        session_dir(root).join("squad.db"),
         rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY,
     )
     .unwrap();
@@ -290,7 +303,7 @@ fn work_statuses(root: &Path) -> Vec<(String, String)> {
 }
 
 fn integrity_ok(root: &Path) -> bool {
-    let connection = rusqlite::Connection::open(root.join("data/squad.db")).unwrap();
+    let connection = rusqlite::Connection::open(session_dir(root).join("squad.db")).unwrap();
     connection.busy_timeout(Duration::from_secs(5)).unwrap();
     let check: String = connection
         .query_row("PRAGMA integrity_check", [], |r| r.get(0))
@@ -381,7 +394,7 @@ async fn hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recov
     );
     assert!(integrity_ok(root.path()));
     // A clean shutdown leaves no write-ahead log behind.
-    assert!(!root.path().join("data/squad.db-wal").exists());
+    assert!(!session_dir(root.path()).join("squad.db-wal").exists());
 }
 
 #[test]
@@ -572,7 +585,7 @@ async fn startup_reports_each_seat_before_the_last_probe_finishes() {
     pty.wait_for("partial seat progress", |s| {
         s.contains(&format!("✓ a → {MODEL}")) && s.contains("⏳ b") && s.contains("✓ judge")
     });
-    pty.wait_for("ready room", |s| s.contains("six minds, one room"));
+    pty.wait_for("ready room", ready_screen);
     pty.send(b"\x03");
     assert!(pty.wait_exit().success());
     assert_restored(&pty);

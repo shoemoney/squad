@@ -1328,6 +1328,7 @@ pub enum ErrorCode {
     INVALID_REFERENCE,
     JUDGE_QUOTE_REQUIRED,
     ROOM_NOT_FOUND,
+    SESSION_NOT_FOUND,
     ROOM_CLEARED,
     PRODUCER_FORBIDDEN,
     IDEMPOTENCY_CONFLICT,
@@ -3147,3 +3148,9 @@ cancelled receipts reconcile against the original attempt and billing day after
 stop, clear or restart. Known costs replace unresolved holds atomically; unknown
 receipts retain their reservation. Reconciliation dispatches no conversational
 work and does not reopen a contest.
+
+### Session selection errors
+
+| Code | Meaning |
+|---|---|
+| `SESSION_NOT_FOUND` | No existing session, unknown UUID/prefix, prefix shorter than 8 characters, or ambiguous prefix. Exits non-zero and lists up to five recent session IDs with last-opened dates and first prompts. |

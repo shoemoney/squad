@@ -385,6 +385,22 @@ The bottom bar shows the most useful keys for your terminal width.
 
 ## 🖥️ CLI one-shot use
 
+A bare `squad` starts a fresh session and keeps all older sessions. Use `squad -r`
+(or `--resume`) to reopen the last opened session, or `squad -r <session-id>` for
+an older one. IDs are UUIDs; unique prefixes of at least 8 characters work too.
+The TUI shows the ID and prints `resume with: squad -r <id>` on exit.
+
+Each session has its own SQLite store under `<data-dir>/sessions/<session-id>/`.
+The first upgraded launch copies the legacy room into a session, including its
+committed WAL data, and retains the original as a backup. `/clear` still clears
+only the current session in place.
+
+The one-shot commands `send`, `export`, `models`, `doctor`, and `mcp` use the
+last opened session, accept `-r <session-id>`, and never create sessions or resume
+unrelated work. Start an interactive session before sending. With no sessions,
+`models` and `doctor` can still report configuration. Unknown or ambiguous IDs
+fail with `SESSION_NOT_FOUND`, listing up to five recent IDs, dates, and first prompts.
+
 Besides the room, `squad` has a few commands you can run from a script.
 
 ### `squad send`
@@ -1947,7 +1963,7 @@ Your room lives in one SQLite file.
 | What | Where | Permissions |
 |------|-------|-------------|
 | Data directory | Linux: `~/.local/share/squad` (or `$XDG_DATA_HOME/squad` if that is an absolute path). macOS: `~/Library/Application Support/squad` | `0700` |
-| Database | `squad.db` inside the data directory | `0600` |
+| Database | `sessions/<session-id>/squad.db` inside the data directory | `0600` |
 | Write-ahead and journal files | `squad.db-wal`, `squad.db-shm`, `squad.db-journal` | `0600` |
 | Room lock | `main.lock` inside the data directory | `0600` |
 
@@ -2056,7 +2072,7 @@ Squad reads the cap when it starts, so restart Squad after you change it.
 
 - **"Today" is your machine's local calendar day.** The totals are keyed by that date (`YYYY-MM-DD`).
 - **Rollover.** When a new day starts, the totals start at zero. A reservation that has not started moves to the new day when its call starts. A call that has already started keeps the day it started on.
-- **Machine-wide, per data directory.** Every Squad process that opens the same data directory shares one ledger, in that directory's `squad.db`. A different `SQUAD_DATA_DIR` has its own totals.
+- **Per session.** Each session keeps its ledger in `sessions/<session-id>/squad.db`. Resuming a session preserves its totals; a fresh session has its own ledger.
 
 ## 🔍 Unknown costs
 

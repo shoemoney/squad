@@ -230,6 +230,12 @@ pub async fn run_started(
         caps.color = crate::fx::ColorTier::NoColor;
     }
     let mut app = crate::app::App::new(caps);
+    app.session_id = config
+        .data_dir
+        .file_name()
+        .and_then(|name| name.to_str())
+        .filter(|name| name.len() == 36 && name.as_bytes().get(8) == Some(&b'-'))
+        .map(str::to_owned);
     app.tips_enabled = config.tips;
     app.input_events = crate::input_events::InputEvents {
         kitty: guard.capabilities().keyboard_enhancement,

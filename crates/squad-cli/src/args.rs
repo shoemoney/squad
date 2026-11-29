@@ -7,10 +7,13 @@ use squad_protocol::{ContestId, ExportScope};
 #[command(
     name = "squad",
     version,
-    about = "Open main and run the TUI",
+    about = "Start a new session and run the TUI",
     propagate_version = true
 )]
 pub struct Cli {
+    /// Resume the newest session, or a UUID / unique prefix (at least 8 characters)
+    #[arg(short = 'r', long, global = true, num_args = 0..=1, default_missing_value = "", value_name = "session-id")]
+    pub resume: Option<String>,
     /// Select the environment file explicitly
     #[arg(long, global = true, value_name = "path")]
     pub env_file: Option<PathBuf>,

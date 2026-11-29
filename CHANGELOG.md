@@ -4,6 +4,22 @@ All notable changes to Squad will be documented in this file, following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed — bare `squad` now starts fresh
+
+- Each launch creates a new session without deleting older transcripts. Use
+  `squad -r` / `--resume` for the last opened session, or `squad -r <session-id>`
+  with a UUID or unique prefix of at least 8 characters. Interactive recovery
+  still resumes eligible unfinished work without repeating accepted turns.
+- Sessions live in `<data-dir>/sessions/<session-id>/`. The legacy room migrates
+  through a consistent SQLite snapshot; its original files remain as a backup.
+- One-shot commands select the newest session (or `-r <id>`) without creating
+  sessions or waking unrelated work. `/clear` affects only the current session.
+- The TUI displays its session ID and prints a resume command on exit.
+- Unknown or ambiguous session IDs return `SESSION_NOT_FOUND` with up to five
+  recent sessions, last-opened dates, and first prompts.
+
 ## [0.2.1] - 2026-11-27
 
 ### Fixed

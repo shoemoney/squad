@@ -59,9 +59,12 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     };
     let buffer = frame.buffer_mut();
     Clear.render(area, buffer);
-    Paragraph::new(" SQUAD   /   main   ·   six minds, one room")
-        .style(theme.quiet_chrome())
-        .render(geometry.status, buffer);
+    Paragraph::new(app.session_id.as_ref().map_or_else(
+        || " SQUAD   /   main   ·   six minds, one room".to_owned(),
+        |id| format!(" SQUAD   /   {id}"),
+    ))
+    .style(theme.quiet_chrome())
+    .render(geometry.status, buffer);
     let spend = &app.session.snapshot.daily_spend;
     let budget = crate::widgets::budget::DailySpendView {
         day: spend.day.clone(),

@@ -66,7 +66,7 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
     options.data_dir = cli.data_dir;
     let mut effective = squad_protocol::config::EffectiveEnvironment::load(&options, &environment);
     effective.errors.extend(environment_errors);
-    let config = effective.validate(&options).map_err(|mut errors| {
+    let mut config = effective.validate(&options).map_err(|mut errors| {
         // The snapshot blanks invalid UTF-8 values to keep them out of diagnostics.
         // Preserve the specific encoding error without claiming the key is missing.
         if errors.iter().any(|error| {
@@ -80,6 +80,54 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
         }
         errors
     });
+    let diagnostic = matches!(cli.command, Some(Command::Doctor { .. } | Command::Models));
+    if !diagnostic
+        && !matches!(cli.command, Some(Command::Export(_) | Command::Mcp(_)))
+        && let Err(errors) = &config
+    {
+        return Err(CliFailure::config(
+            errors
+                .iter()
+                .map(ToString::to_string)
+                .collect::<Vec<_>>()
+                .join("\n"),
+        ));
+    }
+    let root = effective.data_dir(&options);
+    let log_dir = root.as_ref().ok().cloned();
+    let skip_selection = cli.resume.is_none()
+        && ((matches!(cli.command, Some(Command::Mcp(_))) && config.is_err())
+            || (diagnostic
+                && root.as_ref().map_or(true, |root| {
+                    !root.join("sessions.db").exists() && !root.join("squad.db").exists()
+                })));
+    let session = if skip_selection {
+        None
+    } else {
+        let root = root.map_err(|error| error.to_string())?;
+        match squad_cli::sessions::select(&root, cli.resume.as_deref(), cli.command.is_none()) {
+            Ok(session) => Some(session),
+            Err(error)
+                if diagnostic
+                    && cli.resume.is_none()
+                    && error.code == ErrorCode::SESSION_NOT_FOUND =>
+            {
+                None
+            }
+            Err(error) => {
+                return Err(CliFailure {
+                    code: error.code,
+                    message: error.message,
+                });
+            }
+        }
+    };
+    if let Some(session) = &session {
+        options.data_dir = Some(session.data_dir.clone());
+        if let Ok(config) = &mut config {
+            config.data_dir = session.data_dir.clone();
+        }
+    }
     if let Some(Command::Export(export)) = &cli.command {
         let data_dir = effective
             .data_dir(&options)
@@ -205,7 +253,7 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
         })
         .transpose()?;
     logging::init_with_bus(
-        &config.data_dir,
+        log_dir.as_deref().unwrap_or(&config.data_dir),
         logging::level(config.log_level),
         &config.openrouter_api_key,
         bus_log.as_ref(),
@@ -222,7 +270,8 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
     let runtime = squad_cli::adapter::Runtime {
         config: config.clone(),
     };
-    tokio::runtime::Runtime::new()
+    let interactive = cli.command.is_none();
+    let result = tokio::runtime::Runtime::new()
         .map_err(|_| "Cannot start async runtime.")?
         .block_on(async {
             let result = match cli.command {
@@ -264,5 +313,12 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
                 code: e.code,
                 message: e.message,
             })
-        })
+        });
+    if interactive {
+        eprintln!(
+            "resume with: squad -r {}",
+            session.expect("interactive session").id
+        );
+    }
+    result
 }
