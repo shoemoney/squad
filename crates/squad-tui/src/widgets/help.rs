@@ -78,6 +78,15 @@ impl HelpState {
         {
             help.notice = Some(Self::human_prompt(pending));
         }
+        if context == HelpContext::Error
+            && let Some(dead_end) = help::dead_end(app)
+        {
+            let fix = help::recovery_message(app, dead_end);
+            help.notice = Some(match help.notice.take() {
+                Some(diagnostic) => format!("{fix}\n{diagnostic}"),
+                None => fix,
+            });
+        }
         help
     }
     /// Refresh dynamic context only; browsing, filters and scroll remain owned by the reader.
@@ -182,6 +191,9 @@ impl HelpState {
                         String::new()
                     }
                 );
+                if *c == HelpContext::Composer {
+                    body.push_str(&help::keyboard_reference());
+                }
                 if t.commands.iter().any(|(c, _)| c.contains('\n')) {
                     body.push_str(&bindings::newline_hint());
                 }
@@ -319,9 +331,16 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
     }
     if state.context == HelpContext::Composer {
         lines.push(Line::raw(bindings::newline_hint()));
-        for b in bindings::composer_rows() {
+        for b in bindings::composer_rows()
+            .filter(|b| !matches!(b.key, "Ctrl+L" | "Ctrl+Z" | "Left click" | "Tab"))
+        {
             lines.push(Line::raw(format!("{}: {}", b.key, b.description)));
         }
+        lines.extend(
+            help::keyboard_reference()
+                .lines()
+                .map(|s| Line::raw(s.to_owned())),
+        );
     }
     if state.example().is_some() {
         lines.push(Line::raw(format!(

@@ -432,3 +432,13 @@ pub fn task_context(app: &crate::app::App) -> Option<(HelpContext, String)> {
         ),
     ))
 }
+
+/// The keyboard reference consumes canonical rows, including focus-worker additions.
+pub fn keyboard_reference() -> String {
+    ["Left click", "Ctrl+L", "Ctrl+Z", "g", "/"]
+        .iter()
+        .filter_map(|key| bindings::parse(key))
+        .map(|b| format!("{}: {}", b.key, b.description))
+        .collect::<Vec<_>>()
+        .join("\n")
+}

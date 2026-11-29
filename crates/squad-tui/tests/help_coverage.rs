@@ -913,3 +913,35 @@ fn help_coverage_human_identifiers_follow_answer() {
     assert!(prompt.find("/answer 1:").unwrap() < prompt.find("step ").unwrap());
     assert!(prompt.starts_with("What should retention mean?\n/answer"));
 }
+
+#[test]
+fn help_coverage_keyboard_audit_is_searchable_and_true() {
+    use help::bindings;
+    let mut a = app();
+    a.last_recipients = vec!["@alice".into(), "@bob".into()];
+    a.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char('r'), KeyModifiers::CONTROL)),
+        Duration::ZERO,
+    );
+    assert_eq!(a.input.text(), "@alice @bob ");
+    let row = bindings::parse("Ctrl+R").unwrap();
+    assert!(row.description.to_lowercase().contains("last recipients"));
+    for key in [
+        "Mouse wheel",
+        "Left click",
+        "Ctrl+L",
+        "Ctrl+Z",
+        "g",
+        "/",
+        "Tab",
+    ] {
+        assert!(bindings::parse(key).is_some(), "{key}");
+        let mut h = HelpState::new(HelpContext::Composer);
+        h.filter = key.into();
+        assert!(h.topics().contains(&HelpContext::Composer), "{key}");
+    }
+    for key in ["Left click", "Ctrl+L", "Ctrl+Z", "g", "/"] {
+        let b = bindings::parse(key).unwrap();
+        assert!(help::keyboard_reference().contains(&format!("{}: {}", b.key, b.description)));
+    }
+}

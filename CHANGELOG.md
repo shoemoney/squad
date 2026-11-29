@@ -12,6 +12,8 @@ All notable changes to Squad will be documented in this file, following
 
 - Help leads with the current answer and commands, collapses the topic index while reading, labels both Enter actions, and shows wrapped scroll position. Human step identifiers follow the response guidance.
 
+- Composer help and search teach last-recipient insertion, wheel scrolling, click focus, help search/global keys and the registered redraw/suspend behavior. Error help places the applicable fix before diagnostics.
+
 ## [0.4.0] - 2026-11-29
 
 ### Added
