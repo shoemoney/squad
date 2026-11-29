@@ -1257,3 +1257,18 @@ fn help_coverage_queued_provider_work_is_healthy_but_final_unknown_cost_is_not()
         .push(help_event(EnvelopePayload::UsageRecord(settled), 3));
     assert_eq!(a.help_context(), HelpContext::Composer);
 }
+
+#[test]
+fn help_coverage_command_query_edits_immediately_with_backspace() {
+    let mut a = app();
+    let _ = a
+        .input
+        .apply(EditorAction::Insert("/help no-such-topic".into()));
+    press(&mut a, KeyCode::Enter);
+    assert_eq!(a.help.as_ref().unwrap().filter, "no-such-topic");
+    press(&mut a, KeyCode::Backspace);
+    assert_eq!(a.help.as_ref().unwrap().filter, "no-such-topi");
+    press(&mut a, KeyCode::Char('c'));
+    assert_eq!(a.help.as_ref().unwrap().filter, "no-such-topic");
+    assert!(a.input.text().is_empty());
+}

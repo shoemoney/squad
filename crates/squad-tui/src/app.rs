@@ -305,6 +305,7 @@ impl App {
             if !query.is_empty() && crate::help::topic(context).id != query {
                 help.filter = query;
                 help.index_open = true;
+                help.filtering = true;
                 help.selected = 0;
             }
             self.add_recovery_help(&mut help);

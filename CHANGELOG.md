@@ -22,6 +22,8 @@ All notable changes to Squad will be documented in this file, following
 
 - Healthy provider work remains the help context while its committed state is Queued; completed calls with missing final costs still select accounting recovery during other work.
 
+- Help queries entered through `/help <text>` immediately own filter editing, so Backspace works on the advertised no-match instruction.
+
 ## [0.4.0] - 2026-11-29
 
 ### Added
