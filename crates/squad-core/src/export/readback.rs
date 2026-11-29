@@ -22,8 +22,13 @@ pub fn report_text(report: &ReadbackReport, details: bool) -> String {
             })
             .collect::<Vec<_>>();
         if !open.is_empty() {
+            let complete = matches!(
+                report.reason.as_str(),
+                "no_readings_chosen" | "converged" | "rounds_complete"
+            );
+            let prefix = if complete { "Complete with " } else { "" };
             let recap = format!(
-                "Complete with {} open items\n\n{}\n\n",
+                "{prefix}{} open items\n\n{}\n\n",
                 open.len(),
                 open.iter()
                     .map(|e| format!("- {}", e.question))

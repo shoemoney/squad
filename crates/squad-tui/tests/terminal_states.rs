@@ -640,13 +640,24 @@ fn readback_reports_complete_with_open_questions() {
             "ledger":{"entries":[{"entryId":"E1","passage":"retains records","question":"How long?",
                 "readings":[],"behaviourChange":"Retention duration"}]},
             "choices":null,"rewrite":null,"skipped":[]}],
-        "rawAnswers":[], "finalSpec":"Retention", "reason":"round_limit",
+        "rawAnswers":[], "finalSpec":"Retention", "reason":"rounds_complete",
         "lastRewriteNotReadBack":false,"convergence":[]
     }))
     .unwrap();
     let text = squad_core::export::readback::report_text(&report, false);
     assert!(text.starts_with("Complete with 1 open items"));
     assert!(text.lines().take(4).any(|l| l.contains("How long?")));
+    for reason in [
+        "stopped",
+        "judge_attempts_exhausted",
+        "insufficient_readings",
+    ] {
+        let mut partial = report.clone();
+        partial.reason = reason.into();
+        let text = squad_core::export::readback::report_text(&partial, false);
+        assert!(!text.contains("Complete"), "{text}");
+        assert!(text.starts_with("1 open items"), "{text}");
+    }
 }
 
 #[tokio::test]
