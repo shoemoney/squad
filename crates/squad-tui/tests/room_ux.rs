@@ -160,7 +160,29 @@ fn empty_room_teaches_live_roster_and_clear_and_resume() {
     assert!(screen(&mut a).contains("kept spend"));
     a.session_id = Some("fixture-id".into());
     a.session.restore(a.session.snapshot.clone());
-    assert!(screen(&mut a).contains("Resumed session fixture-id · 0 messages"));
+    assert!(!screen(&mut a).contains("Resumed session"));
+    feed(
+        &mut a,
+        EnvelopePayload::MessageFinal(Completion {
+            completed: CompletedGeneration {
+                generation: GenerationIdentity {
+                    trigger_event_id: EventId::new(),
+                    message_id: MessageId::new(),
+                    work_id: WorkId::new(),
+                    attempt: 1,
+                },
+                model: Text::new("fixture/model").unwrap(),
+                finish_reason: FinishReason::Stop,
+                usage: None,
+            },
+            in_reply_to_message_id: MessageId::new(),
+            content: "restored reply".into(),
+        }),
+    );
+    a.session.restore(a.session.snapshot.clone());
+    let resumed = screen(&mut a);
+    assert!(resumed.contains("SQUAD   /"));
+    assert!(resumed.contains("Resumed session fixture-id · 1 messages"));
 }
 
 use squad_tui::session::{RoomError, RoomFeed, RoomFuture, RoomPort, RoomSnapshot};

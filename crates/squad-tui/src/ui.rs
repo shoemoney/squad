@@ -106,9 +106,13 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     ))
     .style(theme.quiet_chrome())
     .render(geometry.status, buffer);
-    if let (Some(id), Some(count)) = (&app.session_id, app.session.restored_messages) {
-        Paragraph::new(format!("Resumed session {id} · {count} messages"))
-            .render(geometry.status, buffer);
+    if let (Some(id), Some(count)) = (&app.session_id, app.session.restored_messages)
+        && count > 0
+    {
+        Paragraph::new(format!(
+            " SQUAD   / Resumed session {id} · {count} messages"
+        ))
+        .render(geometry.status, buffer);
     }
     let spend = &app.session.snapshot.daily_spend;
     let budget = crate::widgets::budget::DailySpendView {
