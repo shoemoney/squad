@@ -14,47 +14,74 @@
 
 😖 **Pain:** one model, one confident answer, and no way to tell if it is the best one.<br>
 ✨ **Potential:** what if up to twelve models shared one terminal room, debated head to head, and a judge named the answer that survives, with blind steps in the modes that need them?<br>
-✅ **Proof:** this is the real binary, a judged ten-round debate for about **$2.81** measured. ⬇️
+✅ **Proof:** this is the real binary running a judged debate. The measured mean for a full ten-round judged debate is about **$2.81**. ⬇️
 
 ![Squad live: six models streaming side by side, then a judged debate and its verdict card.](docs/media/squad-demo.gif)
 
 <p align="center"><sub><i>Recorded on 2026-11-26 with the real v0.1.2 release binary against OpenRouter (not re-recorded for v0.2.0). Idle startup trimmed and played at 1.5x; long model waits were already cut and labelled on screen. Full recording: <a href="docs/demo/squad-raw.mp4"><code>squad-raw.mp4</code></a>.</i></sub></p>
 
-**Linux x64** (needs `curl` and `xz`; no Homebrew required)
+> 🏁 **The result, in text** (the terminal in the clip is small on a phone): a one-round, two-member debate on the most underrated Unix command. Both members picked `comm`. **`Winner: @grok`**, weighted score **grok 6.70 to gemini 6.30**, round tally 8 to 7, judged by `anthropic/claude-fable-5.2`.
+> 🔍 [View the clip full size](docs/media/squad-demo.gif) · 🎞️ [raw recording (mp4)](docs/demo/squad-raw.mp4)
+
+### 🛫 Install in two minutes
+
+**Do these three things first, then paste one block.**
+
+1. 🔑 **Get your key.** Create an [OpenRouter key](https://openrouter.ai/keys) and put some credit on it. Keep it in a tab, you paste it in step 3.
+2. 🧰 **Check the prerequisites for your machine.**
+   - **Linux x64:** `curl` and `xz`. No Homebrew needed. On a minimal Debian or Ubuntu, install them first:
+
+     ```bash
+     sudo apt-get install -y curl xz-utils ca-certificates
+     ```
+
+   - **macOS Apple silicon:** [Homebrew](https://brew.sh) must already be installed (`brew --version` should print a version). If it is not, follow the [Homebrew install](https://brew.sh) first.
+3. ✏️ **Put your key in the block before you run it.** Every block below has one line that reads `OPENROUTER_API_KEY=your-key-here`. Replace `your-key-here` with your real key. Each block is complete on its own, and its steps are chained with `&&`, so a failed download or checksum stops it before anything is installed.
+
+**🐧 Linux x64**
 
 ```bash
 B=https://github.com/shoemoney/squad/releases/latest/download
 A=squad-cli-x86_64-unknown-linux-gnu
-curl -fsSL -O $B/$A.tar.xz -O $B/$A.tar.xz.sha256
-sha256sum -c $A.tar.xz.sha256
-tar -xJf $A.tar.xz
-mkdir -p ~/.local/bin && install -m 0755 $A/squad ~/.local/bin/squad
-export PATH="$HOME/.local/bin:$PATH"
-KEYDIR="${XDG_CONFIG_HOME:-$HOME/.config}/squad"
-mkdir -p "$KEYDIR"
-( umask 077; echo 'OPENROUTER_API_KEY=your-key-here' > "$KEYDIR/.env" )
-chmod 600 "$KEYDIR/.env"
-squad doctor && squad
+curl -fsSL -O "$B/$A.tar.xz" \
+  -O "$B/$A.tar.xz.sha256" \
+  && sha256sum -c "$A.tar.xz.sha256" \
+  && tar -xJf "$A.tar.xz" \
+  && mkdir -p ~/.local/bin \
+  && install -m 0755 "$A/squad" \
+       ~/.local/bin/squad \
+  && export PATH="$HOME/.local/bin:$PATH" \
+  && K="${XDG_CONFIG_HOME:-$HOME/.config}/squad" \
+  && mkdir -p "$K" \
+  && ( umask 077; echo \
+       'OPENROUTER_API_KEY=your-key-here' \
+       > "$K/.env" ) \
+  && chmod 600 "$K/.env" \
+  && squad doctor \
+  && squad
 ```
 
-<sub>Already have Homebrew on Linux? `brew install shoemoney/tap/squad` works too. Debian and Ubuntu: `sudo apt-get install -y curl xz-utils ca-certificates` first.</sub>
+<sub>Already have Homebrew on Linux? `brew install shoemoney/tap/squad` works too.</sub>
 
-**macOS Apple silicon**
+**🍎 macOS Apple silicon**
 
 ```bash
-brew install shoemoney/tap/squad
-KEYDIR="$HOME/Library/Application Support/squad"
-mkdir -p "$KEYDIR"
-( umask 077; echo 'OPENROUTER_API_KEY=your-key-here' > "$KEYDIR/.env" )
-chmod 600 "$KEYDIR/.env"
-squad doctor && squad
+brew install shoemoney/tap/squad \
+  && K="$HOME/Library/Application Support/squad" \
+  && mkdir -p "$K" \
+  && ( umask 077; echo \
+       'OPENROUTER_API_KEY=your-key-here' \
+       > "$K/.env" ) \
+  && chmod 600 "$K/.env" \
+  && squad doctor \
+  && squad
 ```
 
-<sub>Replace `your-key-here` with your [OpenRouter key](https://openrouter.ai/keys). Each block is complete on its own. More install routes and troubleshooting: [Install](#-quick-start).</sub>
+<sub>More install routes, the from-source setup script and troubleshooting: [Install](#-quick-start).</sub>
 
 > 🚧 **Honest status:** Squad is an early release (**v0.2.1 is out**). All **eighteen** contest modes, the seven originals and the [eleven added in v0.2.0](#-new-modes-in-v020), run end to end against OpenRouter. You need your own [OpenRouter key](https://openrouter.ai/keys) with credit on it. Every cost is measured and sourced in [docs/costs.md](docs/costs.md).
 
-**Jump to:** [Install](#-quick-start) · [Contest modes](#-the-arena-the-original-seven-contest-modes) · [New modes](#-new-modes-in-v020) · [The room](#-the-room) · [Costs](#-costs-and-the-safety-net) · [MCP](#-mcp-server) · [CLI](#-cli-one-shot-use) · [Config](#-configuration) · [Architecture](#-architecture) · [Manual](#-reference-manual) · [Troubleshooting](#-troubleshooting) · [Roadmap](#-roadmap)
+**Jump to:** [Install](#-quick-start) · [Contest modes](#-the-arena-eighteen-contest-modes) · [New modes](#-new-modes-in-v020) · [The room](#-the-room) · [Costs](#-costs-and-the-safety-net) · [MCP](#-mcp-server) · [CLI](#-cli-one-shot-use) · [Config](#-configuration) · [Architecture](#-architecture) · [Manual](#-reference-manual) · [Troubleshooting](#-troubleshooting) · [Roadmap](#-roadmap)
 
 ## 📟 Squad at a glance
 
@@ -101,11 +128,32 @@ Squad runs on your machine. You bring an [OpenRouter key](https://openrouter.ai/
 
 ### 1️⃣ Install
 
-| Route | Best for | Command |
+Pick **one** route. The two quickest routes are stacked as full-width blocks so nothing clips on a phone. The TL;DR above has complete copy-and-paste scripts that also set your key.
+
+**🍺 Homebrew** (macOS arm64 and Linux x64; on macOS [install Homebrew](https://brew.sh) first)
+
+```bash
+brew install shoemoney/tap/squad
+```
+
+**🛠️ From source** (from a checkout of the repository)
+
+```bash
+./setup.sh
+```
+
+**📦 Release archive** (no package manager): download from [GitHub Releases](https://github.com/shoemoney/squad/releases). The exact commands are in the collapsible below.
+
+<details>
+<summary><b>📋 Compare the routes</b></summary>
+
+| Route | Best for | Platforms |
 |:--|:--|:--|
-| 🍺 **Homebrew** | macOS arm64 and Linux x64, the easy path | `brew install shoemoney/tap/squad` |
-| 📦 **Release archive** | No package manager | Download from [GitHub Releases](https://github.com/shoemoney/squad/releases), see below |
-| 🛠️ **From source** | Hacking on Squad | `./setup.sh` from a checkout, see below |
+| 🍺 **Homebrew** | The easy path | macOS arm64, Linux x64 |
+| 📦 **Release archive** | No package manager | Linux x64, macOS arm64 |
+| 🛠️ **From source** | Hacking on Squad | macOS arm64 (Homebrew), Linux x64 (apt-get or dnf) |
+
+</details>
 
 <details open>
 <summary><b>🍺 Homebrew</b></summary>
@@ -137,7 +185,7 @@ squad --version
 
 <p align="center"><img src="docs/media/install.gif" alt="A terminal installing Squad from the release archive: download, checksum OK, install, squad --version, then squad doctor reporting PASS." width="860"></p>
 
-<p align="center"><sub><i>Recorded by <a href="docs/demo/install.tape"><code>docs/demo/install.tape</code></a> with VHS on Linux x64. The key on screen is a placeholder, not a credential.</i></sub></p>
+<p align="center"><sub><i>Recorded by <a href="docs/demo/install.tape"><code>docs/demo/install.tape</code></a> with VHS on Linux x64. The key on screen is a placeholder, not a credential. <a href="docs/media/install.gif">View the clip full size</a>. Text result: <code>squad --version</code> prints the version, then <code>squad doctor</code> ends in <code>Overall: PASS</code>.</i></sub></p>
 
 The macOS archive unpacks to `squad-cli-aarch64-apple-darwin/squad`. Checked on an Apple silicon Mac on 2026-11-27: the download, `shasum -a 256 -c` (prints `OK`, plus one harmless "1 line is improperly formatted" warning from the blank line at the end of the `.sha256` file), install and `squad --version` all worked.
 
@@ -229,24 +277,60 @@ Check the install any time with `squad --version` and `squad --help`.
 
 <p align="center"><img src="docs/media/divider.svg" alt="" width="100%"></p>
 
-## 🥋 The arena: the original seven contest modes
+## 🥋 The arena: eighteen contest modes
 
-Squad has **eighteen contest modes**: the seven below, then the [eleven added in v0.2.0](#-new-modes-in-v020). Each one is a script on the same shared engine, and **only one contest runs per room at a time**. Start one with a `$command` in a message. Every clip below is a real recording with the idle startup trimmed and the long model waits cut; full-length originals are in [`docs/media/full/`](docs/media/full/).
+Squad has **eighteen contest modes**: the seven original ones, documented first below, and the [eleven added in v0.2.0](#-new-modes-in-v020), documented right after them. Each one is a script on the same shared engine, and **only one contest runs per room at a time**. Start one with a `$command` in a message. Every clip below is a real recording with the idle startup trimmed and the long model waits cut; full-length originals are in [`docs/media/full/`](docs/media/full/).
 
-| Mode | What it does |
+### 🧭 Which one? Pick by the job
+
+| You want to… | Use |
 |:--|:--|
-| 🥊 **`$debate`** | Two members argue a question round by round; a judge scores and names a winner. |
-| 🏆 **`$tournament`** | Entrants answer; a blind judge eliminates one per round until a champion stands. |
-| 🧊 **`$grill`** | Grillers question a leader's plan; the leader rebuilds it each round. |
-| 📋 **`$census`** | Blind hunt for what your plan forgot, with an estimate of what is still unfound. |
-| ✅ **`$crosscheck`** | Plan-blind coverage grid, cell-by-cell review and audits. |
-| 📊 **`$survey`** | Members vote on claims; the report sorts them into five bands. |
-| 🔬 **`$probe`** | A symptom becomes a decision tree of cheap checks you run yourself. |
+| Have two models argue a question and get a verdict | 🥊 [`$debate`](#-debate) |
+| Get one best answer from several entrants | 🏆 [`$tournament`](#-tournament) |
+| Question a plan until it is rebuilt stronger | 🧊 [`$grill`](#-grill) |
+| Hunt for what your plan forgot | 📋 [`$census`](#-census) |
+| Audit a plan's coverage cell by cell | ✅ [`$crosscheck`](#-crosscheck) |
+| See which claims the room agrees on | 📊 [`$survey`](#-survey) |
+| Turn a symptom into cheap checks you run | 🔬 [`$probe`](#-probe) |
+| Write one finished artifact better than any single draft | 🔨 [`$forge`](docs/modes/forge.md) |
+| Get a dated probability with spread and cruxes | 🔮 [`$forecast`](docs/modes/forecast.md) |
+| Choose among two to four options on several criteria | ⚖️ [`$decide`](docs/modes/decide.md) |
+| Prepare and rehearse a negotiation | 🤝 [`$negotiate`](docs/modes/negotiate.md) |
+| Attack a plan, spec, prompt, config or diff | 💣 [`$blow_it_up`](docs/modes/blow_it_up.md) |
+| Make a spec read the same to every reader | 📖 [`$readback`](docs/modes/readback.md) |
+| Narrow a failure with tests you actually run | 🐛 [`$debug`](docs/modes/debug.md) |
+| Check claims against sources you supply | 🔍 [`$trace`](docs/modes/trace.md) |
+| Order three to forty items by pair comparison | 🏅 [`$rank`](docs/modes/rank.md) |
+| Improve a prompt against a frozen test suite | 🎛️ [`$tune`](docs/modes/tune.md) |
+| Work backward from a finished result to a PRD | 🍑 [`$bass_ackwards_prd`](docs/modes/bass_ackwards_prd.md) |
 
-**Which one?** (The seven below; the [v0.2.0 modes](#-new-modes-in-v020) cover writing, forecasting, deciding, negotiating, red-teaming, debugging and more.) Two models disagree: `$debate`. A plan to test: `$grill` (question it), `$census` (hunt omissions) or `$crosscheck` (audit coverage). No plan: `$tournament` for one best answer, `$survey` for group agreement, `$probe` for a symptom.
+The first seven have their own sections below. The eleven newer modes have guides and clips in [New modes in v0.2.0](#-new-modes-in-v020).
+
 
 <details>
-<summary><b>🗺️ Decision map and the full comparison matrix (calls, blind steps, export)</b></summary>
+<summary><b>🗺️ Diagrams and the full comparison matrix (calls, blind steps, export)</b></summary>
+
+```mermaid
+flowchart TD
+    Start(["🤔 What is the job?"]) --> J1["🥊 Compare answers"]
+    Start --> J2["🧪 Test a plan"]
+    Start --> J3["🎯 Decide or predict"]
+    Start --> J4["🔎 Find a cause"]
+    Start --> J5["🛠️ Build something"]
+    J1 --> M1["$debate · $tournament<br/>$survey · $rank"]
+    J2 --> M2["$grill · $census<br/>$crosscheck · $blow_it_up<br/>$readback"]
+    J3 --> M3["$decide · $forecast<br/>$negotiate"]
+    J4 --> M4["$probe · $debug<br/>$trace"]
+    J5 --> M5["$forge · $tune<br/>$bass_ackwards_prd"]
+    classDef ask fill:#9a6700,stroke:#6b4700,color:#fff
+    classDef job fill:#1f7a4d,stroke:#14532f,color:#fff
+    classDef mode fill:#4c5bd4,stroke:#2f3a9a,color:#fff
+    class Start ask
+    class J1,J2,J3,J4,J5 job
+    class M1,M2,M3,M4,M5 mode
+```
+
+The same choice as a decision tree for the original seven modes:
 
 ```mermaid
 flowchart TD
@@ -301,6 +385,8 @@ flowchart TD
 ![The judge's verdict card: a FIGlet winner banner, weighted scores, the decision and what to steal from the loser.](docs/media/verdict.gif)
 
 _Both clips are the scripted rehearsal that ships with the repository._
+
+> 🏁 **Result, in text:** after three rounds the tally reads **claude 24, openai 21** (8 to 7 in each round). The verdict card shows the winner banner, weighted scores, the decision and what to steal from the loser. 🔍 [Rounds, full size](docs/media/debate-rounds.gif) · [Verdict card, full size](docs/media/verdict.gif)
 
 Two members argue a question in turns. Add `@judge` to score each round and get a final verdict.
 
@@ -360,6 +446,8 @@ The report has the setup, every turn (including forfeits), the per-round scores,
 
 _Time cuts: model waits are sped up and each cut is labelled on screen. Recorded on 2026-11-25 with the v0.1.0 release binary on low-cost models (not re-recorded for v0.2.0); the complete recordings are described in [docs/demo.md](docs/demo.md)._
 
+> 🏁 **Result, in text:** **Champion `@mini`.** Final placings: 1. `@mini`, 2. `@nano`, 3. `@luna` (eliminated first). In round 2 `@mini` scored 9 and `@nano` 8. 🔍 [View the clip full size](docs/media/tournament.gif)
+
 A knockout. Entrants answer, a blind judge ranks them, and the lowest-ranked entrant goes out each round until one champion remains.
 
 #### ▶️ How to start
@@ -417,6 +505,8 @@ The export has the setup (prompt, entrants, judge model, rounds), each answer, e
 ![Grill: three members answer, one is picked as leader, the other two question the leader, and the plan is rebuilt into a final plan with a question-and-answer appendix.](docs/media/grill.gif)
 
 _Time cuts: model waits are sped up and each cut is labelled on screen. Recorded on 2026-11-25 with the v0.1.0 release binary on low-cost models (not re-recorded for v0.2.0); the complete recordings are described in [docs/demo.md](docs/demo.md)._
+
+> 🏁 **Result, in text:** the clip ends on a five-step **FINAL PLAN** for a database migration, with a collapsed question-and-answer appendix. 🔍 [View the clip full size](docs/media/grill.gif)
 
 Stress-test a plan. Grillers question the leader, the leader answers and revises, and the plan is rebuilt after every round.
 
@@ -482,6 +572,8 @@ The grill has no judge and no winner. The result is the **final plan** and an **
 ![Census on the v0.2.0 release binary: the six default members hunt a deploy plan for omissions in one pass, rate them blind, and the report ends on the discovery curve and the estimate of what is still unfound.](docs/media/census.gif)
 
 _Time cuts: model waits are sped up and each cut is labelled on screen. Recorded live with the v0.2.0 release binary on the default six-model roster, one pass; the complete recording is in [`docs/media/full/census.gif`](docs/media/full/)._
+
+> 🏁 **Result, in text:** one pass found **40 omissions**, **27** of them raised by only one member (singletons). Squad then suggests sending the singletons to `$grill`. 🔍 [View the clip full size](docs/media/census.gif)
 
 Find omissions in a plan. Members hunt blind, the judge merges and the members rate anonymously, and the report estimates what's still unfound.
 
@@ -580,6 +672,8 @@ Each pass shows the plan and its sources, each hunt with its lens and count, the
 
 _Time cuts: model waits are sped up and each cut is labelled on screen. Recorded on 2026-11-25 with the v0.1.0 release binary on low-cost models (not re-recorded for v0.2.0); the complete recordings are described in [docs/demo.md](docs/demo.md)._
 
+> 🏁 **Result, in text:** the report prints its stop rule: every retained cell has evidence, a justified exclusion or explicit human acceptance, and *bounded coverage is not proof of completeness*. 🔍 [View the clip full size](docs/media/crosscheck.gif)
+
 Test how well a plan covers its obligations. A plan-blind inventory defines what should be covered, reviewers check each cross-cutting cell against the plan, and auditors look for false closures.
 
 #### ▶️ How to start
@@ -674,6 +768,8 @@ The export has the setup (plan and goal), the inventories, the normalised items,
 
 [Recording details and time cuts](docs/demo.md#survey-and-probe-follow-up-2026-11-26-v012). The v0.1.2 survey card remains on “awaiting ruling”; the labelled export continuation shows the completed report.
 
+> 🏁 **Result, in text:** the exported claim map opens with a **Consensus** band of four claims, each voted **6 to 0**, for example that silent note loss breaks a notes app's core trust promise. 🔍 [View the clip full size](docs/media/survey.gif)
+
 #### 🎯 What it's for
 Find what a group agrees on, what it doesn't, and what would settle the disagreements.
 
@@ -751,6 +847,8 @@ The export has the question and its source (new or existing answers), each answe
 ![Probe on the default six models, with the decision tree and offline prediction-matrix export.](docs/media/probe.gif)
 
 [Recording details, spend and caveats](docs/demo.md#survey-and-probe-follow-up-2026-11-26-v012).
+
+> 🏁 **Result, in text:** a decision tree of cheap checks and a prediction matrix, exported offline from the same run with no new model calls. 🔍 [View the clip full size](docs/media/probe.gif)
 
 #### 🎯 What it's for
 Turn a symptom into a short list of **cheap checks** that separate the possible explanations. Squad proposes the checks. **You run them yourself.** Nothing is executed.
@@ -901,6 +999,188 @@ Census, crosscheck, survey and probe set their own judge effort. Every judge cal
 </details>
 
 <p align="center"><img src="docs/media/divider.svg" alt="" width="100%"></p>
+
+<p align="center"><img src="docs/media/divider.svg" alt="" width="100%"></p>
+
+## 🆕 New modes in v0.2.0
+
+> ✅ **Shipped in v0.2.0** (2026-11-27). Together with the seven modes above, Squad has **eighteen** contest modes. Every clip was recorded live with the default six-model roster on the v0.2.0 or v0.2.1 release binary (each caption says which); costs are the measured per-run figures in [docs/costs.md](docs/costs.md). Each mode has its own guide in [docs/modes](docs/modes/).
+
+Each mode has one GIF (25 s or less, 1.5 MB or less, every sped-up wait labelled `TIME CUT`), one starter command and its measured cost. All eleven clips are finished runs. `$tune` and `$blow_it_up` end with a labelled offline export, because the live room stays on "awaiting ruling" after those contests are already complete. Every clip except the first sits in a collapsible so the page loads lighter: open the ones you want.
+
+- 🔨 **`$forge`**: One finished artifact that is better than any single draft.
+
+  ![Drafts, blind ranking, two fusions and a blind verdict. Recorded on v0.2.1.](docs/media/forge.gif)
+
+  Starter command: `@all $forge Write a launch announcement for our offline notes app`
+
+  Result in the clip: `Fusion by @fable beat the best draft.` The finished launch announcement is shown in full.
+
+  Measured: **~$0.44** on the default roster, 80 s ([guide](docs/modes/forge.md)). · 🔍 [clip full size](docs/media/forge.gif)
+
+- 🔮 **`$forecast`**: A dated probability with spread, cruxes and signposts.
+
+  <details>
+  <summary>▶️ Watch the <code>$forecast</code> clip</summary>
+
+  <img src="docs/media/forecast.gif" alt="The pooled probability, the spread of the room and what to watch. Recorded on v0.2.1." width="860" loading="lazy">
+
+  </details>
+
+  Starter command: `@all $forecast Will the project release version 1 by 2027-06-30?`
+
+  Measured: **~$0.47** on the default roster, 128 s ([guide](docs/modes/forecast.md)). · 🔍 [clip full size](docs/media/forecast.gif)
+
+- ⚖️ **`$decide`**: A choice among two to four options on several criteria.
+
+  <details>
+  <summary>▶️ Watch the <code>$decide</code> clip</summary>
+
+  <img src="docs/media/decide.gif" alt="A rubric the room proposes, scored cells, totals and flip points. Recorded on v0.2.0." width="860" loading="lazy">
+
+  </details>
+
+  Starter command: `@all $decide How should we reduce support response time with a fixed team?`
+
+  Measured: **~$0.44** on the default roster, 94 s ([guide](docs/modes/decide.md)). · 🔍 [clip full size](docs/media/decide.gif)
+
+- 🤝 **`$negotiate`**: Preparation and rehearsal for a negotiation.
+
+  <details>
+  <summary>▶️ Watch the <code>$negotiate</code> clip</summary>
+
+  <img src="docs/media/negotiate.gif" alt="Interest maps and rehearsal tables against a hypothetical counterpart. Recorded on v0.2.0." width="860" loading="lazy">
+
+  </details>
+
+  Starter command: `@all $negotiate Ask for a paid trial with no exclusivity -- Buyer has a tight launch date`
+
+  Measured: **~$2.02** on the default roster, 377 s ([guide](docs/modes/negotiate.md)). · 🔍 [clip full size](docs/media/negotiate.gif)
+
+- 💣 **`$blow_it_up`**: An adversarial attack on a plan, spec, prompt, config or diff.
+
+  <details>
+  <summary>▶️ Watch the <code>$blow_it_up</code> clip</summary>
+
+  <img src="docs/media/blow_it_up.gif" alt="The room attacking a one-line spec, then the offline export with severity-ranked findings. Recorded on v0.2.1." width="860" loading="lazy">
+
+  </details>
+
+  _The live room stays on "awaiting ruling" even after this contest is complete in its database, so the clip ends with a labelled `squad export` of the same finished run (no new model call). Recorded on v0.2.1 with the default six-model roster._
+
+  Starter command: `@all $blow_it_up <paste a plan here>`
+
+  Result in the clip: two **critical / likely** findings, each scored 12: anonymous access to every operation, and no verified identity for per-user or per-tenant isolation.
+
+  Measured: **~$1.77** on the default roster, 197 s ([guide](docs/modes/blow_it_up.md)). · 🔍 [clip full size](docs/media/blow_it_up.gif)
+
+- 📖 **`$readback`**: A spec that reads the same to every reader.
+
+  <details>
+  <summary>▶️ Watch the <code>$readback</code> clip</summary>
+
+  <img src="docs/media/readback.gif" alt="Divergent readings, the `READ IT BACK` pause and the rewritten spec. Recorded on v0.2.0." width="860" loading="lazy">
+
+  </details>
+
+  Starter command: `@all $readback The service retains records. The operator deletes backups.`
+
+  Measured: **~$0.42** on the default roster, 44 s, plus your answer ([guide](docs/modes/readback.md)). · 🔍 [clip full size](docs/media/readback.gif)
+
+- 🐛 **`$debug`**: A stubborn failure, narrowed by tests you actually run.
+
+  <details>
+  <summary>▶️ Watch the <code>$debug</code> clip</summary>
+
+  <img src="docs/media/debug.gif" alt="A differential, a safe test to run and your `/answer`. Recorded on v0.2.0." width="860" loading="lazy">
+
+  </details>
+
+  Starter command: `@all $debug Requests time out after a deploy. Health checks pass. Rolling back fixes it.`
+
+  Measured: **~$1.36** on the default roster, 451 s over two rounds ([guide](docs/modes/debug.md)). · 🔍 [clip full size](docs/media/debug.gif)
+
+- 🔍 **`$trace`**: A brief where every claim is tied to a quoted source span.
+
+  <details>
+  <summary>▶️ Watch the <code>$trace</code> clip</summary>
+
+  <img src="docs/media/trace.gif" alt="Numbered sources and checked claims behind each paragraph. Recorded on v0.2.0." width="860" loading="lazy">
+
+  </details>
+
+  Starter command (one `--` line before each source; Ctrl+J adds newlines):
+
+  ```text
+  @all $trace What is the retention period?
+  --
+  <source 1>
+  --
+  <source 2>
+  ```
+
+  Result in the clip: the claim-to-source ledger marks one claim `Supported` and another `Disputed`.
+
+  Measured: **~$0.36** on the default roster, 72 s ([guide](docs/modes/trace.md)). · 🔍 [clip full size](docs/media/trace.gif)
+
+- 🏅 **`$rank`**: An ordered list of your own items.
+
+  <details>
+  <summary>▶️ Watch the <code>$rank</code> clip</summary>
+
+  <img src="docs/media/rank.gif" alt="Pair comparisons fitted into an order, with cycles and split pairs. Recorded on v0.2.0." width="860" loading="lazy">
+
+  </details>
+
+  Starter command (then one item per line):
+
+  ```text
+  @all $rank prioritize by customer impact relative to effort
+  --
+  <item 1>
+  <item 2>
+  <item 3>
+  ```
+
+  Result in the clip: `Fix intermittent data loss` ranks first, with a clear gap (87.9% implied win chance) over the next item.
+
+  Measured: **~$0.16** on the default roster, 34 s ([guide](docs/modes/rank.md)). · 🔍 [clip full size](docs/media/rank.gif)
+
+- 🎛️ **`$tune`**: A prompt that measurably behaves better, checked on cases its authors never saw.
+
+  <details>
+  <summary>▶️ Watch the <code>$tune</code> clip</summary>
+
+  <img src="docs/media/tune.gif" alt="The room tuning a support prompt on hidden cases, then the offline export of the held-out result (this run kept the original). Recorded on v0.2.1." width="860" loading="lazy">
+
+  </details>
+
+  _The live room stays on "awaiting ruling" even after this contest is complete in its database, so the clip ends with a labelled `squad export` of the same finished run (no new model call). Recorded on v0.2.1 with the default six-model roster._
+
+  Starter command (the `--` goes on its own line, then the goal):
+
+  ```text
+  @all $tune Answer clearly and concisely.
+  --
+  <goal>
+  ```
+
+  Measured: **~$0.55** on the default roster, 115 s ([guide](docs/modes/tune.md)). · 🔍 [clip full size](docs/media/tune.gif)
+
+- 🍑 **`$bass_ackwards_prd`**: A PRD for a stated end result, derived backward from that result and saved as a file.
+
+  <details>
+  <summary>▶️ Watch the <code>$bass_ackwards_prd</code> clip</summary>
+
+  <img src="docs/media/bass_ackwards_prd.gif" alt="Acceptance tests, backward prerequisites, a human `LAST LOOK` and the saved file. Recorded on v0.2.1." width="860" loading="lazy">
+
+  </details>
+
+  Starter command: `@all $bass_ackwards_prd a self-hosted status page for a small SaaS, live with alerts`
+
+  Result in the clip: the PRD is saved to a file by `squad` and the clip ends on `SAVED`.
+
+  Measured: **~$2.15** on the default roster, 411 s ([guide](docs/modes/bass_ackwards_prd.md)). · 🔍 [clip full size](docs/media/bass_ackwards_prd.gif)
 
 <p align="center"><img src="docs/media/divider.svg" alt="" width="100%"></p>
 
@@ -1092,6 +1372,37 @@ The bottom bar shows the most useful keys for your terminal width.
 
 Squad reserves money **before** it sends any provider call, shows you a preflight card, and refuses anything that would pass today's cap. Real runs are far cheaper than the reserve.
 
+Measured on 2026-11-25 and 2026-11-26 (the original seven modes) and on 2026-11-27 (the eleven v0.2.0 modes), default roster and settings, one fresh data directory per run. Every run fits the **$150** default cap. Method, estimates, per-run numbers and failures: [docs/costs.md](docs/costs.md).
+
+**Mean real cost per run, cheapest last:**
+
+| Run | Mean real cost | Relative |
+|:--|--:|:--|
+| 🥊 `$debate` (10 rounds, judged) | **$2.81** | `██████████` |
+| ✅ `$crosscheck` | **$2.53** | `█████████` |
+| 📋 `$census` (2 passes) | **$2.33** | `████████` |
+| 🍑 `$bass_ackwards_prd` | **$2.15** | `████████` |
+| 🤝 `$negotiate` | **$2.02** | `███████` |
+| 💣 `$blow_it_up` | **$1.77** | `██████` |
+| 🏆 `$tournament` | **$1.75** | `██████` |
+| 📊 `$survey` | **$1.61** | `██████` |
+| 🐛 `$debug` (two rounds) | **$1.36** | `█████` |
+| 🧊 `$grill` | **$0.93** | `███` |
+| 🔬 `$probe` | **$0.91** | `███` |
+| 🎛️ `$tune` | **$0.55** | `██` |
+| 🔮 `$forecast` | **$0.47** | `██` |
+| 🔨 `$forge` | **$0.44** | `██` |
+| ⚖️ `$decide` | **$0.44** | `██` |
+| 📖 `$readback` | **$0.42** | `█` |
+| 🔍 `$trace` | **$0.36** | `█` |
+| 🏅 `$rank` | **$0.16** | `█` |
+| 💬 plain `@all` | **$0.09** | `█` |
+
+<sub>Bars are scaled to the most expensive mode, the ten-round judged debate. Times, min and max, and the reserved amount per run are in the full table below.</sub>
+
+<details>
+<summary><b>📈 The same costs as charts</b></summary>
+
 **The original seven modes, plus an ordinary `@all`:**
 
 ```mermaid
@@ -1113,6 +1424,11 @@ xychart-beta horizontal
     y-axis "USD" 0 --> 3
     bar [0.16, 0.36, 0.42, 0.44, 0.44, 0.47, 0.55, 1.36, 1.77, 2.02, 2.15]
 ```
+
+</details>
+
+<details>
+<summary><b>🧾 Full measurement table (min–max, time, reserve, cap fit)</b></summary>
 
 Measured on 2026-11-25 and 2026-11-26 (the original seven modes) and on 2026-11-27 (the eleven v0.2.0 modes) with the default roster and settings, one fresh data directory per run. Full method, estimates, per-run numbers and failures are in [docs/costs.md](docs/costs.md). Grill includes its seed-plan call; census includes both default passes. Times reflect parallel load and sum active sends.
 
@@ -1138,9 +1454,12 @@ Measured on 2026-11-25 and 2026-11-26 (the original seven modes) and on 2026-11-
 | Debug (1 run, two rounds) | $1.36 | 451 s | $41.18 | 30.3× | yes |
 | Trace (1 run) | $0.36 | 72 s | $23.80 | 66.8× | yes |
 
+
 The eleven v0.2.0 rows are single runs from the [integrated measurement table](docs/costs.md#v020-integrated-default-roster-measurements) (2026-11-27, eleven contests in parallel), so they have no min–max. All seven grill/census/crosscheck/probe runs completed. Both crosschecks and the new probe each needed one paid judge repair; those calls are included. Probe averages one older successful run and one on the merged release build; current reservations use the latest measured build per mode.
 
 Reservations are held back while a run is in flight and are released as calls finish, so the reserved amount is far above what you are charged.
+
+</details>
 
 In short: **parse, preflight, refuse if it would pass the daily cap, ask you to confirm above `SQUAD_DEBATE_CONFIRM_USD`, run with spend shown live, report, export.**
 
@@ -1912,176 +2231,6 @@ Run `squad doctor` first. It checks most of these in one place.
 Logs are written to `<data directory>/logs/squad.jsonl`. The file is created with mode `0600`. Use `SQUAD_LOG_LEVEL=debug` for more detail.
 
 <p align="center"><img src="docs/media/divider.svg" alt="" width="100%"></p>
-
-## 🆕 New modes in v0.2.0
-
-> ✅ **Shipped in v0.2.0** (2026-11-27). Together with the seven modes above, Squad has **eighteen** contest modes. Every clip was recorded live with the default six-model roster on the v0.2.0 or v0.2.1 release binary (each caption says which); costs are the measured per-run figures in [docs/costs.md](docs/costs.md). Each mode has its own guide in [docs/modes](docs/modes/).
-
-Each mode has one GIF (25 s or less, 1.5 MB or less, every sped-up wait labelled `TIME CUT`), one starter command and its measured cost. All eleven clips are finished runs. `$tune` and `$blow_it_up` end with a labelled offline export, because the live room stays on "awaiting ruling" after those contests are already complete. Every clip except the first sits in a collapsible so the page loads lighter: open the ones you want.
-
-- 🔨 **`$forge`**: One finished artifact that is better than any single draft.
-
-  ![Drafts, blind ranking, two fusions and a blind verdict. Recorded on v0.2.1.](docs/media/forge.gif)
-
-  Starter command: `@all $forge Write a launch announcement for our offline notes app`
-
-  Measured: **~$0.44** on the default roster, 80 s ([guide](docs/modes/forge.md)).
-
-- 🔮 **`$forecast`**: A dated probability with spread, cruxes and signposts.
-
-  <details>
-  <summary>▶️ Watch the <code>$forecast</code> clip</summary>
-
-  <img src="docs/media/forecast.gif" alt="The pooled probability, the spread of the room and what to watch. Recorded on v0.2.1." width="860" loading="lazy">
-
-  </details>
-
-  Starter command: `@all $forecast Will the project release version 1 by 2027-06-30?`
-
-  Measured: **~$0.47** on the default roster, 128 s ([guide](docs/modes/forecast.md)).
-
-- ⚖️ **`$decide`**: A choice among two to four options on several criteria.
-
-  <details>
-  <summary>▶️ Watch the <code>$decide</code> clip</summary>
-
-  <img src="docs/media/decide.gif" alt="A rubric the room proposes, scored cells, totals and flip points. Recorded on v0.2.0." width="860" loading="lazy">
-
-  </details>
-
-  Starter command: `@all $decide How should we reduce support response time with a fixed team?`
-
-  Measured: **~$0.44** on the default roster, 94 s ([guide](docs/modes/decide.md)).
-
-- 🤝 **`$negotiate`**: Preparation and rehearsal for a negotiation.
-
-  <details>
-  <summary>▶️ Watch the <code>$negotiate</code> clip</summary>
-
-  <img src="docs/media/negotiate.gif" alt="Interest maps and rehearsal tables against a hypothetical counterpart. Recorded on v0.2.0." width="860" loading="lazy">
-
-  </details>
-
-  Starter command: `@all $negotiate Ask for a paid trial with no exclusivity -- Buyer has a tight launch date`
-
-  Measured: **~$2.02** on the default roster, 377 s ([guide](docs/modes/negotiate.md)).
-
-- 💣 **`$blow_it_up`**: An adversarial attack on a plan, spec, prompt, config or diff.
-
-  <details>
-  <summary>▶️ Watch the <code>$blow_it_up</code> clip</summary>
-
-  <img src="docs/media/blow_it_up.gif" alt="The room attacking a one-line spec, then the offline export with severity-ranked findings. Recorded on v0.2.1." width="860" loading="lazy">
-
-  </details>
-
-  _The live room stays on "awaiting ruling" even after this contest is complete in its database, so the clip ends with a labelled `squad export` of the same finished run (no new model call). Recorded on v0.2.1 with the default six-model roster._
-
-  Starter command: `@all $blow_it_up <paste a plan here>`
-
-  Measured: **~$1.77** on the default roster, 197 s ([guide](docs/modes/blow_it_up.md)).
-
-- 📖 **`$readback`**: A spec that reads the same to every reader.
-
-  <details>
-  <summary>▶️ Watch the <code>$readback</code> clip</summary>
-
-  <img src="docs/media/readback.gif" alt="Divergent readings, the `READ IT BACK` pause and the rewritten spec. Recorded on v0.2.0." width="860" loading="lazy">
-
-  </details>
-
-  Starter command: `@all $readback The service retains records. The operator deletes backups.`
-
-  Measured: **~$0.42** on the default roster, 44 s, plus your answer ([guide](docs/modes/readback.md)).
-
-- 🐛 **`$debug`**: A stubborn failure, narrowed by tests you actually run.
-
-  <details>
-  <summary>▶️ Watch the <code>$debug</code> clip</summary>
-
-  <img src="docs/media/debug.gif" alt="A differential, a safe test to run and your `/answer`. Recorded on v0.2.0." width="860" loading="lazy">
-
-  </details>
-
-  Starter command: `@all $debug Requests time out after a deploy. Health checks pass. Rolling back fixes it.`
-
-  Measured: **~$1.36** on the default roster, 451 s over two rounds ([guide](docs/modes/debug.md)).
-
-- 🔍 **`$trace`**: A brief where every claim is tied to a quoted source span.
-
-  <details>
-  <summary>▶️ Watch the <code>$trace</code> clip</summary>
-
-  <img src="docs/media/trace.gif" alt="Numbered sources and checked claims behind each paragraph. Recorded on v0.2.0." width="860" loading="lazy">
-
-  </details>
-
-  Starter command (one `--` line before each source; Ctrl+J adds newlines):
-
-  ```text
-  @all $trace What is the retention period?
-  --
-  <source 1>
-  --
-  <source 2>
-  ```
-
-  Measured: **~$0.36** on the default roster, 72 s ([guide](docs/modes/trace.md)).
-
-- 🏅 **`$rank`**: An ordered list of your own items.
-
-  <details>
-  <summary>▶️ Watch the <code>$rank</code> clip</summary>
-
-  <img src="docs/media/rank.gif" alt="Pair comparisons fitted into an order, with cycles and split pairs. Recorded on v0.2.0." width="860" loading="lazy">
-
-  </details>
-
-  Starter command (then one item per line):
-
-  ```text
-  @all $rank prioritize by customer impact relative to effort
-  --
-  <item 1>
-  <item 2>
-  <item 3>
-  ```
-
-  Measured: **~$0.16** on the default roster, 34 s ([guide](docs/modes/rank.md)).
-
-- 🎛️ **`$tune`**: A prompt that measurably behaves better, checked on cases its authors never saw.
-
-  <details>
-  <summary>▶️ Watch the <code>$tune</code> clip</summary>
-
-  <img src="docs/media/tune.gif" alt="The room tuning a support prompt on hidden cases, then the offline export of the held-out result (this run kept the original). Recorded on v0.2.1." width="860" loading="lazy">
-
-  </details>
-
-  _The live room stays on "awaiting ruling" even after this contest is complete in its database, so the clip ends with a labelled `squad export` of the same finished run (no new model call). Recorded on v0.2.1 with the default six-model roster._
-
-  Starter command (the `--` goes on its own line, then the goal):
-
-  ```text
-  @all $tune Answer clearly and concisely.
-  --
-  <goal>
-  ```
-
-  Measured: **~$0.55** on the default roster, 115 s ([guide](docs/modes/tune.md)).
-
-- 🍑 **`$bass_ackwards_prd`**: A PRD for a stated end result, derived backward from that result and saved as a file.
-
-  <details>
-  <summary>▶️ Watch the <code>$bass_ackwards_prd</code> clip</summary>
-
-  <img src="docs/media/bass_ackwards_prd.gif" alt="Acceptance tests, backward prerequisites, a human `LAST LOOK` and the saved file. Recorded on v0.2.1." width="860" loading="lazy">
-
-  </details>
-
-  Starter command: `@all $bass_ackwards_prd a self-hosted status page for a small SaaS, live with alerts`
-
-  Measured: **~$2.15** on the default roster, 411 s ([guide](docs/modes/bass_ackwards_prd.md)).
 
 <p align="center"><img src="docs/media/divider.svg" alt="" width="100%"></p>
 
