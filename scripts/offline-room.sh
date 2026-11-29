@@ -23,7 +23,12 @@ if [[ -n $size ]]; then
     width=${BASH_REMATCH[1]}; height=${BASH_REMATCH[2]}
     printf -v command '%q --run --scenario %q' "$repo/scripts/offline-room.sh" "$scenario"
     session="squad-offline-$$"
-    tmux new-session -d -s "$session" -x "$width" -y "$height" "$command"
+    # A tmux server keeps its own environment, so hand the presentation variables over by name.
+    tmux_env=()
+    for name in NO_COLOR COLORTERM SQUAD_THEME; do
+        if [[ -v $name ]]; then tmux_env+=(-e "$name=${!name}"); fi
+    done
+    tmux new-session -d -s "$session" -x "$width" -y "$height" "${tmux_env[@]}" "$command"
     echo "tmux attach -t $session"
     exit
 fi
@@ -49,5 +54,10 @@ $ready || { echo 'Fixture startup timed out' >&2; exit 1; }
 mapfile -t exports < <(sed -e 's/^export //' -e "s/'//g" "$root/environment")
 mkdir -p "$root/home" "$root/data"
 cd -- "$root/home"
-env -i "PATH=$PATH" "HOME=$root/home" "TERM=${TERM:-xterm-256color}" "${exports[@]}" \
+# Terminal presentation is the only caller environment that crosses the sanitised boundary.
+passthrough=()
+for name in NO_COLOR COLORTERM SQUAD_THEME; do
+    if [[ -v $name ]]; then passthrough+=("$name=${!name}"); fi
+done
+env -i "PATH=$PATH" "HOME=$root/home" "TERM=${TERM:-xterm-256color}" "${passthrough[@]}" "${exports[@]}" \
     "$repo/target/debug/squad" --env-file /dev/null --data-dir "$root/data"
