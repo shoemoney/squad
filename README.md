@@ -35,7 +35,8 @@
 
 ```bash
 sudo apt-get install -y \
-  curl xz-utils ca-certificates
+  curl xz-utils \
+  ca-certificates
 ```
 
 **macOS Apple silicon** needs [Homebrew](https://brew.sh) installed first. `brew --version` should print a version; if it does not, follow the [Homebrew install](https://brew.sh).
@@ -56,23 +57,32 @@ B=https://github.com
 B=$B/shoemoney/squad
 B=$B/releases/latest/download
 D=$HOME/.config
-K=${XDG_CONFIG_HOME:-$D}/squad
-L='export PATH=$HOME/.local/bin:$PATH'
+X=${XDG_CONFIG_HOME:-$D}
+K=$X/squad
+N=OPENROUTER_API_KEY
+P='$HOME/.local/bin'
+L="export PATH=$P:\$PATH"
 curl -fsSL -O "$B/$F" \
   -O "$B/$F.sha256" \
-  && sha256sum -c "$F.sha256" \
+  && sha256sum -c \
+       "$F.sha256" \
   && tar -xJf "$F" \
-  && mkdir -p ~/.local/bin "$K" \
-  && install -m 0755 "$A/squad" \
+  && mkdir -p ~/.local/bin \
+  && mkdir -p "$K" \
+  && install -m 0755 \
+       "$A/squad" \
        ~/.local/bin/squad \
   && eval "$L" \
-  && { grep -qsxF "$L" "$RC" \
-       || echo "$L" >> "$RC"; } \
+  && touch "$RC" \
+  && { grep -qxF "$L" "$RC" \
+       || echo "$L" \
+       >> "$RC"; } \
   && { [ -f "$K/.env" ] \
-       && echo "Kept your .env" \
-       || ( umask 077; printf \
-       'OPENROUTER_API_KEY=%s\n' \
-       "$KEY" > "$K/.env" ); } \
+       && echo "Kept .env" \
+       || ( umask 077
+       printf '%s\n' \
+       "$N=$KEY" \
+       > "$K/.env" ); } \
   && chmod 600 "$K/.env" \
   && squad doctor \
   && squad
@@ -95,15 +105,18 @@ It prints `squad` and a version number. If it says `command not found`, the `RC=
 ```bash
 KEY='your-key-here'
 D=$HOME/Library
-K="$D/Application Support/squad"
+S="Application Support"
+K="$D/$S/squad"
+N=OPENROUTER_API_KEY
 brew install \
   shoemoney/tap/squad \
   && mkdir -p "$K" \
   && { [ -f "$K/.env" ] \
-       && echo "Kept your .env" \
-       || ( umask 077; printf \
-       'OPENROUTER_API_KEY=%s\n' \
-       "$KEY" > "$K/.env" ); } \
+       && echo "Kept .env" \
+       || ( umask 077
+       printf '%s\n' \
+       "$N=$KEY" \
+       > "$K/.env" ); } \
   && chmod 600 "$K/.env" \
   && squad doctor \
   && squad
@@ -194,7 +207,8 @@ brew install \
 <summary><b>🍺 Homebrew (more detail)</b></summary>
 
 ```bash
-brew install shoemoney/tap/squad
+brew install \
+  shoemoney/tap/squad
 squad --version
 ```
 
@@ -205,7 +219,7 @@ Tested on 2026-11-27: on macOS Apple silicon, `brew install shoemoney/tap/squad`
 <details>
 <summary><b>📦 Release archive (Linux x64 and macOS arm64)</b></summary>
 
-Each archive ships with a SHA-256 file. You need `curl` and `xz` (`xz-utils` on Debian and Ubuntu); a minimal Debian image has neither (`sudo apt-get install -y curl xz-utils ca-certificates`). This is the exact sequence recorded below, run in a throwaway home directory against the latest published release (the recording shows `squad 0.2.0`):
+Each archive ships with a SHA-256 file. You need `curl` and `xz` (`xz-utils` on Debian and Ubuntu); a minimal Debian image has neither (`sudo apt-get install -y curl xz-utils ca-certificates`). These are the same steps as the recording below, written on shorter lines so they fit a phone. The recording was made in a throwaway home directory against the latest published release (it shows `squad 0.2.0`):
 
 ```bash
 T=x86_64-unknown-linux-gnu
@@ -214,7 +228,8 @@ F=$A.tar.xz
 B=https://github.com
 B=$B/shoemoney/squad
 B=$B/releases/latest/download
-curl -fsSL -O $B/$F -O $B/$F.sha256
+curl -fsSL -O $B/$F \
+  -O $B/$F.sha256
 sha256sum -c $F.sha256
 tar -xJf $F
 mkdir -p ~/.local/bin
@@ -302,13 +317,15 @@ Squad reads configuration from environment variables only, and from exactly one 
 ```bash
 KEY='your-key-here'
 D=$HOME/.config
-K=${XDG_CONFIG_HOME:-$D}/squad
+X=${XDG_CONFIG_HOME:-$D}
+K=$X/squad
+N=OPENROUTER_API_KEY
 mkdir -p "$K"
 [ -f "$K/.env" ] \
-  && echo "Kept your .env" \
-  || ( umask 077; printf \
-  'OPENROUTER_API_KEY=%s\n' \
-  "$KEY" > "$K/.env" )
+  && echo "Kept .env" \
+  || ( umask 077
+  printf '%s\n' "$N=$KEY" \
+  > "$K/.env" )
 chmod 600 "$K/.env"
 squad doctor
 ```
@@ -318,13 +335,15 @@ squad doctor
 ```bash
 KEY='your-key-here'
 D=$HOME/Library
-K="$D/Application Support/squad"
+S="Application Support"
+K="$D/$S/squad"
+N=OPENROUTER_API_KEY
 mkdir -p "$K"
 [ -f "$K/.env" ] \
-  && echo "Kept your .env" \
-  || ( umask 077; printf \
-  'OPENROUTER_API_KEY=%s\n' \
-  "$KEY" > "$K/.env" )
+  && echo "Kept .env" \
+  || ( umask 077
+  printf '%s\n' "$N=$KEY" \
+  > "$K/.env" )
 chmod 600 "$K/.env"
 squad doctor
 ```
@@ -338,7 +357,8 @@ N=OPENROUTER_API_KEY
 ( umask 077
   grep -v "^$N=" "$F" \
     > "$F.new"
-  echo "$N=$KEY" >> "$F.new" ) \
+  echo "$N=$KEY" \
+    >> "$F.new" ) \
   && mv "$F.new" "$F" \
   && squad doctor
 ```
