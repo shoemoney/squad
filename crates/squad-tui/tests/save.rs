@@ -110,7 +110,13 @@ async fn forge_winner_is_saved_alone_with_default_name_and_0600() {
     finished_forge(&mut app);
     let job = job(&app, None, dir.path().into());
     let text = saved(save::save_file(&Stub(FORGE_EXPORT.into()), job).await);
-    assert_eq!(text, "Saved write-a-launch-plan-1.md");
+    assert_eq!(
+        text,
+        format!(
+            "Saved Forge result → {}",
+            dir.path().join("write-a-launch-plan-1.md").display()
+        )
+    );
     let path = dir.path().join("write-a-launch-plan-1.md");
     let body = std::fs::read_to_string(&path).unwrap();
     assert_eq!(body, "The winning artifact body.\nSecond line.\n");
@@ -134,7 +140,15 @@ async fn saving_twice_never_overwrites() {
         "Saved write-a-launch-plan-3.md",
     ] {
         let text = saved(save::save_file(&room, job(&app, None, dir.path().into())).await);
-        assert_eq!(text, expected);
+        assert_eq!(
+            text,
+            format!(
+                "Saved Forge result → {}",
+                dir.path()
+                    .join(expected.strip_prefix("Saved ").unwrap())
+                    .display()
+            )
+        );
     }
 }
 
@@ -147,7 +161,13 @@ async fn explicit_path_is_relative_to_cwd_and_refuses_existing_files() {
     let room = Stub(FORGE_EXPORT.into());
     let first =
         saved(save::save_file(&room, job(&app, Some("out/plan.md"), dir.path().into())).await);
-    assert_eq!(first, "Saved out/plan.md");
+    assert_eq!(
+        first,
+        format!(
+            "Saved Forge result → {}",
+            dir.path().join("out/plan.md").display()
+        )
+    );
     let second = save::save_file(&room, job(&app, Some("out/plan.md"), dir.path().into())).await;
     let RequestResult::Rejected { error, .. } = second else {
         panic!("existing explicit path must be refused");
@@ -605,4 +625,155 @@ fn numbering_continues_past_gaps() {
     let fresh = tempfile::tempdir().unwrap();
     let path = save::write_numbered(fresh.path(), "idea", "body\n").unwrap();
     assert_eq!(path.file_name().unwrap(), "idea-1.md");
+}
+
+#[tokio::test]
+async fn rank_uses_own_setup_after_unrelated_failed_prompt() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = app();
+    let id = finished_forge(&mut app);
+    let view = app.session.contests.get_mut(&id).unwrap();
+    if let Some(ContestState::Generic(state)) = &mut view.state {
+        state.kind = ContestKind::Rank;
+    }
+    app.session.snapshot.events.push(export_event(
+        1,
+        "rank.setup",
+        serde_json::json!({
+            "contestId":id, "kind":"rank", "scriptVersion":"v1", "participants":[],
+            "sourceEventIds":[], "settings":{"criterion":"impact"}
+        }),
+    ));
+    app.session.snapshot.context.records = vec![record(99, Actor::Me, "@a UX_ERROR", None)];
+    let result = saved(
+        save::save_file(
+            &Stub("# RANK\nCriterion: impact\n".into()),
+            job(&app, None, dir.path().into()),
+        )
+        .await,
+    );
+    assert_eq!(
+        result,
+        format!(
+            "Saved Rank result → {}",
+            dir.path().join("impact-1.md").display()
+        )
+    );
+    assert!(dir.path().join("impact-1.md").exists());
+}
+
+#[test]
+fn contest_slug_uses_first_owned_message_and_never_unrelated_fallback() {
+    let mut app = app();
+    let id = finished_forge(&mut app);
+    app.session
+        .snapshot
+        .context
+        .records
+        .push(record(4, Actor::Me, "later followup", Some(id)));
+    assert_eq!(
+        job(&app, None, PathBuf::from(".")).prompt,
+        "Write a launch plan for Squad!"
+    );
+    app.session.snapshot.context.records = vec![record(99, Actor::Me, "UX_ERROR", None)];
+    assert_eq!(job(&app, None, PathBuf::from(".")).prompt, "forge");
+}
+
+#[tokio::test]
+async fn missing_save_folder_explains_path_and_restores_draft() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = app();
+    finished_forge(&mut app);
+    let draft = "/save nope/out.md";
+    for c in draft.chars() {
+        app.handle(
+            Event::Key(KeyEvent::new(KeyCode::Char(c), KeyModifiers::NONE)),
+            Duration::ZERO,
+        );
+    }
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    let mut pending = app.pending_save.take().unwrap();
+    pending.cwd = dir.path().into();
+    let result = save::save_file(&Stub(FORGE_EXPORT.into()), pending).await;
+    let RequestResult::Rejected { error, .. } = &result else {
+        panic!("expected rejection");
+    };
+    assert_eq!(
+        error.text.as_str(),
+        format!(
+            "Folder {} does not exist. Try: /save out.md",
+            dir.path().join("nope").display()
+        )
+    );
+    app.acknowledge(result);
+    assert_eq!(app.input.text(), draft);
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn permission_denied_names_destination() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = app();
+    finished_forge(&mut app);
+    let path = dir.path().join("out.md");
+    std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o500)).unwrap();
+    let result = save::save_file(
+        &Stub(FORGE_EXPORT.into()),
+        job(&app, Some(path.to_str().unwrap()), dir.path().into()),
+    )
+    .await;
+    std::fs::set_permissions(dir.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
+    let RequestResult::Rejected { error, .. } = result else {
+        panic!("expected rejection");
+    };
+    assert_eq!(
+        error.text.as_str(),
+        format!(
+            "Permission denied saving {}. Try: /save out.md in a writable folder.",
+            path.display()
+        )
+    );
+}
+
+#[test]
+fn structured_contests_use_frozen_topic_for_slugs() {
+    for (kind, wire, key) in [
+        (ContestKind::Forge, "forge", "brief"),
+        (ContestKind::Forecast, "forecast", "question"),
+        (ContestKind::Decide, "decide", "decision"),
+        (ContestKind::Negotiate, "negotiate", "ourSide"),
+        (ContestKind::BlowItUp, "blow_it_up", "target"),
+        (ContestKind::Readback, "readback", "spec"),
+        (ContestKind::Debugging, "debug", "brief"),
+        (ContestKind::Trace, "trace", "question"),
+        (ContestKind::Rank, "rank", "criterion"),
+        (ContestKind::Tune, "tune", "prompt"),
+        (
+            ContestKind::BassAckwardsPrd,
+            "bass_ackwards_prd",
+            "endResult",
+        ),
+    ] {
+        let mut app = app();
+        let id = finished_forge(&mut app);
+        if let Some(ContestState::Generic(state)) =
+            &mut app.session.contests.get_mut(&id).unwrap().state
+        {
+            state.kind = kind;
+        }
+        app.session.snapshot.context.records =
+            vec![record(99, Actor::Me, "unrelated failed message", None)];
+        app.session.snapshot.events.push(export_event(1, &format!("{wire}.setup"), serde_json::json!({
+            "contestId":id, "kind":wire, "scriptVersion":"v1", "participants":[], "sourceEventIds":[], "settings":{key:"Frozen contest topic"}
+        })));
+        assert_eq!(
+            job(&app, None, PathBuf::from(".")).prompt,
+            "Frozen contest topic",
+            "{wire}"
+        );
+    }
 }

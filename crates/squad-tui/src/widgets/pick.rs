@@ -24,8 +24,8 @@ impl PickKind {
     }
     pub fn hint(self) -> &'static str {
         match self {
-            Self::Debate => "Type two names, e.g. @grok @gemini · Esc to cancel",
-            Self::Grill => "Type one name, e.g. @grok · Esc to cancel",
+            Self::Debate => "Type only two eligible @names · Esc to cancel",
+            Self::Grill => "Type only one eligible @name · Esc to cancel",
         }
     }
 }
@@ -112,8 +112,22 @@ impl PickView {
         view.restored = true;
         Some(view)
     }
-    pub fn placeholder(&self) -> Option<&'static str> {
-        (self.status == PickStatus::Pending).then(|| self.kind.hint())
+    pub fn placeholder(&self) -> Option<String> {
+        (self.status == PickStatus::Pending).then(|| {
+            let count = if self.kind == PickKind::Debate { 2 } else { 1 };
+            let names = self
+                .candidates
+                .iter()
+                .filter(|c| c.eligible)
+                .take(count)
+                .map(|c| format!("@{}", c.nick))
+                .collect::<Vec<_>>();
+            if names.len() == count {
+                format!("Select: {} · names only · Esc to cancel", names.join(" "))
+            } else {
+                self.kind.hint().into()
+            }
+        })
     }
     pub fn wrong_pick_feedback(&self) -> String {
         let names = self
@@ -162,7 +176,11 @@ pub fn render(view: &PickView, area: Rect, buf: &mut Buffer, palette: &Palette) 
         ..Default::default()
     };
     if pending {
-        p.text(view.kind.hint(), Style::default());
+        p.text(&view.placeholder().unwrap_or_default(), Style::default());
+        p.text(
+            "Adding text sends an ordinary message; quotes are not picks.",
+            Style::default(),
+        );
     }
     p.text(&view.question, Style::default());
     rects.status = p.text(

@@ -62,6 +62,10 @@ All notable changes to Squad will be documented in this file, following
 - A tournament over the daily cap is rejected at admission with the exact reason, hint and
   estimate. It no longer leaves a FAILED contest card with no visible explanation.
 
+- Participant pick examples use eligible room members and explain names-only selection.
+- `/save` names contest results from their own topic, shows the result and absolute path,
+  and explains missing folders or denied permissions while preserving the draft.
+
 ### Internal
 
 - Test coverage for census restore and duplicate replay, completed D71 mode results, and
