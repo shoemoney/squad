@@ -120,7 +120,7 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
                 ));
             }
             let mut message = String::from(
-                "SESSION_NOT_FOUND: Unknown or ambiguous session (prefixes require at least 8 characters). Recent sessions:",
+                "SESSION_NOT_FOUND: Unknown or ambiguous session (a prefix needs at least 8 characters and must match one session).\nFix: run squad sessions to list them all, or use one of the newest:",
             );
             for (id, opened) in sessions.iter().take(5) {
                 let date = chrono::DateTime::from_timestamp_millis(*opened)
@@ -425,6 +425,132 @@ fn private_database(path: &Path) -> Result<(), RoomError> {
     }
     Ok(())
 }
+/// One row of `squad sessions`.
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Summary {
+    pub id: String,
+    pub short_id: String,
+    pub last_opened: String,
+    #[serde(skip)]
+    pub opened_millis: i64,
+    pub messages: u64,
+    pub first_prompt: String,
+}
+
+/// Shortest prefix of at least 8 characters that no other id shares, so that
+/// `squad -r <short-id>` always selects exactly one session.
+pub fn short_id(id: &str, all: &[String]) -> String {
+    (8..id.len())
+        .map(|n| &id[..n])
+        .find(|prefix| {
+            all.iter()
+                .filter(|other| other.starts_with(prefix))
+                .count()
+                == 1
+        })
+        .unwrap_or(id)
+        .to_owned()
+}
+
+/// Newest first. Opens no room and creates no session, but applies the same
+/// migration and index repair as every other command.
+pub fn list(root: &Path) -> Result<Vec<Summary>, RoomError> {
+    match select(root, Some(""), false) {
+        Ok(_) => {}
+        Err(error) if error.code == ErrorCode::SESSION_NOT_FOUND => {
+            if !root.join("sessions.db").exists() {
+                return Ok(Vec::new());
+            }
+        }
+        Err(error) => return Err(error),
+    }
+    let index = Connection::open_with_flags(
+        root.join("sessions.db"),
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX,
+    )
+    .map_err(unavailable)?;
+    let rows = index
+        .prepare("SELECT id, opened FROM sessions ORDER BY opened DESC, id DESC")
+        .map_err(unavailable)?
+        .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))
+        .map_err(unavailable)?
+        .collect::<rusqlite::Result<Vec<_>>>()
+        .map_err(unavailable)?;
+    let ids: Vec<String> = rows.iter().map(|(id, _)| id.clone()).collect();
+    Ok(rows
+        .into_iter()
+        .map(|(id, opened)| {
+            let dir = root.join("sessions").join(&id);
+            Summary {
+                short_id: short_id(&id, &ids),
+                last_opened: chrono::DateTime::from_timestamp_millis(opened)
+                    .map(|d| d.to_rfc3339_opts(chrono::SecondsFormat::Secs, true))
+                    .unwrap_or_default(),
+                opened_millis: opened,
+                messages: message_count(&dir),
+                first_prompt: first_prompt(&dir).unwrap_or_else(|_| "(prompt unavailable)".into()),
+                id,
+            }
+        })
+        .collect())
+}
+
+fn message_count(dir: &Path) -> u64 {
+    if !dir.join("squad.db").exists() {
+        return 0;
+    }
+    crate::export::open_readonly(dir)
+        .and_then(|db| {
+            db.query_row(
+                "SELECT COUNT(*) FROM events WHERE kind IN ('user.message','message.final')",
+                [],
+                |r| r.get::<_, i64>(0),
+            )
+        })
+        .map_or(0, |n| n.max(0) as u64)
+}
+
+/// `<short-id>  <last opened>  <N messages>  <first prompt…>`, one line per session.
+pub fn render(sessions: &[Summary]) -> String {
+    if sessions.is_empty() {
+        return "No sessions yet.\nFix: run squad in an interactive terminal to create one.\n"
+            .into();
+    }
+    let mut text = String::new();
+    for session in sessions {
+        let opened = chrono::DateTime::from_timestamp_millis(session.opened_millis)
+            .map(|d| {
+                d.with_timezone(&chrono::Local)
+                    .format("%Y-%m-%d %H:%M")
+                    .to_string()
+            })
+            .unwrap_or_default();
+        let noun = if session.messages == 1 {
+            "message"
+        } else {
+            "messages"
+        };
+        let prompt: String = session.first_prompt.chars().take(60).collect();
+        let ellipsis = if session.first_prompt.chars().count() > 60 {
+            "…"
+        } else {
+            ""
+        };
+        text.push_str(&format!(
+            "{}  {}  {} {}  {}{}\n",
+            session.short_id, opened, session.messages, noun, prompt, ellipsis
+        ));
+    }
+    text.push_str("Resume one with: squad -r <short-id>. A bare squad starts a new session.\n");
+    text
+}
+
+/// The single line printed when the TUI exits.
+pub fn exit_hint(short_id: &str) -> String {
+    format!("Resume this session: squad -r {short_id} · a bare squad starts a new one.")
+}
+
 fn first_prompt(dir: &Path) -> Result<String, RoomError> {
     if !dir.join("squad.db").exists() {
         return Ok("(no prompt)".into());

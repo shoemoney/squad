@@ -245,7 +245,7 @@ fn locked_room_names_real_owner_and_recovery() {
     assert!(!output.status.success());
     for expected in [
         format!("pid {}", owner.id()),
-        "Close the other Squad process".into(),
+        "close the other Squad process".into(),
         "bare squad".into(),
     ] {
         assert!(text.contains(&expected), "{text}");

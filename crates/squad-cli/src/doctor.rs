@@ -38,6 +38,27 @@ pub struct Report {
     pub code: u8,
 }
 
+/// The closing line: the single most important next step, or "ready".
+pub fn summary(text: &str, code: u8) -> String {
+    if code == 0 {
+        return "You're ready: run `squad`.\n".into();
+    }
+    let mut lines = text.lines();
+    let fix = lines
+        .by_ref()
+        .find(|line| line.contains(": FAIL"))
+        .and_then(|_| lines.find(|line| line.starts_with("Fix:")))
+        .map(|line| line.trim_start_matches("Fix:").trim());
+    match fix {
+        Some(fix) => format!(
+            "Most important next step: {}. Then rerun `squad doctor`.\n",
+            fix.trim_end_matches('.')
+        ),
+        None => "Most important next step: fix the first FAIL above, then rerun `squad doctor`.\n"
+            .into(),
+    }
+}
+
 pub fn run(
     config: &Result<SquadConfig, Vec<ConfigError>>,
     options: &LoadOptions,

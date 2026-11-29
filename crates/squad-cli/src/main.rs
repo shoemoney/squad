@@ -47,7 +47,15 @@ fn main() -> ExitCode {
                 }
                 .error(None, error.code, &error.message, false);
             } else {
-                eprintln!("{}", error.message);
+                let args: Vec<String> = std::env::args().collect();
+                eprintln!(
+                    "{}",
+                    squad_cli::explain::human(
+                        error.code,
+                        &error.message,
+                        &squad_cli::explain::retry_command(&args)
+                    )
+                );
             }
             ExitCode::FAILURE
         }
@@ -80,7 +88,10 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
         }
         errors
     });
-    let diagnostic = matches!(cli.command, Some(Command::Doctor { .. } | Command::Models));
+    let diagnostic = matches!(
+        cli.command,
+        Some(Command::Doctor { .. } | Command::Models | Command::Sessions { .. })
+    );
     if !diagnostic
         && !matches!(cli.command, Some(Command::Export(_) | Command::Mcp(_)))
         && let Err(errors) = &config
@@ -91,6 +102,21 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
     }
     let root = effective.data_dir(&options);
     let log_dir = root.as_ref().ok().cloned();
+    if let Some(Command::Sessions { json }) = &cli.command {
+        let root = root.map_err(|error| error.to_string())?;
+        let sessions = squad_cli::sessions::list(&root).map_err(|error| CliFailure {
+            code: error.code,
+            message: error.message,
+        })?;
+        if *json {
+            let text = serde_json::to_string(&sessions)
+                .map_err(|_| "Could not format the session list.")?;
+            println!("{text}");
+        } else {
+            print!("{}", squad_cli::sessions::render(&sessions));
+        }
+        return Ok(0);
+    }
     let skip_selection = cli.resume.is_none()
         && ((matches!(cli.command, Some(Command::Mcp(_))) && config.is_err())
             || (diagnostic
@@ -148,10 +174,12 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
                 .filter(|error| {
                     !matches!(error, squad_protocol::config::ConfigError::MissingApiKey)
                 })
-                .map(ToString::to_string)
+                .cloned()
                 .collect();
             if !errors.is_empty() {
-                return Err(CliFailure::config(errors.join("\n")));
+                return Err(CliFailure::config(squad_cli::onboarding::config_errors(
+                    &errors, &options,
+                )));
             }
         }
         let data_dir = effective
@@ -220,6 +248,7 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
                 });
             }
         }
+        report.text.push_str(&doctor::summary(&report.text, report.code));
         print!("{}", report.text);
         // Doctor never opens the room, so there are no bus events to record; the
         // log is still created (owner-only) so the flag is honored consistently.
@@ -255,13 +284,7 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
         });
     }
     let config = config.map_err(|errors| {
-        CliFailure::config(
-            errors
-                .iter()
-                .map(ToString::to_string)
-                .collect::<Vec<_>>()
-                .join("\n"),
-        )
+        CliFailure::config(squad_cli::onboarding::config_errors(&errors, &options))
     })?;
     squad_core::room::check_data_dir(&config.data_dir).map_err(|error| CliFailure {
         code: error.code,
@@ -348,11 +371,17 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
                 message: e.message,
             })
         });
-    if interactive {
-        eprintln!(
-            "resume with: squad -r {}",
-            session.expect("interactive session").id
-        );
+    if interactive && result.is_ok() {
+        let id = session.expect("interactive session").id;
+        let short = log_dir
+            .as_deref()
+            .and_then(|root| squad_cli::sessions::list(root).ok())
+            .map(|all| {
+                let ids: Vec<String> = all.into_iter().map(|s| s.id).collect();
+                squad_cli::sessions::short_id(&id, &ids)
+            })
+            .unwrap_or(id);
+        eprintln!("{}", squad_cli::sessions::exit_hint(&short));
     }
     result
 }
