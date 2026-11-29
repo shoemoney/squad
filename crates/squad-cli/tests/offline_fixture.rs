@@ -190,7 +190,49 @@ fn list_names_every_scenario() {
     }
 }
 
+async fn transport_failure(scenario: &str) -> squad_agents::openrouter::TransportError {
+    use squad_agents::openrouter::{
+        ChatMessage, ChatRequest, DeadlineClass, ExecutionPolicy, StreamEvent,
+    };
+    let server = offline::OfflineServer::start(scenario, 0, 0).await.unwrap();
+    let client = OpenRouterClient::new(&server.base_url, "fixture-key").unwrap();
+    let mut stream = client.stream(
+        ChatRequest {
+            model: "fixture/member0".into(),
+            messages: vec![ChatMessage {
+                role: "user".into(),
+                name: None,
+                content: "hello".into(),
+            }],
+            visible_ceiling: 2048,
+            published_output_limit: 16384,
+            supports_reasoning: true,
+            reasoning_effort: ReasoningEffort::Medium,
+            reasoning_explicit: false,
+            response_format: None,
+            policy: ExecutionPolicy::SingleAttempt(DeadlineClass::Ordinary),
+        },
+        tokio_util::sync::CancellationToken::new(),
+    );
+    tokio::time::timeout(Duration::from_secs(5), async {
+        while let Some(event) = std::future::poll_fn(|cx| stream.as_mut().poll_next(cx)).await {
+            match event {
+                StreamEvent::AttemptFailed { error, .. } => return error,
+                StreamEvent::Complete { .. } => panic!("{scenario} unexpectedly completed"),
+                _ => {}
+            }
+        }
+        panic!("{scenario} ended without a classified failure")
+    })
+    .await
+    .expect("fixture failure must arrive promptly")
+}
+
 async fn failure(scenario: &str, expected: u16) {
+    assert_eq!(
+        transport_failure(scenario).await.http_status(),
+        Some(expected)
+    );
     let server = offline::OfflineServer::start(scenario, 0, 0).await.unwrap();
     let http = reqwest::Client::new();
     let response=http.post(format!("{}chat/completions",server.base_url)).json(&serde_json::json!({"model":"fixture/member0","messages":[{"content":"system"},{"content":"hello"}]})).send().await.unwrap();
@@ -226,6 +268,15 @@ async fn catalog_down() {
         .await
         .unwrap();
     assert_eq!(
+        OpenRouterClient::new(&server.base_url, "fixture-key")
+            .unwrap()
+            .fetch_catalog()
+            .await
+            .unwrap_err()
+            .http_status(),
+        Some(503)
+    );
+    assert_eq!(
         reqwest::get(format!("{}models", server.base_url))
             .await
             .unwrap()
@@ -253,6 +304,10 @@ async fn accounting_timeout() {
 }
 #[tokio::test]
 async fn partial_stream() {
+    assert_eq!(
+        transport_failure("partial-stream").await,
+        squad_agents::openrouter::TransportError::Network
+    );
     let server = offline::OfflineServer::start("partial-stream", 0, 0)
         .await
         .unwrap();
