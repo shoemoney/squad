@@ -284,8 +284,9 @@ Or set it from the shell without touching anything else in the file, with the [k
 **Step 2.** From the repository root, run the built binary:
 
 ```bash
-./target/release/squad doctor
-./target/release/squad
+S=target/release/squad
+./$S doctor
+./$S
 ```
 
 **Optional.** The rest of this guide types a bare `squad`. To get that, copy the binary onto your `PATH`:
