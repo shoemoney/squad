@@ -703,3 +703,53 @@ fn help_coverage_insert_example_preserves_draft_in_history() {
     let _ = a.input.apply(EditorAction::HistoryPrevious);
     assert_eq!(a.input.text(), "my unsent draft");
 }
+
+#[test]
+fn help_coverage_editing_keys_stay_in_search() {
+    let mut a = app();
+    let _ = a.input.apply(EditorAction::Insert("hidden draft".into()));
+    a.search_open = true;
+    a.search.query = "needle".into();
+    for c in ['w', 'k', 'e', 'u', 'a'] {
+        a.handle(
+            Event::Key(KeyEvent::new(KeyCode::Char(c), KeyModifiers::CONTROL)),
+            Duration::ZERO,
+        );
+        assert_eq!(a.input.text(), "hidden draft");
+        assert_eq!(a.search.query, "needle");
+    }
+}
+
+#[test]
+fn help_coverage_editing_keys_stay_in_help_filter() {
+    let mut a = app();
+    let _ = a.input.apply(EditorAction::Insert("hidden draft".into()));
+    let mut h = HelpState::new(HelpContext::Composer);
+    h.filtering = true;
+    h.filter = "needle".into();
+    a.help = Some(h);
+    for c in ['w', 'k', 'e', 'u', 'a'] {
+        a.handle(
+            Event::Key(KeyEvent::new(KeyCode::Char(c), KeyModifiers::CONTROL)),
+            Duration::ZERO,
+        );
+        assert_eq!(a.input.text(), "hidden draft");
+    }
+}
+
+#[test]
+fn help_coverage_editing_keys_stay_in_export_path() {
+    let mut a = app();
+    let _ = a.input.apply(EditorAction::Insert("hidden draft".into()));
+    let mut path = squad_tui::widgets::input::InputState::new();
+    let _ = path.apply(EditorAction::Insert("my export.md".into()));
+    a.export_path = Some(path);
+    for c in ['w', 'k', 'e', 'u', 'a'] {
+        a.handle(
+            Event::Key(KeyEvent::new(KeyCode::Char(c), KeyModifiers::CONTROL)),
+            Duration::ZERO,
+        );
+        assert_eq!(a.input.text(), "hidden draft");
+    }
+    assert_ne!(a.export_path.as_ref().unwrap().text(), "my export.md");
+}

@@ -1090,7 +1090,8 @@ impl App {
                     self.copy_selected();
                     return;
                 }
-                if self.search_open && self.search_key(key) {
+                if self.search_open {
+                    self.search_key(key);
                     return;
                 }
             }

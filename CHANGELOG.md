@@ -30,6 +30,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Search consumes unhandled editing keys; search, help filters and export paths cannot edit the hidden composer.
+
 - Inserting a help example preserves an existing draft in recall history and explains how to recall it.
 
 - A failed judge card stays visible when its contest ends without a ruling.
