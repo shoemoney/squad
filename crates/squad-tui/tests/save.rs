@@ -374,6 +374,23 @@ fn headline_debate() {
 }
 
 #[test]
+fn headline_debate_ignores_verdict_heading_inside_a_turn() {
+    let snapshot = include_str!("../../squad-core/tests/snapshots/export__debate.snap");
+    let md = snapshot.split_once("\n---\n").unwrap().1;
+    let md = md.replacen(
+        "Index the pages.",
+        "Index the pages.\n\n## Verdict · something\n\nThis is a debate argument.",
+        1,
+    );
+    let verdict = md.find("## Verdict · debate ").unwrap();
+    assert_eq!(
+        save::headline(&md, ContestKind::Debate),
+        md[verdict..].trim().to_owned() + "\n",
+        "the saved headline must contain only the real verdict"
+    );
+}
+
+#[test]
 fn headline_grill() {
     use serde_json::json;
     let id = ContestId::new();
@@ -512,7 +529,7 @@ fn ambiguous_exporter_headings_preserve_the_complete_artifact() {
     for (kind, md) in [
         (
             ContestKind::Debate,
-            "## Verdict · example inside a round\nKeep this argument.\n\n## Verdict · debate 1 · judge fixture\nWinner: alpha\n",
+            "## Verdict · debate example inside a round\nKeep this argument.\n\n## Verdict · debate 1 · judge fixture\nWinner: alpha\n",
         ),
         (
             ContestKind::Grill,

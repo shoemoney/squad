@@ -210,7 +210,7 @@ pub fn headline(md: &str, kind: ContestKind) -> String {
         (stop >= body).then(|| md[body..stop].trim())
     };
     let picked = match kind {
-        ContestKind::Debate => unique_prefix("Verdict · ").map(|start| md[start..].trim()),
+        ContestKind::Debate => unique_prefix("Verdict · debate ").map(|start| md[start..].trim()),
         ContestKind::Grill => unique_prefix("FINAL PLAN v").and_then(|start| {
             let stop = unique("Complete attributed question-and-answer appendix")?;
             (stop > start).then(|| md[start..stop].trim())
