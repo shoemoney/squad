@@ -17,6 +17,7 @@ pub struct HelpState {
     pub filtering: bool,
     pub selected: usize,
     pub scroll: u16,
+    pub vars: std::collections::BTreeMap<squad_protocol::parser::VariableName, u8>,
 }
 impl HelpState {
     pub fn new(context: HelpContext) -> Self {
@@ -29,6 +30,7 @@ impl HelpState {
                 .position(|c| *c == context)
                 .unwrap_or(0),
             scroll: 0,
+            vars: Default::default(),
         }
     }
     pub fn topics(&self) -> Vec<HelpContext> {
@@ -124,6 +126,11 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
     for tip in t.tips {
         lines.push(Line::raw(format!("Tip: {tip}")));
     }
+    lines.extend(
+        help::reference(state.context, &state.vars)
+            .lines()
+            .map(|line| Line::raw(line.to_owned())),
+    );
     lines.push(Line::raw("Global keys"));
     for b in bindings::BINDINGS.iter().filter(|b| {
         matches!(

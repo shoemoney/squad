@@ -232,6 +232,7 @@ impl App {
             if !query.is_empty() && crate::help::topic(context).id != query {
                 help.filter = query;
             }
+            help.vars = self.session.snapshot.context.vars.clone();
             self.help = Some(help);
             self.clear_submitted_input();
             self.dirty = true;

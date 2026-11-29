@@ -192,3 +192,22 @@ fn help_coverage_multiline_commands_preserve_separator_rows() {
         row.trim_matches([' ', '│']) == "--"
     }));
 }
+#[test]
+fn help_references_follow_inventories_and_current_values() {
+    use squad_protocol::parser::{SLASH_COMMANDS, VARIABLE_INVENTORY};
+    let mut vars = std::collections::BTreeMap::new();
+    vars.insert(VARIABLE_INVENTORY[0].name.clone(), 7);
+    let commands = help::reference(HelpContext::Commands, &vars);
+    for (name, _) in SLASH_COMMANDS {
+        assert!(commands.contains(name));
+    }
+    let settings = help::reference(HelpContext::Settings, &vars);
+    for v in VARIABLE_INVENTORY {
+        assert!(settings.contains(v.name.as_str()));
+    }
+    assert!(settings.contains(": 7 ("));
+    assert_eq!(
+        squad_tui::typeahead::describe("/help", &[]),
+        help::command_hint("/help")
+    );
+}

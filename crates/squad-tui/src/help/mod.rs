@@ -34,6 +34,8 @@ ProbeReport => panels,
 MissingKey => startup,
 TooSmall => startup,
 Composer => room,
+Commands => room,
+Settings => room,
 Transcript => room,
 Search => room,
 Typeahead => room,
@@ -235,4 +237,45 @@ pub fn command_query(raw: &str) -> Option<&str> {
         return None;
     }
     Some(words.next().unwrap_or_default().trim())
+}
+
+/// Complete references derive from protocol inventories; current values are captured on open.
+pub fn reference(
+    ctx: HelpContext,
+    vars: &std::collections::BTreeMap<squad_protocol::parser::VariableName, u8>,
+) -> String {
+    match ctx {
+        HelpContext::Commands => squad_protocol::parser::SLASH_COMMANDS
+            .iter()
+            .map(|(name, _)| format!("{name} {}", command_hint(name)))
+            .collect::<Vec<_>>()
+            .join("\n"),
+        HelpContext::Settings => squad_protocol::parser::VARIABLE_INVENTORY
+            .iter()
+            .map(|v| {
+                format!(
+                    "{}: {} ({}–{}, default {}) · {} · applies to the next contest",
+                    v.name.as_str(),
+                    vars.get(&v.name).copied().unwrap_or(v.default),
+                    v.min,
+                    v.max,
+                    v.default,
+                    v.description
+                )
+            })
+            .collect::<Vec<_>>()
+            .join("\n"),
+        _ => String::new(),
+    }
+}
+pub fn command_hint(name: &str) -> String {
+    let hint = squad_protocol::parser::SLASH_COMMANDS
+        .iter()
+        .find(|(n, _)| *n == name)
+        .map_or("", |(_, s)| *s);
+    if name == "/help" && hint.is_empty() {
+        topic(HelpContext::Commands).summary.into()
+    } else {
+        hint.into()
+    }
 }

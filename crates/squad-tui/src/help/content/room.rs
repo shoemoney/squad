@@ -113,3 +113,25 @@ pub static HumanStep: HelpTopic = HelpTopic {
     tips: &[],
     see_also: &[HelpContext::Composer],
 };
+
+#[allow(non_upper_case_globals)]
+pub static Commands: HelpTopic = HelpTopic {
+    id: "commands",
+    title: "Commands",
+    summary: "Open context help [topic]",
+    keys: super::super::bindings::RECOVERY_KEYS,
+    commands: &[],
+    tips: &[],
+    see_also: &[HelpContext::Composer],
+};
+
+#[allow(non_upper_case_globals)]
+pub static Settings: HelpTopic = HelpTopic {
+    id: "settings",
+    title: "Settings (/set)",
+    summary: "Current room values, valid ranges and scope. Use /set NAME VALUE to change the next contest.",
+    keys: super::super::bindings::RECOVERY_KEYS,
+    commands: &[],
+    tips: &[],
+    see_also: &[HelpContext::Composer],
+};

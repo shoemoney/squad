@@ -6,11 +6,9 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
-### Added
+### Changed
 
-- Context-sensitive TUI help with F1, `?` and `/help [topic]`, a searchable topic index, shared key hints and recovery guidance. Offline render and keyboard regressions guard help coverage and dead ends.
-
-### Changed — bare `squad` now starts fresh
+- **Breaking:** a bare `squad` now starts a new session; `squad -r` resumes.
 
 - Each launch creates a new session without deleting older transcripts. Use
   `squad -r` / `--resume` for the last opened session, or `squad -r <session-id>`
@@ -30,7 +28,28 @@ All notable changes to Squad will be documented in this file, following
 - Unknown or ambiguous session IDs return `SESSION_NOT_FOUND` with up to five
   recent sessions, last-opened dates, and first prompts.
 
+- The composer clears as soon as a request is accepted for sending and keeps it in history
+  (recall with Up). A rejected request restores the text and shows the reason.
+- A request refused by the daily cap no longer claims its request id, so a retry after
+  raising the cap is not an idempotency conflict.
+
+- `/set` lists every setting with current values, ranges, defaults and purpose;
+  updates show old and new values and when they apply. Help and doctor share
+  parser inventories, and command errors suggest valid commands and live nicks.
+
+- Test coverage for census restore and duplicate replay, completed D71 mode results, and
+  large-report paging and search navigation. The unused `can_judge` debate flag was removed.
+
+- CLI setup errors now include a private, non-overwriting key-file recipe and doctor checks;
+  doctor failures include fixes, resume errors offer copyable commands, and locked rooms
+  and non-interactive launches explain recovery. CLI help includes command examples.
+- Participant pick examples use eligible room members and explain names-only selection.
+- `/save` names contest results from their own topic, shows the result and absolute path,
+  and explains missing folders or denied permissions while preserving the draft.
+
 ### Added
+
+- Context-sensitive TUI help with F1, `?` and `/help [topic]`, a searchable topic index, shared key hints and recovery guidance. Offline render and keyboard regressions guard help coverage and dead ends.
 
 - `/save [path]` writes the headline result, not the evidence, of the newest finished contest
   (or the focused or last member message) to Markdown in the working directory. Default names
@@ -40,16 +59,7 @@ All notable changes to Squad will be documented in this file, following
 - A working indicator ("Sending to N members…", "Waiting for the first response…") shows
   until the first visible reply.
 
-### Changed
-
-- The composer clears as soon as a request is accepted for sending and keeps it in history
-  (recall with Up). A rejected request restores the text and shows the reason.
-- A request refused by the daily cap no longer claims its request id, so a retry after
-  raising the cap is not an idempotency conflict.
-
-- `/set` lists every setting with current values, ranges, defaults and purpose;
-  updates show old and new values and when they apply. Help and doctor share
-  parser inventories, and command errors suggest valid commands and live nicks.
+- Persistent room guidance, generated Commands and Settings help, focus and search hints, and a wrapping notice area with permanent help and quit keys.
 
 ### Fixed
 
@@ -70,17 +80,7 @@ All notable changes to Squad will be documented in this file, following
 - A tournament over the daily cap is rejected at admission with the exact reason, hint and
   estimate. It no longer leaves a FAILED contest card with no visible explanation.
 
-- CLI setup errors now include a private, non-overwriting key-file recipe and doctor checks;
-  doctor failures include fixes, resume errors offer copyable commands, and locked rooms
-  and non-interactive launches explain recovery. CLI help includes command examples.
-- Participant pick examples use eligible room members and explain names-only selection.
-- `/save` names contest results from their own topic, shows the result and absolute path,
-  and explains missing folders or denied permissions while preserving the draft.
-
-### Internal
-
-- Test coverage for census restore and duplicate replay, completed D71 mode results, and
-  large-report paging and search navigation. The unused `can_judge` debate flag was removed.
+- Esc dismisses panels before confirming a stop; recovered errors retire, unavailable F-keys explain their purpose, and failed exports preserve paths with numbered alternatives.
 
 ## [0.2.1] - 2026-11-27
 
