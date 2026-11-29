@@ -6,6 +6,10 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Fixed
+
+- Context help follows visible settings and message actions before expanded details; composer help includes the current mode and phase, and F1 explains armed stops.
+
 ## [0.3.0] - 2026-11-29
 
 ### Added

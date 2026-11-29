@@ -105,6 +105,9 @@ impl App {
         if self.export_path.is_some() {
             return H::ExportPath;
         }
+        if self.transient.is_some() {
+            return H::Settings;
+        }
         if self.search_open {
             return H::Search;
         }
@@ -125,9 +128,6 @@ impl App {
         }
         if self.session.pick.is_some() {
             return H::Pick;
-        }
-        if self.composed.verdict_expanded {
-            return H::Detail;
         }
         if self.action_menu {
             return H::Actions;
@@ -153,6 +153,9 @@ impl App {
                     EnvelopePayload::ContestReport(_) => return H::Reports,
                     _ => {}
                 }
+            }
+            if self.composed.verdict_expanded {
+                return H::Detail;
             }
             if let Some(state) = &self.session.snapshot.context.active_contest {
                 return crate::help::contest_context(state);
@@ -999,9 +1002,6 @@ impl App {
             if key.kind == KeyEventKind::Release {
                 return;
             }
-            if key.code != KeyCode::Esc && self.stop_confirmation.take().is_some() {
-                self.notice = None;
-            }
             if let Some(help) = &mut self.help {
                 if crate::help::bindings::matches(key, crate::help::bindings::Action::Quit) {
                     self.quit = true;
@@ -1014,15 +1014,15 @@ impl App {
             if crate::help::bindings::matches(key, crate::help::bindings::Action::Help)
                 && (key.code == KeyCode::F(1) || !self.text_entry_focused())
             {
-                let mut help = crate::widgets::help::HelpState::new(self.help_context());
-                help.vars = self.session.snapshot.context.vars.clone();
-                help.notice = self
-                    .notice
-                    .clone()
-                    .or_else(|| self.session.last_error.clone());
-                self.help = Some(help);
+                self.help = Some(crate::widgets::help::HelpState::from_app(
+                    self,
+                    self.help_context(),
+                ));
                 self.dirty = true;
                 return;
+            }
+            if key.code != KeyCode::Esc && self.stop_confirmation.take().is_some() {
+                self.notice = None;
             }
             // Settle animation without consuming the key. Input always proceeds.
             self.fx.settle();

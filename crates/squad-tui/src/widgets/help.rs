@@ -18,6 +18,7 @@ pub struct HelpState {
     pub selected: usize,
     pub scroll: u16,
     pub notice: Option<String>,
+    pub mode: Option<HelpContext>,
     pub vars: std::collections::BTreeMap<squad_protocol::parser::VariableName, u8>,
 }
 impl HelpState {
@@ -32,8 +33,58 @@ impl HelpState {
                 .unwrap_or(0),
             scroll: 0,
             notice: None,
+            mode: None,
             vars: Default::default(),
         }
+    }
+    pub fn from_app(app: &crate::app::App, context: HelpContext) -> Self {
+        let mut help = Self::new(context);
+        help.vars = app.session.snapshot.context.vars.clone();
+        help.notice = app
+            .notice
+            .clone()
+            .or_else(|| app.session.last_error.clone());
+        if app.stop_confirmation.is_some() && context == HelpContext::Confirm {
+            help.notice = Some("Stop armed: a second Esc within two seconds stops active work. F1 opens this explanation without cancelling the arm; the original deadline still applies. Close help to return to the room.".into());
+        }
+        if context == HelpContext::Settings {
+            help.notice = app.transient.clone();
+        }
+        if context == HelpContext::Composer {
+            let state = app
+                .session
+                .snapshot
+                .context
+                .active_contest
+                .as_ref()
+                .or_else(|| {
+                    app.session
+                        .contests
+                        .values()
+                        .next_back()
+                        .and_then(|c| c.state.as_ref())
+                });
+            if let Some(state) = state {
+                let mode = help::contest_context(state);
+                help.mode = Some(mode);
+                let value = serde_json::to_value(state).unwrap_or_default();
+                let phase = value["state"]["phase"].as_str().unwrap_or("current phase");
+                let topic = help::topic(mode);
+                help.notice = Some(format!(
+                    "Now running: {} · {}\n{}\n/help {}: mode reference",
+                    topic.title,
+                    phase,
+                    topic
+                        .keys
+                        .iter()
+                        .map(|(k, d)| format!("{k}: {d}"))
+                        .collect::<Vec<_>>()
+                        .join(" · "),
+                    topic.id
+                ));
+            }
+        }
+        help
     }
     pub fn topics(&self) -> Vec<HelpContext> {
         HelpContext::ALL

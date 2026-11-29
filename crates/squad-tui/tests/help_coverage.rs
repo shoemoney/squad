@@ -469,3 +469,27 @@ fn question_mark_types_in_help_filter() {
     press(&mut a, KeyCode::F(1));
     assert!(a.help.is_none());
 }
+
+#[test]
+fn visible_surfaces_override_sticky_details_and_help_preserves_stop_arm() {
+    let mut a = app();
+    a.composed.verdict_expanded = true;
+    a.action_menu = true;
+    assert_eq!(a.help_context(), HelpContext::Actions);
+    a.transient = Some("ROUNDS: 1".into());
+    assert_eq!(a.help_context(), HelpContext::Settings);
+    a.transient = None;
+    a.action_menu = false;
+    a.stop_confirmation = Some(Duration::from_secs(2));
+    press(&mut a, KeyCode::F(1));
+    assert_eq!(a.stop_confirmation, Some(Duration::from_secs(2)));
+    assert!(
+        a.help
+            .as_ref()
+            .unwrap()
+            .notice
+            .as_ref()
+            .unwrap()
+            .contains("Stop armed")
+    );
+}
