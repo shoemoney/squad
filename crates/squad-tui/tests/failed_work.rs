@@ -117,7 +117,7 @@ fn error(work: WorkId, trigger: EventId) -> ErrorPayload {
 fn failed_work_before_tokens_and_partial_are_selectable_and_retryable() {
     for partial in [false, true] {
         let mut a = app();
-        let mut g = generation();
+        let g = generation();
         if partial {
             delta(&mut a.session, &g, 0, "partial");
         }
@@ -153,7 +153,187 @@ fn failed_work_before_tokens_and_partial_are_selectable_and_retryable() {
         );
         press(&mut a, Action::Retry);
         assert!(matches!(a.pending, Some(Request::Retry { work_id, .. }) if work_id == g.work_id));
-        g.attempt += 1;
+        let first_request = a.pending.take().unwrap();
+        // The router allocates NEW IDs for a human retry (unlike retry-after).
+        let store = squad_store::Store::open(":memory:").unwrap();
+        let nick = Nick::new("claude").unwrap();
+        let bindings = std::collections::BTreeMap::from([(
+            "claude".into(),
+            ExecutorBinding {
+                model: Text::new("test/model").unwrap(),
+                effort: ReasoningEffort::Low,
+            },
+        )]);
+        let mut router = squad_core::router::Router::new(
+            store.clone(),
+            vec![nick.clone()],
+            bindings,
+            20_000_000,
+        )
+        .unwrap();
+        // Seed ordinary work through admission, then report its failure.
+        store.call(|db| { db.execute("INSERT INTO catalog VALUES ('test/model',131072,65536,'{\"prompt\":\"0\",\"completion\":\"0\"}','[]','2026-11-25T00:00:00Z')", [])?; Ok(()) }).unwrap();
+        let meta = parser::SubmissionMeta::default();
+        let parsed = parse("@claude retry", &meta, &router.parse_context().unwrap()).unwrap();
+        router
+            .process(
+                Request::from_parsed(EventId::new(), parsed, &meta, false).unwrap(),
+                None,
+            )
+            .unwrap();
+        // Match the existing failed card identity while retaining router-frozen work data.
+        let source_id = a
+            .session
+            .snapshot
+            .events
+            .iter()
+            .find(|e| matches!(&e.content, EnvelopePayload::WorkState(w) if w.work_id == g.work_id))
+            .unwrap()
+            .base
+            .id;
+        let seed_work = g.work_id;
+        let seed_message = g.message_id;
+        let failure_event = a
+            .session
+            .snapshot
+            .events
+            .iter()
+            .find(|e| e.base.id == source_id)
+            .unwrap()
+            .clone();
+        store
+            .commit(
+                EventId::new(),
+                "test".into(),
+                "failed".into(),
+                move |tx, group| {
+                    tx.execute(
+                        "UPDATE work SET work_id=?,message_id=?,status='failed'",
+                        [seed_work.to_string(), seed_message.to_string()],
+                    )?;
+                    group.push(
+                        tx,
+                        ProducerEnvelope {
+                            base: failure_event.base,
+                            content: failure_event.content,
+                        },
+                    )?;
+                    Ok(group.accepted(EventId::new()))
+                },
+            )
+            .unwrap();
+        let outcome = router.process(first_request, None).unwrap();
+        a.acknowledge(outcome.result.clone());
+        // Acknowledgement may reach the UI before its committed feed events.
+        press(&mut a, Action::Retry);
+        assert!(
+            a.pending.is_none(),
+            "ack before feed must not reopen retry eligibility"
+        );
+        for event in outcome.events {
+            a.session.reduce(
+                FeedItem::Committed(event),
+                FeedOrigin::Live,
+                Duration::ZERO,
+                &mut FxQueue::new(),
+            );
+        }
+        let card = a.session.transcript.cards.values().next().unwrap();
+        let new_work = card.work_id.unwrap();
+        let new_message = card.id;
+        assert_ne!(new_work, g.work_id);
+        assert_eq!(card.text, "Retrying…");
+        assert!(!a.session.can_retry(g.work_id));
+        delta(
+            &mut a.session,
+            &g,
+            1000,
+            "late original token after supersession",
+        );
+        assert_eq!(a.session.transcript.cards.len(), 1);
+        press(&mut a, Action::Retry);
+        assert!(
+            a.pending.is_none(),
+            "second t after ack must not queue a billed request"
+        );
+        assert_eq!(
+            store
+                .call(|db| Ok(
+                    db.query_row("SELECT COUNT(*) FROM work", [], |r| r.get::<_, i64>(0))?
+                ))
+                .unwrap(),
+            2
+        );
+        let g = GenerationIdentity {
+            work_id: new_work,
+            message_id: new_message,
+            attempt: 1,
+            ..g
+        };
+        let g = if partial {
+            status(&mut a.session, &g, WorkStatus::Failed);
+            assert!(
+                a.session.can_retry(g.work_id),
+                "the replacement failure is retryable"
+            );
+            let event = a.session.snapshot.events.last().unwrap().clone();
+            a.msg_focus = Some(event.base.id);
+            press(&mut a, Action::Retry);
+            assert!(
+                matches!(a.pending, Some(Request::Retry { work_id, .. }) if work_id == g.work_id)
+            );
+            store
+                .commit(
+                    EventId::new(),
+                    "test".into(),
+                    "retry failed".into(),
+                    move |tx, group| {
+                        tx.execute(
+                            "UPDATE work SET status='failed' WHERE work_id=?",
+                            [new_work.to_string()],
+                        )?;
+                        group.push(
+                            tx,
+                            ProducerEnvelope {
+                                base: event.base,
+                                content: event.content,
+                            },
+                        )?;
+                        Ok(group.accepted(EventId::new()))
+                    },
+                )
+                .unwrap();
+            let outcome = router.process(a.pending.take().unwrap(), None).unwrap();
+            for event in outcome.events {
+                a.session.reduce(
+                    FeedItem::Committed(event),
+                    FeedOrigin::Live,
+                    Duration::ZERO,
+                    &mut FxQueue::new(),
+                );
+            }
+            assert!(matches!(
+                router.process(
+                    Request::Retry {
+                        request_id: EventId::new(),
+                        work_id: new_work
+                    },
+                    None
+                ),
+                Err(squad_store::StoreError::Domain(
+                    ErrorCode::INVALID_STATE_TRANSITION,
+                    _
+                ))
+            ));
+            let card = a.session.transcript.cards.values().next().unwrap();
+            GenerationIdentity {
+                work_id: card.work_id.unwrap(),
+                message_id: card.id,
+                ..g
+            }
+        } else {
+            g
+        };
         complete(&mut a.session, &g, "recovered");
         assert_eq!(a.session.transcript.cards.len(), 1);
         assert!(a.session.last_error.is_none());
@@ -278,4 +458,138 @@ fn successful_pick_mode_rerun_retires_selection_failure() {
         })),
     );
     assert!(s.last_error.is_none());
+}
+
+#[test]
+fn cancelled_and_contest_work_offer_supported_actions() {
+    for contest in [false, true] {
+        let mut a = app();
+        let g = generation();
+        if contest {
+            delta(&mut a.session, &g, 0, "contest partial");
+        }
+        let mut failure = error(g.work_id, g.trigger_event_id);
+        failure.contest_id = contest.then(ContestId::new);
+        commit(
+            &mut a.session,
+            &g,
+            EnvelopePayload::WorkState(WorkStateEvent {
+                work_id: g.work_id,
+                trigger_event_id: g.trigger_event_id,
+                target: Target::Member(Nick::new("claude").unwrap()),
+                context_id: ContextId("main".into()),
+                attempt: 1,
+                status: if contest {
+                    WorkStatus::Failed
+                } else {
+                    WorkStatus::Cancelled
+                },
+                error: contest.then_some(failure),
+                debate_id: None,
+                case_id: None,
+                contest_id: contest.then(ContestId::new),
+            }),
+        );
+        assert!(!a.session.can_retry(g.work_id));
+        let card = a.session.transcript.cards.values().next().unwrap();
+        assert!(!card.text.contains("t retry"));
+        assert!(card.text.contains(if contest {
+            "rerun the contest"
+        } else {
+            "send again: Up recalls it"
+        }));
+        a.msg_focus = a
+            .session
+            .snapshot
+            .context
+            .records
+            .iter()
+            .find(|r| r.message_id == Some(card.id))
+            .map(|r| r.event_id);
+        a.retry_focused();
+        assert!(a.pending.is_none());
+        if contest {
+            assert_eq!(
+                squad_tui::help::dead_end(&a),
+                Some(squad_tui::help::DeadEnd::ContestFailure)
+            );
+        }
+    }
+}
+
+#[test]
+fn recovery_freshness_uses_sequence_even_when_uuid_order_is_reversed() {
+    let mut a = app();
+    let g = generation();
+    let id = "01900000-0000-7fff-bfff-ffffffffffff".parse().unwrap();
+    commit(
+        &mut a.session,
+        &g,
+        EnvelopePayload::ContestState(ContestState::Generic(GenericContestState {
+            contest_id: id,
+            kind: ContestKind::Forge,
+            state_version: 1,
+            status: Text::new("FAILED").unwrap(),
+            step_id: None,
+            artifact_event_ids: vec![],
+            terminal_reason: None,
+        })),
+    );
+    assert_eq!(
+        squad_tui::help::dead_end(&a),
+        Some(squad_tui::help::DeadEnd::Failed)
+    );
+    let mut event = a.session.snapshot.events[0].clone();
+    // Deliberately put the later event below the contest's UUID, at the same timestamp.
+    event.base.id = "01900000-0000-7000-8000-000000000001".parse().unwrap();
+    event.base.sender = Actor::Me;
+    event.commit.seq = Cursor::new(2).unwrap();
+    event.content = EnvelopePayload::UserMessage(UserMessage {
+        input: UserMessageInput {
+            message_id: MessageId::new(),
+            text: Text::new("@claude new question").unwrap(),
+            quote: None,
+            reply_to: None,
+        },
+        body: "new question".into(),
+        resolved_quotes: vec![],
+        debate_id: None,
+        case_id: None,
+        contest_id: None,
+    });
+    a.session.reduce(
+        FeedItem::Committed(event),
+        FeedOrigin::Live,
+        Duration::ZERO,
+        &mut FxQueue::new(),
+    );
+    assert_ne!(
+        squad_tui::help::dead_end(&a),
+        Some(squad_tui::help::DeadEnd::Failed)
+    );
+}
+
+#[test]
+fn rejected_retry_releases_local_request_guard() {
+    let mut a = app();
+    let g = generation();
+    status(&mut a.session, &g, WorkStatus::Failed);
+    let request = squad_tui::actions::retry(g.work_id);
+    let Request::Retry { request_id, .. } = request else {
+        unreachable!()
+    };
+    a.queue(request);
+    assert!(!a.session.can_retry(g.work_id));
+    let snapshot = a.session.snapshot.clone();
+    a.session.restore(snapshot);
+    assert!(
+        !a.session.can_retry(g.work_id),
+        "lag recovery keeps the request guard"
+    );
+    a.pending.take();
+    a.acknowledge(RequestResult::Rejected {
+        request_id,
+        error: error(g.work_id, g.trigger_event_id),
+    });
+    assert!(a.session.can_retry(g.work_id));
 }

@@ -3,7 +3,7 @@ use super::super::{HelpContext, HelpTopic};
 pub static Error: HelpTopic = HelpTopic {
     id: "error",
     title: "Errors and recovery",
-    summary: "Read the diagnostic before retrying. Failed reply work can be selected and retried with t; /help lists recovery topics.",
+    summary: "Read the diagnostic before retrying. Only failed ordinary replies that have not been retried offer t; cancelled replies: send again (Up recalls it); contest work: rerun the contest; /help lists recovery topics.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Help),
         super::super::bindings::hint(super::super::bindings::Action::Focus),

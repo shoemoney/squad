@@ -957,3 +957,70 @@ async fn stopped_pick_saves_only_its_collected_answers_or_reports_none() {
         }
     }
 }
+
+#[tokio::test]
+async fn completed_pick_saves_answers_without_partial_label() {
+    let mut a = app();
+    let id = ContestId::new();
+    let mut question = record(50, Actor::Me, "Which migration is safer?", None);
+    question.contest_id = Some(id);
+    let message = question.message_id.unwrap();
+    a.session.snapshot.context.records.push(question);
+    a.session.contests.entry(id).or_default().state =
+        Some(ContestState::Selection(ContestSelectionState {
+            contest_id: id,
+            kind: ContestKind::Debate,
+            state: ContestSelectionStatus::AwaitingPick,
+            state_version: 2,
+            question_message_id: message,
+            addressed: vec![],
+            required_picks: 2,
+            answers: vec![ContestAnswer {
+                nick: Nick::new("alpha").unwrap(),
+                message_id: MessageId::new(),
+                text: "Collected answer".into(),
+            }],
+        }));
+    let base = EnvelopeBase {
+        version: 1,
+        id: EventId::new(),
+        room_id: MainRoom::Main,
+        correlation_id: EventId::new(),
+        causation_id: None,
+        sender: Actor::Me,
+        recipients: vec![Recipient::Me],
+        created_at: std::time::SystemTime::now().into(),
+    };
+    a.session.snapshot.events.push(CommittedEnvelope {
+        commit: CommitFields {
+            seq: Cursor::new(51).unwrap(),
+            accepted_at: base.created_at,
+            commit_index: 0,
+            commit_size: 1,
+        },
+        base,
+        content: EnvelopePayload::ContestPicked(ContestPicked {
+            contest_id: id,
+            kind: ContestKind::Debate,
+            nicks: vec![],
+            source_message_ids: vec![],
+        }),
+    });
+    let dir = tempfile::tempdir().unwrap();
+    let job = save::plan(&a.session, None, None, EventId::new(), dir.path().into()).unwrap();
+    assert!(matches!(job.source, save::SaveSource::Text(_)));
+    let ack = saved(save::save_file(&Stub(String::new()), job).await);
+    assert!(!ack.to_lowercase().contains("partial"));
+    let path = std::fs::read_dir(dir.path())
+        .unwrap()
+        .next()
+        .unwrap()
+        .unwrap()
+        .path();
+    assert!(!path.to_string_lossy().contains("partial"));
+    assert!(
+        std::fs::read_to_string(path)
+            .unwrap()
+            .contains("Collected answer")
+    );
+}

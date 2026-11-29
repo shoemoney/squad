@@ -1566,7 +1566,9 @@ async fn regeneration_supersedes_atomically_and_retry_has_a_fresh_identity() {
             ))
         })
         .unwrap();
-    assert_eq!(counts, (1, 1));
+    // Regeneration and explicit retry each supersede a source; only the
+    // completed original reply had history to exclude.
+    assert_eq!(counts, (2, 1));
 }
 
 #[tokio::test]

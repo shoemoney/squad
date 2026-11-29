@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- 🛡️ Make explicit failed-reply retries durably single-use and replace the failed card while retrying; restrict recovery hints to supported actions. Preserve completed selection save labels and order recovery freshness by committed sequence.
+
 - Materialize selectable failed reply work before tokens arrive and retain partial failures for retry.
 - Explain typed provider, credential, cap, contest output and accounting failures; retire dismissed recovery.
 - Save the latest stopped or failed contest by ID with partial labels and an acknowledgement naming its prompt.

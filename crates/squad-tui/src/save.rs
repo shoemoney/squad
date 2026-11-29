@@ -119,7 +119,11 @@ pub fn plan(
     let explicit = path.map(PathBuf::from);
     let latest = session.contests.iter().rev().find_map(|(id, view)| {
         let state = view.state.as_ref()?;
-        (!contest_active(state)).then(|| (*id, kind_of(state)))
+        let picked = session.snapshot.events.iter().any(|e| {
+            matches!(&e.content,
+            EnvelopePayload::ContestPicked(p) if p.contest_id == *id)
+        });
+        (!contest_active(state) || picked).then(|| (*id, kind_of(state)))
     });
     if let Some((id, kind)) = latest {
         let view = &session.contests[&id];
@@ -204,7 +208,13 @@ pub fn plan(
                     .map(|r| r.content.clone())
             })
             .unwrap_or_else(|| mode_name(kind));
-        let partial = !view.state.as_ref().is_some_and(finished_ok);
+        let partial = match view.state.as_ref() {
+            Some(ContestState::Selection(s)) => matches!(
+                s.state,
+                ContestSelectionStatus::Stopped | ContestSelectionStatus::Failed
+            ),
+            state => !state.is_some_and(finished_ok),
+        };
         let has_partial = matches!(view.state.as_ref(), Some(ContestState::Selection(selection)) if !selection.answers.is_empty())
             || !view.artifacts.is_empty()
             || !view.reports.is_empty()
@@ -231,14 +241,17 @@ pub fn plan(
         return Ok(SaveJob {
             request_id,
             source: if let Some(ContestState::Selection(selection)) = view.state.as_ref() {
-                SaveSource::PartialText(
-                    selection
-                        .answers
-                        .iter()
-                        .map(|answer| format!("## @{}\n\n{}", answer.nick, answer.text))
-                        .collect::<Vec<_>>()
-                        .join("\n\n"),
-                )
+                let text = selection
+                    .answers
+                    .iter()
+                    .map(|answer| format!("## @{}\n\n{}", answer.nick, answer.text))
+                    .collect::<Vec<_>>()
+                    .join("\n\n");
+                if partial {
+                    SaveSource::PartialText(text)
+                } else {
+                    SaveSource::Text(text)
+                }
             } else if view.state.as_ref().is_some_and(finished_ok) {
                 SaveSource::Export {
                     scope: scope_for(kind),
