@@ -38,6 +38,9 @@ jobs:
     name: rust (${{ matrix.os }})
     # Public PR code stays on hosted machines, including same-repository PRs.
     runs-on: ${{ fromJSON(github.event_name != 'pull_request' && vars[matrix.runner_variable] || format('["{0}"]', matrix.os)) }}
+    env:
+      # Bound fixture fan-out; Linux is validated with two concurrent test processes.
+      NEXTEST_TEST_THREADS: ${{ matrix.os == 'ubuntu-latest' && '2' || '1' }}
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned toolchain and development tools
@@ -52,10 +55,8 @@ jobs:
         run: cargo fmt --all -- --check
       - name: Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      - name: Build
-        run: cargo build --workspace --locked
-      - name: Test
-        run: cargo test --workspace --locked
+      # Nextest builds the workspace and runs unit/integration tests once.
+      # It does not run rustdoc tests, so keep the separate documentation gate.
       - name: Nextest
         run: cargo nextest run --workspace --locked
       - name: Documentation tests
