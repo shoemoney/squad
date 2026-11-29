@@ -83,6 +83,7 @@ where
                     let now = app.now(); app.expire(now);
                     // Draw must happen ahead of another ready feed batch. A
                     // sustained burst cannot starve a frame once its deadline is due.
+                    if std::mem::take(&mut app.redraw) { terminal.clear()?; }
                     terminal.draw(|frame| ui::render(app, frame, now))?;
                     app.draws += 1; app.dirty = false; last_draw = Some(app.now());
                     app.fx.observe_frame(FrameSample { draw_and_flush: started.elapsed(), bytes_per_second: 0, input_wait: Duration::ZERO });

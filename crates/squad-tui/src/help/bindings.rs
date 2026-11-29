@@ -3,6 +3,8 @@ use super::HelpContext;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
+    Redraw,
+    Suspend,
     Help,
     Escape,
     Focus,
@@ -60,6 +62,36 @@ macro_rules! b {
 }
 use KeyModifiers as M;
 pub const BINDINGS: &[Binding] = &[
+    b!(
+        "Ctrl+L",
+        KeyCode::Char('l'),
+        M::CONTROL,
+        Redraw,
+        "Clear and repaint the screen"
+    ),
+    b!(
+        "Ctrl+Z",
+        KeyCode::Char('z'),
+        M::CONTROL,
+        Suspend,
+        "Suspend unavailable: notice explains Ctrl+C to quit"
+    ),
+    Binding {
+        context: Some(HelpContext::Composer),
+        key: "Left click",
+        code: KeyCode::Null,
+        modifiers: M::NONE,
+        action: Action::Editor,
+        description: "Focus composer or transcript; select clicked reply (SQUAD_MOUSE=off disables capture for native selection)",
+    },
+    Binding {
+        context: Some(HelpContext::Composer),
+        key: "Ctrl+R",
+        code: KeyCode::Char('r'),
+        modifiers: M::CONTROL,
+        action: Action::Editor,
+        description: "Insert last recipients and focus composer",
+    },
     b!("F1", KeyCode::F(1), M::NONE, Help, "Help"),
     b!("?", KeyCode::Char('?'), M::NONE, Help, "help"),
     b!(

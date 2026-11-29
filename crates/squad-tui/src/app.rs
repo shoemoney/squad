@@ -65,6 +65,8 @@ pub struct App {
     pub participant_details: bool,
     pub quit: bool,
     pub dirty: bool,
+    pub redraw: bool,
+    pub input_area: ratatui::layout::Rect,
     pub pending: Option<Request>,
     pub export_path: Option<InputState>,
     pub export_error: Option<String>,
@@ -229,6 +231,8 @@ impl App {
             participant_details: false,
             quit: false,
             dirty: true,
+            redraw: false,
+            input_area: Default::default(),
             pending: None,
             export_path: None,
             export_error: None,
@@ -1098,6 +1102,34 @@ impl App {
             return;
         }
         if let Event::Mouse(mouse) = &event {
+            if mouse.kind
+                == crossterm::event::MouseEventKind::Down(crossterm::event::MouseButton::Left)
+                && !self.read_only_surface()
+                && self.export_path.is_none()
+                && !self.search_open
+            {
+                let point = (mouse.column, mouse.row).into();
+                if self.input_area.contains(point) {
+                    self.focus_input = true;
+                } else if self.composed.viewport.contains(point) {
+                    self.focus_input = false;
+                    let row = self.composed.top + usize::from(mouse.row - self.composed.viewport.y);
+                    self.msg_focus = self.composed.transcript.anchor_at(row).and_then(|anchor| {
+                        self.session
+                            .snapshot
+                            .context
+                            .records
+                            .iter()
+                            .find(|r| {
+                                r.message_id == Some(anchor.id) && r.eligible && !r.superseded
+                            })
+                            .map(|r| r.event_id)
+                    });
+                    self.message_notice();
+                }
+                self.dirty = true;
+                return;
+            }
             let delta = match mouse.kind {
                 crossterm::event::MouseEventKind::ScrollUp => -3,
                 crossterm::event::MouseEventKind::ScrollDown => 3,
@@ -1132,6 +1164,16 @@ impl App {
         }
         if let Event::Key(key) = &event {
             if key.kind == KeyEventKind::Release {
+                return;
+            }
+            if bindings::matches(key, Action::Redraw) {
+                self.redraw = true;
+                self.dirty = true;
+                return;
+            }
+            if bindings::matches(key, Action::Suspend) {
+                self.notice = Some(crate::terminal::SUSPEND_NOTICE.into());
+                self.dirty = true;
                 return;
             }
             if let Some(help) = &self.help

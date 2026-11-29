@@ -693,3 +693,57 @@ fn reply_actions_follow_eligibility_and_menu_explains_absence() {
         }));
     }
 }
+
+#[test]
+fn control_keys_redraw_and_explain_suspend() {
+    use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+    let mut a = app();
+    for c in ['l', 'z'] {
+        a.handle(
+            Event::Key(KeyEvent::new(KeyCode::Char(c), KeyModifiers::CONTROL)),
+            Duration::ZERO,
+        );
+    }
+    assert!(a.redraw && a.dirty);
+    assert!(a.notice.unwrap().contains("Ctrl+C"));
+    assert!(squad_tui::terminal::mouse_capture_enabled(None));
+    assert!(!squad_tui::terminal::mouse_capture_enabled(Some("off")));
+}
+
+#[test]
+fn mouse_click_focuses_composer_and_selects_visible_reply() {
+    use crossterm::event::{Event, KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
+    let mut a = app();
+    let g = generation();
+    complete(&mut a.session, &g, "click target");
+    let mut terminal = ratatui::Terminal::new(ratatui::backend::TestBackend::new(120, 36)).unwrap();
+    terminal
+        .draw(|f| squad_tui::ui::render(&mut a, f, Duration::ZERO))
+        .unwrap();
+    let click = |a: &mut App, column, row| {
+        a.handle(
+            Event::Mouse(MouseEvent {
+                kind: MouseEventKind::Down(MouseButton::Left),
+                column,
+                row,
+                modifiers: KeyModifiers::NONE,
+            }),
+            Duration::ZERO,
+        )
+    };
+    let r = a.composed.viewport;
+    click(&mut a, r.x, r.y);
+    assert!(!a.focus_input);
+    assert_eq!(
+        a.session
+            .snapshot
+            .context
+            .record(a.msg_focus.unwrap())
+            .unwrap()
+            .message_id,
+        Some(g.message_id)
+    );
+    let r = a.input_area;
+    click(&mut a, r.x, r.y);
+    assert!(a.focus_input);
+}

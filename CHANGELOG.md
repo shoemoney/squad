@@ -14,6 +14,8 @@ All notable changes to Squad will be documented in this file, following
 
 - Focused reply hints and Actions share retry/regenerate/stop eligibility; unavailable menu actions explain why, and failed cards teach the exact F6 route.
 
+- Ctrl+L clears and repaints; Ctrl+Z explains the portable suspend no-op. Click focuses the composer or selects a reply; SQUAD_MOUSE=off enables native selection. All controls are in the binding inventory.
+
 ## [0.4.0] - 2026-11-29
 
 ### Added

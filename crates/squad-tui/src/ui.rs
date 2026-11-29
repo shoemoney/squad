@@ -21,6 +21,7 @@ use std::time::Duration;
 pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     let area = frame.area();
     let mut geometry = layout::with_input_rows(area, app.input.desired_height(area.width));
+    app.input_area = geometry.input;
     let theme = app.theme.clone();
     if geometry.viewport == layout::Viewport::TooSmall {
         crate::screens::terminal_too_small(
