@@ -93,6 +93,7 @@ impl HelpState {
     pub fn refresh(&mut self, app: &crate::app::App, context: HelpContext) -> bool {
         if !matches!(self.context, HelpContext::Composer | HelpContext::HumanStep)
             && self.mode != Some(self.context)
+            && !help::task_context(app).is_some_and(|(mode, _)| mode == self.context)
         {
             return false;
         }
@@ -121,15 +122,16 @@ impl HelpState {
                     .unwrap_or(1)
             ),
             K::Debugging => format!(
-                "{} <what you saw>",
+                "{} the test returned no output",
                 p.outcome_labels
                     .first()
                     .map(String::as_str)
                     .unwrap_or("other")
             ),
-            _ => "<your note>".into(),
+            _ => "Keep the existing constraints".into(),
         };
         lines.push(format!("/answer {answer}"));
+        lines.push("Example above: replace the text with your own observation or decision.".into());
         lines.push(match p.kind {
             K::Readback => "/continue leaves unanswered entries OPEN and proceeds with the review.",
             K::Debugging => "/continue records an unknown test result and advances the investigation.",
@@ -210,7 +212,10 @@ impl HelpState {
                     return 0;
                 }
                 let exact = |s: &str| s.eq_ignore_ascii_case(&query);
-                if t.keys.iter().any(|(key, _)| exact(key))
+                if bindings::BINDINGS
+                    .iter()
+                    .any(|b| b.context == Some(*c) && exact(b.key))
+                    || t.keys.iter().any(|(key, _)| exact(key))
                     || (*c == HelpContext::Composer
                         && bindings::composer_rows().any(|b| exact(b.key)))
                 {
@@ -284,7 +289,7 @@ impl HelpState {
                 self.index_open = !self.index_open;
                 self.filtering = false;
             }
-            _ if bindings::matches(key, Action::Enter) => {
+            _ if bindings::matches(key, Action::Enter) && (self.index_open || self.filtering) => {
                 if let Some(ctx) = self.topics().get(self.selected) {
                     if self.context != *ctx {
                         self.notice = None;
@@ -348,8 +353,15 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
         help::topic(state.context)
     };
     let mut lines = vec![Line::raw(t.title)];
+    let mut details = Vec::new();
     if let Some(notice) = &state.notice {
-        lines.extend(notice.lines().map(|line| Line::raw(line.to_owned())));
+        for line in notice.lines() {
+            if state.context == HelpContext::HumanStep && line.contains(" · step ") {
+                details.push(Line::raw(line.to_owned()));
+            } else {
+                lines.push(Line::raw(line.to_owned()));
+            }
+        }
     }
     for (command, description) in t.commands {
         let answer = format!("{command}: {description}");
@@ -376,7 +388,7 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
                 .map(|s| Line::raw(s.to_owned())),
         );
     }
-    if state.example().is_some() {
+    if state.example().is_some() && !state.index_open && !state.filtering {
         lines.push(Line::raw(format!(
             "{} inserts this example as a draft; review before sending.",
             bindings::key(Action::Enter)
@@ -387,6 +399,7 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
             .lines()
             .map(|line| Line::raw(line.to_owned())),
     );
+    lines.extend(details);
     lines.push(Line::raw(format!(
         "{}: Global keys",
         bindings::key(Action::Globals)

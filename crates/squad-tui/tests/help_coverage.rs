@@ -560,7 +560,7 @@ fn human_help_projects_real_choices_labels_and_answer_syntax() {
         answers: Default::default(),
     };
     let debug = HelpState::human_prompt(&p);
-    assert!(debug.contains("/answer O7 <what you saw>"));
+    assert!(debug.contains("/answer O7 the test returned no output"));
     assert!(debug.contains("Run resolver") && debug.contains("unknown test result"));
     p.kind = ContestKind::Readback;
     let readback = HelpState::human_prompt(&p);
@@ -1127,4 +1127,84 @@ fn help_coverage_search_ranks_exact_keys_and_commands() {
     h.filtering = true;
     h.key(&KeyEvent::new(KeyCode::Backspace, KeyModifiers::NONE));
     assert_eq!(h.filter, "no-such-help-topi");
+}
+
+#[test]
+fn help_coverage_current_validation_error_outranks_informational_notice() {
+    let mut a = app();
+    a.notice = Some("Saved Survey result".into());
+    assert_eq!(a.help_context(), HelpContext::Composer);
+    a.handle(Event::Paste("/not-a-command".into()), Duration::ZERO);
+    press(&mut a, KeyCode::Enter);
+    assert_eq!(a.help_context(), HelpContext::Error);
+}
+
+#[test]
+fn help_coverage_human_examples_parse_and_metadata_is_last() {
+    use squad_protocol::*;
+    for kind in [
+        ContestKind::Readback,
+        ContestKind::Debugging,
+        ContestKind::BassAckwardsPrd,
+    ] {
+        let p = parser::PendingHuman {
+            contest_id: ContestId::new(),
+            kind,
+            state_version: 3,
+            step_id: StepId::new(),
+            prompt: "What did you observe?".into(),
+            items: vec!["Retention".into()],
+            choices: vec![],
+            outcome_labels: vec!["O1".into()],
+            answers: Default::default(),
+        };
+        let prompt = HelpState::human_prompt(&p);
+        let answer = prompt.lines().find(|l| l.starts_with("/answer ")).unwrap();
+        assert!(!answer.contains('<'), "{answer}");
+        let ctx = parser::ParseContext {
+            pending_human: Some(p),
+            ..Default::default()
+        };
+        assert!(
+            squad_tui::validation::validate(answer, &Default::default(), &ctx).is_ok(),
+            "{kind:?}: {answer}"
+        );
+        let mut h = HelpState::new(HelpContext::HumanStep);
+        h.notice = Some(prompt);
+        let mut terminal = Terminal::new(TestBackend::new(120, 80)).unwrap();
+        terminal
+            .draw(|f| squad_tui::widgets::help::render(&h, f.area(), f.buffer_mut()))
+            .unwrap();
+        let frame = text(&terminal);
+        assert!(frame.find("Local keys").unwrap() < frame.find(" · step ").unwrap());
+    }
+}
+
+#[test]
+fn help_coverage_error_fix_precedes_diagnostic_and_requires_retry_target() {
+    let mut a = app();
+    a.session.error_payload = Some(serde_json::from_value(serde_json::json!({
+        "code":"PROVIDER_ERROR", "text":"HTTP 500 fixture", "retryable":true, "providerStatus":500
+    })).unwrap());
+    a.session.last_error = Some("HTTP 500 fixture".into());
+    let h = HelpState::from_app(&a, HelpContext::Error);
+    let notice = h.notice.unwrap();
+    assert!(notice.starts_with("Check model configuration"), "{notice}");
+    assert!(notice.ends_with("HTTP 500 fixture"));
+    assert!(!notice.contains("then t"));
+}
+
+#[test]
+fn help_coverage_reader_enter_uses_visible_example_after_leaving_search() {
+    let mut a = app();
+    let mut h = HelpState::new(HelpContext::Rank);
+    h.filter = "error".into();
+    h.filtering = true;
+    h.index_open = true;
+    h.key(&KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE));
+    assert!(!h.index_open && !h.filtering);
+    a.help = Some(h);
+    press(&mut a, KeyCode::Enter);
+    assert!(a.help.is_none());
+    assert!(a.input.text().contains("$rank"));
 }

@@ -18,6 +18,8 @@ All notable changes to Squad will be documented in this file, following
 
 - Help search ranks exact topics, keys and commands before incidental text, includes a dedicated retry guide, and explains how to edit an empty search.
 
+- Current validation errors retain help priority, human-answer examples are concrete and parser-checked, and Enter in the reader always uses the visible example after leaving search. Provider recovery only offers retry for an eligible target.
+
 ## [0.4.0] - 2026-11-29
 
 ### Added

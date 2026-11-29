@@ -201,6 +201,11 @@ impl App {
             return H::Transcript;
         }
         if self.session.last_error.is_some()
+            || self
+                .preview
+                .as_ref()
+                .err()
+                .is_some_and(|error| self.notice.as_deref() == Some(error.message.as_str()))
             || self.session.error_payload.is_some()
             || crate::help::accounting_uncertain(self)
         {
@@ -1095,7 +1100,6 @@ impl App {
                 && !help.filtering
                 && !help.index_open
                 && bindings::matches(key, Action::Enter)
-                && help.topics().get(help.selected) == Some(&help.context)
                 && let Some(example) = help.example()
             {
                 if !self.input.text().is_empty() {
