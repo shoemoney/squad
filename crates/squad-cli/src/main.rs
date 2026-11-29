@@ -99,8 +99,11 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
         && ((matches!(cli.command, Some(Command::Mcp(_))) && config.is_err())
             || (diagnostic
                 && root.as_ref().map_or(true, |root| {
-                    !root.join("sessions.db").exists() && !root.join("squad.db").exists()
+                    !root.join("sessions.db").exists()
+                        && !root.join("squad.db").exists()
+                        && !root.join("sessions").exists()
                 })));
+    let mut selection_problem = None;
     let session = if skip_selection {
         None
     } else {
@@ -114,6 +117,10 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
             {
                 None
             }
+            Err(error) if matches!(cli.command, Some(Command::Doctor { .. })) => {
+                selection_problem = Some(error.message);
+                None
+            }
             Err(error) => {
                 return Err(CliFailure {
                     code: error.code,
@@ -123,6 +130,9 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
         }
     };
     if let Some(session) = &session {
+        for notice in &session.notices {
+            eprintln!("{notice}");
+        }
         options.data_dir = Some(session.data_dir.clone());
         if let Ok(config) = &mut config {
             config.data_dir = session.data_dir.clone();
@@ -171,6 +181,28 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
             crossterm::terminal::size().ok(),
             show_env,
         );
+        if let Some(problem) = selection_problem {
+            report
+                .text
+                .push_str(&format!("Session index: FAIL - {problem}\n"));
+            report.code = 1;
+            report.text = report.text.replace("Overall: PASS", "Overall: FAIL");
+        }
+        if let Some(session) = &session {
+            for notice in &session.notices {
+                report.text.push_str(&format!("{notice}\n"));
+            }
+        }
+        #[cfg(unix)]
+        if let Some(root) = &log_dir {
+            use std::os::unix::fs::PermissionsExt;
+            if std::fs::metadata(root).is_ok_and(|m| m.permissions().mode() & 0o077 != 0) {
+                report.text.push_str(&format!(
+                    "Root data directory: WARN - group/world access enabled; run: chmod 700 '{}'\n",
+                    root.display()
+                ));
+            }
+        }
         if online {
             report.text = report
                 .text
@@ -277,7 +309,11 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
             let result = match cli.command {
                 None => {
                     runtime
-                        .interactive_started(config, startup.expect("interactive startup"))
+                        .interactive_started(
+                            config,
+                            startup.expect("interactive startup"),
+                            session.as_ref().map(|s| s.id.clone()),
+                        )
                         .await
                 }
                 Some(Command::Send(args)) => {
@@ -316,7 +352,7 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
         });
     if interactive {
         eprintln!(
-            "resume with: squad -r {}",
+            "resume with: squad -r={}",
             session.expect("interactive session").id
         );
     }

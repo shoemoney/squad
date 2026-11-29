@@ -206,7 +206,7 @@ pub async fn run(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let guard = crate::terminal::TerminalGuard::enter()?;
     let terminal = ratatui::Terminal::new(ratatui::backend::CrosstermBackend::new(io::stdout()))?;
-    run_started(config, room, guard, terminal).await
+    run_started(config, room, guard, terminal, None).await
 }
 
 /// Continue in the terminal already owned by the startup screen.
@@ -215,6 +215,7 @@ pub async fn run_started(
     room: impl RoomPort + 'static,
     mut guard: crate::terminal::TerminalGuard,
     mut terminal: crate::startup::StartupTerminal,
+    session_id: Option<String>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     guard.negotiate_keyboard()?;
     let mut caps = crate::fx::TerminalCaps::detect(guard.capabilities().synchronized_output)?;
@@ -230,12 +231,7 @@ pub async fn run_started(
         caps.color = crate::fx::ColorTier::NoColor;
     }
     let mut app = crate::app::App::new(caps);
-    app.session_id = config
-        .data_dir
-        .file_name()
-        .and_then(|name| name.to_str())
-        .filter(|name| name.len() == 36 && name.as_bytes().get(8) == Some(&b'-'))
-        .map(str::to_owned);
+    app.session_id = session_id;
     app.tips_enabled = config.tips;
     app.input_events = crate::input_events::InputEvents {
         kitty: guard.capabilities().keyboard_enhancement,

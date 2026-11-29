@@ -497,6 +497,7 @@ impl Runtime {
         &self,
         config: SquadConfig,
         startup: squad_tui::startup::StartupSession,
+        session_id: Option<String>,
     ) -> Result<u8, RoomError> {
         let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
         let progress = |seat: &squad_agents::resolver::PinnedModel| {
@@ -541,7 +542,7 @@ impl Runtime {
             }
         };
         let result = tokio::select! {
-            result = squad_tui::room_adapter::run_started(config, room.clone(), guard, terminal) =>
+            result = squad_tui::room_adapter::run_started(config, room.clone(), guard, terminal, session_id) =>
                 result.map(|()| 0).map_err(|_| RoomError { code: ErrorCode::INTERNAL_ERROR,
                     message: "Terminal application failed.".into(), retryable: false }),
             signal = tokio::signal::ctrl_c() => signal.map(|()| 130).map_err(|_| RoomError {
@@ -570,7 +571,7 @@ impl crate::lifecycle::Runtime for Runtime {
                 message: "Terminal application failed.".into(),
                 retryable: false,
             })?;
-        self.interactive_started(config, startup).await
+        self.interactive_started(config, startup, None).await
     }
     async fn open(&self, config: SquadConfig, policy: OpenPolicy) -> Result<Self::Room, RoomError> {
         RoomHandle::open(config, "main", policy.mode)

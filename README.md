@@ -386,22 +386,27 @@ The bottom bar shows the most useful keys for your terminal width.
 ## 🖥️ CLI one-shot use
 
 A bare `squad` starts a fresh session and keeps all older sessions. Use `squad -r`
-(or `--resume`) to reopen the last opened session, or `squad -r <session-id>` for
+(or `--resume`) to reopen the last opened session, or `squad -r=<session-id>` for
 an older one. IDs are UUIDs; unique prefixes of at least 8 characters work too.
-The TUI shows the ID and prints `resume with: squad -r <id>` on exit.
+The TUI shows the ID and prints `resume with: squad -r=<id>` on exit.
 
 Each session has its own SQLite store under `<data-dir>/sessions/<session-id>/`.
 The first upgraded launch copies the legacy room into a session, including its
-committed WAL data, and retains the original as a backup. `/clear` still clears
+committed WAL data, and retires the original to `squad.db.pre-sessions` with its
+WAL sidecars. The copy is checked and synced before publication. Session stores
+retain their own created/opened metadata; a missing or corrupt index is rebuilt
+from those stores. `/clear` still clears
 only the current session in place.
 
 The one-shot commands `send`, `export`, `models`, `doctor`, and `mcp` use the
-last opened session, accept `-r <session-id>`, and never create sessions or resume
+last opened session, accept `-r=<session-id>`, and never create sessions or resume
 unrelated work. Start an interactive session before sending. With no sessions,
 `models` and `doctor` can still report configuration. Unknown or ambiguous IDs
 fail with `SESSION_NOT_FOUND`, listing up to five recent IDs, dates, and first prompts.
 
 Besides the room, `squad` has a few commands you can run from a script.
+
+Use `-r=<id>` or `--resume=<id>` with an equals sign to select an ID. Bare `-r` resumes the newest session and never consumes a subcommand or message. Only interactive opens change which session is newest.
 
 ### `squad send`
 
@@ -489,6 +494,8 @@ Use Squad from Claude Code, Codex, ChatGPT, or the OpenAI API. The built-in MCP 
 ```sh
 squad --env-file /path/to/squad.env --data-dir /path/to/squad-room mcp
 ```
+
+`send` and `mcp` require an existing session. On a fresh install, run `squad` once before using them.
 
 Local clients use stdio. Remote clients use Streamable HTTP through an HTTPS proxy, with a private bearer token file or an external OAuth provider. See [MCP setup and tournament examples](docs/mcp.md), including a Supabase product planning brief.
 

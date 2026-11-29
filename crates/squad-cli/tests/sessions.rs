@@ -90,6 +90,16 @@ fn events(dir: &Path) -> Vec<CommittedEnvelope> {
         return Vec::new();
     }
     let db = squad_store::open(dir.join("squad.db")).unwrap();
+    let initialized: bool = db
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE name='room_meta')",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    if !initialized {
+        return Vec::new();
+    }
     squad_store::events::page(&db, None, 500).unwrap()
 }
 
@@ -127,7 +137,7 @@ async fn resume_prefix_reopens_older_and_makes_it_newest() {
     let first = launch(root.path(), &["squad"]);
     let before = transcript(root.path(), &first.data_dir).await;
     launch(root.path(), &["squad"]);
-    let resumed = launch(root.path(), &["squad", "-r", &first.id[..35]]);
+    let resumed = launch(root.path(), &["squad", &format!("-r={}", &first.id[..35])]);
     assert_eq!(resumed.id, first.id);
     assert_eq!(events(&resumed.data_dir), before);
     assert_eq!(launch(root.path(), &["squad", "--resume"]).id, first.id);
@@ -212,7 +222,8 @@ async fn legacy_room_migrates_every_event_including_committed_wal() {
             .unwrap(),
         1
     );
-    assert_eq!(events(root.path()), before);
+    assert!(!root.path().join("squad.db").exists());
+    assert!(root.path().join("squad.db.pre-sessions").exists());
 }
 
 #[test]
@@ -233,7 +244,8 @@ fn one_shot_never_creates_a_session_and_can_select_specific_id() {
         if command == "export" {
             args.push("room");
         }
-        args.extend(["-r", &first.id]);
+        let resume = format!("-r={}", first.id);
+        args.push(&resume);
         assert_eq!(launch(root.path(), &args).id, first.id);
     }
     let index = rusqlite::Connection::open(root.path().join("sessions.db")).unwrap();
@@ -268,10 +280,10 @@ async fn cli_bare_launch_creates_fresh_and_prefix_export_selects_transcript() {
     assert_ne!(first.id, newest.id);
     assert!(events(&newest.data_dir).is_empty());
     assert_eq!(events(&first.data_dir), before);
-    let output = invoke(&["export", "room", "-r", &first.id[..35]]);
+    let output = invoke(&["export", "room", &format!("-r={}", &first.id[..35])]);
     assert!(output.status.success(), "{output:?}");
     assert!(String::from_utf8_lossy(&output.stdout).contains("Explain the fixture"));
-    let output = invoke(&["send", "@a hello", "-r", "ffffffff", "--json"]);
+    let output = invoke(&["send", "@a hello", "-r=ffffffff", "--json"]);
     assert!(!output.status.success());
     let record: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(record["error"]["code"], "SESSION_NOT_FOUND");
@@ -354,4 +366,132 @@ fn concurrent_launches_serialize_session_index() {
             .unwrap(),
         8
     );
+}
+
+#[tokio::test]
+async fn deleted_and_corrupt_index_preserve_migration_and_order() {
+    for corrupt in [false, true] {
+        let root = tempfile::tempdir().unwrap();
+        transcript(root.path(), root.path()).await;
+        let migrated = launch(root.path(), &["squad", "-r"]);
+        assert!(
+            migrated
+                .notices
+                .iter()
+                .any(|n| n.contains("Your previous room is now session"))
+        );
+        assert!(!root.path().join("squad.db").exists());
+        let before = transcript(root.path(), &migrated.data_dir).await;
+        let second = launch(root.path(), &["squad"]);
+        let index_path = root.path().join("sessions.db");
+        if corrupt {
+            std::fs::write(&index_path, b"corrupt index").unwrap();
+        } else {
+            std::fs::remove_file(&index_path).unwrap();
+        }
+        let recovered = select(root.path(), None, false).unwrap();
+        assert_eq!(recovered.id, second.id);
+        assert_eq!(events(&migrated.data_dir), before);
+        assert_eq!(
+            std::fs::read_dir(root.path().join("sessions"))
+                .unwrap()
+                .count(),
+            2
+        );
+        let db = squad_store::open(migrated.data_dir.join("squad.db")).unwrap();
+        let (created, opened): (i64, i64) = db
+            .query_row("SELECT created, opened FROM session_meta", [], |r| {
+                Ok((r.get(0)?, r.get(1)?))
+            })
+            .unwrap();
+        let index = rusqlite::Connection::open(&index_path).unwrap();
+        assert_eq!(
+            index
+                .query_row(
+                    "SELECT opened FROM sessions WHERE id=?",
+                    [&migrated.id],
+                    |r| r.get::<_, i64>(0)
+                )
+                .unwrap(),
+            opened
+        );
+        assert!(created <= opened);
+        select(root.path(), Some(&migrated.id), false).unwrap();
+        assert_eq!(select(root.path(), None, false).unwrap().id, second.id);
+        drop(index);
+        // Even a later old binary creating a new legacy path must never be imported.
+        drop(squad_store::open(root.path().join("squad.db")).unwrap());
+        std::fs::remove_file(&index_path).unwrap();
+        assert_eq!(select(root.path(), None, false).unwrap().id, second.id);
+        assert_eq!(
+            std::fs::read_dir(root.path().join("sessions"))
+                .unwrap()
+                .count(),
+            2
+        );
+    }
+}
+#[test]
+fn missing_session_folder_is_not_recreated() {
+    let root = tempfile::tempdir().unwrap();
+    let session = launch(root.path(), &["squad"]);
+    std::fs::remove_dir_all(&session.data_dir).unwrap();
+    assert_eq!(
+        select(root.path(), Some(&session.id), false)
+            .unwrap_err()
+            .code,
+        ErrorCode::SESSION_NOT_FOUND
+    );
+    assert!(!session.data_dir.exists());
+}
+#[test]
+fn binary_send_without_sessions_creates_nothing() {
+    let root = tempfile::tempdir().unwrap();
+    let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_squad"));
+    command.env_clear();
+    command.env("OPENROUTER_API_KEY", "fake-room-key");
+    let output = command
+        .env("HOME", root.path())
+        .current_dir(root.path())
+        .args([
+            "--env-file",
+            "/dev/null",
+            "--data-dir",
+            root.path().to_str().unwrap(),
+            "send",
+            "@a hi",
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    let record: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(record["error"]["code"], "SESSION_NOT_FOUND");
+    assert_eq!(std::fs::read_dir(root.path()).unwrap().count(), 0);
+}
+#[cfg(unix)]
+#[test]
+fn doctor_reports_corrupt_index_and_root_permissions() {
+    use std::os::unix::fs::PermissionsExt;
+    let root = tempfile::tempdir().unwrap();
+    launch(root.path(), &["squad"]);
+    std::fs::write(root.path().join("sessions.db"), b"broken").unwrap();
+    std::fs::set_permissions(root.path(), std::fs::Permissions::from_mode(0o755)).unwrap();
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_squad"))
+        .env_clear()
+        .env("HOME", root.path())
+        .current_dir(root.path())
+        .args([
+            "--env-file",
+            "/dev/null",
+            "--data-dir",
+            root.path().to_str().unwrap(),
+            "doctor",
+        ])
+        .output()
+        .unwrap();
+    let text = String::from_utf8_lossy(&output.stdout);
+    assert!(text.contains("Session index: corrupt"), "{text}");
+    assert!(text.contains("Root data directory: WARN"), "{text}");
+    assert!(text.contains("Terminal capabilities:"), "{text}");
 }

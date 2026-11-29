@@ -103,3 +103,5 @@ Use this as the `prompt` for `squad_tournament_start`. Leave `confirm` unset so 
 > We entered a contest to build something unique and interesting that could spread widely through organic sharing, using Supabase. Propose the strongest product idea and explain its distinctive user experience, target audience, sharing loop and practical use of Supabase. Make a comprehensive build plan with an overview brief, milestones, phases and concrete line items. Include dependencies, owner roles, effort estimates, rollout and distribution experiments, and measurable success criteria. Define what done looks like for every phase and for the finished product: working demo, database migrations, authentication and row-level-security tests, relevant Supabase features, deployment, monitoring and acceptance evidence. Separate the MVP from later scope and explain how adoption and sharing will be measured.
 
 Review the completed response's `winnerPlan` and rankings. The brief asks the entrants to draft a plan for review.
+
+`send` and `mcp` require an existing session. On a fresh install, run `squad` once first; use `-r=<session-id>` to select it explicitly.

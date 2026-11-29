@@ -11,8 +11,8 @@ use squad_protocol::{ContestId, ExportScope};
     propagate_version = true
 )]
 pub struct Cli {
-    /// Resume the newest session, or a UUID / unique prefix (at least 8 characters)
-    #[arg(short = 'r', long, global = true, num_args = 0..=1, default_missing_value = "", value_name = "session-id")]
+    /// Resume the newest session, or use -r=<id> / --resume=<id> for a UUID or unique prefix
+    #[arg(short = 'r', long, global = true, num_args = 0..=1, require_equals = true, default_missing_value = "", value_name = "session-id")]
     pub resume: Option<String>,
     /// Select the environment file explicitly
     #[arg(long, global = true, value_name = "path")]
@@ -395,5 +395,29 @@ mod tests {
         ] {
             assert_eq!(Cli::try_parse_from(args).unwrap_err().exit_code(), 2);
         }
+    }
+}
+
+#[cfg(test)]
+mod resume_tests {
+    use super::*;
+    #[test]
+    fn resume_never_consumes_commands_or_messages() {
+        let cli = Cli::try_parse_from(["squad", "-r", "doctor"]).unwrap();
+        assert_eq!(cli.resume.as_deref(), Some(""));
+        assert!(matches!(cli.command, Some(Command::Doctor { .. })));
+        let cli = Cli::try_parse_from(["squad", "send", "-r", "@a hi"]).unwrap();
+        assert_eq!(cli.resume.as_deref(), Some(""));
+        assert!(
+            matches!(cli.command, Some(Command::Send(Send { message, .. })) if message == "@a hi")
+        );
+        assert_eq!(
+            Cli::try_parse_from(["squad", "--resume=abcdef12"])
+                .unwrap()
+                .resume
+                .as_deref(),
+            Some("abcdef12")
+        );
+        assert!(Cli::try_parse_from(["squad", "-r", "abcdef12"]).is_err());
     }
 }
