@@ -190,4 +190,12 @@ pub fn key_strip(input: bool) -> String {
     parts.join(" · ")
 }
 
-pub const TRANSCRIPT_QUIT: KeyCode = KeyCode::Char('q');
+pub const TRANSCRIPT_QUIT: KeyCode = {
+    let mut i = 0;
+    loop {
+        if BINDINGS[i].context.is_some() && BINDINGS[i].action as u8 == Action::Quit as u8 {
+            break BINDINGS[i].code;
+        }
+        i += 1;
+    }
+};

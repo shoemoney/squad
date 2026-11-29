@@ -222,3 +222,14 @@ fn dead_end_outcome_is_cached_until_state_version_changes() {
     }
     assert_ne!(view.outcome(), first);
 }
+
+#[test]
+fn expired_confirmation_hint_matches_rearming_escape() {
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
+    app.stop_confirmation = Some(Duration::from_secs(2));
+    app.notice = Some("Press Esc again".into());
+    assert_eq!(app.escape_action(Duration::from_secs(3)).hint(), "");
+    app.escape(Duration::from_secs(3));
+    assert!(app.pending.is_none());
+    assert_eq!(app.escape_action(Duration::from_secs(3)).hint(), "Esc stop");
+}

@@ -800,7 +800,9 @@ impl App {
             Quotes
         } else if self.stop_confirmation.is_some_and(|until| now < until) {
             Stop
-        } else if self.notice.is_some() || self.session.last_error.is_some() {
+        } else if self.stop_confirmation.is_none()
+            && (self.notice.is_some() || self.session.last_error.is_some())
+        {
             Notice
         } else if self.reply_running() && !self.contest_running() {
             Stop
