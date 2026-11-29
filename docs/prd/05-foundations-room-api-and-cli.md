@@ -519,8 +519,10 @@ A following word is consumed only if it matches `[0-9a-fA-F-]{8,}` and is not
 a subcommand name; otherwise it remains a command or positional argument.
 Starting fresh never deletes old sessions. Unknown or ambiguous selectors return
 `SESSION_NOT_FOUND`, listing up to five recent IDs with last-opened dates and
-first prompts. The TUI shows the session ID and prints
-`resume with: squad -r <id>` on exit. `/clear` retains its in-place meaning within
+first prompts. The TUI shows the session ID. On a normal exit the CLI prints one
+line, `Resume this session: squad -r <short-id> · a bare squad starts a new one.`;
+`<short-id>` is the shortest unique prefix of at least 8 characters. A failed
+launch prints no resume line. `/clear` retains its in-place meaning within
 the selected session.
 
 `send`, `export`, `models`, `doctor`, and `mcp` select the newest session by
@@ -846,6 +848,18 @@ Probe export includes the observation, ruled-out explanations, inspection constr
 
 Each new mode’s export includes its committed report, skipped-member disclosures, terminal status, and partial artifacts when stopped or failed. Derive `CENSUS`, `CROSSCHECK`, `SURVEY`, and `PROBE` banners and step dividers from the owning committed state boundaries through the shared renderer. Room export includes the same committed human-visible artifacts. Exports remain deterministic read operations and never invoke a model.
 
+#### `squad sessions`
+
+```text
+squad sessions [--json]
+```
+
+List sessions newest first as `<short-id>  <last opened>  <N messages>  <first prompt…>`. It applies the usual session migration and index repair but opens no room and never creates a session. With no sessions it prints `No sessions yet.` and a `Fix:` line, and exits 0. `--json` prints a single array of `{id, shortId, lastOpened, messages, firstPrompt}`. Messages count `user.message` and `message.final` events. The short ID is resolvable by `-r`.
+
+#### CLI failure contract
+
+Every error exit of `squad`, `squad send`, `squad export`, `squad models`, `squad doctor` and `squad mcp` prints (a) one sentence saying what happened, (b) a `Fix:` line naming a concrete command or setting, and (c) no raw debug formatting such as `Some(..)`, `Err(..)` or `os error N`. A table keyed by `ErrorCode` supplies the fix; the match is exhaustive, so a new code cannot ship without one. Command-line syntax errors append a `Fix:` pointing to `--help`. When the OpenRouter catalog cannot be loaded, the message states the cause, that the failure is usually temporary, the exact command to run again, that `squad doctor --online` checks connectivity, and that a saved catalog less than 24 hours old is used automatically for temporary failures. `--json` error records keep their schema and only drop debug fragments from `message`.
+
 #### `squad models`
 
 ```text
@@ -874,6 +888,8 @@ Run independent checks and print one labeled result per check, followed by the o
 | Terminal capabilities | Check whether the terminal supports the required TUI input and display operations |
 | Daily accounting | Report today’s actual spend, reservations, effective daily max, and unknown-cost call count from the shared ledger |
 | Model identity | Report recorded response-model mismatches against the concrete slug selected for each attempt |
+
+After the overall result, doctor prints one closing line: `Most important next step: <the first failing check's Fix>. Then rerun `squad doctor`.` when anything fails, or ``You're ready: run `squad`.`` when everything passes.
 
 Diagnostic checks do not open the room, acquire its exclusive runtime lock, resume work, or start ordinary generation. Alias probes run only at room open under synthetic accounting work; diagnostics read the `models` cache and report that a room open is needed when no resolution exists.
 

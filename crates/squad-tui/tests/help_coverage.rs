@@ -362,10 +362,14 @@ fn binding_labels_and_uppercase_confirmation_are_canonical() {
 fn every_binding_drives_real_dispatch() {
     use help::bindings::{Action, BINDINGS};
     use squad_protocol::*;
-    for binding in BINDINGS {
+    for binding in BINDINGS
+        .iter()
+        .filter(|b| !matches!(b.action, Action::Editor | Action::Globals))
+    {
         let mut a = app();
         a.focus_input = false;
         match binding.action {
+            Action::Editor | Action::Globals => unreachable!(),
             Action::Help => {}
             Action::Escape => a.debug_open = true,
             Action::Focus => {}
@@ -394,6 +398,39 @@ fn every_binding_drives_real_dispatch() {
             }
             Action::Complete => {
                 a.focus_input = true;
+            }
+            Action::HistoryPrevious => {
+                a.focus_input = true;
+                let _ = a.input.apply(EditorAction::Insert("old".into()));
+                a.input.accept_submission();
+            }
+            Action::HistoryNext => {
+                a.focus_input = true;
+                let _ = a.input.apply(EditorAction::Insert("old".into()));
+                a.input.accept_submission();
+                let _ = a.input.apply(EditorAction::HistoryPrevious);
+            }
+            Action::SearchPrevious => {
+                a.session
+                    .transcript
+                    .complete(MessageId::new(), Actor::Me, 0, "x x x".into());
+                a.open_search();
+                a.search.query = "x".into();
+                a.refresh_search();
+            }
+            Action::DeleteWord => {
+                a.focus_input = true;
+                let _ = a.input.apply(EditorAction::Insert("alpha beta".into()));
+            }
+            Action::KillLine => {
+                a.focus_input = true;
+                let _ = a.input.apply(EditorAction::Insert("alpha beta".into()));
+                let _ = a.input.apply(EditorAction::Home(false));
+            }
+            Action::LineEnd => {
+                a.focus_input = true;
+                let _ = a.input.apply(EditorAction::Insert("abc".into()));
+                let _ = a.input.apply(EditorAction::Home(false));
             }
             Action::Select => a.msg_focus = Some(EventId::new()),
             Action::Retry | Action::Regenerate | Action::Stop => {}
@@ -428,6 +465,7 @@ fn every_binding_drives_real_dispatch() {
             Duration::ZERO,
         );
         match binding.action {
+            Action::Editor | Action::Globals => unreachable!(),
             Action::Help => assert!(a.help.is_some()),
             Action::Escape => assert!(!a.debug_open),
             Action::Focus => assert!(a.focus_input),
@@ -449,6 +487,12 @@ fn every_binding_drives_real_dispatch() {
             Action::Filter => assert!(a.help.as_ref().unwrap().filtering),
             Action::ClearLine => assert!(a.input.text().is_empty()),
             Action::Complete => assert!(a.completion_open),
+            Action::HistoryPrevious => assert_eq!(a.input.text(), "old"),
+            Action::HistoryNext => assert_eq!(a.input.text(), ""),
+            Action::SearchPrevious => assert_eq!(a.search.current, Some(2)),
+            Action::DeleteWord => assert_eq!(a.input.text(), "alpha "),
+            Action::KillLine => assert_eq!(a.input.text(), ""),
+            Action::LineEnd => assert_eq!(a.input.cursor(), 3),
             Action::Select => assert_eq!(a.msg_selected.len(), 1),
             Action::Retry => assert!(a.notice.as_deref().unwrap().contains("retry")),
             Action::Regenerate => assert!(matches!(a.pending, Some(Request::Regen { .. }))),
@@ -468,4 +512,244 @@ fn question_mark_types_in_help_filter() {
     assert_eq!(a.help.as_ref().unwrap().filter, "?");
     press(&mut a, KeyCode::F(1));
     assert!(a.help.is_none());
+}
+
+#[test]
+fn visible_surfaces_override_sticky_details_and_help_preserves_stop_arm() {
+    let mut a = app();
+    a.composed.verdict_expanded = true;
+    a.action_menu = true;
+    assert_eq!(a.help_context(), HelpContext::Actions);
+    a.transient = Some("ROUNDS: 1".into());
+    assert_eq!(a.help_context(), HelpContext::Settings);
+    a.transient = None;
+    a.action_menu = false;
+    a.stop_confirmation = Some(Duration::from_secs(2));
+    press(&mut a, KeyCode::F(1));
+    assert_eq!(a.stop_confirmation, Some(Duration::from_secs(2)));
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|f| {
+            squad_tui::widgets::help::render(a.help.as_ref().unwrap(), f.area(), f.buffer_mut())
+        })
+        .unwrap();
+    let rendered = text(&terminal);
+    assert!(rendered.contains("Stop armed"));
+    assert!(!rendered.contains("y: Confirm plan"));
+    assert!(
+        a.help
+            .as_ref()
+            .unwrap()
+            .notice
+            .as_ref()
+            .unwrap()
+            .contains("Stop armed")
+    );
+}
+
+#[test]
+fn human_help_projects_real_choices_labels_and_answer_syntax() {
+    use squad_protocol::*;
+    let mut p = parser::PendingHuman {
+        contest_id: ContestId::new(),
+        kind: ContestKind::Debugging,
+        state_version: 3,
+        step_id: StepId::new(),
+        prompt: "Run resolver".into(),
+        items: vec!["DNS test".into()],
+        choices: vec![vec!["No address".into()]],
+        outcome_labels: vec!["O7".into()],
+        answers: Default::default(),
+    };
+    let debug = HelpState::human_prompt(&p);
+    assert!(debug.contains("/answer O7 <what you saw>"));
+    assert!(debug.contains("Run resolver") && debug.contains("unknown test result"));
+    p.kind = ContestKind::Readback;
+    let readback = HelpState::human_prompt(&p);
+    assert!(readback.contains("/answer 1: your own reading"));
+    assert!(readback.contains("a: No address") && readback.contains("OPEN"));
+    let mut a = app();
+    a.session.snapshot.context.pending_human = Some(p);
+    a.action_menu = true;
+    assert_eq!(a.help_context(), HelpContext::Actions);
+    a.action_menu = false;
+    press(&mut a, KeyCode::F(1));
+    assert_eq!(a.help.as_ref().unwrap().context, HelpContext::HumanStep);
+    assert!(a.help.unwrap().notice.unwrap().contains("a: No address"));
+}
+
+#[test]
+fn mode_example_enters_composer_without_submission() {
+    let mut a = app();
+    a.help = Some(HelpState::new(HelpContext::Rank));
+    press(&mut a, KeyCode::Enter);
+    assert!(a.help.is_none());
+    assert!(a.input.text().contains("\n--\n"));
+    assert!(a.pending.is_none());
+    assert!(help::bindings::newline_hint().contains("Ctrl+J"));
+    for key in [
+        "Ctrl+J",
+        "Alt+Enter",
+        "Shift+Enter",
+        "Alt+Up",
+        "Alt+Down",
+        "Ctrl+A",
+        "Shift+Left",
+        "Shift+Tab",
+        "Mouse wheel",
+    ] {
+        assert!(help::bindings::parse(key).is_some(), "{key}");
+    }
+}
+
+#[test]
+fn full_help_search_accepts_paste_and_navigation_does_not_scroll() {
+    let mut a = app();
+    press(&mut a, KeyCode::F(1));
+    a.handle(Event::Paste("Ctrl+J".into()), Duration::ZERO);
+    let h = a.help.as_mut().unwrap();
+    assert_eq!(h.filter, "Ctrl+J");
+    assert!(h.topics().contains(&HelpContext::Composer));
+    for (query, expected) in [
+        ("newline", HelpContext::Composer),
+        ("retry", HelpContext::Transcript),
+        ("/export", HelpContext::Rank),
+    ] {
+        h.filter = query.into();
+        assert!(h.topics().contains(&expected), "{query}");
+    }
+    h.filter.clear();
+    h.scroll = 4;
+    h.key(&KeyEvent::new(KeyCode::Down, KeyModifiers::NONE));
+    assert_eq!(h.scroll, 0);
+    assert!(a.input.text().is_empty());
+}
+
+#[test]
+fn global_keys_are_explicitly_disclosed() {
+    let mut h = HelpState::new(HelpContext::Composer);
+    assert!(!h.globals);
+    let mut terminal = Terminal::new(TestBackend::new(120, 100)).unwrap();
+    terminal
+        .draw(|f| squad_tui::widgets::help::render(&h, f.area(), f.buffer_mut()))
+        .unwrap();
+    assert!(!text(&terminal).contains("F12: Debug"));
+    h.key(&KeyEvent::new(KeyCode::Char('g'), KeyModifiers::NONE));
+    assert!(h.globals);
+    terminal
+        .draw(|f| squad_tui::widgets::help::render(&h, f.area(), f.buffer_mut()))
+        .unwrap();
+    assert!(text(&terminal).contains("F12: Debug"));
+    assert!(!text(&terminal).contains("Ctrl+J: newline"));
+    h.key(&KeyEvent::new(KeyCode::Char('g'), KeyModifiers::NONE));
+    assert!(!h.globals);
+}
+
+#[test]
+fn diagnostics_and_budget_explain_visible_counters() {
+    let debug = help::topic(HelpContext::Debug).summary;
+    for name in ["draws", "feed_items", "max_feed_batch"] {
+        assert!(debug.contains(name));
+    }
+    let budget = help::topic(HelpContext::Participants).summary;
+    for name in ["spent", "pending", "reserve", "Unknown", "Remaining"] {
+        assert!(budget.contains(name));
+    }
+}
+
+#[test]
+fn composer_help_includes_active_mode_and_phase() {
+    use squad_protocol::*;
+    let mut a = app();
+    a.session.snapshot.context.active_contest = Some(ContestState::Generic(GenericContestState {
+        contest_id: ContestId::new(),
+        kind: ContestKind::Rank,
+        state_version: 1,
+        status: Text::new("COMPARING").unwrap(),
+        step_id: None,
+        artifact_event_ids: vec![],
+        terminal_reason: None,
+    }));
+    press(&mut a, KeyCode::F(1));
+    let h = a.help.unwrap();
+    assert_eq!(h.context, HelpContext::Composer);
+    assert_eq!(h.mode, Some(HelpContext::Rank));
+    let n = h.notice.unwrap();
+    assert!(n.contains("Now running: Rank mode · COMPARING"), "{n}");
+    assert!(n.contains("/help rank"));
+}
+
+#[test]
+fn help_command_body_query_starts_at_first_match() {
+    let mut a = app();
+    let _ = a.input.apply(EditorAction::Insert("/help newline".into()));
+    press(&mut a, KeyCode::Enter);
+    let h = a.help.as_ref().unwrap();
+    assert_eq!(h.selected, 0);
+    assert!(h.topics().contains(&HelpContext::Composer));
+    assert!(h.topics().contains(&HelpContext::Rank));
+}
+
+#[test]
+fn help_coverage_insert_example_preserves_draft_in_history() {
+    let mut a = app();
+    let _ = a
+        .input
+        .apply(EditorAction::Insert("my unsent draft".into()));
+    a.help = Some(HelpState::new(HelpContext::Rank));
+    press(&mut a, KeyCode::Enter);
+    assert!(a.input.text().contains("$rank"));
+    assert!(a.notice.as_deref().unwrap().contains("Up recalls"));
+    let _ = a.input.apply(EditorAction::HistoryPrevious);
+    assert_eq!(a.input.text(), "my unsent draft");
+}
+
+#[test]
+fn help_coverage_editing_keys_stay_in_search() {
+    let mut a = app();
+    let _ = a.input.apply(EditorAction::Insert("hidden draft".into()));
+    a.search_open = true;
+    a.search.query = "needle".into();
+    for c in ['w', 'k', 'e', 'u', 'a'] {
+        a.handle(
+            Event::Key(KeyEvent::new(KeyCode::Char(c), KeyModifiers::CONTROL)),
+            Duration::ZERO,
+        );
+        assert_eq!(a.input.text(), "hidden draft");
+        assert_eq!(a.search.query, "needle");
+    }
+}
+
+#[test]
+fn help_coverage_editing_keys_stay_in_help_filter() {
+    let mut a = app();
+    let _ = a.input.apply(EditorAction::Insert("hidden draft".into()));
+    let mut h = HelpState::new(HelpContext::Composer);
+    h.filtering = true;
+    h.filter = "needle".into();
+    a.help = Some(h);
+    for c in ['w', 'k', 'e', 'u', 'a'] {
+        a.handle(
+            Event::Key(KeyEvent::new(KeyCode::Char(c), KeyModifiers::CONTROL)),
+            Duration::ZERO,
+        );
+        assert_eq!(a.input.text(), "hidden draft");
+    }
+}
+
+#[test]
+fn help_coverage_editing_keys_stay_in_export_path() {
+    let mut a = app();
+    let _ = a.input.apply(EditorAction::Insert("hidden draft".into()));
+    let mut path = squad_tui::widgets::input::InputState::new();
+    let _ = path.apply(EditorAction::Insert("my export.md".into()));
+    a.export_path = Some(path);
+    for c in ['w', 'k', 'e', 'u', 'a'] {
+        a.handle(
+            Event::Key(KeyEvent::new(KeyCode::Char(c), KeyModifiers::CONTROL)),
+            Duration::ZERO,
+        );
+        assert_eq!(a.input.text(), "hidden draft");
+    }
+    assert_ne!(a.export_path.as_ref().unwrap().text(), "my export.md");
 }

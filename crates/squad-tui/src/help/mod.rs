@@ -77,31 +77,70 @@ macro_rules! dead_ends { ($($v:ident),+ $(,)?) => {
     pub enum DeadEnd { $($v),+ }
     impl DeadEnd { pub const ALL: &'static [Self] = &[$(Self::$v),+]; }
 }; }
-dead_ends! { Error, Recipient, Validation, EmptyRoom, MissingKey, CapRefusal, Stopped, Failed, UnknownCommand, OfflineMember }
+dead_ends! { ContestFailure, CancelledReply, Error, Recipient, Validation, EmptyRoom, MissingKey, CapRefusal, Stopped, Failed, UnknownCommand, OfflineMember, Credentials, RateLimit, Provider, InvalidOutput, Accounting }
 pub struct NextAction {
-    pub message: &'static str,
+    pub message: String,
     pub keys: &'static [(&'static str, &'static str)],
 }
 pub fn next_action(state: DeadEnd) -> NextAction {
     let message = match state {
+        DeadEnd::ContestFailure => "Rerun the contest.",
+        DeadEnd::CancelledReply => "Send again: Up recalls it.",
+        DeadEnd::Credentials => {
+            "The key is wrong or revoked. Run squad doctor; check OPENROUTER_API_KEY in your selected --env-file (default .env), or environment."
+        }
+        DeadEnd::RateLimit => {
+            "Rate limited. Wait for the provider retry-after time, then select the failed reply and press t to retry."
+        }
+        DeadEnd::Provider => {
+            "Temporary provider problem. Select the failed reply and press t to retry, or ask another @member."
+        }
+        DeadEnd::InvalidOutput => {
+            "The contest output was malformed. Rerun the contest command; reply retry cannot restart it."
+        }
+        DeadEnd::Accounting => {
+            "Cost unknown: pending is a held reserve, unknown counts calls without a final cost. Accounting settles later; Esc dismisses this notice."
+        }
         DeadEnd::Error => "Read the error details; use /help for available actions.",
         DeadEnd::Recipient => "Add @all or a member name, then press Enter.",
         DeadEnd::Validation => "Correct the input using the error details, then press Enter.",
         DeadEnd::EmptyRoom => "Write @all and a question, then press Enter.",
         DeadEnd::MissingKey => "Set the key and restart; run squad doctor.",
-        DeadEnd::CapRefusal => "Review the spend meter and configured daily cap before retrying.",
-        DeadEnd::Stopped => "Review partial results with /save or start a new contest.",
-        DeadEnd::Failed => "Inspect failed work; select a failed reply and press t to retry.",
+        DeadEnd::CapRefusal => {
+            "Raise SQUAD_DAILY_MAX_USD in configuration and restart, or wait: the daily max resets tomorrow."
+        }
+        DeadEnd::Stopped => {
+            "Use /save when partial results exist; otherwise /export <scope> inspects the contest."
+        }
+        DeadEnd::Failed => "Inspect failed work; rerun the contest.",
         DeadEnd::UnknownCommand => "Use /help to find supported commands.",
         DeadEnd::OfflineMember => {
             "Check model configuration with squad doctor or choose another @member."
         }
     };
     NextAction {
-        message,
+        message: message.replace(
+            "press t",
+            &format!("press {}", bindings::key(bindings::Action::Retry)),
+        ),
         keys: bindings::RECOVERY_KEYS,
     }
 }
+pub fn recovery_message(app: &crate::app::App, dead_end: DeadEnd) -> String {
+    if matches!(
+        dead_end,
+        DeadEnd::Stopped | DeadEnd::Failed | DeadEnd::InvalidOutput
+    ) && let Some(id) = crate::widgets::contest_status::latest_contest(&app.session)
+        && let Some(state) = app.session.contests.get(&id).and_then(|v| v.state.as_ref())
+    {
+        return format!(
+            "Review results with {} or start a new contest.",
+            crate::widgets::contest_status::result_action(&app.session, state)
+        );
+    }
+    next_action(dead_end).message
+}
+
 pub fn next_action_line(state: DeadEnd) -> String {
     let n = next_action(state);
     format!("Next: {} · Ctrl+C exit · ? help", n.message)
@@ -132,17 +171,34 @@ pub fn contest_context(state: &squad_protocol::ContestState) -> HelpContext {
     }
 }
 
-pub fn dead_end(app: &crate::app::App) -> Option<DeadEnd> {
-    if let Some(error) = &app.session.error_payload {
-        return Some(match error.code {
-            squad_protocol::ErrorCode::DAILY_MAX_REACHED => DeadEnd::CapRefusal,
-            squad_protocol::ErrorCode::INVALID_COMMAND => DeadEnd::UnknownCommand,
-            squad_protocol::ErrorCode::RECIPIENT_REQUIRED
-            | squad_protocol::ErrorCode::UNKNOWN_RECIPIENT => DeadEnd::Recipient,
-            _ if error.work_id.is_some() => DeadEnd::Failed,
-            _ => DeadEnd::Error,
-        });
+pub fn classify_error(error: &squad_protocol::ErrorPayload) -> DeadEnd {
+    if error.contest_id.is_some() {
+        return DeadEnd::ContestFailure;
     }
+    use squad_protocol::ErrorCode as E;
+    match error.code {
+        E::PROVIDER_ERROR if matches!(error.provider_status, Some(401 | 403)) => {
+            DeadEnd::Credentials
+        }
+        E::CREDENTIALS_MISSING => DeadEnd::Credentials,
+        E::PROVIDER_ERROR if error.provider_status == Some(429) => DeadEnd::RateLimit,
+        E::RATE_LIMITED => DeadEnd::RateLimit,
+        E::PROVIDER_ERROR | E::PROVIDER_TIMEOUT | E::PROVIDER_NETWORK_ERROR => DeadEnd::Provider,
+        E::MODE_INVALID_OUTPUT
+        | E::JUDGE_INVALID_MODE_OUTPUT
+        | E::JUDGE_INVALID_VERDICT
+        | E::JUDGE_INVALID_RANKING => DeadEnd::InvalidOutput,
+        E::COST_UNKNOWN => DeadEnd::Accounting,
+        E::DAILY_MAX_REACHED => DeadEnd::CapRefusal,
+        E::INVALID_COMMAND => DeadEnd::UnknownCommand,
+        E::RECIPIENT_REQUIRED | E::UNKNOWN_RECIPIENT => DeadEnd::Recipient,
+        _ if error.contest_id.is_some() => DeadEnd::InvalidOutput,
+        _ if error.work_id.is_some() => DeadEnd::Failed,
+        _ => DeadEnd::Error,
+    }
+}
+
+pub fn dead_end(app: &crate::app::App) -> Option<DeadEnd> {
     if let Some(error) = app
         .preview
         .as_ref()
@@ -157,15 +213,45 @@ pub fn dead_end(app: &crate::app::App) -> Option<DeadEnd> {
             _ => DeadEnd::Validation,
         });
     }
+    if let Some(error) = &app.session.error_payload {
+        if let Some(work) = error.work_id
+            && !app.session.can_retry(work)
+        {
+            return Some(if error.contest_id.is_some() {
+                DeadEnd::ContestFailure
+            } else {
+                DeadEnd::CancelledReply
+            });
+        }
+        return Some(classify_error(error));
+    }
     if app.session.last_error.is_some() {
         return Some(DeadEnd::Error);
     }
+    let contest_start = |id: squad_protocol::ContestId| {
+        app.session.snapshot.events.iter().find_map(|e| {
+            let squad_protocol::EnvelopePayload::ContestState(state) = &e.content else {
+                return None;
+            };
+            let value = serde_json::to_value(state).ok()?;
+            (value.get("state")?.get("contestId")?.as_str()? == id.to_string())
+                .then_some(e.commit.seq)
+        })
+    };
     if let Some(contest) = app
         .session
         .contests
-        .values()
-        .next_back()
-        .filter(|_| app.session.snapshot.context.active_contest.is_none())
+        .iter()
+        .max_by_key(|(id, _)| contest_start(**id))
+        .filter(|(id, _)| {
+            app.session.snapshot.context.active_contest.is_none()
+                && !app.session.recovery_dismissed
+                && !app.session.snapshot.context.records.iter().any(|r| {
+                    r.author == squad_protocol::Actor::Me
+                        && contest_start(**id).is_some_and(|start| r.seq > start)
+                })
+        })
+        .map(|(_, view)| view)
     {
         match contest.outcome() {
             Some(crate::widgets::contest_status::RunOutcome::Stopped) => {
@@ -192,6 +278,9 @@ pub fn dead_end(app: &crate::app::App) -> Option<DeadEnd> {
         || !app.session.transcript.follow
     {
         return None;
+    }
+    if app.accounting_visible() {
+        return Some(DeadEnd::Accounting);
     }
     if app.session.snapshot.events.is_empty()
         && app.session.transcript.cards.is_empty()

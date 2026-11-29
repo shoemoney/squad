@@ -18,6 +18,13 @@ use std::collections::BTreeMap;
 #[derive(Default)]
 pub struct Composed {
     pub transcript: TranscriptView,
+    pub outcome_bar: Vec<String>,
+    dismissed_outcome: Option<ContestId>,
+    terminal_cache: BTreeMap<ContestId, (TerminalKey, TranscriptMessage)>,
+    terminal_signature: Vec<(ContestId, TerminalKey)>,
+    palette_tier: Option<crate::fx::ColorTier>,
+    /// Terminal export preparations, exposed for regression and performance probes.
+    pub terminal_exports: usize,
     pub participants: widgets::participants::ParticipantsState,
     pub banners: widgets::banner::BannerCache,
     pub graphics: BTreeMap<MessageId, Graphics>,
@@ -39,6 +46,15 @@ pub struct Composed {
     transcript_epoch: u64,
     artifact_signature: Option<(usize, usize, u16)>,
 }
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct TerminalKey {
+    version: u64,
+    artifacts: usize,
+    reports: usize,
+    width: u16,
+    expanded: bool,
+    palette: crate::fx::ColorTier,
+}
 #[derive(Clone, Default)]
 pub struct Graphics {
     pub tournament: Option<widgets::tournament::TournamentRects>,
@@ -56,6 +72,34 @@ pub struct Graphics {
 }
 fn identity(id: impl ToString) -> MessageId {
     id.to_string().parse().expect("protocol UUID")
+}
+fn debate_title(session: &Session, owner: ContestId) -> Option<String> {
+    let setup = session
+        .snapshot
+        .events
+        .iter()
+        .rev()
+        .find_map(|event| match &event.content {
+            EnvelopePayload::DebateSetup(s) if s.debate_id == owner => Some(s),
+            _ => None,
+        });
+    setup
+        .filter(|s| !s.instruction.trim().is_empty())
+        .map(|s| s.instruction.clone())
+        .or_else(|| {
+            session
+                .snapshot
+                .events
+                .iter()
+                .rev()
+                .find_map(|event| match &event.content {
+                    EnvelopePayload::DebateOpening(s) if s.debate_id == owner => {
+                        Some(s.topic_text.to_string())
+                    }
+                    _ => None,
+                })
+        })
+        .or_else(|| setup.map(|s| s.topic_text.clone()))
 }
 fn rows(buffer: &Buffer, height: usize) -> Vec<Line<'static>> {
     (0..height.min(usize::from(buffer.area.height)))
@@ -76,6 +120,11 @@ fn rows(buffer: &Buffer, height: usize) -> Vec<Line<'static>> {
         .collect()
 }
 impl Composed {
+    pub fn dismiss_outcome(&mut self, id: Option<ContestId>) {
+        self.dismissed_outcome = id;
+        self.outcome_bar.clear();
+        self.signature = None;
+    }
     pub fn invalidate_artifacts(&mut self) {
         self.signature = None;
         self.artifact_signature = None;
@@ -116,11 +165,36 @@ impl Composed {
         {
             self.transcript = TranscriptView::new(width);
             self.graphics.clear();
+            self.terminal_cache.clear();
             self.signature = None;
             self.artifact_signature = None;
             self.pick_id = None;
             self.epoch = session.presentation_epoch;
             self.transcript_epoch = session.transcript.epoch;
+        }
+        let terminal_signature: Vec<_> = session
+            .contests
+            .iter()
+            .filter_map(|(id, contest)| {
+                let state = contest.state.as_ref()?;
+                Some((
+                    *id,
+                    TerminalKey {
+                        version: widgets::contest_status::identity(state).1,
+                        artifacts: contest.artifacts.len(),
+                        reports: contest.reports.len(),
+                        width,
+                        expanded: self.verdict_expanded,
+                        palette: palette.tier,
+                    },
+                ))
+            })
+            .collect();
+        if self.terminal_signature != terminal_signature || self.palette_tier != Some(palette.tier)
+        {
+            self.invalidate_artifacts();
+            self.terminal_signature = terminal_signature;
+            self.palette_tier = Some(palette.tier);
         }
         let signature = (
             session.snapshot.events.len(),
@@ -161,6 +235,25 @@ impl Composed {
             self.transcript.retain(|id| id != previous);
         }
         self.pick_id = pick_id;
+        self.outcome_bar.clear();
+        if let Some(id) = widgets::contest_status::latest_contest(session)
+            && self.dismissed_outcome != Some(id)
+            && let Some(state) = session.contests.get(&id).and_then(|c| c.state.as_ref())
+            && let Some(lines) = widgets::contest_status::terminal_lines(state)
+        {
+            self.outcome_bar = vec![
+                format!(
+                    "{} · {}",
+                    widgets::contest_status::identity(state).2.as_str(),
+                    lines[0]
+                ),
+                format!(
+                    "{} · {} dismiss",
+                    widgets::contest_status::action_row(session, state),
+                    crate::help::bindings::key(crate::help::bindings::Action::Escape)
+                ),
+            ];
+        }
         self.signature = Some(signature);
         self.transcript.resize(width);
         let body_width = width.saturating_sub(1);
@@ -251,13 +344,10 @@ impl Composed {
                 view.rounds
                     .iter_mut()
                     .for_each(|round| round.reasons_expanded = expanded);
-                view.topic = session.snapshot.events.iter().rev().find_map(|event| {
-                    if let EnvelopePayload::DebateOpening(opening) = &event.content {
-                        (opening.debate_id == *id).then(|| opening.topic_text.to_string())
-                    } else {
-                        None
-                    }
-                });
+                view.topic = debate_title(session, *id);
+                if let (Some(setup), Some(topic)) = (&mut view.setup, &view.topic) {
+                    setup.topic_text = topic.clone();
+                }
                 view.records = view.state.debaters.each_ref().map(|nick| {
                     session
                         .snapshot
@@ -325,6 +415,14 @@ impl Composed {
                 }
             }
             for (id, source) in &session.census {
+                if session
+                    .contests
+                    .get(id)
+                    .and_then(|c| c.outcome())
+                    .is_some_and(|o| o != widgets::contest_status::RunOutcome::Running)
+                {
+                    continue;
+                }
                 let mut view = source.clone();
                 view.details_expanded = self.verdict_expanded;
                 let mut scratch = Buffer::empty(Rect::new(0, 0, body_width, 2048));
@@ -344,7 +442,15 @@ impl Composed {
                 model.widget_rows = rows(&scratch, height);
                 models.push(model);
             }
-            for (id, view) in &session.cases {
+            for (id, source) in &session.cases {
+                let mut view = source.clone();
+                if let Some(owner) = view.opened.contest_id.or(view.opened.debate_id)
+                    && let CaseMaterial::Debate { setup, .. } = &mut view.opened.material
+                    && let Some(topic) = debate_title(session, owner)
+                {
+                    setup.topic_text = topic;
+                }
+                let view = &view;
                 let mut scratch = Buffer::empty(Rect::new(0, 0, body_width, 512));
                 let rect = scratch.area;
                 let mut geometry = widgets::case::render(view, rect, &mut scratch, palette);
@@ -364,6 +470,14 @@ impl Composed {
                 models.push(model);
             }
             for (id, source) in &session.tournaments {
+                if session
+                    .contests
+                    .get(id)
+                    .and_then(|c| c.outcome())
+                    .is_some_and(|o| o != widgets::contest_status::RunOutcome::Running)
+                {
+                    continue;
+                }
                 let mut view = source.clone();
                 if expanded {
                     view.rounds
@@ -393,6 +507,14 @@ impl Composed {
                 models.push(model);
             }
             for (id, source) in &session.grills {
+                if session
+                    .contests
+                    .get(id)
+                    .and_then(|c| c.outcome())
+                    .is_some_and(|o| o != widgets::contest_status::RunOutcome::Running)
+                {
+                    continue;
+                }
                 let mut view = source.clone();
                 if expanded {
                     view.appendix_expanded = true;
@@ -417,6 +539,14 @@ impl Composed {
                 models.push(model);
             }
             for (id, source) in &session.probes {
+                if session
+                    .contests
+                    .get(id)
+                    .and_then(|c| c.outcome())
+                    .is_some_and(|o| o != widgets::contest_status::RunOutcome::Running)
+                {
+                    continue;
+                }
                 let mut view = source.clone();
                 view.banner_art = Some(
                     self.banners.get(
@@ -443,6 +573,12 @@ impl Composed {
                 models.push(model);
             }
             for (id, contest) in &session.contests {
+                if contest
+                    .outcome()
+                    .is_some_and(|o| o != widgets::contest_status::RunOutcome::Running)
+                {
+                    continue;
+                }
                 if contest.crosscheck.state.is_some() {
                     let height = contest
                         .crosscheck
@@ -654,6 +790,25 @@ impl Composed {
                 let Some(state) = &contest.state else {
                     continue;
                 };
+                if contest.outcome() == Some(widgets::contest_status::RunOutcome::Running) {
+                    continue;
+                }
+                let cache_key = TerminalKey {
+                    version: widgets::contest_status::identity(state).1,
+                    artifacts: contest.artifacts.len(),
+                    reports: contest.reports.len(),
+                    width,
+                    expanded,
+                    palette: palette.tier,
+                };
+                if let Some((key, model)) = self.terminal_cache.get(id)
+                    && *key == cache_key
+                {
+                    models.retain(|m| m.id != identity(id));
+                    self.graphics.remove(&identity(id));
+                    models.push(model.clone());
+                    continue;
+                }
                 let Some(mut lines) = widgets::contest_status::terminal_lines(state) else {
                     continue;
                 };
@@ -679,11 +834,12 @@ impl Composed {
                             .map(Line::from)
                             .collect()
                     }
-                    ContestState::Debugging(_) => {
+                    ContestState::Debugging(_) if !expanded => {
                         widgets::debugging::terminal_report(&contest.debugging)
                     }
                     _ => vec![],
                 };
+                self.terminal_exports += 1;
                 let mut reports = squad_core::export::ExportSnapshot::default();
                 for event in &session.snapshot.events {
                     let belongs = match &event.content {
@@ -699,13 +855,36 @@ impl Composed {
                     if !belongs {
                         continue;
                     }
-                    if let Some(report) = widgets::contest_status::terminal_report(&event.content) {
+                    match &event.content {
+                        EnvelopePayload::CrosscheckReport(r) => {
+                            lines.push(format!("Coverage: {} cases", r.ledger.len()))
+                        }
+                        EnvelopePayload::SurveyReport(r) => lines.push(format!(
+                            "Claim map: {} consensus · {} contested",
+                            r.report.consensus.len(),
+                            r.report.contested.len()
+                        )),
+                        _ => {}
+                    }
+                    if let Some(report) =
+                        widgets::contest_status::terminal_report_details(&event.content, expanded)
+                    {
                         if styled_report.is_empty() {
                             lines.push(report);
                         }
                     } else if !matches!(event.content, EnvelopePayload::ContestArtifact(_)) {
                         reports.events.push(event.clone());
                     }
+                }
+                if !expanded {
+                    let final_plan = reports.events.iter().rev().find_map(|event| {
+                        matches!(event.content, EnvelopePayload::GrillPlan(_))
+                            .then_some(event.base.id)
+                    });
+                    reports.events.retain(|event| {
+                        !matches!(event.content, EnvelopePayload::GrillPlan(_))
+                            || Some(event.base.id) == final_plan
+                    });
                 }
                 if !reports.events.is_empty()
                     && let Ok(report) =
@@ -718,8 +897,8 @@ impl Composed {
                     );
                 }
                 if let Some(view) = session.debates.get(id) {
-                    if let Some(topic) = &view.topic {
-                        lines.push(topic.clone());
+                    if let Some(topic) = debate_title(session, *id) {
+                        lines.push(topic);
                     }
                     for round in &view.rounds {
                         for turn in &round.turns {
@@ -736,7 +915,7 @@ impl Composed {
                     if let Some(champion) = &view.champion {
                         lines.push(format!("Champion: @{champion}"));
                     }
-                    for round in &view.rounds {
+                    for round in view.rounds.iter().filter(|_| expanded) {
                         for entry in &round.entries {
                             if !entry.text.is_empty() {
                                 lines.push(format!("@{}: {}", entry.nick, entry.text));
@@ -762,8 +941,16 @@ impl Composed {
                     }
                     .unwrap_or("contest")
                     .to_uppercase();
+                if !expanded {
+                    lines = lines
+                        .into_iter()
+                        .map(|s| widgets::contest_status::compact_report(&s))
+                        .collect();
+                }
+                let action = widgets::contest_status::action_row(session, state);
+                lines.push(action.clone());
                 let mut model = TranscriptMessage::new(key, title, lines.join("\n"));
-                model.presentation.report_revision = session.snapshot.events.len() as u64;
+                model.presentation.report_revision = self.terminal_exports as u64;
                 if !styled_report.is_empty()
                     || matches!(
                         state,
@@ -773,9 +960,17 @@ impl Composed {
                 {
                     let mut styled: Vec<Line<'static>> = lines
                         .iter()
+                        .take(lines.len().saturating_sub(1))
                         .flat_map(|text| text.lines().map(|line| Line::from(line.to_owned())))
                         .collect();
-                    styled.extend(styled_report);
+                    if expanded {
+                        styled.extend(styled_report);
+                    } else {
+                        styled.extend(widgets::contest_status::compact_styled_report(
+                            &styled_report,
+                        ));
+                    }
+                    styled.push(Line::from(action));
                     let height = styled
                         .iter()
                         .map(|line| line.width().div_ceil(usize::from(body_width.max(1))) * 2 + 1)
@@ -795,9 +990,77 @@ impl Composed {
                     model.widget_rows = rows(&scratch, height);
                     model.presentation.expanded = expanded;
                 }
+                self.terminal_cache.insert(*id, (cache_key, model.clone()));
                 models.push(model);
             }
         }
+        if let Some(id) = widgets::contest_status::latest_contest(session)
+            && let Some((_, model)) = self.terminal_cache.get(&id)
+            && !self.outcome_bar.is_empty()
+        {
+            let text = if model.source.is_empty() {
+                model
+                    .widget_rows
+                    .iter()
+                    .map(ToString::to_string)
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            } else {
+                model.source.clone()
+            };
+            let candidates: Vec<_> = text
+                .lines()
+                .skip(3)
+                .map(str::trim)
+                .filter(|s| !s.is_empty())
+                .collect();
+            let result = candidates
+                .iter()
+                .find(|s| {
+                    [
+                        "Coverage:",
+                        "Claim map:",
+                        "Opening:",
+                        "Next test:",
+                        "Winner:",
+                        "Champion:",
+                        "Pooled probability:",
+                        "Complete with",
+                    ]
+                    .iter()
+                    .any(|prefix| s.starts_with(prefix))
+                })
+                .copied()
+                .or_else(|| {
+                    candidates
+                        .iter()
+                        .find(|s| {
+                            s.chars().any(char::is_lowercase)
+                                && !s.starts_with('#')
+                                && !s.starts_with("/save")
+                                && !s.starts_with("/export")
+                                && !s.contains("plan version")
+                                && !s.starts_with("Round ")
+                                && !s.starts_with("Result:")
+                        })
+                        .copied()
+                });
+            let winner = session
+                .contests
+                .get(&id)
+                .and_then(|c| c.verdict.as_ref())
+                .map(|v| format!("Winner: @{}", v.verdict.verdict.winner));
+            if let Some(result) = winner.as_deref().or(result) {
+                let result: String = result
+                    .replace("**", "")
+                    .replace('`', "")
+                    .chars()
+                    .take(44)
+                    .collect();
+                self.outcome_bar[0].push_str(&format!(" · {result}"));
+            }
+        }
+
         // Shared script progress belongs inside the same anchored, cached card.
         for model in &mut models {
             let id: ContestId = model.id.to_string().parse().expect("protocol UUID");

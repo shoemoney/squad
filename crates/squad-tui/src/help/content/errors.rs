@@ -3,11 +3,22 @@ use super::super::{HelpContext, HelpTopic};
 pub static Error: HelpTopic = HelpTopic {
     id: "error",
     title: "Errors and recovery",
-    summary: "Read the diagnostic before retrying. Failed reply work can be selected and retried with t; /help lists recovery topics.",
-    keys: &[super::super::bindings::hint(
-        super::super::bindings::Action::Help,
-    )],
+    summary: "Read the diagnostic before retrying. Only failed ordinary replies that have not been retried offer t; cancelled replies: send again (Up recalls it); contest work: rerun the contest; /help lists recovery topics.",
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Help),
+        super::super::bindings::hint(super::super::bindings::Action::Focus),
+        super::super::bindings::hint(super::super::bindings::Action::Up),
+        super::super::bindings::hint(super::super::bindings::Action::Down),
+        super::super::bindings::hint(super::super::bindings::Action::Retry),
+    ],
     commands: &[("/help", "Open contextual help")],
-    tips: &[],
+    tips: &[
+        "401/403: key wrong or revoked; run squad doctor. Check OPENROUTER_API_KEY in the selected --env-file (default .env) or environment.",
+        "429: rate limited; wait for any provider retry-after detail before retrying.",
+        "5xx or network: temporary provider problem; retry or ask another member.",
+        "Daily max: raise SQUAD_DAILY_MAX_USD and restart, or wait for tomorrow's reset.",
+        "Malformed contest output: rerun the contest command.",
+        "Pending is a held cost reserve. Unknown counts calls whose final cost has not arrived; accounting settles later. Esc dismisses the accounting notice after current errors and other overlays.",
+    ],
     see_also: &[HelpContext::Composer],
 };

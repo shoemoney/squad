@@ -50,7 +50,31 @@ async fn stop_all_cancels_every_queued_work_item_and_reports_one_receipt() {
         panic!("{result:?}")
     };
     assert_eq!(*request_id, id);
-    assert_eq!(event_ids.len(), 2, "one cancellation event per work item");
+    let events = store(&launcher)
+        .call(|db| squad_store::events::page(db, None, usize::MAX))
+        .unwrap();
+    let returned: Vec<_> = events
+        .iter()
+        .filter(|event| event_ids.contains(&event.base.id))
+        .collect();
+    assert_eq!(
+        returned
+            .iter()
+            .filter(|event| matches!(&event.content,
+        EnvelopePayload::WorkState(w) if w.status == WorkStatus::Cancelled))
+            .count(),
+        2,
+        "one cancellation event per work item"
+    );
+    assert_eq!(
+        returned
+            .iter()
+            .filter(|event| matches!(&event.content,
+        EnvelopePayload::BudgetState(b) if b.reserved_usd == 0.0))
+            .count(),
+        1,
+        "stop receipt includes the final released balance"
+    );
     assert!(statuses(&launcher).iter().all(|(_, s)| s == "cancelled"));
     assert!(
         room.state()
@@ -114,7 +138,14 @@ async fn stop_one_cancels_only_the_named_member() {
 }
 
 #[tokio::test]
-async fn retry_allows_only_failed_ordinary_work_and_allocates_a_new_identity() {
+async fn retry_original_is_single_use() {
+    retry_safety(false).await;
+}
+#[tokio::test]
+async fn retry_original_is_single_use_after_reopen() {
+    retry_safety(true).await;
+}
+async fn retry_safety(restart: bool) {
     let root = tempfile::tempdir().unwrap();
     let launcher = Launcher::default();
     let (room, _) = open(root.path(), &launcher, OpenMode::OneShot).await;
@@ -178,6 +209,23 @@ async fn retry_allows_only_failed_ordinary_work_and_allocates_a_new_identity() {
     assert_eq!(rows[1].2, trigger, "retry keeps the original trigger");
     // Replaying the receipt does not create another retry.
     assert_eq!(room.submit(retry).await, result);
+    assert_eq!(statuses(&launcher).len(), 2);
+    let room = if restart {
+        room.shutdown().await.unwrap();
+        open(root.path(), &launcher, OpenMode::OneShot).await.0
+    } else {
+        room
+    };
+    assert_eq!(
+        rejected_code(
+            room.submit(Request::Retry {
+                request_id: EventId::new(),
+                work_id: work,
+            })
+            .await
+        ),
+        ErrorCode::INVALID_STATE_TRANSITION
+    );
     assert_eq!(statuses(&launcher).len(), 2);
     room.shutdown().await.unwrap();
 }

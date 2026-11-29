@@ -91,7 +91,16 @@ impl SearchState {
     }
     pub fn status(&self) -> String {
         if self.matches.is_empty() {
-            return "No matches · edit the search or Esc".into();
+            if self.query.is_empty() {
+                return "No matches · edit the search or Esc".into();
+            }
+            let query = sanitize(&self.query);
+            let shown = if query.chars().count() > 40 {
+                format!("{}…", query.chars().take(39).collect::<String>())
+            } else {
+                query
+            };
+            return format!("No matches for \"{shown}\" · edit or Esc");
         }
         format!(
             "Find: {} · {}/{}{}",
@@ -103,6 +112,18 @@ impl SearchState {
             } else {
                 ""
             }
+        )
+    }
+    /// Navigation keys, listed from the binding table.
+    pub fn hint(&self) -> String {
+        use crate::help::bindings::{Action, key};
+        format!(
+            "{}/{} Next · {}/{} Prev · {} Close",
+            key(Action::Enter),
+            key(Action::Down),
+            key(Action::Up),
+            key(Action::SearchPrevious),
+            key(Action::Escape)
         )
     }
     pub fn needs_page(&self) -> bool {

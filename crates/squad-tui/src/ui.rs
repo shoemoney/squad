@@ -1,6 +1,6 @@
 //! Complete static shell. Region adapters are intentionally thin so the widget
 //! workers can replace them without changing application or scheduler state.
-use crate::help::bindings::{self, Action};
+use crate::help::bindings;
 use crate::{
     app::App,
     fx::FxCue,
@@ -36,7 +36,7 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         .clone()
         .or_else(|| app.session.last_error.clone());
     if let Some(state) = crate::help::dead_end(app) {
-        let next = crate::help::next_action(state).message;
+        let next = crate::help::recovery_message(app, state);
         notice = Some(match notice {
             Some(text) => format!("{text}\nNext: {next}"),
             None => format!("Next: {next}"),
@@ -58,13 +58,7 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         });
     }
     if app.search_open {
-        notice = Some(format!(
-            "{} · {} Next · {} Prev · {} Close",
-            app.search.status(),
-            bindings::key(Action::Enter),
-            bindings::key(Action::Up),
-            bindings::key(Action::Escape)
-        ));
+        notice = Some(format!("{} · {}", app.search.status(), app.search.hint()));
     }
     // Notice text has a bounded, stable height while visible.
     let rows = if notice.is_some() { 4 } else { 0 };
@@ -74,6 +68,16 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     let notice_area = Rect::new(area.x, geometry.input.y - rows, area.width, rows);
     app.composed
         .prepare(&app.session, geometry.transcript.width, &theme.palette);
+    let outcome_rows = app.composed.outcome_bar.len().min(2) as u16;
+    geometry.transcript.height = geometry.transcript.height.saturating_sub(outcome_rows);
+    geometry.participants.height = geometry.participants.height.saturating_sub(outcome_rows);
+    geometry.divider.height = geometry.divider.height.saturating_sub(outcome_rows);
+    let outcome_area = Rect::new(
+        area.x,
+        notice_area.y - outcome_rows,
+        area.width,
+        outcome_rows,
+    );
     let top = if app.session.transcript.follow {
         app.composed
             .transcript
@@ -101,6 +105,9 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     };
     let buffer = frame.buffer_mut();
     Clear.render(area, buffer);
+    Paragraph::new(app.composed.outcome_bar.join("\n"))
+        .style(theme.event_accent())
+        .render(outcome_area, buffer);
     Paragraph::new(app.session_id.as_ref().map_or_else(
         || " SQUAD   /   main   ·   six minds, one room".to_owned(),
         |id| format!(" SQUAD   /   {id}"),
@@ -290,6 +297,8 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     let recipients = app
         .preview
         .as_ref()
+        .ok()
+        .filter(|v| !v.recipients.is_empty())
         .map_or("squad".into(), |v| v.recipients.join(" "));
     let chrome = if app.focus_input {
         theme.chrome()

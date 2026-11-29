@@ -189,17 +189,17 @@ pub fn terminal_lines(state: &ContestState) -> Option<Vec<String>> {
         RunOutcome::Stopped => (
             "Stopped",
             "The contest ended before all work finished.",
-            "Run it again: press Up to recall and edit the command; submitting starts a new contest.",
+            "Run it again: edit and resubmit the contest command.",
         ),
         RunOutcome::Failed => (
             "Failed",
             "The contest could not produce a complete result.",
-            "Run it again: press Up to recall and edit the command; submitting starts a new contest.",
+            "Run it again: edit and resubmit the contest command.",
         ),
         RunOutcome::Cancelled => (
             "Cancelled",
             "The contest was cancelled before it finished.",
-            "Run it again: press Up to recall and edit the command; submitting starts a new contest.",
+            "Run it again: edit and resubmit the contest command.",
         ),
     };
     // All state variants share this public field; selection states have no reason.
@@ -218,12 +218,20 @@ pub fn terminal_lines(state: &ContestState) -> Option<Vec<String>> {
     } else {
         heading
     };
-    Some(vec![heading.into(), explanation, action.into()])
+    let action = if result == RunOutcome::Complete {
+        format!("Save the result: {}", command("/save"))
+    } else {
+        action.into()
+    };
+    Some(vec![heading.into(), explanation, action])
 }
 
 /// Only accepted human report fields are rendered after a terminal heading.
 /// Reuse the export projections so private judge material cannot leak into cards.
 pub fn terminal_report(payload: &EnvelopePayload) -> Option<String> {
+    terminal_report_details(payload, false)
+}
+pub fn terminal_report_details(payload: &EnvelopePayload, details: bool) -> Option<String> {
     let EnvelopePayload::ContestArtifact(a) = payload else {
         return None;
     };
@@ -231,6 +239,7 @@ pub fn terminal_report(payload: &EnvelopePayload) -> Option<String> {
         return None;
     }
     let body = a.body.as_ref()?;
+
     macro_rules! report {
         ($ty:ty, $render:expr) => {{
             let report = serde_json::from_value::<$ty>(body.clone()).ok()?;
@@ -240,35 +249,57 @@ pub fn terminal_report(payload: &EnvelopePayload) -> Option<String> {
     match a.artifact_kind.as_str() {
         "forecast.report" => report!(
             forecast::ForecastReport,
-            squad_core::export::forecast::report_text
+            |r: &forecast::ForecastReport| format!(
+                "{}\n{}",
+                squad_core::export::forecast::aggregate_text(&r.final_aggregate),
+                squad_core::export::forecast::report_text(r)
+            )
         ),
         "rank.report" => report!(rank::RankReport, |r: &rank::RankReport| {
             let mut report = r.clone();
             if report.reason == "insufficient_comparisons" {
                 report.reason = "Too few valid comparisons were returned to rank the items.".into();
             }
-            squad_core::export::rank::report_text(&report, false)
+            let full = squad_core::export::rank::report_text(&report, details);
+            if details {
+                full
+            } else if let Some((_, order)) = full.split_once("## ORDER") {
+                format!("Result: {}\n\n## ORDER{}", report.reason, order)
+            } else {
+                full
+            }
         }),
-        "forge.report" => report!(forge::ForgeReport, squad_core::export::forge::report),
-        "decide.report" => report!(
-            decide::DecideReport,
-            squad_core::export::decide::report_text
-        ),
+        "forge.report" => report!(forge::ForgeReport, |r: &forge::ForgeReport| {
+            if details {
+                squad_core::export::forge::report(r)
+            } else {
+                format!(
+                    "{}\n\n{}",
+                    squad_core::export::forge::verdict_line(r),
+                    r.body
+                )
+            }
+        }),
+        "decide.report" => report!(decide::DecideReport, |r: &decide::DecideReport| format!(
+            "{}\n{}",
+            squad_core::export::decide::matrix_text(&r.matrix),
+            squad_core::export::decide::report_text(r)
+        )),
         "negotiate.report" => report!(
             negotiate::NegotiateReport,
             squad_core::export::negotiate::report
         ),
         "blow_it_up.report" => report!(blow_it_up::BlowItUpReport, |r| {
-            squad_core::export::blow_it_up::report_text(r, false)
+            squad_core::export::blow_it_up::report_text(r, details)
         }),
         "readback.report" => report!(readback::ReadbackReport, |r| {
-            squad_core::export::readback::report_text(r, false)
+            squad_core::export::readback::report_text(r, details)
         }),
         "debug.report" => report!(debugging::DebuggingReport, |r| {
-            squad_core::export::debugging::report_text(r, false)
+            squad_core::export::debugging::report_text(r, details)
         }),
         "trace.report" => report!(trace::TraceReport, |r| {
-            squad_core::export::trace::report_text(r, false)
+            squad_core::export::trace::report_text(r, details)
         }),
         "bass_ackwards_prd.saved" => report!(
             bass_ackwards_prd::BassAckwardsPrdSaved,
@@ -284,4 +315,273 @@ pub fn terminal_report(payload: &EnvelopePayload) -> Option<String> {
         )),
         _ => None,
     }
+}
+
+/// Public state identity, without allocating a JSON projection.
+pub fn identity(state: &ContestState) -> (ContestId, u64, ContestKind) {
+    macro_rules! fields {
+        ($s:expr, $kind:expr) => {
+            ($s.contest_id, $s.state_version, $kind)
+        };
+    }
+    match state {
+        ContestState::Generic(s) => fields!(s, s.kind),
+        ContestState::Selection(s) => fields!(s, s.kind),
+        ContestState::Debate(s) => (s.debate_id, s.state_version, ContestKind::Debate),
+        ContestState::Tournament(s) => fields!(s, ContestKind::Tournament),
+        ContestState::Census(s) => fields!(s, ContestKind::Census),
+        ContestState::Survey(s) => fields!(s, ContestKind::Survey),
+        ContestState::Probe(s) => fields!(s, ContestKind::Probe),
+        ContestState::Grill(s) => fields!(s, ContestKind::Grill),
+        ContestState::Forge(s) => fields!(s, ContestKind::Forge),
+        ContestState::Tune(s) => fields!(s, ContestKind::Tune),
+        ContestState::BassAckwardsPrd(s) => fields!(s, ContestKind::BassAckwardsPrd),
+        ContestState::Forecast(s) => fields!(s, ContestKind::Forecast),
+        ContestState::Decide(s) => fields!(s, ContestKind::Decide),
+        ContestState::Negotiate(s) => fields!(s, ContestKind::Negotiate),
+        ContestState::BlowItUp(s) => fields!(s, ContestKind::BlowItUp),
+        ContestState::Readback(s) => fields!(s, ContestKind::Readback),
+        ContestState::Debugging(s) => fields!(s, ContestKind::Debugging),
+        ContestState::Trace(s) => fields!(s, ContestKind::Trace),
+        ContestState::Rank(s) => fields!(s, ContestKind::Rank),
+    }
+}
+
+/// Scope names come from the protocol inventory used by the export parser.
+fn command(name: &str) -> &'static str {
+    squad_protocol::parser::SLASH_COMMANDS
+        .iter()
+        .find_map(|(command, _)| (*command == name).then_some(*command))
+        .expect("terminal action must exist in the parser inventory")
+}
+/// The result action shared by the outcome bar and contextual recovery help.
+pub fn result_action(session: &crate::session::Session, state: &ContestState) -> String {
+    let (id, _, kind) = identity(state);
+    let view = session.contests.get(&id);
+    let has_result = outcome(state) == RunOutcome::Complete
+        || matches!(state, ContestState::Selection(s) if !s.answers.is_empty())
+        || view.is_some_and(|v| {
+            !v.artifacts.is_empty()
+                || !v.reports.is_empty()
+                || v.work.values().any(|w| w.status == WorkStatus::Completed)
+                || session.transcript.cards.values().any(|c| {
+                    !c.text.trim().is_empty() && c.work_id.is_some_and(|w| v.work.contains_key(&w))
+                })
+        })
+        || session.snapshot.context.records.iter().any(|r| {
+            r.contest_id == Some(id)
+                && matches!(r.author, Actor::Member(_))
+                && !r.content.trim().is_empty()
+        });
+    if has_result {
+        command("/save").into()
+    } else {
+        format!("{} {}", command("/export"), kind.as_str())
+    }
+}
+pub fn action_row(session: &crate::session::Session, state: &ContestState) -> String {
+    let action = result_action(session, state);
+    let export = format!("{} {}", command("/export"), identity(state).2.as_str());
+    let result = if action == command("/save") {
+        format!("{action} · {export}")
+    } else {
+        action
+    };
+    let details = crate::help::bindings::key(crate::help::bindings::Action::Detail);
+    format!("{result} · {details} details")
+}
+
+pub fn latest_contest(session: &crate::session::Session) -> Option<ContestId> {
+    if session.active_contest() || session.pick.is_some() {
+        return None;
+    }
+    for event in session.snapshot.events.iter().rev() {
+        let id = match &event.content {
+            EnvelopePayload::UserMessage(_) => return None,
+            EnvelopePayload::DebateState(s) => s.debate_id,
+            EnvelopePayload::TournamentState(s) => s.contest_id,
+            EnvelopePayload::CensusState(s) => s.contest_id,
+            EnvelopePayload::SurveyState(s) => s.contest_id,
+            EnvelopePayload::ProbeState(s) => s.contest_id,
+            EnvelopePayload::GrillState(s) => s.contest_id,
+            EnvelopePayload::ForgeState(s) => s.contest_id,
+            EnvelopePayload::TuneState(s) => s.contest_id,
+            EnvelopePayload::BassAckwardsPrdState(s) => s.contest_id,
+            EnvelopePayload::ForecastState(s) => s.contest_id,
+            EnvelopePayload::DecideState(s) => s.contest_id,
+            EnvelopePayload::NegotiateState(s) => s.contest_id,
+            EnvelopePayload::BlowItUpState(s) => s.contest_id,
+            EnvelopePayload::ReadbackState(s) => s.contest_id,
+            EnvelopePayload::DebuggingState(s) => s.contest_id,
+            EnvelopePayload::TraceState(s) => s.contest_id,
+            EnvelopePayload::RankState(s) => s.contest_id,
+            EnvelopePayload::CrosscheckState(s) => s.contest_id,
+            EnvelopePayload::ContestState(s) => identity(s).0,
+            _ => continue,
+        };
+        return Some(id);
+    }
+    None
+}
+
+/// Collapse diagnostics without discarding the full report available through Details.
+pub fn compact_report(text: &str) -> String {
+    compact_rows(text)
+        .into_iter()
+        .map(|row| row.text)
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+struct CompactRow {
+    source: usize,
+    text: String,
+    redactions: Vec<std::ops::Range<usize>>,
+}
+fn compact_rows(text: &str) -> Vec<CompactRow> {
+    let mut visible = Vec::new();
+    let mut hidden = false;
+    for (source, line) in text.lines().enumerate() {
+        // File locators must remain usable, including their UUID path components.
+        if line.starts_with("PRD saved to ") {
+            visible.push(CompactRow {
+                source,
+                text: line.to_owned(),
+                redactions: vec![],
+            });
+            continue;
+        }
+        let heading = line.trim_start_matches('#').trim();
+        if [
+            "Complete attributed question-and-answer appendix",
+            "Borda",
+            "Provenance",
+            "Steals and fatal flaws",
+            "Judge reasons and seams",
+            "CYCLES",
+            "Prediction matrix",
+            "Dropped check",
+            "Chao1 provenance",
+            "Split pairs:",
+            "Skipped",
+            "Diagnostics",
+            "Checks and provenance",
+        ]
+        .iter()
+        .any(|prefix| heading.starts_with(prefix))
+        {
+            hidden = true;
+        }
+        if hidden
+            && [
+                "Decision tree",
+                "Final spec",
+                "ORDER",
+                "Limitations",
+                "Discovery curve",
+            ]
+            .iter()
+            .any(|h| heading.starts_with(h))
+        {
+            hidden = false;
+        }
+        if !hidden {
+            let words = line.split_inclusive(|c: char| !(c.is_ascii_hexdigit() || c == '-'));
+            let mut clean = String::new();
+            let mut redactions = Vec::new();
+            let mut offset = 0;
+            for word in words {
+                let token = word.trim_end_matches(|c: char| !(c.is_ascii_hexdigit() || c == '-'));
+                if token.len() == 36
+                    && token.bytes().enumerate().all(|(i, b)| {
+                        if [8, 13, 18, 23].contains(&i) {
+                            b == b'-'
+                        } else {
+                            b.is_ascii_hexdigit()
+                        }
+                    })
+                {
+                    redactions.push(offset..offset + token.len());
+                    clean.push_str("item");
+                    clean.push_str(&word[token.len()..]);
+                } else {
+                    clean.push_str(word);
+                }
+                offset += word.len();
+            }
+            visible.push(CompactRow {
+                source,
+                text: clean,
+                redactions,
+            });
+        }
+    }
+    visible
+}
+
+/// Keep semantic styling while collapsing report sections and replacing identifiers.
+pub fn compact_styled_report(
+    lines: &[ratatui::text::Line<'static>],
+) -> Vec<ratatui::text::Line<'static>> {
+    use ratatui::text::Span;
+    let mut source = Vec::new();
+    for line in lines {
+        if !line.spans.iter().any(|span| span.content.contains('\n')) {
+            source.push(line.clone());
+            continue;
+        }
+        let mut row = line.clone();
+        row.spans.clear();
+        for span in &line.spans {
+            for (index, part) in span.content.split('\n').enumerate() {
+                if index > 0 {
+                    source.push(row);
+                    row = line.clone();
+                    row.spans.clear();
+                }
+                row.spans.push(Span::styled(part.to_owned(), span.style));
+            }
+        }
+        source.push(row);
+    }
+    let text = source
+        .iter()
+        .map(ToString::to_string)
+        .collect::<Vec<_>>()
+        .join("\n");
+    compact_rows(&text)
+        .into_iter()
+        .map(|row| {
+            let mut line = source[row.source].clone();
+            if line.to_string() != row.text {
+                let mut spans = Vec::new();
+                let mut offset = 0;
+                for span in &line.spans {
+                    let end = offset + span.content.len();
+                    let mut cursor = 0;
+                    for range in &row.redactions {
+                        if range.end <= offset || range.start >= end {
+                            continue;
+                        }
+                        let start = range.start.saturating_sub(offset);
+                        if start > cursor {
+                            spans.push(Span::styled(
+                                span.content[cursor..start].to_owned(),
+                                span.style,
+                            ));
+                        }
+                        if range.start >= offset {
+                            spans.push(Span::styled("item", span.style));
+                        }
+                        cursor = range.end.saturating_sub(offset).min(span.content.len());
+                    }
+                    if cursor < span.content.len() {
+                        spans.push(Span::styled(span.content[cursor..].to_owned(), span.style));
+                    }
+                    offset = end;
+                }
+                line.spans = spans;
+            }
+            line
+        })
+        .collect()
 }

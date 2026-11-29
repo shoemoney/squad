@@ -113,7 +113,7 @@ fn dead_end_terminal_and_offline_states_render_real_room() {
         assert!(
             frame.contains("Next:")
                 && frame.contains(match status {
-                    "stopped" => "Review partial",
+                    "stopped" => "Use /save when partial results exist",
                     "failed" => "Inspect failed",
                     _ => "Check model",
                 }),
@@ -232,4 +232,62 @@ fn expired_idle_confirmation_does_not_offer_stop() {
     app.escape(Duration::from_secs(3));
     assert!(app.pending.is_none());
     assert_eq!(app.escape_action(Duration::from_secs(3)).hint(), "");
+}
+
+#[test]
+fn typed_recovery_distinguishes_credentials_rate_provider_output_and_cost() {
+    use squad_protocol::*;
+    for (code, status, expected) in [
+        (ErrorCode::PROVIDER_ERROR, Some(401), DeadEnd::Credentials),
+        (ErrorCode::PROVIDER_ERROR, Some(403), DeadEnd::Credentials),
+        (ErrorCode::RATE_LIMITED, Some(429), DeadEnd::RateLimit),
+        (ErrorCode::PROVIDER_ERROR, Some(429), DeadEnd::RateLimit),
+        (ErrorCode::PROVIDER_ERROR, Some(500), DeadEnd::Provider),
+        (ErrorCode::PROVIDER_NETWORK_ERROR, None, DeadEnd::Provider),
+        (ErrorCode::MODE_INVALID_OUTPUT, None, DeadEnd::InvalidOutput),
+        (ErrorCode::COST_UNKNOWN, None, DeadEnd::Accounting),
+        (ErrorCode::DAILY_MAX_REACHED, None, DeadEnd::CapRefusal),
+    ] {
+        let error = serde_json::from_value(serde_json::json!({"code":code,"text":"fixture","retryable":true,"providerStatus":status})).unwrap();
+        assert_eq!(help::classify_error(&error), expected);
+    }
+}
+
+#[test]
+fn dismissed_contest_recovery_does_not_reappear() {
+    use squad_protocol::*;
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+    let id = ContestId::new();
+    app.session.contests.entry(id).or_default().state =
+        Some(ContestState::Generic(GenericContestState {
+            contest_id: id,
+            kind: ContestKind::Forge,
+            state_version: 1,
+            status: Text::new("FAILED").unwrap(),
+            step_id: None,
+            artifact_event_ids: vec![],
+            terminal_reason: None,
+        }));
+    assert_eq!(help::dead_end(&app), Some(DeadEnd::Failed));
+    app.session.dismiss_error();
+    assert_eq!(help::dead_end(&app), None);
+}
+
+#[test]
+fn dead_end_accounting_is_dismissible_and_current_error_wins() {
+    use squad_tui::app::EscapeAction;
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
+    app.session.snapshot.daily_spend.unknown_calls = 1;
+    app.session.snapshot.daily_spend.reserved_usd = 0.95;
+    app.session.last_error = Some("Current request failed".into());
+    assert_eq!(help::dead_end(&app), Some(DeadEnd::Error));
+    app.escape(Duration::ZERO);
+    assert_eq!(help::dead_end(&app), Some(DeadEnd::Accounting));
+    assert_eq!(app.escape_action(Duration::ZERO), EscapeAction::Accounting);
+    app.escape(Duration::ZERO);
+    assert_ne!(help::dead_end(&app), Some(DeadEnd::Accounting));
+    assert_eq!(app.session.snapshot.daily_spend.unknown_calls, 1);
+    assert_eq!(app.session.snapshot.daily_spend.reserved_usd, 0.95);
+    app.session.snapshot.daily_spend.unknown_calls = 2;
+    assert_eq!(help::dead_end(&app), Some(DeadEnd::Accounting));
 }

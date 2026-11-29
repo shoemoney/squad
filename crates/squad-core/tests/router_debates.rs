@@ -1566,7 +1566,9 @@ async fn regeneration_supersedes_atomically_and_retry_has_a_fresh_identity() {
             ))
         })
         .unwrap();
-    assert_eq!(counts, (1, 1));
+    // Regeneration and explicit retry each supersede a source; only the
+    // completed original reply had history to exclude.
+    assert_eq!(counts, (2, 1));
 }
 
 #[tokio::test]
@@ -1866,5 +1868,47 @@ async fn assigned_artifacts_and_skipped_outcomes_commit_with_their_barriers() {
             )?))
             .unwrap(),
         2
+    );
+}
+
+#[test]
+fn failed_budget_refresh_preserves_request_and_receipt() {
+    let (store, mut router) = fixture();
+    let state = prepared(&mut router);
+    let preflight = plan(&state, 3.0);
+    router
+        .produce(envelope(
+            EventId::new(),
+            Actor::System,
+            vec![Recipient::Me],
+            EnvelopePayload::DebatePreflight(preflight.clone()),
+        ))
+        .unwrap();
+    store.call(|db| {
+        db.execute_batch("CREATE TRIGGER reject_display_refresh BEFORE INSERT ON receipts WHEN NEW.producer_identity='budget-refresh' BEGIN SELECT RAISE(ABORT,'fixture refresh failure'); END;")?;
+        Ok(())
+    }).unwrap();
+    let request = Request::DebateCancel {
+        request_id: EventId::new(),
+        debate_id: state.debate_id,
+        plan_id: preflight.plan_id,
+    };
+    let outcome = router
+        .process(request.clone(), None)
+        .expect("display refresh must not fail an advanced request");
+    assert!(
+        matches!(outcome.result, RequestResult::Accepted { .. }),
+        "{:?}",
+        outcome.result
+    );
+    assert_eq!(
+        router.debate_state(state.debate_id).unwrap().state,
+        DebateStatus::Cancelled
+    );
+    let replay = router.process(request, None).unwrap();
+    assert!(replay.duplicate);
+    assert_eq!(
+        replay.result, outcome.result,
+        "receipt must match the returned result"
     );
 }

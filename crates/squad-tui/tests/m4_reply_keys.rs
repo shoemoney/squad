@@ -52,7 +52,45 @@ fn focused(status: Option<WorkStatus>) -> (App, MessageId, WorkId, MemberNick) {
         .complete(mid, Actor::Member(nick.clone()), 0, "reply".into());
     let card = app.session.transcript.cards.get_mut(&mid).unwrap();
     card.work_id = Some(work);
-    card.terminal = status;
+    card.terminal = status.clone();
+    if let Some(status) = status {
+        let base = EnvelopeBase {
+            version: 1,
+            id: EventId::new(),
+            room_id: MainRoom::Main,
+            correlation_id: EventId::new(),
+            causation_id: None,
+            sender: Actor::System,
+            recipients: vec![Recipient::Me],
+            created_at: std::time::SystemTime::now().into(),
+        };
+        app.session.reduce(
+            FeedItem::Committed(CommittedEnvelope {
+                commit: CommitFields {
+                    seq: Cursor::new(2).unwrap(),
+                    accepted_at: base.created_at,
+                    commit_index: 0,
+                    commit_size: 1,
+                },
+                base,
+                content: EnvelopePayload::WorkState(WorkStateEvent {
+                    work_id: work,
+                    trigger_event_id: EventId::new(),
+                    target: Target::Member(nick.clone()),
+                    context_id: ContextId("main".into()),
+                    attempt: 0,
+                    status,
+                    error: None,
+                    debate_id: None,
+                    case_id: None,
+                    contest_id: None,
+                }),
+            }),
+            squad_tui::fx::FeedOrigin::Replay,
+            Duration::ZERO,
+            &mut squad_tui::fx::FxQueue::new(),
+        );
+    }
     app.focus_input = false;
     (app, mid, work, nick)
 }
@@ -96,12 +134,7 @@ fn t_refuses_a_reply_that_did_not_fail() {
     let (mut app, ..) = focused(Some(WorkStatus::Completed));
     press(&mut app, KeyCode::Char('t'));
     assert!(app.pending.is_none());
-    assert!(
-        app.notice
-            .as_deref()
-            .unwrap()
-            .contains("failed or cancelled")
-    );
+    assert!(app.notice.as_deref().unwrap().contains("failed ordinary"));
 }
 
 #[test]

@@ -130,7 +130,7 @@ Homebrew puts `squad` on your `PATH` already, so nothing else to persist. A new 
 
 <sub>More install routes, the from-source setup script and troubleshooting: [Install](#-quick-start).</sub>
 
-> 🚧 **Honest status:** Squad is an early release (**v0.3.0 is out**). All **eighteen** contest modes, the seven originals and the [eleven added in v0.2.0](#-new-modes-in-v020), run end to end against OpenRouter. You need your own [OpenRouter key](https://openrouter.ai/keys) with credit on it. Every cost is measured and sourced in [docs/costs.md](docs/costs.md).
+> 🚧 **Honest status:** Squad is an early release (**v0.4.0 is out**). All **eighteen** contest modes, the seven originals and the [eleven added in v0.2.0](#-new-modes-in-v020), run end to end against OpenRouter. You need your own [OpenRouter key](https://openrouter.ai/keys) with credit on it. Every cost is measured and sourced in [docs/costs.md](docs/costs.md).
 
 **Jump to:** [Install](#-quick-start) · [Contest modes](#-the-arena-eighteen-contest-modes) · [New modes](#-new-modes-in-v020) · [The room](#-the-room) · [Costs](#-costs-and-the-safety-net) · [MCP](#-mcp-server) · [CLI](#-cli-one-shot-use) · [Config](#-configuration) · [Architecture](#-architecture) · [Manual](#-reference-manual) · [Troubleshooting](#-troubleshooting) · [Roadmap](#-roadmap)
 
@@ -1421,7 +1421,7 @@ A participants list on the left, the conversation on the right. Everything below
 - **Accept** with `Tab` again, which inserts the selection and a space. `Up`/`Down` and `Shift+Tab` choose entries; `Esc` dismisses.
 - **`Enter` inserts the selection only** after you picked one with `Tab` or the arrows, or while the word under the cursor is a partial prefix (`gro`). A fully typed command always sends.
 - **After `Enter`** the box clears (`Up` recalls it), the status line shows the message is sending, and a rejected request puts your text back with the reason.
-- **Still works:** `F6` switches message/composer focus, `Alt+Up`/`Alt+Down` recalls history, and `Ctrl+J` / `Alt+Enter` (or `Shift+Enter` with enhanced keyboards) inserts a newline.
+- **Still works:** `F6` switches message/composer focus, `Up`/`Down` (or `Alt+Up`/`Alt+Down`) recalls history, and `Ctrl+J` / `Alt+Enter` (or `Shift+Enter` with enhanced keyboards) inserts a newline.
 - **Tips:** `SQUAD_TIPS=off` disables the idle TIP line; tips hide while typing or completing.
 
 ### 🪟 Scores, reasons and the participants panel
@@ -1560,8 +1560,12 @@ The bottom bar shows the most useful keys for your terminal width.
 | `Up` / `Down` | Moves through open completion. With focus on the room, moves between messages. |
 | `Space` | With focus on the room, selects or deselects the focused message for quoting. |
 | `Ctrl+R` | Inserts the last recipients. |
-| `Alt+Up` / `Alt+Down` | Moves through input history. |
+| `Up` / `Down` | In the composer, on the first or last line of the draft, recalls the previous or next submitted input. |
+| `Alt+Up` / `Alt+Down` | Moves through input history from any line. |
 | `Ctrl+A` | Selects all input. |
+| `Ctrl+W` | Deletes the previous word. |
+| `Ctrl+K` | Deletes to the end of the line. |
+| `Ctrl+E` | Moves to the end of the line. |
 | `F5` | Collapses or expands crosscheck cell details. |
 | `F6` | Switches focus between the room and your input. |
 | `F7` | Shows or hides scores, verdicts and the probe prediction matrix. |
@@ -1842,7 +1846,8 @@ Local clients use stdio. Remote clients use Streamable HTTP through an HTTPS pro
 A bare `squad` starts a fresh session and keeps all older sessions. Use `squad -r`
 (or `--resume`) to reopen the last opened session, or `squad -r <session-id>` for
 an older one. IDs are UUIDs; unique prefixes of at least 8 characters work too.
-The TUI shows the ID and prints `resume with: squad -r <id>` on exit.
+The TUI shows the ID and, on exit, prints one line: `Resume this session: squad -r <short-id> · a bare squad starts a new one.`
+`squad sessions` lists every session, newest first, so you never need an error message to find an ID.
 
 Each session has its own SQLite store under `<data-dir>/sessions/<session-id>/`.
 The first upgraded launch copies the legacy room into a session, including its
@@ -1912,7 +1917,22 @@ Usage: 3 calls; known cost $0.012345; unknown-cost calls: 0
 </details>
 
 <details>
-<summary><b>squad models, squad doctor and exit codes</b></summary>
+<summary><b>squad sessions, squad models, squad doctor and exit codes</b></summary>
+
+#### `squad sessions`
+
+```text
+squad sessions [--json]
+```
+
+Lists your sessions, newest first, without opening a room or creating a session:
+
+```text
+01a22773-2  2026-11-29 07:16  1 message   second question
+01a22773-1  2026-11-29 07:16  3 messages  first question
+```
+
+Columns: `<short-id>  <last opened>  <N messages>  <first prompt…>`. The short ID is the shortest prefix of at least 8 characters that is unique, so `squad -r <short-id>` always opens exactly that session. `--json` prints one array of `{id, shortId, lastOpened, messages, firstPrompt}` objects. With no sessions it says so and tells you to run `squad`.
 
 #### `squad models`
 
@@ -1936,7 +1956,11 @@ squad doctor [--env] [--online]
 | `--online` | Adds two free checks: OpenRouter reachability (`models`) and key validity (`key`). It never generates text. |
 | `--env` | Also prints every supported variable with its default and meaning. |
 
-`doctor` does not open the room. It prints a `Storage: <used> MiB used of 1024.0 MiB (<percent>%)` line, read-only from the database, and adds `WARNING - near the ceiling` from 90% and `WARNING - at the ceiling` at the limit. A storage warning does not fail doctor. It ends with `Overall: PASS` or `Overall: FAIL`. A failed required check exits with code 1.
+`doctor` does not open the room. It prints a `Storage: <used> MiB used of 1024.0 MiB (<percent>%)` line, read-only from the database, and adds `WARNING - near the ceiling` from 90% and `WARNING - at the ceiling` at the limit. A storage warning does not fail doctor. It ends with `Overall: PASS` or `Overall: FAIL`, then one summary line: `Most important next step: <fix>. Then rerun `squad doctor`.` when anything fails (the first failing check's `Fix:`), or ``You're ready: run `squad`.`` when everything passes. A failed required check exits with code 1.
+
+#### Errors
+
+Every failing command prints what happened in one sentence, then a `Fix:` line with a concrete command or setting, and never raw debug text. When the model catalog cannot be loaded, Squad says so, notes that this is usually temporary, prints the exact command to run again, and points to `squad doctor --online`. A saved model list less than a day old is used automatically when the failure is temporary; there is no other cache.
 
 #### Exit codes
 

@@ -111,3 +111,58 @@ fn case_identity_deduplication_and_failure() {
     let rects = render(&view, area, &mut buf, &Palette::new(ColorTier::NoColor));
     assert!(rects.rulings.is_empty());
 }
+
+#[test]
+fn failed_empty_case_is_retained_when_owner_ends() {
+    use squad_tui::{
+        fx::{FeedOrigin, FxQueue},
+        session::Session,
+    };
+    use std::time::Duration;
+    let id = ContestId::new();
+    let mut open = opened();
+    open.contest_id = Some(id);
+    let mut view = CaseView::from(&open);
+    view.failure = Some("fixture".into());
+    let mut session = Session::default();
+    session.cases.insert(open.case_id, view);
+    let base = EnvelopeBase {
+        version: 1,
+        id: EventId::new(),
+        room_id: MainRoom::Main,
+        correlation_id: EventId::new(),
+        causation_id: None,
+        sender: Actor::System,
+        recipients: vec![],
+        created_at: std::time::SystemTime::now().into(),
+    };
+    session.reduce(
+        FeedItem::Committed(CommittedEnvelope {
+            commit: CommitFields {
+                seq: Cursor::new(1).unwrap(),
+                accepted_at: base.created_at,
+                commit_index: 0,
+                commit_size: 1,
+            },
+            base,
+            content: EnvelopePayload::ContestState(ContestState::Generic(GenericContestState {
+                contest_id: id,
+                kind: ContestKind::Survey,
+                state_version: 1,
+                status: Text::new("FAILED").unwrap(),
+                step_id: None,
+                artifact_event_ids: vec![],
+                terminal_reason: None,
+            })),
+        }),
+        FeedOrigin::Live,
+        Duration::ZERO,
+        &mut FxQueue::new(),
+    );
+    let view = &session.cases[&open.case_id];
+    let area = Rect::new(0, 0, 100, 30);
+    let mut buf = Buffer::empty(area);
+    render(view, area, &mut buf, &Palette::new(ColorTier::TrueColor));
+    let text: String = buf.content.iter().map(|c| c.symbol()).collect();
+    assert!(text.contains("Judging failed") && !text.contains("awaiting ruling"));
+}

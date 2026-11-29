@@ -281,6 +281,71 @@ impl Router {
             }
             Err(e) => tracing::error!(error=%e,"Contest engine failed to advance"),
         }
+        // Terminal work and engines release unused holds after the executor's UsageRecord
+        // and BudgetState commit. Publish the resulting balance after those moves,
+        // so live consumers observe the same accounting as a restored snapshot.
+        if !outcome.duplicate
+            && outcome.events.iter().any(|event| {
+                matches!(
+                    event.content,
+                    EnvelopePayload::ContestState(_)
+                        | EnvelopePayload::DebateState(_)
+                        | EnvelopePayload::TournamentState(_)
+                        | EnvelopePayload::GrillState(_)
+                        | EnvelopePayload::CensusState(_)
+                        | EnvelopePayload::CrosscheckState(_)
+                        | EnvelopePayload::SurveyState(_)
+                        | EnvelopePayload::ProbeState(_)
+                        | EnvelopePayload::ForgeState(_)
+                        | EnvelopePayload::TuneState(_)
+                        | EnvelopePayload::BassAckwardsPrdState(_)
+                        | EnvelopePayload::ForecastState(_)
+                        | EnvelopePayload::DecideState(_)
+                        | EnvelopePayload::NegotiateState(_)
+                        | EnvelopePayload::BlowItUpState(_)
+                        | EnvelopePayload::ReadbackState(_)
+                        | EnvelopePayload::DebuggingState(_)
+                        | EnvelopePayload::TraceState(_)
+                        | EnvelopePayload::RankState(_)
+                ) || matches!(&event.content, EnvelopePayload::WorkState(w)
+                    if matches!(w.status, WorkStatus::Completed | WorkStatus::Failed | WorkStatus::Cancelled))
+            })
+        {
+            let max = self.daily_max;
+            let refresh_id = EventId::new();
+            let refreshed = self.store.commit(
+                refresh_id,
+                "budget-refresh".into(),
+                refresh_id.to_string(),
+                move |tx, group| {
+                    let day = group.accepted_at.format("%Y-%m-%d").to_string();
+                    let budget = squad_store::accounting::budget(tx, &day, max)?;
+                    let published: Option<String> = tx.query_row(
+                        "SELECT payload FROM events WHERE kind='budget.state' ORDER BY seq DESC LIMIT 1",
+                        [], |r| r.get(0),
+                    ).optional()?;
+                    if let Some(published) = published
+                        && serde_json::from_str::<BudgetStateEvent>(&published)? == budget
+                    {
+                        return Ok(group.accepted(refresh_id));
+                    }
+                    group.push(
+                        tx,
+                        envelope(
+                            original_id,
+                            Actor::System,
+                            vec![Recipient::Me],
+                            EnvelopePayload::BudgetState(budget),
+                        ),
+                    )?;
+                    Ok(group.accepted(refresh_id))
+                },
+            );
+            match refreshed {
+                Ok(refreshed) => outcome.events.extend(refreshed.events),
+                Err(error) => tracing::warn!(%error, "Budget display refresh failed"),
+            }
+        }
         if !outcome.duplicate
             && let RequestResult::Accepted {
                 event_ids, cursor, ..
