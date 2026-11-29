@@ -220,6 +220,57 @@ impl ContestView {
         )
     }
 }
+/// Authoritative presentation state. Terminal committed state wins over stale prompts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LifecycleStatus {
+    Running,
+    HumanWaiting,
+    Complete,
+    CompleteWithOpenItems,
+    Unjudged,
+    Failed,
+    Stopped,
+    Cancelled,
+}
+impl LifecycleStatus {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Running => "Running",
+            Self::HumanWaiting => "waiting for you",
+            Self::Complete => "Complete",
+            Self::CompleteWithOpenItems => "Complete with open items",
+            Self::Unjudged => "Complete · unjudged",
+            Self::Failed => "Failed",
+            Self::Stopped => "Stopped",
+            Self::Cancelled => "Cancelled",
+        }
+    }
+    pub fn is_terminal(self) -> bool {
+        !matches!(self, Self::Running | Self::HumanWaiting)
+    }
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ContestLifecycle {
+    pub id: ContestId,
+    pub kind: ContestKind,
+    pub status: LifecycleStatus,
+    pub next_actions: String,
+}
+impl ContestLifecycle {
+    /// Context help can use this without guessing whether a result is still running.
+    pub fn context_line(&self) -> String {
+        format!(
+            "{}: {} · {}",
+            if self.status.is_terminal() {
+                "Latest result"
+            } else {
+                "Now running"
+            },
+            self.kind.as_str(),
+            self.status.label()
+        )
+    }
+}
 #[derive(Debug, Clone)]
 pub struct PickView {
     pub request: ContestPickRequested,
@@ -477,6 +528,34 @@ impl Session {
                 s.contest_id
             }
         };
+        if !contest_active(&state) {
+            if self
+                .snapshot
+                .context
+                .active_contest
+                .as_ref()
+                .is_some_and(|s| crate::widgets::contest_status::identity(s).0 == id)
+            {
+                self.snapshot.context.active_contest = None;
+            }
+            if self
+                .snapshot
+                .context
+                .pending_human
+                .as_ref()
+                .is_some_and(|p| p.contest_id == id)
+            {
+                self.snapshot.context.pending_human = None;
+            }
+            if self
+                .pick
+                .as_ref()
+                .is_some_and(|p| p.request.contest_id == id)
+            {
+                self.pick = None;
+                self.snapshot.context.pending_pick = None;
+            }
+        }
         // A case can precede its owner's first state event, including in history.
         // Reclassify those cards once the owner is known (also on restore).
         if !contest_active(&state)
@@ -623,8 +702,88 @@ impl Session {
             _ => {}
         }
     }
+    pub fn contest_lifecycle(&self, id: ContestId) -> Option<ContestLifecycle> {
+        use crate::widgets::contest_status::{self, RunOutcome};
+        let view = self.contests.get(&id)?;
+        let state = view.state.as_ref()?;
+        let kind = contest_status::identity(state).2;
+        let mut status = match contest_status::outcome(state) {
+            RunOutcome::Running => LifecycleStatus::Running,
+            RunOutcome::Complete => LifecycleStatus::Complete,
+            RunOutcome::Failed => LifecycleStatus::Failed,
+            RunOutcome::Stopped => LifecycleStatus::Stopped,
+            RunOutcome::Cancelled => LifecycleStatus::Cancelled,
+        };
+        let next_actions = if status.is_terminal() {
+            if matches!(state, ContestState::Debate(s) if s.state == DebateStatus::CompleteUnjudged)
+            {
+                status = LifecycleStatus::Unjudged;
+            } else if status == LifecycleStatus::Complete
+                && view.artifacts.values().any(|a| {
+                    a.artifact_kind.as_str() == "readback.report"
+                        && a.body
+                            .as_ref()
+                            .and_then(|b| {
+                                serde_json::from_value::<squad_protocol::readback::ReadbackReport>(
+                                    b.clone(),
+                                )
+                                .ok()
+                            })
+                            .is_some_and(|r| r.convergence.last().is_some_and(|c| c.open > 0))
+                })
+            {
+                status = LifecycleStatus::CompleteWithOpenItems;
+            }
+            contest_status::action_row(self, state)
+        } else if let Some(pending) = self
+            .snapshot
+            .context
+            .pending_human
+            .as_ref()
+            .filter(|p| p.contest_id == id)
+        {
+            status = LifecycleStatus::HumanWaiting;
+            crate::widgets::human_step::lines(pending)
+                .last()
+                .cloned()
+                .unwrap_or_default()
+        } else if let Some(pick) = self.pick.as_ref().filter(|p| p.request.contest_id == id) {
+            status = LifecycleStatus::HumanWaiting;
+            format!(
+                "Choose {}: {}",
+                pick.request.required_picks,
+                pick.request
+                    .eligible
+                    .iter()
+                    .map(|n| format!("@{n}"))
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            )
+        } else {
+            "/stop".into()
+        };
+        Some(ContestLifecycle {
+            id,
+            kind,
+            status,
+            next_actions,
+        })
+    }
+    pub fn latest_lifecycle(&self) -> Option<ContestLifecycle> {
+        self.snapshot
+            .context
+            .active_contest
+            .as_ref()
+            .map(|s| crate::widgets::contest_status::identity(s).0)
+            .or_else(|| crate::widgets::contest_status::latest_contest(self))
+            .and_then(|id| self.contest_lifecycle(id))
+    }
     pub fn active_contest(&self) -> bool {
-        self.snapshot.context.active_contest.is_some()
+        self.snapshot
+            .context
+            .active_contest
+            .as_ref()
+            .is_some_and(contest_active)
     }
     /// Explicit retry is available only for an unsuperseded ordinary failure.
     pub fn can_retry(&self, work: WorkId) -> bool {

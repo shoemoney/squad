@@ -6,6 +6,10 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Fixed
+
+- Reconcile contest outcomes with terminal state after human answers, continuation and stopping; keep the pinned result through lifecycle commands, replay and resume.
+
 ## [0.4.0] - 2026-11-29
 
 ### Added

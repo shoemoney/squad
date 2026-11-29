@@ -931,3 +931,144 @@ async fn refused_local_save_clears_draft_keeps_history_and_recipient_label() {
     let _ = app.input.apply(EditorAction::HistoryPrevious);
     assert_eq!(app.input.text(), "/save");
 }
+
+fn human(id: ContestId, kind: ContestKind) -> squad_protocol::parser::PendingHuman {
+    squad_protocol::parser::PendingHuman {
+        contest_id: id,
+        kind,
+        state_version: 1,
+        step_id: StepId::new(),
+        prompt: "Run the test and report the observation".into(),
+        items: vec![],
+        choices: vec![],
+        outcome_labels: vec!["O1".into()],
+        answers: Default::default(),
+    }
+}
+
+#[tokio::test]
+async fn lifecycle_all_modes_commands_replay_and_resume() {
+    use squad_tui::session::LifecycleStatus;
+    for mode in MODES {
+        for command in [
+            "ordinary",
+            "/answer O1 observed",
+            "/continue",
+            "/stop",
+            "cancel preflight",
+        ] {
+            let room = FakeRoom::new();
+            let id = ContestId::new();
+            let active = state(
+                mode,
+                id,
+                if mode == "debate" {
+                    "JUDGING"
+                } else if mode == "rank" {
+                    "COMPARING"
+                } else {
+                    "PREFLIGHT"
+                },
+                1,
+            );
+            let kind = squad_tui::widgets::contest_status::identity(&active).2;
+            room.commit(Actor::System, payload(active.clone()));
+            let terminal = if command == "/stop" {
+                "STOPPED"
+            } else if command == "cancel preflight" {
+                "CANCELLED"
+            } else {
+                "COMPLETE"
+            };
+            room.commit(Actor::System, payload(state(mode, id, terminal, 2)));
+            // Commands can be echoed after the terminal state; they are not new chat.
+            if command.starts_with('/') {
+                room.commit(
+                    Actor::Me,
+                    EnvelopePayload::UserMessage(UserMessage {
+                        input: UserMessageInput {
+                            message_id: MessageId::new(),
+                            text: command.parse().unwrap(),
+                            quote: None,
+                            reply_to: None,
+                        },
+                        body: command.into(),
+                        resolved_quotes: vec![],
+                        debate_id: None,
+                        case_id: None,
+                        contest_id: Some(id),
+                    }),
+                );
+            }
+            let snapshot = room.state().await;
+            for origin in [FeedOrigin::Live, FeedOrigin::Replay] {
+                let mut session = Session::default();
+                for event in &snapshot.events {
+                    session.reduce(
+                        FeedItem::Committed(event.clone()),
+                        origin,
+                        Duration::ZERO,
+                        &mut FxQueue::new(),
+                    );
+                }
+                // Simulate a stale room context delivered across a resync.
+                session.snapshot.context.active_contest = Some(active.clone());
+                session.snapshot.context.pending_human = Some(human(id, kind));
+                let lifecycle = session.latest_lifecycle().unwrap();
+                assert!(lifecycle.status.is_terminal(), "{mode} {command}");
+                assert!(lifecycle.context_line().starts_with("Latest result:"));
+                assert!(!lifecycle.next_actions.contains("/stop"));
+                let mut composed = Composed::default();
+                composed.prepare(&session, 120, &Palette::new(ColorTier::TrueColor));
+                assert!(
+                    composed.outcome_bar[0].contains(lifecycle.status.label()),
+                    "{mode} {command}: {:?}",
+                    composed.outcome_bar
+                );
+                session.snapshot.context.active_contest = None;
+                session.snapshot.context.pending_human = None;
+                let mut resumed = Session::default();
+                resumed.restore(session.snapshot.clone());
+                assert_eq!(resumed.latest_lifecycle().unwrap().status, lifecycle.status);
+                if terminal == "COMPLETE" {
+                    assert_eq!(lifecycle.status, LifecycleStatus::Complete);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn lifecycle_waits_for_real_human_step_and_terminal_wins() {
+    use squad_tui::session::{ContestView, LifecycleStatus};
+    let id = ContestId::new();
+    let mut session = Session::default();
+    session.contests.insert(
+        id,
+        ContestView {
+            state: Some(state("debug", id, "PREFLIGHT", 1)),
+            ..Default::default()
+        },
+    );
+    session.snapshot.context.active_contest = session.contests[&id].state.clone();
+    session.snapshot.context.pending_human = Some(human(id, ContestKind::Debugging));
+    assert_eq!(
+        session.latest_lifecycle().unwrap().status,
+        LifecycleStatus::HumanWaiting
+    );
+    assert!(
+        session
+            .latest_lifecycle()
+            .unwrap()
+            .next_actions
+            .contains("/answer O1")
+    );
+    let mut composed = Composed::default();
+    composed.prepare(&session, 80, &Palette::new(ColorTier::TrueColor));
+    assert!(composed.outcome_bar.join(" ").contains("waiting for you"));
+    session.contests.get_mut(&id).unwrap().state = Some(state("debug", id, "COMPLETE", 2));
+    assert_eq!(
+        session.latest_lifecycle().unwrap().status,
+        LifecycleStatus::Complete
+    );
+}

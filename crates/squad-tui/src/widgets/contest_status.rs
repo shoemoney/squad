@@ -392,12 +392,28 @@ pub fn action_row(session: &crate::session::Session, state: &ContestState) -> St
 }
 
 pub fn latest_contest(session: &crate::session::Session) -> Option<ContestId> {
-    if session.active_contest() || session.pick.is_some() {
-        return None;
+    if let Some(state) = &session.snapshot.context.active_contest
+        && crate::session::contest_active(state)
+    {
+        return Some(identity(state).0);
     }
     for event in session.snapshot.events.iter().rev() {
         let id = match &event.content {
-            EnvelopePayload::UserMessage(_) => return None,
+            EnvelopePayload::UserMessage(m) => {
+                let text = m.input.text.as_str().trim_start();
+                if ["/answer", "/continue", "/stop", "/accept", "/cancel"]
+                    .iter()
+                    .any(|cmd| {
+                        text == *cmd
+                            || text
+                                .strip_prefix(cmd)
+                                .is_some_and(|tail| tail.starts_with(char::is_whitespace))
+                    })
+                {
+                    continue;
+                }
+                return None;
+            }
             EnvelopePayload::DebateState(s) => s.debate_id,
             EnvelopePayload::TournamentState(s) => s.contest_id,
             EnvelopePayload::CensusState(s) => s.contest_id,

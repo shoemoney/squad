@@ -236,22 +236,25 @@ impl Composed {
         }
         self.pick_id = pick_id;
         self.outcome_bar.clear();
-        if let Some(id) = widgets::contest_status::latest_contest(session)
-            && self.dismissed_outcome != Some(id)
-            && let Some(state) = session.contests.get(&id).and_then(|c| c.state.as_ref())
-            && let Some(lines) = widgets::contest_status::terminal_lines(state)
+        if let Some(lifecycle) = session.latest_lifecycle()
+            && self.dismissed_outcome != Some(lifecycle.id)
+            && lifecycle.status != crate::session::LifecycleStatus::Running
         {
             self.outcome_bar = vec![
-                format!(
-                    "{} · {}",
-                    widgets::contest_status::identity(state).2.as_str(),
-                    lines[0]
-                ),
-                format!(
-                    "{} · {} dismiss",
-                    widgets::contest_status::action_row(session, state),
-                    crate::help::bindings::key(crate::help::bindings::Action::Escape)
-                ),
+                format!("{} · {}", lifecycle.kind.as_str(), lifecycle.status.label()),
+                if lifecycle.status.is_terminal() {
+                    format!(
+                        "{} · {} dismiss",
+                        lifecycle.next_actions,
+                        crate::help::bindings::key(crate::help::bindings::Action::Escape)
+                    )
+                } else {
+                    format!(
+                        "{} · {} help",
+                        lifecycle.next_actions,
+                        crate::help::bindings::key(crate::help::bindings::Action::Help)
+                    )
+                },
             ];
         }
         self.signature = Some(signature);
@@ -812,6 +815,9 @@ impl Composed {
                 let Some(mut lines) = widgets::contest_status::terminal_lines(state) else {
                     continue;
                 };
+                if let Some(lifecycle) = session.contest_lifecycle(*id) {
+                    lines[0] = lifecycle.status.label().into();
+                }
                 if matches!(state, ContestState::Debate(s) if matches!(s.state, DebateStatus::Stopped | DebateStatus::CompleteUnjudged | DebateStatus::Failed))
                     && contest.verdict.is_none()
                 {
