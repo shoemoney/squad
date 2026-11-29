@@ -8,10 +8,11 @@ All notable changes to Squad will be documented in this file, following
 
 ### Added
 
-- `/save [path]` writes the headline result of the newest finished contest (or the focused
-  or last member message) to Markdown in the working directory. Default names are the first
-  20 characters of the prompt plus `-N.md`; existing files are never overwritten, an explicit
-  path that exists is refused with the next free name, and files are created with mode 0600.
+- `/save [path]` writes the headline result, not the evidence, of the newest finished contest
+  (or the focused or last member message) to Markdown in the working directory. Default names
+  are the first 20 characters of the prompt plus `-N.md`; existing files are never overwritten,
+  an explicit path that exists is refused with the next free name, and files are created with
+  mode 0600.
 - A working indicator ("Sending to N members…", "Waiting for the first response…") shows
   until the first visible reply.
 
@@ -24,14 +25,27 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
-- `/save` preserves complete multi-section deliverables, including Debug reports and patches;
-  regression coverage checks newest-contest selection, live working indicators and retryable cap refusals.
+- `/save` now saves only the debate verdict, the grill's final plan (without the Q&A appendix)
+  and the decide answer (without the ballots). Complete multi-section deliverables, including
+  Debug reports and patches, are still preserved; regression coverage checks newest-contest
+  selection, live working indicators and retryable cap refusals.
+- Completed Tune and Blow It Up contests no longer leave the room stuck "awaiting ruling"
+  (issue #3), including judge cards that open before the contest's first state event.
+- Debate round 0 shows queued debaters, and the `/judge` controls appear for Stopped,
+  CompleteUnjudged and Failed debates.
+- A non-writable data directory fails fast with `DATA_DIR_NOT_WRITABLE` before the room lock
+  is taken. The error gives the path and a remedy.
 
 - Enter with the suggestion list open now submits a fully typed command. It accepts a
   completion only after Tab or an arrow selection, or when the token under the cursor is a
   prefix the selection would change.
 - A tournament over the daily cap is rejected at admission with the exact reason, hint and
   estimate. It no longer leaves a FAILED contest card with no visible explanation.
+
+### Internal
+
+- Test coverage for census restore and duplicate replay, completed D71 mode results, and
+  large-report paging and search navigation. The unused `can_judge` debate flag was removed.
 
 ## [0.2.1] - 2026-11-27
 

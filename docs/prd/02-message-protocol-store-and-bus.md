@@ -1361,6 +1361,7 @@ pub enum ErrorCode {
     COST_UNKNOWN,
     DAILY_MAX_REACHED,
     STORAGE_LIMIT,
+    DATA_DIR_NOT_WRITABLE,
     UNAVAILABLE,
     INTERNAL_ERROR,
     CONTEST_BUSY,
@@ -1406,6 +1407,7 @@ Each variant serializes as its exact uppercase name.
 | `CASE_NOT_FOUND`, `CASE_REFERENCE_AMBIGUOUS` | Unavailable case or references selecting different cases. |
 | `REGEN_NOT_ALLOWED`, `NOTHING_TO_STOP` | Ineligible regeneration or no eligible work to stop. |
 | `COST_UNKNOWN`, `DAILY_MAX_REACHED`, `STORAGE_LIMIT` | Unavailable pricing, daily spending guard and durable-storage admission guard. |
+| `DATA_DIR_NOT_WRITABLE` | The data directory cannot be written. Probed before the room lock is taken; the message gives the path and the remedy (grant write access or choose a writable `--data-dir`). |
 | `CONFIG_INVALID`, `CREDENTIALS_MISSING`, model codes | Configuration, startup resolution, supported parameters and model availability failures. |
 | `CURSOR_INVALID`, `CURSOR_EXPIRED`, `ROOM_CLEARED` | Invalid event boundary or a boundary invalidated by clearing. |
 | `CONTEST_BUSY`, `CONTEST_NOT_FOUND` | Active-contest conflict for tournament or grill admission, or unavailable target contest. |
