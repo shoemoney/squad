@@ -6,6 +6,10 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Added
+
+- Context-sensitive TUI help with F1, `?` and `/help [topic]`, a searchable topic index, shared key hints and recovery guidance. Offline render and keyboard regressions guard help coverage and dead ends.
+
 ### Changed — bare `squad` now starts fresh
 
 - Each launch creates a new session without deleting older transcripts. Use

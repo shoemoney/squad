@@ -1485,7 +1485,7 @@ Commands start with `$` (contests) or `/` (room controls). `$` commands are only
 | `$rank` | Order human-supplied items by pair comparison. |
 | `$tune` | Improve a prompt against a frozen test suite. |
 | `$bass_ackwards_prd` | Work backward from a finished result. |
-| `/help` | Shows the grammar and examples. Makes no model call. |
+| `/help [topic]` | Opens searchable context help in the TUI. Makes no model call. |
 | `/who` | Shows the roster, resolved models and records. |
 | `/set NAME value` | Changes a stored contest variable; see the configuration table. |
 | `/answer <text>` | Records the human's answer at a pending Readback, Debug or PRD review step. |
@@ -1578,6 +1578,7 @@ The bottom bar shows the most useful keys for your terminal width.
 | `x` (room focused) | Stops only the focused reply's member. |
 | `Esc` | Closes the topmost open panel first. Then it cancels a pending cost preview, or clears attached quotes. After that it stops work. During a contest, press `Esc` twice within 2 seconds. |
 | `q` | Quits, when focus is not in the input. |
+| `F1` / `?` | Context help; `?` stays text in a non-empty composer draft. Esc closes; `/` filters topics. |
 | `Ctrl+C` | Quits. |
 
 </details>
