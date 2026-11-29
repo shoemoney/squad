@@ -18,6 +18,8 @@ All notable changes to Squad will be documented in this file, following
 
 - Clear pending retry requests on session restoration/resync so stale acknowledgements cannot suppress retry eligibility.
 
+- Scope pinned-outcome dismissal to a state version, so queuing a human answer or stop cannot hide the later terminal outcome; flatten multiline pending prompts and use the full room width.
+
 ## [0.4.0] - 2026-11-29
 
 ### Added

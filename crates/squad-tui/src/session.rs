@@ -415,7 +415,17 @@ impl Session {
         self.snapshot.trophies = authoritative.trophies;
         self.snapshot.scoreboard = authoritative.scoreboard;
         if let Some(state) = self.snapshot.context.active_contest.clone() {
-            self.restore_contest(state);
+            let current = self
+                .contests
+                .get(&crate::widgets::contest_status::identity(&state).0)
+                .and_then(|v| v.state.as_ref())
+                .filter(|s| {
+                    crate::widgets::contest_status::identity(s).1
+                        >= crate::widgets::contest_status::identity(&state).1
+                })
+                .cloned()
+                .unwrap_or(state);
+            self.restore_contest(current);
         }
         if self.snapshot.context.active_contest.is_none()
             && self.snapshot.context.pending_pick.is_none()
@@ -529,7 +539,9 @@ impl Session {
                 s.contest_id
             }
         };
-        if !contest_active(&state) {
+        if contest_active(&state) {
+            self.snapshot.context.active_contest = Some(state.clone());
+        } else {
             if self
                 .snapshot
                 .context
@@ -730,7 +742,24 @@ impl Session {
                                 )
                                 .ok()
                             })
-                            .is_some_and(|r| r.convergence.last().is_some_and(|c| c.open > 0))
+                            .is_some_and(|r| {
+                                r.rounds
+                                    .last()
+                                    .and_then(|round| {
+                                        round.ledger.as_ref().map(|ledger| (round, ledger))
+                                    })
+                                    .is_some_and(|(round, ledger)| {
+                                        ledger.entries.iter().any(|entry| {
+                                            round
+                                                .choices
+                                                .as_ref()
+                                                .and_then(|choices| {
+                                                    choices.answers.get(&entry.entry_id)
+                                                })
+                                                .is_none()
+                                        })
+                                    })
+                            })
                 })
             {
                 status = LifecycleStatus::CompleteWithOpenItems;

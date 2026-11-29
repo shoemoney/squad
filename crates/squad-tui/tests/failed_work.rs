@@ -583,8 +583,8 @@ fn rejected_retry_releases_local_request_guard() {
     let snapshot = a.session.snapshot.clone();
     a.session.restore(snapshot);
     assert!(
-        !a.session.can_retry(g.work_id),
-        "lag recovery keeps the request guard"
+        a.session.can_retry(g.work_id),
+        "lag recovery rebuilds eligibility from committed work"
     );
     a.pending.take();
     a.acknowledge(RequestResult::Rejected {

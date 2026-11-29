@@ -19,7 +19,8 @@ use std::collections::BTreeMap;
 pub struct Composed {
     pub transcript: TranscriptView,
     pub outcome_bar: Vec<String>,
-    dismissed_outcome: Option<ContestId>,
+    outcome_width: Option<u16>,
+    dismissed_outcome: Option<(ContestId, u64)>,
     terminal_cache: BTreeMap<ContestId, (TerminalKey, TranscriptMessage)>,
     terminal_signature: Vec<(ContestId, TerminalKey)>,
     palette_tier: Option<crate::fx::ColorTier>,
@@ -120,8 +121,23 @@ fn rows(buffer: &Buffer, height: usize) -> Vec<Line<'static>> {
         .collect()
 }
 impl Composed {
+    /// The pinned bar spans the room, independently of the transcript sidebar.
+    pub fn set_outcome_width(&mut self, width: u16) {
+        if self.outcome_width != Some(width) {
+            self.outcome_width = Some(width);
+            self.signature = None;
+        }
+    }
     pub fn dismiss_outcome(&mut self, id: Option<ContestId>) {
-        self.dismissed_outcome = id;
+        self.dismissed_outcome = id.map(|id| {
+            (
+                id,
+                self.terminal_signature
+                    .iter()
+                    .find(|(candidate, _)| *candidate == id)
+                    .map_or(0, |(_, key)| key.version),
+            )
+        });
         self.outcome_bar.clear();
         self.signature = None;
     }
@@ -237,7 +253,15 @@ impl Composed {
         self.pick_id = pick_id;
         self.outcome_bar.clear();
         if let Some(lifecycle) = session.latest_lifecycle()
-            && self.dismissed_outcome != Some(lifecycle.id)
+            && self.dismissed_outcome
+                != Some((
+                    lifecycle.id,
+                    session
+                        .contests
+                        .get(&lifecycle.id)
+                        .and_then(|v| v.state.as_ref())
+                        .map_or(0, |s| widgets::contest_status::identity(s).1),
+                ))
             && lifecycle.status != crate::session::LifecycleStatus::Running
         {
             self.outcome_bar = vec![
@@ -254,7 +278,7 @@ impl Composed {
                         "{} · {} · {}",
                         lifecycle.kind.as_str(),
                         lifecycle.status.label(),
-                        prompt
+                        prompt.split_whitespace().collect::<Vec<_>>().join(" ")
                     )
                 } else {
                     format!("{} · {}", lifecycle.kind.as_str(), lifecycle.status.label())
@@ -1085,7 +1109,10 @@ impl Composed {
         }
 
         for line in &mut self.outcome_bar {
-            *line = widgets::contest_status::fit_summary(line, usize::from(width));
+            *line = widgets::contest_status::fit_summary(
+                line,
+                usize::from(self.outcome_width.unwrap_or(width)),
+            );
         }
 
         // Shared script progress belongs inside the same anchored, cached card.

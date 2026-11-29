@@ -66,6 +66,7 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     geometry.participants.height = geometry.participants.height.saturating_sub(rows);
     geometry.divider.height = geometry.divider.height.saturating_sub(rows);
     let notice_area = Rect::new(area.x, geometry.input.y - rows, area.width, rows);
+    app.composed.set_outcome_width(area.width);
     app.composed
         .prepare(&app.session, geometry.transcript.width, &theme.palette);
     let outcome_rows = app.composed.outcome_bar.len().min(2) as u16;

@@ -670,6 +670,33 @@ fn readback_reports_complete_with_open_questions() {
         "lastRewriteNotReadBack":false,"convergence":[]
     }))
     .unwrap();
+    let id = ContestId::new();
+    let mut session = Session::default();
+    let mut view = squad_tui::session::ContestView {
+        state: Some(state("readback", id, "COMPLETE", 2)),
+        ..Default::default()
+    };
+    view.artifacts.insert(
+        EventId::new(),
+        ContestArtifact {
+            contest_id: id,
+            step_id: StepId::new(),
+            artifact_kind: "readback.report".parse().unwrap(),
+            work_id: None,
+            source_refs: vec![],
+            data: json!({}),
+            kind: Some(ContestKind::Readback),
+            round: None,
+            actor: None,
+            audience: Some(ArtifactAudience::Human),
+            body: Some(serde_json::to_value(&report).unwrap()),
+        },
+    );
+    session.contests.insert(id, view);
+    assert_eq!(
+        session.contest_lifecycle(id).unwrap().status,
+        squad_tui::session::LifecycleStatus::CompleteWithOpenItems
+    );
     let text = squad_core::export::readback::report_text(&report, false);
     assert!(text.starts_with("Complete with 1 open items"));
     assert!(text.lines().take(4).any(|l| l.contains("How long?")));
@@ -938,7 +965,7 @@ fn human(id: ContestId, kind: ContestKind) -> squad_protocol::parser::PendingHum
         kind,
         state_version: 1,
         step_id: StepId::new(),
-        prompt: "Run the test and report the observation".into(),
+        prompt: "Run the test\nand report the observation".into(),
         items: vec![],
         choices: vec![],
         outcome_labels: vec!["O1".into()],
@@ -1011,6 +1038,10 @@ async fn lifecycle_all_modes_commands_replay_and_resume() {
                         &mut FxQueue::new(),
                     );
                 }
+                assert!(
+                    !session.active_contest(),
+                    "{mode} {command} left active state"
+                );
                 // Simulate a stale room context delivered across a resync.
                 session.snapshot.context.active_contest = Some(active.clone());
                 session.snapshot.context.pending_human = Some(human(id, kind));
@@ -1067,6 +1098,7 @@ fn lifecycle_waits_for_real_human_step_and_terminal_wins() {
     composed.prepare(&session, 80, &Palette::new(ColorTier::TrueColor));
     assert!(composed.outcome_bar.join(" ").contains("waiting for you"));
     assert!(composed.outcome_bar[0].contains("Run the test"));
+    assert!(!composed.outcome_bar[0].contains('\n'));
     session
         .snapshot
         .context
@@ -1134,4 +1166,52 @@ fn lifecycle_summaries_use_actual_cell_width_and_rounded_numbers() {
     assert_eq!(fit_summary("winner: 界界", 12), "winner: 界界");
     assert_eq!(fit_summary("Repair data loss", 13), "Repair data…");
     assert_eq!(fit_summary("abc", 0), "");
+}
+
+#[test]
+fn pinned_bar_uses_room_width_instead_of_sidebar_transcript_width() {
+    use squad_tui::session::ContestView;
+    use unicode_width::UnicodeWidthStr;
+    let id = ContestId::new();
+    let mut session = Session::default();
+    session.contests.insert(
+        id,
+        ContestView {
+            state: Some(state("debug", id, "PREFLIGHT", 1)),
+            ..Default::default()
+        },
+    );
+    session.snapshot.context.active_contest = session.contests[&id].state.clone();
+    let mut pending = human(id, ContestKind::Debugging);
+    pending.prompt = "Check the resolver output and report whether the name resolves to the expected address before making the next change".into();
+    session.snapshot.context.pending_human = Some(pending);
+    let mut composed = Composed::default();
+    for width in [80, 120] {
+        composed.set_outcome_width(width);
+        composed.prepare(&session, 59, &Palette::new(ColorTier::TrueColor));
+        assert!(composed.outcome_bar[0].width() <= usize::from(width));
+        assert!(composed.outcome_bar[0].width() > 59);
+        assert!(composed.outcome_bar[1].contains("F1 help"));
+    }
+}
+
+#[tokio::test]
+async fn queued_human_command_dismissal_does_not_hide_terminal_transition() {
+    use squad_tui::{app::App, fx::TerminalCaps};
+    for mode in ["debug", "readback", "bass_ackwards_prd", "forecast"] {
+        let room = FakeRoom::new();
+        let id = ContestId::new();
+        room.commit(Actor::System, payload(state(mode, id, "PREFLIGHT", 1)));
+        let mut app = App::new(TerminalCaps::resolve(|_| None, false, (120, 36).into()).unwrap());
+        app.session.restore(room.state().await);
+        app.composed.prepare(&app.session, 99, &app.theme.palette);
+        app.queue(Request::Stop {
+            request_id: EventId::new(),
+            target: None,
+        });
+        room.commit(Actor::System, payload(state(mode, id, "COMPLETE", 2)));
+        app.session.restore(room.state().await);
+        app.composed.prepare(&app.session, 99, &app.theme.palette);
+        assert!(app.composed.outcome_bar[0].contains("Complete"), "{mode}");
+    }
 }
