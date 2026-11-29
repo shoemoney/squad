@@ -29,8 +29,11 @@ printf '%s\n' "$HOME" "$OPENROUTER_API_KEY" "$OPENROUTER_BASE_URL" "${UNRELATED_
 "#,
     );
     let output = Command::new("bash")
+        // macOS ships Bash 3.2, which has no mapfile/readarray builtin.
+        .args(["--noprofile", "--norc", "-c"])
+        .arg("enable -n mapfile readarray 2>/dev/null || true; source \"$1\" --run")
+        .arg("offline-launcher-test")
         .arg(&script)
-        .arg("--run")
         .env("OPENROUTER_API_KEY", "poison-key")
         .env("OPENROUTER_BASE_URL", "https://invalid.example/")
         .env("UNRELATED_SECRET", "must-not-inherit")

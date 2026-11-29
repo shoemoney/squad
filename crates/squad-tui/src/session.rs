@@ -363,7 +363,7 @@ impl Session {
         self.snapshot.trophies = authoritative.trophies;
         self.snapshot.scoreboard = authoritative.scoreboard;
         if let Some(state) = self.snapshot.context.active_contest.clone() {
-            self.restore_contest(state);
+            self.update_mode_state(state);
         }
         if self.snapshot.context.active_contest.is_none()
             && self.snapshot.context.pending_pick.is_none()
@@ -494,6 +494,23 @@ impl Session {
             }
         }
         let view = self.contests.entry(id).or_default();
+        // The room snapshot can be newer than the replayed event page. Keep
+        // typed widgets at that authoritative version before rejecting an
+        // equal-version event from the live subscription.
+        match &state {
+            ContestState::Tune(s) => view.tune.state = Some(s.clone()),
+            ContestState::BassAckwardsPrd(s) => view.bass_ackwards_prd.state = Some(s.clone()),
+            ContestState::Forge(s) => view.forge.state = Some(s.clone()),
+            ContestState::Forecast(s) => view.forecast.state = Some(s.clone()),
+            ContestState::Decide(s) => view.decide.state = Some(s.clone()),
+            ContestState::Negotiate(s) => view.negotiate.state = Some(s.clone()),
+            ContestState::BlowItUp(s) => view.blow_it_up.state = Some(s.clone()),
+            ContestState::Readback(s) => view.readback.state = Some(s.clone()),
+            ContestState::Debugging(s) => view.debugging.state = Some(s.clone()),
+            ContestState::Trace(s) => view.trace.state = Some(s.clone()),
+            ContestState::Rank(s) => view.rank.state = Some(s.clone()),
+            _ => {}
+        }
         if let ContestState::Debate(s) = &state {
             view.debate = Some(s.clone());
             self.debates
@@ -626,6 +643,30 @@ impl Session {
     pub fn active_contest(&self) -> bool {
         self.snapshot.context.active_contest.is_some()
     }
+    fn update_mode_state(&mut self, state: ContestState) {
+        self.restore_contest(state.clone());
+        // Catch-up events still advance their own views, but another running
+        // contest can already own the room in the authoritative snapshot.
+        if let Some(active) = &self.snapshot.context.active_contest
+            && contest_active(active)
+            && mode_identity(active).map(|(id, _)| id) != mode_identity(&state).map(|(id, _)| id)
+        {
+            return;
+        }
+        if contest_active(&state) {
+            self.snapshot.context.active_contest = Some(state);
+        } else if mode_identity(&state).map(|(id, _)| id)
+            == self
+                .snapshot
+                .context
+                .active_contest
+                .as_ref()
+                .and_then(mode_identity)
+                .map(|(id, _)| id)
+        {
+            self.snapshot.context.active_contest = None;
+        }
+    }
     /// Explicit retry is available only for an unsuperseded ordinary failure.
     pub fn can_retry(&self, work: WorkId) -> bool {
         self.work_states.get(&work).is_some_and(|(_, w)| {
@@ -723,6 +764,19 @@ impl Session {
                     .cursor
                     .map_or(commit.seq, |c| c.max(commit.seq)),
             );
+        }
+        if let Some((id, version)) = mode_payload(content).as_ref().and_then(mode_identity)
+            && self
+                .contests
+                .get(&id)
+                .and_then(|view| view.state.as_ref())
+                .and_then(mode_identity)
+                .is_some_and(|(_, current)| current >= version)
+        {
+            if let FeedItem::Committed(event) = item {
+                self.snapshot.events.push(event);
+            }
+            return false;
         }
         if committed.is_some()
             && let EnvelopePayload::WorkState(w) = content
@@ -1733,43 +1787,37 @@ impl Session {
                 });
             }
             EnvelopePayload::TuneState(s) => {
-                let state = ContestState::Tune(s.clone());
-                self.snapshot.context.active_contest =
-                    contest_active(&state).then(|| state.clone());
-                self.restore_contest(state);
+                self.update_mode_state(ContestState::Tune(s.clone()));
             }
             EnvelopePayload::BassAckwardsPrdState(s) => {
-                self.restore_contest(ContestState::BassAckwardsPrd(s.clone()));
+                self.update_mode_state(ContestState::BassAckwardsPrd(s.clone()));
             }
             EnvelopePayload::ForgeState(s) => {
-                self.restore_contest(ContestState::Forge(s.clone()));
+                self.update_mode_state(ContestState::Forge(s.clone()));
             }
             EnvelopePayload::ForecastState(s) => {
-                self.restore_contest(ContestState::Forecast(s.clone()));
+                self.update_mode_state(ContestState::Forecast(s.clone()));
             }
             EnvelopePayload::DecideState(s) => {
-                self.restore_contest(ContestState::Decide(s.clone()));
+                self.update_mode_state(ContestState::Decide(s.clone()));
             }
             EnvelopePayload::NegotiateState(s) => {
-                self.restore_contest(ContestState::Negotiate(s.clone()));
+                self.update_mode_state(ContestState::Negotiate(s.clone()));
             }
             EnvelopePayload::BlowItUpState(s) => {
-                let state = ContestState::BlowItUp(s.clone());
-                self.snapshot.context.active_contest =
-                    contest_active(&state).then(|| state.clone());
-                self.restore_contest(state);
+                self.update_mode_state(ContestState::BlowItUp(s.clone()));
             }
             EnvelopePayload::ReadbackState(s) => {
-                self.restore_contest(ContestState::Readback(s.clone()));
+                self.update_mode_state(ContestState::Readback(s.clone()));
             }
             EnvelopePayload::DebuggingState(s) => {
-                self.restore_contest(ContestState::Debugging(s.clone()));
+                self.update_mode_state(ContestState::Debugging(s.clone()));
             }
             EnvelopePayload::TraceState(s) => {
-                self.restore_contest(ContestState::Trace(s.clone()));
+                self.update_mode_state(ContestState::Trace(s.clone()));
             }
             EnvelopePayload::RankState(s) => {
-                self.restore_contest(ContestState::Rank(s.clone()));
+                self.update_mode_state(ContestState::Rank(s.clone()));
             }
             EnvelopePayload::ContestHumanRequested(v) => {
                 self.snapshot.context.pending_human = Some(v.pending.clone());
@@ -2071,6 +2119,41 @@ impl Session {
             superseded: false,
             eligible: true,
         });
+    }
+}
+fn mode_payload(payload: &EnvelopePayload) -> Option<ContestState> {
+    match payload {
+        EnvelopePayload::ContestState(state) if mode_identity(state).is_some() => {
+            Some(state.clone())
+        }
+        EnvelopePayload::TuneState(s) => Some(ContestState::Tune(s.clone())),
+        EnvelopePayload::BassAckwardsPrdState(s) => Some(ContestState::BassAckwardsPrd(s.clone())),
+        EnvelopePayload::ForgeState(s) => Some(ContestState::Forge(s.clone())),
+        EnvelopePayload::ForecastState(s) => Some(ContestState::Forecast(s.clone())),
+        EnvelopePayload::DecideState(s) => Some(ContestState::Decide(s.clone())),
+        EnvelopePayload::NegotiateState(s) => Some(ContestState::Negotiate(s.clone())),
+        EnvelopePayload::BlowItUpState(s) => Some(ContestState::BlowItUp(s.clone())),
+        EnvelopePayload::ReadbackState(s) => Some(ContestState::Readback(s.clone())),
+        EnvelopePayload::DebuggingState(s) => Some(ContestState::Debugging(s.clone())),
+        EnvelopePayload::TraceState(s) => Some(ContestState::Trace(s.clone())),
+        EnvelopePayload::RankState(s) => Some(ContestState::Rank(s.clone())),
+        _ => None,
+    }
+}
+fn mode_identity(state: &ContestState) -> Option<(ContestId, u64)> {
+    match state {
+        ContestState::Tune(s) => Some((s.contest_id, s.state_version)),
+        ContestState::BassAckwardsPrd(s) => Some((s.contest_id, s.state_version)),
+        ContestState::Forge(s) => Some((s.contest_id, s.state_version)),
+        ContestState::Forecast(s) => Some((s.contest_id, s.state_version)),
+        ContestState::Decide(s) => Some((s.contest_id, s.state_version)),
+        ContestState::Negotiate(s) => Some((s.contest_id, s.state_version)),
+        ContestState::BlowItUp(s) => Some((s.contest_id, s.state_version)),
+        ContestState::Readback(s) => Some((s.contest_id, s.state_version)),
+        ContestState::Debugging(s) => Some((s.contest_id, s.state_version)),
+        ContestState::Trace(s) => Some((s.contest_id, s.state_version)),
+        ContestState::Rank(s) => Some((s.contest_id, s.state_version)),
+        _ => None,
     }
 }
 pub fn contest_active(s: &ContestState) -> bool {
