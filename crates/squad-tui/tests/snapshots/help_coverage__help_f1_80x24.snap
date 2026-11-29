@@ -1,5 +1,6 @@
 ---
 source: crates/squad-tui/tests/help_coverage.rs
+assertion_line: 94
 expression: terminal.backend()
 ---
 " SQUAD   /   main   ·   six minds, one room                                     "
@@ -18,11 +19,11 @@ expression: terminal.backend()
 "│Ctrl+J: newline                                                               │"
 "│Alt+Enter: newline                                                            │"
 "│Up / Down: Recall previous / next submitted input on the first / last line    │"
-"│All topics · 10/46 · / filter:                                                │"
+"│All topics · 11/47 · / filter:                                                │"
 "│  Survey claim map report                                                     │"
 "│  Probe matrix and decision tree                                              │"
 "│  Missing API key                                                             │"
 "│  Terminal too small                                                          │"
 "│> Room composer                                                               │"
 "└ / filter · Up/Down select · PgUp/PgDn scroll · Enter open · g globals ───────┘"
-"INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit                        "
+"INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands      "

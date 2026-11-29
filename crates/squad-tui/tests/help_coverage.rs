@@ -369,6 +369,7 @@ fn every_binding_drives_real_dispatch() {
         let mut a = app();
         a.focus_input = false;
         match binding.action {
+            Action::Palette => {}
             Action::Editor | Action::Globals => unreachable!(),
             Action::Help => {}
             Action::Escape => a.debug_open = true,
@@ -465,6 +466,7 @@ fn every_binding_drives_real_dispatch() {
             Duration::ZERO,
         );
         match binding.action {
+            Action::Palette => assert!(a.palette.is_some()),
             Action::Editor | Action::Globals => unreachable!(),
             Action::Help => assert!(a.help.is_some()),
             Action::Escape => assert!(!a.debug_open),
