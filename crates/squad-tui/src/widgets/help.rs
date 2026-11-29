@@ -102,10 +102,10 @@ impl HelpState {
                 ));
             }
         }
-        if context == HelpContext::HumanStep {
-            if let Some(pending) = &app.session.snapshot.context.pending_human {
-                help.notice = Some(Self::human_prompt(pending));
-            }
+        if context == HelpContext::HumanStep
+            && let Some(pending) = &app.session.snapshot.context.pending_human
+        {
+            help.notice = Some(Self::human_prompt(pending));
         }
         help
     }
@@ -337,6 +337,8 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
         bindings::key(Action::Globals)
     )));
     if state.globals {
+        lines.clear();
+        lines.push(Line::raw("Global keys"));
         for b in bindings::BINDINGS.iter().filter(|b| {
             matches!(
                 b.action,

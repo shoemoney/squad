@@ -1009,7 +1009,8 @@ impl App {
                 && help.topics().get(help.selected) == Some(&help.context)
                 && let Some(example) = help.example()
             {
-                self.input.restore_submission(example);
+                let _ = self.input.apply(EditorAction::SelectAll);
+                let _ = self.input.apply(EditorAction::Insert(example.into()));
                 self.help = None;
                 self.focus_input = true;
                 self.refresh_preview();

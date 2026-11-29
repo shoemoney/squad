@@ -598,6 +598,7 @@ fn global_keys_are_explicitly_disclosed() {
         .draw(|f| squad_tui::widgets::help::render(&h, f.area(), f.buffer_mut()))
         .unwrap();
     assert!(text(&terminal).contains("F12: Debug"));
+    assert!(!text(&terminal).contains("Ctrl+J: newline"));
     h.key(&KeyEvent::new(KeyCode::Char('g'), KeyModifiers::NONE));
     assert!(!h.globals);
 }
