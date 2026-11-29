@@ -1421,7 +1421,7 @@ A participants list on the left, the conversation on the right. Everything below
 - **Accept** with `Tab` again, which inserts the selection and a space. `Up`/`Down` and `Shift+Tab` choose entries; `Esc` dismisses.
 - **`Enter` inserts the selection only** after you picked one with `Tab` or the arrows, or while the word under the cursor is a partial prefix (`gro`). A fully typed command always sends.
 - **After `Enter`** the box clears (`Up` recalls it), the status line shows the message is sending, and a rejected request puts your text back with the reason.
-- **Still works:** `F6` switches message/composer focus, `Alt+Up`/`Alt+Down` recalls history, and `Ctrl+J` / `Alt+Enter` (or `Shift+Enter` with enhanced keyboards) inserts a newline.
+- **Still works:** `F6` switches message/composer focus, `Up`/`Down` (or `Alt+Up`/`Alt+Down`) recalls history, and `Ctrl+J` / `Alt+Enter` (or `Shift+Enter` with enhanced keyboards) inserts a newline.
 - **Tips:** `SQUAD_TIPS=off` disables the idle TIP line; tips hide while typing or completing.
 
 ### 🪟 Scores, reasons and the participants panel
@@ -1560,8 +1560,12 @@ The bottom bar shows the most useful keys for your terminal width.
 | `Up` / `Down` | Moves through open completion. With focus on the room, moves between messages. |
 | `Space` | With focus on the room, selects or deselects the focused message for quoting. |
 | `Ctrl+R` | Inserts the last recipients. |
-| `Alt+Up` / `Alt+Down` | Moves through input history. |
+| `Up` / `Down` | In the composer, on the first or last line of the draft, recalls the previous or next submitted input. |
+| `Alt+Up` / `Alt+Down` | Moves through input history from any line. |
 | `Ctrl+A` | Selects all input. |
+| `Ctrl+W` | Deletes the previous word. |
+| `Ctrl+K` | Deletes to the end of the line. |
+| `Ctrl+E` | Moves to the end of the line. |
 | `F5` | Collapses or expands crosscheck cell details. |
 | `F6` | Switches focus between the room and your input. |
 | `F7` | Shows or hides scores, verdicts and the probe prediction matrix. |

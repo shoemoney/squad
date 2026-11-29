@@ -31,6 +31,12 @@ pub enum Action {
     Cancel,
     Editor,
     Globals,
+    HistoryPrevious,
+    HistoryNext,
+    SearchPrevious,
+    DeleteWord,
+    KillLine,
+    LineEnd,
 }
 pub struct Binding {
     pub context: Option<HelpContext>,
@@ -93,6 +99,48 @@ pub const BINDINGS: &[Binding] = &[
     b!("x", KeyCode::Char('x'), M::NONE, Stop, "Stop reply"),
     b!("y", KeyCode::Char('y'), M::NONE, Confirm, "Confirm plan"),
     b!("n", KeyCode::Char('n'), M::NONE, Cancel, "Cancel plan"),
+    b!(
+        "Alt+Up",
+        KeyCode::Up,
+        M::ALT,
+        HistoryPrevious,
+        "Recall previous submitted input"
+    ),
+    b!(
+        "Alt+Down",
+        KeyCode::Down,
+        M::ALT,
+        HistoryNext,
+        "Recall next submitted input"
+    ),
+    b!(
+        "Shift+Enter",
+        KeyCode::Enter,
+        M::SHIFT,
+        SearchPrevious,
+        "Previous search match; newline in the composer (Kitty)"
+    ),
+    b!(
+        "Ctrl+W",
+        KeyCode::Char('w'),
+        M::CONTROL,
+        DeleteWord,
+        "Delete previous word"
+    ),
+    b!(
+        "Ctrl+K",
+        KeyCode::Char('k'),
+        M::CONTROL,
+        KillLine,
+        "Delete to end of line"
+    ),
+    b!(
+        "Ctrl+E",
+        KeyCode::Char('e'),
+        M::CONTROL,
+        LineEnd,
+        "Go to end of line"
+    ),
     Binding {
         context: Some(HelpContext::Composer),
         key: "Ctrl+J",
@@ -111,27 +159,11 @@ pub const BINDINGS: &[Binding] = &[
     },
     Binding {
         context: Some(HelpContext::Composer),
-        key: "Shift+Enter",
-        code: KeyCode::Enter,
-        modifiers: M::SHIFT,
-        action: Action::Editor,
-        description: "newline (Kitty); previous search match",
-    },
-    Binding {
-        context: Some(HelpContext::Composer),
-        key: "Alt+Up",
+        key: "Up / Down",
         code: KeyCode::Up,
-        modifiers: M::ALT,
+        modifiers: M::NONE,
         action: Action::Editor,
-        description: "Previous submitted input",
-    },
-    Binding {
-        context: Some(HelpContext::Composer),
-        key: "Alt+Down",
-        code: KeyCode::Down,
-        modifiers: M::ALT,
-        action: Action::Editor,
-        description: "Next submitted input",
+        description: "Recall previous / next submitted input on the first / last line",
     },
     Binding {
         context: Some(HelpContext::Composer),
@@ -336,4 +368,21 @@ pub fn newline_hint() -> String {
         parse("Ctrl+J").unwrap().key,
         key(Action::Enter)
     )
+}
+
+/// Every key the composer help lists: its context rows plus the editing keys
+/// that dispatch through the shared table.
+pub fn composer_rows() -> impl Iterator<Item = &'static Binding> {
+    BINDINGS.iter().filter(|b| {
+        matches!(
+            b.action,
+            Action::Editor
+                | Action::HistoryPrevious
+                | Action::HistoryNext
+                | Action::SearchPrevious
+                | Action::DeleteWord
+                | Action::KillLine
+                | Action::LineEnd
+        )
+    })
 }

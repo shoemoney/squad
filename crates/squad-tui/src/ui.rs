@@ -1,6 +1,6 @@
 //! Complete static shell. Region adapters are intentionally thin so the widget
 //! workers can replace them without changing application or scheduler state.
-use crate::help::bindings::{self, Action};
+use crate::help::bindings;
 use crate::{
     app::App,
     fx::FxCue,
@@ -58,13 +58,7 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         });
     }
     if app.search_open {
-        notice = Some(format!(
-            "{} · {} Next · {} Prev · {} Close",
-            app.search.status(),
-            bindings::key(Action::Enter),
-            bindings::key(Action::Up),
-            bindings::key(Action::Escape)
-        ));
+        notice = Some(format!("{} · {}", app.search.status(), app.search.hint()));
     }
     // Notice text has a bounded, stable height while visible.
     let rows = if notice.is_some() { 4 } else { 0 };

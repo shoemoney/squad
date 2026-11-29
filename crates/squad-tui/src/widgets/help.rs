@@ -183,9 +183,7 @@ impl HelpState {
                     t.tips,
                     help::reference(*c, &self.vars),
                     if *c == HelpContext::Composer {
-                        bindings::BINDINGS
-                            .iter()
-                            .filter(|b| b.action == Action::Editor)
+                        bindings::composer_rows()
                             .map(|b| format!("{} {}", b.key, b.description))
                             .collect::<Vec<_>>()
                             .join(" ")
@@ -201,9 +199,14 @@ impl HelpState {
             .collect()
     }
     /// Literal bracketed paste belongs to this widget, never the room composer.
+    /// Newlines become spaces and other control characters are dropped.
     pub fn paste(&mut self, text: &str) {
         self.filtering = true;
-        self.filter.extend(text.chars().filter(|c| !c.is_control()));
+        self.filter.extend(
+            super::input::single_line(text)
+                .chars()
+                .filter(|c| !c.is_control()),
+        );
         self.selected = 0;
         self.scroll = 0;
     }
@@ -305,10 +308,7 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
     }
     if state.context == HelpContext::Composer {
         lines.push(Line::raw(bindings::newline_hint()));
-        for b in bindings::BINDINGS
-            .iter()
-            .filter(|b| b.action == Action::Editor)
-        {
+        for b in bindings::composer_rows() {
             lines.push(Line::raw(format!("{}: {}", b.key, b.description)));
         }
     }

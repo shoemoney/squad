@@ -955,14 +955,38 @@ impl App {
             || self.export_path.is_some()
             || (self.focus_input && !self.participant_details && !self.debug_open)
     }
-    pub fn handle(&mut self, event: Event, now: Duration) {
-        if let Some(help) = &mut self.help
-            && !matches!(event, Event::Key(_) | Event::Resize(..))
-        {
-            if let Event::Paste(text) = &event {
-                help.paste(text);
-                self.dirty = true;
+    /// Paste goes to the top-most focused text field and nowhere else: the help
+    /// filter, the export path, the search query, then the composer. Single-line
+    /// fields take it literally with newlines turned into spaces.
+    fn paste(&mut self, text: &str) {
+        if let Some(help) = &mut self.help {
+            help.paste(text);
+        } else if let Some(editor) = &mut self.export_path {
+            if !self.awaiting_ack {
+                let _ = editor.apply(EditorAction::Insert(crate::widgets::input::single_line(
+                    text,
+                )));
             }
+        } else if self.search_open {
+            self.search
+                .query
+                .push_str(&crate::widgets::input::single_line(text));
+            self.refresh_search();
+        } else if self.focus_input
+            && let Some(action) = self.input_events.translate(Event::Paste(text.into()))
+        {
+            self.edit(action);
+            return;
+        }
+        self.dirty = true;
+    }
+    pub fn handle(&mut self, event: Event, now: Duration) {
+        self.input.seed_history(&self.session.sent_inputs);
+        if let Event::Paste(text) = &event {
+            self.paste(text);
+            return;
+        }
+        if self.help.is_some() && !matches!(event, Event::Key(_) | Event::Resize(..)) {
             return;
         }
         if let Event::Resize(_, _) = event {
