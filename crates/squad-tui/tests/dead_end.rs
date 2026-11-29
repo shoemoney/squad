@@ -177,3 +177,22 @@ fn dead_end_every_protocol_error_has_visible_recovery() {
         );
     }
 }
+
+#[test]
+fn escape_hints_follow_the_handler() {
+    use squad_tui::app::EscapeAction;
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
+    assert_eq!(app.escape_action(Duration::ZERO).hint(), "");
+    app.notice = Some("problem".into());
+    assert_eq!(app.escape_action(Duration::ZERO).hint(), "Esc close");
+    app.escape(Duration::ZERO);
+    assert!(app.notice.is_none());
+    app.escape(Duration::ZERO);
+    assert_eq!(
+        app.escape_action(Duration::from_secs(1)),
+        EscapeAction::Stop
+    );
+    assert_eq!(app.escape_action(Duration::from_secs(1)).hint(), "Esc stop");
+    app.escape(Duration::from_secs(1));
+    assert!(app.pending.is_some());
+}

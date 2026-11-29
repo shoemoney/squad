@@ -318,10 +318,16 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         let paragraph = Paragraph::new(text).wrap(Wrap { trim: false });
         let clipped = paragraph.line_count(details.width) > usize::from(details.height);
         paragraph.render(details, frame.buffer_mut());
-        Paragraph::new(if clipped {
-            "… F1 for details · Esc dismiss"
+        let hint = app.escape_action(now).hint();
+        let hint = if hint.is_empty() && !app.session.transcript.follow {
+            "End: back to live"
         } else {
-            "Esc dismiss"
+            hint
+        };
+        Paragraph::new(if clipped {
+            format!("… F1 for details · {hint}")
+        } else {
+            hint.into()
         })
         .style(theme.event_accent())
         .render(
@@ -333,7 +339,7 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     let footer = if app.session.transcript.follow {
         footer
     } else {
-        format!("↓ back to live · {footer}")
+        format!("End: back to live · {footer}")
     };
     Paragraph::new(footer)
         .style(theme.quiet_chrome())

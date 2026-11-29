@@ -15,6 +15,31 @@ use crossterm::event::{Event, KeyCode, KeyEventKind, KeyModifiers};
 use squad_protocol::*;
 use std::time::Duration;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum EscapeAction {
+    Help,
+    Debug,
+    Export,
+    Transient,
+    Plan,
+    Participants,
+    Actions,
+    Search,
+    Completion,
+    Quotes,
+    Notice,
+    Stop,
+    Arm,
+}
+impl EscapeAction {
+    pub fn hint(self) -> &'static str {
+        match self {
+            Self::Stop => "Esc stop",
+            Self::Arm => "",
+            _ => "Esc close",
+        }
+    }
+}
 pub struct App {
     pub help: Option<crate::widgets::help::HelpState>,
     pub session_id: Option<String>,
@@ -718,8 +743,40 @@ impl App {
     pub fn take_copy(&mut self) -> Option<crate::clipboard::CopyRequest> {
         self.pending_copy.take()
     }
+    pub fn escape_action(&self, now: Duration) -> EscapeAction {
+        use EscapeAction::*;
+        if self.help.is_some() {
+            Help
+        } else if self.debug_open {
+            Debug
+        } else if self.export_path.is_some() {
+            Export
+        } else if self.transient.is_some() {
+            Transient
+        } else if !self.session.snapshot.preflights.is_empty() {
+            Plan
+        } else if self.participant_details {
+            Participants
+        } else if self.action_menu {
+            Actions
+        } else if self.search_open {
+            Search
+        } else if self.completion_open {
+            Completion
+        } else if !self.quotes.ids.is_empty() {
+            Quotes
+        } else if self.stop_confirmation.is_some_and(|until| now < until) {
+            Stop
+        } else if self.notice.is_some() || self.session.last_error.is_some() {
+            Notice
+        } else {
+            Arm
+        }
+    }
     pub fn escape(&mut self, now: Duration) {
-        if self.help.take().is_some() {
+        let action = self.escape_action(now);
+        if action == EscapeAction::Help {
+            self.help = None;
         } else if self.debug_open {
             self.debug_open = false;
         } else if self.export_path.take().is_some() {
@@ -749,20 +806,8 @@ impl App {
         {
             self.notice = None;
             self.session.last_error = None;
-        } else if self.session.snapshot.participants.iter().any(|p| {
-            p.queue_depth > 0
-                || matches!(
-                    p.status,
-                    PresenceStatus::Thinking | PresenceStatus::Streaming
-                )
-        }) || self.session.active_contest()
-            || self
-                .session
-                .contests
-                .values()
-                .any(|c| c.state.as_ref().is_some_and(crate::session::contest_active))
-        {
-            if self.stop_confirmation.is_some_and(|until| now < until) {
+        } else {
+            if action == EscapeAction::Stop {
                 self.stop_confirmation = None;
                 self.notice = Some("Stopping…".into());
                 self.queue(actions::stop());
