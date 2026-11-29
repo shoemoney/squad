@@ -232,3 +232,32 @@ fn a_terminal_that_ignores_osc11_but_answers_attributes_finishes_at_once() {
     assert_eq!(answer, None);
     assert!(started.elapsed() < Duration::from_millis(200));
 }
+
+#[test]
+fn late_background_replies_never_become_composer_text_and_real_keys_survive() {
+    use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers as M};
+    use squad_tui::app::App;
+    for st in [false, true] {
+        let mut a = App::new(caps(&[("TERM", "xterm-256color")]));
+        let mut key = |code, mods| {
+            a.handle(
+                Event::Key(KeyEvent::new(code, mods)),
+                Duration::from_secs(5),
+            )
+        };
+        key(KeyCode::Char('x'), M::NONE);
+        // Crossterm decodes ESC ] as Alt+], including when the OSC is split across reads.
+        key(KeyCode::Char(']'), M::ALT);
+        for c in "11;rgb:ffff/ffff/ffff".chars() {
+            key(KeyCode::Char(c), M::NONE);
+        }
+        if st {
+            key(KeyCode::Char('\\'), M::ALT);
+        } else {
+            key(KeyCode::Char('g'), M::CONTROL);
+        }
+        key(KeyCode::Char('y'), M::NONE);
+        assert_eq!(a.input.text(), "xy");
+        assert_eq!(a.theme.mode(), ThemeMode::Light);
+    }
+}

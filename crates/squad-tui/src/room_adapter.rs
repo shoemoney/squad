@@ -235,6 +235,7 @@ pub async fn run_started(
         caps.theme = crate::fx::ThemeMode::Mono;
     }
     let mut app = crate::app::App::new(caps);
+    app.terminal_replies = guard.take_replies();
     app.session_id = session_id;
     app.tips_enabled = config.tips;
     app.input_events = crate::input_events::InputEvents {

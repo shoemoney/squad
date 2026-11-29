@@ -47,6 +47,7 @@ impl EscapeAction {
     }
 }
 pub struct App {
+    pub(crate) terminal_replies: crate::terminal::BackgroundReplies,
     pub viewport_size: ratatui::layout::Size,
     pub palette: Option<crate::palette::Palette>,
     pub help: Option<crate::widgets::help::HelpState>,
@@ -224,6 +225,7 @@ impl App {
         let clock = SystemClock::default();
         let theme = crate::theme::Theme::with_mode(caps.color, caps.theme);
         Self {
+            terminal_replies: Default::default(),
             viewport_size: caps.size,
             palette: None,
             help: None,
@@ -1139,6 +1141,18 @@ impl App {
             && self.viewport_size.height >= crate::layout::MIN_HEIGHT
     }
     pub fn handle(&mut self, event: Event, now: Duration) {
+        let events = self.terminal_replies.push(event);
+        let mut caps = self.fx.caps().clone();
+        caps.apply_background(self.terminal_replies.background);
+        if caps.theme != self.theme.mode() {
+            self.theme = crate::theme::Theme::with_mode(caps.color, caps.theme);
+            self.dirty = true;
+        }
+        for event in events {
+            self.handle_filtered(event, now);
+        }
+    }
+    fn handle_filtered(&mut self, event: Event, now: Duration) {
         if let Event::Resize(width, height) = event {
             self.viewport_size = (width, height).into();
             if !self.palette_fits() {

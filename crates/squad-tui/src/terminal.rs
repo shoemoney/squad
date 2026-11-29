@@ -78,8 +78,8 @@ fn device_attributes_reply(input: &[u8]) -> bool {
 
 /// Ask the terminal for its background colour without ever blocking past `timeout`.
 /// `receive` must honour the timeout it is given. Run it in raw mode before crossterm's
-/// event reader exists: both replies are consumed here, so none of their bytes can reach
-/// the composer. A terminal that never answers yields `None`.
+/// event reader exists. The caller must retain unrelated input and filter late replies
+/// after this returns. Production uses `BackgroundReplies` asynchronously instead.
 pub fn query_background<W: Write>(
     writer: &mut W,
     mut receive: impl FnMut(Duration) -> io::Result<Option<Vec<u8>>>,
@@ -107,30 +107,6 @@ pub fn query_background<W: Write>(
         }
     }
     parse_background_reply(&reply)
-}
-
-/// Wait up to `timeout` for bytes on standard input and return what is there.
-#[cfg(unix)]
-fn read_stdin(timeout: Duration) -> io::Result<Option<Vec<u8>>> {
-    use rustix::event::{PollFd, PollFlags, Timespec, poll};
-    let stdin = rustix::stdio::stdin();
-    let wait = Timespec {
-        tv_sec: timeout.as_secs() as _,
-        tv_nsec: i64::from(timeout.subsec_nanos()) as _,
-    };
-    let mut fds = [PollFd::new(&stdin, PollFlags::IN)];
-    if poll(&mut fds, Some(&wait))? == 0 {
-        return Ok(None);
-    }
-    let mut buffer = [0u8; 256];
-    match rustix::io::read(stdin, &mut buffer)? {
-        0 => Ok(None),
-        n => Ok(Some(buffer[..n].to_vec())),
-    }
-}
-#[cfg(not(unix))]
-fn read_stdin(_: Duration) -> io::Result<Option<Vec<u8>>> {
-    Ok(None)
 }
 
 /// Query DEC mode 2026 through an input owner that can return raw control
@@ -228,6 +204,7 @@ pub struct TerminalGuard {
     capabilities: TerminalCapabilities,
     keyboard_probed: bool,
     background_probed: bool,
+    replies: BackgroundReplies,
 }
 
 impl TerminalGuard {
@@ -284,6 +261,7 @@ impl TerminalGuard {
             capabilities: TerminalCapabilities::default(),
             keyboard_probed: false,
             background_probed: false,
+            replies: BackgroundReplies::default(),
         };
         terminal::enable_raw_mode()?;
         STATE.fetch_or(RAW | MODES, Ordering::SeqCst);
@@ -300,8 +278,8 @@ impl TerminalGuard {
         Ok(guard)
     }
 
-    /// Ask the terminal for its background once, and only when `SQUAD_THEME=auto` could
-    /// use the answer. Bounded by a short timeout; run before the event reader starts.
+    /// Ask once when auto theme can use the answer. The event reader filters
+    /// replies asynchronously, so silence and delayed replies never block startup.
     pub fn detect_background(&mut self) {
         if self.background_probed {
             return;
@@ -313,12 +291,11 @@ impl TerminalGuard {
         if !caps.wants_background_query() {
             return;
         }
-        let timeout = if std::env::var_os("SSH_TTY").is_some() {
-            BACKGROUND_TIMEOUT_REMOTE
-        } else {
-            BACKGROUND_TIMEOUT
-        };
-        self.capabilities.background = query_background(&mut io::stdout(), read_stdin, timeout);
+        // The normal event reader owns all input, including delayed replies. Never
+        // race it with a raw stdin read or discard keystrokes during startup.
+        let _ = io::stdout()
+            .write_all(BACKGROUND_QUERY)
+            .and_then(|()| io::stdout().flush());
     }
 
     /// Deferred until a frame is visible; run before the event reader starts.
@@ -343,7 +320,19 @@ impl TerminalGuard {
     }
 
     pub fn capabilities(&self) -> TerminalCapabilities {
-        self.capabilities
+        TerminalCapabilities {
+            background: self.replies.background,
+            ..self.capabilities
+        }
+    }
+    pub(crate) fn filter_event(
+        &mut self,
+        event: crossterm::event::Event,
+    ) -> Vec<crossterm::event::Event> {
+        self.replies.push(event)
+    }
+    pub(crate) fn take_replies(&mut self) -> BackgroundReplies {
+        std::mem::take(&mut self.replies)
     }
 
     /// Report cleanup failures when explicitly leaving; Drop remains a fallback.
@@ -396,5 +385,71 @@ pub fn synchronized_output<W: Write, T>(
     match result {
         Err(error) => Err(error),
         Ok(value) => end.map(|()| value),
+    }
+}
+
+/// Crossterm exposes OSC bytes as keys (ESC ] becomes Alt+]). Retain only a
+/// possible OSC 11 sequence, replay mismatches unchanged, and consume complete
+/// BEL/ST replies however late they arrive. This state follows terminal ownership
+/// from startup into the composer; it never reads stdin itself.
+#[derive(Default, Debug)]
+pub struct BackgroundReplies {
+    pending: Vec<crossterm::event::Event>,
+    bytes: Vec<u8>,
+    pub background: Option<Background>,
+}
+impl BackgroundReplies {
+    pub fn push(&mut self, event: crossterm::event::Event) -> Vec<crossterm::event::Event> {
+        use crossterm::event::{Event, KeyCode, KeyEventKind, KeyModifiers as M};
+        let Event::Key(key) = &event else {
+            return vec![event];
+        };
+        if key.kind == KeyEventKind::Release {
+            return vec![event];
+        }
+        let mut bytes = Vec::new();
+        match (key.code, key.modifiers) {
+            (KeyCode::Esc, M::NONE) => bytes.push(27),
+            (KeyCode::Char('g'), M::CONTROL) => bytes.push(7),
+            (KeyCode::Char(c), mods)
+                if c.is_ascii() && (mods.is_empty() || mods == M::ALT || mods == M::SHIFT) =>
+            {
+                if mods == M::ALT {
+                    bytes.push(27);
+                }
+                bytes.push(c as u8);
+            }
+            _ => {
+                let mut events = std::mem::take(&mut self.pending);
+                self.bytes.clear();
+                events.push(event);
+                return events;
+            }
+        }
+        if self.pending.is_empty() && (bytes.first() != Some(&27) || bytes == [27]) {
+            return vec![event];
+        }
+        self.bytes.extend(bytes);
+        self.pending.push(event);
+        let prefix = b"\x1b]11;";
+        if prefix.starts_with(&self.bytes) {
+            return Vec::new();
+        }
+        if self.bytes.starts_with(prefix) && self.bytes.len() <= 128 {
+            if self.bytes.ends_with(b"\x07") || self.bytes.ends_with(b"\x1b\\") {
+                self.background = parse_background_reply(&self.bytes).or(self.background);
+                self.bytes.clear();
+                self.pending.clear();
+                return Vec::new();
+            }
+            if self.bytes[prefix.len()..]
+                .iter()
+                .all(|b| b.is_ascii_hexdigit() || b"rgb:/\x1b".contains(b))
+            {
+                return Vec::new();
+            }
+        }
+        self.bytes.clear();
+        std::mem::take(&mut self.pending)
     }
 }

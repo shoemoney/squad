@@ -15,7 +15,7 @@ All notable changes to Squad will be documented in this file, following
 - Long lines wrap with a `↩` marker, and a grapheme too wide for the editor shows `…` instead of vanishing. Home, End and Ctrl+E now follow the visual row, like Up and Down.
 - While a recalled history entry is shown, the composer title reads `history 3/12 · Down newer · Esc restore draft`, and Esc puts the stashed draft back.
 - A pasted multi-line block shows `pasted 14 lines` in the composer title until the next edit.
-- `SQUAD_THEME=auto|dark|light|mono` (default `auto`). Auto asks the terminal for its background with OSC 11, then falls back to `COLORFGBG`, then to dark. The probe is bounded by a short timeout, runs before the input reader starts, and consumes its own reply (it follows the query with a device-attributes request), so a silent terminal costs at most that timeout and nothing leaks into the composer.
+- `SQUAD_THEME=auto|dark|light|mono` (default `auto`). Auto asks the terminal for its background with OSC 11, then falls back to `COLORFGBG`, then to dark. The probe is asynchronous: the normal input reader filters its OSC reply, including late replies, and retains ordinary keystrokes. Silence never delays startup.
 - A light palette whose member colours, accent and status colours all reach 4.5:1 against white (3:1 for rules and glyphs), and a test that computes the WCAG contrast of every palette entry for both themes, in true colour and the 256-colour palette. Colours produced elsewhere (markdown, syntax highlighting, effects) are pulled onto the palette as the frame is finished.
 - `scripts/offline-room.sh` passes `NO_COLOR`, `COLORTERM` and `SQUAD_THEME` into the sanitised room (and into `--tmux` sessions); everything else stays cleared.
 
@@ -31,6 +31,8 @@ All notable changes to Squad will be documented in this file, following
 - The first line of `/export` and of `/save` output says which one it is and how to get the other. `/export` is still the complete transcript and evidence.
 
 ### Fixed
+
+- Filter background replies through the normal event reader across startup and composer handoff, preserving typed keys and applying late auto-theme answers without a raw stdin race.
 
 - Show provider failure retry guidance only once on each reply card.
 
