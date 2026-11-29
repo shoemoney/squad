@@ -90,10 +90,10 @@ pub fn next_action(state: DeadEnd) -> NextAction {
             "The key is wrong or revoked. Run squad doctor; check OPENROUTER_API_KEY in your selected --env-file (default .env), or environment."
         }
         DeadEnd::RateLimit => {
-            "Rate limited. Wait for the provider retry-after time, then select the failed reply and press t to retry."
+            "Rate limited. Wait for the provider retry-after time, then F6, then ↑/↓ to this reply, then t to retry."
         }
         DeadEnd::Provider => {
-            "Temporary provider problem. Select the failed reply and press t to retry, or ask another @member."
+            "Temporary provider problem. F6, then ↑/↓ to this reply, then t to retry, or ask another @member."
         }
         DeadEnd::InvalidOutput => {
             "The contest output was malformed. Rerun the contest command; reply retry cannot restart it."
@@ -214,6 +214,16 @@ pub fn dead_end(app: &crate::app::App) -> Option<DeadEnd> {
         });
     }
     if let Some(error) = &app.session.error_payload {
+        if !error
+            .work_id
+            .is_some_and(|work| app.session.can_retry(work))
+            && matches!(
+                classify_error(error),
+                DeadEnd::Provider | DeadEnd::RateLimit
+            )
+        {
+            return Some(DeadEnd::OfflineMember);
+        }
         if let Some(work) = error.work_id
             && !app.session.can_retry(work)
         {

@@ -16,6 +16,8 @@ All notable changes to Squad will be documented in this file, following
 
 - Ctrl+L clears and repaints; Ctrl+Z explains the portable suspend no-op. Click focuses the composer or selects a reply; SQUAD_MOUSE=off enables native selection. All controls are in the binding inventory.
 
+- Provider/rate-limit notices offer reply retry only when the error identifies eligible failed work.
+
 ## [0.4.0] - 2026-11-29
 
 ### Added

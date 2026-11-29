@@ -747,3 +747,23 @@ fn mouse_click_focuses_composer_and_selects_visible_reply() {
     click(&mut a, r.x, r.y);
     assert!(a.focus_input);
 }
+
+#[test]
+fn provider_help_requires_retryable_work() {
+    for failed in [false, true] {
+        let mut a = app();
+        let g = generation();
+        if failed {
+            status(&mut a.session, &g, WorkStatus::Failed);
+        }
+        let mut e = error(g.work_id, g.trigger_event_id);
+        e.provider_status = Some(500);
+        if !failed {
+            e.work_id = None;
+        }
+        a.session.error_payload = Some(e);
+        let d = squad_tui::help::dead_end(&a).unwrap();
+        let text = squad_tui::help::recovery_message(&a, d);
+        assert_eq!(text.contains("then t"), failed, "{text}");
+    }
+}
