@@ -351,7 +351,6 @@ impl App {
                             let _ = path.apply(EditorAction::SelectAll);
                             self.export_path = Some(path);
                             self.export_scope = Some((scope, id));
-                            self.clear_submitted_input();
                         } else {
                             self.queue(request);
                             self.clear_submitted_input();
