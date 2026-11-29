@@ -6,6 +6,12 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Changed
+
+- `/save` writes an answer-first artifact for all eighteen modes: a title (mode and topic), a one-paragraph result, the full deliverable, how it was produced (members, judge, rounds, cost, date, session) and an appendix with the evidence and IDs. JSON is rendered as tables and lists, nothing before the appendix carries a UUID, and a stopped or failed contest is labelled `PARTIAL — stopped before completion` at the top. A saved Survey is about 80 lines of result instead of a transcript.
+- Saved files are named from the contest's own topic in every mode (Debate, Crosscheck and PRD used to fall back to the mode name), and the acknowledgement says what was saved: `Saved Survey result (38 lines) → /abs/path`.
+- The first line of `/export` and of `/save` output says which one it is and how to get the other. `/export` is still the complete transcript and evidence.
+
 ## [0.4.0] - 2026-11-29
 
 ### Added
