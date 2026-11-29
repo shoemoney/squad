@@ -120,7 +120,7 @@ impl Palette {
                             .snapshot
                             .context
                             .record(*id)
-                            .is_some_and(|r| !r.content.as_str().is_empty())
+                            .is_some_and(|r| !r.content.is_empty())
                     }))
                 || (binding.action == Action::Select && focused.is_none())
                 || (binding.action == Action::Enter
@@ -198,7 +198,21 @@ impl Palette {
                 } else {
                     Effect::Insert(format!("{name} "))
                 },
-                unavailable: None,
+                unavailable: if *name == "/save" {
+                    crate::save::plan(
+                        &app.session,
+                        app.msg_focus,
+                        None,
+                        squad_protocol::EventId::new(),
+                        Default::default(),
+                    )
+                    .err()
+                } else if app.awaiting_ack && matches!(*name, "/who" | "/set" | "/clear" | "/stop")
+                {
+                    Some("Waiting for the previous request to finish".into())
+                } else {
+                    None
+                },
             });
         }
         for name in Verb::NAMES {

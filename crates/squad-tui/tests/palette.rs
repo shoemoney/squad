@@ -239,7 +239,7 @@ fn palette_local_commands_run_and_argument_commands_only_insert() {
 }
 
 #[test]
-fn palette_requires_reply_targets_and_local_save_runs_without_arguments() {
+fn palette_requires_reply_targets_and_unavailable_save_explains() {
     let mut app = app();
     app.focus_input = false;
     let palette = Palette::from_app(&app);
@@ -270,7 +270,6 @@ fn palette_requires_reply_targets_and_local_save_runs_without_arguments() {
         "runs"
     );
     press(&mut app, KeyCode::Enter);
-    assert!(app.palette.is_none());
-    assert!(app.notice.is_some()); // No report exists in this empty fixture.
+    assert!(app.palette.as_ref().unwrap().notice.is_some()); // No report exists in this empty fixture.
     assert!(app.pending.is_none());
 }
