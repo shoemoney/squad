@@ -3156,3 +3156,5 @@ work and does not reopen a contest.
 | Code | Meaning |
 |---|---|
 | `SESSION_NOT_FOUND` | No existing session, unknown UUID/prefix, prefix shorter than 8 characters, or ambiguous prefix. Exits non-zero and lists up to five recent session IDs with last-opened dates and first prompts. |
+
+Explicit ordinary-work retry reuses `superseded` and `message.superseded`: the source is the failed work’s latest `work.state` event and its allocated message ID (even before output). The marker, replacement work and queued event commit atomically. A new request targeting that source is rejected with `INVALID_STATE_TRANSITION`; replaying the accepted request returns its receipt. No new columns or wire fields are required.

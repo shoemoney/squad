@@ -114,7 +114,14 @@ async fn stop_one_cancels_only_the_named_member() {
 }
 
 #[tokio::test]
-async fn retry_allows_only_failed_ordinary_work_and_allocates_a_new_identity() {
+async fn retry_original_is_single_use() {
+    retry_safety(false).await;
+}
+#[tokio::test]
+async fn retry_original_is_single_use_after_reopen() {
+    retry_safety(true).await;
+}
+async fn retry_safety(restart: bool) {
     let root = tempfile::tempdir().unwrap();
     let launcher = Launcher::default();
     let (room, _) = open(root.path(), &launcher, OpenMode::OneShot).await;
@@ -178,6 +185,23 @@ async fn retry_allows_only_failed_ordinary_work_and_allocates_a_new_identity() {
     assert_eq!(rows[1].2, trigger, "retry keeps the original trigger");
     // Replaying the receipt does not create another retry.
     assert_eq!(room.submit(retry).await, result);
+    assert_eq!(statuses(&launcher).len(), 2);
+    let room = if restart {
+        room.shutdown().await.unwrap();
+        open(root.path(), &launcher, OpenMode::OneShot).await.0
+    } else {
+        room
+    };
+    assert_eq!(
+        rejected_code(
+            room.submit(Request::Retry {
+                request_id: EventId::new(),
+                work_id: work,
+            })
+            .await
+        ),
+        ErrorCode::INVALID_STATE_TRANSITION
+    );
     assert_eq!(statuses(&launcher).len(), 2);
     room.shutdown().await.unwrap();
 }

@@ -230,6 +230,9 @@ pub struct Session {
     pub snapshot: RoomSnapshot,
     pub transcript: Transcript,
     failed_replies: BTreeMap<WorkId, MessageId>,
+    work_states: BTreeMap<WorkId, (EventId, WorkStateEvent)>,
+    retried: BTreeSet<WorkId>,
+    pending_retries: BTreeMap<EventId, WorkId>,
     pub contests: BTreeMap<ContestId, ContestView>,
     pub pick: Option<PickView>,
     pub seen: BTreeSet<EventId>,
@@ -312,6 +315,8 @@ impl Session {
         self.pick = None;
         self.transcript.clear();
         self.failed_replies.clear();
+        self.work_states.clear();
+        self.retried.clear();
         // Reduce history, then restore the newer authoritative room snapshot.
         let authoritative = self.snapshot.clone();
         let mut queue = FxQueue::new();
@@ -518,6 +523,13 @@ impl Session {
     /// Recovery only retires request errors from the same request kind.
     pub fn begin_request(&mut self, request: &Request) {
         self.current_kind = Some(std::mem::discriminant(request));
+        if let Request::Retry {
+            request_id,
+            work_id,
+        } = request
+        {
+            self.pending_retries.insert(*request_id, *work_id);
+        }
     }
     pub fn dismiss_error(&mut self) {
         self.recovery_dismissed = true;
@@ -562,8 +574,27 @@ impl Session {
         };
     }
     pub fn note_result(&mut self, result: &RequestResult) {
+        if let RequestResult::Accepted { request_id, .. } = result
+            && let Some(work) = self.pending_retries.get(request_id)
+            && let Some(message) = self.failed_replies.get(work)
+            && let Some(card) = self.transcript.cards.get_mut(message)
+        {
+            card.text = "Retrying…".into();
+            card.pending_text.clear();
+            card.complete = false;
+            card.terminal = None;
+            self.transcript.finish(*message);
+            if self
+                .error_payload
+                .as_ref()
+                .is_some_and(|e| e.work_id == Some(*work))
+            {
+                self.dismiss_error();
+            }
+        }
         match result {
             RequestResult::Rejected { error, request_id } => {
+                self.pending_retries.remove(request_id);
                 self.set_error(error);
                 self.error_request = Some(*request_id);
                 self.error_kind = self.current_kind;
@@ -595,6 +626,32 @@ impl Session {
     pub fn active_contest(&self) -> bool {
         self.snapshot.context.active_contest.is_some()
     }
+    /// Explicit retry is available only for an unsuperseded ordinary failure.
+    pub fn can_retry(&self, work: WorkId) -> bool {
+        self.work_states.get(&work).is_some_and(|(_, w)| {
+            w.status == WorkStatus::Failed
+                && w.contest_id.is_none()
+                && w.case_id.is_none()
+                && !self.retried.contains(&work)
+                && !self
+                    .pending_retries
+                    .values()
+                    .any(|pending| *pending == work)
+        })
+    }
+    pub fn retry_next_action(&self, work: WorkId) -> &'static str {
+        if self.can_retry(work) {
+            "t retry"
+        } else if self
+            .work_states
+            .get(&work)
+            .is_some_and(|(_, w)| w.contest_id.is_some())
+        {
+            "rerun the contest"
+        } else {
+            "send again: Up recalls it"
+        }
+    }
     fn replace_failed_identity(&mut self, work: WorkId, actual: MessageId) {
         let Some(old) = self.failed_replies.remove(&work) else {
             return;
@@ -617,14 +674,16 @@ impl Session {
         let Some(work) = error.work_id else {
             return;
         };
+        let diagnostic = if self.can_retry(work) {
+            crate::help::next_action(crate::help::classify_error(error)).message
+        } else {
+            String::new()
+        };
         let message = format!(
-            "{}\n{}\n{} focus · {}/{} select · {} retry",
+            "{}\n{}\n{}",
             crate::actions::notice_message(error.text.as_str()),
-            crate::help::next_action(crate::help::classify_error(error)).message,
-            crate::help::bindings::key(crate::help::bindings::Action::Focus),
-            crate::help::bindings::key(crate::help::bindings::Action::Up),
-            crate::help::bindings::key(crate::help::bindings::Action::Down),
-            crate::help::bindings::key(crate::help::bindings::Action::Retry)
+            diagnostic,
+            self.retry_next_action(work)
         );
         let mut changed = Vec::new();
         for card in self
@@ -664,6 +723,11 @@ impl Session {
                     .cursor
                     .map_or(commit.seq, |c| c.max(commit.seq)),
             );
+        }
+        if committed.is_some()
+            && let EnvelopePayload::WorkState(w) = content
+        {
+            self.work_states.insert(w.work_id, (base.id, w.clone()));
         }
         if let EnvelopePayload::WorkState(w) = content
             && let Some(c) = w.contest_id.and_then(|id| self.contests.get_mut(&id))
@@ -917,6 +981,21 @@ impl Session {
                 }
             }
             EnvelopePayload::Delta(d) => {
+                // A replaced card no longer exists under the original message ID.
+                // Its durable terminal event must still fence delayed old tokens.
+                if self
+                    .work_states
+                    .get(&d.generation.work_id)
+                    .is_some_and(|(_, w)| {
+                        w.attempt >= d.generation.attempt
+                            && matches!(
+                                w.status,
+                                WorkStatus::Failed | WorkStatus::Cancelled | WorkStatus::Completed
+                            )
+                    })
+                {
+                    return false;
+                }
                 let previous = self
                     .transcript
                     .cards
@@ -1120,6 +1199,7 @@ impl Session {
                             .unwrap_or_else(|| "Work ended before a ruling".into()),
                     );
                 }
+                let next_action = self.retry_next_action(w.work_id);
                 let mut changed = Vec::new();
                 for card in self
                     .transcript
@@ -1135,9 +1215,9 @@ impl Session {
                     card.text.push_str(&std::mem::take(&mut card.pending_text));
                     if card.text.is_empty() && w.error.is_none() {
                         card.text = format!(
-                            "Work {} before output. {} retry",
+                            "Work {} before output. {}",
                             squad_protocol::human::label(&w.status),
-                            crate::help::bindings::key(crate::help::bindings::Action::Retry)
+                            next_action
                         );
                     }
                     card.complete = true;
@@ -1840,8 +1920,45 @@ impl Session {
                 |old| !matches!(old, PendingPreflight::Contest(x) if x.plan_id == p.plan_id),
             ),
             EnvelopePayload::MessageSuperseded(s) => {
-                self.transcript
-                    .supersede(s.superseded_message_id, s.replacement_message_id);
+                let source_work = self.work_states.iter().find_map(|(work, (event, _))| {
+                    (*event == s.superseded_event_id).then_some(*work)
+                });
+                if let Some(work) = source_work {
+                    self.retried.insert(work);
+                    self.pending_retries.retain(|_, pending| *pending != work);
+                }
+                let old = source_work.and_then(|work| {
+                    self.failed_replies
+                        .get(&work)
+                        .map(|message| (work, *message))
+                });
+                if let Some((work, message)) = old {
+                    self.failed_replies.remove(&work);
+                    self.failed_replies
+                        .insert(s.replacement_work_id, s.replacement_message_id);
+                    if let Some(mut card) = self.transcript.cards.remove(&message) {
+                        card.id = s.replacement_message_id;
+                        card.work_id = Some(s.replacement_work_id);
+                        card.attempt = 0;
+                        card.terminal = None;
+                        card.complete = false;
+                        card.text = "Retrying…".into();
+                        card.pending_text.clear();
+                        card.next_chunk = 0;
+                        self.transcript.cards.insert(card.id, card);
+                        for record in &mut self.snapshot.context.records {
+                            if record.message_id == Some(message) {
+                                record.message_id = Some(s.replacement_message_id);
+                            }
+                        }
+                        self.transcript.finish(s.replacement_message_id);
+                        self.presentation_epoch = self.presentation_epoch.wrapping_add(1);
+                    }
+                    self.dismiss_error();
+                } else {
+                    self.transcript
+                        .supersede(s.superseded_message_id, s.replacement_message_id);
+                }
             }
             EnvelopePayload::Error(e) => {
                 self.annotate_error(e);
@@ -1853,6 +1970,9 @@ impl Session {
                 self.presentation_epoch = self.presentation_epoch.wrapping_add(1);
                 self.transcript.clear();
                 self.failed_replies.clear();
+                self.work_states.clear();
+                self.retried.clear();
+                self.pending_retries.clear();
                 self.contests.clear();
                 self.debates.clear();
                 self.tournaments.clear();
@@ -1901,6 +2021,7 @@ impl Session {
             let report =
                 report.map(|(id, scope, kind)| (id, scope, kind, e.base.clone(), e.commit.clone()));
             self.snapshot.events.push(e);
+
             if let Some((id, scope, kind, base, commit)) = report {
                 let source = squad_core::export::ExportSnapshot {
                     events: self.snapshot.events.clone(),

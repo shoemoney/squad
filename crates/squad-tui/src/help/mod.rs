@@ -77,13 +77,15 @@ macro_rules! dead_ends { ($($v:ident),+ $(,)?) => {
     pub enum DeadEnd { $($v),+ }
     impl DeadEnd { pub const ALL: &'static [Self] = &[$(Self::$v),+]; }
 }; }
-dead_ends! { Error, Recipient, Validation, EmptyRoom, MissingKey, CapRefusal, Stopped, Failed, UnknownCommand, OfflineMember, Credentials, RateLimit, Provider, InvalidOutput, Accounting }
+dead_ends! { ContestFailure, CancelledReply, Error, Recipient, Validation, EmptyRoom, MissingKey, CapRefusal, Stopped, Failed, UnknownCommand, OfflineMember, Credentials, RateLimit, Provider, InvalidOutput, Accounting }
 pub struct NextAction {
     pub message: String,
     pub keys: &'static [(&'static str, &'static str)],
 }
 pub fn next_action(state: DeadEnd) -> NextAction {
     let message = match state {
+        DeadEnd::ContestFailure => "Rerun the contest.",
+        DeadEnd::CancelledReply => "Send again: Up recalls it.",
         DeadEnd::Credentials => {
             "The key is wrong or revoked. Run squad doctor; check OPENROUTER_API_KEY in your selected --env-file (default .env), or environment."
         }
@@ -108,7 +110,7 @@ pub fn next_action(state: DeadEnd) -> NextAction {
             "Raise SQUAD_DAILY_MAX_USD in configuration and restart, or wait: the daily max resets tomorrow."
         }
         DeadEnd::Stopped => "Review partial results with /save or start a new contest.",
-        DeadEnd::Failed => "Inspect failed work; select a failed reply and press t to retry.",
+        DeadEnd::Failed => "Inspect failed work; rerun the contest.",
         DeadEnd::UnknownCommand => "Use /help to find supported commands.",
         DeadEnd::OfflineMember => {
             "Check model configuration with squad doctor or choose another @member."
@@ -153,6 +155,9 @@ pub fn contest_context(state: &squad_protocol::ContestState) -> HelpContext {
 }
 
 pub fn classify_error(error: &squad_protocol::ErrorPayload) -> DeadEnd {
+    if error.contest_id.is_some() {
+        return DeadEnd::ContestFailure;
+    }
     use squad_protocol::ErrorCode as E;
     match error.code {
         E::PROVIDER_ERROR if matches!(error.provider_status, Some(401 | 403)) => {
@@ -178,6 +183,15 @@ pub fn classify_error(error: &squad_protocol::ErrorPayload) -> DeadEnd {
 
 pub fn dead_end(app: &crate::app::App) -> Option<DeadEnd> {
     if let Some(error) = &app.session.error_payload {
+        if let Some(work) = error.work_id
+            && !app.session.can_retry(work)
+        {
+            return Some(if error.contest_id.is_some() {
+                DeadEnd::ContestFailure
+            } else {
+                DeadEnd::CancelledReply
+            });
+        }
         return Some(classify_error(error));
     }
     if app.session.snapshot.daily_spend.unknown_calls > 0 {
@@ -201,16 +215,27 @@ pub fn dead_end(app: &crate::app::App) -> Option<DeadEnd> {
     if app.session.last_error.is_some() {
         return Some(DeadEnd::Error);
     }
+    let contest_start = |id: squad_protocol::ContestId| {
+        app.session.snapshot.events.iter().find_map(|e| {
+            let squad_protocol::EnvelopePayload::ContestState(state) = &e.content else {
+                return None;
+            };
+            let value = serde_json::to_value(state).ok()?;
+            (value.get("state")?.get("contestId")?.as_str()? == id.to_string())
+                .then_some(e.commit.seq)
+        })
+    };
     if let Some(contest) = app
         .session
         .contests
         .iter()
-        .next_back()
+        .max_by_key(|(id, _)| contest_start(**id))
         .filter(|(id, _)| {
             app.session.snapshot.context.active_contest.is_none()
                 && !app.session.recovery_dismissed
                 && !app.session.snapshot.context.records.iter().any(|r| {
-                    r.author == squad_protocol::Actor::Me && r.event_id.to_string() > id.to_string()
+                    r.author == squad_protocol::Actor::Me
+                        && contest_start(**id).is_some_and(|start| r.seq > start)
                 })
         })
         .map(|(_, view)| view)

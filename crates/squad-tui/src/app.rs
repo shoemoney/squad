@@ -505,7 +505,7 @@ impl App {
             .transcript
             .cards
             .get(&message_id)
-            .filter(|c| matches!(c.terminal, Some(WorkStatus::Failed | WorkStatus::Cancelled)))
+            .filter(|c| c.work_id.is_some_and(|w| self.session.can_retry(w)))
             .and_then(|c| c.work_id);
         Some((message_id, nick.clone(), work_id))
     }
@@ -520,11 +520,13 @@ impl App {
         }
         self.dirty = true;
     }
-    /// `t`: retry the focused reply's failed or cancelled work item only.
+    /// `t`: retry the focused reply's failed ordinary work item only.
     pub fn retry_focused(&mut self) {
         match self.focused_reply() {
             Some((_, _, Some(work_id))) => self.queue(actions::retry(work_id)),
-            Some(_) => self.notice = Some("Only a failed or cancelled reply can be retried".into()),
+            Some(_) => {
+                self.notice = Some("Only an unretried failed ordinary reply can be retried".into())
+            }
             None => self.notice = Some("Focus a member reply to retry it".into()),
         }
         self.dirty = true;
