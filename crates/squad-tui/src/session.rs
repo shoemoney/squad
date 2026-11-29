@@ -329,6 +329,27 @@ impl Session {
         self.restore(snapshot);
         Ok(count)
     }
+    // A terminal contest retires its internal placeholder, but an explicit
+    // follow-up or accepted ruling still owns a visible judge conversation.
+    fn restore_case(&mut self, id: CaseId) {
+        if self.cases.contains_key(&id) {
+            return;
+        }
+        if let Some(opened) =
+            self.snapshot
+                .events
+                .iter()
+                .rev()
+                .find_map(|event| match &event.content {
+                    EnvelopePayload::CaseOpened(opened) if opened.case_id == id => {
+                        Some(opened.clone())
+                    }
+                    _ => None,
+                })
+        {
+            self.cases.insert(id, (&opened).into());
+        }
+    }
     fn restore_contest(&mut self, state: ContestState) {
         let id = match &state {
             ContestState::Generic(s) => s.contest_id,
@@ -388,10 +409,15 @@ impl Session {
         };
         // A case can precede its owner's first state event, including in history.
         // Reclassify those cards once the owner is known (also on restore).
-        if matches!(&state, ContestState::Tune(_) | ContestState::BlowItUp(_)) {
+        if !contest_active(&state)
+            || matches!(&state, ContestState::Tune(_) | ContestState::BlowItUp(_))
+        {
             let previous = self.cases.len();
-            self.cases
-                .retain(|_, case| case.opened.contest_id != Some(id));
+            self.cases.retain(|_, case| {
+                case.opened.contest_id != Some(id)
+                    || !case.entries.is_empty()
+                    || case.original_verdict.is_some()
+            });
             if self.cases.len() != previous {
                 self.presentation_epoch = self.presentation_epoch.wrapping_add(1);
             }
@@ -1224,7 +1250,11 @@ impl Session {
                     matches!(
                         self.contests.get(&id).and_then(|view| view.state.as_ref()),
                         Some(ContestState::Tune(_) | ContestState::BlowItUp(_))
-                    )
+                    ) || self
+                        .contests
+                        .get(&id)
+                        .and_then(|v| v.state.as_ref())
+                        .is_some_and(|s| !contest_active(s))
                 }) {
                     // These cases scope internal judge work. Their accepted output
                     // is a contest artifact, not a standalone case.ruling.
@@ -1234,11 +1264,13 @@ impl Session {
                 }
             }
             EnvelopePayload::CaseRuling(r) => {
+                self.restore_case(r.case_id);
                 if let Some(c) = self.cases.get_mut(&r.case_id) {
                     c.add_ruling(r);
                 }
             }
             EnvelopePayload::CaseFollowup(f) => {
+                self.restore_case(f.case_id);
                 let text = self
                     .snapshot
                     .context
@@ -1283,6 +1315,10 @@ impl Session {
                 });
             }
             EnvelopePayload::Verdict(v) => {
+                self.restore_case(v.case_id);
+                if let Some(case) = self.cases.get_mut(&v.case_id) {
+                    case.original_verdict = Some(base.id);
+                }
                 self.contests.entry(v.debate_id).or_default().verdict = Some(v.clone());
                 self.record(
                     base,

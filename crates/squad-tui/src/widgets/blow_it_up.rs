@@ -63,27 +63,39 @@ pub fn render(view: &View) -> Vec<String> {
 pub fn severity_color(severity: squad_protocol::blow_it_up::Severity) -> ratatui::style::Color {
     crate::fx::blow_it_up::severity_color(severity)
 }
-pub fn styled_lines(view: &View) -> Vec<ratatui::text::Line<'static>> {
-    render(view)
-        .into_iter()
-        .map(|text| {
-            use squad_protocol::blow_it_up::Severity;
-            let severity = [
-                Severity::Critical,
-                Severity::High,
-                Severity::Medium,
-                Severity::Low,
-            ]
-            .into_iter()
-            .find(|s| text.starts_with(&format!("### {}", squad_protocol::human::label(s))));
-            if let Some(s) = severity {
-                ratatui::text::Line::styled(
-                    text,
-                    ratatui::style::Style::default().fg(severity_color(s)),
-                )
-            } else {
-                ratatui::text::Line::raw(text)
-            }
-        })
+/// Accepted report rows, preserving severity and the evidence expansion control.
+pub fn terminal_report(view: &View) -> Vec<ratatui::text::Line<'static>> {
+    let Some(report) = view
+        .artifacts
+        .values()
+        .find(|a| a.artifact_kind.as_str() == "blow_it_up.report")
+        .and_then(|a| a.body.as_ref())
+        .and_then(|body| validation::decode::<blow_it_up::BlowItUpReport>(body).ok())
+    else {
+        return vec![];
+    };
+    squad_core::export::blow_it_up::report_text(&report, view.killed_expanded)
+        .lines()
+        .skip(2)
+        .map(|text| style_line(text.to_owned()))
         .collect()
+}
+pub fn styled_lines(view: &View) -> Vec<ratatui::text::Line<'static>> {
+    render(view).into_iter().map(style_line).collect()
+}
+fn style_line(text: String) -> ratatui::text::Line<'static> {
+    use squad_protocol::blow_it_up::Severity;
+    let severity = [
+        Severity::Critical,
+        Severity::High,
+        Severity::Medium,
+        Severity::Low,
+    ]
+    .into_iter()
+    .find(|s| text.starts_with(&format!("### {}", squad_protocol::human::label(s))));
+    if let Some(s) = severity {
+        ratatui::text::Line::styled(text, ratatui::style::Style::default().fg(severity_color(s)))
+    } else {
+        ratatui::text::Line::raw(text)
+    }
 }

@@ -647,11 +647,165 @@ impl Composed {
                 model.presentation.pick_revision = revision + pick.request.eligible.len() as u64;
                 models.push(model);
             }
+            // Terminal state owns the card, regardless of which mode last painted a phase.
+            // Keep reports, but never carry pending rounds, work rows or judge placeholders
+            // across this boundary. This also covers cancelled preflight/selection cards.
+            for (id, contest) in &session.contests {
+                let Some(state) = &contest.state else {
+                    continue;
+                };
+                let Some(mut lines) = widgets::contest_status::terminal_lines(state) else {
+                    continue;
+                };
+                if matches!(state, ContestState::Debate(s) if matches!(s.state, DebateStatus::Stopped | DebateStatus::CompleteUnjudged | DebateStatus::Failed))
+                    && contest.verdict.is_none()
+                {
+                    lines.push("[/judge] Final verdict using existing scores".into());
+                }
+                let styled_report = match state {
+                    ContestState::BlowItUp(_) => {
+                        let mut view = contest.blow_it_up.clone();
+                        view.killed_expanded = expanded;
+                        widgets::blow_it_up::terminal_report(&view)
+                    }
+                    ContestState::Negotiate(_) => {
+                        let mut report = contest.negotiate.clone();
+                        report.artifacts.retain(|_, artifact| {
+                            artifact.artifact_kind.as_str() == "negotiate.report"
+                        });
+                        widgets::negotiate::render_width(&report, usize::from(body_width))
+                            .into_iter()
+                            .skip(3)
+                            .map(Line::from)
+                            .collect()
+                    }
+                    ContestState::Debugging(_) => {
+                        widgets::debugging::terminal_report(&contest.debugging)
+                    }
+                    _ => vec![],
+                };
+                let mut reports = squad_core::export::ExportSnapshot::default();
+                for event in &session.snapshot.events {
+                    let belongs = match &event.content {
+                        EnvelopePayload::ContestArtifact(a) => a.contest_id == *id,
+                        EnvelopePayload::SurveyReport(r) => r.contest_id == *id,
+                        EnvelopePayload::CensusReport(r) => r.contest_id == *id,
+                        EnvelopePayload::CrosscheckReport(r) => r.contest_id == *id,
+                        EnvelopePayload::ProbeReport(r) => r.contest_id == *id,
+                        EnvelopePayload::GrillComplete(r) => r.contest_id == *id,
+                        EnvelopePayload::GrillPlan(r) => r.contest_id == *id,
+                        _ => false,
+                    };
+                    if !belongs {
+                        continue;
+                    }
+                    if let Some(report) = widgets::contest_status::terminal_report(&event.content) {
+                        if styled_report.is_empty() {
+                            lines.push(report);
+                        }
+                    } else if !matches!(event.content, EnvelopePayload::ContestArtifact(_)) {
+                        reports.events.push(event.clone());
+                    }
+                }
+                if !reports.events.is_empty()
+                    && let Ok(report) =
+                        squad_core::export::render(&reports, ExportScope::Room, None)
+                {
+                    lines.push(
+                        report
+                            .trim_start_matches("# Squad transcript\n\n")
+                            .to_owned(),
+                    );
+                }
+                if let Some(view) = session.debates.get(id) {
+                    if let Some(topic) = &view.topic {
+                        lines.push(topic.clone());
+                    }
+                    for round in &view.rounds {
+                        for turn in &round.turns {
+                            if turn.is_final {
+                                lines.push(format!(
+                                    "Round {} · @{}\n{}",
+                                    round.round, turn.nick, turn.text
+                                ));
+                            }
+                        }
+                    }
+                }
+                if let Some(view) = session.tournaments.get(id) {
+                    if let Some(champion) = &view.champion {
+                        lines.push(format!("Champion: @{champion}"));
+                    }
+                    for round in &view.rounds {
+                        for entry in &round.entries {
+                            if !entry.text.is_empty() {
+                                lines.push(format!("@{}: {}", entry.nick, entry.text));
+                            }
+                        }
+                        for rank in &round.ranking {
+                            lines.push(format!(
+                                "@{} · {} · {}",
+                                rank.nick, rank.score, rank.critique
+                            ));
+                        }
+                    }
+                }
+                let key = identity(id);
+                models.retain(|model| model.id != key);
+                self.graphics.remove(&key);
+                let kind = serde_json::to_value(state).expect("serializable state");
+                let title =
+                    if matches!(state, ContestState::Generic(_) | ContestState::Selection(_)) {
+                        kind["state"]["kind"].as_str()
+                    } else {
+                        kind["kind"].as_str()
+                    }
+                    .unwrap_or("contest")
+                    .to_uppercase();
+                let mut model = TranscriptMessage::new(key, title, lines.join("\n"));
+                model.presentation.report_revision = session.snapshot.events.len() as u64;
+                if !styled_report.is_empty()
+                    || matches!(
+                        state,
+                        ContestState::Census(_) | ContestState::Survey(_) | ContestState::Probe(_)
+                    )
+                    || matches!(state, ContestState::Generic(s) if s.kind == ContestKind::Crosscheck)
+                {
+                    let mut styled: Vec<Line<'static>> = lines
+                        .iter()
+                        .flat_map(|text| text.lines().map(|line| Line::from(line.to_owned())))
+                        .collect();
+                    styled.extend(styled_report);
+                    let height = styled
+                        .iter()
+                        .map(|line| line.width().div_ceil(usize::from(body_width.max(1))) * 2 + 1)
+                        .sum::<usize>()
+                        .min(usize::from(u16::MAX)) as u16;
+                    let mut scratch = Buffer::empty(Rect::new(0, 0, body_width, height));
+                    ratatui::widgets::Widget::render(
+                        ratatui::widgets::Paragraph::new(styled)
+                            .wrap(ratatui::widgets::Wrap { trim: false }),
+                        scratch.area,
+                        &mut scratch,
+                    );
+                    let height = (0..scratch.area.height)
+                        .rfind(|y| (0..body_width).any(|x| scratch[(x, *y)].symbol() != " "))
+                        .map_or(0, |y| usize::from(y) + 1);
+                    model.source.clear();
+                    model.widget_rows = rows(&scratch, height);
+                    model.presentation.expanded = expanded;
+                }
+                models.push(model);
+            }
         }
         // Shared script progress belongs inside the same anchored, cached card.
         for model in &mut models {
             let id: ContestId = model.id.to_string().parse().expect("protocol UUID");
             if let Some(contest) = session.contests.get(&id)
+                && contest
+                    .state
+                    .as_ref()
+                    .is_none_or(crate::session::contest_active)
                 && (!contest.steps.is_empty() || !contest.work.is_empty())
                 && matches!(
                     model.author.as_str(),

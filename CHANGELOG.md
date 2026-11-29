@@ -76,6 +76,9 @@ All notable changes to Squad will be documented in this file, following
 - Participant pick examples use eligible room members and explain names-only selection.
 - `/save` names contest results from their own topic, shows the result and absolute path,
   and explains missing folders or denied permissions while preserving the draft.
+- All contest modes now show a clear terminal outcome and a save or rerun hint,
+  retaining reports while retiring stale phases and internal judging cards on completion,
+  stop, failure and cancellation, including after resume.
 
 ### Internal
 
