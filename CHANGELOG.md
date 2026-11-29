@@ -30,6 +30,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Budget display refresh failures log a warning and preserve the request outcome and final receipt.
+
 - Esc dismisses the outcome bar after overlays and stop actions; /clear and new requests retire it too.
 
 - Outcome actions and recovery help share result availability: /save for available partial results, /export otherwise.

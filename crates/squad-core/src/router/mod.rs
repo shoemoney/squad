@@ -339,8 +339,11 @@ impl Router {
                     )?;
                     Ok(group.accepted(refresh_id))
                 },
-            )?;
-            outcome.events.extend(refreshed.events);
+            );
+            match refreshed {
+                Ok(refreshed) => outcome.events.extend(refreshed.events),
+                Err(error) => tracing::warn!(%error, "Budget display refresh failed"),
+            }
         }
         if !outcome.duplicate
             && let RequestResult::Accepted {
