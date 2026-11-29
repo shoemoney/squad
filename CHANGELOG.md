@@ -32,7 +32,7 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
-- Filter background replies through the normal event reader across startup and composer handoff, preserving typed keys and applying late auto-theme answers without a raw stdin race.
+- Filter background replies through the normal event reader across startup and composer handoff, preserving typed keys and applying late auto-theme answers without a raw stdin race or a competing keyboard-probe terminator.
 
 - Show provider failure retry guidance only once on each reply card.
 

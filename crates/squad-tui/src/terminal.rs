@@ -32,6 +32,12 @@ pub const SYNC_QUERY: &[u8] = b"\x1b[?2026$p";
 /// terminal answers DA1, so its reply marks "nothing more is coming" and lets a terminal
 /// that ignores OSC 11 finish at once; a terminal that answers neither costs the timeout.
 pub const BACKGROUND_QUERY: &[u8] = b"\x1b]11;?\x07\x1b[c";
+/// The asynchronous probe needs no DA fence; an extra DA could terminate the
+/// keyboard-enhancement probe before its own reply has arrived.
+pub fn request_background(writer: &mut impl Write) -> io::Result<()> {
+    writer.write_all(b"\x1b]11;?\x07")?;
+    writer.flush()
+}
 pub const BACKGROUND_TIMEOUT: Duration = Duration::from_millis(200);
 /// Over SSH the reply has a network round trip to make.
 pub const BACKGROUND_TIMEOUT_REMOTE: Duration = Duration::from_millis(500);
@@ -293,9 +299,7 @@ impl TerminalGuard {
         }
         // The normal event reader owns all input, including delayed replies. Never
         // race it with a raw stdin read or discard keystrokes during startup.
-        let _ = io::stdout()
-            .write_all(BACKGROUND_QUERY)
-            .and_then(|()| io::stdout().flush());
+        let _ = request_background(&mut io::stdout());
     }
 
     /// Deferred until a frame is visible; run before the event reader starts.

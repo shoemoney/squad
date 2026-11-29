@@ -261,3 +261,11 @@ fn late_background_replies_never_become_composer_text_and_real_keys_survive() {
         assert_eq!(a.theme.mode(), ThemeMode::Light);
     }
 }
+
+#[test]
+fn async_background_probe_cannot_end_keyboard_negotiation_early() {
+    let mut written = Vec::new();
+    squad_tui::terminal::request_background(&mut written).unwrap();
+    assert_eq!(written, b"\x1b]11;?\x07");
+    assert!(!written.windows(3).any(|bytes| bytes == b"\x1b[c"));
+}
