@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-11-29
+
 ### Added
 
 - `/save [path]` writes the headline result, not the evidence, of the newest finished contest
