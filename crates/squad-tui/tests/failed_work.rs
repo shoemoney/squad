@@ -130,15 +130,27 @@ fn failed_work_before_tokens_and_partial_are_selectable_and_retryable() {
             .iter()
             .find(|r| r.kind.as_str() == "work.failed")
             .unwrap();
-        a.msg_focus = Some(r.event_id);
+        let event_id = r.event_id;
         let id = r.message_id.unwrap();
+        use crossterm::event::{Event, KeyEvent};
+        use squad_tui::help::bindings::{Action, BINDINGS};
+        let press = |app: &mut App, action| {
+            let binding = BINDINGS.iter().find(|b| b.action == action).unwrap();
+            app.handle(
+                Event::Key(KeyEvent::new(binding.code, binding.modifiers)),
+                Duration::ZERO,
+            );
+        };
+        press(&mut a, Action::Focus);
+        press(&mut a, Action::Down);
+        assert_eq!(a.msg_focus, Some(event_id));
         assert_eq!(a.session.transcript.cards[&id].work_id, Some(g.work_id));
         assert!(
             a.session.transcript.cards[&id]
                 .text
                 .contains("squad doctor")
         );
-        a.retry_focused();
+        press(&mut a, Action::Retry);
         assert!(matches!(a.pending, Some(Request::Retry { work_id, .. }) if work_id == g.work_id));
         g.attempt += 1;
         complete(&mut a.session, &g, "recovered");
