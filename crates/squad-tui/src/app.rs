@@ -32,6 +32,7 @@ pub enum EscapeAction {
     Stop,
     Arm,
     Outcome,
+    Accounting,
     Wait,
 }
 impl EscapeAction {
@@ -75,6 +76,7 @@ pub struct App {
     pub awaiting_ack: bool,
     pub pending_updates: Vec<VariableUpdate>,
     pub notice: Option<String>,
+    accounting_dismissed: Option<(String, u32)>,
     pub stop_confirmation: Option<Duration>,
     stop_was_contest: bool,
     pub transient: Option<String>,
@@ -116,6 +118,14 @@ impl App {
                 None => message,
             });
         }
+    }
+    pub fn accounting_visible(&self) -> bool {
+        let spend = &self.session.snapshot.daily_spend;
+        spend.unknown_calls > 0
+            && !self
+                .accounting_dismissed
+                .as_ref()
+                .is_some_and(|(day, count)| *day == spend.day && spend.unknown_calls <= *count)
     }
     pub fn help_context(&self) -> crate::help::HelpContext {
         use crate::help::HelpContext as H;
@@ -190,7 +200,7 @@ impl App {
             }
             return H::Transcript;
         }
-        if self.notice.is_some() || self.session.last_error.is_some() {
+        if self.notice.is_some() || self.session.last_error.is_some() || self.accounting_visible() {
             return H::Error;
         }
         H::Composer
@@ -230,6 +240,7 @@ impl App {
             awaiting_ack: false,
             pending_updates: vec![],
             notice: None,
+            accounting_dismissed: None,
             stop_confirmation: None,
             stop_was_contest: false,
             transient: None,
@@ -843,6 +854,8 @@ impl App {
             Arm
         } else if !self.composed.outcome_bar.is_empty() {
             Outcome
+        } else if self.accounting_visible() {
+            Accounting
         } else {
             Wait
         }
@@ -908,6 +921,10 @@ impl App {
                     .dismiss_outcome(crate::widgets::contest_status::latest_contest(
                         &self.session,
                     ))
+            }
+            Accounting => {
+                let spend = &self.session.snapshot.daily_spend;
+                self.accounting_dismissed = Some((spend.day.clone(), spend.unknown_calls));
             }
             Wait => return,
         }

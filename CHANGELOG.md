@@ -30,6 +30,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Accounting notices can be dismissed with Esc and yield to current request errors and other recovery guidance; held reserves are unaffected.
+
 - Handled local commands leave the composer empty and remain in history, including refused /save; the input recipient label always has a fallback.
 
 - Terminal reply failures publish the final released reserve; the store was correct and the pending-dollar header was stale. Unknown-cost attempts keep their holds.

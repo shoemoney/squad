@@ -113,7 +113,7 @@ fn dead_end_terminal_and_offline_states_render_real_room() {
         assert!(
             frame.contains("Next:")
                 && frame.contains(match status {
-                    "stopped" => "Review partial",
+                    "stopped" => "Use /save when partial results exist",
                     "failed" => "Inspect failed",
                     _ => "Check model",
                 }),
@@ -271,4 +271,23 @@ fn dismissed_contest_recovery_does_not_reappear() {
     assert_eq!(help::dead_end(&app), Some(DeadEnd::Failed));
     app.session.dismiss_error();
     assert_eq!(help::dead_end(&app), None);
+}
+
+#[test]
+fn dead_end_accounting_is_dismissible_and_current_error_wins() {
+    use squad_tui::app::EscapeAction;
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
+    app.session.snapshot.daily_spend.unknown_calls = 1;
+    app.session.snapshot.daily_spend.reserved_usd = 0.95;
+    app.session.last_error = Some("Current request failed".into());
+    assert_eq!(help::dead_end(&app), Some(DeadEnd::Error));
+    app.escape(Duration::ZERO);
+    assert_eq!(help::dead_end(&app), Some(DeadEnd::Accounting));
+    assert_eq!(app.escape_action(Duration::ZERO), EscapeAction::Accounting);
+    app.escape(Duration::ZERO);
+    assert_ne!(help::dead_end(&app), Some(DeadEnd::Accounting));
+    assert_eq!(app.session.snapshot.daily_spend.unknown_calls, 1);
+    assert_eq!(app.session.snapshot.daily_spend.reserved_usd, 0.95);
+    app.session.snapshot.daily_spend.unknown_calls = 2;
+    assert_eq!(help::dead_end(&app), Some(DeadEnd::Accounting));
 }

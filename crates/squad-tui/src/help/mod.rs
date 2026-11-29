@@ -97,7 +97,7 @@ pub fn next_action(state: DeadEnd) -> NextAction {
             "The contest output was malformed. Rerun the contest command; reply retry cannot restart it."
         }
         DeadEnd::Accounting => {
-            "Cost unknown: pending is a held reserve, unknown counts calls without a final cost. Accounting settles later."
+            "Cost unknown: pending is a held reserve, unknown counts calls without a final cost. Accounting settles later; Esc dismisses this notice."
         }
         DeadEnd::Error => "Read the error details; use /help for available actions.",
         DeadEnd::Recipient => "Add @all or a member name, then press Enter.",
@@ -194,13 +194,6 @@ pub fn classify_error(error: &squad_protocol::ErrorPayload) -> DeadEnd {
 }
 
 pub fn dead_end(app: &crate::app::App) -> Option<DeadEnd> {
-    if let Some(error) = &app.session.error_payload {
-        return Some(classify_error(error));
-    }
-    if app.session.snapshot.daily_spend.unknown_calls > 0 {
-        return Some(DeadEnd::Accounting);
-    }
-
     if let Some(error) = app
         .preview
         .as_ref()
@@ -214,6 +207,9 @@ pub fn dead_end(app: &crate::app::App) -> Option<DeadEnd> {
             | squad_protocol::ErrorCode::UNKNOWN_RECIPIENT => DeadEnd::Recipient,
             _ => DeadEnd::Validation,
         });
+    }
+    if let Some(error) = &app.session.error_payload {
+        return Some(classify_error(error));
     }
     if app.session.last_error.is_some() {
         return Some(DeadEnd::Error);
@@ -257,6 +253,9 @@ pub fn dead_end(app: &crate::app::App) -> Option<DeadEnd> {
         || !app.session.transcript.follow
     {
         return None;
+    }
+    if app.accounting_visible() {
+        return Some(DeadEnd::Accounting);
     }
     if app.session.snapshot.events.is_empty()
         && app.session.transcript.cards.is_empty()

@@ -18,7 +18,7 @@ pub static Error: HelpTopic = HelpTopic {
         "5xx or network: temporary provider problem; retry or ask another member.",
         "Daily max: raise SQUAD_DAILY_MAX_USD and restart, or wait for tomorrow's reset.",
         "Malformed contest output: rerun the contest command.",
-        "Pending is a held cost reserve. Unknown counts calls whose final cost has not arrived; accounting settles later.",
+        "Pending is a held cost reserve. Unknown counts calls whose final cost has not arrived; accounting settles later. Esc dismisses the accounting notice after current errors and other overlays.",
     ],
     see_also: &[HelpContext::Composer],
 };
