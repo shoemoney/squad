@@ -1208,3 +1208,52 @@ fn help_coverage_reader_enter_uses_visible_example_after_leaving_search() {
     assert!(a.help.is_none());
     assert!(a.input.text().contains("$rank"));
 }
+
+#[test]
+fn help_coverage_queued_provider_work_is_healthy_but_final_unknown_cost_is_not() {
+    use squad_protocol::*;
+    let mut a = app();
+    a.session.snapshot.context.active_contest = Some(help_state("COLLECTING"));
+    a.session.snapshot.daily_spend.day = "2026-11-29".into();
+    a.session.snapshot.daily_spend.unknown_calls = 1;
+    let work = WorkId::new();
+    a.session.snapshot.events.push(help_event(
+        EnvelopePayload::WorkState(WorkStateEvent {
+            work_id: work,
+            trigger_event_id: EventId::new(),
+            target: Target::Member("alice".parse().unwrap()),
+            context_id: ContextId("member:alice".into()),
+            attempt: 1,
+            status: WorkStatus::Queued,
+            error: None,
+            debate_id: None,
+            case_id: None,
+            contest_id: None,
+        }),
+        1,
+    ));
+    assert_eq!(a.help_context(), HelpContext::Composer);
+    let record: UsageRecord = serde_json::from_value(serde_json::json!({
+        "workId": work, "attempt":1, "target":Target::Member("alice".parse().unwrap()),
+        "contextId":"member:alice", "model":"fixture/alice", "startedAt":"2026-11-29T00:00:00Z",
+        "endedAt":"2026-11-29T00:00:01Z", "outcome":"completed", "usage":null,
+        "responseModel":null, "day":"2026-11-29"
+    }))
+    .unwrap();
+    a.session
+        .snapshot
+        .events
+        .push(help_event(EnvelopePayload::UsageRecord(record.clone()), 2));
+    assert_eq!(a.help_context(), HelpContext::Error);
+    let mut settled = record;
+    settled.usage = Some(Usage {
+        input_tokens: 1,
+        output_tokens: 1,
+        cost_usd: Some(0.01),
+    });
+    a.session
+        .snapshot
+        .events
+        .push(help_event(EnvelopePayload::UsageRecord(settled), 3));
+    assert_eq!(a.help_context(), HelpContext::Composer);
+}

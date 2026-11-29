@@ -20,6 +20,8 @@ All notable changes to Squad will be documented in this file, following
 
 - Current validation errors retain help priority, human-answer examples are concrete and parser-checked, and Enter in the reader always uses the visible example after leaving search. Provider recovery only offers retry for an eligible target.
 
+- Healthy provider work remains the help context while its committed state is Queued; completed calls with missing final costs still select accounting recovery during other work.
+
 ## [0.4.0] - 2026-11-29
 
 ### Added

@@ -384,7 +384,8 @@ pub fn command_hint(name: &str) -> String {
 }
 
 /// The store counts live provider calls as unknown until billing arrives.
-/// Only the portion not explained by currently running work is uncertainty.
+/// Queued work may already be executing: provider starts do not emit a Running event.
+/// Explicit completed calls with missing costs remain uncertainty even during new work.
 pub fn accounting_uncertain(app: &crate::app::App) -> bool {
     if !app.accounting_visible() {
         return false;
@@ -395,9 +396,27 @@ pub fn accounting_uncertain(app: &crate::app::App) -> bool {
             work.insert(w.work_id, &w.status);
         }
     }
+    let mut usage = std::collections::BTreeMap::new();
+    for event in &app.session.snapshot.events {
+        if let squad_protocol::EnvelopePayload::UsageRecord(record) = &event.content {
+            usage.insert((record.work_id, record.attempt), record);
+        }
+    }
+    if usage.values().any(|r| {
+        r.day == app.session.snapshot.daily_spend.day
+            && r.ended_at.is_some()
+            && r.usage.as_ref().and_then(|u| u.cost_usd).is_none()
+    }) {
+        return true;
+    }
     let running = work
         .values()
-        .filter(|s| matches!(s, squad_protocol::WorkStatus::Running))
+        .filter(|s| {
+            matches!(
+                s,
+                squad_protocol::WorkStatus::Queued | squad_protocol::WorkStatus::Running
+            )
+        })
         .count();
     usize::try_from(app.session.snapshot.daily_spend.unknown_calls).unwrap_or(usize::MAX) > running
 }
