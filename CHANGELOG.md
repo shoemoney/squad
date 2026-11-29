@@ -43,6 +43,10 @@ All notable changes to Squad will be documented in this file, following
 - A request refused by the daily cap no longer claims its request id, so a retry after
   raising the cap is not an idempotency conflict.
 
+- `/set` lists every setting with current values, ranges, defaults and purpose;
+  updates show old and new values and when they apply. Help and doctor share
+  parser inventories, and command errors suggest valid commands and live nicks.
+
 ### Fixed
 
 - `/save` now saves only the debate verdict, the grill's final plan (without the Q&A appendix)

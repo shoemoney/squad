@@ -626,47 +626,109 @@ impl EffectiveEnvironment {
         if name.trim().is_empty() {
             errors.push(ConfigError::EmptyUserName);
         }
+        let spec = crate::parser::VariableName::Rounds.spec();
         let rounds = take!(
             bounded(
-                &get("SQUAD_ROUNDS", &DEFAULT_ROUNDS.to_string()),
-                MIN_ROUNDS,
-                MAX_ROUNDS,
+                &get(
+                    &format!("SQUAD_{}", spec.name.as_str()),
+                    &spec.default.to_string()
+                ),
+                spec.min,
+                spec.max
             )
             .ok_or(ConfigError::Rounds),
-            DEFAULT_ROUNDS
+            spec.default
         );
+        let spec = crate::parser::VariableName::GrillRounds.spec();
         let grill_rounds = take!(
             bounded(
-                &get("SQUAD_GRILL_ROUNDS", &DEFAULT_GRILL_ROUNDS.to_string()),
-                MIN_GRILL_ROUNDS,
-                MAX_GRILL_ROUNDS,
+                &get(
+                    &format!("SQUAD_{}", spec.name.as_str()),
+                    &spec.default.to_string()
+                ),
+                spec.min,
+                spec.max
             )
             .ok_or(ConfigError::GrillRounds),
-            DEFAULT_GRILL_ROUNDS
+            spec.default
         );
+        let spec = crate::parser::VariableName::NegotiateRounds.spec();
         let negotiate_rounds = take!(
-            bounded(&get("SQUAD_NEGOTIATE_ROUNDS", "3"), 1, 6).ok_or(ConfigError::NegotiateRounds),
-            3
+            bounded(
+                &get(
+                    &format!("SQUAD_{}", spec.name.as_str()),
+                    &spec.default.to_string()
+                ),
+                spec.min,
+                spec.max
+            )
+            .ok_or(ConfigError::NegotiateRounds),
+            spec.default
         );
+        let spec = crate::parser::VariableName::ReadbackRounds.spec();
         let readback_rounds = take!(
-            bounded(&get("SQUAD_READBACK_ROUNDS", "2"), 1, 4).ok_or(ConfigError::ReadbackRounds),
-            2
+            bounded(
+                &get(
+                    &format!("SQUAD_{}", spec.name.as_str()),
+                    &spec.default.to_string()
+                ),
+                spec.min,
+                spec.max
+            )
+            .ok_or(ConfigError::ReadbackRounds),
+            spec.default
         );
+        let spec = crate::parser::VariableName::DebugRounds.spec();
         let debug_rounds = take!(
-            bounded(&get("SQUAD_DEBUG_ROUNDS", "3"), 1, 6).ok_or(ConfigError::DebugRounds),
-            3
+            bounded(
+                &get(
+                    &format!("SQUAD_{}", spec.name.as_str()),
+                    &spec.default.to_string()
+                ),
+                spec.min,
+                spec.max
+            )
+            .ok_or(ConfigError::DebugRounds),
+            spec.default
         );
+        let spec = crate::parser::VariableName::PrdHumanReview.spec();
         let prd_human_review = take!(
-            bounded(&get("SQUAD_PRD_HUMAN_REVIEW", "0"), 0, 1).ok_or(ConfigError::PrdHumanReview),
-            0
+            bounded(
+                &get(
+                    &format!("SQUAD_{}", spec.name.as_str()),
+                    &spec.default.to_string()
+                ),
+                spec.min,
+                spec.max
+            )
+            .ok_or(ConfigError::PrdHumanReview),
+            spec.default
         );
+        let spec = crate::parser::VariableName::TuneGenerations.spec();
         let tune_generations = take!(
-            bounded(&get("SQUAD_TUNE_GENERATIONS", "3"), 1, 6).ok_or(ConfigError::TuneGenerations),
-            3
+            bounded(
+                &get(
+                    &format!("SQUAD_{}", spec.name.as_str()),
+                    &spec.default.to_string()
+                ),
+                spec.min,
+                spec.max
+            )
+            .ok_or(ConfigError::TuneGenerations),
+            spec.default
         );
+        let spec = crate::parser::VariableName::CensusPasses.spec();
         let census_passes = take!(
-            bounded(&get("SQUAD_CENSUS_PASSES", "2"), 1, 5).ok_or(ConfigError::CensusPasses),
-            2
+            bounded(
+                &get(
+                    &format!("SQUAD_{}", spec.name.as_str()),
+                    &spec.default.to_string()
+                ),
+                spec.min,
+                spec.max
+            )
+            .ok_or(ConfigError::CensusPasses),
+            spec.default
         );
         let daily_max_usd = take!(
             money(

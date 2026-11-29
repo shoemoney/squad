@@ -82,7 +82,7 @@ async fn census_past_five_passes_is_rejected_with_the_exact_message() {
     assert_eq!(error.code, ErrorCode::INVALID_COMMAND);
     assert_eq!(
         error.message,
-        "CENSUS_PASSES must be an integer from 1 to 5."
+        "CENSUS_PASSES must be an integer from 1 to 5.\nTry: /set CENSUS_PASSES 2"
     );
     assert_eq!(f.scalar("SELECT COUNT(*) FROM contests"), 0);
     room.shutdown().await.unwrap();

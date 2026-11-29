@@ -3,7 +3,10 @@ pub mod errors;
 pub mod lexer;
 #[allow(clippy::module_inception)]
 mod parser;
+mod teaching;
 mod types;
+use teaching::recipient_error;
+pub use teaching::{command_help, export_scopes, nearest};
 pub mod validate_context;
 pub use parser::{HELP_EXAMPLES, SLASH_COMMANDS, resolve_recipients};
 mod context;

@@ -153,7 +153,9 @@ pub fn plan(
                 .filter(|r| matches!(r.author, Actor::Member(_)) && !r.content.trim().is_empty())
                 .max_by_key(|r| r.seq)
         })
-        .ok_or("Nothing to save yet: no finished contest and no reply.")?;
+        .ok_or(
+            "Nothing to save; ask a question or finish a contest first.\nTry: @all <question>",
+        )?;
     Ok(SaveJob {
         request_id,
         source: SaveSource::Text(message.content.clone()),

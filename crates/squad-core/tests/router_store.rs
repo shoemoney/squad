@@ -912,3 +912,41 @@ fn storage_ceiling_refuses_new_generation_but_keeps_cleanup_and_history() {
             .result,
     );
 }
+
+#[test]
+fn teaching_settings_show_current_values_acknowledge_changes_and_share_help() {
+    let (_store, mut router) = fixture();
+    let result = router
+        .process(
+            Request::Configure {
+                request_id: EventId::new(),
+                updates: vec![VariableUpdate {
+                    name: VariableName::Rounds,
+                    value: 2,
+                }],
+            },
+            None,
+        )
+        .unwrap();
+    assert!(
+        matches!(result.result, RequestResult::Internal(InternalResult::Text { text }) if text == "ROUNDS: 10 → 2 · applies to the next contest")
+    );
+    assert_eq!(result.events.len(), 1);
+    let result = router
+        .process(
+            Request::Configure {
+                request_id: EventId::new(),
+                updates: vec![],
+            },
+            None,
+        )
+        .unwrap();
+    assert!(
+        matches!(result.result, RequestResult::Internal(InternalResult::Text { text }) if text.contains("ROUNDS | 2 | 1-20 | 10") && text.contains("PRD_HUMAN_REVIEW"))
+    );
+    assert!(result.events.is_empty());
+    let result = router.process(Request::Help, None).unwrap();
+    assert!(
+        matches!(result.result, RequestResult::Internal(InternalResult::Text { text }) if text == parser::command_help())
+    );
+}

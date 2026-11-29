@@ -315,7 +315,15 @@ fn descriptions_use_resolved_models_and_parser_command_hints() {
     );
     assert_eq!(typeahead::describe("/stop", &[]), "[@nick]");
     for (name, hint) in SLASH_COMMANDS {
-        assert_eq!(typeahead::describe(name, &[]), *hint);
+        if *name == "/set" {
+            let hint = typeahead::describe(name, &[]);
+            assert_eq!(hint, squad_protocol::parser::variable_usage());
+            for v in squad_protocol::parser::VARIABLE_INVENTORY {
+                assert!(hint.contains(v.name.as_str()));
+            }
+        } else {
+            assert_eq!(typeahead::describe(name, &[]), *hint);
+        }
     }
     for (name, _) in typeahead::MODES {
         let raw = match *name {
@@ -383,7 +391,7 @@ fn slash_registry_entries_are_recognized_by_the_real_parser() {
         };
         if let Err(error) = squad_protocol::parse(&raw, &SubmissionMeta::default(), &context()) {
             assert!(
-                !error.message.starts_with("Unknown slash command:"),
+                !error.message.starts_with("Unknown command;"),
                 "{raw}: {error:?}"
             );
             assert!(!error.message.starts_with("Usage:"), "{raw}: {error:?}");

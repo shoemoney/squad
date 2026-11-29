@@ -163,9 +163,13 @@ fn prd_review_enforces_both_note_caps_and_allows_continue() {
     assert!(super::parser::parse_snapshot("/continue", &ctx).is_ok());
 }
 #[test]
-fn enabled_export_usage_lists_new_scopes() {
+fn invalid_export_scope_suggests_without_dumping_grammar() {
     let ctx = ParserSnapshot::default();
     let error =
         with_new_modes(|| super::parser::parse_snapshot("/export unknown", &ctx)).unwrap_err();
-    assert!(error.message.contains("tune|bass_ackwards_prd"));
+    assert!(
+        error.message.contains("see /help export") || error.message.contains("See /help export")
+    );
+    assert!(error.message.contains("Try: /export"));
+    assert!(!error.message.contains('|'));
 }
