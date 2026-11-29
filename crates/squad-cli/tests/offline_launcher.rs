@@ -141,7 +141,11 @@ fn launcher_passes_only_the_presentation_variables_through() {
         ["unset", "unset", "unset", "unset", "unset"],
         "unset stays unset"
     );
-    assert_eq!(run(&[("NO_COLOR", "")])[0], "", "an empty value is still passed, not invented");
+    assert_eq!(
+        run(&[("NO_COLOR", "")])[0],
+        "",
+        "an empty value is still passed, not invented"
+    );
 }
 
 #[test]
@@ -167,7 +171,13 @@ fn launcher_hands_presentation_variables_to_the_tmux_session_by_name() {
     let text = String::from_utf8(output.stdout).unwrap();
     assert!(text.contains("\n-e\nSQUAD_THEME=light\n"), "{text}");
     assert!(text.contains("\n-e\nCOLORTERM=24bit\n"), "{text}");
-    assert!(!text.contains("NO_COLOR") && !text.contains("UNRELATED_SECRET"), "{text}");
+    assert!(
+        !text.contains("NO_COLOR") && !text.contains("UNRELATED_SECRET"),
+        "{text}"
+    );
     let flags_end = text.find("--run").unwrap();
-    assert!(text.find("-e\nSQUAD_THEME").unwrap() < flags_end, "flags precede the command");
+    assert!(
+        text.find("-e\nSQUAD_THEME").unwrap() < flags_end,
+        "flags precede the command"
+    );
 }

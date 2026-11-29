@@ -790,6 +790,42 @@ async fn outcome_bar_survives_scroll_and_notice_at_80x24() {
     assert!(row(23).contains("F1 help"));
 }
 
+#[tokio::test]
+async fn outcome_bar_has_one_bold_headline_and_an_action_row_at_normal_weight() {
+    use ratatui::{Terminal, backend::TestBackend, layout::Size, style::Modifier};
+    use squad_tui::{app::App, fx::TerminalCaps};
+    let room = FakeRoom::new();
+    let id = ContestId::new();
+    room.commit(Actor::System, payload(state("rank", id, "COMPLETE", 2)));
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
+    app.session.restore(room.state().await);
+    app.session.transcript.follow = false;
+    app.notice = Some("Saved report".into());
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
+        .unwrap();
+    let buffer = terminal.backend().buffer();
+    let bold = |y: u16| {
+        (0..80)
+            .filter(|x| buffer[(*x, y)].symbol() != " ")
+            .all(|x| buffer[(x, y)].modifier.contains(Modifier::BOLD))
+    };
+    let accent = buffer[(1, 13)].fg;
+    assert!(bold(13), "the headline row is the one bold element");
+    assert!(!bold(14), "its action row is not bold too");
+    assert_eq!(
+        buffer[(1, 14)].fg,
+        accent,
+        "one accent colour across both rows"
+    );
+    let hint_row = 18;
+    assert!(
+        !(0..80).any(|x| buffer[(x, hint_row)].modifier.contains(Modifier::BOLD)),
+        "the notice hint no longer shouts"
+    );
+}
+
 #[test]
 fn compact_styled_reports_preserve_severity_and_split_identifiers() {
     use ratatui::{

@@ -106,9 +106,25 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     };
     let buffer = frame.buffer_mut();
     Clear.render(area, buffer);
-    Paragraph::new(app.composed.outcome_bar.join("\n"))
-        .style(theme.event_accent())
-        .render(outcome_area, buffer);
+    // One bold element per row: the headline leads, its actions follow at normal weight.
+    Paragraph::new(
+        app.composed
+            .outcome_bar
+            .iter()
+            .enumerate()
+            .map(|(row, text)| {
+                Line::styled(
+                    text.as_str(),
+                    if row == 0 {
+                        theme.event_accent()
+                    } else {
+                        theme.accent()
+                    },
+                )
+            })
+            .collect::<Vec<_>>(),
+    )
+    .render(outcome_area, buffer);
     Paragraph::new(app.session_id.as_ref().map_or_else(
         || " SQUAD   /   main   ·   six minds, one room".to_owned(),
         |id| format!(" SQUAD   /   {id}"),
@@ -361,7 +377,7 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         } else {
             hint.into()
         })
-        .style(theme.event_accent())
+        .style(theme.accent())
         .render(
             Rect::new(notice_area.x, details.bottom(), notice_area.width, 1),
             frame.buffer_mut(),

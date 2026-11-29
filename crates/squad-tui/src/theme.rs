@@ -42,6 +42,10 @@ impl Theme {
             rule => Style::default().fg(rule),
         }
     }
+    /// The one accent colour at normal weight, for lines that must not also be bold.
+    pub fn accent(&self) -> Style {
+        Style::default().fg(self.palette.chrome())
+    }
     /// A focused panel's label. Colour alone must not say "focused", so mono reverses it.
     pub fn focus_label(&self) -> Style {
         if self.is_mono() {
