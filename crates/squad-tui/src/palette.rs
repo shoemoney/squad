@@ -245,6 +245,13 @@ impl Palette {
                 unavailable: None,
             });
         }
+        if let Some(reason) = app.palette_insert_blocked() {
+            for entry in &mut entries {
+                if matches!(entry.effect, Effect::Insert(_) | Effect::Local(_)) {
+                    entry.unavailable = Some(reason.into());
+                }
+            }
+        }
         Self {
             entries,
             ..Self::default()
@@ -295,6 +302,15 @@ pub fn rank(query: &str, text: &str) -> Option<u8> {
 }
 
 impl App {
+    pub(crate) fn palette_insert_blocked(&self) -> Option<&'static str> {
+        if self.awaiting_ack {
+            Some("Waiting for the previous request to finish")
+        } else if !self.session.snapshot.preflights.is_empty() {
+            Some("Confirm or cancel the pending plan first")
+        } else {
+            None
+        }
+    }
     /// The palette consumes every event while open, including paste and mouse.
     pub(crate) fn palette_event(
         &mut self,
@@ -349,7 +365,12 @@ impl App {
         }
         self.dirty = true;
         if activate && let Some(entry) = palette.selected_entry().cloned() {
-            if let Some(reason) = entry.unavailable {
+            let blocked = if matches!(entry.effect, Effect::Insert(_) | Effect::Local(_)) {
+                self.palette_insert_blocked().map(str::to_owned)
+            } else {
+                None
+            };
+            if let Some(reason) = blocked.or(entry.unavailable) {
                 palette.notice = Some(reason);
             } else {
                 let run_local = matches!(entry.effect, Effect::Local(_));

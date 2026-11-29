@@ -32,6 +32,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Disable palette insert/local commands while a plan or acknowledgement is pending, and recheck before touching the draft.
+
 - Restore a stashed draft before saving it to history when a palette command or help example replaces recalled input.
 
 - Remove contradictory and duplicate help bindings, keep working composer and redraw commands available, and label q as cancelling a pending plan.

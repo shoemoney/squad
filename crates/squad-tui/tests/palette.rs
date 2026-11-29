@@ -302,23 +302,6 @@ fn palette_preserves_quit_and_respects_small_viewports() {
 }
 
 #[test]
-fn palette_clears_background_and_snapshot() {
-    use ratatui::{buffer::Buffer, layout::Rect};
-    let area = Rect::new(0, 0, 80, 24);
-    let mut buf = Buffer::empty(area);
-    for cell in &mut buf.content {
-        cell.set_symbol("X");
-    }
-    squad_tui::widgets::palette::render(&Palette::from_app(&app()), area, &mut buf);
-    assert_eq!(buf[(0, 0)].symbol(), " ");
-    let screen = (0..24)
-        .map(|y| (0..80).map(|x| buf[(x, y)].symbol()).collect::<String>())
-        .collect::<Vec<_>>()
-        .join("\n");
-    insta::assert_snapshot!("palette_80x24", screen);
-}
-
-#[test]
 fn binding_inventory_has_unique_context_keys_and_no_stale_build_claims() {
     for (i, b) in bindings::BINDINGS.iter().enumerate() {
         assert!(
@@ -347,45 +330,6 @@ fn working_redraw_and_composer_bindings_are_available() {
             assert!(e.unavailable.is_none(), "{key}: {:?}", e.unavailable);
         }
     }
-}
-
-fn pending_plan(a: &mut App) {
-    use squad_protocol::*;
-    a.session.snapshot.preflights = vec![PendingPreflight::Debate(DebatePreflight {
-        judge_only: false,
-        debate_id: DebateId::new(),
-        plan_id: PlanId::new(),
-        expires_at: std::time::SystemTime::now().into(),
-        estimate: DebateEstimate {
-            estimated_usd: 1.0,
-            reserved_usd: 1.0,
-            remaining_usd: 10.0,
-            model_calls: 1,
-        },
-        judge_model: None,
-        warning: None,
-        confirmation_required: true,
-        debaters: [Nick::new("a").unwrap(), Nick::new("b").unwrap()],
-        rounds: 1,
-        judge_requested: true,
-        opening_round_required: true,
-    })];
-}
-
-#[test]
-fn confirm_help_labels_q_as_cancel_and_q_cancels_plan() {
-    let b = bindings::BINDINGS
-        .iter()
-        .find(|b| b.context == Some(HelpContext::Confirm) && b.key == "q")
-        .unwrap();
-    assert_eq!(b.description, "Cancel plan");
-    let mut a = app();
-    pending_plan(&mut a);
-    press(&mut a, KeyCode::Char('q'));
-    assert!(matches!(
-        a.pending,
-        Some(squad_protocol::Request::DebateCancel { .. })
-    ));
 }
 
 fn recalled_draft() -> App {
@@ -423,4 +367,88 @@ fn palette_and_help_save_real_draft_after_history_recall() {
         a.input.apply(EditorAction::HistoryPrevious).unwrap();
         assert_eq!(a.input.text(), "old submission", "{path}");
     }
+}
+
+fn pending_plan(a: &mut App) {
+    use squad_protocol::*;
+    a.session.snapshot.preflights = vec![PendingPreflight::Debate(DebatePreflight {
+        judge_only: false,
+        debate_id: DebateId::new(),
+        plan_id: PlanId::new(),
+        expires_at: std::time::SystemTime::now().into(),
+        estimate: DebateEstimate {
+            estimated_usd: 1.0,
+            reserved_usd: 1.0,
+            remaining_usd: 10.0,
+            model_calls: 1,
+        },
+        judge_model: None,
+        warning: None,
+        confirmation_required: true,
+        debaters: [Nick::new("a").unwrap(), Nick::new("b").unwrap()],
+        rounds: 1,
+        judge_requested: true,
+        opening_round_required: true,
+    })];
+}
+
+#[test]
+fn pending_plan_or_ack_blocks_every_palette_insert_and_local_without_touching_draft() {
+    for plan in [false, true] {
+        let mut a = recalled_draft();
+        if plan {
+            pending_plan(&mut a);
+        } else {
+            a.awaiting_ack = true;
+        }
+        let p = Palette::from_app(&a);
+        for e in p
+            .entries
+            .iter()
+            .filter(|e| matches!(e.effect, Effect::Insert(_) | Effect::Local(_)))
+        {
+            assert!(e.unavailable.is_some(), "{}", e.title);
+        }
+        open(&mut a);
+        query(&mut a, "Start $debate");
+        press(&mut a, KeyCode::Enter);
+        assert_eq!(a.input.text(), "old submission");
+        assert!(a.palette.as_ref().unwrap().notice.is_some());
+        a.input.restore_draft();
+        assert_eq!(a.input.text(), "real draft");
+        assert!(a.pending.is_none());
+    }
+}
+
+#[test]
+fn confirm_help_labels_q_as_cancel_and_q_cancels_plan() {
+    let b = bindings::BINDINGS
+        .iter()
+        .find(|b| b.context == Some(HelpContext::Confirm) && b.key == "q")
+        .unwrap();
+    assert_eq!(b.description, "Cancel plan");
+    let mut a = app();
+    pending_plan(&mut a);
+    press(&mut a, KeyCode::Char('q'));
+    assert!(matches!(
+        a.pending,
+        Some(squad_protocol::Request::DebateCancel { .. })
+    ));
+}
+
+#[test]
+fn palette_clears_background_and_snapshot() {
+    use ratatui::{buffer::Buffer, layout::Rect};
+    let area = Rect::new(0, 0, 80, 24);
+    let mut buf = Buffer::empty(area);
+    for cell in &mut buf.content {
+        cell.set_symbol("X");
+    }
+    squad_tui::widgets::palette::render(&Palette::from_app(&app()), area, &mut buf);
+    assert_eq!(buf[(0, 0)].symbol(), " ");
+    let screen = (0..24)
+        .map(|y| (0..80).map(|x| buf[(x, y)].symbol()).collect::<String>())
+        .collect::<Vec<_>>()
+        .join("\n");
+    insta::assert_snapshot!("palette_80x24", screen);
 }
