@@ -226,3 +226,85 @@ pub fn rank(query: &str, text: &str) -> Option<u8> {
         .all(|q| chars.by_ref().any(|c| c == q))
         .then_some(2)
 }
+
+impl App {
+    /// The palette consumes every event while open, including paste and mouse.
+    pub(crate) fn palette_event(
+        &mut self,
+        event: crossterm::event::Event,
+        now: std::time::Duration,
+    ) {
+        use crossterm::event::{Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
+        let Some(mut palette) = self.palette.take() else {
+            return;
+        };
+        let mut activate = false;
+        match event {
+            Event::Paste(text) => {
+                palette
+                    .query
+                    .push_str(&crate::widgets::input::single_line(&text));
+                palette.filter_changed();
+            }
+            Event::Key(key) if key.kind != KeyEventKind::Release => match key.code {
+                KeyCode::Esc => {
+                    self.dirty = true;
+                    return;
+                }
+                KeyCode::Enter if key.kind == KeyEventKind::Press => activate = true,
+                KeyCode::Up => palette.move_by(-1),
+                KeyCode::Down => palette.move_by(1),
+                KeyCode::PageUp => palette.move_by(-10),
+                KeyCode::PageDown => palette.move_by(10),
+                KeyCode::Backspace => {
+                    palette.query.pop();
+                    palette.filter_changed();
+                }
+                KeyCode::Char(c)
+                    if !key
+                        .modifiers
+                        .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) =>
+                {
+                    palette.query.push(c);
+                    palette.filter_changed();
+                }
+                _ => {}
+            },
+            _ => {}
+        }
+        self.dirty = true;
+        if activate && let Some(entry) = palette.selected_entry().cloned() {
+            if let Some(reason) = entry.unavailable {
+                palette.notice = Some(reason);
+            } else {
+                match entry.effect {
+                    Effect::Key(i) => {
+                        let b = &BINDINGS[i];
+                        self.handle(Event::Key(KeyEvent::new(b.code, b.modifiers)), now);
+                    }
+                    Effect::Topic(context) => {
+                        self.help = Some(crate::widgets::help::HelpState::new(context));
+                    }
+                    Effect::Insert(text) => {
+                        if !self.input.text().is_empty() {
+                            self.input.accept_submission();
+                            self.notice = Some("Draft saved to history · Up recalls it.".into());
+                        }
+                        self.help = None;
+                        self.search_open = false;
+                        self.export_path = None;
+                        self.transient = None;
+                        self.participant_details = false;
+                        self.debug_open = false;
+                        self.action_menu = false;
+                        self.completion_open = false;
+                        self.focus_input = true;
+                        self.handle(Event::Paste(text), now);
+                    }
+                }
+                return;
+            }
+        }
+        self.palette = Some(palette);
+    }
+}

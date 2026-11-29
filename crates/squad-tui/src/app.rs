@@ -1034,11 +1034,15 @@ impl App {
         self.dirty = true;
     }
     pub fn handle(&mut self, event: Event, now: Duration) {
+        if self.palette.is_some() {
+            self.palette_event(event, now);
+            return;
+        }
         if let Event::Key(key) = &event
             && key.kind == KeyEventKind::Press
             && bindings::matches(key, Action::Palette)
         {
-            self.palette = Some(crate::palette::Palette::default());
+            self.palette = Some(crate::palette::Palette::from_app(self));
             self.dirty = true;
             return;
         }
