@@ -43,6 +43,15 @@ All notable changes to Squad will be documented in this file, following
 - Retire scoped contest recovery after a successful rerun, including modes that produce only artifacts.
 - Retire failed reply selection records on recovery, preserve unrelated file errors, and ignore delayed tokens after failure.
 - Save stopped question-first contests from their collected answers without falling back to older results.
+- Keep the latest contest outcome and export/save actions visible above notices, and repeat actions at the report tail.
+
+- Collapse terminal diagnostics behind Details, remove stale Census stop guidance, and recap Readback open items.
+
+- Resolve accepted Debate case titles from their owning contest when displaying live or resumed history.
+
+- Refresh published accounting after engine moves release unused reservations; completed contests no longer leave stale pending spend in the live header.
+
+- Cache prepared terminal reports by contest state version, report revision, width and Details state; expose an export preparation counter for regression checks.
 
 ## [0.3.0] - 2026-11-29
 

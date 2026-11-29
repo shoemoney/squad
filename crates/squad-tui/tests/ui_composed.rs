@@ -86,6 +86,12 @@ async fn composed_screens() {
             }
             app.session.restore(state);
             let output = screen(&mut app, width, height);
+            if stage == "pick" {
+                assert!(
+                    app.composed.outcome_bar.is_empty(),
+                    "prior result during a new pick: {output}"
+                );
+            }
             assert!(!output.contains("RoundRunning"));
             assert!(!output.contains(" · Stop"));
             assert!(!output.contains("Case:"));

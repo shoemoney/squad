@@ -134,6 +134,37 @@ async fn run_expected(command: &str, scenario: &str, malformed: bool) {
     if scenario == "human-steps" {
         assert!(human_steps > 0);
     }
+    tokio::time::timeout(Duration::from_secs(3), async {
+        loop {
+            let state = room.state().await;
+            let mut events = Vec::new();
+            let mut cursor = None;
+            loop {
+                let page = room.events_after(cursor, 500).await.unwrap();
+                if page.is_empty() {
+                    break;
+                }
+                cursor = page.last().map(|e| e.commit.seq);
+                events.extend(page);
+            }
+            let budget = events
+                .iter()
+                .rev()
+                .find_map(|event| match &event.content {
+                    EnvelopePayload::BudgetState(b) => Some(b),
+                    _ => None,
+                })
+                .expect("published accounting");
+            if budget.reserved_usd == state.daily_spend.reserved_usd
+                && budget.spent_usd == state.daily_spend.spent_usd
+            {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .expect("live balance must converge to the durable reservation release");
     room.shutdown().await.unwrap();
 }
 macro_rules! mode {

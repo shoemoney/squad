@@ -55,6 +55,11 @@ fn committed_states_and_nothing_found_snapshot() {
                 singletons: 0,
             }],
         };
+        let terminal_report = squad_core::export::census::report_text(&report);
+        assert!(
+            !terminal_report.contains("Stop census first"),
+            "{terminal_report}"
+        );
         let view = CensusView {
             setup: None,
             details_expanded: true,

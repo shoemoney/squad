@@ -68,6 +68,16 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     let notice_area = Rect::new(area.x, geometry.input.y - rows, area.width, rows);
     app.composed
         .prepare(&app.session, geometry.transcript.width, &theme.palette);
+    let outcome_rows = app.composed.outcome_bar.len().min(2) as u16;
+    geometry.transcript.height = geometry.transcript.height.saturating_sub(outcome_rows);
+    geometry.participants.height = geometry.participants.height.saturating_sub(outcome_rows);
+    geometry.divider.height = geometry.divider.height.saturating_sub(outcome_rows);
+    let outcome_area = Rect::new(
+        area.x,
+        notice_area.y - outcome_rows,
+        area.width,
+        outcome_rows,
+    );
     let top = if app.session.transcript.follow {
         app.composed
             .transcript
@@ -95,6 +105,9 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     };
     let buffer = frame.buffer_mut();
     Clear.render(area, buffer);
+    Paragraph::new(app.composed.outcome_bar.join("\n"))
+        .style(theme.event_accent())
+        .render(outcome_area, buffer);
     Paragraph::new(app.session_id.as_ref().map_or_else(
         || " SQUAD   /   main   ·   six minds, one room".to_owned(),
         |id| format!(" SQUAD   /   {id}"),
