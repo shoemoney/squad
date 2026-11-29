@@ -39,8 +39,8 @@ jobs:
     # Public PR code stays on hosted machines, including same-repository PRs.
     runs-on: ${{ fromJSON(github.event_name != 'pull_request' && vars[matrix.runner_variable] || format('["{0}"]', matrix.os)) }}
     env:
-      # Bound fixture fan-out; Linux is validated with two concurrent test processes.
-      NEXTEST_TEST_THREADS: ${{ matrix.os == 'ubuntu-latest' && '2' || '1' }}
+      # Bound fixture fan-out; Linux is validated with four concurrent test processes.
+      NEXTEST_TEST_THREADS: ${{ matrix.os == 'ubuntu-latest' && '4' || '1' }}
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned toolchain and development tools
