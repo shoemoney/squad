@@ -30,6 +30,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Inserting a help example preserves an existing draft in recall history and explains how to recall it.
+
 - A failed judge card stays visible when its contest ends without a ruling.
 - Scoped contest recovery retires after a successful rerun, including modes that produce only artifacts. Dismissed recovery stays dismissed, failed reply selection records retire on recovery, unrelated file errors are preserved, and delayed tokens after a failure are ignored.
 - Accepted Debate case titles resolve from their owning contest in live and resumed history.

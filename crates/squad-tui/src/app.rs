@@ -1034,7 +1034,10 @@ impl App {
                 && help.topics().get(help.selected) == Some(&help.context)
                 && let Some(example) = help.example()
             {
-                let _ = self.input.apply(EditorAction::SelectAll);
+                if !self.input.text().is_empty() {
+                    self.input.accept_submission();
+                    self.notice = Some("Draft saved to history · Up recalls it.".into());
+                }
                 let _ = self.input.apply(EditorAction::Insert(example.into()));
                 self.help = None;
                 self.focus_input = true;
