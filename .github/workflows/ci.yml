@@ -20,6 +20,11 @@ env:
   CARGO_TERM_COLOR: always
   OPENROUTER_API_KEY: ''
   CARGO_BUILD_JOBS: '4'
+  # Full debug info and incremental caches exhaust hosted runner disk while
+  # linking the workspace's integration tests. Keep the same test coverage.
+  CARGO_PROFILE_DEV_DEBUG: '0'
+  CARGO_PROFILE_TEST_DEBUG: '0'
+  CARGO_INCREMENTAL: '0'
   # Each room fixture already runs multiple workers. Keep fixture fan-out
   # within the quota-limited runner without relaxing lifecycle deadlines.
   RUST_TEST_THREADS: '1'
