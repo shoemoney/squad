@@ -322,40 +322,20 @@ The first seven have their own sections below. The eleven newer modes have guide
 
 ```mermaid
 flowchart TD
-    Start(["🤔 What is the job?"]) --> J1["🥊 Compare answers"]
-    Start --> J2["🧪 Test a plan"]
-    Start --> J3["🎯 Decide or predict"]
-    Start --> J4["🔎 Find a cause"]
-    Start --> J5["🛠️ Build something"]
-    J1 --> M1["$debate · $tournament<br/>$survey · $rank"]
-    J2 --> M2["$grill · $census<br/>$crosscheck · $blow_it_up<br/>$readback"]
-    J3 --> M3["$decide · $forecast<br/>$negotiate"]
-    J4 --> M4["$probe · $debug<br/>$trace"]
-    J5 --> M5["$forge · $tune<br/>$bass_ackwards_prd"]
-    classDef ask fill:#9a6700,stroke:#6b4700,color:#fff
-    classDef job fill:#1f7a4d,stroke:#14532f,color:#fff
-    classDef mode fill:#4c5bd4,stroke:#2f3a9a,color:#fff
-    class Start ask
-    class J1,J2,J3,J4,J5 job
-    class M1,M2,M3,M4,M5 mode
-```
-
-The same choice as a decision tree for the original seven modes:
-
-```mermaid
-flowchart TD
-    Start(["🤔 What do you need?"]) --> a{"Two models<br/>disagree?"}
-    a -->|yes| Debate["🥊 $debate"]
-    a -->|no| b{"A plan<br/>to test?"}
-    b -->|yes| Plan["🧊 $grill<br/>📋 $census<br/>✅ $crosscheck"]
-    b -->|no| c{"What kind<br/>of question?"}
-    c -->|best answer| Tour["🏆 $tournament"]
-    c -->|agreement| Survey["📊 $survey"]
-    c -->|symptom| Probe["🔬 $probe"]
+    Q1{"Two models<br/>disagree?"} -->|yes| A1["🥊 $debate"]
+    Q1 -->|no| Q2{"A plan or spec<br/>to test?"}
+    Q2 -->|yes| A2["🧊 $grill<br/>📋 $census<br/>✅ $crosscheck<br/>💣 $blow_it_up<br/>📖 $readback"]
+    Q2 -->|no| Q3{"A decision,<br/>forecast or deal?"}
+    Q3 -->|yes| A3["⚖️ $decide<br/>🔮 $forecast<br/>🤝 $negotiate"]
+    Q3 -->|no| Q4{"A failure or<br/>claims to check?"}
+    Q4 -->|yes| A4["🔬 $probe<br/>🐛 $debug<br/>🔍 $trace"]
+    Q4 -->|no| Q5{"Compare or<br/>build?"}
+    Q5 -->|compare| A5["🏆 $tournament<br/>📊 $survey<br/>🏅 $rank"]
+    Q5 -->|build| A6["🔨 $forge<br/>🎛️ $tune<br/>🍑 $bass_ackwards_prd"]
     classDef ask fill:#9a6700,stroke:#6b4700,color:#fff
     classDef mode fill:#4c5bd4,stroke:#2f3a9a,color:#fff
-    class Start,a,b,c ask
-    class Debate,Plan,Tour,Survey,Probe mode
+    class Q1,Q2,Q3,Q4,Q5 ask
+    class A1,A2,A3,A4,A5,A6 mode
 ```
 
 | Mode | Start with | What it's for | Blind steps? | Normal model calls | Ends with | Export |
