@@ -3,6 +3,7 @@ use super::HelpContext;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
+    Palette,
     Help,
     Escape,
     Focus,
@@ -60,6 +61,13 @@ macro_rules! b {
 }
 use KeyModifiers as M;
 pub const BINDINGS: &[Binding] = &[
+    b!(
+        "Ctrl+P",
+        KeyCode::Char('p'),
+        M::CONTROL,
+        Palette,
+        "commands"
+    ),
     b!("F1", KeyCode::F(1), M::NONE, Help, "Help"),
     b!("?", KeyCode::Char('?'), M::NONE, Help, "help"),
     b!(

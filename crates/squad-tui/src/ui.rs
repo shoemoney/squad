@@ -568,6 +568,9 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     if let Some(help) = &app.help {
         crate::widgets::help::render(help, area, frame.buffer_mut());
     }
+    if let Some(palette) = &app.palette {
+        crate::widgets::palette::render(palette, area, frame.buffer_mut());
+    }
 }
 
 fn subtract_graphics(row: Rect, graphics: &[Rect]) -> Vec<Rect> {

@@ -30,3 +30,5 @@ pub use room_adapter::run;
 pub mod typeahead;
 
 pub mod help;
+
+pub mod palette;
