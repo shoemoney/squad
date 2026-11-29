@@ -487,10 +487,13 @@ fn recalled(stash: &str, edit: Option<&str>) -> App {
     a
 }
 
+/// (stash, edit, newest-first history, notice)
+type SaveCase<'a> = (&'a str, Option<&'a str>, &'a [&'a str], Option<&'a str>);
+
 #[test]
 fn replacing_the_composer_saves_every_typed_text_for_palette_and_help_paths() {
     // (stash, edit, newest-first history before any local submission, notice)
-    let cases: [(&str, Option<&str>, &[&str], Option<&str>); 4] = [
+    let cases: [SaveCase; 4] = [
         (
             "real draft",
             None,
