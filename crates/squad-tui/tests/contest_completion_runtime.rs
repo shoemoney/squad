@@ -7,7 +7,7 @@ use squad_core::room::RoomHandle;
 use squad_protocol::*;
 use squad_tui::{
     composed::Composed,
-    fx::{ColorTier, FxQueue, Palette},
+    fx::{ColorTier, FeedOrigin, FxQueue, Palette},
     room_adapter::{history, snapshot},
     session::{RoomPort, Session},
 };
@@ -77,7 +77,7 @@ impl Respond for Answers {
     }
 }
 
-async fn completes_in_timeline(kind: ContestKind, command: &str, summary: &str) {
+async fn completes_in_timeline(kind: ContestKind, command: &str, summary: &str, early_case: bool) {
     let dir = tempfile::tempdir().unwrap();
     let options = config::LoadOptions {
         env_file: None,
@@ -197,6 +197,9 @@ async fn completes_in_timeline(kind: ContestKind, command: &str, summary: &str) 
         ),
         "fixture must exercise internal judge cases"
     );
+    if early_case {
+        assert_early_case(&events, snapshot(&room.state().await, vec![]), id);
+    }
     assert_timeline(&session, &mut composed, id, summary, &palette);
     assert!(saw_active, "contest never appeared active");
     let mut restored = Session::default();
@@ -243,6 +246,7 @@ async fn tune_complete_clears_judging_and_renders_report() {
         ContestKind::Tune,
         "$TUNE_GENERATIONS=1 @all $tune PROMPT answer clearly\n--\nprovide helpful concise answers",
         "Nothing to fix",
+        false,
     )
     .await;
 }
@@ -253,6 +257,121 @@ async fn blow_it_up_complete_clears_judging_and_renders_report() {
         ContestKind::BlowItUp,
         "@all $blow_it_up ```All requests are accepted without authentication.```",
         "Unauthenticated arbitrary requests",
+        false,
     )
     .await;
+}
+
+#[tokio::test]
+async fn tune_case_before_first_state_is_hidden() {
+    completes_in_timeline(
+        ContestKind::Tune,
+        "$TUNE_GENERATIONS=1 @all $tune PROMPT answer clearly\n--\nprovide helpful concise answers",
+        "Nothing to fix",
+        true,
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn blow_it_up_case_before_first_state_is_hidden() {
+    completes_in_timeline(
+        ContestKind::BlowItUp,
+        "@all $blow_it_up ```All requests are accepted without authentication.```",
+        "Unauthenticated arbitrary requests",
+        true,
+    )
+    .await;
+}
+
+fn assert_early_case(
+    events: &[CommittedEnvelope],
+    mut authoritative: squad_tui::session::RoomSnapshot,
+    id: ContestId,
+) {
+    let early = events
+        .iter()
+        .find(|e| {
+            matches!(&e.content,
+        EnvelopePayload::CaseOpened(c) if c.contest_id == Some(id))
+        })
+        .unwrap()
+        .clone();
+    let state = events
+        .iter()
+        .find(|e| match &e.content {
+            EnvelopePayload::TuneState(s) => s.contest_id == id,
+            EnvelopePayload::BlowItUpState(s) => s.contest_id == id,
+            _ => false,
+        })
+        .unwrap()
+        .clone();
+    let mut ordinary = early.clone();
+    ordinary.base.id = EventId::new();
+    let EnvelopePayload::CaseOpened(c) = &mut ordinary.content else {
+        unreachable!()
+    };
+    c.case_id = CaseId::new();
+    c.contest_id = None;
+    let ordinary_id = c.case_id;
+    let mut ordered = vec![ordinary, early, state];
+    // Persist precisely the problematic ordering for restore's sequence sort.
+    for (i, event) in ordered.iter_mut().enumerate() {
+        event.commit.seq = Cursor::new(i as i64 + 1).unwrap();
+    }
+    let mut session = Session::default();
+    let mut queue = FxQueue::new();
+    let mut composed = Composed::default();
+    let palette = Palette::new(ColorTier::TrueColor);
+    let EnvelopePayload::CaseOpened(internal) = &ordered[1].content else {
+        unreachable!()
+    };
+    let internal_id = internal.case_id.to_string().parse().unwrap();
+    for event in &ordered {
+        session.reduce(
+            FeedItem::Committed(event.clone()),
+            FeedOrigin::Live,
+            Duration::ZERO,
+            &mut queue,
+        );
+        composed.prepare(&session, 120, &palette);
+    }
+    composed.prepare(&session, 120, &palette);
+    assert!(
+        composed.transcript.message(internal_id).is_none(),
+        "cached internal card survived owner state"
+    );
+    let check = |session: &Session| {
+        assert!(
+            session
+                .cases
+                .values()
+                .all(|c| c.opened.contest_id != Some(id)),
+            "case opened before owner state remains awaiting ruling"
+        );
+        assert!(
+            session.cases.contains_key(&ordinary_id),
+            "ordinary case must remain visible"
+        );
+    };
+    check(&session);
+    let mut replay = Session::default();
+    for event in &ordered {
+        replay.reduce(
+            FeedItem::Committed(event.clone()),
+            FeedOrigin::Replay,
+            Duration::ZERO,
+            &mut queue,
+        );
+    }
+    check(&replay);
+    authoritative.events = ordered;
+    let mut restored = Session::default();
+    restored.restore(authoritative.clone());
+    check(&restored);
+    // An authoritative active owner can also be the only source of its state.
+    authoritative.context.active_contest = session.snapshot.context.active_contest.clone();
+    authoritative.events.pop();
+    restored.restore(authoritative);
+    check(&restored);
 }
