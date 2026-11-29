@@ -369,6 +369,86 @@ fn palette_and_help_save_real_draft_after_history_recall() {
     }
 }
 
+/// History entries newest first, walking back from wherever the composer is.
+fn history_newest_first(a: &mut App) -> Vec<String> {
+    let mut seen = Vec::new();
+    loop {
+        a.input.apply(EditorAction::HistoryPrevious).unwrap();
+        seen.push(a.input.text().to_string());
+        if a.input.history_position().is_some_and(|(at, _)| at == 1) {
+            return seen;
+        }
+    }
+}
+
+fn recalled(stash: &str, edit: Option<&str>) -> App {
+    let mut a = app();
+    a.input
+        .apply(EditorAction::Insert("old submission".into()))
+        .unwrap();
+    a.input.accept_submission();
+    if !stash.is_empty() {
+        a.input.apply(EditorAction::Insert(stash.into())).unwrap();
+    }
+    a.input.apply(EditorAction::HistoryPrevious).unwrap();
+    if let Some(edit) = edit {
+        a.input.apply(EditorAction::Insert(edit.into())).unwrap();
+    }
+    a
+}
+
+#[test]
+fn replacing_the_composer_saves_every_typed_text_for_palette_and_help_paths() {
+    // (stash, edit, newest-first history before any local submission, notice)
+    let cases: [(&str, Option<&str>, &[&str], Option<&str>); 4] = [
+        (
+            "real draft",
+            None,
+            &["real draft", "old submission"],
+            Some("Draft saved"),
+        ),
+        (
+            "real draft",
+            Some(" v2"),
+            &["real draft", "old submission v2", "old submission"],
+            Some("Draft and edited entry saved"),
+        ),
+        (
+            "",
+            Some(" v2"),
+            &["old submission v2", "old submission"],
+            Some("Edited entry saved"),
+        ),
+        ("", None, &["old submission"], None),
+    ];
+    for path in ["Start $debate", "/who", "help"] {
+        for (stash, edit, history, notice) in cases {
+            let mut a = recalled(stash, edit);
+            if path == "help" {
+                a.help = Some(HelpState::new(HelpContext::Debate));
+            } else {
+                open(&mut a);
+                query(&mut a, path);
+            }
+            a.notice = None;
+            press(&mut a, KeyCode::Enter);
+            match notice {
+                Some(text) => assert!(
+                    a.notice.as_deref().is_some_and(|n| n.contains(text)),
+                    "{path} {stash:?} {edit:?}: {:?}",
+                    a.notice
+                ),
+                None => assert!(a.notice.is_none(), "{path}: {:?}", a.notice),
+            }
+            let mut seen = history_newest_first(&mut a);
+            if path == "/who" {
+                assert_eq!(seen.remove(0), "/who");
+            }
+            assert_eq!(seen, history, "{path} {stash:?} {edit:?}");
+        }
+    }
+}
+
 fn pending_plan(a: &mut App) {
     use squad_protocol::*;
     a.session.snapshot.preflights = vec![PendingPreflight::Debate(DebatePreflight {

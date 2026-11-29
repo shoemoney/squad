@@ -1267,10 +1267,8 @@ impl App {
                 && bindings::matches(key, Action::Enter)
                 && let Some(example) = help.example()
             {
-                self.input.restore_draft();
-                if !self.input.text().is_empty() {
-                    self.input.accept_submission();
-                    self.notice = Some("Draft saved to history · Up recalls it.".into());
+                if let Some(notice) = self.input.save_for_replacement().notice() {
+                    self.notice = Some(notice.into());
                 }
                 let _ = self.input.apply(EditorAction::Insert(example.into()));
                 self.help = None;

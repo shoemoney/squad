@@ -54,6 +54,26 @@ pub fn validate_input(text: &str) -> Result<(), InputError> {
     }
 }
 
+/// What [`InputState::save_for_replacement`] put into history.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SavedText {
+    Nothing,
+    Draft,
+    Edited,
+    Both,
+}
+
+impl SavedText {
+    pub fn notice(self) -> Option<&'static str> {
+        match self {
+            Self::Nothing => None,
+            Self::Draft => Some("Draft saved to history · Up recalls it."),
+            Self::Edited => Some("Edited entry saved to history · Up recalls it."),
+            Self::Both => Some("Draft and edited entry saved to history · Up recalls them."),
+        }
+    }
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct InputState {
     text: String,
@@ -133,6 +153,26 @@ impl InputState {
             self.anchor = anchor;
         }
         true
+    }
+    /// Clear the composer to make room for template text, saving everything the
+    /// user typed to history first: the edited text of a recalled entry (when it
+    /// differs from the entry) and the draft that was stashed behind it.
+    pub fn save_for_replacement(&mut self) -> SavedText {
+        let recalled = self
+            .history_index
+            .and_then(|i| self.history.get(i))
+            .is_some_and(|entry| *entry != self.text);
+        let edited = (recalled && !self.text.is_empty()).then(|| self.text.clone());
+        self.restore_draft();
+        let edited = edited.inspect(|text| self.history.push(text.clone()));
+        let draft = !self.text.is_empty();
+        self.accept_submission();
+        match (edited.is_some(), draft) {
+            (false, false) => SavedText::Nothing,
+            (false, true) => SavedText::Draft,
+            (true, false) => SavedText::Edited,
+            (true, true) => SavedText::Both,
+        }
     }
     /// Receipt for the last multi-line paste, until the next edit.
     pub fn paste_receipt(&self) -> Option<String> {
