@@ -1,6 +1,10 @@
 //! Broadcast-night colour identity. Interpolation is perceptual, never RGB rainbow mixing.
-use super::caps::ColorTier;
-use ratatui::style::{Color, Modifier, Style};
+use super::caps::{ColorTier, ThemeMode};
+use ratatui::{
+    buffer::Buffer,
+    style::{Color, Modifier, Style},
+};
+use std::collections::HashMap;
 
 pub const GOLD: Color = Color::Rgb(255, 210, 63);
 pub const MEMBERS: [&str; 6] = ["claude", "fable", "openai", "gemini", "grok", "muse"];
@@ -163,15 +167,146 @@ pub fn cube256(color: Color) -> Color {
         _ => color,
     }
 }
+/// Light-terminal member colours for the ANSI-16 tier. Only hues that stay legible on a white
+/// background under the standard 16-colour table; the rest repeat and lean on the nick text.
+pub const ANSI_MEMBERS_LIGHT: [Color; 12] = [
+    Color::Red,
+    Color::Blue,
+    Color::Magenta,
+    Color::Green,
+    Color::Cyan,
+    Color::Reset,
+    Color::Red,
+    Color::Blue,
+    Color::Magenta,
+    Color::Green,
+    Color::Cyan,
+    Color::Reset,
+];
+/// Foreground of an ordinary glyph on a light background.
+pub const LIGHT_BACKGROUND: (u8, u8, u8) = (255, 255, 255);
+pub const DARK_BACKGROUND: (u8, u8, u8) = (0, 0, 0);
+/// Text needs 4.5:1 (WCAG AA); borders and glyphs need 3:1.
+pub const TEXT_CONTRAST: f64 = 4.5;
+pub const GLYPH_CONTRAST: f64 = 3.0;
+
+/// Semantic colours beyond member identity. Every one has a dark and a light value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Role {
+    Accent,
+    Error,
+    Warning,
+    Success,
+    Link,
+    Code,
+    /// Quiet text. `Color::Reset` means "default foreground, dimmed".
+    Muted,
+    /// Separators and borders. `Color::Reset` means "default foreground, dimmed".
+    Rule,
+}
+impl Role {
+    pub const ALL: [Self; 8] = [
+        Self::Accent,
+        Self::Error,
+        Self::Warning,
+        Self::Success,
+        Self::Link,
+        Self::Code,
+        Self::Muted,
+        Self::Rule,
+    ];
+    pub fn min_contrast(self) -> f64 {
+        if self == Self::Rule {
+            GLYPH_CONTRAST
+        } else {
+            TEXT_CONTRAST
+        }
+    }
+}
+
+fn role_rgb(mode: ThemeMode, role: Role) -> Option<(u8, u8, u8)> {
+    match (mode, role) {
+        (ThemeMode::Mono, _) => None,
+        (ThemeMode::Dark, Role::Accent) => Some((255, 210, 63)),
+        (ThemeMode::Dark, Role::Error) => Some((255, 95, 95)),
+        (ThemeMode::Dark, Role::Warning) => Some((255, 150, 50)),
+        (ThemeMode::Dark, Role::Success) => Some((80, 220, 140)),
+        (ThemeMode::Dark, Role::Link) => Some((110, 200, 255)),
+        (ThemeMode::Dark, Role::Code) => Some((230, 200, 120)),
+        (ThemeMode::Dark, Role::Muted | Role::Rule) => None,
+        (ThemeMode::Light, Role::Accent) => Some((138, 86, 0)),
+        (ThemeMode::Light, Role::Error) => Some((176, 32, 32)),
+        (ThemeMode::Light, Role::Warning) => Some((166, 72, 0)),
+        (ThemeMode::Light, Role::Success) => Some((0, 104, 52)),
+        (ThemeMode::Light, Role::Link) => Some((0, 84, 166)),
+        (ThemeMode::Light, Role::Code) => Some((120, 50, 130)),
+        (ThemeMode::Light, Role::Muted) => Some((89, 89, 89)),
+        (ThemeMode::Light, Role::Rule) => Some((118, 118, 118)),
+    }
+}
+fn role_ansi(mode: ThemeMode, role: Role) -> Color {
+    match (mode, role) {
+        (ThemeMode::Mono, _) => Color::Reset,
+        (ThemeMode::Dark, Role::Accent) => Color::Yellow,
+        (ThemeMode::Dark, Role::Error) => Color::LightRed,
+        (ThemeMode::Dark, Role::Warning) => Color::LightYellow,
+        (ThemeMode::Dark, Role::Success) => Color::LightGreen,
+        (ThemeMode::Dark, Role::Link) => Color::LightCyan,
+        (ThemeMode::Dark, Role::Code) => Color::Yellow,
+        (ThemeMode::Dark, Role::Muted | Role::Rule) => Color::Reset,
+        (ThemeMode::Light, Role::Accent) => Color::Blue,
+        (ThemeMode::Light, Role::Error) => Color::Red,
+        (ThemeMode::Light, Role::Warning) => Color::Magenta,
+        (ThemeMode::Light, Role::Success) => Color::Green,
+        (ThemeMode::Light, Role::Link) => Color::Cyan,
+        (ThemeMode::Light, Role::Code) => Color::Magenta,
+        (ThemeMode::Light, Role::Muted) => Color::Reset,
+        (ThemeMode::Light, Role::Rule) => Color::DarkGray,
+    }
+}
+
+static LIGHT_SIGNATURES: std::sync::LazyLock<[Color; 6]> = std::sync::LazyLock::new(|| {
+    SIGNATURES.map(|c| match c {
+        Color::Rgb(r, g, b) => {
+            let dark = Oklch::from_rgb(r, g, b);
+            Oklch {
+                l: LIGHT_LIGHTNESS,
+                c: dark.c.min(0.15),
+                h: dark.h,
+            }
+            .color()
+        }
+        other => other,
+    })
+});
+static LIGHT_INDEXED_SIGNATURES: std::sync::LazyLock<[Color; 6]> =
+    std::sync::LazyLock::new(|| LIGHT_SIGNATURES.map(indexed256));
+/// Oklab lightness of every light-theme member colour: about 6:1 against white.
+const LIGHT_LIGHTNESS: f64 = 0.5;
+
 #[derive(Debug, Clone)]
 pub struct Palette {
     pub tier: ColorTier,
+    pub mode: ThemeMode,
     slots: [Color; 12],
 }
 impl Palette {
+    /// The dark palette; the tier alone decides how it degrades.
     pub fn new(tier: ColorTier) -> Self {
+        Self::with_mode(tier, ThemeMode::Dark)
+    }
+    pub fn with_mode(tier: ColorTier, mode: ThemeMode) -> Self {
+        let (tier, mode) = match (tier, mode) {
+            (ColorTier::NoColor, _) | (_, ThemeMode::Mono) => (ColorTier::NoColor, ThemeMode::Mono),
+            other => other,
+        };
+        let light = mode == ThemeMode::Light;
         let mut slots = [Color::Reset; 12];
-        slots[..6].copy_from_slice(&SIGNATURES);
+        if light {
+            slots[..6].copy_from_slice(&*LIGHT_SIGNATURES);
+        } else {
+            slots[..6].copy_from_slice(&SIGNATURES);
+        }
         let mut hues: Vec<f64> = SIGNATURES
             .iter()
             .map(|c| match *c {
@@ -192,45 +327,146 @@ impl Palette {
                 .max_by(|a, b| distance(f64::from(*a)).total_cmp(&distance(f64::from(*b))))
                 .unwrap_or(0) as f64;
             *slot = Oklch {
-                l: 0.74,
+                l: if light { LIGHT_LIGHTNESS } else { 0.74 },
                 c: 0.15,
                 h: hue,
             }
             .color();
             hues.push(hue);
         }
-        Self { tier, slots }
+        Self { tier, mode, slots }
+    }
+    fn slot_index(nick: &str, roster_slot: usize) -> usize {
+        MEMBERS
+            .iter()
+            .position(|member| *member == nick)
+            .unwrap_or(roster_slot.min(11))
     }
     pub fn member(&self, nick: &str, roster_slot: usize) -> Color {
         if nick == "me" {
             return Color::Reset;
         }
-        let slot = MEMBERS
-            .iter()
-            .position(|member| *member == nick)
-            .unwrap_or(roster_slot.min(11));
+        let slot = Self::slot_index(nick, roster_slot);
+        let light = self.mode == ThemeMode::Light;
         match self.tier {
             ColorTier::TrueColor => self.slots[slot],
+            ColorTier::Indexed256 if light => indexed256(self.slots[slot]),
             ColorTier::Indexed256 => cube256(self.slots[slot]),
+            ColorTier::Ansi16 if light => ANSI_MEMBERS_LIGHT[slot],
             ColorTier::Ansi16 => ANSI_MEMBERS[slot],
             ColorTier::NoColor => Color::Reset,
         }
     }
     /// Startup sweep colours obey the same terminal tier as roster identities.
     pub fn signatures(&self) -> &'static [Color] {
+        let light = self.mode == ThemeMode::Light;
         match self.tier {
+            ColorTier::TrueColor if light => &*LIGHT_SIGNATURES,
             ColorTier::TrueColor => &SIGNATURES,
+            ColorTier::Indexed256 if light => &*LIGHT_INDEXED_SIGNATURES,
             ColorTier::Indexed256 => &*INDEXED_SIGNATURES,
+            ColorTier::Ansi16 if light => &ANSI_MEMBERS_LIGHT[..6],
             ColorTier::Ansi16 => &ANSI_MEMBERS[..6],
             ColorTier::NoColor => &[],
         }
     }
+    /// One semantic colour, already reduced to the terminal tier. `Reset` for the
+    /// quiet roles in dark themes and for every role in mono: callers dim instead.
+    pub fn role(&self, role: Role) -> Color {
+        match self.tier {
+            ColorTier::NoColor => Color::Reset,
+            ColorTier::Ansi16 => role_ansi(self.mode, role),
+            ColorTier::TrueColor => {
+                role_rgb(self.mode, role).map_or(Color::Reset, |(r, g, b)| Color::Rgb(r, g, b))
+            }
+            ColorTier::Indexed256 => role_rgb(self.mode, role).map_or(Color::Reset, |(r, g, b)| {
+                if self.mode == ThemeMode::Light {
+                    indexed256(Color::Rgb(r, g, b))
+                } else {
+                    cube256(Color::Rgb(r, g, b))
+                }
+            }),
+        }
+    }
     pub fn chrome(&self) -> Color {
         match self.tier {
-            ColorTier::TrueColor => GOLD,
-            ColorTier::Indexed256 => cube256(GOLD),
-            ColorTier::Ansi16 => Color::Yellow,
-            ColorTier::NoColor => Color::Reset,
+            ColorTier::TrueColor if self.mode == ThemeMode::Dark => GOLD,
+            ColorTier::Indexed256 if self.mode == ThemeMode::Dark => cube256(GOLD),
+            _ => self.role(Role::Accent),
+        }
+    }
+    /// Every foreground this palette can hand out, with the contrast it must reach.
+    pub fn audit_entries(&self) -> Vec<(String, Color, f64)> {
+        let mut entries = Vec::new();
+        for slot in 0..12 {
+            entries.push((
+                format!("member {slot}"),
+                self.member("extra", slot),
+                TEXT_CONTRAST,
+            ));
+        }
+        for role in Role::ALL {
+            entries.push((format!("{role:?}"), self.role(role), role.min_contrast()));
+        }
+        entries.push(("chrome".into(), self.chrome(), TEXT_CONTRAST));
+        entries
+    }
+    /// Bring a colour produced elsewhere (markdown, syntax themes, effects) onto this
+    /// palette: reduce it to the terminal tier, and keep it readable on a light background.
+    pub fn adapt(&self, color: Color) -> Color {
+        match (self.tier, self.mode) {
+            (ColorTier::NoColor, _) => Color::Reset,
+            (ColorTier::TrueColor, ThemeMode::Dark) => color,
+            (tier, ThemeMode::Dark) => map_color(color, tier),
+            (tier, _) => adapt_light(color, tier),
+        }
+    }
+    /// The monochrome equivalent of a style: no colour, but what the colour meant survives
+    /// as a modifier (quiet grey stays dim, inline code stays emphasised).
+    pub fn mono_style(&self, mut style: Style) -> Style {
+        match style.fg {
+            Some(Color::DarkGray | Color::Gray | Color::Indexed(8)) => {
+                style.add_modifier.insert(Modifier::DIM);
+            }
+            Some(Color::Yellow | Color::LightYellow) => {
+                style.add_modifier.insert(Modifier::BOLD);
+            }
+            _ => {}
+        }
+        style.fg = None;
+        style.bg = None;
+        style
+    }
+    /// Final pass over a finished frame: nothing leaves it that this terminal cannot
+    /// show or that disappears into the background.
+    pub fn finish_buffer(&self, buffer: &mut Buffer) {
+        if self.tier == ColorTier::TrueColor && self.mode == ThemeMode::Dark {
+            return;
+        }
+        if self.tier == ColorTier::NoColor {
+            for cell in &mut buffer.content {
+                if matches!(cell.fg, Color::DarkGray | Color::Gray | Color::Indexed(8)) {
+                    cell.modifier.insert(Modifier::DIM);
+                }
+                cell.fg = Color::Reset;
+                cell.bg = Color::Reset;
+            }
+            return;
+        }
+        let mut cache: HashMap<Color, Color> = HashMap::new();
+        let mut map = |color: Color| {
+            if color == Color::Reset {
+                return color;
+            }
+            *cache.entry(color).or_insert_with(|| self.adapt(color))
+        };
+        for cell in &mut buffer.content {
+            cell.fg = map(cell.fg);
+            cell.bg = if self.mode == ThemeMode::Light && self.tier != ColorTier::NoColor {
+                map_color(cell.bg, self.tier)
+            } else {
+                map(cell.bg)
+            };
         }
     }
     pub fn body(&self) -> Color {
@@ -254,6 +490,119 @@ impl Palette {
             }),
         }
     }
+}
+
+/// Foreground colours that stay legible on a white background in the ANSI-16 tier.
+const LIGHT_ANSI_SAFE: [Color; 7] = [
+    Color::Red,
+    Color::Green,
+    Color::Blue,
+    Color::Magenta,
+    Color::Cyan,
+    Color::Black,
+    Color::DarkGray,
+];
+
+pub fn relative_luminance(rgb: (u8, u8, u8)) -> f64 {
+    let linear = |v: u8| {
+        let v = f64::from(v) / 255.;
+        if v <= 0.04045 {
+            v / 12.92
+        } else {
+            ((v + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    0.2126 * linear(rgb.0) + 0.7152 * linear(rgb.1) + 0.0722 * linear(rgb.2)
+}
+/// WCAG 2.x contrast ratio, 1.0 (identical) to 21.0 (black on white).
+pub fn contrast_ratio(a: (u8, u8, u8), b: (u8, u8, u8)) -> f64 {
+    let (a, b) = (relative_luminance(a), relative_luminance(b));
+    (a.max(b) + 0.05) / (a.min(b) + 0.05)
+}
+/// The RGB a colour stands for under the standard xterm tables; `None` for the default colour.
+pub fn to_rgb(color: Color) -> Option<(u8, u8, u8)> {
+    match color {
+        Color::Reset => None,
+        other => Some(rgb(other)),
+    }
+}
+/// Nearest 256-colour entry, including the grey ramp that `cube256` ignores.
+pub fn indexed256(color: Color) -> Color {
+    let Color::Rgb(r, g, b) = color else {
+        return color;
+    };
+    let distance = |c: (u8, u8, u8)| {
+        (i32::from(r) - i32::from(c.0)).pow(2)
+            + (i32::from(g) - i32::from(c.1)).pow(2)
+            + (i32::from(b) - i32::from(c.2)).pow(2)
+    };
+    let cube = cube256(color);
+    let ramp = (232u8..=255)
+        .map(Color::Indexed)
+        .min_by_key(|c| distance(rgb(*c)))
+        .unwrap_or(cube);
+    if distance(rgb(ramp)) < distance(rgb(cube)) {
+        ramp
+    } else {
+        cube
+    }
+}
+fn adapt_light(color: Color, tier: ColorTier) -> Color {
+    let Some(base) = to_rgb(color) else {
+        return color;
+    };
+    if tier == ColorTier::Ansi16 {
+        if LIGHT_ANSI_SAFE.contains(&color) || color == Color::Reset {
+            return color;
+        }
+        let rgb = darken_until_readable(base, tier);
+        return LIGHT_ANSI_SAFE
+            .iter()
+            .copied()
+            .min_by_key(|c| {
+                let v = self::rgb(*c);
+                (i32::from(rgb.0) - i32::from(v.0)).pow(2)
+                    + (i32::from(rgb.1) - i32::from(v.1)).pow(2)
+                    + (i32::from(rgb.2) - i32::from(v.2)).pow(2)
+            })
+            .unwrap_or(Color::Black);
+    }
+    let rgb = darken_until_readable(base, tier);
+    let color = Color::Rgb(rgb.0, rgb.1, rgb.2);
+    if tier == ColorTier::Indexed256 {
+        indexed256(color)
+    } else {
+        color
+    }
+}
+/// Lower Oklab lightness at fixed hue until the colour, as the tier will emit it,
+/// reaches text contrast against white.
+fn darken_until_readable(base: (u8, u8, u8), tier: ColorTier) -> (u8, u8, u8) {
+    let emitted = |c: Color| match tier {
+        ColorTier::Indexed256 => rgb(indexed256(c)),
+        _ => rgb(c),
+    };
+    let readable = |c: Color| contrast_ratio(emitted(c), LIGHT_BACKGROUND) >= TEXT_CONTRAST;
+    let start = Color::Rgb(base.0, base.1, base.2);
+    if readable(start) {
+        return base;
+    }
+    let lch = Oklch::from_rgb(base.0, base.1, base.2);
+    let mut l = lch.l;
+    while l > 0. {
+        l -= 0.01;
+        let candidate = Oklch {
+            l: l.max(0.),
+            ..lch
+        }
+        .color();
+        if readable(candidate) {
+            if let Color::Rgb(r, g, b) = candidate {
+                return (r, g, b);
+            }
+        }
+    }
+    (0, 0, 0)
 }
 
 const ANSI: [(u8, u8, u8); 16] = [

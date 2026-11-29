@@ -116,3 +116,126 @@ fn cube_mapping_and_reduced_gradients() {
     let nc = Palette::new(ColorTier::NoColor).gradient(Color::Yellow, Color::Cyan, 0.75);
     assert_eq!(nc.fg, None);
 }
+
+fn contrast_on(color: Color, background: (u8, u8, u8)) -> Option<f64> {
+    to_rgb(color).map(|rgb| contrast_ratio(rgb, background))
+}
+
+#[test]
+fn every_palette_entry_meets_wcag_contrast_against_its_background() {
+    for (mode, background) in [
+        (ThemeMode::Dark, DARK_BACKGROUND),
+        (ThemeMode::Light, LIGHT_BACKGROUND),
+    ] {
+        for tier in [ColorTier::TrueColor, ColorTier::Indexed256] {
+            let palette = Palette::with_mode(tier, mode);
+            for (name, color, minimum) in palette.audit_entries() {
+                // Dim/default-foreground roles have no colour of their own to measure.
+                let Some(ratio) = contrast_on(color, background) else {
+                    continue;
+                };
+                assert!(
+                    ratio >= minimum,
+                    "{mode:?}/{tier:?} {name} = {color:?}: {ratio:.2}:1 < {minimum}:1"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn ansi16_light_uses_only_hues_that_survive_a_white_background() {
+    let palette = Palette::with_mode(ColorTier::Ansi16, ThemeMode::Light);
+    for (name, color, minimum) in palette.audit_entries() {
+        let Some(ratio) = contrast_on(color, LIGHT_BACKGROUND) else {
+            continue;
+        };
+        assert!(ratio >= minimum, "{name} = {color:?}: {ratio:.2}:1");
+    }
+}
+
+#[test]
+fn light_palette_members_are_distinct_and_never_reset() {
+    let palette = Palette::with_mode(ColorTier::TrueColor, ThemeMode::Light);
+    let colors: Vec<_> = (0..12).map(|slot| palette.member("extra", slot)).collect();
+    for (i, c) in colors.iter().enumerate() {
+        assert!(matches!(c, Color::Rgb(..)));
+        assert!(!colors[..i].contains(c), "slot {i} repeats {c:?}");
+    }
+}
+
+#[test]
+fn adapted_colours_are_readable_on_white_in_every_colour_tier() {
+    let odd = [
+        Color::Rgb(255, 210, 63),
+        Color::Rgb(230, 233, 239),
+        Color::Rgb(255, 255, 255),
+        Color::Yellow,
+        Color::LightCyan,
+        Color::White,
+        Color::Gray,
+        Color::Indexed(226),
+        Color::Indexed(250),
+    ];
+    for tier in [ColorTier::TrueColor, ColorTier::Indexed256] {
+        let palette = Palette::with_mode(tier, ThemeMode::Light);
+        for color in odd {
+            let adapted = palette.adapt(color);
+            let ratio = contrast_ratio(to_rgb(adapted).unwrap(), LIGHT_BACKGROUND);
+            assert!(
+                ratio >= TEXT_CONTRAST,
+                "{tier:?} {color:?} -> {adapted:?} {ratio:.2}"
+            );
+            if tier == ColorTier::Indexed256 {
+                assert!(matches!(adapted, Color::Indexed(_)));
+            }
+        }
+    }
+    let palette = Palette::with_mode(ColorTier::Ansi16, ThemeMode::Light);
+    for color in odd {
+        assert!(!matches!(
+            palette.adapt(color),
+            Color::Rgb(..) | Color::Indexed(_)
+        ));
+        assert!(!matches!(
+            palette.adapt(color),
+            Color::Yellow | Color::White | Color::Gray | Color::LightCyan
+        ));
+    }
+}
+
+#[test]
+fn rgb_never_leaves_a_terminal_that_cannot_show_it() {
+    use ratatui::{buffer::Buffer, layout::Rect};
+    for mode in [ThemeMode::Dark, ThemeMode::Light] {
+        for tier in [ColorTier::Indexed256, ColorTier::Ansi16] {
+            let mut buffer = Buffer::empty(Rect::new(0, 0, 4, 1));
+            buffer[(0, 0)]
+                .set_fg(Color::Rgb(10, 200, 30))
+                .set_bg(Color::Rgb(5, 5, 5));
+            Palette::with_mode(tier, mode).finish_buffer(&mut buffer);
+            for cell in &buffer.content {
+                assert!(!matches!(cell.fg, Color::Rgb(..)), "{mode:?}/{tier:?} fg");
+                assert!(!matches!(cell.bg, Color::Rgb(..)), "{mode:?}/{tier:?} bg");
+            }
+        }
+    }
+}
+
+#[test]
+fn mono_strips_every_colour_but_keeps_modifiers() {
+    use ratatui::{buffer::Buffer, layout::Rect};
+    let mut buffer = Buffer::empty(Rect::new(0, 0, 2, 1));
+    buffer[(0, 0)]
+        .set_fg(Color::Red)
+        .set_bg(Color::Rgb(1, 2, 3))
+        .modifier = Modifier::BOLD | Modifier::REVERSED;
+    Palette::with_mode(ColorTier::TrueColor, ThemeMode::Mono).finish_buffer(&mut buffer);
+    assert_eq!(buffer[(0, 0)].fg, Color::Reset);
+    assert_eq!(buffer[(0, 0)].bg, Color::Reset);
+    assert!(
+        buffer[(0, 0)]
+            .modifier
+            .contains(Modifier::REVERSED | Modifier::BOLD)
+    );
+}

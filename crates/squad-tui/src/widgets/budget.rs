@@ -220,11 +220,8 @@ pub fn render_effect(
             no_color: palette.tier == ColorTier::NoColor,
             palette: MeterPalette {
                 gold: palette.chrome(),
-                orange: crate::fx::palette::map_color(
-                    ratatui::style::Color::Rgb(255, 150, 50),
-                    palette.tier,
-                ),
-                red: crate::fx::palette::map_color(ratatui::style::Color::Red, palette.tier),
+                orange: palette.role(crate::fx::Role::Warning),
+                red: palette.role(crate::fx::Role::Error),
                 pending: crate::fx::palette::map_color(ratatui::style::Color::Gray, palette.tier),
             },
         };

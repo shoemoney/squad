@@ -16,9 +16,54 @@ pub enum ColorTier {
     Ansi16,
     NoColor,
 }
+/// Which palette the room is drawn with. `Mono` is the no-colour theme.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ThemeMode {
+    #[default]
+    Dark,
+    Light,
+    Mono,
+}
+/// Terminal background as reported by OSC 11 or `COLORFGBG`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Background {
+    Dark,
+    Light,
+}
+impl Background {
+    /// Pick whichever of black and white text would contrast more with `rgb`.
+    pub fn from_rgb(rgb: (u8, u8, u8)) -> Self {
+        let linear = |v: u8| {
+            let v = f64::from(v) / 255.;
+            if v <= 0.04045 {
+                v / 12.92
+            } else {
+                ((v + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        let luminance = 0.2126 * linear(rgb.0) + 0.7152 * linear(rgb.1) + 0.0722 * linear(rgb.2);
+        if luminance > 0.179 {
+            Self::Light
+        } else {
+            Self::Dark
+        }
+    }
+    /// `COLORFGBG` is `fg;bg` or `fg;default;bg`; the last field is the background slot.
+    pub fn from_colorfgbg(value: &str) -> Option<Self> {
+        match value.rsplit(';').next()?.trim().parse::<u8>().ok()? {
+            0..=6 | 8 => Some(Self::Dark),
+            7 | 9..=15 => Some(Self::Light),
+            _ => None,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TerminalCaps {
     pub color: ColorTier,
+    pub theme: ThemeMode,
+    /// `SQUAD_THEME=auto` (or unset): the terminal background may still pick the theme.
+    pub theme_auto: bool,
     pub synchronized_output: bool,
     pub ssh: bool,
     pub tmux: bool,
@@ -35,18 +80,33 @@ impl TerminalCaps {
     ) -> Result<Self, InvalidFxLevel> {
         let term = env("TERM").unwrap_or_default().to_ascii_lowercase();
         let colorterm = env("COLORTERM").unwrap_or_default().to_ascii_lowercase();
-        let color = if env("NO_COLOR").is_some() || term == "dumb" {
+        let preference = env("SQUAD_THEME").unwrap_or_default().to_ascii_lowercase();
+        let mono = preference == "mono";
+        let no_color = env("NO_COLOR").is_some_and(|v| !v.is_empty());
+        let color = if no_color || mono || term == "dumb" {
             ColorTier::NoColor
         } else if colorterm == "truecolor" || colorterm == "24bit" || term.ends_with("-direct") {
             ColorTier::TrueColor
-        } else if term.contains("256color") {
-            ColorTier::Indexed256
-        } else {
+        } else if term.is_empty() || low_colour_term(&term) {
             ColorTier::Ansi16
+        } else {
+            ColorTier::Indexed256
+        };
+        let theme_auto = !matches!(preference.as_str(), "dark" | "light" | "mono");
+        let theme = match (color, preference.as_str()) {
+            (ColorTier::NoColor, _) => ThemeMode::Mono,
+            (_, "dark") => ThemeMode::Dark,
+            (_, "light") => ThemeMode::Light,
+            _ => match env("COLORFGBG").and_then(|v| Background::from_colorfgbg(&v)) {
+                Some(Background::Light) => ThemeMode::Light,
+                _ => ThemeMode::Dark,
+            },
         };
         let ssh = env("SSH_TTY").is_some();
         Ok(Self {
             color,
+            theme,
+            theme_auto,
             synchronized_output,
             ssh,
             tmux: env("TMUX").is_some(),
@@ -63,9 +123,49 @@ impl TerminalCaps {
             Size::new(width, height),
         )
     }
+    /// Whether asking the terminal for its background could change anything.
+    pub fn wants_background_query(&self) -> bool {
+        self.theme_auto && self.color != ColorTier::NoColor
+    }
+    /// OSC 11 outranks `COLORFGBG`; only `SQUAD_THEME=auto` listens to either.
+    pub fn apply_background(&mut self, background: Option<Background>) {
+        if self.wants_background_query()
+            && let Some(background) = background
+        {
+            self.theme = match background {
+                Background::Dark => ThemeMode::Dark,
+                Background::Light => ThemeMode::Light,
+            };
+        }
+    }
     pub fn full_buffer_passes(&self) -> bool {
         self.synchronized_output && self.level == FxLevel::Full
     }
+}
+
+/// TERM values that cannot show 256 colours. Anything else gets the 256 palette.
+fn low_colour_term(term: &str) -> bool {
+    matches!(
+        term,
+        "xterm"
+            | "linux"
+            | "ansi"
+            | "screen"
+            | "tmux"
+            | "rxvt"
+            | "rxvt-unicode"
+            | "cons25"
+            | "putty"
+            | "sun"
+            | "vt100"
+            | "vt102"
+            | "vt220"
+            | "vt320"
+    ) || term.ends_with("-color")
+        || term.ends_with("16color")
+        || term.ends_with("8color")
+        || term.ends_with("88color")
+        || term.starts_with("vt")
 }
 
 pub const SYNC_QUERY: &[u8] = b"\x1b[?2026$p";

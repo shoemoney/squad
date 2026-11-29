@@ -14,6 +14,7 @@ use crate::{
 use ratatui::{
     Frame,
     layout::Rect,
+    text::{Line, Span},
     widgets::{Block, Borders, Clear, Paragraph, Widget, Wrap},
 };
 use std::time::Duration;
@@ -300,8 +301,8 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         .ok()
         .filter(|v| !v.recipients.is_empty())
         .map_or("squad".into(), |v| v.recipients.join(" "));
-    let chrome = if app.focus_input {
-        theme.chrome()
+    let label_style = if app.focus_input {
+        theme.focus_label()
     } else {
         theme.quiet_chrome()
     };
@@ -320,12 +321,17 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         let name = update.name.as_str();
         input_status.push_str(&format!(" · {name}={} pending", update.value));
     }
-    Paragraph::new(format!(
-        "─ Input · To {recipients}{input_status} · quotes {} {}",
-        app.quotes.ids.len(),
-        "─".repeat(usize::from(geometry.input.width))
-    ))
-    .style(chrome)
+    // The label carries focus; the rule behind it stays dim so it never competes with the text.
+    Paragraph::new(Line::from(vec![
+        Span::styled(
+            format!(
+                "─ Input · To {recipients}{input_status} · quotes {} ",
+                app.quotes.ids.len()
+            ),
+            label_style,
+        ),
+        Span::styled("─".repeat(usize::from(geometry.input.width)), theme.rule()),
+    ]))
     .render(
         Rect::new(geometry.input.x, geometry.input.y, geometry.input.width, 1),
         frame.buffer_mut(),
@@ -488,7 +494,7 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
                 status: Rect::default(),
                 hue,
                 text: ratatui::style::Color::Reset,
-                error: ratatui::style::Color::Red,
+                error: theme.palette.role(crate::fx::Role::Error),
                 level: app.fx.caps().level,
                 no_color: theme.palette.tier == crate::fx::ColorTier::NoColor,
                 moment: crate::fx::bubble::Moment::Streaming,
@@ -568,6 +574,7 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     if let Some(help) = &app.help {
         crate::widgets::help::render(help, area, frame.buffer_mut());
     }
+    theme.palette.finish_buffer(frame.buffer_mut());
 }
 
 fn subtract_graphics(row: Rect, graphics: &[Rect]) -> Vec<Rect> {

@@ -208,7 +208,7 @@ impl App {
 
     pub fn new(caps: TerminalCaps) -> Self {
         let clock = SystemClock::default();
-        let theme = crate::theme::Theme::new(caps.color);
+        let theme = crate::theme::Theme::with_mode(caps.color, caps.theme);
         Self {
             help: None,
             session: Session::default(),

@@ -46,8 +46,13 @@ fn color_environment_precedence_and_tmux() {
             ColorTier::NoColor,
         ),
         (
-            vec![("NO_COLOR", ""), ("COLORTERM", "truecolor")],
+            vec![("NO_COLOR", "1"), ("COLORTERM", "truecolor")],
             ColorTier::NoColor,
+        ),
+        // An empty NO_COLOR is "not set" (no-color.org); only a non-empty value counts.
+        (
+            vec![("NO_COLOR", ""), ("COLORTERM", "truecolor")],
+            ColorTier::TrueColor,
         ),
     ] {
         let vars: BTreeMap<_, _> = vars.into_iter().collect();
