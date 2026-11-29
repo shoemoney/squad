@@ -1,0 +1,149 @@
+use squad_protocol::*;
+use squad_tui::{
+    app::App,
+    fx::{FeedOrigin, FxQueue, TerminalCaps},
+    session::Session,
+};
+use std::time::Duration;
+
+fn app() -> App {
+    App::new(
+        TerminalCaps::resolve(
+            |k| (k == "SQUAD_FX").then(|| "off".into()),
+            true,
+            (140, 42).into(),
+        )
+        .unwrap(),
+    )
+}
+fn generation() -> GenerationIdentity {
+    GenerationIdentity {
+        message_id: MessageId::new(),
+        work_id: WorkId::new(),
+        trigger_event_id: EventId::new(),
+        attempt: 1,
+    }
+}
+fn base(g: &GenerationIdentity) -> EnvelopeBase {
+    EnvelopeBase {
+        version: 1,
+        id: EventId::new(),
+        room_id: MainRoom::Main,
+        correlation_id: g.trigger_event_id,
+        causation_id: None,
+        sender: Actor::Member(Nick::new("claude").unwrap()),
+        recipients: vec![Recipient::Me],
+        created_at: std::time::SystemTime::now().into(),
+    }
+}
+fn delta(session: &mut Session, g: &GenerationIdentity, chunk: u64, text: &str) {
+    session.reduce(
+        FeedItem::Delta(ProducerEnvelope {
+            base: base(g),
+            content: EnvelopePayload::Delta(Delta {
+                generation: g.clone(),
+                chunk_index: chunk,
+                text: text.into(),
+                debate_id: None,
+                round: None,
+                case_id: None,
+                contest_id: None,
+                step_id: None,
+            }),
+        }),
+        FeedOrigin::Live,
+        Duration::ZERO,
+        &mut FxQueue::new(),
+    );
+}
+fn commit(session: &mut Session, g: &GenerationIdentity, content: EnvelopePayload) {
+    let base = base(g);
+    let seq = session.snapshot.events.len() as i64 + 1;
+    session.reduce(
+        FeedItem::Committed(CommittedEnvelope {
+            commit: CommitFields {
+                seq: Cursor::new(seq).unwrap(),
+                accepted_at: base.created_at,
+                commit_index: 0,
+                commit_size: 1,
+            },
+            base,
+            content,
+        }),
+        FeedOrigin::Live,
+        Duration::ZERO,
+        &mut FxQueue::new(),
+    );
+}
+fn complete(session: &mut Session, g: &GenerationIdentity, text: &str) {
+    commit(
+        session,
+        g,
+        EnvelopePayload::MessageFinal(Completion {
+            completed: CompletedGeneration {
+                generation: g.clone(),
+                model: Text::new("test/model").unwrap(),
+                finish_reason: FinishReason::Stop,
+                usage: None,
+            },
+            in_reply_to_message_id: MessageId::new(),
+            content: text.into(),
+        }),
+    );
+}
+fn status(session: &mut Session, g: &GenerationIdentity, status: WorkStatus) {
+    commit(
+        session,
+        g,
+        EnvelopePayload::WorkState(WorkStateEvent {
+            work_id: g.work_id,
+            trigger_event_id: g.trigger_event_id,
+            target: Target::Member(Nick::new("claude").unwrap()),
+            context_id: ContextId("main".into()),
+            attempt: g.attempt,
+            status,
+            error: Some(error(g.work_id)),
+            debate_id: None,
+            case_id: None,
+            contest_id: None,
+        }),
+    );
+}
+
+fn error(work: WorkId) -> ErrorPayload {
+    serde_json::from_value(serde_json::json!({"code":"PROVIDER_ERROR", "text":"HTTP 401 fixture", "retryable":true, "workId":work,"providerStatus":401})).unwrap()
+}
+#[test]
+fn failed_work_before_tokens_and_partial_are_selectable_and_retryable() {
+    for partial in [false, true] {
+        let mut a = app();
+        let mut g = generation();
+        if partial {
+            delta(&mut a.session, &g, 0, "partial");
+        }
+        status(&mut a.session, &g, WorkStatus::Failed);
+        let r = a
+            .session
+            .snapshot
+            .context
+            .records
+            .iter()
+            .find(|r| r.kind.as_str() == "work.failed")
+            .unwrap();
+        a.msg_focus = Some(r.event_id);
+        let id = r.message_id.unwrap();
+        assert_eq!(a.session.transcript.cards[&id].work_id, Some(g.work_id));
+        assert!(
+            a.session.transcript.cards[&id]
+                .text
+                .contains("squad doctor")
+        );
+        a.retry_focused();
+        assert!(matches!(a.pending, Some(Request::Retry { work_id, .. }) if work_id == g.work_id));
+        g.attempt += 1;
+        complete(&mut a.session, &g, "recovered");
+        assert_eq!(a.session.transcript.cards.len(), 1);
+        assert!(a.session.last_error.is_none());
+        assert_eq!(a.session.transcript.cards[&g.message_id].text, "recovered");
+    }
+}

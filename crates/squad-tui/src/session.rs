@@ -232,6 +232,7 @@ pub struct Session {
     pub contests: BTreeMap<ContestId, ContestView>,
     pub pick: Option<PickView>,
     pub seen: BTreeSet<EventId>,
+    pub recovery_dismissed: bool,
     pub last_error: Option<String>,
     pub error_payload: Option<ErrorPayload>,
     error_request: Option<EventId>,
@@ -314,7 +315,9 @@ impl Session {
             .context
             .records
             .iter()
-            .filter(|record| record.kind.as_str().ends_with(".report"))
+            .filter(|record| {
+                record.kind.as_str().ends_with(".report") || record.kind.as_str() == "work.failed"
+            })
             .cloned()
             .collect::<Vec<_>>();
         self.snapshot.context = authoritative.context;
@@ -488,12 +491,14 @@ impl Session {
         self.current_kind = Some(std::mem::discriminant(request));
     }
     pub fn dismiss_error(&mut self) {
+        self.recovery_dismissed = true;
         self.last_error = None;
         self.error_payload = None;
         self.error_request = None;
         self.error_kind = None;
     }
     fn set_error(&mut self, error: &ErrorPayload) {
+        self.recovery_dismissed = false;
         self.last_error = Some(crate::actions::notice_message(error.text.as_str()));
         self.error_payload = Some(error.clone());
         self.error_request = None;
@@ -561,12 +566,37 @@ impl Session {
     pub fn active_contest(&self) -> bool {
         self.snapshot.context.active_contest.is_some()
     }
+    fn replace_failed_identity(&mut self, work: WorkId, actual: MessageId) {
+        let old: Vec<_> = self
+            .transcript
+            .cards
+            .values()
+            .filter(|c| c.work_id == Some(work) && c.id != actual)
+            .map(|c| c.id)
+            .collect();
+        for id in old {
+            self.transcript.cards.remove(&id);
+            self.snapshot
+                .context
+                .records
+                .retain(|r| r.message_id != Some(id));
+            self.presentation_epoch = self.presentation_epoch.wrapping_add(1);
+        }
+    }
     /// Keep a work-scoped failure with its reply when the active notice retires.
     fn annotate_error(&mut self, error: &ErrorPayload) {
         let Some(work) = error.work_id else {
             return;
         };
-        let message = crate::actions::notice_message(error.text.as_str());
+        let message = format!(
+            "{}\n{}\n{} focus · {}/{} select · {} retry",
+            crate::actions::notice_message(error.text.as_str()),
+            crate::help::next_action(crate::help::classify_error(error)).message,
+            crate::help::bindings::key(crate::help::bindings::Action::Focus),
+            crate::help::bindings::key(crate::help::bindings::Action::Up),
+            crate::help::bindings::key(crate::help::bindings::Action::Down),
+            crate::help::bindings::key(crate::help::bindings::Action::Retry)
+        );
         let mut changed = Vec::new();
         for card in self
             .transcript
@@ -858,6 +888,7 @@ impl Session {
                 }
             }
             EnvelopePayload::Delta(d) => {
+                self.replace_failed_identity(d.generation.work_id, d.generation.message_id);
                 use std::collections::btree_map::Entry;
                 // Durable terminal outcomes always win over delayed/repeated deltas.
                 let inserted = !self.transcript.cards.contains_key(&d.generation.message_id);
@@ -959,12 +990,24 @@ impl Session {
                 );
             }
             EnvelopePayload::MessageFinal(m) | EnvelopePayload::AgentReply(m) => {
+                self.replace_failed_identity(
+                    m.completed.generation.work_id,
+                    m.completed.generation.message_id,
+                );
+                self.dismiss_error();
                 self.transcript.complete(
                     m.completed.generation.message_id,
                     base.sender.clone(),
                     m.completed.generation.attempt,
                     m.content.clone(),
                 );
+                if let Some(card) = self
+                    .transcript
+                    .cards
+                    .get_mut(&m.completed.generation.message_id)
+                {
+                    card.work_id = Some(m.completed.generation.work_id);
+                }
                 cue = Some(FxCue::BubbleCompleted {
                     id: m.completed.generation.message_id,
                 });
@@ -980,6 +1023,43 @@ impl Session {
             EnvelopePayload::WorkState(w)
                 if matches!(w.status, WorkStatus::Failed | WorkStatus::Cancelled) =>
             {
+                // Work events exist even when the provider never emitted a token.
+                if w.contest_id.is_none()
+                    && w.case_id.is_none()
+                    && let Target::Member(nick) = &w.target
+                {
+                    let id = self
+                        .transcript
+                        .cards
+                        .values()
+                        .find(|c| c.work_id == Some(w.work_id))
+                        .map(|c| c.id)
+                        .unwrap_or_else(|| {
+                            w.work_id.to_string().parse().expect("UUID work identity")
+                        });
+                    if !self.transcript.cards.contains_key(&id) {
+                        self.transcript.complete(
+                            id,
+                            Actor::Member(nick.clone()),
+                            w.attempt,
+                            String::new(),
+                        );
+                        self.transcript.cards.get_mut(&id).unwrap().work_id = Some(w.work_id);
+                    }
+                    let mut author = base.clone();
+                    author.sender = Actor::Member(nick.clone());
+                    self.snapshot.context.records.retain(|r| {
+                        !(r.kind.as_str() == "work.failed" && r.message_id == Some(id))
+                    });
+                    self.record(
+                        &author,
+                        committed,
+                        "work.failed",
+                        Some(id),
+                        None,
+                        "Failed work".into(),
+                    );
+                }
                 let mut changed = Vec::new();
                 for card in self
                     .transcript
@@ -999,6 +1079,12 @@ impl Session {
                 if let Some(error) = &w.error {
                     self.annotate_error(error);
                     self.set_error(error);
+                    if let Target::Member(nick) = &w.target {
+                        self.last_error = Some(format!(
+                            "@{nick} failed: {}",
+                            self.last_error.as_deref().unwrap_or_default()
+                        ));
+                    }
                 }
             }
             EnvelopePayload::Presence(p) => {

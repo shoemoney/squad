@@ -77,19 +77,36 @@ macro_rules! dead_ends { ($($v:ident),+ $(,)?) => {
     pub enum DeadEnd { $($v),+ }
     impl DeadEnd { pub const ALL: &'static [Self] = &[$(Self::$v),+]; }
 }; }
-dead_ends! { Error, Recipient, Validation, EmptyRoom, MissingKey, CapRefusal, Stopped, Failed, UnknownCommand, OfflineMember }
+dead_ends! { Error, Recipient, Validation, EmptyRoom, MissingKey, CapRefusal, Stopped, Failed, UnknownCommand, OfflineMember, Credentials, RateLimit, Provider, InvalidOutput, Accounting }
 pub struct NextAction {
-    pub message: &'static str,
+    pub message: String,
     pub keys: &'static [(&'static str, &'static str)],
 }
 pub fn next_action(state: DeadEnd) -> NextAction {
     let message = match state {
+        DeadEnd::Credentials => {
+            "The key is wrong or revoked. Run squad doctor; check OPENROUTER_API_KEY in your selected --env-file (default .env), or environment."
+        }
+        DeadEnd::RateLimit => {
+            "Rate limited. Wait for the provider retry-after time, then select the failed reply and press t to retry."
+        }
+        DeadEnd::Provider => {
+            "Temporary provider problem. Select the failed reply and press t to retry, or ask another @member."
+        }
+        DeadEnd::InvalidOutput => {
+            "The contest output was malformed. Rerun the contest command; reply retry cannot restart it."
+        }
+        DeadEnd::Accounting => {
+            "Cost unknown: pending is a held reserve, unknown counts calls without a final cost. Accounting settles later."
+        }
         DeadEnd::Error => "Read the error details; use /help for available actions.",
         DeadEnd::Recipient => "Add @all or a member name, then press Enter.",
         DeadEnd::Validation => "Correct the input using the error details, then press Enter.",
         DeadEnd::EmptyRoom => "Write @all and a question, then press Enter.",
         DeadEnd::MissingKey => "Set the key and restart; run squad doctor.",
-        DeadEnd::CapRefusal => "Review the spend meter and configured daily cap before retrying.",
+        DeadEnd::CapRefusal => {
+            "Raise SQUAD_DAILY_MAX_USD in configuration and restart, or wait: the daily max resets tomorrow."
+        }
         DeadEnd::Stopped => "Review partial results with /save or start a new contest.",
         DeadEnd::Failed => "Inspect failed work; select a failed reply and press t to retry.",
         DeadEnd::UnknownCommand => "Use /help to find supported commands.",
@@ -98,7 +115,10 @@ pub fn next_action(state: DeadEnd) -> NextAction {
         }
     };
     NextAction {
-        message,
+        message: message.replace(
+            "press t",
+            &format!("press {}", bindings::key(bindings::Action::Retry)),
+        ),
         keys: bindings::RECOVERY_KEYS,
     }
 }
@@ -132,17 +152,37 @@ pub fn contest_context(state: &squad_protocol::ContestState) -> HelpContext {
     }
 }
 
+pub fn classify_error(error: &squad_protocol::ErrorPayload) -> DeadEnd {
+    use squad_protocol::ErrorCode as E;
+    match error.code {
+        E::PROVIDER_ERROR if matches!(error.provider_status, Some(401 | 403)) => {
+            DeadEnd::Credentials
+        }
+        E::CREDENTIALS_MISSING => DeadEnd::Credentials,
+        E::RATE_LIMITED => DeadEnd::RateLimit,
+        E::PROVIDER_ERROR | E::PROVIDER_TIMEOUT | E::PROVIDER_NETWORK_ERROR => DeadEnd::Provider,
+        E::MODE_INVALID_OUTPUT
+        | E::JUDGE_INVALID_MODE_OUTPUT
+        | E::JUDGE_INVALID_VERDICT
+        | E::JUDGE_INVALID_RANKING => DeadEnd::InvalidOutput,
+        E::COST_UNKNOWN => DeadEnd::Accounting,
+        E::DAILY_MAX_REACHED => DeadEnd::CapRefusal,
+        E::INVALID_COMMAND => DeadEnd::UnknownCommand,
+        E::RECIPIENT_REQUIRED | E::UNKNOWN_RECIPIENT => DeadEnd::Recipient,
+        _ if error.contest_id.is_some() => DeadEnd::InvalidOutput,
+        _ if error.work_id.is_some() => DeadEnd::Failed,
+        _ => DeadEnd::Error,
+    }
+}
+
 pub fn dead_end(app: &crate::app::App) -> Option<DeadEnd> {
     if let Some(error) = &app.session.error_payload {
-        return Some(match error.code {
-            squad_protocol::ErrorCode::DAILY_MAX_REACHED => DeadEnd::CapRefusal,
-            squad_protocol::ErrorCode::INVALID_COMMAND => DeadEnd::UnknownCommand,
-            squad_protocol::ErrorCode::RECIPIENT_REQUIRED
-            | squad_protocol::ErrorCode::UNKNOWN_RECIPIENT => DeadEnd::Recipient,
-            _ if error.work_id.is_some() => DeadEnd::Failed,
-            _ => DeadEnd::Error,
-        });
+        return Some(classify_error(error));
     }
+    if app.session.snapshot.daily_spend.unknown_calls > 0 {
+        return Some(DeadEnd::Accounting);
+    }
+
     if let Some(error) = app
         .preview
         .as_ref()
@@ -163,9 +203,16 @@ pub fn dead_end(app: &crate::app::App) -> Option<DeadEnd> {
     if let Some(contest) = app
         .session
         .contests
-        .values()
+        .iter()
         .next_back()
-        .filter(|_| app.session.snapshot.context.active_contest.is_none())
+        .filter(|(id, _)| {
+            app.session.snapshot.context.active_contest.is_none()
+                && !app.session.recovery_dismissed
+                && !app.session.snapshot.context.records.iter().any(|r| {
+                    r.author == squad_protocol::Actor::Me && r.event_id.to_string() > id.to_string()
+                })
+        })
+        .map(|(_, view)| view)
     {
         match contest.outcome() {
             Some(crate::widgets::contest_status::RunOutcome::Stopped) => {

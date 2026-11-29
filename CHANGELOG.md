@@ -6,6 +6,10 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Fixed
+
+- Materialize selectable failed reply work before tokens arrive and retain partial failures for retry.
+
 ## [0.3.0] - 2026-11-29
 
 ### Added
