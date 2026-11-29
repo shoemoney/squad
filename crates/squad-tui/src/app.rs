@@ -31,12 +31,13 @@ pub enum EscapeAction {
     Notice,
     Stop,
     Arm,
+    Wait,
 }
 impl EscapeAction {
     pub fn hint(self) -> &'static str {
         match self {
             Self::Stop => "Esc stop",
-            Self::Arm => "",
+            Self::Arm | Self::Wait => "",
             _ => "Esc close",
         }
     }
@@ -786,7 +787,7 @@ impl App {
         } else if self.transient.is_some() {
             Transient
         } else if !self.session.snapshot.preflights.is_empty() {
-            Plan
+            if self.awaiting_ack { Wait } else { Plan }
         } else if self.participant_details {
             Participants
         } else if self.action_menu {
@@ -809,39 +810,37 @@ impl App {
     }
     pub fn escape(&mut self, now: Duration) {
         let action = self.escape_action(now);
-        if action == EscapeAction::Help {
-            self.help = None;
-        } else if self.debug_open {
-            self.debug_open = false;
-        } else if self.export_path.take().is_some() {
-            self.export_scope = None;
-            self.export_error = None;
-        } else if self.transient.take().is_some() {
-        } else if let Some(plan) = self.session.snapshot.preflights.first().cloned() {
-            if self.awaiting_ack {
-                return;
+        use EscapeAction::*;
+        match action {
+            Help => self.help = None,
+            Debug => self.debug_open = false,
+            Export => {
+                self.export_path = None;
+                self.export_scope = None;
+                self.export_error = None;
             }
-            self.submitted_draft = None;
-            self.submitted_recipients.clear();
-            self.queue(actions::preflight(&plan, false));
-        } else if self.participant_details {
-            self.participant_details = false;
-        } else if self.action_menu {
-            self.action_menu = false;
-            self.notice = None;
-        } else if self.search_open {
-            self.close_search();
-        } else if self.completion_open {
-            self.completion_open = false;
-        } else if !self.quotes.ids.is_empty() {
-            self.quotes.clear();
-        } else if self.stop_confirmation.is_none()
-            && (self.notice.is_some() || self.session.last_error.is_some())
-        {
-            self.notice = None;
-            self.session.dismiss_error();
-        } else {
-            if action == EscapeAction::Stop {
+            Transient => self.transient = None,
+            Plan => {
+                self.submitted_draft = None;
+                self.submitted_recipients.clear();
+                self.queue(actions::preflight(
+                    &self.session.snapshot.preflights[0],
+                    false,
+                ));
+            }
+            Participants => self.participant_details = false,
+            Actions => {
+                self.action_menu = false;
+                self.notice = None;
+            }
+            Search => self.close_search(),
+            Completion => self.completion_open = false,
+            Quotes => self.quotes.clear(),
+            Notice => {
+                self.notice = None;
+                self.session.dismiss_error();
+            }
+            Stop => {
                 self.stop_confirmation = None;
                 self.notice = Some(
                     if self.contest_running() {
@@ -852,7 +851,8 @@ impl App {
                     .into(),
                 );
                 self.queue(actions::stop());
-            } else {
+            }
+            Arm => {
                 self.stop_confirmation = Some(now + Duration::from_secs(2));
                 self.stop_was_contest = self.contest_running();
                 if self.stop_was_contest {
@@ -860,6 +860,7 @@ impl App {
                         Some("Press Esc again within 2 s to stop the active contest.".into());
                 }
             }
+            Wait => return,
         }
         self.refresh_preview();
         self.dirty = true;

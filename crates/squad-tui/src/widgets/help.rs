@@ -49,7 +49,10 @@ impl HelpState {
     }
     /// Returns true when the modal should close.
     pub fn key(&mut self, key: &KeyEvent) -> bool {
-        if bindings::matches(key, Action::Escape) || bindings::matches(key, Action::Help) {
+        if bindings::matches(key, Action::Escape)
+            || (bindings::matches(key, Action::Help)
+                && (!self.filtering || key.code == KeyCode::F(1)))
+        {
             return true;
         }
         match key.code {

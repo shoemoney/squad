@@ -354,7 +354,7 @@ impl Session {
                 .filter(|r| r.message_id.is_some())
                 .count(),
         );
-        self.last_error = None; // Historical errors stay beside their failed work, never in the active banner.
+        self.dismiss_error(); // Historical errors stay beside their failed work, never in the active banner.
         self.transcript.anchor = anchor.filter(|(id, _)| self.transcript.cards.contains_key(id));
         self.transcript.follow = follow;
         if !follow {

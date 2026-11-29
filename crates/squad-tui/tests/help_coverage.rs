@@ -256,7 +256,9 @@ fn question_marks_belong_to_every_text_editor() {
         assert!(a.help.is_none(), "{field}");
         if let Some(path) = &a.export_path {
             assert_eq!(path.text(), "?");
-        } else if field != "search" {
+        } else if field == "search" {
+            assert_eq!(a.search.query, "?");
+        } else {
             assert!(a.input.text().ends_with('?'), "{field}");
         }
         press(&mut a, KeyCode::F(1));
@@ -303,10 +305,7 @@ fn every_help_token_is_registered() {
                     );
                 } else {
                     assert!(
-                        HelpContext::ALL
-                            .iter()
-                            .any(|ctx| help::topic(*ctx).id == word
-                                && !help::topic(*ctx).commands.is_empty()),
+                        squad_protocol::parser::Verb::NAMES.contains(&word.as_str()),
                         "{ctx:?}: ${word}"
                     );
                 }
@@ -337,4 +336,100 @@ fn binding_labels_and_uppercase_confirmation_are_canonical() {
         help::topic(HelpContext::Commands).summary,
         "Supported room commands and their syntax"
     );
+}
+
+#[test]
+fn every_binding_drives_real_dispatch() {
+    use help::bindings::{Action, BINDINGS};
+    use squad_protocol::*;
+    for binding in BINDINGS {
+        let mut a = app();
+        a.focus_input = false;
+        match binding.action {
+            Action::Help => {}
+            Action::Escape => a.debug_open = true,
+            Action::Focus => {}
+            Action::Participants
+            | Action::Detail
+            | Action::Grid
+            | Action::Trace
+            | Action::Debug => {}
+            Action::PageUp | Action::PageDown => {
+                let mut h = HelpState::new(HelpContext::Composer);
+                h.scroll = 20;
+                a.help = Some(h);
+            }
+            Action::End => a.session.transcript.pause_follow(),
+            Action::Search | Action::Copy | Action::Quit => {}
+            Action::Up | Action::Down | Action::Filter => {
+                a.help = Some(HelpState::new(HelpContext::Composer))
+            }
+            Action::Enter => {
+                a.focus_input = true;
+                let _ = a.input.apply(EditorAction::Insert("/help forecast".into()));
+            }
+            Action::Complete => {
+                a.focus_input = true;
+            }
+            Action::Select => a.msg_focus = Some(EventId::new()),
+            Action::Retry | Action::Regenerate | Action::Stop => {}
+            Action::Confirm | Action::Cancel => {
+                a.session
+                    .snapshot
+                    .preflights
+                    .push(PendingPreflight::Debate(DebatePreflight {
+                        judge_only: false,
+                        debate_id: ContestId::new(),
+                        plan_id: PlanId::new(),
+                        expires_at: "2026-11-30T00:00:00Z".parse().unwrap(),
+                        estimate: DebateEstimate {
+                            estimated_usd: 1.,
+                            reserved_usd: 1.,
+                            remaining_usd: 10.,
+                            model_calls: 2,
+                        },
+                        judge_model: None,
+                        warning: None,
+                        confirmation_required: true,
+                        debaters: [Nick::new("alice").unwrap(), Nick::new("bob").unwrap()],
+                        rounds: 1,
+                        judge_requested: false,
+                        opening_round_required: false,
+                    }));
+            }
+        }
+        let before_selected = a.help.as_ref().map(|h| h.selected);
+        a.handle(
+            Event::Key(KeyEvent::new(binding.code, binding.modifiers)),
+            Duration::ZERO,
+        );
+        match binding.action {
+            Action::Help => assert!(a.help.is_some()),
+            Action::Escape => assert!(!a.debug_open),
+            Action::Focus => assert!(a.focus_input),
+            Action::Participants => assert!(a.participant_details),
+            Action::Detail => assert!(a.notice.as_deref().unwrap().contains("expands")),
+            Action::Grid => assert!(a.notice.as_deref().unwrap().contains("opens")),
+            Action::Trace => assert!(a.notice.as_deref().unwrap().contains("selects")),
+            Action::Debug => assert!(a.debug_open),
+            Action::PageUp => assert_eq!(a.help.as_ref().unwrap().scroll, 10),
+            Action::PageDown => assert_eq!(a.help.as_ref().unwrap().scroll, 30),
+            Action::End => assert!(a.session.transcript.follow),
+            Action::Search => assert!(a.search_open),
+            Action::Copy => assert!(a.notice.as_deref().unwrap().contains("Nothing selected")),
+            Action::Quit => assert!(a.quit),
+            Action::Up | Action::Down => {
+                assert_ne!(a.help.as_ref().map(|h| h.selected), before_selected)
+            }
+            Action::Enter => assert_eq!(a.help.as_ref().unwrap().context, HelpContext::Forecast),
+            Action::Filter => assert!(a.help.as_ref().unwrap().filtering),
+            Action::Complete => assert!(a.completion_open),
+            Action::Select => assert_eq!(a.msg_selected.len(), 1),
+            Action::Retry => assert!(a.notice.as_deref().unwrap().contains("retry")),
+            Action::Regenerate => assert!(matches!(a.pending, Some(Request::Regen { .. }))),
+            Action::Stop => assert!(a.notice.as_deref().unwrap().contains("stop")),
+            Action::Confirm => assert!(matches!(a.pending, Some(Request::DebateConfirm { .. }))),
+            Action::Cancel => assert!(matches!(a.pending, Some(Request::DebateCancel { .. }))),
+        }
+    }
 }
