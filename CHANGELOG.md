@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-29
+
 ### Added
 
 - Context-sensitive TUI help with F1, `?` and `/help [topic]`, a searchable topic index, shared key hints and recovery guidance. Offline render and keyboard regressions guard help coverage and dead ends.
@@ -15,7 +17,7 @@ All notable changes to Squad will be documented in this file, following
 
 ### Changed
 
-- **Breaking:** a bare `squad` now starts a new session; `squad -r` resumes.
+- **Breaking:** A bare `squad` now starts a new session. `squad -r` resumes the newest one and `squad -r <id>` a specific one. Your previous room becomes the first session.
 - Each launch creates a new session without deleting older transcripts. Use
   `squad -r` / `--resume` for the last opened session, or `squad -r <session-id>`
   with a UUID or unique prefix of at least 8 characters. Interactive recovery
