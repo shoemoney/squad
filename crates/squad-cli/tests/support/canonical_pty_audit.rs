@@ -192,7 +192,9 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
         screen.contains("Find: AUDIT_ANSWER") && !screen.contains("· 0/0")
     });
     pty.send(b"\r\x1b");
-    pty.wait_for("search closed", |screen| !screen.contains("Enter/Down Next"));
+    pty.wait_for("search closed", |screen| {
+        !screen.contains("Enter/Down Next")
+    });
 
     pty.send(b"\x1b[4~");
     pty.wait_for("back to live", |screen| !screen.contains("back to live"));
