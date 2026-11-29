@@ -8,6 +8,13 @@ pub static Error: HelpTopic = HelpTopic {
         super::super::bindings::Action::Help,
     )],
     commands: &[("/help", "Open contextual help")],
-    tips: &[],
+    tips: &[
+        "401/403: key wrong or revoked; run squad doctor. Check OPENROUTER_API_KEY in the selected --env-file (default .env) or environment.",
+        "429: rate limited; wait for any provider retry-after detail before retrying.",
+        "5xx/network: temporary provider problem; retry or ask another member.",
+        "Daily max: raise SQUAD_DAILY_MAX_USD and restart, or wait for tomorrow's reset.",
+        "Malformed contest output: rerun the contest command.",
+        "Pending is a held cost reserve. Unknown counts calls whose final cost has not arrived; accounting settles later.",
+    ],
     see_also: &[HelpContext::Composer],
 };

@@ -9,6 +9,7 @@ All notable changes to Squad will be documented in this file, following
 ### Fixed
 
 - Materialize selectable failed reply work before tokens arrive and retain partial failures for retry.
+- Explain typed provider, credential, cap, contest output and accounting failures; retire dismissed recovery.
 
 ## [0.3.0] - 2026-11-29
 
