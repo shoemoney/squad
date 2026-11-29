@@ -1096,3 +1096,27 @@ fn help_lifecycle_accessor_distinguishes_running_from_latest_result() {
     assert!(result.next_actions.contains("/save"));
     assert!(!result.next_actions.contains("/stop"));
 }
+
+#[test]
+fn lifecycle_summaries_use_actual_cell_width_and_rounded_numbers() {
+    use squad_tui::widgets::contest_status::{fit_summary, owned_summary};
+    use unicode_width::UnicodeWidthStr;
+    for mode in MODES {
+        let id = ContestId::new();
+        let kind = squad_tui::widgets::contest_status::identity(&state(mode, id, "COMPLETE", 1)).2;
+        let summary = owned_summary(
+            kind,
+            "Repair data loss (score 0.440500497); 界界 preserve every accepted answer and its provenance with enough words to fill a wide terminal",
+        );
+        assert!(summary.contains("0.44"));
+        assert!(!summary.contains("0.4405"));
+        for width in [80, 120] {
+            let line = fit_summary(&summary, width);
+            assert!(line.width() <= width);
+            assert!(line.ends_with('…'));
+        }
+    }
+    assert_eq!(fit_summary("winner: 界界", 12), "winner: 界界");
+    assert_eq!(fit_summary("Repair data loss", 13), "Repair data…");
+    assert_eq!(fit_summary("abc", 0), "");
+}

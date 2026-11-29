@@ -601,3 +601,89 @@ pub fn compact_styled_report(
         })
         .collect()
 }
+
+/// Concise mode-owned result vocabulary; precision belongs to Details.
+pub fn owned_summary(kind: ContestKind, text: &str) -> String {
+    let label = match kind {
+        ContestKind::Debate => "Winner",
+        ContestKind::Tournament => "Champion",
+        ContestKind::Grill => "Revised plan",
+        ContestKind::Census => "Findings",
+        ContestKind::Crosscheck => "Coverage",
+        ContestKind::Survey => "Claim map",
+        ContestKind::Probe => "Diagnostic brief",
+        ContestKind::Forge => "Deliverable",
+        ContestKind::Tune => "Winning prompt",
+        ContestKind::BassAckwardsPrd => "Final spec",
+        ContestKind::Forecast => "Pooled probability",
+        ContestKind::Decide => "Winner",
+        ContestKind::Negotiate => "Opening",
+        ContestKind::BlowItUp => "Surviving attack",
+        ContestKind::Readback => "Final reading",
+        ContestKind::Debugging => "Next test",
+        ContestKind::Trace => "Supported claims",
+        ContestKind::Rank => "Top choice",
+    };
+    let mut rounded = String::new();
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c.is_ascii_digit() {
+            let mut number = String::from(c);
+            while chars
+                .peek()
+                .is_some_and(|c| c.is_ascii_digit() || *c == '.')
+            {
+                number.push(chars.next().unwrap());
+            }
+            if number.contains('.')
+                && let Ok(value) = number.parse::<f64>()
+            {
+                rounded.push_str(
+                    format!("{value:.2}")
+                        .trim_end_matches('0')
+                        .trim_end_matches('.'),
+                );
+            } else {
+                rounded.push_str(&number);
+            }
+        } else {
+            rounded.push(c);
+        }
+    }
+    if rounded.starts_with(&format!("{label}:")) {
+        rounded
+    } else {
+        format!("{label}: {rounded}")
+    }
+}
+
+/// Clip by terminal cells, retaining whole words where possible and marking omission.
+pub fn fit_summary(text: &str, width: usize) -> String {
+    use unicode_width::{UnicodeWidthChar, UnicodeWidthStr};
+    if text.width() <= width {
+        return text.into();
+    }
+    if width == 0 {
+        return String::new();
+    }
+    let mut used = 0;
+    let mut end = 0;
+    for (i, c) in text.char_indices() {
+        let cells = c.width().unwrap_or(0);
+        if used + cells > width - 1 {
+            break;
+        }
+        used += cells;
+        end = i + c.len_utf8();
+    }
+    let prefix = &text[..end];
+    let prefix = if text[end..].starts_with(char::is_whitespace) {
+        prefix
+    } else {
+        prefix
+            .rfind(char::is_whitespace)
+            .filter(|&i| i > 0)
+            .map_or(prefix, |i| &prefix[..i])
+    };
+    format!("{}…", prefix.trim_end())
+}

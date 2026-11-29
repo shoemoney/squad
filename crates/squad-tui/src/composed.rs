@@ -1057,14 +1057,18 @@ impl Composed {
                 .and_then(|c| c.verdict.as_ref())
                 .map(|v| format!("Winner: @{}", v.verdict.verdict.winner));
             if let Some(result) = winner.as_deref().or(result) {
-                let result: String = result
-                    .replace("**", "")
-                    .replace('`', "")
-                    .chars()
-                    .take(44)
-                    .collect();
+                let result: String = result.replace("**", "").replace('`', "").to_owned();
+                let kind = session
+                    .contest_lifecycle(id)
+                    .map(|l| l.kind)
+                    .expect("contest lifecycle");
+                let result = widgets::contest_status::owned_summary(kind, &result);
                 self.outcome_bar[0].push_str(&format!(" · {result}"));
             }
+        }
+
+        for line in &mut self.outcome_bar {
+            *line = widgets::contest_status::fit_summary(line, usize::from(width));
         }
 
         // Shared script progress belongs inside the same anchored, cached card.

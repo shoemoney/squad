@@ -12,6 +12,8 @@ All notable changes to Squad will be documented in this file, following
 
 - Expose a lifecycle context accessor with “Latest result” and terminal save/export actions for contextual help consumers.
 
+- Give outcome summaries mode-specific labels, rounded numbers and word-aware Unicode cell clipping across the available terminal width.
+
 ## [0.4.0] - 2026-11-29
 
 ### Added
