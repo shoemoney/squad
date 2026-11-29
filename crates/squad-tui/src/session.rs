@@ -302,7 +302,7 @@ impl Session {
         self.snapshot.trophies = authoritative.trophies;
         self.snapshot.scoreboard = authoritative.scoreboard;
         if let Some(state) = self.snapshot.context.active_contest.clone() {
-            self.restore_contest(state);
+            self.update_mode_state(state);
         }
         if self.snapshot.context.active_contest.is_none()
             && self.snapshot.context.pending_pick.is_none()
@@ -387,6 +387,23 @@ impl Session {
             }
         };
         let view = self.contests.entry(id).or_default();
+        // The room snapshot can be newer than the replayed event page. Keep
+        // typed widgets at that authoritative version before rejecting an
+        // equal-version event from the live subscription.
+        match &state {
+            ContestState::Tune(s) => view.tune.state = Some(s.clone()),
+            ContestState::BassAckwardsPrd(s) => view.bass_ackwards_prd.state = Some(s.clone()),
+            ContestState::Forge(s) => view.forge.state = Some(s.clone()),
+            ContestState::Forecast(s) => view.forecast.state = Some(s.clone()),
+            ContestState::Decide(s) => view.decide.state = Some(s.clone()),
+            ContestState::Negotiate(s) => view.negotiate.state = Some(s.clone()),
+            ContestState::BlowItUp(s) => view.blow_it_up.state = Some(s.clone()),
+            ContestState::Readback(s) => view.readback.state = Some(s.clone()),
+            ContestState::Debugging(s) => view.debugging.state = Some(s.clone()),
+            ContestState::Trace(s) => view.trace.state = Some(s.clone()),
+            ContestState::Rank(s) => view.rank.state = Some(s.clone()),
+            _ => {}
+        }
         if let ContestState::Debate(s) = &state {
             view.debate = Some(s.clone());
             self.debates
@@ -1300,11 +1317,9 @@ impl Session {
                 });
             }
             EnvelopePayload::Verdict(v) => {
-                for case in self
-                    .cases
-                    .values_mut()
-                    .filter(|case| case.opened.debate_id == Some(v.debate_id))
-                {
+                for case in self.cases.values_mut().filter(|case| {
+                    case.opened.debate_id == Some(v.debate_id) && case.opened.case_id == v.case_id
+                }) {
                     case.original_verdict = Some(base.id);
                 }
                 self.contests.entry(v.debate_id).or_default().verdict = Some(v.clone());

@@ -156,6 +156,7 @@ async fn question_first_chat_pick_preflight_debate_verdict_and_restart() {
     ));
     wait_for(&room, "verdict").await;
     let all = events(&room).await;
+    assert_verdict_only_settles_its_case(&all);
     let mut live = Session::default();
     let mut cues = FxQueue::new();
     for event in &all {
@@ -199,6 +200,55 @@ async fn question_first_chat_pick_preflight_debate_verdict_and_restart() {
     assert_debate_case_settled(&restored);
     assert!(restored.pick.is_none());
     room.shutdown().await.unwrap();
+}
+fn assert_verdict_only_settles_its_case(events: &[CommittedEnvelope]) {
+    let opened = events
+        .iter()
+        .find(|event| matches!(event.content, EnvelopePayload::CaseOpened(_)))
+        .unwrap()
+        .clone();
+    let verdict = events
+        .iter()
+        .find(|event| matches!(event.content, EnvelopePayload::Verdict(_)))
+        .unwrap()
+        .clone();
+    let EnvelopePayload::CaseOpened(original) = &opened.content else {
+        unreachable!()
+    };
+    let original_id = original.case_id;
+    let mut sibling = opened.clone();
+    sibling.base.id = EventId::new();
+    let EnvelopePayload::CaseOpened(other) = &mut sibling.content else {
+        unreachable!()
+    };
+    other.case_id = CaseId::new();
+    other.judge_invocation_id = EventId::new();
+    let sibling_id = other.case_id;
+    let events = vec![opened, sibling, verdict.clone()];
+    for restored in [false, true] {
+        let mut session = Session::default();
+        if restored {
+            session.restore(squad_tui::session::RoomSnapshot {
+                events: events.clone(),
+                ..Default::default()
+            });
+        } else {
+            for event in &events {
+                session.reduce(
+                    FeedItem::Committed(event.clone()),
+                    FeedOrigin::Live,
+                    Duration::ZERO,
+                    &mut FxQueue::new(),
+                );
+            }
+        }
+        assert_eq!(session.cases.len(), 2);
+        assert_eq!(
+            session.cases[&original_id].original_verdict,
+            Some(verdict.base.id)
+        );
+        assert_eq!(session.cases[&sibling_id].original_verdict, None);
+    }
 }
 fn assert_debate_case_settled(session: &Session) {
     use ratatui::{buffer::Buffer, layout::Rect};

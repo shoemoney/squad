@@ -291,3 +291,49 @@ fn older_mode_states_cannot_clear_running_or_reopen_completed_contests() {
         "stale state events remain in history"
     );
 }
+
+#[test]
+fn restored_tune_uses_newer_authoritative_state_before_live_delivery() {
+    for terminal in [false, true] {
+        let id = ContestId::new();
+        let mut state = TuneState {
+            contest_id: id,
+            state_version: 1,
+            state: TuneStatus::Scoring,
+            step_id: None,
+            round: 1,
+            artifact_event_ids: vec![],
+            terminal_reason: None,
+        };
+        let mut snapshot = RoomSnapshot {
+            events: vec![event(EnvelopePayload::TuneState(state.clone()), 1)],
+            ..Default::default()
+        };
+        state.state_version = 2;
+        state.state = if terminal {
+            TuneStatus::Complete
+        } else {
+            TuneStatus::Mutating
+        };
+        snapshot.context.active_contest = Some(ContestState::Tune(state.clone()));
+
+        let mut session = Session::default();
+        session.restore(snapshot);
+        assert_eq!(session.contests[&id].tune.state.as_ref(), Some(&state));
+        assert_eq!(session.active_contest(), !terminal);
+
+        // The event committed between the history and state reads arrives
+        // after restore. Rejecting it must leave the already-updated widget.
+        feed(
+            &mut session,
+            event(EnvelopePayload::TuneState(state.clone()), 2),
+        );
+        assert_eq!(session.contests[&id].tune.state.as_ref(), Some(&state));
+        assert_eq!(session.active_contest(), !terminal);
+        let text = screen(session, 80);
+        assert!(
+            text.contains(if terminal { "RESULT" } else { "GENERATION 1" }),
+            "stale restored Tune card: {text}"
+        );
+    }
+}
