@@ -493,3 +493,26 @@ fn visible_surfaces_override_sticky_details_and_help_preserves_stop_arm() {
             .contains("Stop armed")
     );
 }
+
+#[test]
+fn human_help_projects_real_choices_labels_and_answer_syntax() {
+    use squad_protocol::*;
+    let mut p = parser::PendingHuman {
+        contest_id: ContestId::new(),
+        kind: ContestKind::Debugging,
+        state_version: 3,
+        step_id: StepId::new(),
+        prompt: "Run resolver".into(),
+        items: vec!["DNS test".into()],
+        choices: vec![vec!["No address".into()]],
+        outcome_labels: vec!["O7".into()],
+        answers: Default::default(),
+    };
+    let debug = HelpState::human_prompt(&p);
+    assert!(debug.contains("/answer O7 <what you saw>"));
+    assert!(debug.contains("Run resolver") && debug.contains("unknown test result"));
+    p.kind = ContestKind::Readback;
+    let readback = HelpState::human_prompt(&p);
+    assert!(readback.contains("/answer 1: your own reading"));
+    assert!(readback.contains("a: No address") && readback.contains("OPEN"));
+}

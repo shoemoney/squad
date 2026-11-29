@@ -10,6 +10,8 @@ All notable changes to Squad will be documented in this file, following
 
 - Context help follows visible settings and message actions before expanded details; composer help includes the current mode and phase, and F1 explains armed stops.
 
+- Human-step help preserves the pending question, choices, outcome labels and valid answer syntax, with continuation and stop guidance.
+
 ## [0.3.0] - 2026-11-29
 
 ### Added

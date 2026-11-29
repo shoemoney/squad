@@ -84,7 +84,63 @@ impl HelpState {
                 ));
             }
         }
+        if context == HelpContext::HumanStep {
+            if let Some(pending) = &app.session.snapshot.context.pending_human {
+                help.notice = Some(Self::human_prompt(pending));
+            }
+        }
         help
+    }
+    pub fn human_prompt(p: &squad_protocol::parser::PendingHuman) -> String {
+        use squad_protocol::ContestKind as K;
+        let mut lines = vec![
+            format!(
+                "{} · step {} · version {}",
+                p.kind.as_str(),
+                p.step_id,
+                p.state_version
+            ),
+            p.prompt.clone(),
+        ];
+        for (i, item) in p.items.iter().enumerate() {
+            lines.push(format!("{}. {}", i + 1, item));
+            if let Some(choices) = p.choices.get(i) {
+                for (j, choice) in choices.iter().enumerate() {
+                    lines.push(format!("  {}: {}", (b'a' + j as u8) as char, choice));
+                }
+            }
+        }
+        if !p.outcome_labels.is_empty() {
+            lines.push(format!("Outcomes: {}", p.outcome_labels.join(", ")));
+        }
+        let answer = match p.kind {
+            K::Readback => format!(
+                "{}: your own reading",
+                (1..=p.items.len() as u32)
+                    .find(|n| !p.answers.contains_key(n))
+                    .unwrap_or(1)
+            ),
+            K::Debugging => format!(
+                "{} <what you saw>",
+                p.outcome_labels
+                    .first()
+                    .map(String::as_str)
+                    .unwrap_or("other")
+            ),
+            _ => "<your note>".into(),
+        };
+        lines.push(format!("/answer {answer}"));
+        lines.push(match p.kind {
+            K::Readback => "/continue leaves unanswered entries OPEN and proceeds with the review.",
+            K::Debugging => "/continue records an unknown test result and advances the investigation.",
+            K::BassAckwardsPrd => "/continue advances this review; at final review it saves the PRD. /answer adds your constraints first.",
+            _ => "/continue resumes the pending step.",
+        }.into());
+        lines.push(format!(
+            "/stop stops this contest · {} exits the room",
+            bindings::key(Action::Quit)
+        ));
+        lines.join("\n")
     }
     pub fn topics(&self) -> Vec<HelpContext> {
         HelpContext::ALL

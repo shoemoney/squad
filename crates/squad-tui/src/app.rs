@@ -261,15 +261,10 @@ impl App {
                     t.id == query || t.title.to_lowercase() == query
                 })
                 .unwrap_or_else(|| self.help_context());
-            let mut help = crate::widgets::help::HelpState::new(context);
+            let mut help = crate::widgets::help::HelpState::from_app(self, context);
             if !query.is_empty() && crate::help::topic(context).id != query {
                 help.filter = query;
             }
-            help.vars = self.session.snapshot.context.vars.clone();
-            help.notice = self
-                .notice
-                .clone()
-                .or_else(|| self.session.last_error.clone());
             self.help = Some(help);
             self.clear_submitted_input();
             self.dirty = true;
