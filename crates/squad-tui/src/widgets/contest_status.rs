@@ -285,3 +285,75 @@ pub fn terminal_report(payload: &EnvelopePayload) -> Option<String> {
         _ => None,
     }
 }
+
+/// Public state identity, without allocating a JSON projection.
+pub fn identity(state: &ContestState) -> (ContestId, u64, ContestKind) {
+    macro_rules! fields {
+        ($s:expr, $kind:expr) => {
+            ($s.contest_id, $s.state_version, $kind)
+        };
+    }
+    match state {
+        ContestState::Generic(s) => fields!(s, s.kind),
+        ContestState::Selection(s) => fields!(s, s.kind),
+        ContestState::Debate(s) => (s.debate_id, s.state_version, ContestKind::Debate),
+        ContestState::Tournament(s) => fields!(s, ContestKind::Tournament),
+        ContestState::Census(s) => fields!(s, ContestKind::Census),
+        ContestState::Survey(s) => fields!(s, ContestKind::Survey),
+        ContestState::Probe(s) => fields!(s, ContestKind::Probe),
+        ContestState::Grill(s) => fields!(s, ContestKind::Grill),
+        ContestState::Forge(s) => fields!(s, ContestKind::Forge),
+        ContestState::Tune(s) => fields!(s, ContestKind::Tune),
+        ContestState::BassAckwardsPrd(s) => fields!(s, ContestKind::BassAckwardsPrd),
+        ContestState::Forecast(s) => fields!(s, ContestKind::Forecast),
+        ContestState::Decide(s) => fields!(s, ContestKind::Decide),
+        ContestState::Negotiate(s) => fields!(s, ContestKind::Negotiate),
+        ContestState::BlowItUp(s) => fields!(s, ContestKind::BlowItUp),
+        ContestState::Readback(s) => fields!(s, ContestKind::Readback),
+        ContestState::Debugging(s) => fields!(s, ContestKind::Debugging),
+        ContestState::Trace(s) => fields!(s, ContestKind::Trace),
+        ContestState::Rank(s) => fields!(s, ContestKind::Rank),
+    }
+}
+
+/// Scope names come from the protocol inventory used by the export parser.
+pub fn action_row(state: &ContestState) -> String {
+    let scope = serde_json::to_value(identity(state).2).expect("kind");
+    let scope = scope.as_str().unwrap_or("room");
+    let details = crate::help::bindings::key(crate::help::bindings::Action::Detail);
+    if outcome(state) == RunOutcome::Complete {
+        format!("/save · /export {scope} · {details} details")
+    } else {
+        format!("/export {scope} · edit and resubmit the contest command · {details} details")
+    }
+}
+
+pub fn latest_contest(session: &crate::session::Session) -> Option<ContestId> {
+    for event in session.snapshot.events.iter().rev() {
+        let id = match &event.content {
+            EnvelopePayload::UserMessage(_) => return None,
+            EnvelopePayload::DebateState(s) => s.debate_id,
+            EnvelopePayload::TournamentState(s) => s.contest_id,
+            EnvelopePayload::CensusState(s) => s.contest_id,
+            EnvelopePayload::SurveyState(s) => s.contest_id,
+            EnvelopePayload::ProbeState(s) => s.contest_id,
+            EnvelopePayload::GrillState(s) => s.contest_id,
+            EnvelopePayload::ForgeState(s) => s.contest_id,
+            EnvelopePayload::TuneState(s) => s.contest_id,
+            EnvelopePayload::BassAckwardsPrdState(s) => s.contest_id,
+            EnvelopePayload::ForecastState(s) => s.contest_id,
+            EnvelopePayload::DecideState(s) => s.contest_id,
+            EnvelopePayload::NegotiateState(s) => s.contest_id,
+            EnvelopePayload::BlowItUpState(s) => s.contest_id,
+            EnvelopePayload::ReadbackState(s) => s.contest_id,
+            EnvelopePayload::DebuggingState(s) => s.contest_id,
+            EnvelopePayload::TraceState(s) => s.contest_id,
+            EnvelopePayload::RankState(s) => s.contest_id,
+            EnvelopePayload::CrosscheckState(s) => s.contest_id,
+            EnvelopePayload::ContestState(s) => identity(s).0,
+            _ => continue,
+        };
+        return Some(id);
+    }
+    None
+}

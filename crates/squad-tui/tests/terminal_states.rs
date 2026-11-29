@@ -203,6 +203,14 @@ fn check(session: &Session, composed: &mut Composed, id: ContestId, heading: &st
             "missing readable reason: {text}"
         );
     }
+    assert!(
+        text.contains(&squad_tui::widgets::contest_status::action_row(
+            session.contests[&id].state.as_ref().unwrap()
+        )),
+        "terminal action row: {text}"
+    );
+    assert_eq!(composed.outcome_bar.len(), 2);
+    assert!(composed.outcome_bar[0].contains(heading));
     assert!(!session.active_contest());
     assert!(
         session

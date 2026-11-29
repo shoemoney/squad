@@ -18,6 +18,7 @@ use std::collections::BTreeMap;
 #[derive(Default)]
 pub struct Composed {
     pub transcript: TranscriptView,
+    pub outcome_bar: Vec<String>,
     pub participants: widgets::participants::ParticipantsState,
     pub banners: widgets::banner::BannerCache,
     pub graphics: BTreeMap<MessageId, Graphics>,
@@ -161,6 +162,20 @@ impl Composed {
             self.transcript.retain(|id| id != previous);
         }
         self.pick_id = pick_id;
+        self.outcome_bar.clear();
+        if let Some(id) = widgets::contest_status::latest_contest(session)
+            && let Some(state) = session.contests.get(&id).and_then(|c| c.state.as_ref())
+            && let Some(lines) = widgets::contest_status::terminal_lines(state)
+        {
+            self.outcome_bar = vec![
+                format!(
+                    "{} · {}",
+                    widgets::contest_status::identity(state).2.as_str(),
+                    lines[0]
+                ),
+                widgets::contest_status::action_row(state),
+            ];
+        }
         self.signature = Some(signature);
         self.transcript.resize(width);
         let body_width = width.saturating_sub(1);
@@ -762,6 +777,8 @@ impl Composed {
                     }
                     .unwrap_or("contest")
                     .to_uppercase();
+                let action = widgets::contest_status::action_row(state);
+                lines.push(action.clone());
                 let mut model = TranscriptMessage::new(key, title, lines.join("\n"));
                 model.presentation.report_revision = session.snapshot.events.len() as u64;
                 if !styled_report.is_empty()
@@ -776,6 +793,7 @@ impl Composed {
                         .flat_map(|text| text.lines().map(|line| Line::from(line.to_owned())))
                         .collect();
                     styled.extend(styled_report);
+                    styled.push(Line::from(action));
                     let height = styled
                         .iter()
                         .map(|line| line.width().div_ceil(usize::from(body_width.max(1))) * 2 + 1)

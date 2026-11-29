@@ -6,6 +6,10 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Fixed
+
+- Keep the latest contest outcome and export/save actions visible above notices, and repeat actions at the report tail.
+
 ## [0.3.0] - 2026-11-29
 
 ### Added
