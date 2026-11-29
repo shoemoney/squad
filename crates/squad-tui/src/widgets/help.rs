@@ -108,7 +108,11 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
     );
     Clear.render(modal, buf);
     let block = Block::bordered()
-        .title(" Help · Esc / ? / F1 close ")
+        .title(if state.filtering {
+            " Help · Esc / F1 close "
+        } else {
+            " Help · Esc / ? / F1 close "
+        })
         .title_bottom(" / filter · Up/Down select/scroll · PgUp/PgDn scroll · Enter open ");
     let inner = block.inner(modal);
     block.render(modal, buf);
