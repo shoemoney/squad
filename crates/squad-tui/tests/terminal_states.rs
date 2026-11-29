@@ -377,6 +377,31 @@ async fn terminal_rank_keeps_report_without_comparison_phase() {
         composed.terminal_exports, exports,
         "unchanged contest re-exported"
     );
+    let old_revision = composed
+        .transcript
+        .message(id.to_string().parse().unwrap())
+        .unwrap()
+        .presentation
+        .report_revision;
+    session.contests.get_mut(&id).unwrap().state = Some(state("rank", id, "FAILED", 3));
+    composed.prepare(&session, 100, &Palette::new(ColorTier::TrueColor));
+    assert!(
+        composed.terminal_exports > exports,
+        "state version must invalidate cache without changing event count"
+    );
+    let card = composed
+        .transcript
+        .message(id.to_string().parse().unwrap())
+        .unwrap();
+    assert!(card.source.contains("Failed"));
+    assert_ne!(card.presentation.report_revision, old_revision);
+    let exports = composed.terminal_exports;
+    composed.prepare(&session, 100, &Palette::new(ColorTier::NoColor));
+    assert!(
+        composed.terminal_exports > exports,
+        "palette must invalidate cache"
+    );
+    let exports = composed.terminal_exports;
     composed.toggle_verdict();
     composed.prepare(&session, 100, &Palette::new(ColorTier::TrueColor));
     assert!(

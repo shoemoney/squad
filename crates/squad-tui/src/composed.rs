@@ -20,6 +20,8 @@ pub struct Composed {
     pub transcript: TranscriptView,
     pub outcome_bar: Vec<String>,
     terminal_cache: BTreeMap<ContestId, (TerminalKey, TranscriptMessage)>,
+    terminal_signature: Vec<(ContestId, TerminalKey)>,
+    palette_tier: Option<crate::fx::ColorTier>,
     /// Terminal export preparations, exposed for regression and performance probes.
     pub terminal_exports: usize,
     pub participants: widgets::participants::ParticipantsState,
@@ -50,6 +52,7 @@ struct TerminalKey {
     reports: usize,
     width: u16,
     expanded: bool,
+    palette: crate::fx::ColorTier,
 }
 #[derive(Clone, Default)]
 pub struct Graphics {
@@ -162,6 +165,30 @@ impl Composed {
             self.pick_id = None;
             self.epoch = session.presentation_epoch;
             self.transcript_epoch = session.transcript.epoch;
+        }
+        let terminal_signature: Vec<_> = session
+            .contests
+            .iter()
+            .filter_map(|(id, contest)| {
+                let state = contest.state.as_ref()?;
+                Some((
+                    *id,
+                    TerminalKey {
+                        version: widgets::contest_status::identity(state).1,
+                        artifacts: contest.artifacts.len(),
+                        reports: contest.reports.len(),
+                        width,
+                        expanded: self.verdict_expanded,
+                        palette: palette.tier,
+                    },
+                ))
+            })
+            .collect();
+        if self.terminal_signature != terminal_signature || self.palette_tier != Some(palette.tier)
+        {
+            self.invalidate_artifacts();
+            self.terminal_signature = terminal_signature;
+            self.palette_tier = Some(palette.tier);
         }
         let signature = (
             session.snapshot.events.len(),
@@ -761,6 +788,7 @@ impl Composed {
                     reports: contest.reports.len(),
                     width,
                     expanded,
+                    palette: palette.tier,
                 };
                 if let Some((key, model)) = self.terminal_cache.get(id)
                     && *key == cache_key
@@ -911,7 +939,7 @@ impl Composed {
                 let action = widgets::contest_status::action_row(state);
                 lines.push(action.clone());
                 let mut model = TranscriptMessage::new(key, title, lines.join("\n"));
-                model.presentation.report_revision = session.snapshot.events.len() as u64;
+                model.presentation.report_revision = self.terminal_exports as u64;
                 if !styled_report.is_empty()
                     || matches!(
                         state,
