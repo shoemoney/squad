@@ -77,10 +77,12 @@ fn help_coverage_f1_escape_and_question_mark_draft() {
     insta::assert_snapshot!("help_f1_80x24", terminal.backend());
     press(&mut app, KeyCode::Esc);
     assert!(app.help.is_none());
+    app.focus_input = false;
     press(&mut app, KeyCode::Char('?'));
     assert!(app.help.is_some());
     press(&mut app, KeyCode::Char('?'));
     assert!(app.help.is_none());
+    app.focus_input = true;
     let _ = app.input.apply(EditorAction::Insert("why".into()));
     press(&mut app, KeyCode::Char('?'));
     assert_eq!(app.input.text(), "why?");
@@ -210,4 +212,39 @@ fn help_references_follow_inventories_and_current_values() {
         squad_tui::typeahead::describe("/help", &[]),
         help::command_hint("/help")
     );
+}
+
+#[test]
+fn question_marks_belong_to_every_text_editor() {
+    for field in [
+        "empty composer",
+        "composer",
+        "search",
+        "export",
+        "save",
+        "pick",
+        "answer",
+    ] {
+        let mut a = app();
+        if field == "composer" {
+            a.input.apply(EditorAction::Insert("why".into()));
+        }
+        if field == "search" {
+            a.open_search();
+        }
+        if field == "export" || field == "save" {
+            a.export_path = Some(Default::default());
+        }
+        press(&mut a, KeyCode::Char('?'));
+        assert!(a.help.is_none(), "{field}");
+        if let Some(path) = &a.export_path {
+            assert_eq!(path.text(), "?");
+        } else if field != "search" {
+            assert!(a.input.text().ends_with('?'), "{field}");
+        }
+        press(&mut a, KeyCode::F(1));
+        assert!(a.help.is_some(), "{field}");
+    }
+    assert!(help::bindings::key_strip(true).contains("F1 help"));
+    assert!(help::bindings::key_strip(false).contains("? help"));
 }

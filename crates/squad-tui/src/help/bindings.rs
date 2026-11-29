@@ -151,7 +151,10 @@ pub fn key_strip(input: bool) -> String {
         "TRANSCRIPT".to_owned()
     }];
     for action in keys {
-        let (key, description) = hint(action);
+        let (mut key, description) = hint(action);
+        if action == Action::Help && !input {
+            key = "?";
+        }
         parts.push(format!(
             "{key} {}",
             match action {

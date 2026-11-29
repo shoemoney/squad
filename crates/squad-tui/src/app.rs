@@ -836,6 +836,11 @@ impl App {
             self.dirty = true;
         }
     }
+    pub fn text_entry_focused(&self) -> bool {
+        self.search_open
+            || self.export_path.is_some()
+            || (self.focus_input && !self.participant_details && !self.debug_open)
+    }
     pub fn handle(&mut self, event: Event, now: Duration) {
         if self.help.is_some() && !matches!(event, Event::Key(_) | Event::Resize(..)) {
             return;
@@ -892,13 +897,7 @@ impl App {
                 return;
             }
             if crate::help::bindings::matches(key, crate::help::bindings::Action::Help)
-                && (key.code == KeyCode::F(1)
-                    || !self.focus_input
-                    || self.participant_details
-                    || self.search_open
-                    || self.debug_open
-                    || self.export_path.is_some()
-                    || self.input.text().is_empty())
+                && (key.code == KeyCode::F(1) || !self.text_entry_focused())
             {
                 let mut help = crate::widgets::help::HelpState::new(self.help_context());
                 help.vars = self.session.snapshot.context.vars.clone();

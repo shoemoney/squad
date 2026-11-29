@@ -329,7 +329,7 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
             frame.buffer_mut(),
         );
     }
-    let footer = crate::help::bindings::key_strip(app.focus_input);
+    let footer = crate::help::bindings::key_strip(app.text_entry_focused());
     let footer = if app.session.transcript.follow {
         footer
     } else {
