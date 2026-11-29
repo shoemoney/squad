@@ -67,7 +67,17 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
     let mut notices = Vec::new();
     let mut index = open_index(root, &mut notices)?;
     migrate(root, &mut notices)?;
-    rebuild(root, &index)?;
+    let folders = session_folders(root)?;
+    let indexed = index
+        .prepare("SELECT id FROM sessions")
+        .map_err(unavailable)?
+        .query_map([], |r| r.get::<_, String>(0))
+        .map_err(unavailable)?
+        .collect::<rusqlite::Result<std::collections::BTreeSet<_>>>()
+        .map_err(unavailable)?;
+    if !notices.is_empty() || folders != indexed {
+        rebuild(root, &index, &folders, &mut notices)?;
+    }
     let tx = index.transaction().map_err(unavailable)?;
     let mut recent = tx
         .prepare("SELECT id, opened FROM sessions ORDER BY opened DESC, id DESC")
@@ -228,6 +238,7 @@ fn migrate(root: &Path, notices: &mut Vec<String>) -> Result<(), RoomError> {
         .next()
         .ok_or_else(|| unavailable("invalid migration marker"))?;
     uuid::Uuid::parse_str(id).map_err(unavailable)?;
+    cleanup_legacy_sidecars(root)?;
     if value.lines().nth(1) == Some("done") {
         return Ok(());
     }
@@ -292,9 +303,34 @@ fn migrate(root: &Path, notices: &mut Vec<String>) -> Result<(), RoomError> {
     sync(root)?;
     marker(root, &format!("{id}\ndone"))?;
     notices.push(format!(
-        "Your previous room is now session {id} — resume it with: squad -r={id}"
+        "Your previous room is now session {id} — resume it with: squad -r {id}"
     ));
+    notices.push(
+        "An older Squad binary would start a fresh, empty room and would not see these sessions."
+            .into(),
+    );
     Ok(())
+}
+// A crash after the database rename can leave its old sidecars behind. The
+// TRUNCATE checkpoint above makes an empty WAL safe to discard. A nonempty WAL
+// is preserved: without its original database we cannot prove it checkpointed.
+fn cleanup_legacy_sidecars(root: &Path) -> Result<(), RoomError> {
+    if root.join("squad.db").exists() || !root.join("squad.db.pre-sessions").exists() {
+        return Ok(());
+    }
+    let wal = root.join("squad.db-wal");
+    if wal.exists() && std::fs::metadata(&wal).map_err(unavailable)?.len() != 0 {
+        return Err(unavailable(
+            "legacy squad.db-wal contains data; restore its database before retrying migration",
+        ));
+    }
+    for suffix in ["-wal", "-shm"] {
+        let path = root.join(format!("squad.db{suffix}"));
+        if path.exists() {
+            std::fs::remove_file(path).map_err(unavailable)?;
+        }
+    }
+    sync(root)
 }
 fn validate_copy(target: &Path) -> Result<(), RoomError> {
     let copy = Connection::open(target).map_err(unavailable)?;
@@ -309,61 +345,57 @@ fn validate_copy(target: &Path) -> Result<(), RoomError> {
     SYNC_TRACE.with(|trace| trace.borrow_mut().push(PathBuf::from("integrity_check")));
     Ok(())
 }
-fn rebuild(root: &Path, index: &Connection) -> Result<(), RoomError> {
+fn session_folders(root: &Path) -> Result<std::collections::BTreeSet<String>, RoomError> {
     let parent = root.join("sessions");
     if !parent.exists() {
-        return Ok(());
+        return Ok(Default::default());
     }
+    let mut folders = std::collections::BTreeSet::new();
     for entry in std::fs::read_dir(parent).map_err(unavailable)? {
-        let dir = entry.map_err(unavailable)?.path();
-        let Some(id) = dir.file_name().and_then(|n| n.to_str()) else {
-            continue;
-        };
-        if uuid::Uuid::parse_str(id).is_err() || !dir.join("squad.db").is_file() {
-            continue;
+        let entry = entry.map_err(unavailable)?;
+        let id = entry.file_name().to_string_lossy().into_owned();
+        if entry.path().is_dir() && uuid::Uuid::parse_str(&id).is_ok() {
+            folders.insert(id);
         }
-        let db = crate::export::open_readonly(&dir).map_err(unavailable)?;
-        let has: bool = db
-            .query_row(
-                "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE name='session_meta')",
-                [],
-                |r| r.get(0),
-            )
-            .map_err(unavailable)?;
-        if !has {
-            // Upgrade stores produced before metadata was introduced, using
-            // their indexed open time rather than filesystem timestamps.
-            let opened: Option<i64> = index
-                .query_row("SELECT opened FROM sessions WHERE id=?", [id], |r| r.get(0))
-                .optional()
-                .map_err(unavailable)?;
-            if let Some(opened) = opened {
-                metadata(
-                    &Session {
-                        id: id.into(),
-                        data_dir: dir.clone(),
-                        notices: Vec::new(),
-                    },
-                    opened,
-                )?;
-            } else {
-                return Err(unavailable(format!(
-                    "session {id} has no recovery metadata"
-                )));
+    }
+    Ok(folders)
+}
+fn rebuild(
+    root: &Path,
+    index: &Connection,
+    folders: &std::collections::BTreeSet<String>,
+    notices: &mut Vec<String>,
+) -> Result<(), RoomError> {
+    let tx = index.unchecked_transaction().map_err(unavailable)?;
+    tx.execute("DELETE FROM sessions", [])
+        .map_err(unavailable)?;
+    for id in folders {
+        let dir = root.join("sessions").join(id);
+        #[cfg(test)]
+        SYNC_TRACE.with(|trace| trace.borrow_mut().push(PathBuf::from("store_open")));
+        let opened = (|| -> rusqlite::Result<i64> {
+            let db = crate::export::open_readonly(&dir)?;
+            db.query_row("SELECT opened FROM session_meta LIMIT 1", [], |r| r.get(0))
+        })();
+        let opened = match opened {
+            Ok(opened) => opened,
+            Err(error) => {
+                notices.push(format!(
+                    "Session index: skipping {} ({error})",
+                    dir.display()
+                ));
+                continue;
             }
-        }
-        let opened: i64 = db
-            .query_row("SELECT opened FROM session_meta LIMIT 1", [], |r| r.get(0))
-            .map_err(unavailable)?;
+        };
         #[cfg(test)]
         SYNC_TRACE.with(|trace| trace.borrow_mut().push(PathBuf::from("index_publish")));
-        index
-            .execute(
-                "INSERT INTO sessions VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET opened=excluded.opened",
-                rusqlite::params![id, opened],
-            )
-            .map_err(unavailable)?;
+        tx.execute(
+            "INSERT INTO sessions VALUES (?, ?)",
+            rusqlite::params![id, opened],
+        )
+        .map_err(unavailable)?;
     }
+    tx.commit().map_err(unavailable)?;
     Ok(())
 }
 
@@ -404,6 +436,86 @@ fn first_prompt(dir: &Path) -> Result<String, RoomError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn rebuild_skips_bad_stores_and_missing_metadata() {
+        let root = tempfile::tempdir().unwrap();
+        let good = select(root.path(), None, true).unwrap();
+        let broken = allocate(root.path()).unwrap();
+        std::fs::write(broken.data_dir.join("squad.db"), b"bad sqlite").unwrap();
+        let missing = allocate(root.path()).unwrap();
+        drop(squad_store::open(missing.data_dir.join("squad.db")).unwrap());
+        std::fs::remove_file(root.path().join("sessions.db")).unwrap();
+        let recovered = select(root.path(), Some(""), false).unwrap();
+        assert_eq!(recovered.id, good.id);
+        for dir in [&broken.data_dir, &missing.data_dir] {
+            assert!(
+                recovered
+                    .notices
+                    .iter()
+                    .any(|n| n.contains(&dir.display().to_string()) && n.contains("skipping")),
+                "{:?}",
+                recovered.notices
+            );
+        }
+    }
+    #[test]
+    fn normal_select_does_not_open_stores_and_folder_changes_rebuild() {
+        let root = tempfile::tempdir().unwrap();
+        let first = select(root.path(), None, true).unwrap();
+        let second = select(root.path(), None, true).unwrap();
+        SYNC_TRACE.with(|t| t.borrow_mut().clear());
+        assert_eq!(select(root.path(), None, false).unwrap().id, second.id);
+        SYNC_TRACE.with(|t| assert!(!t.borrow().contains(&PathBuf::from("store_open"))));
+        std::fs::remove_dir_all(second.data_dir).unwrap();
+        assert_eq!(select(root.path(), None, false).unwrap().id, first.id);
+        let added = allocate(root.path()).unwrap();
+        metadata(&added, i64::MAX).unwrap();
+        assert_eq!(select(root.path(), None, false).unwrap().id, added.id);
+    }
+    #[test]
+    fn migration_notice_explains_older_binary_behavior() {
+        let root = tempfile::tempdir().unwrap();
+        drop(squad_store::open(root.path().join("squad.db")).unwrap());
+        let session = select(root.path(), Some(""), false).unwrap();
+        assert!(session.notices.iter().any(|n| {
+            n.contains("older Squad binary would start a fresh, empty room")
+                && n.contains("would not see these sessions")
+        }));
+        assert!(
+            session
+                .notices
+                .iter()
+                .any(|n| n.contains(&format!("squad -r {}", session.id)))
+        );
+    }
+    #[test]
+    fn interrupted_rename_cleans_empty_sidecars_but_preserves_data() {
+        for nonempty in [false, true] {
+            let root = tempfile::tempdir().unwrap();
+            drop(squad_store::open(root.path().join("squad.db.pre-sessions")).unwrap());
+            marker(root.path(), &uuid::Uuid::now_v7().to_string()).unwrap();
+            let bytes = if nonempty {
+                &b"uncheckpointed"[..]
+            } else {
+                &b""[..]
+            };
+            std::fs::write(root.path().join("squad.db-wal"), bytes).unwrap();
+            std::fs::write(root.path().join("squad.db-shm"), b"sidecar").unwrap();
+            let result = select(root.path(), Some(""), false);
+            if nonempty {
+                assert!(result.is_err());
+                assert_eq!(
+                    std::fs::read(root.path().join("squad.db-wal")).unwrap(),
+                    bytes
+                );
+                assert!(root.path().join("squad.db-shm").exists());
+            } else {
+                result.unwrap();
+                assert!(!root.path().join("squad.db-wal").exists());
+                assert!(!root.path().join("squad.db-shm").exists());
+            }
+        }
+    }
     #[test]
     fn migration_validates_and_syncs_before_publication() {
         let root = tempfile::tempdir().unwrap();

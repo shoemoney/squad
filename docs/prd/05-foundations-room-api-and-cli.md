@@ -515,6 +515,8 @@ The offline path takes a consistent read snapshot without opening the room runti
 The CLI selects a session before opening the room. Bare `squad` creates a new
 session; `squad -r` / `--resume` resumes the last opened session, and
 `squad -r <session-id>` accepts a UUID or unique prefix of at least 8 characters.
+A following word is consumed only if it matches `[0-9a-fA-F-]{8,}` and is not
+a subcommand name; otherwise it remains a command or positional argument.
 Starting fresh never deletes old sessions. Unknown or ambiguous selectors return
 `SESSION_NOT_FOUND`, listing up to five recent IDs with last-opened dates and
 first prompts. The TUI shows the session ID and prints
@@ -527,7 +529,11 @@ unrelated work. With no session yet, models and doctor can report configuration.
 On upgrade, a consistent SQLite `VACUUM INTO` snapshot (including committed WAL
 content) registers the old room as the first session. The original database is
 retained as an upgrade backup; an atomic index transaction publishes migration
-once. The legacy room lock prevents copying a live runtime.
+once. The legacy room lock prevents copying a live runtime. An older binary
+starts a fresh, empty room and cannot see migrated sessions. The index rebuilds
+only when missing, corrupt, or its session IDs differ from the session folders;
+unreadable stores and stores without metadata produce a folder-specific notice
+and are skipped.
 
 Data lives under `--data-dir`, otherwise `SQUAD_DATA_DIR`, otherwise the OS default:
 

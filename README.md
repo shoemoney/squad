@@ -386,9 +386,9 @@ The bottom bar shows the most useful keys for your terminal width.
 ## 🖥️ CLI one-shot use
 
 A bare `squad` starts a fresh session and keeps all older sessions. Use `squad -r`
-(or `--resume`) to reopen the last opened session, or `squad -r=<session-id>` for
+(or `--resume`) to reopen the last opened session, or `squad -r <session-id>` for
 an older one. IDs are UUIDs; unique prefixes of at least 8 characters work too.
-The TUI shows the ID and prints `resume with: squad -r=<id>` on exit.
+The TUI shows the ID and prints `resume with: squad -r <id>` on exit.
 
 Each session has its own SQLite store under `<data-dir>/sessions/<session-id>/`.
 The first upgraded launch copies the legacy room into a session, including its
@@ -399,14 +399,14 @@ from those stores. `/clear` still clears
 only the current session in place.
 
 The one-shot commands `send`, `export`, `models`, `doctor`, and `mcp` use the
-last opened session, accept `-r=<session-id>`, and never create sessions or resume
+last opened session, accept `-r <session-id>`, and never create sessions or resume
 unrelated work. Start an interactive session before sending. With no sessions,
 `models` and `doctor` can still report configuration. Unknown or ambiguous IDs
 fail with `SESSION_NOT_FOUND`, listing up to five recent IDs, dates, and first prompts.
 
 Besides the room, `squad` has a few commands you can run from a script.
 
-Use `-r=<id>` or `--resume=<id>` with an equals sign to select an ID. Bare `-r` resumes the newest session and never consumes a subcommand or message. Only interactive opens change which session is newest.
+Use `-r <id>` or `--resume <id>` to select an ID. Bare `-r` resumes the newest session. A following word is taken as an ID only when it has at least eight hexadecimal or hyphen characters and is not a subcommand; other words remain commands or messages. Only interactive opens change which session is newest.
 
 ### `squad send`
 

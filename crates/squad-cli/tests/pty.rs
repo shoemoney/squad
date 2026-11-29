@@ -266,7 +266,7 @@ async fn at_all_hello_streams_replies_and_ctrl_c_restores_the_terminal() {
     let log = std::fs::read_to_string(root.path().join("data/logs/squad.jsonl")).unwrap();
     assert!(log.contains("Router commit accepted"));
     let terminal = String::from_utf8_lossy(&pty.raw()).into_owned();
-    assert!(terminal.contains(&format!("resume with: squad -r={}", session.id)));
+    assert!(terminal.contains(&format!("resume with: squad -r {}", session.id)));
     assert!(!terminal.contains("Router commit accepted"));
     for line in log.lines() {
         serde_json::from_str::<serde_json::Value>(line).unwrap();

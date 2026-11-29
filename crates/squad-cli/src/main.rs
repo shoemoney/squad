@@ -352,7 +352,7 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
         });
     if interactive {
         eprintln!(
-            "resume with: squad -r={}",
+            "resume with: squad -r {}",
             session.expect("interactive session").id
         );
     }

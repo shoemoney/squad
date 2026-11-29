@@ -13,7 +13,13 @@ All notable changes to Squad will be documented in this file, following
   with a UUID or unique prefix of at least 8 characters. Interactive recovery
   still resumes eligible unfinished work without repeating accepted turns.
 - Sessions live in `<data-dir>/sessions/<session-id>/`. The legacy room migrates
-  through a consistent SQLite snapshot; its original files remain as a backup.
+  through a validated, fsynced SQLite snapshot; its original files remain as a
+  backup. Empty legacy WAL sidecars left by an interrupted rename are cleaned up;
+  nonempty WALs are preserved. An older Squad binary starts a fresh, empty room
+  and cannot see migrated sessions.
+- The disposable session index rebuilds only when missing, corrupt, or its rows
+  differ from session folders. Recovery skips unreadable stores and stores with
+  no metadata, reporting each folder while retaining healthy sessions.
 - One-shot commands select the newest session (or `-r <id>`) without creating
   sessions or waking unrelated work. `/clear` affects only the current session.
 - The TUI displays its session ID and prints a resume command on exit.

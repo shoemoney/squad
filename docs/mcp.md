@@ -104,4 +104,4 @@ Use this as the `prompt` for `squad_tournament_start`. Leave `confirm` unset so 
 
 Review the completed response's `winnerPlan` and rankings. The brief asks the entrants to draft a plan for review.
 
-`send` and `mcp` require an existing session. On a fresh install, run `squad` once first; use `-r=<session-id>` to select it explicitly.
+`send` and `mcp` require an existing session. On a fresh install, run `squad` once first; use `-r <session-id>` to select it explicitly.

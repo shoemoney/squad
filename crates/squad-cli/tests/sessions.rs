@@ -280,7 +280,7 @@ async fn cli_bare_launch_creates_fresh_and_prefix_export_selects_transcript() {
     assert_ne!(first.id, newest.id);
     assert!(events(&newest.data_dir).is_empty());
     assert_eq!(events(&first.data_dir), before);
-    let output = invoke(&["export", "room", &format!("-r={}", &first.id[..35])]);
+    let output = invoke(&["export", "room", "-r", &first.id[..35]]);
     assert!(output.status.success(), "{output:?}");
     assert!(String::from_utf8_lossy(&output.stdout).contains("Explain the fixture"));
     let output = invoke(&["send", "@a hello", "-r=ffffffff", "--json"]);
@@ -459,6 +459,7 @@ fn binary_send_without_sessions_creates_nothing() {
             "--data-dir",
             root.path().to_str().unwrap(),
             "send",
+            "-r",
             "@a hi",
             "--json",
         ])
@@ -486,6 +487,7 @@ fn doctor_reports_corrupt_index_and_root_permissions() {
             "/dev/null",
             "--data-dir",
             root.path().to_str().unwrap(),
+            "-r",
             "doctor",
         ])
         .output()
