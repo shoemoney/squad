@@ -1,5 +1,15 @@
 #![cfg(unix)]
 use std::{fs, os::unix::fs::PermissionsExt, path::Path, process::Command};
+/// A launcher invocation whose presentation environment is fixed by the test,
+/// never inherited from whoever runs it.
+fn bash() -> Command {
+    let mut command = Command::new("bash");
+    for name in ["NO_COLOR", "COLORTERM", "SQUAD_THEME", "COLORFGBG"] {
+        command.env_remove(name);
+    }
+    command.env("TERM", "xterm-256color");
+    command
+}
 fn executable(path: &Path, source: &str) {
     fs::write(path, source).unwrap();
     fs::set_permissions(path, fs::Permissions::from_mode(0o700)).unwrap();
@@ -28,7 +38,7 @@ exec sleep 3600
 printf '%s\n' "$HOME" "$OPENROUTER_API_KEY" "$OPENROUTER_BASE_URL" "${UNRELATED_SECRET-unset}" "$FIXTURE_PID" "$@"
 "#,
     );
-    let output = Command::new("bash")
+    let output = bash()
         .arg(&script)
         .arg("--run")
         .env("OPENROUTER_API_KEY", "poison-key")
@@ -78,7 +88,7 @@ fn launcher_passes_detached_tmux_geometry() {
         "#!/bin/bash\nprintf '%s\\n' \"$@\"\n",
     );
     let path = format!("{}:/usr/bin:/bin", repo.path().display());
-    let result = Command::new("bash")
+    let result = bash()
         .arg(script)
         .args(["--run", "--scenario", "slow", "--tmux", "80x24"])
         .env("PATH", path)
@@ -112,7 +122,7 @@ fn launcher_passes_only_the_presentation_variables_through() {
         "#!/usr/bin/env bash\nprintf '%s\\n' \"${NO_COLOR-unset}\" \"${COLORTERM-unset}\" \"${SQUAD_THEME-unset}\" \"${COLORFGBG-unset}\" \"${SQUAD_FX-unset}\"\n",
     );
     let run = |envs: &[(&str, &str)]| {
-        let mut command = Command::new("bash");
+        let mut command = bash();
         command.arg(&script).arg("--run");
         for (key, value) in envs {
             command.env(key, value);
@@ -159,7 +169,7 @@ fn launcher_hands_presentation_variables_to_the_tmux_session_by_name() {
         "#!/bin/bash\nprintf '%s\\n' \"$@\"\n",
     );
     let path = format!("{}:/usr/bin:/bin", repo.path().display());
-    let output = Command::new("bash")
+    let output = bash()
         .arg(script)
         .args(["--run", "--tmux", "80x24"])
         .env("PATH", path)
