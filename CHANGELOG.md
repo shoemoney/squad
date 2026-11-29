@@ -12,6 +12,8 @@ All notable changes to Squad will be documented in this file, following
 
 - Human-step help preserves the pending question, choices, outcome labels and valid answer syntax, with continuation and stop guidance.
 
+- Help teaches newline, selection, history, suggestion and mouse controls; Enter on a mode example inserts an editable draft.
+
 ## [0.3.0] - 2026-11-29
 
 ### Added

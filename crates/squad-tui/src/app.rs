@@ -997,6 +997,19 @@ impl App {
             if key.kind == KeyEventKind::Release {
                 return;
             }
+            if let Some(help) = &self.help
+                && !help.filtering
+                && bindings::matches(key, Action::Enter)
+                && help.topics().get(help.selected) == Some(&help.context)
+                && let Some(example) = help.example()
+            {
+                self.input.restore_submission(example);
+                self.help = None;
+                self.focus_input = true;
+                self.refresh_preview();
+                self.dirty = true;
+                return;
+            }
             if let Some(help) = &mut self.help {
                 if crate::help::bindings::matches(key, crate::help::bindings::Action::Quit) {
                     self.quit = true;

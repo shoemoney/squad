@@ -142,6 +142,13 @@ impl HelpState {
         ));
         lines.join("\n")
     }
+    pub fn example(&self) -> Option<&'static str> {
+        help::topic(self.context)
+            .commands
+            .iter()
+            .find(|(c, _)| c.contains('$'))
+            .map(|(c, _)| *c)
+    }
     pub fn topics(&self) -> Vec<HelpContext> {
         HelpContext::ALL
             .iter()
@@ -236,9 +243,27 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
     if let Some(notice) = &state.notice {
         lines.extend(notice.lines().map(|line| Line::raw(line.to_owned())));
     }
+    if state.context == HelpContext::Composer {
+        lines.push(Line::raw(bindings::newline_hint()));
+        for b in bindings::BINDINGS
+            .iter()
+            .filter(|b| b.action == Action::Editor)
+        {
+            lines.push(Line::raw(format!("{}: {}", b.key, b.description)));
+        }
+    }
+    if state.example().is_some() {
+        lines.push(Line::raw(format!(
+            "{} inserts this example as a draft; review before sending.",
+            bindings::key(Action::Enter)
+        )));
+    }
     lines.push(Line::raw("Commands"));
     for (k, d) in t.commands {
         // Ratatui Line removes embedded newlines; preserve command separators.
+        if k.contains('\n') {
+            lines.push(Line::raw(bindings::newline_hint()));
+        }
         let display = format!("{k}: {d}");
         lines.extend(display.lines().map(|line| Line::raw(line.to_owned())));
     }

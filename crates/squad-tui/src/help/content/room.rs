@@ -36,11 +36,12 @@ pub static Transcript: HelpTopic = HelpTopic {
 pub static Search: HelpTopic = HelpTopic {
     id: "search",
     title: "Transcript search",
-    summary: "Ctrl+F searches loaded transcript text. Enter advances and Up moves to the previous match.",
+    summary: "Ctrl+F searches loaded transcript text. Enter and Down advance; Up and Shift+Enter move to the previous match.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Search),
         super::super::bindings::hint(super::super::bindings::Action::Enter),
         super::super::bindings::hint(super::super::bindings::Action::Up),
+        super::super::bindings::hint(super::super::bindings::Action::Down),
         super::super::bindings::hint(super::super::bindings::Action::Escape),
     ],
     commands: &[("/help", "Open contextual help")],

@@ -362,10 +362,14 @@ fn binding_labels_and_uppercase_confirmation_are_canonical() {
 fn every_binding_drives_real_dispatch() {
     use help::bindings::{Action, BINDINGS};
     use squad_protocol::*;
-    for binding in BINDINGS {
+    for binding in BINDINGS
+        .iter()
+        .filter(|b| !matches!(b.action, Action::Editor | Action::Globals))
+    {
         let mut a = app();
         a.focus_input = false;
         match binding.action {
+            Action::Editor | Action::Globals => unreachable!(),
             Action::Help => {}
             Action::Escape => a.debug_open = true,
             Action::Focus => {}
@@ -428,6 +432,7 @@ fn every_binding_drives_real_dispatch() {
             Duration::ZERO,
         );
         match binding.action {
+            Action::Editor | Action::Globals => unreachable!(),
             Action::Help => assert!(a.help.is_some()),
             Action::Escape => assert!(!a.debug_open),
             Action::Focus => assert!(a.focus_input),
@@ -515,4 +520,28 @@ fn human_help_projects_real_choices_labels_and_answer_syntax() {
     let readback = HelpState::human_prompt(&p);
     assert!(readback.contains("/answer 1: your own reading"));
     assert!(readback.contains("a: No address") && readback.contains("OPEN"));
+}
+
+#[test]
+fn mode_example_enters_composer_without_submission() {
+    let mut a = app();
+    a.help = Some(HelpState::new(HelpContext::Rank));
+    press(&mut a, KeyCode::Enter);
+    assert!(a.help.is_none());
+    assert!(a.input.text().contains("\n--\n"));
+    assert!(a.pending.is_none());
+    assert!(help::bindings::newline_hint().contains("Ctrl+J"));
+    for key in [
+        "Ctrl+J",
+        "Alt+Enter",
+        "Shift+Enter",
+        "Alt+Up",
+        "Alt+Down",
+        "Ctrl+A",
+        "Shift+Left",
+        "Shift+Tab",
+        "Mouse wheel",
+    ] {
+        assert!(help::bindings::parse(key).is_some(), "{key}");
+    }
 }
