@@ -216,7 +216,11 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
             .unwrap_or_else(|| "all".into());
         let mut guide = format!(
             "Ask everyone: @all <question>\nAsk one: @{first} …\nRun a contest: type $ to see 18 modes\n{}",
-            bindings::help_quit_hint()
+            format!(
+                "{} commands · {}",
+                bindings::key(bindings::Action::Palette),
+                bindings::help_quit_hint()
+            )
         );
         if app.tips_enabled
             && app.input.text().is_empty()
@@ -362,6 +366,12 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         );
     }
     let footer = crate::help::bindings::key_strip(app.text_entry_focused());
+    let commands = format!(" · {} commands", bindings::key(bindings::Action::Palette));
+    let footer = if footer.chars().count() + commands.len() <= usize::from(geometry.help.width) {
+        format!("{footer}{commands}")
+    } else {
+        footer
+    };
     let footer = if app.session.transcript.follow {
         footer
     } else {

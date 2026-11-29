@@ -35,7 +35,11 @@ fn query(app: &mut App, query: &str) {
 #[test]
 fn palette_inventory_covers_commands_modes_settings_and_context_bindings() {
     let mut app = app();
-    app.session.snapshot.context.variables.rounds = 3;
+    app.session
+        .snapshot
+        .context
+        .vars
+        .insert(squad_protocol::VariableName::Rounds, 3);
     let palette = Palette::from_app(&app);
     for (command, usage) in squad_protocol::parser::SLASH_COMMANDS {
         assert!(
@@ -180,7 +184,7 @@ fn palette_ctrl_p_from_every_focus_surface_and_renders_at_80x24() {
         assert!(app.palette.is_some(), "surface {surface}");
         let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
         terminal
-            .draw(|f| squad_tui::ui::draw(f, &mut app, Duration::ZERO))
+            .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
             .unwrap();
         let text: String = terminal
             .backend()

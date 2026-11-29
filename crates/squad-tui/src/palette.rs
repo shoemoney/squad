@@ -158,7 +158,13 @@ impl Palette {
             entries.push(Entry {
                 title: format!(
                     "Set {name} (now {}, {}–{})",
-                    spec.name.value(&app.session.snapshot.context.variables),
+                    app.session
+                        .snapshot
+                        .context
+                        .vars
+                        .get(&spec.name)
+                        .copied()
+                        .unwrap_or(spec.default),
                     spec.min,
                     spec.max
                 ),

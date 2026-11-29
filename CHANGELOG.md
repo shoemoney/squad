@@ -6,6 +6,10 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Added
+
+- Ctrl+P opens an inventory-backed command palette from any focus: fuzzy search, descriptions, safe run/insert labels, unavailable reasons and drafts preserved in history.
+
 ## [0.4.0] - 2026-11-29
 
 ### Added
