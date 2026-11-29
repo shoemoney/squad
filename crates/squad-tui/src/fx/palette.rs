@@ -595,10 +595,10 @@ fn darken_until_readable(base: (u8, u8, u8), tier: ColorTier) -> (u8, u8, u8) {
             ..lch
         }
         .color();
-        if readable(candidate) {
-            if let Color::Rgb(r, g, b) = candidate {
-                return (r, g, b);
-            }
+        if readable(candidate)
+            && let Color::Rgb(r, g, b) = candidate
+        {
+            return (r, g, b);
         }
     }
     (0, 0, 0)

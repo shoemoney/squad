@@ -65,9 +65,10 @@ pub fn parse_background_reply(input: &[u8]) -> Option<Background> {
 }
 
 fn device_attributes_reply(input: &[u8]) -> bool {
-    input.windows(3).enumerate().any(|(i, w)| {
-        w[..2] == *b"\x1b[" && w[2] == b'?' && input[i + 3..].iter().any(|b| *b == b'c')
-    })
+    input
+        .windows(3)
+        .enumerate()
+        .any(|(i, w)| w[..2] == *b"\x1b[" && w[2] == b'?' && input[i + 3..].contains(&b'c'))
 }
 
 /// Ask the terminal for its background colour without ever blocking past `timeout`.
@@ -117,7 +118,7 @@ fn read_stdin(timeout: Duration) -> io::Result<Option<Vec<u8>>> {
         return Ok(None);
     }
     let mut buffer = [0u8; 256];
-    match rustix::io::read(&stdin, &mut buffer)? {
+    match rustix::io::read(stdin, &mut buffer)? {
         0 => Ok(None),
         n => Ok(Some(buffer[..n].to_vec())),
     }
