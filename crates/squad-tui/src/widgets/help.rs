@@ -47,6 +47,13 @@ impl HelpState {
             })
             .collect()
     }
+    /// Pasted text goes into the topic filter, which it opens if needed.
+    pub fn paste(&mut self, text: &str) {
+        self.filtering = true;
+        self.filter.push_str(&super::input::single_line(text));
+        self.selected = 0;
+        self.scroll = 0;
+    }
     /// Returns true when the modal should close.
     pub fn key(&mut self, key: &KeyEvent) -> bool {
         if bindings::matches(key, Action::Escape)

@@ -177,3 +177,72 @@ fn only_the_humans_own_messages_become_history() {
     press(&mut a, KeyCode::Up);
     assert_eq!(a.input.text(), "mine");
 }
+
+fn composer_with(app: &mut App, text: &str) {
+    app.input.apply(A::Insert(text.into())).unwrap();
+}
+
+#[test]
+fn paste_with_search_open_fills_the_query_and_leaves_the_draft_alone() {
+    let mut a = app();
+    composer_with(&mut a, "keep this draft");
+    key(&mut a, KeyCode::Char('f'), KeyModifiers::CONTROL);
+    assert!(a.search_open);
+    paste(&mut a, "DNS");
+    assert_eq!(a.search.query, "DNS");
+    assert_eq!(a.input.text(), "keep this draft");
+    press(&mut a, KeyCode::Esc);
+    assert!(!a.search_open);
+    assert_eq!(a.input.text(), "keep this draft");
+}
+
+#[test]
+fn paste_into_a_single_line_search_turns_newlines_into_spaces() {
+    let mut a = app();
+    key(&mut a, KeyCode::Char('f'), KeyModifiers::CONTROL);
+    paste(&mut a, "one\ntwo\r\nthree\rfour");
+    assert_eq!(a.search.query, "one two three four");
+    assert_eq!(a.input.text(), "");
+}
+
+#[test]
+fn paste_into_the_export_path_editor_is_literal_and_single_line() {
+    let mut a = app();
+    composer_with(&mut a, "draft");
+    a.export_path = Some(InputState::new());
+    paste(&mut a, "notes/a\nb.md");
+    assert_eq!(a.export_path.as_ref().unwrap().text(), "notes/a b.md");
+    assert_eq!(a.input.text(), "draft");
+}
+
+#[test]
+fn paste_into_the_help_filter_opens_it_and_spares_the_draft() {
+    let mut a = app();
+    composer_with(&mut a, "draft");
+    press(&mut a, KeyCode::F(1));
+    paste(&mut a, "rank\nmode");
+    let help = a.help.as_ref().unwrap();
+    assert!(help.filtering);
+    assert_eq!(help.filter, "rank mode");
+    assert_eq!(a.input.text(), "draft");
+    key(&mut a, KeyCode::Char('x'), KeyModifiers::NONE);
+    assert_eq!(a.help.as_ref().unwrap().filter, "rank modex", "typing continues the same filter");
+}
+
+#[test]
+fn help_filter_outranks_search_and_composer_for_paste() {
+    let mut a = app();
+    key(&mut a, KeyCode::Char('f'), KeyModifiers::CONTROL);
+    press(&mut a, KeyCode::F(1));
+    paste(&mut a, "topic");
+    assert_eq!(a.help.as_ref().unwrap().filter, "topic");
+    assert_eq!(a.search.query, "");
+    assert_eq!(a.input.text(), "");
+}
+
+#[test]
+fn paste_with_nothing_else_focused_still_reaches_the_composer_verbatim() {
+    let mut a = app();
+    paste(&mut a, "line one\nline two");
+    assert_eq!(a.input.text(), "line one\nline two");
+}

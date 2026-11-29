@@ -26,6 +26,11 @@ pub enum EditorAction {
     Submit,
 }
 
+/// Literal text for a single-line field: every newline form becomes one space.
+pub fn single_line(text: &str) -> String {
+    text.replace("\r\n", " ").replace(['\r', '\n'], " ")
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct InputError {
     pub bytes: usize,
