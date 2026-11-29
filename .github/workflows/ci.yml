@@ -47,6 +47,9 @@ jobs:
       CARGO_PROFILE_TEST_OVERFLOW_CHECKS: 'true'
       CI_TEST_DEPENDENCY_CONFIG: ${{ matrix.os == 'ubuntu-latest' && 'profile.test.package."*".opt-level=3' || 'profile.test.opt-level=0' }}
       CI_TEST_PROTOCOL_CONFIG: ${{ matrix.os == 'ubuntu-latest' && 'profile.test.package.squad-protocol.opt-level=2' || 'profile.test.opt-level=0' }}
+      # Heavy fixtures reserve the entire Linux pool in the generated profile.
+      NEXTEST_TEST_THREADS: ${{ matrix.os == 'ubuntu-latest' && '2' || '1' }}
+      CI_NEXTEST_PROFILE: ${{ matrix.os == 'ubuntu-latest' && 'ci-linux' || 'default' }}
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned toolchain and development tools
@@ -61,10 +64,25 @@ jobs:
         run: cargo fmt --all -- --check
       - name: Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Configure test scheduling
+        run: |
+          cp .config/nextest.toml "$RUNNER_TEMP/squad-nextest.toml"
+          cat >> "$RUNNER_TEMP/squad-nextest.toml" <<'EOF'
+
+          [profile.ci-linux]
+          test-threads = 2
+          fail-fast = false
+          retries = 0
+
+          [[profile.ci-linux.overrides]]
+          # Nested builds and fixtures that hit deadlines with four workers.
+          filter = 'package(squad-cli) | binary(isolation) | binary(agents_worker) | binary(agents_integration) | binary(bass_ackwards_prd_workflows)'
+          threads-required = 'num-test-threads'
+          EOF
       # Nextest builds the workspace and runs unit/integration tests once.
       # It does not run rustdoc tests, so keep the separate documentation gate.
       - name: Nextest
-        run: cargo nextest run --workspace --locked --config "$CI_TEST_DEPENDENCY_CONFIG" --config "$CI_TEST_PROTOCOL_CONFIG"
+        run: cargo nextest --config-file "$RUNNER_TEMP/squad-nextest.toml" --profile "$CI_NEXTEST_PROFILE" run --workspace --locked --config "$CI_TEST_DEPENDENCY_CONFIG" --config "$CI_TEST_PROTOCOL_CONFIG"
       - name: Documentation tests
         run: cargo test --workspace --doc --locked --config "$CI_TEST_DEPENDENCY_CONFIG" --config "$CI_TEST_PROTOCOL_CONFIG"
 
