@@ -309,6 +309,7 @@ impl Session {
         {
             self.pick = None;
         }
+        self.last_error = None; // Historical errors stay beside their failed work, never in the active banner.
         self.transcript.anchor = anchor.filter(|(id, _)| self.transcript.cards.contains_key(id));
         self.transcript.follow = follow;
         if !follow {
@@ -487,6 +488,7 @@ impl Session {
         }
         let generation = match content {
             EnvelopePayload::MessageFinal(m) | EnvelopePayload::AgentReply(m) => {
+                self.last_error = None;
                 Some(&m.completed.generation)
             }
             EnvelopePayload::DebateTurn(t) => Some(&t.generation),
@@ -784,6 +786,7 @@ impl Session {
                 );
             }
             EnvelopePayload::MessageFinal(m) | EnvelopePayload::AgentReply(m) => {
+                self.last_error = None;
                 self.transcript.complete(
                     m.completed.generation.message_id,
                     base.sender.clone(),
@@ -830,9 +833,18 @@ impl Session {
                 self.snapshot.participants.push(p.clone());
             }
             EnvelopePayload::VarChange(v) => {
+                self.last_error = None;
                 self.snapshot.context.vars.insert(v.name.clone(), v.value);
             }
             EnvelopePayload::BudgetState(b) => {
+                if b.spent_usd + b.reserved_usd < b.limit_usd
+                    && self
+                        .last_error
+                        .as_ref()
+                        .is_some_and(|e| e.to_lowercase().contains("cap"))
+                {
+                    self.last_error = None;
+                }
                 self.snapshot.daily_spend = DailySpendView {
                     day: b.day.clone(),
                     spent_usd: b.spent_usd,
@@ -1491,6 +1503,7 @@ impl Session {
             }
             EnvelopePayload::Error(e) => self.last_error = Some(e.text.to_string()),
             EnvelopePayload::RoomCleared(_) => {
+                self.last_error = None;
                 self.presentation_epoch = self.presentation_epoch.wrapping_add(1);
                 self.transcript.clear();
                 self.contests.clear();

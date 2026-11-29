@@ -91,3 +91,42 @@ fn idle_escape_never_submits_stop() {
     assert!(a.pending.is_none());
     assert!(a.notice.is_none());
 }
+#[test]
+fn errors_clear_after_success_clear_restore_and_dismiss() {
+    let mut a = app();
+    a.session.last_error = Some("old provider error".into());
+    feed(
+        &mut a,
+        EnvelopePayload::MessageFinal(Completion {
+            completed: CompletedGeneration {
+                generation: GenerationIdentity {
+                    message_id: MessageId::new(),
+                    work_id: WorkId::new(),
+                    attempt: 1,
+                },
+                model: Text::new("fixture/model").unwrap(),
+                finish_reason: FinishReason::Stop,
+                usage: None,
+            },
+            in_reply_to_message_id: MessageId::new(),
+            content: "success".into(),
+        }),
+    );
+    assert!(a.session.last_error.is_none());
+    a.session.last_error = Some("old".into());
+    feed(
+        &mut a,
+        EnvelopePayload::RoomCleared(RoomCleared {
+            epoch: 1,
+            previous_through: None,
+        }),
+    );
+    assert!(a.session.last_error.is_none());
+    a.session.last_error = Some("old".into());
+    a.session.restore(a.session.snapshot.clone());
+    assert!(a.session.last_error.is_none());
+    a.session.last_error = Some("old".into());
+    key(&mut a, KeyCode::Esc);
+    assert!(a.session.last_error.is_none());
+    assert!(a.pending.is_none());
+}
