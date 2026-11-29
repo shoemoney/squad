@@ -312,7 +312,10 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         if app.notice.is_some() || app.session.last_error.is_some() {
             format!(
                 "{} · Next: {}",
-                crate::text::help_prefix(&footer, 24),
+                crate::text::help_prefix(
+                    &footer,
+                    usize::from(geometry.help.width.saturating_sub(9)) / 2
+                ),
                 crate::help::next_action(state).message
             )
         } else {

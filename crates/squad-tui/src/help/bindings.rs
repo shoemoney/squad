@@ -121,3 +121,28 @@ pub const fn hint(action: Action) -> (&'static str, &'static str) {
     }
     panic!("missing binding")
 }
+
+const fn code(action: Action) -> KeyCode {
+    let mut i = 0;
+    while i < BINDINGS.len() {
+        if BINDINGS[i].action as u8 == action as u8 {
+            return BINDINGS[i].code;
+        }
+        i += 1;
+    }
+    panic!("missing binding")
+}
+pub const ENTER: KeyCode = code(Action::Enter);
+pub const UP: KeyCode = code(Action::Up);
+pub const DOWN: KeyCode = code(Action::Down);
+pub const PAGE_UP: KeyCode = code(Action::PageUp);
+pub const PAGE_DOWN: KeyCode = code(Action::PageDown);
+pub const END: KeyCode = code(Action::End);
+pub const ESCAPE: KeyCode = code(Action::Escape);
+pub const COMPLETE: KeyCode = code(Action::Complete);
+pub const SELECT: KeyCode = code(Action::Select);
+pub const RETRY: KeyCode = code(Action::Retry);
+pub const REGENERATE: KeyCode = code(Action::Regenerate);
+pub const STOP: KeyCode = code(Action::Stop);
+pub const CONFIRM: KeyCode = code(Action::Confirm);
+pub const CANCEL: KeyCode = code(Action::Cancel);

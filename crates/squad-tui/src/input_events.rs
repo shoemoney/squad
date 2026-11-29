@@ -29,21 +29,23 @@ impl InputEvents {
         let control = key.modifiers.contains(KeyModifiers::CONTROL);
         let alt = key.modifiers.contains(KeyModifiers::ALT);
         match key.code {
-            KeyCode::Enter if alt || (shift && self.kitty) => {
+            crate::help::bindings::ENTER if alt || (shift && self.kitty) => {
                 Some(EditorAction::Insert("\n".into()))
             }
             KeyCode::Char('j') if control => Some(EditorAction::Insert("\n".into())),
-            KeyCode::Enter if key.kind == KeyEventKind::Press => Some(EditorAction::Submit),
-            KeyCode::Enter => None,
+            crate::help::bindings::ENTER if key.kind == KeyEventKind::Press => {
+                Some(EditorAction::Submit)
+            }
+            crate::help::bindings::ENTER => None,
             KeyCode::Char('a') if control => Some(EditorAction::SelectAll),
-            KeyCode::Up if alt => Some(EditorAction::HistoryPrevious),
-            KeyCode::Down if alt => Some(EditorAction::HistoryNext),
+            crate::help::bindings::UP if alt => Some(EditorAction::HistoryPrevious),
+            crate::help::bindings::DOWN if alt => Some(EditorAction::HistoryNext),
             KeyCode::Left => Some(EditorAction::Left(shift)),
             KeyCode::Right => Some(EditorAction::Right(shift)),
-            KeyCode::Up => Some(EditorAction::Up(shift)),
-            KeyCode::Down => Some(EditorAction::Down(shift)),
+            crate::help::bindings::UP => Some(EditorAction::Up(shift)),
+            crate::help::bindings::DOWN => Some(EditorAction::Down(shift)),
             KeyCode::Home => Some(EditorAction::Home(shift)),
-            KeyCode::End => Some(EditorAction::End(shift)),
+            crate::help::bindings::END => Some(EditorAction::End(shift)),
             KeyCode::Backspace => Some(EditorAction::Backspace),
             KeyCode::Delete => Some(EditorAction::Delete),
             KeyCode::Char(c) if !control && !alt => Some(EditorAction::Insert(c.to_string())),

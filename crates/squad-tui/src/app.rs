@@ -322,6 +322,7 @@ impl App {
         }
     }
     pub fn acknowledge(&mut self, result: RequestResult) {
+        self.session.note_result(&result);
         self.awaiting_ack = false;
         self.pending_updates.clear();
         let accepted = matches!(result, RequestResult::Accepted { .. });
@@ -640,10 +641,12 @@ impl App {
     }
     fn search_key(&mut self, key: &crossterm::event::KeyEvent) -> bool {
         match key.code {
-            KeyCode::Esc => self.close_search(),
-            KeyCode::Enter if key.modifiers.contains(KeyModifiers::SHIFT) => self.search_next(true),
-            KeyCode::Enter | KeyCode::Down => self.search_next(false),
-            KeyCode::Up => self.search_next(true),
+            crate::help::bindings::ESCAPE => self.close_search(),
+            crate::help::bindings::ENTER if key.modifiers.contains(KeyModifiers::SHIFT) => {
+                self.search_next(true)
+            }
+            crate::help::bindings::ENTER | crate::help::bindings::DOWN => self.search_next(false),
+            crate::help::bindings::UP => self.search_next(true),
             KeyCode::Backspace => {
                 self.search.query.pop();
                 self.refresh_search();
@@ -881,7 +884,7 @@ impl App {
                 }
             }
             if self.export_path.is_some()
-                && key.code == KeyCode::Esc
+                && key.code == crate::help::bindings::ESCAPE
                 && key.kind == KeyEventKind::Press
             {
                 self.escape(now);
@@ -898,16 +901,20 @@ impl App {
                 if plain
                     && self.completion_open
                     && !key.modifiers.contains(KeyModifiers::SHIFT)
-                    && matches!(key.code, KeyCode::Up | KeyCode::Down)
+                    && matches!(
+                        key.code,
+                        crate::help::bindings::UP | crate::help::bindings::DOWN
+                    )
                 {
-                    self.completion.move_selection(key.code == KeyCode::Down);
+                    self.completion
+                        .move_selection(key.code == crate::help::bindings::DOWN);
                     self.completion_tabbed = true;
                     self.dirty = true;
                     return;
                 }
                 if plain && key.kind == KeyEventKind::Press {
                     match key.code {
-                        KeyCode::BackTab | KeyCode::Tab
+                        KeyCode::BackTab | crate::help::bindings::COMPLETE
                             if key.code == KeyCode::BackTab
                                 || key.modifiers.contains(KeyModifiers::SHIFT) =>
                         {
@@ -920,7 +927,7 @@ impl App {
                             self.dirty = true;
                             return;
                         }
-                        KeyCode::Tab => {
+                        crate::help::bindings::COMPLETE => {
                             if self.completion_open && self.completion_tabbed {
                                 self.accept_completion();
                             } else {
@@ -931,7 +938,7 @@ impl App {
                             self.dirty = true;
                             return;
                         }
-                        KeyCode::Enter
+                        crate::help::bindings::ENTER
                             if self.completion_open
                                 && !key.modifiers.contains(KeyModifiers::SHIFT) =>
                         {
@@ -947,13 +954,13 @@ impl App {
                         _ => {}
                     }
                 }
-                if key.code == KeyCode::Tab && key.kind == KeyEventKind::Repeat {
+                if key.code == crate::help::bindings::COMPLETE && key.kind == KeyEventKind::Repeat {
                     return;
                 }
             }
             if self.export_path.is_none() && key.kind == KeyEventKind::Press {
                 match key.code {
-                    KeyCode::Esc => {
+                    crate::help::bindings::ESCAPE => {
                         self.escape(now);
                         return;
                     }
@@ -974,32 +981,46 @@ impl App {
                         self.dirty = true;
                         return;
                     }
-                    KeyCode::Up | KeyCode::Down if self.participant_details => {
+                    crate::help::bindings::UP | crate::help::bindings::DOWN
+                        if self.participant_details =>
+                    {
                         let max = self.session.snapshot.context.roster.len().saturating_sub(1);
                         self.composed.participants.focused = self
                             .composed
                             .participants
                             .focused
-                            .saturating_add_signed(if key.code == KeyCode::Up { -1 } else { 1 })
+                            .saturating_add_signed(if key.code == crate::help::bindings::UP {
+                                -1
+                            } else {
+                                1
+                            })
                             .min(max);
                         self.dirty = true;
                         return;
                     }
-                    KeyCode::Up | KeyCode::Down
+                    crate::help::bindings::UP | crate::help::bindings::DOWN
                         if !self.focus_input && !self.participant_details =>
                     {
-                        self.navigate_messages(if key.code == KeyCode::Up { -1 } else { 1 });
+                        self.navigate_messages(if key.code == crate::help::bindings::UP {
+                            -1
+                        } else {
+                            1
+                        });
                         return;
                     }
-                    KeyCode::Char(' ') if !self.focus_input && !self.participant_details => {
+                    crate::help::bindings::SELECT
+                        if !self.focus_input && !self.participant_details =>
+                    {
                         self.toggle_message_selection();
                         return;
                     }
-                    KeyCode::Enter if !self.focus_input && !self.participant_details => {
+                    crate::help::bindings::ENTER
+                        if !self.focus_input && !self.participant_details =>
+                    {
                         self.activate_message_action();
                         return;
                     }
-                    KeyCode::Char('r')
+                    crate::help::bindings::REGENERATE
                         if !self.focus_input
                             && !self.participant_details
                             && !key.modifiers.contains(KeyModifiers::CONTROL) =>
@@ -1007,7 +1028,7 @@ impl App {
                         self.regenerate_focused();
                         return;
                     }
-                    KeyCode::Char('t')
+                    crate::help::bindings::RETRY
                         if !self.focus_input
                             && !self.participant_details
                             && !key.modifiers.contains(KeyModifiers::CONTROL) =>
@@ -1015,7 +1036,7 @@ impl App {
                         self.retry_focused();
                         return;
                     }
-                    KeyCode::Char('x')
+                    crate::help::bindings::STOP
                         if !self.focus_input
                             && !self.participant_details
                             && !key.modifiers.contains(KeyModifiers::CONTROL) =>
@@ -1079,11 +1100,11 @@ impl App {
                         self.dirty = true;
                         return;
                     }
-                    KeyCode::PageUp | KeyCode::PageDown => {
-                        self.page(key.code == KeyCode::PageUp);
+                    crate::help::bindings::PAGE_UP | crate::help::bindings::PAGE_DOWN => {
+                        self.page(key.code == crate::help::bindings::PAGE_UP);
                         return;
                     }
-                    KeyCode::End => {
+                    crate::help::bindings::END => {
                         self.resume_live();
                         return;
                     }
@@ -1100,21 +1121,23 @@ impl App {
                         self.quit = true;
                         return;
                     }
-                    KeyCode::Char('r') if key.modifiers.contains(KeyModifiers::CONTROL) => {
+                    crate::help::bindings::REGENERATE
+                        if key.modifiers.contains(KeyModifiers::CONTROL) =>
+                    {
                         let text = format!("{} ", self.last_recipients.join(" "));
                         self.edit(EditorAction::Insert(text));
                         return;
                     }
-                    KeyCode::Char('y' | 'n')
+                    crate::help::bindings::CONFIRM | crate::help::bindings::CANCEL
                         if !self.session.snapshot.preflights.is_empty() && !self.awaiting_ack =>
                     {
-                        if key.code == KeyCode::Char('n') {
+                        if key.code == crate::help::bindings::CANCEL {
                             self.submitted_draft = None;
                             self.submitted_recipients.clear();
                         }
                         self.queue(actions::preflight(
                             &self.session.snapshot.preflights[0],
-                            key.code == KeyCode::Char('y'),
+                            key.code == crate::help::bindings::CONFIRM,
                         ));
                         return;
                     }

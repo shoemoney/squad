@@ -134,17 +134,34 @@ pub fn contest_context(state: &squad_protocol::ContestState) -> HelpContext {
 }
 
 pub fn dead_end(app: &crate::app::App) -> Option<DeadEnd> {
-    if let Some(message) = app.notice.as_ref().or(app.session.last_error.as_ref()) {
+    let notice_error = app.notice.as_ref().filter(|message| {
+        app.preview
+            .as_ref()
+            .err()
+            .is_some_and(|error| error.message == **message)
+            || ["error", "failed", "unknown", "cap", "refused", "invalid"]
+                .iter()
+                .any(|word| message.to_lowercase().contains(word))
+    });
+    if let Some(message) = notice_error.or(app.session.last_error.as_ref()) {
         let message = message.to_lowercase();
-        return Some(if message.contains("cap") {
-            DeadEnd::CapRefusal
-        } else if message.contains("unknown") {
-            DeadEnd::UnknownCommand
-        } else {
-            DeadEnd::Error
-        });
+        return Some(
+            if message.contains("cap") || message.contains("daily max") {
+                DeadEnd::CapRefusal
+            } else if message.contains("unknown") {
+                DeadEnd::UnknownCommand
+            } else {
+                DeadEnd::Error
+            },
+        );
     }
-    for contest in app.session.contests.values().rev() {
+    if let Some(contest) = app
+        .session
+        .contests
+        .values()
+        .next_back()
+        .filter(|_| app.session.snapshot.context.active_contest.is_none())
+    {
         match contest.outcome() {
             Some(crate::widgets::contest_status::RunOutcome::Stopped) => {
                 return Some(DeadEnd::Stopped);
@@ -164,7 +181,23 @@ pub fn dead_end(app: &crate::app::App) -> Option<DeadEnd> {
     {
         return Some(DeadEnd::OfflineMember);
     }
-    if app.session.snapshot.events.is_empty() {
+    if app.notice.is_some()
+        || app.working.is_some()
+        || app.awaiting_ack
+        || !app.session.transcript.follow
+    {
+        return None;
+    }
+    if app.session.snapshot.events.is_empty()
+        && app.session.transcript.cards.is_empty()
+        && app.session.contests.is_empty()
+        && app.session.debates.is_empty()
+        && app.session.grills.is_empty()
+        && app.session.probes.is_empty()
+        && app.session.tournaments.is_empty()
+        && app.session.census.is_empty()
+        && app.session.cases.is_empty()
+    {
         return Some(DeadEnd::EmptyRoom);
     }
     None
