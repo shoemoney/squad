@@ -8,7 +8,7 @@ $0.00 ???????? $0.00 · pending $0.00 · remaining $0.00
 idle W0 L0       │Ask everyone: @all <question>                                │
 ········ · deeps │Ask one: @grok …                                             │
 idle W0 L0       │Run a contest: type $ to see 18 modes                        │
-······· · debora │F1 help · Ctrl+C quit                                        │
+······· · debora │Ctrl+P commands · F1 help · Ctrl+C quit                      │
 idle W0 L0       │                                                             │
                  │                                                             │
                  │                                                             │
@@ -25,4 +25,4 @@ Es$tournament  Elimination rounds to choose a winner
 > @all your question…  ·  F1 help
 
 
-INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

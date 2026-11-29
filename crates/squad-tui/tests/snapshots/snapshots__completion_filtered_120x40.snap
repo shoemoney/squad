@@ -8,7 +8,7 @@ claude               ┌Start here───────────────�
 idle W0 L0           │Ask everyone: @all <question>                                                                    │
 n/a tok · n/a        │Ask one: @claude …                                                                               │
 gemini               │Run a contest: type $ to see 18 modes                                                            │
-idle W0 L0           │F1 help · Ctrl+C quit                                                                            │
+idle W0 L0           │Ctrl+P commands · F1 help · Ctrl+C quit                                                          │
 n/a tok · n/a        │                                                                                                 │
 grok                 │                                                                                                 │
 idle W0 L0           │                                                                                                 │
@@ -41,4 +41,4 @@ Es@grok
 > @g
 
 
-INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
