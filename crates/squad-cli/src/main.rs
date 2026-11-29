@@ -85,13 +85,9 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
         && !matches!(cli.command, Some(Command::Export(_) | Command::Mcp(_)))
         && let Err(errors) = &config
     {
-        return Err(CliFailure::config(
-            errors
-                .iter()
-                .map(ToString::to_string)
-                .collect::<Vec<_>>()
-                .join("\n"),
-        ));
+        return Err(CliFailure::config(squad_cli::onboarding::config_errors(
+            errors, &options,
+        )));
     }
     let root = effective.data_dir(&options);
     let log_dir = root.as_ref().ok().cloned();
@@ -184,7 +180,7 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
         if let Some(problem) = selection_problem {
             report
                 .text
-                .push_str(&format!("Session index: FAIL - {problem}\n"));
+                .push_str(&format!("Session index: FAIL - {problem}\nFix: run squad to create a session, or squad -r <id> with a listed session.\n"));
             report.code = 1;
             report.text = report.text.replace("Overall: PASS", "Overall: FAIL");
         }
@@ -289,6 +285,10 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
         bus_log.as_ref(),
     )?;
     tracing::info!("CLI initialized");
+    if cli.command.is_none() && !(std::io::stdin().is_terminal() && std::io::stdout().is_terminal())
+    {
+        return Err(squad_cli::onboarding::TERMINAL_HELP.into());
+    }
     let startup = if cli.command.is_none() {
         Some(
             squad_tui::startup::StartupSession::begin(&config)

@@ -44,7 +44,7 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
     {
         return Err(RoomError::new(
             ErrorCode::SESSION_NOT_FOUND,
-            "SESSION_NOT_FOUND: No sessions; run squad once first.",
+            crate::onboarding::NO_SESSIONS,
         ));
     }
     private_dir(root)?;
@@ -113,6 +113,12 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
         let Some(id) = id else {
             // Preserve successful migration even when the requested ID is invalid.
             tx.commit().map_err(unavailable)?;
+            if sessions.is_empty() {
+                return Err(RoomError::new(
+                    ErrorCode::SESSION_NOT_FOUND,
+                    crate::onboarding::NO_SESSIONS,
+                ));
+            }
             let mut message = String::from(
                 "SESSION_NOT_FOUND: Unknown or ambiguous session (prefixes require at least 8 characters). Recent sessions:",
             );
@@ -121,7 +127,7 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
                     .map(|d| d.to_rfc3339())
                     .unwrap_or_default();
                 message.push_str(&format!(
-                    "\n{id}  {date}  {}",
+                    "\nsquad -r {id}  # {date}  {}",
                     first_prompt(&root.join("sessions").join(id))
                         .unwrap_or_else(|_| "(prompt unavailable)".into())
                 ));

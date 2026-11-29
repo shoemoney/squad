@@ -8,6 +8,7 @@ use squad_protocol::{ContestId, ExportScope};
     name = "squad",
     version,
     about = "Start a new session and run the TUI",
+    after_help = "Examples:\n  squad                     Start a new interactive session\n  squad -r                  Resume the newest session\n  squad -r <session-id>     Resume a selected session\n  squad send '@all hello'   Send to the newest session\n  squad doctor              Check setup without opening a room",
     propagate_version = true
 )]
 pub struct Cli {
@@ -90,14 +91,25 @@ impl Parser for Cli {
 #[derive(Debug, Subcommand)]
 pub enum Command {
     /// Serve Squad tools over MCP (stdio by default, authenticated HTTP optionally)
+    #[command(after_help = "Examples:\n  squad mcp\n  squad -r <session-id> mcp")]
     Mcp(Box<Mcp>),
     /// Open the room headless and submit one message through RoomHandle
+    #[command(
+        after_help = "Examples:\n  squad send '@all hello'\n  squad -r <session-id> send '@all hello' --json"
+    )]
     Send(Send),
     /// Read SQLite without opening the room runtime
+    #[command(
+        after_help = "Examples:\n  squad export room\n  squad -r <session-id> export room -o transcript.md"
+    )]
     Export(Export),
     /// Print the resolved roster in roster order
+    #[command(after_help = "Examples:\n  squad models")]
     Models,
     /// Run independent checks and print one labeled result per check
+    #[command(
+        after_help = "Examples:\n  squad doctor\n  squad doctor --env\n  squad doctor --online"
+    )]
     Doctor {
         /// Additionally print every supported variable, its default, effective nonsecret value, and source
         #[arg(long)]
@@ -135,6 +147,7 @@ pub struct Mcp {
 
 #[derive(Debug, Args)]
 pub struct Send {
+    /// Message with recipients, for example @all hello
     #[arg(value_name = "message")]
     pub message: String,
     /// Resolve committed event sequences to quote references; accept at most 12
@@ -208,10 +221,20 @@ impl Args for Export {
                 .value_parser(clap::value_parser!(PathBuf)),
         );
         for (scope, name) in Self::scopes() {
-            let mut subcommand = clap::Command::new(name.clone()).about(format!("Export {name}"));
+            let mut subcommand = clap::Command::new(name.clone())
+                .about(format!("Export {name}"))
+                .after_help(format!(
+                    "Examples:\n  squad export {name}{}",
+                    if scope == ExportScope::Room {
+                        ""
+                    } else {
+                        " <contest-id>"
+                    }
+                ));
             if scope != ExportScope::Room {
                 subcommand = subcommand.arg(
                     clap::Arg::new("id")
+                        .help("Contest ID to export")
                         .required(true)
                         .value_name("contest-id")
                         .value_parser(clap::value_parser!(ContestId)),
