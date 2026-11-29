@@ -308,7 +308,7 @@ impl StatefulWidget for InputWidget {
             buf.set_stringn(
                 area.x + 2,
                 area.y,
-                "Ask the squad…",
+                "@all your question…  ·  F1 help",
                 usize::from(area.width - 2),
                 Style::default().add_modifier(Modifier::DIM),
             );

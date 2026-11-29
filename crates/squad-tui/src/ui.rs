@@ -95,6 +95,10 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     ))
     .style(theme.quiet_chrome())
     .render(geometry.status, buffer);
+    if let (Some(id), Some(count)) = (&app.session_id, app.session.restored_messages) {
+        Paragraph::new(format!("Resumed session {id} · {count} messages"))
+            .render(geometry.status, buffer);
+    }
     let spend = &app.session.snapshot.daily_spend;
     let budget = crate::widgets::budget::DailySpendView {
         day: spend.day.clone(),
@@ -179,20 +183,24 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     app.composed.roster_rows = roster.total_rows;
     app.composed.logo = Rect::default();
     if app.composed.transcript.is_empty() {
-        let art = app.composed.banners.get(
-            "SQUAD",
-            squad_core::banner::BannerMode::On,
-            transcript_area.width,
+        let first = app
+            .session
+            .snapshot
+            .context
+            .roster
+            .first()
+            .map(ToString::to_string)
+            .unwrap_or_else(|| "all".into());
+        let mut guide = format!(
+            "Ask everyone: @all <question>\nAsk one: @{first} …\nRun a contest: type $ to see 18 modes\nF1 help · Ctrl+C quit"
         );
-        let height = (art.height() as u16).min(transcript_area.height);
-        let rect = Rect::new(
-            transcript_area.x,
-            transcript_area.y + transcript_area.height.saturating_sub(height) / 2,
-            transcript_area.width,
-            height,
-        );
-        crate::widgets::banner::render_art(&art, rect, buffer, &theme.palette);
-        app.composed.logo = rect;
+        if app.session.cleared_notice {
+            guide.push_str("\nCleared messages and contest results; kept spend.");
+        }
+        Paragraph::new(guide)
+            .wrap(Wrap { trim: false })
+            .block(Block::bordered().title("Start here"))
+            .render(transcript_area, buffer);
     }
     let mut protected = transcript.protected.clone();
     protected.extend(roster.protected.iter().copied());

@@ -81,7 +81,7 @@ fn escape_closes_model_panel_during_live_contest_and_confirms_stop() {
         assert!(a.pending.is_none());
         assert!(a.stop_confirmation.is_some());
         key(&mut a, KeyCode::Esc);
-        assert!(matches!(a.pending, Some(squad_core::Request::Stop { .. })));
+        assert!(matches!(a.pending, Some(Request::Stop { .. })));
     }
 }
 #[test]
@@ -139,4 +139,24 @@ fn long_error_wraps_above_permanent_keys_at_80_columns() {
     assert!(s.contains("Esc dismiss"));
     assert!(s.lines().last().unwrap().contains("F1 help · Ctrl+C quit"));
     assert!(s.contains("required arguments"));
+}
+#[test]
+fn empty_room_teaches_live_roster_and_clear_and_resume() {
+    let mut a = app();
+    a.session.snapshot.context.roster = vec![MemberNick::new("alice").unwrap()];
+    let s = screen(&mut a);
+    assert!(s.contains("Ask one: @alice"));
+    assert!(s.contains("@all your question"));
+    assert!(s.contains("type $ to see 18 modes"));
+    feed(
+        &mut a,
+        EnvelopePayload::RoomCleared(RoomCleared {
+            epoch: 1,
+            previous_through: None,
+        }),
+    );
+    assert!(screen(&mut a).contains("kept spend"));
+    a.session_id = Some("fixture-id".into());
+    a.session.restore(a.session.snapshot.clone());
+    assert!(screen(&mut a).contains("Resumed session fixture-id · 0 messages"));
 }

@@ -205,6 +205,8 @@ pub struct Session {
     pub pick: Option<PickView>,
     pub seen: BTreeSet<EventId>,
     pub last_error: Option<String>,
+    pub restored_messages: Option<usize>,
+    pub cleared_notice: bool,
     pub probes: BTreeMap<ContestId, crate::widgets::probe::ProbeView>,
     pub debates: BTreeMap<ContestId, crate::widgets::debate::DebateView>,
     pub tournaments: BTreeMap<ContestId, crate::widgets::tournament::TournamentView>,
@@ -309,6 +311,7 @@ impl Session {
         {
             self.pick = None;
         }
+        self.restored_messages = Some(self.snapshot.context.records.len());
         self.last_error = None; // Historical errors stay beside their failed work, never in the active banner.
         self.transcript.anchor = anchor.filter(|(id, _)| self.transcript.cards.contains_key(id));
         self.transcript.follow = follow;
@@ -1503,6 +1506,7 @@ impl Session {
             }
             EnvelopePayload::Error(e) => self.last_error = Some(e.text.to_string()),
             EnvelopePayload::RoomCleared(_) => {
+                self.cleared_notice = true;
                 self.last_error = None;
                 self.presentation_epoch = self.presentation_epoch.wrapping_add(1);
                 self.transcript.clear();
