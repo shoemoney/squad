@@ -10,14 +10,29 @@ use ratatui::{
     text::Line,
     widgets::{Block, Clear, Paragraph, Widget, Wrap},
 };
+const ARMED_STOP: help::HelpTopic = help::HelpTopic {
+    id: "armed-stop",
+    title: "Stop armed",
+    summary: "Stop confirmation is pending. Help preserves the original two-second deadline. Close help to return; stopping keeps partial results in the room.",
+    keys: &[
+        bindings::hint(Action::Escape),
+        bindings::hint(Action::Help),
+        bindings::hint(Action::Quit),
+    ],
+    commands: &[("/stop", "Stop active work from the composer")],
+    tips: &[],
+    see_also: &[HelpContext::Confirm],
+};
 #[derive(Debug)]
 pub struct HelpState {
     pub context: HelpContext,
     pub filter: String,
     pub filtering: bool,
+    pub globals: bool,
     pub selected: usize,
     pub scroll: u16,
     pub notice: Option<String>,
+    pub mode: Option<HelpContext>,
     pub vars: std::collections::BTreeMap<squad_protocol::parser::VariableName, u8>,
 }
 impl HelpState {
@@ -26,14 +41,131 @@ impl HelpState {
             context,
             filter: String::new(),
             filtering: false,
+            globals: false,
             selected: HelpContext::ALL
                 .iter()
                 .position(|c| *c == context)
                 .unwrap_or(0),
             scroll: 0,
             notice: None,
+            mode: None,
             vars: Default::default(),
         }
+    }
+    pub fn from_app(app: &crate::app::App, context: HelpContext) -> Self {
+        let mut help = Self::new(context);
+        help.vars = app.session.snapshot.context.vars.clone();
+        help.notice = app
+            .notice
+            .clone()
+            .or_else(|| app.session.last_error.clone());
+        if app.stop_confirmation.is_some() && context == HelpContext::Confirm {
+            help.notice = Some("Stop armed: a second Esc within two seconds stops active work. F1 opens this explanation without cancelling the arm; the original deadline still applies. Close help to return to the room.".into());
+        }
+        if context == HelpContext::Settings {
+            help.notice = app.transient.clone();
+        }
+        if context == HelpContext::Composer {
+            let state = app
+                .session
+                .snapshot
+                .context
+                .active_contest
+                .as_ref()
+                .or_else(|| {
+                    app.session
+                        .contests
+                        .values()
+                        .next_back()
+                        .and_then(|c| c.state.as_ref())
+                });
+            if let Some(state) = state {
+                let mode = help::contest_context(state);
+                help.mode = Some(mode);
+                let value = serde_json::to_value(state).unwrap_or_default();
+                let phase = value["state"]["state"]
+                    .as_str()
+                    .or_else(|| value["state"]["status"].as_str())
+                    .unwrap_or("current phase");
+                let topic = help::topic(mode);
+                help.notice = Some(format!(
+                    "Now running: {} · {}\n{}\n/stop stops work · /save saves a result\n/help {}: mode reference",
+                    topic.title,
+                    phase,
+                    topic
+                        .keys
+                        .iter()
+                        .map(|(k, d)| format!("{k}: {d}"))
+                        .collect::<Vec<_>>()
+                        .join(" · "),
+                    topic.id
+                ));
+            }
+        }
+        if context == HelpContext::HumanStep
+            && let Some(pending) = &app.session.snapshot.context.pending_human
+        {
+            help.notice = Some(Self::human_prompt(pending));
+        }
+        help
+    }
+    pub fn human_prompt(p: &squad_protocol::parser::PendingHuman) -> String {
+        use squad_protocol::ContestKind as K;
+        let mut lines = vec![
+            format!(
+                "{} · step {} · version {}",
+                p.kind.as_str(),
+                p.step_id,
+                p.state_version
+            ),
+            p.prompt.clone(),
+        ];
+        for (i, item) in p.items.iter().enumerate() {
+            lines.push(format!("{}. {}", i + 1, item));
+            if let Some(choices) = p.choices.get(i) {
+                for (j, choice) in choices.iter().enumerate() {
+                    lines.push(format!("  {}: {}", (b'a' + j as u8) as char, choice));
+                }
+            }
+        }
+        if !p.outcome_labels.is_empty() {
+            lines.push(format!("Outcomes: {}", p.outcome_labels.join(", ")));
+        }
+        let answer = match p.kind {
+            K::Readback => format!(
+                "{}: your own reading",
+                (1..=p.items.len() as u32)
+                    .find(|n| !p.answers.contains_key(n))
+                    .unwrap_or(1)
+            ),
+            K::Debugging => format!(
+                "{} <what you saw>",
+                p.outcome_labels
+                    .first()
+                    .map(String::as_str)
+                    .unwrap_or("other")
+            ),
+            _ => "<your note>".into(),
+        };
+        lines.push(format!("/answer {answer}"));
+        lines.push(match p.kind {
+            K::Readback => "/continue leaves unanswered entries OPEN and proceeds with the review.",
+            K::Debugging => "/continue records an unknown test result and advances the investigation.",
+            K::BassAckwardsPrd => "/continue advances this review; at final review it saves the PRD. /answer adds your constraints first.",
+            _ => "/continue resumes the pending step.",
+        }.into());
+        lines.push(format!(
+            "/stop stops this contest · {} exits the room",
+            bindings::key(Action::Quit)
+        ));
+        lines.join("\n")
+    }
+    pub fn example(&self) -> Option<&'static str> {
+        help::topic(self.context)
+            .commands
+            .iter()
+            .find(|(c, _)| c.contains('$'))
+            .map(|(c, _)| *c)
     }
     pub fn topics(&self) -> Vec<HelpContext> {
         HelpContext::ALL
@@ -41,11 +173,39 @@ impl HelpState {
             .copied()
             .filter(|c| {
                 let t = help::topic(*c);
-                format!("{} {} {}", t.id, t.title, t.summary)
-                    .to_lowercase()
-                    .contains(&self.filter.to_lowercase())
+                let mut body = format!(
+                    "{} {} {} {:?} {:?} {:?} {} {}",
+                    t.id,
+                    t.title,
+                    t.summary,
+                    t.keys,
+                    t.commands,
+                    t.tips,
+                    help::reference(*c, &self.vars),
+                    if *c == HelpContext::Composer {
+                        bindings::BINDINGS
+                            .iter()
+                            .filter(|b| b.action == Action::Editor)
+                            .map(|b| format!("{} {}", b.key, b.description))
+                            .collect::<Vec<_>>()
+                            .join(" ")
+                    } else {
+                        String::new()
+                    }
+                );
+                if t.commands.iter().any(|(c, _)| c.contains('\n')) {
+                    body.push_str(&bindings::newline_hint());
+                }
+                body.to_lowercase().contains(&self.filter.to_lowercase())
             })
             .collect()
+    }
+    /// Literal bracketed paste belongs to this widget, never the room composer.
+    pub fn paste(&mut self, text: &str) {
+        self.filtering = true;
+        self.filter.extend(text.chars().filter(|c| !c.is_control()));
+        self.selected = 0;
+        self.scroll = 0;
     }
     /// Returns true when the modal should close.
     pub fn key(&mut self, key: &KeyEvent) -> bool {
@@ -55,6 +215,11 @@ impl HelpState {
         {
             return true;
         }
+        if !self.filtering && key.code == bindings::parse("g").unwrap().code {
+            self.globals = !self.globals;
+            self.scroll = 0;
+            return false;
+        }
         match key.code {
             _ if bindings::matches(key, Action::Filter) && !self.filtering => {
                 self.filtering = true;
@@ -62,11 +227,11 @@ impl HelpState {
             }
             _ if bindings::matches(key, Action::Up) => {
                 self.selected = self.selected.saturating_sub(1);
-                self.scroll = self.scroll.saturating_sub(1);
+                self.scroll = 0;
             }
             _ if bindings::matches(key, Action::Down) => {
                 self.selected = (self.selected + 1).min(self.topics().len().saturating_sub(1));
-                self.scroll = self.scroll.saturating_add(1);
+                self.scroll = 0;
             }
             _ if bindings::matches(key, Action::PageUp) => {
                 self.scroll = self.scroll.saturating_sub(10)
@@ -113,15 +278,24 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
         } else {
             " Help · Esc / ? / F1 close "
         })
-        .title_bottom(" / filter · Up/Down select/scroll · PgUp/PgDn scroll · Enter open ");
+        .title_bottom(" / filter · Up/Down select · PgUp/PgDn scroll · Enter open · g globals ");
     let inner = block.inner(modal);
     block.render(modal, buf);
-    let t = help::topic(state.context);
+    let t = if state.context == HelpContext::Confirm
+        && state
+            .notice
+            .as_deref()
+            .is_some_and(|n| n.starts_with("Stop armed:"))
+    {
+        &ARMED_STOP
+    } else {
+        help::topic(state.context)
+    };
     let mut lines = vec![
         Line::raw(t.title),
         Line::raw(t.summary),
         Line::raw(""),
-        Line::raw("Keys"),
+        Line::raw("Local keys"),
     ];
     for (k, d) in t.keys {
         lines.push(Line::raw(format!("{k}: {d}")));
@@ -129,9 +303,27 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
     if let Some(notice) = &state.notice {
         lines.extend(notice.lines().map(|line| Line::raw(line.to_owned())));
     }
+    if state.context == HelpContext::Composer {
+        lines.push(Line::raw(bindings::newline_hint()));
+        for b in bindings::BINDINGS
+            .iter()
+            .filter(|b| b.action == Action::Editor)
+        {
+            lines.push(Line::raw(format!("{}: {}", b.key, b.description)));
+        }
+    }
+    if state.example().is_some() {
+        lines.push(Line::raw(format!(
+            "{} inserts this example as a draft; review before sending.",
+            bindings::key(Action::Enter)
+        )));
+    }
     lines.push(Line::raw("Commands"));
     for (k, d) in t.commands {
         // Ratatui Line removes embedded newlines; preserve command separators.
+        if k.contains('\n') {
+            lines.push(Line::raw(bindings::newline_hint()));
+        }
         let display = format!("{k}: {d}");
         lines.extend(display.lines().map(|line| Line::raw(line.to_owned())));
     }
@@ -143,27 +335,34 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
             .lines()
             .map(|line| Line::raw(line.to_owned())),
     );
-    lines.push(Line::raw("Global keys"));
-    for b in bindings::BINDINGS.iter().filter(|b| {
-        matches!(
-            b.action,
-            Action::Help
-                | Action::Escape
-                | Action::PageUp
-                | Action::PageDown
-                | Action::End
-                | Action::Focus
-                | Action::Participants
-                | Action::Detail
-                | Action::Grid
-                | Action::Trace
-                | Action::Debug
-                | Action::Search
-                | Action::Copy
-                | Action::Quit
-        )
-    }) {
-        lines.push(Line::raw(format!("{}: {}", b.key, b.description)));
+    lines.push(Line::raw(format!(
+        "{}: Global keys",
+        bindings::key(Action::Globals)
+    )));
+    if state.globals {
+        lines.clear();
+        lines.push(Line::raw("Global keys"));
+        for b in bindings::BINDINGS.iter().filter(|b| {
+            matches!(
+                b.action,
+                Action::Help
+                    | Action::Escape
+                    | Action::PageUp
+                    | Action::PageDown
+                    | Action::End
+                    | Action::Focus
+                    | Action::Participants
+                    | Action::Detail
+                    | Action::Grid
+                    | Action::Trace
+                    | Action::Debug
+                    | Action::Search
+                    | Action::Copy
+                    | Action::Quit
+            )
+        }) {
+            lines.push(Line::raw(format!("{}: {}", b.key, b.description)));
+        }
     }
     let index_height = inner.height.min(6);
     let content_area = Rect {
@@ -179,7 +378,13 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
         .scroll((state.scroll.min(max.min(u16::MAX as usize) as u16), 0))
         .render(content_area, buf);
     let mut index = vec![Line::raw(format!(
-        "All topics · / filter: {}",
+        "All topics · {}/{} · / filter: {}",
+        if state.topics().is_empty() {
+            0
+        } else {
+            state.selected + 1
+        },
+        state.topics().len(),
         state.filter
     ))];
     let topics = state.topics();

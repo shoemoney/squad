@@ -6,6 +6,20 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Fixed
+
+- Context help follows visible settings and message actions before expanded details; composer help includes the current mode and phase, and F1 explains armed stops.
+
+- Human-step help preserves the pending question, choices, outcome labels and valid answer syntax, with continuation and stop guidance.
+
+- Help teaches newline, selection, history, suggestion and mouse controls; Enter on a mode example inserts an editable draft.
+
+- Help search includes full topic text, commands, generated references and editor bindings, accepts literal paste, and shows result position and count.
+
+- Help presents local keys first and discloses global keys with `g`.
+
+- Debug and participant help explain F12 counters and budget spent, pending reserves, remaining funds and unknown costs.
+
 ## [0.3.0] - 2026-11-29
 
 ### Added

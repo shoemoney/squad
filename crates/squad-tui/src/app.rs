@@ -102,8 +102,14 @@ pub struct App {
 impl App {
     pub fn help_context(&self) -> crate::help::HelpContext {
         use crate::help::HelpContext as H;
+        if self.debug_open {
+            return H::Debug;
+        }
         if self.export_path.is_some() {
             return H::ExportPath;
+        }
+        if self.transient.is_some() {
+            return H::Settings;
         }
         if self.search_open {
             return H::Search;
@@ -111,26 +117,20 @@ impl App {
         if self.participant_details {
             return H::Participants;
         }
-        if self.debug_open {
-            return H::Debug;
-        }
         if self.completion_open {
             return H::Typeahead;
         }
         if !self.session.snapshot.preflights.is_empty() || self.stop_confirmation.is_some() {
             return H::Confirm;
         }
+        if self.action_menu {
+            return H::Actions;
+        }
         if self.session.snapshot.context.pending_human.is_some() {
             return H::HumanStep;
         }
         if self.session.pick.is_some() {
             return H::Pick;
-        }
-        if self.composed.verdict_expanded {
-            return H::Detail;
-        }
-        if self.action_menu {
-            return H::Actions;
         }
         if !self.focus_input {
             if let Some(id) = self.msg_focus
@@ -153,6 +153,9 @@ impl App {
                     EnvelopePayload::ContestReport(_) => return H::Reports,
                     _ => {}
                 }
+            }
+            if self.composed.verdict_expanded {
+                return H::Detail;
             }
             if let Some(state) = &self.session.snapshot.context.active_contest {
                 return crate::help::contest_context(state);
@@ -258,15 +261,11 @@ impl App {
                     t.id == query || t.title.to_lowercase() == query
                 })
                 .unwrap_or_else(|| self.help_context());
-            let mut help = crate::widgets::help::HelpState::new(context);
+            let mut help = crate::widgets::help::HelpState::from_app(self, context);
             if !query.is_empty() && crate::help::topic(context).id != query {
                 help.filter = query;
+                help.selected = 0;
             }
-            help.vars = self.session.snapshot.context.vars.clone();
-            help.notice = self
-                .notice
-                .clone()
-                .or_else(|| self.session.last_error.clone());
             self.help = Some(help);
             self.clear_submitted_input();
             self.dirty = true;
@@ -957,7 +956,13 @@ impl App {
             || (self.focus_input && !self.participant_details && !self.debug_open)
     }
     pub fn handle(&mut self, event: Event, now: Duration) {
-        if self.help.is_some() && !matches!(event, Event::Key(_) | Event::Resize(..)) {
+        if let Some(help) = &mut self.help
+            && !matches!(event, Event::Key(_) | Event::Resize(..))
+        {
+            if let Event::Paste(text) = &event {
+                help.paste(text);
+                self.dirty = true;
+            }
             return;
         }
         if let Event::Resize(_, _) = event {
@@ -999,8 +1004,19 @@ impl App {
             if key.kind == KeyEventKind::Release {
                 return;
             }
-            if key.code != KeyCode::Esc && self.stop_confirmation.take().is_some() {
-                self.notice = None;
+            if let Some(help) = &self.help
+                && !help.filtering
+                && bindings::matches(key, Action::Enter)
+                && help.topics().get(help.selected) == Some(&help.context)
+                && let Some(example) = help.example()
+            {
+                let _ = self.input.apply(EditorAction::SelectAll);
+                let _ = self.input.apply(EditorAction::Insert(example.into()));
+                self.help = None;
+                self.focus_input = true;
+                self.refresh_preview();
+                self.dirty = true;
+                return;
             }
             if let Some(help) = &mut self.help {
                 if crate::help::bindings::matches(key, crate::help::bindings::Action::Quit) {
@@ -1014,15 +1030,15 @@ impl App {
             if crate::help::bindings::matches(key, crate::help::bindings::Action::Help)
                 && (key.code == KeyCode::F(1) || !self.text_entry_focused())
             {
-                let mut help = crate::widgets::help::HelpState::new(self.help_context());
-                help.vars = self.session.snapshot.context.vars.clone();
-                help.notice = self
-                    .notice
-                    .clone()
-                    .or_else(|| self.session.last_error.clone());
-                self.help = Some(help);
+                self.help = Some(crate::widgets::help::HelpState::from_app(
+                    self,
+                    self.help_context(),
+                ));
                 self.dirty = true;
                 return;
+            }
+            if key.code != KeyCode::Esc && self.stop_confirmation.take().is_some() {
+                self.notice = None;
             }
             // Settle animation without consuming the key. Input always proceeds.
             self.fx.settle();
