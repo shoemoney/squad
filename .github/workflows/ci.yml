@@ -39,9 +39,13 @@ jobs:
     # Public PR code stays on hosted machines, including same-repository PRs.
     runs-on: ${{ fromJSON(github.event_name != 'pull_request' && vars[matrix.runner_variable] || format('["{0}"]', matrix.os)) }}
     env:
-      # Optimize CPU-heavy fixtures while retaining test-profile assertions and
-      # overflow checks. Keep fixture fan-out at one on quota-limited runners.
-      CARGO_PROFILE_TEST_OPT_LEVEL: ${{ matrix.os == 'ubuntu-latest' && '1' || '0' }}
+      # Optimize shared validation code without optimizing every fixture binary.
+      # Line tables retain failure locations; runtime checks stay enabled.
+      CARGO_PROFILE_TEST_OPT_LEVEL: '0'
+      CARGO_PROFILE_TEST_DEBUG: ${{ matrix.os == 'ubuntu-latest' && 'line-tables-only' || '2' }}
+      CARGO_PROFILE_TEST_DEBUG_ASSERTIONS: 'true'
+      CARGO_PROFILE_TEST_OVERFLOW_CHECKS: 'true'
+      CI_TEST_CARGO_CONFIG: ${{ matrix.os == 'ubuntu-latest' && 'profile.test.package={"*"={opt-level=3},"squad-protocol"={opt-level=2}}' || 'profile.test.opt-level=0' }}
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned toolchain and development tools
@@ -59,9 +63,9 @@ jobs:
       # Nextest builds the workspace and runs unit/integration tests once.
       # It does not run rustdoc tests, so keep the separate documentation gate.
       - name: Nextest
-        run: cargo nextest run --workspace --locked
+        run: cargo nextest run --workspace --locked --config "$CI_TEST_CARGO_CONFIG"
       - name: Documentation tests
-        run: cargo test --workspace --doc --locked
+        run: cargo test --workspace --doc --locked --config "$CI_TEST_CARGO_CONFIG"
 
   shellcheck:
     runs-on: ${{ fromJSON(github.event_name != 'pull_request' && vars.CI_LINUX_RUNNER || '["ubuntu-latest"]') }}
