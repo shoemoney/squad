@@ -237,7 +237,7 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
         ),
         1
     );
-    let quoted_reply: String = rusqlite::Connection::open(root.path().join("data/squad.db"))
+    let quoted_reply: String = rusqlite::Connection::open(super::session_dir(root.path()).join("squad.db"))
         .unwrap()
         .query_row(
             "SELECT json_extract(payload,'$.content') FROM events WHERE kind='message.final' ORDER BY seq DESC LIMIT 1",
@@ -264,7 +264,7 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
     pty.wait_for("regeneration", |_| {
         scalar(root.path(), "SELECT COUNT(*) FROM superseded") == 1
     });
-    let superseded_reply: String = rusqlite::Connection::open(root.path().join("data/squad.db"))
+    let superseded_reply: String = rusqlite::Connection::open(super::session_dir(root.path()).join("squad.db"))
         .unwrap()
         .query_row(
             "SELECT json_extract(e.payload,'$.content') FROM superseded s JOIN events e ON e.id=s.superseded_event_id",
