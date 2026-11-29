@@ -58,9 +58,7 @@ fn help_coverage_every_context_renders_and_keys_resolve() {
             );
             assert!(frame.contains(topic.title), "{ctx:?} {w}x{h}");
             assert!(
-                frame.contains("All topics")
-                    && frame.contains("close")
-                    && frame.contains("Enter open")
+                frame.contains("Topics:") && frame.contains("close") && frame.contains("Tab index")
             );
             // Every topic remains accessible after scrolling, including the last index entry.
             for _ in 0..HelpContext::ALL.len() + 20 {
@@ -567,7 +565,7 @@ fn human_help_projects_real_choices_labels_and_answer_syntax() {
         answers: Default::default(),
     };
     let debug = HelpState::human_prompt(&p);
-    assert!(debug.contains("/answer O7 <what you saw>"));
+    assert!(debug.contains("/answer O7 the test returned no output"));
     assert!(debug.contains("Run resolver") && debug.contains("unknown test result"));
     p.kind = ContestKind::Readback;
     let readback = HelpState::human_prompt(&p);
@@ -759,4 +757,562 @@ fn help_coverage_editing_keys_stay_in_export_path() {
         assert_eq!(a.input.text(), "hidden draft");
     }
     assert_ne!(a.export_path.as_ref().unwrap().text(), "my export.md");
+}
+
+fn help_event(
+    content: squad_protocol::EnvelopePayload,
+    seq: i64,
+) -> squad_protocol::CommittedEnvelope {
+    use squad_protocol::*;
+    CommittedEnvelope {
+        base: EnvelopeBase {
+            version: 1,
+            id: EventId::new(),
+            room_id: MainRoom::Main,
+            correlation_id: EventId::new(),
+            causation_id: None,
+            sender: Actor::System,
+            recipients: vec![Recipient::Me],
+            created_at: "2026-11-29T00:00:00Z".parse().unwrap(),
+        },
+        content,
+        commit: CommitFields {
+            seq: Cursor::new(seq).unwrap(),
+            accepted_at: "2026-11-29T00:00:00Z".parse().unwrap(),
+            commit_index: 0,
+            commit_size: 1,
+        },
+    }
+}
+fn help_state(status: &str) -> squad_protocol::ContestState {
+    use squad_protocol::*;
+    ContestState::Generic(GenericContestState {
+        contest_id: ContestId::new(),
+        kind: ContestKind::Survey,
+        state_version: 1,
+        status: Text::new(status).unwrap(),
+        step_id: None,
+        artifact_event_ids: vec![],
+        terminal_reason: None,
+    })
+}
+#[test]
+fn help_coverage_healthy_accounting_and_live_completion() {
+    use squad_protocol::*;
+    let mut a = app();
+    let state = help_state("COLLECTING");
+    a.session.snapshot.context.active_contest = Some(state.clone());
+    a.session.snapshot.daily_spend.unknown_calls = 1;
+    a.session.snapshot.daily_spend.reserved_usd = 0.5;
+    a.session.snapshot.events.push(help_event(
+        EnvelopePayload::WorkState(WorkStateEvent {
+            work_id: WorkId::new(),
+            trigger_event_id: EventId::new(),
+            target: Target::Member("alice".parse().unwrap()),
+            context_id: ContextId("member:alice".into()),
+            attempt: 1,
+            status: WorkStatus::Running,
+            error: None,
+            debate_id: None,
+            case_id: None,
+            contest_id: None,
+        }),
+        1,
+    ));
+    assert_eq!(a.help_context(), HelpContext::Composer);
+    press(&mut a, KeyCode::F(1));
+    assert!(
+        a.help
+            .as_ref()
+            .unwrap()
+            .notice
+            .as_ref()
+            .unwrap()
+            .contains("Now running")
+    );
+    let mut done = state;
+    if let ContestState::Generic(s) = &mut done {
+        s.status = Text::new("COMPLETE").unwrap();
+        s.state_version += 1;
+    }
+    let id = squad_tui::widgets::contest_status::identity(&done).0;
+    a.session.snapshot.context.active_contest = None;
+    a.session.snapshot.daily_spend.unknown_calls = 0;
+    a.session.contests.insert(
+        id,
+        squad_tui::session::ContestView {
+            state: Some(done.clone()),
+            ..Default::default()
+        },
+    );
+    a.session
+        .snapshot
+        .events
+        .push(help_event(EnvelopePayload::ContestState(done), 2));
+    a.expire(Duration::ZERO);
+    let notice = a.help.as_ref().unwrap().notice.as_ref().unwrap();
+    assert!(
+        notice.contains("Latest result: survey · Complete"),
+        "{notice}"
+    );
+    assert!(notice.contains("/save") && notice.contains("/export survey"));
+    assert!(!notice.contains("/stop"));
+    a.session.snapshot.daily_spend.unknown_calls = 2;
+    assert_eq!(a.help_context(), HelpContext::Error);
+    a.participant_details = true;
+    assert_eq!(a.help_context(), HelpContext::Participants);
+}
+
+#[test]
+fn help_coverage_answer_first_compact_reader_and_index() {
+    let mut h = HelpState::new(HelpContext::HumanStep);
+    h.notice = Some("Which outcome did you observe?\n/answer O1 resolver returned no address\n/continue records unknown".into());
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|f| squad_tui::widgets::help::render(&h, f.area(), f.buffer_mut()))
+        .unwrap();
+    let frame = text(&terminal);
+    assert!(
+        frame.find("/answer O1").unwrap() < frame.find("Local keys").unwrap(),
+        "{frame}"
+    );
+    assert!(frame.contains("Topics: Human") && !frame.contains("All topics"));
+    assert!(frame.contains(" of ") && frame.contains("end"));
+    h.key(&KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE));
+    assert!(h.index_open);
+    terminal
+        .draw(|f| squad_tui::widgets::help::render(&h, f.area(), f.buffer_mut()))
+        .unwrap();
+    assert!(text(&terminal).contains("Enter open topic"));
+    h.key(&KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+    assert!(!h.index_open);
+    let mut a = app();
+    let mut h = HelpState::new(HelpContext::Rank);
+    h.index_open = true;
+    a.help = Some(h);
+    press(&mut a, KeyCode::Enter);
+    assert!(a.help.is_some() && a.input.text().is_empty());
+    terminal
+        .draw(|f| {
+            squad_tui::widgets::help::render(a.help.as_ref().unwrap(), f.area(), f.buffer_mut())
+        })
+        .unwrap();
+    assert!(text(&terminal).contains("Enter insert example"));
+    press(&mut a, KeyCode::Enter);
+    assert!(a.help.is_none() && a.input.text().contains("$rank"));
+}
+
+#[test]
+fn help_coverage_human_identifiers_follow_answer() {
+    use squad_protocol::*;
+    let p = parser::PendingHuman {
+        contest_id: ContestId::new(),
+        kind: ContestKind::Readback,
+        state_version: 9,
+        step_id: StepId::new(),
+        prompt: "What should retention mean?".into(),
+        items: vec!["Retention".into()],
+        choices: vec![],
+        outcome_labels: vec![],
+        answers: Default::default(),
+    };
+    let prompt = HelpState::human_prompt(&p);
+    assert!(prompt.find("/answer 1:").unwrap() < prompt.find("step ").unwrap());
+    assert!(prompt.starts_with("What should retention mean?\n/answer"));
+}
+
+#[test]
+fn help_coverage_keyboard_audit_is_searchable_and_true() {
+    use help::bindings;
+    let mut a = app();
+    a.last_recipients = vec!["@alice".into(), "@bob".into()];
+    a.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char('r'), KeyModifiers::CONTROL)),
+        Duration::ZERO,
+    );
+    assert_eq!(a.input.text(), "@alice @bob ");
+    let row = bindings::parse("Ctrl+R").unwrap();
+    assert!(row.description.to_lowercase().contains("last recipients"));
+    for key in [
+        "Mouse wheel",
+        "Left click",
+        "Ctrl+L",
+        "Ctrl+Z",
+        "g",
+        "/",
+        "Tab",
+    ] {
+        assert!(bindings::parse(key).is_some(), "{key}");
+        let mut h = HelpState::new(HelpContext::Composer);
+        h.filter = key.into();
+        assert!(h.topics().contains(&HelpContext::Composer), "{key}");
+    }
+    for key in ["Left click", "Ctrl+L", "Ctrl+Z", "g", "/"] {
+        let b = bindings::parse(key).unwrap();
+        assert!(help::keyboard_reference().contains(&format!("{}: {}", b.key, b.description)));
+    }
+}
+
+#[test]
+fn help_coverage_every_lifecycle_has_a_real_next_action() {
+    use squad_protocol::*;
+    for (status, label, explanation) in [
+        ("COLLECTING", "Now running", "/stop"),
+        ("COMPLETE", "Complete", "/save"),
+        ("FAILED", "Failed", "rerun"),
+        ("STOPPED", "Stopped", "partial evidence"),
+        ("CANCELLED", "Cancelled", "start again"),
+        ("CompleteUnjudged", "Unjudged", "without a ruling"),
+    ] {
+        let mut a = app();
+        let state = help_state(status);
+        a.session.snapshot.context.active_contest = Some(state);
+        let (_, n) = help::task_context(&a).unwrap();
+        assert!(
+            n.contains(label) && n.contains(explanation),
+            "{status}: {n}"
+        );
+        if status != "COLLECTING" {
+            assert!(!n.contains("/stop"), "{n}");
+            assert!(n.contains("/export survey") && n.contains("F7 details"));
+        }
+    }
+    let mut a = app();
+    let mut state = help_state("CompleteUnjudged");
+    if let ContestState::Generic(s) = &mut state {
+        s.kind = ContestKind::Debate;
+    }
+    let id = squad_tui::widgets::contest_status::identity(&state).0;
+    a.session.snapshot.context.active_contest = Some(state);
+    assert!(
+        help::task_context(&a)
+            .unwrap()
+            .1
+            .contains(&format!("/judge {id}"))
+    );
+}
+
+#[test]
+fn help_coverage_open_items_and_stale_human_refresh() {
+    use squad_protocol::*;
+    let mut a = app();
+    let mut state = help_state("AWAITING_HUMAN");
+    if let ContestState::Generic(s) = &mut state {
+        s.kind = ContestKind::Readback;
+    }
+    let id = squad_tui::widgets::contest_status::identity(&state).0;
+    let pending = parser::PendingHuman {
+        contest_id: id,
+        kind: ContestKind::Readback,
+        state_version: 1,
+        step_id: StepId::new(),
+        prompt: "How long should data be retained?".into(),
+        items: vec!["Retention".into()],
+        choices: vec![],
+        outcome_labels: vec![],
+        answers: Default::default(),
+    };
+    a.session.snapshot.context.active_contest = Some(state.clone());
+    a.session.snapshot.context.pending_human = Some(pending);
+    press(&mut a, KeyCode::F(1));
+    assert_eq!(a.help.as_ref().unwrap().context, HelpContext::HumanStep);
+    assert!(
+        a.help
+            .as_ref()
+            .unwrap()
+            .notice
+            .as_ref()
+            .unwrap()
+            .contains("/answer 1:")
+    );
+    if let ContestState::Generic(s) = &mut state {
+        s.status = Text::new("COMPLETE").unwrap();
+        s.state_version += 1;
+    }
+    let artifact = ContestArtifact {
+        kind: Some(ContestKind::Readback),
+        round: None,
+        actor: None,
+        audience: Some(ArtifactAudience::Human),
+        body: Some(
+            serde_json::json!({"rounds":[],"rawAnswers":[],"finalSpec":"Keep data for thirty days",
+            "reason":"round_limit", "lastRewriteNotReadBack":false,
+            "convergence":[{"round":1,"specVersion":1,"acceptedInterpretations":1,"ledgerEntries":1,"resolved":0,"open":1,"cut":0}]}),
+        ),
+        contest_id: id,
+        step_id: StepId::new(),
+        artifact_kind: Text::new("readback.report").unwrap(),
+        work_id: None,
+        source_refs: vec![],
+        data: serde_json::json!({}),
+    };
+    a.session.contests.insert(
+        id,
+        squad_tui::session::ContestView {
+            state: Some(state.clone()),
+            artifacts: [(EventId::new(), artifact)].into(),
+            ..Default::default()
+        },
+    );
+    a.session.snapshot.context.active_contest = None;
+    a.session
+        .snapshot
+        .events
+        .push(help_event(EnvelopePayload::ContestState(state), 1));
+    // Intentionally leave the pending projection behind, as a delayed feed can.
+    assert_eq!(a.help_context(), HelpContext::Composer);
+    a.expire(Duration::ZERO);
+    let h = a.help.as_ref().unwrap();
+    assert_eq!(h.context, HelpContext::Composer);
+    let notice = h.notice.as_ref().unwrap();
+    assert!(
+        notice.contains("Complete with open items") && notice.contains("OPEN entries"),
+        "{notice}"
+    );
+    assert!(notice.contains("/save") && !notice.contains("/answer"));
+    // A manually selected reference cannot inherit the old task's prompt.
+    let h = a.help.as_mut().unwrap();
+    h.selected = HelpContext::ALL
+        .iter()
+        .position(|c| *c == HelpContext::Error)
+        .unwrap();
+    h.index_open = true;
+    h.key(&KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+    assert_eq!(h.context, HelpContext::Error);
+    assert!(h.notice.is_none());
+}
+
+#[test]
+fn help_coverage_mode_reference_refreshes_without_resetting_reader() {
+    let mut a = app();
+    a.session.snapshot.context.active_contest = Some(help_state("COLLECTING"));
+    a.focus_input = false;
+    press(&mut a, KeyCode::F(1));
+    let h = a.help.as_mut().unwrap();
+    assert_eq!(h.context, HelpContext::Survey);
+    assert!(h.notice.as_ref().unwrap().contains("COLLECTING"));
+    h.scroll = 5;
+    h.filter = "survey".into();
+    if let Some(squad_protocol::ContestState::Generic(s)) =
+        &mut a.session.snapshot.context.active_contest
+    {
+        s.status = squad_protocol::Text::new("COMPLETE").unwrap();
+    }
+    a.expire(Duration::ZERO);
+    let h = a.help.as_ref().unwrap();
+    assert!(h.notice.as_ref().unwrap().contains("Latest result"));
+    assert_eq!(h.scroll, 5);
+    assert_eq!(h.filter, "survey");
+}
+
+#[test]
+fn help_coverage_search_ranks_exact_keys_and_commands() {
+    let mut h = HelpState::new(HelpContext::Composer);
+    for (query, expected) in [
+        ("retry", HelpContext::Retry),
+        ("Ctrl+J", HelpContext::Composer),
+        ("RETRY", HelpContext::Retry),
+    ] {
+        h.filter = query.into();
+        assert_eq!(h.topics().first(), Some(&expected), "{query}");
+    }
+    h.filter = "/answer".into();
+    let best = help::topic(h.topics()[0]);
+    assert!(
+        best.commands
+            .iter()
+            .any(|(command, _)| command.starts_with("/answer"))
+    );
+    h.filter = "no-such-help-topic".into();
+    h.index_open = true;
+    assert!(h.topics().is_empty());
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|f| squad_tui::widgets::help::render(&h, f.area(), f.buffer_mut()))
+        .unwrap();
+    assert!(text(&terminal).contains("no matches · Backspace to edit"));
+    assert!(!text(&terminal).contains("Enter open topic"));
+    h.key(&KeyEvent::new(KeyCode::Backspace, KeyModifiers::NONE));
+    assert_eq!(h.filter, "no-such-help-topi");
+}
+
+#[test]
+fn help_coverage_current_validation_error_outranks_informational_notice() {
+    let mut a = app();
+    a.notice = Some("Saved Survey result".into());
+    assert_eq!(a.help_context(), HelpContext::Composer);
+    a.handle(Event::Paste("/not-a-command".into()), Duration::ZERO);
+    press(&mut a, KeyCode::Enter);
+    assert_eq!(a.help_context(), HelpContext::Error);
+}
+
+#[test]
+fn help_coverage_human_examples_parse_and_metadata_is_last() {
+    use squad_protocol::*;
+    for kind in [
+        ContestKind::Readback,
+        ContestKind::Debugging,
+        ContestKind::BassAckwardsPrd,
+    ] {
+        let p = parser::PendingHuman {
+            contest_id: ContestId::new(),
+            kind,
+            state_version: 3,
+            step_id: StepId::new(),
+            prompt: "What did you observe · step carefully?".into(),
+            items: vec!["Retention".into()],
+            choices: vec![],
+            outcome_labels: vec!["O1".into()],
+            answers: Default::default(),
+        };
+        let prompt = HelpState::human_prompt(&p);
+        let answer = prompt.lines().find(|l| l.starts_with("/answer ")).unwrap();
+        assert!(!answer.contains('<'), "{answer}");
+        let ctx = parser::ParseContext {
+            pending_human: Some(p),
+            ..Default::default()
+        };
+        assert!(
+            squad_tui::validation::validate(answer, &Default::default(), &ctx).is_ok(),
+            "{kind:?}: {answer}"
+        );
+        let mut h = HelpState::new(HelpContext::HumanStep);
+        h.notice = Some(prompt);
+        let mut terminal = Terminal::new(TestBackend::new(120, 80)).unwrap();
+        terminal
+            .draw(|f| squad_tui::widgets::help::render(&h, f.area(), f.buffer_mut()))
+            .unwrap();
+        let frame = text(&terminal);
+        assert!(frame.find("What did you observe").unwrap() < frame.find("/answer ").unwrap());
+        assert!(frame.find("Local keys").unwrap() < frame.rfind(" · step ").unwrap());
+    }
+}
+
+#[test]
+fn help_coverage_error_fix_precedes_diagnostic_and_requires_retry_target() {
+    let mut a = app();
+    a.session.error_payload = Some(serde_json::from_value(serde_json::json!({
+        "code":"PROVIDER_ERROR", "text":"HTTP 500 fixture", "retryable":true, "providerStatus":500
+    })).unwrap());
+    a.session.last_error = Some("HTTP 500 fixture".into());
+    let h = HelpState::from_app(&a, HelpContext::Error);
+    let notice = h.notice.unwrap();
+    assert!(notice.starts_with("Check model configuration"), "{notice}");
+    assert!(notice.ends_with("HTTP 500 fixture"));
+    assert!(!notice.contains("then t"));
+}
+
+#[test]
+fn help_coverage_reader_enter_uses_visible_example_after_leaving_search() {
+    let mut a = app();
+    let mut h = HelpState::new(HelpContext::Rank);
+    h.filter = "error".into();
+    h.filtering = true;
+    h.index_open = true;
+    h.key(&KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE));
+    assert!(!h.index_open && !h.filtering);
+    a.help = Some(h);
+    press(&mut a, KeyCode::Enter);
+    assert!(a.help.is_none());
+    assert!(a.input.text().contains("$rank"));
+}
+
+#[test]
+fn help_coverage_queued_provider_work_is_healthy_but_final_unknown_cost_is_not() {
+    use squad_protocol::*;
+    let mut a = app();
+    a.session.snapshot.context.active_contest = Some(help_state("COLLECTING"));
+    a.session.snapshot.daily_spend.day = "2026-11-29".into();
+    a.session.snapshot.daily_spend.unknown_calls = 1;
+    let work = WorkId::new();
+    a.session.snapshot.events.push(help_event(
+        EnvelopePayload::WorkState(WorkStateEvent {
+            work_id: work,
+            trigger_event_id: EventId::new(),
+            target: Target::Member("alice".parse().unwrap()),
+            context_id: ContextId("member:alice".into()),
+            attempt: 1,
+            status: WorkStatus::Queued,
+            error: None,
+            debate_id: None,
+            case_id: None,
+            contest_id: None,
+        }),
+        1,
+    ));
+    assert_eq!(a.help_context(), HelpContext::Composer);
+    let record: UsageRecord = serde_json::from_value(serde_json::json!({
+        "workId": work, "attempt":1, "target":Target::Member("alice".parse().unwrap()),
+        "contextId":"member:alice", "model":"fixture/alice", "startedAt":"2026-11-29T00:00:00Z",
+        "endedAt":"2026-11-29T00:00:01Z", "outcome":"completed", "usage":null,
+        "responseModel":null, "day":"2026-11-29"
+    }))
+    .unwrap();
+    a.session
+        .snapshot
+        .events
+        .push(help_event(EnvelopePayload::UsageRecord(record.clone()), 2));
+    assert_eq!(a.help_context(), HelpContext::Error);
+    let mut settled = record;
+    settled.usage = Some(Usage {
+        input_tokens: 1,
+        output_tokens: 1,
+        cost_usd: Some(0.01),
+    });
+    a.session
+        .snapshot
+        .events
+        .push(help_event(EnvelopePayload::UsageRecord(settled), 3));
+    assert_eq!(a.help_context(), HelpContext::Composer);
+}
+
+#[test]
+fn help_coverage_command_query_edits_immediately_with_backspace() {
+    let mut a = app();
+    let _ = a
+        .input
+        .apply(EditorAction::Insert("/help no-such-topic".into()));
+    press(&mut a, KeyCode::Enter);
+    assert_eq!(a.help.as_ref().unwrap().filter, "no-such-topic");
+    press(&mut a, KeyCode::Backspace);
+    assert_eq!(a.help.as_ref().unwrap().filter, "no-such-topi");
+    press(&mut a, KeyCode::Char('c'));
+    assert_eq!(a.help.as_ref().unwrap().filter, "no-such-topic");
+    assert!(a.input.text().is_empty());
+}
+
+#[test]
+fn help_coverage_help_controls_globals_never_insert_a_hidden_example() {
+    let mut a = app();
+    a.help = Some(HelpState::new(HelpContext::Rank));
+    press(&mut a, KeyCode::Char('g'));
+    assert!(a.help.as_ref().unwrap().globals);
+    press(&mut a, KeyCode::Enter);
+    assert!(a.help.is_some(), "Enter in global keys must keep help open");
+    assert!(a.input.text().is_empty());
+    press(&mut a, KeyCode::Tab);
+    press(&mut a, KeyCode::Enter);
+    assert!(!a.help.as_ref().unwrap().globals);
+    assert_eq!(a.help.as_ref().unwrap().context, HelpContext::Rank);
+    press(&mut a, KeyCode::Enter);
+    assert!(a.help.is_none() && a.input.text().contains("$rank"));
+}
+
+#[test]
+fn help_coverage_help_controls_filter_footer_only_offers_working_keys() {
+    let mut h = HelpState::new(HelpContext::Rank);
+    h.key(&KeyEvent::new(KeyCode::Char('/'), KeyModifiers::NONE));
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|f| squad_tui::widgets::help::render(&h, f.area(), f.buffer_mut()))
+        .unwrap();
+    let footer: String = terminal.backend().buffer().content[22 * 80..23 * 80]
+        .iter()
+        .map(|c| c.symbol())
+        .collect();
+    assert!(!footer.contains("g globals"), "{footer}");
+    assert!(footer.contains("Backspace edit") && footer.contains("Enter open topic"));
+    h.key(&KeyEvent::new(KeyCode::Char('g'), KeyModifiers::NONE));
+    assert_eq!(h.filter, "g");
+    assert!(!h.globals);
 }

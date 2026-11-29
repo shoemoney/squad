@@ -158,7 +158,7 @@ impl App {
         if self.action_menu {
             return H::Actions;
         }
-        if self.session.snapshot.context.pending_human.is_some() {
+        if crate::help::pending_human(self).is_some() {
             return H::HumanStep;
         }
         if self.session.pick.is_some() {
@@ -205,7 +205,15 @@ impl App {
             }
             return H::Transcript;
         }
-        if self.notice.is_some() || self.session.last_error.is_some() || self.accounting_visible() {
+        if self.session.last_error.is_some()
+            || self
+                .preview
+                .as_ref()
+                .err()
+                .is_some_and(|error| self.notice.as_deref() == Some(error.message.as_str()))
+            || self.session.error_payload.is_some()
+            || crate::help::accounting_uncertain(self)
+        {
             return H::Error;
         }
         H::Composer
@@ -304,6 +312,8 @@ impl App {
             let mut help = crate::widgets::help::HelpState::from_app(self, context);
             if !query.is_empty() && crate::help::topic(context).id != query {
                 help.filter = query;
+                help.index_open = true;
+                help.filtering = true;
                 help.selected = 0;
             }
             self.add_recovery_help(&mut help);
@@ -1007,6 +1017,14 @@ impl App {
             self.dirty = dirty || self.notice != previous;
         }
 
+        // Refresh the live task block without resetting the reader's topic or scroll.
+        if let Some(mut help) = self.help.take() {
+            let context = self.help_context();
+            if help.refresh(self, context) {
+                self.dirty = true;
+            }
+            self.help = Some(help);
+        }
         if self.tips_enabled && self.tip_epoch != now.as_secs() / 8 {
             self.tip_epoch = now.as_secs() / 8;
             self.dirty = true;
@@ -1216,8 +1234,9 @@ impl App {
             }
             if let Some(help) = &self.help
                 && !help.filtering
+                && !help.index_open
+                && !help.globals
                 && bindings::matches(key, Action::Enter)
-                && help.topics().get(help.selected) == Some(&help.context)
                 && let Some(example) = help.example()
             {
                 if !self.input.text().is_empty() {

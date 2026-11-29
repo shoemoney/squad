@@ -54,6 +54,7 @@ Verdict => panels,
 Reports => panels,
 Actions => panels,
 Error => errors,
+Retry => errors,
 Debate => modes,
 Grill => modes,
 Tournament => modes,
@@ -382,4 +383,178 @@ pub fn command_hint(name: &str) -> String {
     } else {
         hint.into()
     }
+}
+
+/// The store counts live provider calls as unknown until billing arrives.
+/// Queued work may already be executing: provider starts do not emit a Running event.
+/// Explicit completed calls with missing costs remain uncertainty even during new work.
+pub fn accounting_uncertain(app: &crate::app::App) -> bool {
+    if !app.accounting_visible() {
+        return false;
+    }
+    let mut work = std::collections::BTreeMap::new();
+    for event in &app.session.snapshot.events {
+        if let squad_protocol::EnvelopePayload::WorkState(w) = &event.content {
+            work.insert(w.work_id, &w.status);
+        }
+    }
+    let mut usage = std::collections::BTreeMap::new();
+    for event in &app.session.snapshot.events {
+        if let squad_protocol::EnvelopePayload::UsageRecord(record) = &event.content {
+            usage.insert((record.work_id, record.attempt), record);
+        }
+    }
+    if usage.values().any(|r| {
+        r.day == app.session.snapshot.daily_spend.day
+            && r.ended_at.is_some()
+            && r.usage.as_ref().and_then(|u| u.cost_usd).is_none()
+    }) {
+        return true;
+    }
+    let running = work
+        .values()
+        .filter(|s| {
+            matches!(
+                s,
+                squad_protocol::WorkStatus::Queued | squad_protocol::WorkStatus::Running
+            )
+        })
+        .count();
+    usize::try_from(app.session.snapshot.daily_spend.unknown_calls).unwrap_or(usize::MAX) > running
+}
+
+/// Single lifecycle seam; replace this projection with Session's shared accessor when integrated.
+pub fn task_context(app: &crate::app::App) -> Option<(HelpContext, String)> {
+    use crate::widgets::contest_status::{self, RunOutcome};
+    let state = app
+        .session
+        .snapshot
+        .context
+        .active_contest
+        .as_ref()
+        .or_else(|| {
+            contest_status::latest_contest(&app.session)
+                .and_then(|id| app.session.contests.get(&id))
+                .and_then(|c| c.state.as_ref())
+        })?;
+    let mode = contest_context(state);
+    let (id, _, kind) = contest_status::identity(state);
+    let value = serde_json::to_value(state).ok()?;
+    let phase = value["state"]["state"]
+        .as_str()
+        .or_else(|| value["state"]["status"].as_str())
+        .unwrap_or("current phase");
+    let normalized: String = phase
+        .chars()
+        .filter(|c| c.is_ascii_alphabetic())
+        .flat_map(char::to_lowercase)
+        .collect();
+    let open = app
+        .session
+        .contests
+        .get(&id)
+        .and_then(|c| {
+            c.artifacts
+                .values()
+                .filter(|a| {
+                    a.artifact_kind.as_str() == "readback.report"
+                        && a.audience == Some(squad_protocol::ArtifactAudience::Human)
+                })
+                .filter_map(|a| {
+                    serde_json::from_value::<squad_protocol::readback::ReadbackReport>(
+                        a.body.clone()?,
+                    )
+                    .ok()
+                })
+                .filter_map(|r| r.convergence.last().map(|c| c.open))
+                .next_back()
+        })
+        .unwrap_or(0);
+    let outcome = contest_status::outcome(state);
+    let (label, explanation) = match outcome {
+        RunOutcome::Running => ("Running", "Work is progressing; /stop stops active work."),
+        RunOutcome::Complete if normalized == "completeunjudged" => {
+            ("Unjudged", "Arguments finished without a ruling.")
+        }
+        RunOutcome::Complete if open > 0 => (
+            "Complete with open items",
+            "Review the OPEN entries before relying on the result.",
+        ),
+        RunOutcome::Complete => (
+            "Complete",
+            "The contest finished; review or save the result.",
+        ),
+        RunOutcome::Failed => (
+            "Failed",
+            "The contest could not finish; inspect its evidence and rerun the mode example.",
+        ),
+        RunOutcome::Stopped => (
+            "Stopped",
+            "Work was stopped; available partial evidence remains in the room.",
+        ),
+        RunOutcome::Cancelled => (
+            "Cancelled",
+            "The contest was cancelled; review retained evidence or start again.",
+        ),
+    };
+    let notice = if outcome == RunOutcome::Running {
+        format!(
+            "Now running: {} · {phase}\n{explanation}\nF7 details",
+            topic(mode).title
+        )
+    } else {
+        let judge =
+            if normalized == "completeunjudged" && kind == squad_protocol::ContestKind::Debate {
+                format!("\n/judge {id}: request a ruling")
+            } else {
+                String::new()
+            };
+        format!(
+            "Latest result: {} · {label}\n{explanation}\n{}{judge}",
+            kind.as_str(),
+            contest_status::action_row(&app.session, state)
+        )
+    };
+    Some((
+        mode,
+        format!(
+            "{notice}\n/help {}: mode reference\nSee also: /help participants · budget and pending reserves",
+            topic(mode).id
+        ),
+    ))
+}
+
+/// The keyboard reference consumes canonical rows, including focus-worker additions.
+pub fn keyboard_reference() -> String {
+    ["Left click", "Ctrl+L", "Ctrl+Z", "g", "/"]
+        .iter()
+        .filter_map(|key| bindings::parse(key))
+        .map(|b| format!("{}: {}", b.key, b.description))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// Terminal committed state fences a stale pending-human projection.
+pub fn pending_human(app: &crate::app::App) -> Option<&squad_protocol::parser::PendingHuman> {
+    let pending = app.session.snapshot.context.pending_human.as_ref()?;
+    let state = app
+        .session
+        .contests
+        .get(&pending.contest_id)
+        .and_then(|c| c.state.as_ref())
+        .or_else(|| {
+            app.session
+                .snapshot
+                .context
+                .active_contest
+                .as_ref()
+                .filter(|s| crate::widgets::contest_status::identity(s).0 == pending.contest_id)
+        });
+    if state.is_some_and(|s| {
+        crate::widgets::contest_status::outcome(s)
+            != crate::widgets::contest_status::RunOutcome::Running
+    }) {
+        return None;
+    }
+    Some(pending)
 }

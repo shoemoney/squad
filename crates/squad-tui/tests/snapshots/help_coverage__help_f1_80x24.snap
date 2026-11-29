@@ -1,14 +1,14 @@
 ---
 source: crates/squad-tui/tests/help_coverage.rs
-assertion_line: 94
 expression: terminal.backend()
 ---
 " SQUAD   /   main   ·   six minds, one room                                     "
 "┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────┐"
 "│Room composer                                                                 │"
+"│/help: Open contextual help                                                   │"
 "│Address members with @nick or @all, then write your message. Tab offers       │"
 "│recipients, modes and commands.                                               │"
-"│                                                                              │"
+"│Tip: Esc dismisses the outcome bar after overlays and active stop actions.    │"
 "│Local keys                                                                    │"
 "│Ctrl+U: Clear to line start                                                   │"
 "│F6: Focus                                                                     │"
@@ -19,11 +19,10 @@ expression: terminal.backend()
 "│Ctrl+J: newline                                                               │"
 "│Alt+Enter: newline                                                            │"
 "│Up / Down: Recall previous / next submitted input on the first / last line    │"
-"│All topics · 11/47 · / filter:                                                │"
-"│  Survey claim map report                                                     │"
-"│  Probe matrix and decision tree                                              │"
-"│  Missing API key                                                             │"
-"│  Terminal too small                                                          │"
-"│> Room composer                                                               │"
-"└ / filter · Up/Down select · PgUp/PgDn scroll · Enter open · g globals ───────┘"
+"│Esc: Put your draft back after recalling history                              │"
+"│Ctrl+A: Select all input                                                      │"
+"│Shift+Left: Extend selection left                                             │"
+"│Topics: Room composer · / search · Tab index                                  │"
+"│1-18 of 45 · PgDn more                                                        │"
+"└ PgUp/PgDn scroll · Tab index · / search · g globals ─────────────────────────┘"
 "INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands      "

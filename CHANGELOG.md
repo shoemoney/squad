@@ -43,6 +43,26 @@ All notable changes to Squad will be documented in this file, following
 
 - Provider/rate-limit notices offer reply retry only when the error identifies eligible failed work.
 
+- Context help distinguishes healthy in-flight accounting from unsettled costs, labels completed results accurately, and refreshes the task block while open.
+
+- Help leads with the current answer and commands, collapses the topic index while reading, labels both Enter actions, and shows wrapped scroll position. Human step identifiers follow the response guidance.
+
+- Composer help and search teach last-recipient insertion, wheel scrolling, click focus, help search/global keys and the registered redraw/suspend behavior. Error help places the applicable fix before diagnostics.
+
+- Lifecycle help distinguishes running, human review, completed, open-item, failed, stopped, cancelled and unjudged results, with supported next actions and protection against stale human prompts.
+
+- Help search ranks exact topics, keys and commands before incidental text, includes a dedicated retry guide, and explains how to edit an empty search.
+
+- Current validation errors retain help priority, human-answer examples are concrete and parser-checked, and Enter in the reader always uses the visible example after leaving search. Provider recovery only offers retry for an eligible target.
+
+- Healthy provider work remains the help context while its committed state is Queued; completed calls with missing final costs still select accounting recovery during other work.
+
+- Help queries entered through `/help <text>` immediately own filter editing, so Backspace works on the advertised no-match instruction.
+
+- Help filters advertise only editing controls, and global-key browsing cannot insert a hidden mode example. Opening an indexed topic restores its topic view.
+
+- Human question text containing a step label stays in the answer block; only the generated trailing step metadata moves behind the reference.
+
 ## [0.4.0] - 2026-11-29
 
 ### Added

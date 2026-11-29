@@ -1,0 +1,24 @@
+ SQUAD   /   01a228a7-9948-7681-bdd6-cfe2ee22ddbd
+┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────┐
+│Errors and recovery                                                           │
+│Read the diagnostic before retrying. Only failed ordinary replies that have   │
+│not been retried offer t; cancelled replies: send again (Up recalls it);      │
+│contest work: rerun the contest; /help lists recovery topics.                 │
+│                                                                              │
+│Local keys                                                                    │
+│F1: Help                                                                      │
+│F6: Focus                                                                     │
+│Up: Previous                                                                  │
+│Down: Next                                                                    │
+│t: Retry reply                                                                │
+│Commands                                                                      │
+│/help: Open contextual help                                                   │
+│Tip: 401/403: key wrong or revoked; run squad doctor. Check OPENROUTER_API_KEY│
+│All topics · 28/46 · / filter:                                                │
+│  Trace sources                                                               │
+│  Verdict and case                                                            │
+│  Reports                                                                     │
+│  Message actions                                                             │
+│> Errors and recovery                                                         │
+└ / filter · Up/Down select · PgUp/PgDn scroll · Enter open · g globals ───────┘
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit

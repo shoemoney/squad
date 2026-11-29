@@ -111,7 +111,17 @@ pub static HumanStep: HelpTopic = HelpTopic {
     keys: &[super::super::bindings::hint(
         super::super::bindings::Action::Help,
     )],
-    commands: &[("/help", "Open contextual help")],
+    commands: &[
+        (
+            "/answer <your observation or decision>",
+            "Respond to the pending step using its example above",
+        ),
+        (
+            "/continue",
+            "Advance the pending step; read its consequence above",
+        ),
+        ("/help", "Open contextual help"),
+    ],
     tips: &[],
     see_also: &[HelpContext::Composer],
 };

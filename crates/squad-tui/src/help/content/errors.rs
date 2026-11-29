@@ -22,3 +22,21 @@ pub static Error: HelpTopic = HelpTopic {
     ],
     see_also: &[HelpContext::Composer],
 };
+
+#[allow(non_upper_case_globals)]
+pub static Retry: HelpTopic = HelpTopic {
+    id: "retry",
+    title: "Retry a failed reply",
+    summary: "Press F6, then Up/Down to the failed ordinary reply, then t to retry it once. A cancelled reply must be sent again; a failed contest must be rerun from its mode example.",
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Focus),
+        super::super::bindings::hint(super::super::bindings::Action::Up),
+        super::super::bindings::hint(super::super::bindings::Action::Down),
+        super::super::bindings::hint(super::super::bindings::Action::Retry),
+    ],
+    commands: &[("/help error", "Find the cause and fix before retrying")],
+    tips: &[
+        "Only a failed, ordinary, non-superseded reply is retryable. A retry that already replaced the reply cannot be repeated on that original.",
+    ],
+    see_also: &[HelpContext::Error, HelpContext::Transcript],
+};
