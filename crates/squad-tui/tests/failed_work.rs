@@ -593,3 +593,22 @@ fn rejected_retry_releases_local_request_guard() {
     });
     assert!(a.session.can_retry(g.work_id));
 }
+
+#[test]
+fn restore_clears_pending_retry_request_from_previous_projection() {
+    let mut session = Session::default();
+    let g = generation();
+    status(&mut session, &g, WorkStatus::Failed);
+    assert!(session.can_retry(g.work_id));
+    session.begin_request(&Request::Retry {
+        request_id: EventId::new(),
+        work_id: g.work_id,
+    });
+    assert!(!session.can_retry(g.work_id));
+    let snapshot = session.snapshot.clone();
+    session.restore(snapshot);
+    assert!(
+        session.can_retry(g.work_id),
+        "resync retained an unacknowledged stale retry request"
+    );
+}

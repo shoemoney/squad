@@ -16,6 +16,8 @@ All notable changes to Squad will be documented in this file, following
 
 - Pin the real pending human prompt with an answer command derived from its current outcome label or unanswered Readback item.
 
+- Clear pending retry requests on session restoration/resync so stale acknowledgements cannot suppress retry eligibility.
+
 ## [0.4.0] - 2026-11-29
 
 ### Added

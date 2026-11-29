@@ -368,6 +368,7 @@ impl Session {
         self.failed_replies.clear();
         self.work_states.clear();
         self.retried.clear();
+        self.pending_retries.clear();
         // Reduce history, then restore the newer authoritative room snapshot.
         let authoritative = self.snapshot.clone();
         let mut queue = FxQueue::new();
