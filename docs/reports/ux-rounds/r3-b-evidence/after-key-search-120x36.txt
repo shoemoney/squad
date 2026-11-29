@@ -1,0 +1,36 @@
+ SQUAD   /   01a228da-b2a5-762d-9445-7ddf0b729384
+$0.00 ▱▱▱▱┌ Help · Esc / F1 close ───────────────────────────────────────────────────────────────────────────┐
+member0 · │Room composer                                                                                     │─────────┐
+idle W0 L0│/help: Open contextual help                                                                       │         │
+n/a tok · │Address members with @nick or @all, then write your message. Tab offers recipients, modes and     │         │
+member1 · │commands.                                                                                         │         │
+idle W0 L0│Tip: Esc dismisses the outcome bar after overlays and active stop actions.                        │         │
+n/a tok · │Local keys                                                                                        │         │
+member2 · │Ctrl+U: Clear to line start                                                                       │         │
+idle W0 L0│F6: Focus                                                                                         │         │
+n/a tok · │Tab: Complete                                                                                     │         │
+member3 · │Enter: Open / submit                                                                              │         │
+idle W0 L0│F1: Help                                                                                          │         │
+n/a tok · │Ctrl+J newline · Enter send                                                                       │         │
+member4 · │Ctrl+J: newline                                                                                   │         │
+idle W0 L0│Alt+Enter: newline                                                                                │         │
+n/a tok · │Up / Down: Recall previous / next submitted input on the first / last line                        │         │
+member5 · │Ctrl+A: Select all input                                                                          │         │
+idle W0 L0│Shift+Left: Extend selection left                                                                 │         │
+n/a tok · │Shift+Right: Extend selection right                                                               │         │
+          │Shift+Up: Extend selection up                                                                     │         │
+          │Shift+Down: Extend selection down                                                                 │         │
+          │Shift+Home: Select to line start                                                                  │         │
+          │Shift+End: Select to line end                                                                     │         │
+          │Shift+Tab: Previous suggestion                                                                    │         │
+          │Mouse wheel: Scroll transcript or roster under pointer                                            │         │
+          │Ctrl+R: Insert the last recipients                                                                │─────────┘
+Next: Writ│All topics · 1/7 · / filter: ctrl+j                                                               │
+          │> Room composer                                                                                   │
+          │  Decide mode                                                                                     │
+Esc close │  Negotiate mode                                                                                  │
+─ Input · │  Debugging mode                                                                                  │──────────
+> @all you│  Trace mode                                                                                      │
+          │1-25 of 42 · PgDn more                                                                            │
+          └ Type to search · Backspace edit · Enter open topic · Tab reader ─────────────────────────────────┘
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit

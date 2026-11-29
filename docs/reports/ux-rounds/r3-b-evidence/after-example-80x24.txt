@@ -1,0 +1,24 @@
+ SQUAD   /   01a228da-b2a3-7540-91e2-08633cc30ee4
+┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────┐
+│Rank mode                                                                     │
+│@all $rank impact for effort                                                  │
+│--                                                                            │
+│feature A                                                                     │
+│feature B                                                                     │
+│feature C: Start (use your configured roster)                                 │
+│/stop: Stop active work                                                       │
+│/save: Save selected result                                                   │
+│/export rank: Export Markdown report                                          │
+│Order items through pairwise comparisons. Review the preflight, then follow   │
+│progress and any human prompts in the transcript.                             │
+│Tip: Results appear in the transcript. Esc twice within two seconds also stops│
+│the active contest.                                                           │
+│Tip: Availability and participant requirements are checked before admission.  │
+│Local keys                                                                    │
+│F1: Help                                                                      │
+│Esc: Close / stop / dismiss outcome                                           │
+│PgUp: Page up                                                                 │
+│Topics: Rank mode · / search · Tab index                                      │
+│1-18 of 21 · PgDn more                                                        │
+└ Enter insert example · PgUp/PgDn scroll · Tab index · g globals ─────────────┘
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit

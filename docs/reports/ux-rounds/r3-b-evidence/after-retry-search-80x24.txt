@@ -1,0 +1,24 @@
+ SQUAD   /   01a228da-b2a3-7540-91e2-08633cc30ee4
+┌ Help · Esc / F1 close ───────────────────────────────────────────────────────┐
+│Room composer                                                                 │
+│/help: Open contextual help                                                   │
+│Address members with @nick or @all, then write your message. Tab offers       │
+│recipients, modes and commands.                                               │
+│Tip: Esc dismisses the outcome bar after overlays and active stop actions.    │
+│Local keys                                                                    │
+│Ctrl+U: Clear to line start                                                   │
+│F6: Focus                                                                     │
+│Tab: Complete                                                                 │
+│Enter: Open / submit                                                          │
+│F1: Help                                                                      │
+│Ctrl+J newline · Enter send                                                   │
+│Ctrl+J: newline                                                               │
+│All topics · 1/3 · / filter: retry                                            │
+│> Retry a failed reply                                                        │
+│  Transcript                                                                  │
+│  Errors and recovery                                                         │
+│                                                                              │
+│                                                                              │
+│1-13 of 42 · PgDn more                                                        │
+└ Type to search · Backspace edit · Enter open topic · Tab reader ─────────────┘
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit
