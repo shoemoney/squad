@@ -96,15 +96,11 @@ pub fn matches(key: &KeyEvent, action: Action) -> bool {
     })
 }
 pub fn footer(ctx: HelpContext) -> String {
-    let actions: &[Action] = match ctx {
-        HelpContext::Composer => &[Action::Focus, Action::Complete, Action::Search],
-        HelpContext::Transcript => &[Action::Focus, Action::Retry, Action::Copy],
-        _ => &[Action::Escape, Action::Focus],
-    };
-    let mut parts: Vec<_> = actions
+    let mut parts: Vec<_> = super::topic(ctx)
+        .keys
         .iter()
-        .filter_map(|a| BINDINGS.iter().find(|b| b.action == *a))
-        .map(|b| format!("{} {}", b.key, b.description))
+        .take(3)
+        .map(|(key, description)| format!("{key} {description}"))
         .collect();
     let help = parse("?").expect("help binding");
     parts.push(format!("{} {}", help.key, help.description));

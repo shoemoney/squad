@@ -97,7 +97,7 @@ impl StartupScreen {
         };
         Paragraph::new(lines).render(content, buffer);
         if area.height > 0 {
-            Paragraph::new(" Ctrl+C quit · ? help")
+            Paragraph::new(" Ctrl+C to quit · ? help")
                 .render(Rect::new(area.x, area.bottom() - 1, area.width, 1), buffer);
         }
     }

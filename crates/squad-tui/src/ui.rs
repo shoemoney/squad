@@ -298,6 +298,10 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
                 .join(" ")
         )
     } else if app.tips_enabled
+        && !app.participant_details
+        && !app.debug_open
+        && !app.action_menu
+        && !app.composed.verdict_expanded
         && app.input.text().is_empty()
         && !app.completion_open
         && !app.search_open

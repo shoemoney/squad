@@ -377,7 +377,7 @@ pub static Tune: HelpTopic = HelpTopic {
     )],
     commands: &[
         (
-            "@all $tune prompt\n--\ntask",
+            "@all $tune Answer in one concise sentence\n--\nSummarize a support ticket",
             "Start (use your configured roster)",
         ),
         ("/stop", "Stop active work"),

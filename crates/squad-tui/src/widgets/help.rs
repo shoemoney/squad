@@ -117,7 +117,9 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
     }
     lines.push(Line::raw("Commands"));
     for (k, d) in t.commands {
-        lines.push(Line::raw(format!("{k}: {d}")));
+        // Ratatui Line removes embedded newlines; preserve command separators.
+        let display = format!("{k}: {d}");
+        lines.extend(display.lines().map(|line| Line::raw(line.to_owned())));
     }
     for tip in t.tips {
         lines.push(Line::raw(format!("Tip: {tip}")));
@@ -127,6 +129,10 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
         matches!(
             b.action,
             Action::Help
+                | Action::Escape
+                | Action::PageUp
+                | Action::PageDown
+                | Action::End
                 | Action::Focus
                 | Action::Participants
                 | Action::Detail

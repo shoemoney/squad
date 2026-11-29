@@ -89,7 +89,7 @@ pub fn next_action(state: DeadEnd) -> NextAction {
     let message = match state {
         DeadEnd::Error => "Read the error; select failed reply work and press t to retry.",
         DeadEnd::EmptyRoom => "Write @all and a question, then press Enter.",
-        DeadEnd::MissingKey => "Set OPENROUTER_API_KEY and restart; run squad doctor.",
+        DeadEnd::MissingKey => "Set the key and restart; run squad doctor.",
         DeadEnd::CapRefusal => "Review the spend meter and configured daily cap before retrying.",
         DeadEnd::Stopped => "Review partial results with /save or start a new contest.",
         DeadEnd::Failed => "Inspect failed work; select a failed reply and press t to retry.",
