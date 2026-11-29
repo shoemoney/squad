@@ -1,0 +1,391 @@
+//! Same provider as the launchable example, exercised through the real room.
+#[path = "../../squad-agents/tests/support/offline/mod.rs"]
+mod offline;
+use squad_agents::openrouter::OpenRouterClient;
+use squad_core::room::RoomHandle;
+use squad_protocol::*;
+use std::{collections::BTreeMap, time::Duration};
+async fn run(command: &str) {
+    run_scenario(command, "happy").await;
+}
+async fn run_scenario(command: &str, scenario: &str) {
+    let root = tempfile::tempdir().unwrap();
+    let server = offline::OfflineServer::start(scenario, 0, 0).await.unwrap();
+    let options = config::LoadOptions {
+        env_file: None,
+        data_dir: Some(root.path().join("data")),
+        working_dir: root.path().into(),
+        config_dir: None,
+        default_data_dir: root.path().join("data"),
+    };
+    let mut config = SquadConfig::load_with_env(
+        &options,
+        &BTreeMap::from([
+            ("OPENROUTER_API_KEY".into(), "fixture-key".into()),
+            ("SQUAD_ROUNDS".into(), "1".into()),
+        ]),
+    )
+    .unwrap();
+    config.agents = (0..6)
+        .map(|i| config::AgentConfig {
+            nick: format!("member{i}").parse().unwrap(),
+            model: format!("fixture/member{i}"),
+            persona: String::new(),
+            reasoning_effort: None,
+        })
+        .collect();
+    config.judge.model = "fixture/judge".into();
+    config.budget.daily_max_usd = 200.;
+    config.budget.debate_confirm_usd = 100.;
+    let room = RoomHandle::open_with_client(
+        config.clone(),
+        "main",
+        OpenMode::Interactive,
+        OpenRouterClient::new(&server.base_url, "fixture-key").unwrap(),
+    )
+    .await
+    .unwrap();
+    let ctx = parser::ParseContext {
+        roster: config.agents.iter().map(|a| a.nick.clone()).collect(),
+        vars: BTreeMap::from([(parser::VariableName::Rounds, 1)]),
+        ..Default::default()
+    };
+    let meta = Default::default();
+    let parsed = parse(command, &meta, &ctx).unwrap();
+    let result = room
+        .submit(
+            Request::from_parsed_with_context(EventId::new(), parsed, &meta, &ctx, true).unwrap(),
+        )
+        .await;
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{command}: {result:?}"
+    );
+    let db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
+    let mut human_steps = 0;
+    let done=tokio::time::timeout(Duration::from_secs(90),async {
+        loop {
+            let status: Option<(bool,String)>=db.query_row("SELECT active=0,COALESCE(json_extract(state_json,'$.state'),json_extract(state_json,'$.status')) FROM contests ORDER BY rowid DESC LIMIT 1",[],|r|Ok((r.get(0)?,r.get(1)?))).ok();
+            if let Some((true,status))=status { let expected=if command.contains("$debate") {"COMPLETED"} else {"COMPLETE"};
+                if status!=expected {
+                    let errors:Vec<String>=db.prepare("SELECT COALESCE(error_json,'') FROM work").unwrap().query_map([],|r|r.get(0)).unwrap().map(Result::unwrap).collect();
+                    panic!("{command}: {status}: {errors:?}");
+                } break; }
+            if let Some(ContestState::Selection(selection)) = room.state().await.active_contest
+                && selection.state == ContestSelectionStatus::AwaitingPick {
+                let receipt=room.submit(Request::ContestPick {request_id:EventId::new(),contest_id:selection.contest_id,nicks:vec!["member0".parse().unwrap()]}).await;
+                assert!(matches!(receipt,RequestResult::Accepted{..}),"{receipt:?}");
+            }
+            let raw: String=db.query_row("SELECT state_json FROM contests ORDER BY rowid DESC LIMIT 1",[],|r|r.get(0)).unwrap();
+            let state:serde_json::Value=serde_json::from_str(&raw).unwrap();
+            if state["status"]=="WAITING_FOR_PLAN" {
+                let receipt=room.submit(Request::CensusContinue { request_id:EventId::new(),contest_id:serde_json::from_value(state["contestId"].clone()).unwrap(),expected_state_version:state["stateVersion"].as_u64().unwrap(),plan_event_id:None,replacement_text:None}).await;
+                assert!(matches!(receipt,RequestResult::Accepted{..}),"{receipt:?}");
+            }
+            if let Some(pending) = squad_store::contest_steps::pending_human(&db).unwrap() {
+                human_steps += 1;
+                let text = if command.contains("$debug") {Some("O1 resolver returned no address".into())} else {None};
+                let receipt=room.submit(Request::HumanAnswer {request_id:EventId::new(),contest_id:pending.contest_id,expected_state_version:pending.state_version,text}).await;
+                assert!(matches!(receipt,RequestResult::Accepted{..}),"{receipt:?}");
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    }).await;
+    if done.is_err() {
+        let state: String = db
+            .query_row(
+                "SELECT state_json FROM contests ORDER BY rowid DESC LIMIT 1",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        let errors: Vec<String> = db
+            .prepare("SELECT COALESCE(error_json,'') FROM work")
+            .unwrap()
+            .query_map([], |r| r.get(0))
+            .unwrap()
+            .map(Result::unwrap)
+            .collect();
+        panic!("{command}: {state}; {errors:?}");
+    }
+    let failures: Vec<(String, String)> = db
+        .prepare("SELECT kind,error_json FROM work WHERE error_json IS NOT NULL")
+        .unwrap()
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+        .unwrap()
+        .map(Result::unwrap)
+        .collect();
+    assert!(
+        failures.is_empty(),
+        "happy fixture must not hide failed work: {failures:?}"
+    );
+    if scenario == "human-steps" {
+        assert!(human_steps > 0);
+    }
+    room.shutdown().await.unwrap();
+}
+macro_rules! mode {
+    ($name:ident,$command:expr) => {
+        #[tokio::test]
+        async fn $name() {
+            run($command).await;
+        }
+    };
+}
+mode!(
+    happy_debate,
+    "@member0 @member1 $debate Compare designs @judge"
+);
+mode!(happy_tournament, "@all $tournament Propose a service");
+mode!(happy_grill, "@all $grill Build a database service");
+mode!(happy_census, "@all $census Build a database service");
+mode!(
+    happy_crosscheck,
+    "@all $crosscheck Maintain service.\n--\nKeep the service available; no extra staff."
+);
+mode!(happy_survey, "@all $survey Why test software?");
+mode!(
+    happy_probe,
+    "@all $probe Intermittent noise, fan ruled out, inspect indicator only"
+);
+mode!(
+    happy_forge,
+    "@all $forge Write a concise announcement -- Keep it direct"
+);
+mode!(
+    happy_forecast,
+    "@all $forecast Will the project launch by 2027-12-31?"
+);
+mode!(happy_decide, "@all $decide Choose a database");
+mode!(
+    happy_negotiate,
+    "@all $negotiate Reliable delivery -- Supplier needs cash"
+);
+mode!(
+    happy_blow_it_up,
+    "@all $blow_it_up ```All requests are accepted without authentication.``` -- access abuse"
+);
+mode!(
+    happy_rank,
+    "@all $rank prioritize by user impact\n--\nRepair data loss\nImprove search\nRefresh icons"
+);
+
+#[test]
+fn list_names_every_scenario() {
+    assert_eq!(offline::SCENARIOS.len(), 11);
+    for name in [
+        "happy",
+        "slow",
+        "auth-401",
+        "rate-429",
+        "server-500",
+        "malformed",
+        "partial-stream",
+        "catalog-down",
+        "accounting-timeout",
+        "one-member-offline",
+        "human-steps",
+    ] {
+        assert!(offline::SCENARIOS.contains(&name));
+    }
+}
+
+async fn failure(scenario: &str, expected: u16) {
+    let server = offline::OfflineServer::start(scenario, 0, 0).await.unwrap();
+    let http = reqwest::Client::new();
+    let response=http.post(format!("{}chat/completions",server.base_url)).json(&serde_json::json!({"model":"fixture/member0","messages":[{"content":"system"},{"content":"hello"}]})).send().await.unwrap();
+    assert_eq!(response.status().as_u16(), expected);
+    let body: serde_json::Value = response.json().await.unwrap();
+    assert_eq!(body["error"]["code"], expected);
+}
+#[tokio::test]
+async fn auth_401() {
+    failure("auth-401", 401).await;
+}
+#[tokio::test]
+async fn rate_429() {
+    failure("rate-429", 429).await;
+}
+#[tokio::test]
+async fn server_500() {
+    failure("server-500", 500).await;
+}
+#[tokio::test]
+async fn one_member_offline() {
+    failure("one-member-offline", 503).await;
+    let server = offline::OfflineServer::start("one-member-offline", 0, 0)
+        .await
+        .unwrap();
+    let response=reqwest::Client::new().post(format!("{}chat/completions",server.base_url)).json(&serde_json::json!({"model":"fixture/member1","messages":[{"content":"system"},{"content":"hello"}]})).send().await.unwrap();
+    assert_eq!(response.status(), 200);
+    assert!(response.text().await.unwrap().contains("[DONE]"));
+}
+#[tokio::test]
+async fn catalog_down() {
+    let server = offline::OfflineServer::start("catalog-down", 0, 0)
+        .await
+        .unwrap();
+    assert_eq!(
+        reqwest::get(format!("{}models", server.base_url))
+            .await
+            .unwrap()
+            .status(),
+        503
+    );
+}
+#[tokio::test]
+async fn accounting_timeout() {
+    let server = offline::OfflineServer::start("accounting-timeout", 0, 0)
+        .await
+        .unwrap();
+    let response=reqwest::Client::new().post(format!("{}chat/completions",server.base_url)).json(&serde_json::json!({"model":"fixture/member1","messages":[{"content":"system"},{"content":"hello"}]})).send().await.unwrap().text().await.unwrap();
+    assert!(
+        !response.contains("\"cost\":"),
+        "streamed cost must be absent to trigger generation lookup"
+    );
+    let error = reqwest::Client::new()
+        .get(format!("{}generation?id=fixture", server.base_url))
+        .timeout(Duration::from_millis(80))
+        .send()
+        .await
+        .unwrap_err();
+    assert!(error.is_timeout());
+}
+#[tokio::test]
+async fn partial_stream() {
+    let server = offline::OfflineServer::start("partial-stream", 0, 0)
+        .await
+        .unwrap();
+    let result = reqwest::Client::new()
+        .post(format!("{}chat/completions", server.base_url))
+        .json(&serde_json::json!({}))
+        .send()
+        .await
+        .unwrap()
+        .text()
+        .await;
+    assert!(result.is_err(), "truncated HTTP body must fail");
+}
+#[tokio::test]
+async fn malformed() {
+    let server = offline::OfflineServer::start("malformed", 0, 0)
+        .await
+        .unwrap();
+    let text = reqwest::Client::new()
+        .post(format!("{}chat/completions", server.base_url))
+        .json(&serde_json::json!({}))
+        .send()
+        .await
+        .unwrap()
+        .text()
+        .await
+        .unwrap();
+    let visible: String = text
+        .lines()
+        .filter_map(|l| l.strip_prefix("data: "))
+        .filter_map(|l| serde_json::from_str::<serde_json::Value>(l).ok())
+        .filter_map(|v| {
+            v["choices"][0]["delta"]["content"]
+                .as_str()
+                .map(str::to_owned)
+        })
+        .collect();
+    assert_eq!(visible, "{invalid-json");
+    assert!(serde_json::from_str::<serde_json::Value>(&visible).is_err());
+    assert!(text.contains("[DONE]"));
+}
+mode!(
+    happy_trace,
+    "@all $trace Retention\n--\nRecords are retained for thirty days."
+);
+mode!(
+    happy_tune,
+    "$TUNE_GENERATIONS=1 @all $tune PROMPT answer clearly\n--\nprovide helpful concise answers"
+);
+mode!(
+    happy_prd,
+    "@all $bass_ackwards_prd a self-hosted status page for a small SaaS, live with alerts"
+);
+mode!(
+    happy_readback,
+    "@all $readback The service retains records. The operator deletes backups. The client retries requests."
+);
+mode!(happy_debug, "@all $debug DNS resolution fails");
+
+#[tokio::test]
+async fn slow_stream_delays_and_human_steps_preserves_happy_contract() {
+    let started = std::time::Instant::now();
+    let slow = offline::OfflineServer::start("slow", 0, 80).await.unwrap();
+    let request = serde_json::json!({"model":"fixture/member1","messages":[{"content":"system"},{"content":"hello"}]});
+    let response = reqwest::Client::new()
+        .post(format!("{}chat/completions", slow.base_url))
+        .json(&request)
+        .send()
+        .await
+        .unwrap();
+    assert!(started.elapsed() >= Duration::from_millis(80));
+    let first = std::time::Instant::now();
+    assert!(response.text().await.unwrap().contains("[DONE]"));
+    assert!(first.elapsed() >= Duration::from_millis(40));
+    let human = offline::OfflineServer::start("human-steps", 0, 0)
+        .await
+        .unwrap();
+    assert_eq!(
+        reqwest::get(format!("{}models", human.base_url))
+            .await
+            .unwrap()
+            .json::<serde_json::Value>()
+            .await
+            .unwrap(),
+        offline::catalog()
+    );
+}
+#[tokio::test]
+async fn unknown_scenario_is_rejected() {
+    assert!(
+        offline::OfflineServer::start("unknown", 0, 0)
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn human_steps_reaches_real_answer_gate() {
+    run_scenario("@all $debug DNS resolution fails", "human-steps").await;
+}
+
+#[tokio::test]
+async fn environment_block_loads_concrete_fixture_models() {
+    let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let exports: BTreeMap<String, String> = server
+        .environment()
+        .lines()
+        .map(|line| {
+            let (key, value) = line
+                .strip_prefix("export ")
+                .unwrap()
+                .split_once('=')
+                .unwrap();
+            (key.to_owned(), value.trim_matches('\'').to_owned())
+        })
+        .collect();
+    assert_eq!(exports["OPENROUTER_BASE_URL"], server.base_url);
+    assert_eq!(exports["OPENROUTER_API_KEY"], "fixture-key");
+    assert_eq!(exports["SQUAD_FX"], "off");
+    let root = tempfile::tempdir().unwrap();
+    let options = config::LoadOptions {
+        env_file: None,
+        data_dir: Some(root.path().join("data")),
+        working_dir: root.path().into(),
+        config_dir: None,
+        default_data_dir: root.path().join("data"),
+    };
+    let config = SquadConfig::load_with_env(&options, &exports).unwrap();
+    assert_eq!(config.agents.len(), 6);
+    for (i, agent) in config.agents.iter().enumerate() {
+        assert_eq!(agent.nick.to_string(), format!("member{i}"));
+        assert_eq!(agent.model, format!("fixture/member{i}"));
+    }
+    assert_eq!(config.judge.model, "fixture/judge");
+    assert_eq!(config.defaults.rounds, 1);
+}

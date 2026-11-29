@@ -36,6 +36,9 @@ All notable changes to Squad will be documented in this file, following
 - A working indicator ("Sending to N members…", "Waiting for the first response…") shows
   until the first visible reply.
 
+- A development-only offline OpenRouter fixture provides named success, delay and failure
+  scenarios, plus an isolated TUI launcher and capture recipes in `docs/offline-fixture.md`.
+
 ### Changed
 
 - The composer clears as soon as a request is accepted for sending and keeps it in history
