@@ -16,6 +16,8 @@ All notable changes to Squad will be documented in this file, following
 
 - Help search includes full topic text, commands, generated references and editor bindings, accepts literal paste, and shows result position and count.
 
+- Help presents local keys first and discloses global keys with `g`.
+
 ## [0.3.0] - 2026-11-29
 
 ### Added

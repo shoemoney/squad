@@ -568,3 +568,13 @@ fn full_help_search_accepts_paste_and_navigation_does_not_scroll() {
     assert_eq!(h.scroll, 0);
     assert!(a.input.text().is_empty());
 }
+
+#[test]
+fn global_keys_are_explicitly_disclosed() {
+    let mut h = HelpState::new(HelpContext::Composer);
+    assert!(!h.globals);
+    h.key(&KeyEvent::new(KeyCode::Char('g'), KeyModifiers::NONE));
+    assert!(h.globals);
+    h.key(&KeyEvent::new(KeyCode::Char('g'), KeyModifiers::NONE));
+    assert!(!h.globals);
+}

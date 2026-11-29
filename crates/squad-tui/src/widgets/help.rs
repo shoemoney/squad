@@ -15,6 +15,7 @@ pub struct HelpState {
     pub context: HelpContext,
     pub filter: String,
     pub filtering: bool,
+    pub globals: bool,
     pub selected: usize,
     pub scroll: u16,
     pub notice: Option<String>,
@@ -27,6 +28,7 @@ impl HelpState {
             context,
             filter: String::new(),
             filtering: false,
+            globals: false,
             selected: HelpContext::ALL
                 .iter()
                 .position(|c| *c == context)
@@ -194,6 +196,11 @@ impl HelpState {
         {
             return true;
         }
+        if !self.filtering && key.code == bindings::parse("g").unwrap().code {
+            self.globals = !self.globals;
+            self.scroll = 0;
+            return false;
+        }
         match key.code {
             _ if bindings::matches(key, Action::Filter) && !self.filtering => {
                 self.filtering = true;
@@ -260,7 +267,7 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
         Line::raw(t.title),
         Line::raw(t.summary),
         Line::raw(""),
-        Line::raw("Keys"),
+        Line::raw("Local keys"),
     ];
     for (k, d) in t.keys {
         lines.push(Line::raw(format!("{k}: {d}")));
@@ -300,27 +307,32 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
             .lines()
             .map(|line| Line::raw(line.to_owned())),
     );
-    lines.push(Line::raw("Global keys"));
-    for b in bindings::BINDINGS.iter().filter(|b| {
-        matches!(
-            b.action,
-            Action::Help
-                | Action::Escape
-                | Action::PageUp
-                | Action::PageDown
-                | Action::End
-                | Action::Focus
-                | Action::Participants
-                | Action::Detail
-                | Action::Grid
-                | Action::Trace
-                | Action::Debug
-                | Action::Search
-                | Action::Copy
-                | Action::Quit
-        )
-    }) {
-        lines.push(Line::raw(format!("{}: {}", b.key, b.description)));
+    lines.push(Line::raw(format!(
+        "{}: Global keys",
+        bindings::key(Action::Globals)
+    )));
+    if state.globals {
+        for b in bindings::BINDINGS.iter().filter(|b| {
+            matches!(
+                b.action,
+                Action::Help
+                    | Action::Escape
+                    | Action::PageUp
+                    | Action::PageDown
+                    | Action::End
+                    | Action::Focus
+                    | Action::Participants
+                    | Action::Detail
+                    | Action::Grid
+                    | Action::Trace
+                    | Action::Debug
+                    | Action::Search
+                    | Action::Copy
+                    | Action::Quit
+            )
+        }) {
+            lines.push(Line::raw(format!("{}: {}", b.key, b.description)));
+        }
     }
     let index_height = inner.height.min(6);
     let content_area = Rect {
