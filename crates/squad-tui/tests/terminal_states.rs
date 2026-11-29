@@ -763,3 +763,30 @@ async fn outcome_bar_survives_scroll_and_notice_at_80x24() {
     assert!(row(15).contains("Saved report"));
     assert!(row(23).contains("F1 help"));
 }
+
+#[test]
+fn compact_styled_reports_preserve_severity_and_split_identifiers() {
+    use ratatui::{
+        style::{Color, Style},
+        text::{Line, Span},
+    };
+    let id = "99a22acf-d81d-4f60-a249-0a372ec7cd13";
+    let lines = vec![Line::from(vec![
+        Span::styled("🔥 Critical ", Style::default().fg(Color::Red)),
+        Span::styled(id[..18].to_owned(), Style::default().fg(Color::Green)),
+        Span::styled(
+            format!("{} survives", &id[18..]),
+            Style::default().fg(Color::Blue),
+        ),
+    ])];
+    let result = squad_tui::widgets::contest_status::compact_styled_report(&lines);
+    assert_eq!(result[0].to_string(), "🔥 Critical item survives");
+    assert_eq!(result[0].spans[0].style.fg, Some(Color::Red));
+    assert!(
+        result[0]
+            .spans
+            .iter()
+            .any(|s| s.content == "item" && s.style.fg == Some(Color::Green))
+    );
+    assert_eq!(result[0].spans.last().unwrap().style.fg, Some(Color::Blue));
+}

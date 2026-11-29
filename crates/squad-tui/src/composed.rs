@@ -927,16 +927,9 @@ impl Composed {
                     if expanded {
                         styled.extend(styled_report);
                     } else {
-                        let report = styled_report
-                            .iter()
-                            .map(ToString::to_string)
-                            .collect::<Vec<_>>()
-                            .join("\n");
-                        styled.extend(
-                            widgets::contest_status::compact_report(&report)
-                                .lines()
-                                .map(|s| Line::from(s.to_owned())),
-                        );
+                        styled.extend(widgets::contest_status::compact_styled_report(
+                            &styled_report,
+                        ));
                     }
                     styled.push(Line::from(action));
                     let height = styled

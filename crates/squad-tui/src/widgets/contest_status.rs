@@ -399,12 +399,28 @@ pub fn latest_contest(session: &crate::session::Session) -> Option<ContestId> {
 
 /// Collapse diagnostics without discarding the full report available through Details.
 pub fn compact_report(text: &str) -> String {
+    compact_rows(text)
+        .into_iter()
+        .map(|row| row.text)
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+struct CompactRow {
+    source: usize,
+    text: String,
+    redactions: Vec<std::ops::Range<usize>>,
+}
+fn compact_rows(text: &str) -> Vec<CompactRow> {
     let mut visible = Vec::new();
     let mut hidden = false;
-    for line in text.lines() {
+    for (source, line) in text.lines().enumerate() {
         // File locators must remain usable, including their UUID path components.
         if line.starts_with("PRD saved to ") {
-            visible.push(line.to_owned());
+            visible.push(CompactRow {
+                source,
+                text: line.to_owned(),
+                redactions: vec![],
+            });
             continue;
         }
         let heading = line.trim_start_matches('#').trim();
@@ -444,6 +460,8 @@ pub fn compact_report(text: &str) -> String {
         if !hidden {
             let words = line.split_inclusive(|c: char| !(c.is_ascii_hexdigit() || c == '-'));
             let mut clean = String::new();
+            let mut redactions = Vec::new();
+            let mut offset = 0;
             for word in words {
                 let token = word.trim_end_matches(|c: char| !(c.is_ascii_hexdigit() || c == '-'));
                 if token.len() == 36
@@ -455,14 +473,88 @@ pub fn compact_report(text: &str) -> String {
                         }
                     })
                 {
+                    redactions.push(offset..offset + token.len());
                     clean.push_str("item");
                     clean.push_str(&word[token.len()..]);
                 } else {
                     clean.push_str(word);
                 }
+                offset += word.len();
             }
-            visible.push(clean);
+            visible.push(CompactRow {
+                source,
+                text: clean,
+                redactions,
+            });
         }
     }
-    visible.join("\n")
+    visible
+}
+
+/// Keep semantic styling while collapsing report sections and replacing identifiers.
+pub fn compact_styled_report(
+    lines: &[ratatui::text::Line<'static>],
+) -> Vec<ratatui::text::Line<'static>> {
+    use ratatui::text::Span;
+    let mut source = Vec::new();
+    for line in lines {
+        if !line.spans.iter().any(|span| span.content.contains('\n')) {
+            source.push(line.clone());
+            continue;
+        }
+        let mut row = line.clone();
+        row.spans.clear();
+        for span in &line.spans {
+            for (index, part) in span.content.split('\n').enumerate() {
+                if index > 0 {
+                    source.push(row);
+                    row = line.clone();
+                    row.spans.clear();
+                }
+                row.spans.push(Span::styled(part.to_owned(), span.style));
+            }
+        }
+        source.push(row);
+    }
+    let text = source
+        .iter()
+        .map(ToString::to_string)
+        .collect::<Vec<_>>()
+        .join("\n");
+    compact_rows(&text)
+        .into_iter()
+        .map(|row| {
+            let mut line = source[row.source].clone();
+            if line.to_string() != row.text {
+                let mut spans = Vec::new();
+                let mut offset = 0;
+                for span in &line.spans {
+                    let end = offset + span.content.len();
+                    let mut cursor = 0;
+                    for range in &row.redactions {
+                        if range.end <= offset || range.start >= end {
+                            continue;
+                        }
+                        let start = range.start.saturating_sub(offset);
+                        if start > cursor {
+                            spans.push(Span::styled(
+                                span.content[cursor..start].to_owned(),
+                                span.style,
+                            ));
+                        }
+                        if range.start >= offset {
+                            spans.push(Span::styled("item", span.style));
+                        }
+                        cursor = range.end.saturating_sub(offset).min(span.content.len());
+                    }
+                    if cursor < span.content.len() {
+                        spans.push(Span::styled(span.content[cursor..].to_owned(), span.style));
+                    }
+                    offset = end;
+                }
+                line.spans = spans;
+            }
+            line
+        })
+        .collect()
 }
