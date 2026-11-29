@@ -19,7 +19,7 @@ use std::time::Duration;
 
 pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     let area = frame.area();
-    let geometry = layout::with_input_rows(area, app.input.desired_height(area.width));
+    let mut geometry = layout::with_input_rows(area, app.input.desired_height(area.width));
     let theme = app.theme.clone();
     if geometry.viewport == layout::Viewport::TooSmall {
         crate::screens::terminal_too_small(
@@ -30,6 +30,36 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         app.fx.settle();
         return;
     }
+    let mut notice = app
+        .notice
+        .clone()
+        .or_else(|| app.session.last_error.clone());
+    if let Some(state) = crate::help::dead_end(app) {
+        let next = crate::help::next_action(state).message;
+        notice = Some(match notice {
+            Some(text) => format!("{text}\nNext: {next}"),
+            None => format!("Next: {next}"),
+        });
+    }
+    if app.search_open {
+        notice = Some(format!(
+            "{} · Enter Next · ↑ Prev · Esc Close",
+            app.search.status()
+        ));
+    }
+    let notice_area = if let Some(text) = &notice {
+        let rows = (Paragraph::new(text.as_str())
+            .wrap(Wrap { trim: false })
+            .line_count(area.width) as u16
+            + 1)
+        .min(4);
+        geometry.transcript.height = geometry.transcript.height.saturating_sub(rows);
+        geometry.participants.height = geometry.participants.height.saturating_sub(rows);
+        geometry.divider.height = geometry.divider.height.saturating_sub(rows);
+        Rect::new(area.x, geometry.input.y - rows, area.width, rows)
+    } else {
+        Rect::default()
+    };
     app.composed
         .prepare(&app.session, geometry.transcript.width, &theme.palette);
     let top = if app.session.transcript.follow {
@@ -247,120 +277,36 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     {
         frame.set_cursor_position((x, y));
     }
-    let new_activity = app.session.transcript.new_activity();
-    let footer = if app.search_open {
-        format!("{} · Enter Next · ↑ Prev · Esc Close", app.search.status())
-    } else if !app.session.transcript.follow && app.stop_confirmation.is_none() {
-        if new_activity > 0 {
-            format!(
-                "↓ {new_activity} new · back to live · End   |   PgUp/PgDn Scroll · F7 Scores · F6 Focus"
-            )
+    if let Some(text) = notice {
+        let details = Rect {
+            height: notice_area.height.saturating_sub(1),
+            ..notice_area
+        };
+        let paragraph = Paragraph::new(text).wrap(Wrap { trim: false });
+        let clipped = paragraph.line_count(details.width) > usize::from(details.height);
+        paragraph.render(details, frame.buffer_mut());
+        Paragraph::new(if clipped {
+            "… F1 for details · Esc dismiss"
         } else {
-            "↓ back to live · End   |   PgUp/PgDn Scroll · F7 Scores · F6 Focus".into()
-        }
-    } else if let Some(working) = &app.working {
-        format!(
-            "{working} {}",
-            app.pending_updates
-                .iter()
-                .map(|v| format!("{}={} pending", v.name.as_str(), v.value))
-                .collect::<Vec<_>>()
-                .join(" · ")
-        )
-        .trim_end()
-        .to_string()
-    } else if app.awaiting_ack {
-        format!(
-            "Waiting for acknowledgement… {}",
-            app.pending_updates
-                .iter()
-                .map(|v| format!("{}={} pending", v.name.as_str(), v.value))
-                .collect::<Vec<_>>()
-                .join(" · ")
-        )
-    } else if app.stop_confirmation.is_some_and(|until| now < until) {
-        "Press Esc again within 2 s to stop the active contest.".into()
-    } else if let Some(notice) = &app.notice {
-        notice.clone()
-    } else if let Some(error) = &app.session.last_error {
-        error.clone()
-    } else if app.input.text().is_empty()
-        && let Some(pick) = &app.session.pick
-    {
-        let pick = &pick.request;
-        format!(
-            "Pick {}: {} · other messages remain available",
-            pick.required_picks,
-            pick.eligible
-                .iter()
-                .map(|n| format!("@{n}"))
-                .collect::<Vec<_>>()
-                .join(" ")
-        )
-    } else if app.tips_enabled
-        && !app.participant_details
-        && !app.debug_open
-        && !app.action_menu
-        && !app.composed.verdict_expanded
-        && app.input.text().is_empty()
-        && !app.completion_open
-        && !app.search_open
-        && app.export_path.is_none()
-        && area.width >= 60
-    {
-        crate::typeahead::tip(&app.session.snapshot.context, now.as_secs())
-    } else {
-        crate::help::bindings::footer(app.help_context())
-    };
-    let footer = if let Some(state) = crate::help::dead_end(app) {
-        if app.notice.is_some() || app.session.last_error.is_some() {
-            format!(
-                "{} · Next: {}",
-                crate::text::help_prefix(
-                    &footer,
-                    usize::from(geometry.help.width.saturating_sub(9)) / 2
-                ),
-                crate::help::next_action(state).message
-            )
-        } else {
-            format!(
-                "{}Next: {}",
-                if footer.starts_with("TIP: ") {
-                    "TIP: "
-                } else {
-                    ""
-                },
-                crate::help::next_action(state).message
-            )
-        }
-    } else {
-        footer
-    };
-    // Reserve suffix width so even a long diagnostic retains the help affordance.
-    let footer = format!(
-        "{} · ? help",
-        crate::text::help_prefix(
-            footer.trim_end_matches(" · ? help"),
-            geometry.help.width.saturating_sub(9) as usize
-        )
-    );
-    let help_style = if !app.session.transcript.follow
-        || app.awaiting_ack
-        || app.working.is_some()
-        || app.stop_confirmation.is_some_and(|until| now < until)
-        || app.session.pick.is_some()
-    {
-        theme.event_accent()
-    } else {
-        theme.quiet_chrome()
-    };
-    if footer.starts_with("TIP: ") {
-        crate::typeahead::render_tip(&footer, geometry.help, frame.buffer_mut(), help_style);
-    } else {
-        Paragraph::new(footer)
-            .style(help_style)
-            .render(geometry.help, frame.buffer_mut());
+            "Esc dismiss"
+        })
+        .style(theme.event_accent())
+        .render(
+            Rect::new(notice_area.x, details.bottom(), notice_area.width, 1),
+            frame.buffer_mut(),
+        );
     }
+    let footer = format!(
+        "{} · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit",
+        if app.focus_input {
+            "INPUT"
+        } else {
+            "TRANSCRIPT"
+        }
+    );
+    Paragraph::new(footer)
+        .style(theme.quiet_chrome())
+        .render(geometry.help, frame.buffer_mut());
     if app.participant_details
         && let Some(member) = members.get(app.composed.participants.focused)
     {

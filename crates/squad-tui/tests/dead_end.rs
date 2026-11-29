@@ -67,7 +67,7 @@ fn dead_end_room_empty_error_cap_unknown_render_real_footer() {
             .map(|c| c.symbol())
             .collect();
         assert!(
-            frame.contains("Next:") && frame.contains("? help"),
+            frame.contains("Next:") && frame.contains("F1 help"),
             "{notice:?}"
         );
     }
@@ -118,7 +118,7 @@ fn dead_end_terminal_and_offline_states_render_real_room() {
             .map(|c| c.symbol())
             .collect();
         assert!(
-            frame.contains("Next:") && frame.contains("? help"),
+            frame.contains("Next:") && frame.contains("F1 help"),
             "{status}"
         );
     }
@@ -172,7 +172,7 @@ fn dead_end_every_protocol_error_has_visible_recovery() {
             .map(|c| c.symbol())
             .collect();
         assert!(
-            frame.contains("Next:") && frame.contains("? help"),
+            frame.contains("Next:") && frame.contains("F1 help"),
             "{code}"
         );
     }

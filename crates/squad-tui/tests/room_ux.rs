@@ -130,3 +130,13 @@ fn errors_clear_after_success_clear_restore_and_dismiss() {
     assert!(a.session.last_error.is_none());
     assert!(a.pending.is_none());
 }
+#[test]
+fn long_error_wraps_above_permanent_keys_at_80_columns() {
+    let mut a = app();
+    a.session.last_error=Some("Invalid request: choose a supported contest mode and provide all required arguments. Try: @all $survey Which approach should we choose for the next release?".into());
+    let s = screen(&mut a);
+    assert!(s.contains("Try:"));
+    assert!(s.contains("Esc dismiss"));
+    assert!(s.lines().last().unwrap().contains("F1 help · Ctrl+C quit"));
+    assert!(s.contains("required arguments"));
+}
