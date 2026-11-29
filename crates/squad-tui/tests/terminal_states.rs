@@ -167,7 +167,7 @@ fn check(session: &Session, composed: &mut Composed, id: ContestId, heading: &st
         text.contains(if heading == "Complete" {
             "/save"
         } else {
-            "press Up"
+            "Run it again"
         }),
         "missing action: {text}"
     );
@@ -370,6 +370,19 @@ async fn terminal_rank_keeps_report_without_comparison_phase() {
         .message(id.to_string().parse().unwrap())
         .unwrap();
     assert!(card.source.contains("Result: ranked"), "{}", card.source);
+    let exports = composed.terminal_exports;
+    composed.invalidate_artifacts();
+    composed.prepare(&session, 100, &Palette::new(ColorTier::TrueColor));
+    assert_eq!(
+        composed.terminal_exports, exports,
+        "unchanged contest re-exported"
+    );
+    composed.toggle_verdict();
+    composed.prepare(&session, 100, &Palette::new(ColorTier::TrueColor));
+    assert!(
+        composed.terminal_exports > exports,
+        "details must refresh report"
+    );
 }
 
 #[test]
@@ -602,6 +615,11 @@ fn compact_report_hides_diagnostics_but_preserves_answer() {
     assert!(compact.contains("Inspect lamp"));
     assert!(!compact.contains("private tally"));
     assert!(!compact.contains('-'));
+    let census = squad_tui::widgets::contest_status::compact_report(
+        "Findings\nChao1 provenance: raw counts\nDiscovery curve\nPass 1: one finding",
+    );
+    assert!(!census.contains("raw counts"));
+    assert!(census.contains("Pass 1: one finding"));
 }
 
 #[test]
@@ -651,6 +669,7 @@ async fn accepted_case_title_uses_owning_debate_live_and_resume() {
             round: 0,
         }),
     );
+    room.commit(Actor::System, EnvelopePayload::DebateSetup(setup.clone()));
     let opened = CaseOpened {
         case_id: CaseId::new(),
         judge_invocation_id: EventId::new(),
@@ -694,4 +713,31 @@ async fn accepted_case_title_uses_owning_debate_live_and_resume() {
         assert!(text.contains("Compare designs"), "{text}");
         assert!(!text.contains("Earlier unrelated chat"), "{text}");
     }
+}
+
+#[tokio::test]
+async fn outcome_bar_survives_scroll_and_notice_at_80x24() {
+    use ratatui::{Terminal, backend::TestBackend, layout::Size};
+    use squad_tui::{app::App, fx::TerminalCaps};
+    let room = FakeRoom::new();
+    let id = ContestId::new();
+    room.commit(Actor::System, payload(state("rank", id, "COMPLETE", 2)));
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
+    app.session.restore(room.state().await);
+    app.session.transcript.follow = false;
+    app.notice = Some("Saved report".into());
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
+        .unwrap();
+    let row = |y: usize| {
+        terminal.backend().buffer().content[y * 80..(y + 1) * 80]
+            .iter()
+            .map(|c| c.symbol())
+            .collect::<String>()
+    };
+    assert!(row(13).contains("rank · Complete"));
+    assert!(row(14).contains("/save · /export rank"));
+    assert!(row(15).contains("Saved report"));
+    assert!(row(23).contains("F1 help"));
 }

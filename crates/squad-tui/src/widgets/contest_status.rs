@@ -189,17 +189,17 @@ pub fn terminal_lines(state: &ContestState) -> Option<Vec<String>> {
         RunOutcome::Stopped => (
             "Stopped",
             "The contest ended before all work finished.",
-            "Run it again: press Up to recall and edit the command; submitting starts a new contest.",
+            "Run it again: edit and resubmit the contest command.",
         ),
         RunOutcome::Failed => (
             "Failed",
             "The contest could not produce a complete result.",
-            "Run it again: press Up to recall and edit the command; submitting starts a new contest.",
+            "Run it again: edit and resubmit the contest command.",
         ),
         RunOutcome::Cancelled => (
             "Cancelled",
             "The contest was cancelled before it finished.",
-            "Run it again: press Up to recall and edit the command; submitting starts a new contest.",
+            "Run it again: edit and resubmit the contest command.",
         ),
     };
     // All state variants share this public field; selection states have no reason.
@@ -218,7 +218,12 @@ pub fn terminal_lines(state: &ContestState) -> Option<Vec<String>> {
     } else {
         heading
     };
-    Some(vec![heading.into(), explanation, action.into()])
+    let action = if result == RunOutcome::Complete {
+        format!("Save the result: {}", command("/save"))
+    } else {
+        action.into()
+    };
+    Some(vec![heading.into(), explanation, action])
 }
 
 /// Only accepted human report fields are rendered after a terminal heading.
@@ -244,14 +249,25 @@ pub fn terminal_report_details(payload: &EnvelopePayload, details: bool) -> Opti
     match a.artifact_kind.as_str() {
         "forecast.report" => report!(
             forecast::ForecastReport,
-            squad_core::export::forecast::report_text
+            |r: &forecast::ForecastReport| format!(
+                "{}\n{}",
+                squad_core::export::forecast::aggregate_text(&r.final_aggregate),
+                squad_core::export::forecast::report_text(r)
+            )
         ),
         "rank.report" => report!(rank::RankReport, |r: &rank::RankReport| {
             let mut report = r.clone();
             if report.reason == "insufficient_comparisons" {
                 report.reason = "Too few valid comparisons were returned to rank the items.".into();
             }
-            squad_core::export::rank::report_text(&report, details)
+            let full = squad_core::export::rank::report_text(&report, details);
+            if details {
+                full
+            } else if let Some((_, order)) = full.split_once("## ORDER") {
+                format!("Result: {}\n\n## ORDER{}", report.reason, order)
+            } else {
+                full
+            }
         }),
         "forge.report" => report!(forge::ForgeReport, |r: &forge::ForgeReport| {
             if details {
@@ -264,25 +280,26 @@ pub fn terminal_report_details(payload: &EnvelopePayload, details: bool) -> Opti
                 )
             }
         }),
-        "decide.report" => report!(
-            decide::DecideReport,
-            squad_core::export::decide::report_text
-        ),
+        "decide.report" => report!(decide::DecideReport, |r: &decide::DecideReport| format!(
+            "{}\n{}",
+            squad_core::export::decide::matrix_text(&r.matrix),
+            squad_core::export::decide::report_text(r)
+        )),
         "negotiate.report" => report!(
             negotiate::NegotiateReport,
             squad_core::export::negotiate::report
         ),
         "blow_it_up.report" => report!(blow_it_up::BlowItUpReport, |r| {
-            squad_core::export::blow_it_up::report_text(r, false)
+            squad_core::export::blow_it_up::report_text(r, details)
         }),
         "readback.report" => report!(readback::ReadbackReport, |r| {
-            squad_core::export::readback::report_text(r, false)
+            squad_core::export::readback::report_text(r, details)
         }),
         "debug.report" => report!(debugging::DebuggingReport, |r| {
-            squad_core::export::debugging::report_text(r, false)
+            squad_core::export::debugging::report_text(r, details)
         }),
         "trace.report" => report!(trace::TraceReport, |r| {
-            squad_core::export::trace::report_text(r, false)
+            squad_core::export::trace::report_text(r, details)
         }),
         "bass_ackwards_prd.saved" => report!(
             bass_ackwards_prd::BassAckwardsPrdSaved,
@@ -331,14 +348,22 @@ pub fn identity(state: &ContestState) -> (ContestId, u64, ContestKind) {
 }
 
 /// Scope names come from the protocol inventory used by the export parser.
+fn command(name: &str) -> &'static str {
+    squad_protocol::parser::SLASH_COMMANDS
+        .iter()
+        .find_map(|(command, _)| (*command == name).then_some(*command))
+        .expect("terminal action must exist in the parser inventory")
+}
 pub fn action_row(state: &ContestState) -> String {
+    let save = command("/save");
+    let export = command("/export");
     let scope = serde_json::to_value(identity(state).2).expect("kind");
     let scope = scope.as_str().unwrap_or("room");
     let details = crate::help::bindings::key(crate::help::bindings::Action::Detail);
     if outcome(state) == RunOutcome::Complete {
-        format!("/save · /export {scope} · {details} details")
+        format!("{save} · {export} {scope} · {details} details")
     } else {
-        format!("/export {scope} · edit and resubmit the contest command · {details} details")
+        format!("{export} {scope} · edit and resubmit the contest command · {details} details")
     }
 }
 
@@ -379,6 +404,7 @@ pub fn compact_report(text: &str) -> String {
     for line in text.lines() {
         let heading = line.trim_start_matches('#').trim();
         if [
+            "Complete attributed question-and-answer appendix",
             "Borda",
             "Provenance",
             "Steals and fatal flaws",
@@ -398,7 +424,6 @@ pub fn compact_report(text: &str) -> String {
             hidden = true;
         }
         if hidden
-            && line.starts_with('#')
             && [
                 "Decision tree",
                 "Final spec",

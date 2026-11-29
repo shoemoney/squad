@@ -284,7 +284,32 @@ impl Router {
         // Engines release unused contest holds after the executor's UsageRecord
         // and BudgetState commit. Publish the resulting balance after those moves,
         // so live consumers observe the same accounting as a restored snapshot.
-        if !outcome.events.is_empty() && !outcome.duplicate {
+        if !outcome.duplicate
+            && outcome.events.iter().any(|event| {
+                matches!(
+                    event.content,
+                    EnvelopePayload::ContestState(_)
+                        | EnvelopePayload::DebateState(_)
+                        | EnvelopePayload::TournamentState(_)
+                        | EnvelopePayload::GrillState(_)
+                        | EnvelopePayload::CensusState(_)
+                        | EnvelopePayload::CrosscheckState(_)
+                        | EnvelopePayload::SurveyState(_)
+                        | EnvelopePayload::ProbeState(_)
+                        | EnvelopePayload::ForgeState(_)
+                        | EnvelopePayload::TuneState(_)
+                        | EnvelopePayload::BassAckwardsPrdState(_)
+                        | EnvelopePayload::ForecastState(_)
+                        | EnvelopePayload::DecideState(_)
+                        | EnvelopePayload::NegotiateState(_)
+                        | EnvelopePayload::BlowItUpState(_)
+                        | EnvelopePayload::ReadbackState(_)
+                        | EnvelopePayload::DebuggingState(_)
+                        | EnvelopePayload::TraceState(_)
+                        | EnvelopePayload::RankState(_)
+                )
+            })
+        {
             let max = self.daily_max;
             let refresh_id = EventId::new();
             let refreshed = self.store.commit(

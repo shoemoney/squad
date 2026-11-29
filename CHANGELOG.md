@@ -16,6 +16,8 @@ All notable changes to Squad will be documented in this file, following
 
 - Refresh published accounting after engine moves release unused reservations; completed contests no longer leave stale pending spend in the live header.
 
+- Cache prepared terminal reports by contest state version, report revision, width and Details state; expose an export preparation counter for regression checks.
+
 ## [0.3.0] - 2026-11-29
 
 ### Added
