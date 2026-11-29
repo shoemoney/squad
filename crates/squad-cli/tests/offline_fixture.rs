@@ -9,6 +9,9 @@ async fn run(command: &str) {
     run_scenario(command, "happy").await;
 }
 async fn run_scenario(command: &str, scenario: &str) {
+    run_expected(command, scenario, false).await;
+}
+async fn run_expected(command: &str, scenario: &str, malformed: bool) {
     let root = tempfile::tempdir().unwrap();
     let server = offline::OfflineServer::start(scenario, 0, 0).await.unwrap();
     let options = config::LoadOptions {
@@ -66,7 +69,7 @@ async fn run_scenario(command: &str, scenario: &str) {
     let done=tokio::time::timeout(Duration::from_secs(90),async {
         loop {
             let status: Option<(bool,String)>=db.query_row("SELECT active=0,COALESCE(json_extract(state_json,'$.state'),json_extract(state_json,'$.status')) FROM contests ORDER BY rowid DESC LIMIT 1",[],|r|Ok((r.get(0)?,r.get(1)?))).ok();
-            if let Some((true,status))=status { let expected=if command.contains("$debate") {"COMPLETED"} else {"COMPLETE"};
+            if let Some((true,status))=status { let expected=if malformed {"FAILED"} else if command.contains("$debate") {"COMPLETED"} else {"COMPLETE"};
                 if status!=expected {
                     let errors:Vec<String>=db.prepare("SELECT COALESCE(error_json,'') FROM work").unwrap().query_map([],|r|r.get(0)).unwrap().map(Result::unwrap).collect();
                     panic!("{command}: {status}: {errors:?}");
@@ -115,10 +118,19 @@ async fn run_scenario(command: &str, scenario: &str) {
         .unwrap()
         .map(Result::unwrap)
         .collect();
-    assert!(
-        failures.is_empty(),
-        "happy fixture must not hide failed work: {failures:?}"
-    );
+    if malformed {
+        assert!(
+            failures
+                .iter()
+                .any(|(_, error)| error.contains("MODE_INVALID_OUTPUT")),
+            "{failures:?}"
+        );
+    } else {
+        assert!(
+            failures.is_empty(),
+            "happy fixture must not hide failed work: {failures:?}"
+        );
+    }
     if scenario == "human-steps" {
         assert!(human_steps > 0);
     }
@@ -443,4 +455,14 @@ async fn environment_block_loads_concrete_fixture_models() {
     }
     assert_eq!(config.judge.model, "fixture/judge");
     assert_eq!(config.defaults.rounds, 1);
+}
+
+#[tokio::test]
+async fn malformed_members_report_mode_invalid_output() {
+    run_expected(
+        "@all $rank prioritize by user impact\n--\nRepair data loss\nImprove search\nRefresh icons",
+        "malformed",
+        true,
+    )
+    .await;
 }
