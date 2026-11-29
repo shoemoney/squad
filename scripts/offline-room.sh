@@ -46,7 +46,11 @@ for ((i=0; i<200; i++)); do
 done
 $ready || { echo 'Fixture startup timed out' >&2; exit 1; }
 # Only fixture-owned exports enter the cleared child environment.
-mapfile -t exports < <(sed -e 's/^export //' -e "s/'//g" "$root/environment")
+# Use a read loop for macOS's Bash 3.2, which does not have mapfile.
+exports=()
+while IFS= read -r entry || [[ -n $entry ]]; do
+    exports+=("$entry")
+done < <(sed -e 's/^export //' -e "s/'//g" "$root/environment")
 mkdir -p "$root/home" "$root/data"
 cd -- "$root/home"
 env -i "PATH=$PATH" "HOME=$root/home" "TERM=${TERM:-xterm-256color}" "${exports[@]}" \
