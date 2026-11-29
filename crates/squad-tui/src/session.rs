@@ -416,7 +416,19 @@ impl Session {
     }
     fn update_mode_state(&mut self, state: ContestState) {
         self.restore_contest(state.clone());
-        self.snapshot.context.active_contest = contest_active(&state).then_some(state);
+        if contest_active(&state) {
+            self.snapshot.context.active_contest = Some(state);
+        } else if mode_identity(&state).map(|(id, _)| id)
+            == self
+                .snapshot
+                .context
+                .active_contest
+                .as_ref()
+                .and_then(mode_identity)
+                .map(|(id, _)| id)
+        {
+            self.snapshot.context.active_contest = None;
+        }
     }
     /// Returns whether static content changed immediately. Stream deltas become
     /// visible on their 50 ms batching deadline, independent of feed pressure.
@@ -440,6 +452,19 @@ impl Session {
                     .cursor
                     .map_or(commit.seq, |c| c.max(commit.seq)),
             );
+        }
+        if let Some((id, version)) = mode_payload(content).as_ref().and_then(mode_identity)
+            && self
+                .contests
+                .get(&id)
+                .and_then(|view| view.state.as_ref())
+                .and_then(mode_identity)
+                .is_some_and(|(_, current)| current >= version)
+        {
+            if let FeedItem::Committed(event) = item {
+                self.snapshot.events.push(event);
+            }
+            return false;
         }
         if let EnvelopePayload::WorkState(w) = content
             && let Some(c) = w.contest_id.and_then(|id| self.contests.get_mut(&id))
@@ -1214,10 +1239,12 @@ impl Session {
                         .entry(id)
                         .or_default()
                         .apply_payload(content, &base.sender);
-                } else if matches!(
-                    c.material,
-                    CaseMaterial::Standalone { .. } | CaseMaterial::Debate { .. }
-                ) {
+                } else if (c.contest_id.is_none() || c.debate_id.is_some())
+                    && matches!(
+                        c.material,
+                        CaseMaterial::Standalone { .. } | CaseMaterial::Debate { .. }
+                    )
+                {
                     // Structured contest judges finish through mode artifacts,
                     // not CaseRuling. Their mode view owns progress and results.
                     self.cases.insert(c.case_id, c.into());
@@ -1273,6 +1300,13 @@ impl Session {
                 });
             }
             EnvelopePayload::Verdict(v) => {
+                for case in self
+                    .cases
+                    .values_mut()
+                    .filter(|case| case.opened.debate_id == Some(v.debate_id))
+                {
+                    case.original_verdict = Some(base.id);
+                }
                 self.contests.entry(v.debate_id).or_default().verdict = Some(v.clone());
                 self.record(
                     base,
@@ -1574,6 +1608,38 @@ impl Session {
             superseded: false,
             eligible: true,
         });
+    }
+}
+fn mode_payload(payload: &EnvelopePayload) -> Option<ContestState> {
+    match payload {
+        EnvelopePayload::TuneState(s) => Some(ContestState::Tune(s.clone())),
+        EnvelopePayload::BassAckwardsPrdState(s) => Some(ContestState::BassAckwardsPrd(s.clone())),
+        EnvelopePayload::ForgeState(s) => Some(ContestState::Forge(s.clone())),
+        EnvelopePayload::ForecastState(s) => Some(ContestState::Forecast(s.clone())),
+        EnvelopePayload::DecideState(s) => Some(ContestState::Decide(s.clone())),
+        EnvelopePayload::NegotiateState(s) => Some(ContestState::Negotiate(s.clone())),
+        EnvelopePayload::BlowItUpState(s) => Some(ContestState::BlowItUp(s.clone())),
+        EnvelopePayload::ReadbackState(s) => Some(ContestState::Readback(s.clone())),
+        EnvelopePayload::DebuggingState(s) => Some(ContestState::Debugging(s.clone())),
+        EnvelopePayload::TraceState(s) => Some(ContestState::Trace(s.clone())),
+        EnvelopePayload::RankState(s) => Some(ContestState::Rank(s.clone())),
+        _ => None,
+    }
+}
+fn mode_identity(state: &ContestState) -> Option<(ContestId, u64)> {
+    match state {
+        ContestState::Tune(s) => Some((s.contest_id, s.state_version)),
+        ContestState::BassAckwardsPrd(s) => Some((s.contest_id, s.state_version)),
+        ContestState::Forge(s) => Some((s.contest_id, s.state_version)),
+        ContestState::Forecast(s) => Some((s.contest_id, s.state_version)),
+        ContestState::Decide(s) => Some((s.contest_id, s.state_version)),
+        ContestState::Negotiate(s) => Some((s.contest_id, s.state_version)),
+        ContestState::BlowItUp(s) => Some((s.contest_id, s.state_version)),
+        ContestState::Readback(s) => Some((s.contest_id, s.state_version)),
+        ContestState::Debugging(s) => Some((s.contest_id, s.state_version)),
+        ContestState::Trace(s) => Some((s.contest_id, s.state_version)),
+        ContestState::Rank(s) => Some((s.contest_id, s.state_version)),
+        _ => None,
     }
 }
 pub fn contest_active(s: &ContestState) -> bool {

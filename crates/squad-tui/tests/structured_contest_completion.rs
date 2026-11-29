@@ -120,11 +120,10 @@ fn tune_and_blow_it_up_reports_replace_internal_judging_in_live_and_restored_roo
             (
                 state,
                 EnvelopePayload::TuneState(s),
-                CaseMaterial::Tune(TuneCaseMaterial::Score {
-                    task: "Answer".into(),
-                    rubric: vec![],
-                    cases: vec![],
-                }),
+                CaseMaterial::Standalone {
+                    messages: vec![],
+                    question: Text::new("tune.score").unwrap(),
+                },
                 artifacts(
                     ContestKind::Tune,
                     id,
@@ -228,4 +227,63 @@ fn standalone_judges_still_wait_for_a_ruling() {
     );
     assert_eq!(session.cases.len(), 1);
     assert!(screen(session, 80).contains("awaiting ruling"));
+}
+
+#[test]
+fn older_mode_states_cannot_clear_running_or_reopen_completed_contests() {
+    let id = ContestId::new();
+    let mut state = TuneState {
+        contest_id: id,
+        state_version: 2,
+        state: TuneStatus::Scoring,
+        step_id: None,
+        round: 1,
+        artifact_event_ids: vec![],
+        terminal_reason: None,
+    };
+    let mut session = Session::default();
+    feed(
+        &mut session,
+        event(EnvelopePayload::TuneState(state.clone()), 1),
+    );
+    state.state_version = 1;
+    state.state = TuneStatus::Complete;
+    feed(
+        &mut session,
+        event(EnvelopePayload::TuneState(state.clone()), 2),
+    );
+    assert!(session.active_contest());
+    assert_eq!(
+        session.contests[&id]
+            .tune
+            .state
+            .as_ref()
+            .unwrap()
+            .state_version,
+        2
+    );
+    state.state_version = 3;
+    feed(
+        &mut session,
+        event(EnvelopePayload::TuneState(state.clone()), 3),
+    );
+    assert!(!session.active_contest());
+    state.state_version = 2;
+    state.state = TuneStatus::Scoring;
+    feed(&mut session, event(EnvelopePayload::TuneState(state), 4));
+    assert!(!session.active_contest());
+    assert_eq!(
+        session.contests[&id]
+            .tune
+            .state
+            .as_ref()
+            .unwrap()
+            .state_version,
+        3
+    );
+    assert_eq!(
+        session.snapshot.events.len(),
+        4,
+        "stale state events remain in history"
+    );
 }

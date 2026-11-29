@@ -168,6 +168,7 @@ async fn question_first_chat_pick_preflight_debate_verdict_and_restart() {
     }
     assert!(live.pick.is_none());
     assert_eq!(live.cases.len(), 1);
+    assert_debate_case_settled(&live);
     let debate = live.debates.values().next().unwrap();
     assert_eq!(debate.state.state, DebateStatus::Completed);
     assert_eq!(
@@ -195,8 +196,26 @@ async fn question_first_chat_pick_preflight_debate_verdict_and_restart() {
     restored.restore(snapshot(&room.state().await, all));
     assert_eq!(restored.debates[&id].state, live.debates[&id].state);
     assert_eq!(restored.cases.len(), 1);
+    assert_debate_case_settled(&restored);
     assert!(restored.pick.is_none());
     room.shutdown().await.unwrap();
+}
+fn assert_debate_case_settled(session: &Session) {
+    use ratatui::{buffer::Buffer, layout::Rect};
+    use squad_tui::fx::{ColorTier, Palette};
+    for case in session.cases.values() {
+        assert!(case.original_verdict.is_some());
+        let mut buffer = Buffer::empty(Rect::new(0, 0, 120, 40));
+        squad_tui::widgets::case::render(
+            case,
+            buffer.area,
+            &mut buffer,
+            &Palette::new(ColorTier::TrueColor),
+        );
+        let text: String = buffer.content.iter().map(|cell| cell.symbol()).collect();
+        assert!(text.contains("Verdict accepted"), "{text}");
+        assert!(!text.contains("awaiting ruling"), "{text}");
+    }
 }
 fn debate_id(session: &Session) -> ContestId {
     *session.debates.keys().next().unwrap()

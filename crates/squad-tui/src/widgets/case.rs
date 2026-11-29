@@ -154,8 +154,10 @@ pub fn render(view: &CaseView, area: Rect, buf: &mut Buffer, palette: &Palette) 
             }
         }
     }
-    if view.entries.is_empty() {
+    if view.entries.is_empty() && view.original_verdict.is_none() {
         c.line("@judge · awaiting ruling", body);
+    } else if view.entries.is_empty() {
+        c.line("Verdict accepted", body);
     }
     if let Some(error) = &view.failure {
         c.line(&format!("Judging failed: {error}"), body);
