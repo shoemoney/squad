@@ -311,3 +311,50 @@ fn the_reply_hold_timeout_is_part_of_ui_deadline_and_expire_releases_held_keys()
     a.expire(a.now());
     assert_eq!(a.ui_deadline(), None, "expire released the held key");
 }
+
+#[test]
+fn silent_query_timeout_preserves_great_and_only_a_seen_partial_reply_loses_its_tail() {
+    use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers as M};
+    use squad_tui::terminal::BackgroundReplies;
+    use std::time::Instant;
+    let key = |c| Event::Key(KeyEvent::new(KeyCode::Char(c), M::NONE));
+    let now = Instant::now();
+    let later = now + Duration::from_secs(3);
+    let mut silent = BackgroundReplies::default();
+    silent.probed = true;
+    assert!(silent.expire_at(later).is_empty());
+    let typed: Vec<_> = "great".chars().map(key).collect();
+    let actual: Vec<_> = typed
+        .iter()
+        .cloned()
+        .flat_map(|event| silent.push_at(event, later))
+        .collect();
+    assert_eq!(actual, typed);
+    let mut partial = BackgroundReplies::default();
+    assert!(
+        partial
+            .push_at(Event::Key(KeyEvent::new(KeyCode::Char(']'), M::ALT)), now)
+            .is_empty()
+    );
+    for c in "11;rgb:ff".chars() {
+        assert!(partial.push_at(key(c), now).is_empty());
+    }
+    assert!(partial.expire_at(later).is_empty());
+    for c in "ff/ffff/ffff".chars() {
+        assert!(partial.push_at(key(c), later).is_empty());
+    }
+    assert!(
+        partial
+            .push_at(
+                Event::Key(KeyEvent::new(KeyCode::Char('g'), M::CONTROL)),
+                later
+            )
+            .is_empty()
+    );
+    let actual: Vec<_> = typed
+        .iter()
+        .cloned()
+        .flat_map(|event| partial.push_at(event, later))
+        .collect();
+    assert_eq!(actual, typed);
+}

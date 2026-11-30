@@ -111,6 +111,21 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
     }
     squad_core::room::check_data_dir(root)?;
     private_dir(root)?;
+    // A hard startup exit cannot drop its allocation while room initialization
+    // owns the lock. Retry conservative cleanup after that process has gone.
+    for id in session_folders(root)? {
+        let data_dir = root.join("sessions").join(&id);
+        if data_dir.join(".startup-pending").is_file() {
+            discard_failed_start(
+                root,
+                &Session {
+                    id,
+                    data_dir,
+                    notices: Vec::new(),
+                },
+            );
+        }
+    }
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
     let _index_lock = loop {
         match RoomLock::acquire(&root.join("sessions.lock")) {
@@ -739,6 +754,9 @@ pub struct StartupAllocation {
 }
 impl StartupAllocation {
     pub fn new(root: &Path, session: &Session) -> Self {
+        // Best effort: the ordinary destructor still cleans failed starts when
+        // storage cannot record this fallback marker.
+        let _ = std::fs::write(session.data_dir.join(".startup-pending"), []);
         Self {
             root: root.into(),
             session: session.clone(),
@@ -746,6 +764,7 @@ impl StartupAllocation {
         }
     }
     pub fn preserve(&mut self) {
+        let _ = std::fs::remove_file(self.session.data_dir.join(".startup-pending"));
         self.preserve = true;
     }
 }
@@ -760,6 +779,25 @@ impl Drop for StartupAllocation {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn hard_startup_exit_is_pruned_after_the_room_lock_is_released() {
+        let root = tempfile::tempdir().unwrap();
+        let session = select(root.path(), None, true).unwrap();
+        std::mem::forget(StartupAllocation::new(root.path(), &session));
+        let lock = RoomLock::acquire(&session.data_dir.join("main.lock")).unwrap();
+        assert_eq!(
+            list(root.path()).unwrap().len(),
+            1,
+            "live startup is retained"
+        );
+        drop(lock);
+        assert!(
+            list(root.path()).unwrap().is_empty(),
+            "dead empty startup cannot be resumed"
+        );
+        assert!(!session.data_dir.exists());
+    }
+
     #[test]
     fn rebuild_keeps_bad_stores_and_missing_metadata_visible() {
         let root = tempfile::tempdir().unwrap();

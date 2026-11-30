@@ -89,6 +89,8 @@ fn submit(pty: &Pty, text: &str) {
 }
 fn resize(pty: &Pty, cols: u16, rows: u16) {
     pty.master
+        .as_ref()
+        .unwrap()
         .resize(PtySize {
             rows,
             cols,

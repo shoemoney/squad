@@ -144,6 +144,9 @@ impl ExitSignals {
     }
     /// Resolves with the number of the first signal to arrive; pending forever where there are none.
     pub async fn wait(&mut self) -> i32 {
+        if let Some(number) = terminal::pending_exit_signal() {
+            return number;
+        }
         #[cfg(unix)]
         {
             let waits = self.streams.iter_mut().map(|(number, stream)| {
@@ -171,7 +174,7 @@ impl ExitSignals {
     }
 }
 
-/// Set by the event loop while it owns signal handling; the terminal guard's own fallback stands down.
+/// Tracks the event loop's signal ownership; the independent deadline watcher remains active.
 pub static LOOP_OWNS_SIGNALS: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
@@ -199,7 +202,9 @@ where
     )
     .await;
     LOOP_OWNS_SIGNALS.store(false, std::sync::atomic::Ordering::SeqCst);
-    if let Some(signal) = signalled? {
+    // A broken terminal is the same involuntary departure as SIGHUP. Exit
+    // here before the CLI adapter can perform its user-quit cancellation.
+    if let Some(signal) = signalled.unwrap_or(Some(1)) {
         // Put the terminal back and leave with the conventional status for a process ended by
         // that signal.
         let _ = terminal::restore_now();
@@ -347,6 +352,7 @@ where
         }
         Ok(())
     }.await;
+    let _exit_deadline = terminal::exit_deadline();
     if let Some(task) = ack {
         task.abort();
         let _ = task.await;
@@ -358,10 +364,17 @@ where
     // A signal is the process being taken away (a closed window, a service stop), not the user
     // leaving: work in flight stays unfinished in the store, as it always has after a hangup, and
     // the next start recovers it. The store is crash-safe; only the terminal needed fixing.
-    let shutdown = if signalled.is_some() {
+    let shutdown = if signalled.is_some() || result.is_err() {
         Ok(())
     } else {
-        room.shutdown().await
+        tokio::time::timeout(Duration::from_secs(2), room.shutdown())
+            .await
+            .unwrap_or_else(|_| {
+                Err(RoomError {
+                    code: squad_protocol::ErrorCode::INTERNAL_ERROR,
+                    message: "Room shutdown timed out.".into(),
+                })
+            })
     };
     if let Some(job) = copy_job {
         // A copy still running when the room closes is let go; the tool finishes on its own.

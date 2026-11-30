@@ -119,6 +119,52 @@ const KEYBOARD: u64 = 8;
 const RESTORING: u64 = 16;
 static STATE: AtomicU64 = AtomicU64::new(0);
 static NEXT_SESSION: AtomicU64 = AtomicU64::new(1);
+// Signals can arrive after the first startup frame but before the application's
+// runtime has installed its own receivers. Retain the first one for that handoff.
+static EXIT_SIGNAL: std::sync::atomic::AtomicI32 = std::sync::atomic::AtomicI32::new(0);
+pub(crate) fn pending_exit_signal() -> Option<i32> {
+    match EXIT_SIGNAL.load(Ordering::SeqCst) {
+        0 => None,
+        number => Some(number),
+    }
+}
+/// Stop application drawing once an involuntary exit starts. Check while
+/// holding stdout's lock, the same lock restoration holds, so a delayed frame
+/// cannot hide the cursor again after the terminal has been restored.
+#[derive(Debug, Default)]
+pub struct TerminalOutput;
+impl Write for TerminalOutput {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        let stdout = io::stdout();
+        let mut output = stdout.lock();
+        if pending_exit_signal().is_some() {
+            return Ok(bytes.len());
+        }
+        output.write(bytes)
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        io::stdout().flush()
+    }
+}
+
+type StartupCleanup = Box<dyn FnOnce() + Send>;
+static STARTUP_CLEANUP: std::sync::Mutex<Option<StartupCleanup>> = std::sync::Mutex::new(None);
+/// Register conservative cleanup for an empty new session before terminal
+/// ownership starts. A forced exit cannot run the CLI allocation's destructor.
+pub fn set_startup_exit_cleanup(cleanup: Option<Box<dyn FnOnce() + Send>>) {
+    *STARTUP_CLEANUP
+        .lock()
+        .unwrap_or_else(|error| error.into_inner()) = cleanup;
+}
+fn cleanup_startup() {
+    let cleanup = STARTUP_CLEANUP
+        .lock()
+        .unwrap_or_else(|error| error.into_inner())
+        .take();
+    if let Some(cleanup) = cleanup {
+        cleanup();
+    }
+}
 static PANIC_HOOK: Once = Once::new();
 
 fn cleanup(owner: Option<u64>) -> io::Result<()> {
@@ -132,7 +178,8 @@ fn cleanup(owner: Option<u64>) -> io::Result<()> {
         Ok(state) => state,
         Err(_) => return Ok(()),
     };
-    let mut output = io::stdout();
+    let stdout = io::stdout();
+    let mut output = stdout.lock();
     let mut error = None;
     // Each restoration is attempted even when an earlier command fails.
     macro_rules! restore {
@@ -159,6 +206,51 @@ fn cleanup(owner: Option<u64>) -> io::Result<()> {
     }
     STATE.store(0, Ordering::SeqCst);
     error.map_or(Ok(()), Err)
+}
+
+/// Inspect hangup independently of Crossterm: its Unix reader can retry EOF
+/// forever inside a single poll call. Polling no requested events still reports
+/// HUP/ERR/NVAL and does not consume input or wake for ordinary keystrokes.
+#[cfg(unix)]
+pub(crate) fn input_disconnected() -> bool {
+    use rustix::event::{PollFd, PollFlags, Timespec, poll};
+    let stdin = io::stdin();
+    let mut fds = [PollFd::new(&stdin, PollFlags::empty())];
+    poll(&mut fds, Some(&Timespec::default())).is_err_and(|error| error != rustix::io::Errno::INTR)
+        || fds[0]
+            .revents()
+            .intersects(PollFlags::HUP | PollFlags::ERR | PollFlags::NVAL)
+}
+#[cfg(not(unix))]
+pub(crate) fn input_disconnected() -> bool {
+    false
+}
+
+/// The shutdown future may block its executor, so its ultimate deadline must
+/// live outside that executor. Dropping this guard disarms a completed shutdown.
+pub(crate) struct ExitDeadline(std::sync::Arc<std::sync::atomic::AtomicBool>);
+impl Drop for ExitDeadline {
+    fn drop(&mut self) {
+        self.0.store(true, Ordering::SeqCst);
+    }
+}
+pub(crate) fn exit_deadline() -> Option<ExitDeadline> {
+    if STATE.load(Ordering::SeqCst) == 0 {
+        return None;
+    }
+    let done = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let finished = done.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(3));
+        if !finished.load(Ordering::SeqCst) {
+            let _ = std::thread::spawn(|| {
+                let _ = cleanup(None);
+            });
+            std::thread::sleep(Duration::from_millis(250));
+            std::process::exit(1);
+        }
+    });
+    Some(ExitDeadline(done))
 }
 
 /// One terminal session per process. Drop restores modes on all return paths;
@@ -244,37 +336,52 @@ impl TerminalGuard {
         Ok(guard)
     }
 
-    /// Before the event loop owns signal handling (the startup screen), a terminating signal
-    /// still puts the terminal back before the process leaves with the conventional status.
-    /// The loop takes over, and this stands down, as soon as it starts.
+    /// A separate OS thread owns the last-resort exit path. Neither Tokio worker
+    /// starvation nor Crossterm's EOF loop may prevent process termination.
     fn stand_by_for_signals(&self) {
-        async fn stand_by(mut signals: crate::event_loop::ExitSignals) {
-            let signal = signals.wait().await;
-            if !crate::event_loop::LOOP_OWNS_SIGNALS.load(Ordering::SeqCst) {
-                let _ = cleanup(None);
-                std::process::exit(128 + signal);
-            }
-        }
-        if let Ok(handle) = tokio::runtime::Handle::try_current() {
-            handle.spawn(stand_by(crate::event_loop::ExitSignals::install()));
-            return;
-        }
-        // The binary takes the terminal for its startup screen before it has a runtime, so the
-        // watcher gets a small runtime of its own on a thread.
+        let session = self.session;
         let Ok(runtime) = tokio::runtime::Builder::new_current_thread()
             .enable_all()
             .build()
         else {
             return;
         };
-        // Registered here, before the thread starts, so no signal can slip between the two.
         let signals = {
             let _entered = runtime.enter();
             crate::event_loop::ExitSignals::install()
         };
         let _ = std::thread::Builder::new()
             .name("squad-signals".into())
-            .spawn(move || runtime.block_on(stand_by(signals)));
+            .spawn(move || {
+                runtime.block_on(async move {
+                    let mut signals = signals;
+                    let signal = signals.wait();
+                    tokio::pin!(signal);
+                    let mut tick = tokio::time::interval(Duration::from_millis(30));
+                    let number = loop {
+                        tokio::select! {
+                            biased;
+                            number = &mut signal => break number,
+                            _ = tick.tick() => {
+                                if STATE.load(Ordering::SeqCst) >> 8 == session && input_disconnected() { break 1; }
+                            }
+                        }
+                    };
+                    let _ = EXIT_SIGNAL.compare_exchange(0, number, Ordering::SeqCst, Ordering::SeqCst);
+                    // Give the normal signal path time to restore and exit. On
+                    // hangup this also leaves admitted work untouched for recovery.
+                    tokio::time::sleep(Duration::from_millis(500)).await;
+                    // Restoration can itself block on terminal output. It must not
+                    // hold up the independent process-exit deadline.
+                    let _ = std::thread::spawn(move || {
+                        cleanup_startup();
+                        let _ = cleanup(None);
+                        std::process::exit(128 + number);
+                    });
+                    tokio::time::sleep(Duration::from_millis(250)).await;
+                    std::process::exit(128 + number);
+                })
+            });
     }
 
     /// Ask once when auto theme can use the answer. The event reader filters

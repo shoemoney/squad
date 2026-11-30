@@ -523,33 +523,55 @@ impl Runtime {
             OpenPolicy::interactive().mode,
             &progress,
         );
-        let Some((room, guard, terminal)) = squad_tui::startup::wait(startup, opening, rx)
-            .await
-            .map_err(|_| RoomError {
-                code: ErrorCode::INTERNAL_ERROR,
-                message: "Terminal application failed.".into(),
-                retryable: false,
-            })?
+        let started = squad_tui::startup::wait(startup, opening, rx).await;
+        if let Err(error) = &started
+            && let Some(signal) = error
+                .get_ref()
+                .and_then(|error| error.downcast_ref::<squad_tui::startup::Interrupted>())
+        {
+            return Ok((128 + signal.0) as u8);
+        }
+        let Some((room, guard, terminal)) = started.map_err(|_| RoomError {
+            code: ErrorCode::INTERNAL_ERROR,
+            message: "Terminal application failed.".into(),
+            retryable: false,
+        })?
         else {
             return Ok(130);
         };
+        squad_tui::terminal::set_startup_exit_cleanup(None);
         let room = match room {
-            Ok(room) => Arc::new(room),
+            Ok(room) => {
+                let _ = std::fs::remove_file(config.data_dir.join(".startup-pending"));
+                Arc::new(room)
+            }
             Err(e) => {
                 drop(terminal);
                 drop(guard);
                 return Err(error(e));
             }
         };
-        let result = tokio::select! {
-            result = squad_tui::room_adapter::run_started(config, room.clone(), guard, terminal, session_id) =>
-                result.map(|()| 0).map_err(|_| RoomError { code: ErrorCode::INTERNAL_ERROR,
-                    message: "Terminal application failed.".into(), retryable: false }),
-            signal = tokio::signal::ctrl_c() => signal.map(|()| 130).map_err(|_| RoomError {
-                code: ErrorCode::NOT_READY, message: "Could not install interrupt handler.".into(), retryable: false,
-            }),
-        };
-        let shutdown = room.shutdown().await;
+        // The TUI owns all four terminating signals and preserves in-flight
+        // work. Racing a second Ctrl+C receiver here could turn it into a
+        // user-quit cancellation through the shutdown below.
+        let result =
+            squad_tui::room_adapter::run_started(config, room.clone(), guard, terminal, session_id)
+                .await
+                .map(|()| 0)
+                .map_err(|_| RoomError {
+                    code: ErrorCode::INTERNAL_ERROR,
+                    message: "Terminal application failed.".into(),
+                    retryable: false,
+                });
+        let shutdown = tokio::time::timeout(std::time::Duration::from_secs(2), room.shutdown())
+            .await
+            .unwrap_or_else(|_| {
+                Err(RoomError {
+                    code: ErrorCode::INTERNAL_ERROR,
+                    message: "Room shutdown timed out.".into(),
+                    retryable: false,
+                })
+            });
         match result {
             Ok(code) => {
                 shutdown?;
