@@ -706,6 +706,8 @@ fn peer_fractional_score_survives_the_presentation_cache() {
     let mut view = TournamentView::new("Peer plan", vec![]);
     view.state = "COMPLETE".into();
     view.judge_model = "peers".into();
+    view.jury_rule = Some("median; tie-break: judge".into());
+    view.champion = Some("claude".into());
     view.rounds = vec![Round {
         number: 1,
         remaining: 3,
@@ -727,4 +729,5 @@ fn peer_fractional_score_survives_the_presentation_cache() {
     assert!(expanded.contains("7.500/10"), "{expanded}");
     assert!(expanded.contains("2 ballots"), "{expanded}");
     assert!(!expanded.contains("@claude · 0"));
+    assert!(expanded.contains("tie: judge"), "{expanded}");
 }

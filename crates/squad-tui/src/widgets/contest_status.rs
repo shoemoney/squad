@@ -792,24 +792,22 @@ pub fn result_summary(session: &crate::session::Session, state: &ContestState) -
             .and_then(|c| c.verdict.as_ref())
             .map(|v| format!("Winner: @{}", v.verdict.verdict.winner));
     } else if kind == ContestKind::Tournament {
-        summary = session
-            .tournaments
-            .get(&id)
-            .and_then(|v| v.champion.as_ref())
-            .map(|winner| {
-                format!(
-                    "Champion: @{winner}{}",
-                    if session
-                        .tournaments
-                        .get(&id)
-                        .is_some_and(|v| v.judge_model == "peers")
-                    {
-                        " · peers"
-                    } else {
-                        ""
-                    }
-                )
-            });
+        summary = session.tournaments.get(&id).and_then(|v| {
+            v.champion.as_ref().map(|winner| {
+                let jury = if v.judge_model == "peers" {
+                    format!(
+                        " · peers{}",
+                        v.jury_rule.as_ref().map_or_else(String::new, |r| format!(
+                            " · {}",
+                            super::tournament::votes::decision(r)
+                        ))
+                    )
+                } else {
+                    String::new()
+                };
+                format!("Champion: @{winner}{jury}")
+            })
+        });
     }
     match summary.filter(|s| !s.trim().is_empty()) {
         Some(summary) => {
@@ -825,7 +823,17 @@ pub fn result_summary(session: &crate::session::Session, state: &ContestState) -
             ContestKind::Rank => "No ranking produced",
             ContestKind::Trace => "No verified claim ledger produced",
             ContestKind::Debate => "No verdict produced",
-            ContestKind::Tournament => "No champion selected",
+            ContestKind::Tournament => {
+                if session
+                    .tournaments
+                    .get(&id)
+                    .is_some_and(|v| v.judge_model == "peers")
+                {
+                    "No champion selected · peers"
+                } else {
+                    "No champion selected"
+                }
+            }
             _ => "No final result produced",
         }
         .into(),

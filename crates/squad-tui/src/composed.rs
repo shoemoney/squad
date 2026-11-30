@@ -993,6 +993,9 @@ impl Composed {
                     if let Some(champion) = &view.champion {
                         lines.push(format!("Champion: @{champion}"));
                     }
+                    if let Some(rule) = &view.jury_rule {
+                        lines.push(format!("Last accepted round · peers · {rule}"));
+                    }
                     for round in view.rounds.iter().filter(|_| expanded) {
                         for entry in &round.entries {
                             if !entry.text.is_empty() {

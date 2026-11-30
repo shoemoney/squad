@@ -974,6 +974,16 @@ async fn peer_jury_keeps_eliminated_voters_and_delivers_private_critiques() {
     );
     f.wait(|| f.count("tournament.champion") == 1).await;
     let db = f.db();
+    let mut frozen = db
+        .prepare("SELECT state_json FROM tournament_rounds")
+        .unwrap();
+    for raw in frozen.query_map([], |r| r.get::<_, String>(0)).unwrap() {
+        let value: serde_json::Value = serde_json::from_str(&raw.unwrap()).unwrap();
+        assert!(
+            value.get("labels").is_none() && value.get("voter").is_none(),
+            "executor capability must not expose identity mappings"
+        );
+    }
     let mut q = db
         .prepare("SELECT payload FROM events WHERE kind='tournament.ranking' ORDER BY seq")
         .unwrap();
@@ -1007,6 +1017,10 @@ async fn peer_jury_keeps_eliminated_voters_and_delivers_private_critiques() {
         )
         .unwrap();
     assert!(feedback.contains("Voter "), "{feedback}");
+    assert!(
+        feedback.contains("\"score\":8.0") || feedback.contains("\"score\": 8.0"),
+        "{feedback}"
+    );
     f.assert_ledger();
     let reserved: i64 = db
         .query_row(
@@ -1139,6 +1153,11 @@ async fn peer_below_quorum_is_labelled_as_judge_fallback() {
         .unwrap();
     let r: TournamentRanking = serde_json::from_str(&raw).unwrap();
     assert!(r.peer.unwrap().rule.starts_with("judge fallback"));
+    assert!(
+        r.ranking
+            .iter()
+            .all(|r| r.critique.as_ref().unwrap().contains("Judge (fallback):"))
+    );
     room.shutdown().await.unwrap();
 }
 #[tokio::test]

@@ -900,6 +900,10 @@ async fn stdio_peer_jury_argument_estimate_and_vote_export() {
     .await
     .unwrap();
     let result = session.tool("squad_contest_result", run).await;
+    assert!(
+        result["juryRule"].as_str().is_some_and(|r| !r.is_empty()),
+        "{result}"
+    );
     let text = result.to_string();
     assert!(text.contains("Jury: peers"), "{result}");
     assert!(text.contains("Blind label"), "{result}");

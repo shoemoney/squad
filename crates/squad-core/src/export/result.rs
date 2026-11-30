@@ -578,7 +578,15 @@ fn tournament(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         .trim_start_matches("Champion: ")
         .to_owned();
     let name = champ.split(" · ").next().unwrap_or(&champ).to_owned();
+    let jury = doc
+        .prefixed("Accepted ranking")
+        .last()
+        .and_then(|s| s.body.lines().find(|l| l.starts_with("Jury: peers")))
+        .unwrap_or("");
     let mut body = format!("**Champion:** {champ}\n\n");
+    if !jury.is_empty() {
+        let _ = writeln!(body, "{jury}\n");
+    }
     let table = clean(&doc.secs[at].body);
     if !table.is_empty() {
         let _ = write!(body, "### Final placements\n\n{table}\n\n");
@@ -603,8 +611,13 @@ fn tournament(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     }
     Some(Parts {
         summary: format!(
-            "{name} won the tournament after {} ({rankings} accepted rankings, including replays).",
-            plural(rounds, "elimination round", "elimination rounds")
+            "{name} won the tournament after {} ({rankings} accepted rankings, including replays).{}",
+            plural(rounds, "elimination round", "elimination rounds"),
+            if jury.is_empty() {
+                String::new()
+            } else {
+                format!(" {jury}.")
+            }
         ),
         body,
         appendix,

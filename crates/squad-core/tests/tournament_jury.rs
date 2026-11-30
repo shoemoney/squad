@@ -225,3 +225,11 @@ fn short_nicks_do_not_erase_letters_inside_ordinary_words() {
         "[redacted] plan for [redacted] data lab; draft_[redacted]."
     );
 }
+
+#[test]
+fn peer_call_budget_covers_only_allowed_attempts_and_grows_with_rounds() {
+    use squad_core::router::tournament_jury::call_counts;
+    assert_eq!(call_counts(3), (13, 34));
+    assert_eq!(call_counts(4), (24, 63));
+    assert_eq!(call_counts(6), (55, 145));
+}

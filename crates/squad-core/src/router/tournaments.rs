@@ -303,12 +303,11 @@ pub fn prepare(
             &serde_json::json!({"prompt":include_str!("../../prompts/tournament.voter.md")}),
         )?;
     }
-    let (mut normal, mut reserved) =
-        crate::orchestrator::tournament::call_counts(entrants.len() as u32);
-    if setup.jury == TournamentJury::Peers {
-        normal += entrants.len() as u32 * (entrants.len() as u32 - 1);
-        reserved += 3 * entrants.len() as u32 * (entrants.len() as u32 - 1);
-    }
+    let (normal, reserved) = if setup.jury == TournamentJury::Peers {
+        super::tournament_jury::call_counts(entrants.len() as u32)
+    } else {
+        crate::orchestrator::tournament::call_counts(entrants.len() as u32)
+    };
     let pack = PromptPack::from_override_dir(config.and_then(|c| c.prompts.directory.as_deref()))
         .map_err(|_| invalid())?;
     let mut history = 0_u64;
@@ -323,9 +322,17 @@ pub fn prepare(
     let mut planned = steps(&pack, entrants, setup.prompt.as_str(), history)?;
     if setup.jury == TournamentJury::Peers {
         for step in planned.iter_mut().filter(|s| s.kind == WorkKind::Reply) {
+            step.attempts = 2;
+            // The capability retains only the immediately preceding own result;
+            // that entry can receive k-1 voter outputs plus an optional judge output.
             step.data += entrants.len() as u64
-                * u64::from(setup.total_rounds)
                 * super::bounds::artifact(constants::FINAL_JUDGE_VISIBLE_TOKENS);
+        }
+        for step in planned
+            .iter_mut()
+            .filter(|s| s.kind == WorkKind::JudgeTournament)
+        {
+            step.attempts = 3;
         }
         let votes = planned
             .iter()
@@ -379,7 +386,11 @@ pub fn prepare(
                     settings["jury"] = "peers".into();
                     settings["votingCalls"] = (entrants.len() * (entrants.len() - 1)).into();
                 }
-                settings["replays"] = 1.into();
+                settings["replays"] = if setup.jury == TournamentJury::Peers {
+                    0.into()
+                } else {
+                    1.into()
+                };
                 settings["entryAttempts"] = 2.into();
                 settings["judgeAttempts"] = 3.into();
                 settings
@@ -388,7 +399,11 @@ pub fn prepare(
         total_rounds: setup.total_rounds,
         entry_attempts: 2,
         judge_attempts: 3,
-        replays: 1,
+        replays: if setup.jury == TournamentJury::Peers {
+            0
+        } else {
+            1
+        },
     };
     tx.execute("UPDATE contests SET plan_id=?,plan_json=?,pending_request_json=?,expires_at=? WHERE contest_id=?",params![plan.base.plan_id.to_string(),serde_json::to_string(&plan)?,serde_json::json!({"input":input,"admissionMaxMicros":max,"confirmation":if preconfirmed {Confirmation::Preconfirmed}else if estimated>threshold {Confirmation::Explicit}else{Confirmation::Automatic}}).to_string(),plan.base.expires_at.to_rfc3339(),contest.to_string()])?;
     let e = emit(
@@ -709,7 +724,16 @@ pub(crate) fn finish(
             ],
         )?;
         // Only this entrant's result notice enters its capability.
-        let content = pack.tournament_result(&result).map_err(|_| invalid())?;
+        let content = if let Some(score) = ranking
+            .peer
+            .as_ref()
+            .and_then(|p| p.scores.iter().find(|s| s.entrant == row.nick))
+        {
+            pack.tournament_peer_result(&result, score.score)
+        } else {
+            pack.tournament_result(&result)
+        }
+        .map_err(|_| invalid())?;
         squad_store::history::project(
             tx,
             &squad_store::history::attributed(

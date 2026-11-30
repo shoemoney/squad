@@ -30,3 +30,24 @@ pub(crate) fn critique(
     }
     text
 }
+
+/// Compact, explicit outcomes fit the two-line room bar on narrow terminals.
+pub(crate) fn decision(rule: &str) -> &'static str {
+    if rule.starts_with("judge fallback") {
+        "judge fallback (quorum)"
+    } else if rule.contains("lower previous-round score") {
+        "tie: prior score"
+    } else if rule.contains("later roster order") {
+        "tie: roster order"
+    } else if rule.contains("tie-break: judge") {
+        "tie: judge"
+    } else if rule.contains("lower median") {
+        "tie: lower median"
+    } else if rule.contains("last-place votes") {
+        "tie: last-place votes"
+    } else if rule == "mean" {
+        "mean"
+    } else {
+        "median"
+    }
+}

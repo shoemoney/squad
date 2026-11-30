@@ -827,7 +827,12 @@ fn validate_envelope(
                     && p.base.participants.len() >= 3
                     && unique(&p.base.participants)
                     && p.total_rounds == p.base.participants.len() as u32 - 1
-                    && p.replays == 1
+                    && p.replays
+                        == if p.base.settings["jury"] == "peers" {
+                            0
+                        } else {
+                            1
+                        }
                     && p.entry_attempts == 2
                     && p.judge_attempts == 3,
                 "invalid tournament preflight",

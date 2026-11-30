@@ -46,6 +46,7 @@ pub struct TournamentView {
     pub state: String,
     pub reason: Option<String>,
     pub judge_model: String,
+    pub jury_rule: Option<String>,
     pub entrants: Vec<Entrant>,
     pub survivors: Vec<String>,
     pub current_round: u32,
@@ -194,7 +195,18 @@ pub fn render(
         }
     }
     if let Some(champion) = &view.champion {
-        rects.champion = p.text(&format!("CHAMPION · @{champion}"), heading(palette));
+        rects.champion = p.text(
+            &format!(
+                "CHAMPION · @{champion}{}",
+                view.jury_rule
+                    .as_ref()
+                    .map_or_else(String::new, |r| format!(
+                        " · peers · {}",
+                        votes::decision(r)
+                    ))
+            ),
+            heading(palette),
+        );
     }
     if !view.placements.is_empty() {
         p.text("FINAL PLACEMENTS", heading(palette));

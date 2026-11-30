@@ -84,6 +84,7 @@ impl TournamentView {
                 }
             }
             EnvelopePayload::TournamentRanking(r) => {
+                self.jury_rule = r.peer.as_ref().map(|p| p.rule.clone());
                 let round = self.round_mut(r.round, r.replay);
                 round.ranking = r
                     .ranking

@@ -283,6 +283,11 @@ impl Backend {
             .map_err(|error| BackendError::new(error.code, "Could not export the tournament."))?;
         let mut result = summarize(room, run).await?;
         result["champion"] = json!(run.champion.map(|c| &c.champion));
+        if run.champion.is_some()
+            && let Some(peer) = run.rankings.last().and_then(|r| r.peer.as_ref())
+        {
+            result["juryRule"] = json!(peer.rule);
+        }
         result["winnerPlan"] = json!(winner_plan);
         result["rankings"] = json!(run.rankings);
         result["placements"] = json!(run.champion.map(|c| &c.placements));

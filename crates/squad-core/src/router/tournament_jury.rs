@@ -7,6 +7,14 @@ use squad_protocol::*;
 use squad_store::{Result, commit::CommitGroup};
 use std::collections::BTreeMap;
 
+/// Normal calls include a possible judge per round; reservations cover every
+/// allowed entry/voter/judge attempt, with no full-round peer replay.
+pub fn call_counts(k: u32) -> (u32, u32) {
+    let answers: u32 = (2..=k).sum();
+    let votes = k * k.saturating_sub(1);
+    let judges = k.saturating_sub(1);
+    (answers + votes + judges, 2 * answers + 3 * (votes + judges))
+}
 fn scope(s: &TournamentState) -> String {
     format!("tournament.jury.{}.{}", s.round, s.replay)
 }
@@ -298,7 +306,10 @@ pub fn advance(
     binding.effort = ReasoningEffort::High;
     squad_store::work::insert(tx, &w, &binding, None)?;
     super::contests::queued(tx, group, &w)?;
-    tx.execute("UPDATE tournament_rounds SET judge_work_id=?,state_json=? WHERE contest_id=? AND round=? AND replay=?",params![w.work_id.to_string(),serde_json::json!({"prompt":rendered,"repair":pack.template("tournament.repair").map_err(|_|gate::invalid())?,"labels":map,"voter":voter}).to_string(),s.contest_id.to_string(),s.round,s.replay])?;
+    tx.execute("UPDATE tournament_rounds SET judge_work_id=?,state_json=? WHERE contest_id=? AND round=? AND replay=?",params![w.work_id.to_string(),serde_json::json!({"prompt":rendered,"repair":pack.template("tournament.repair").map_err(|_|gate::invalid())?}).to_string(),s.contest_id.to_string(),s.round,s.replay])?;
+    // Frozen executor inputs contain blind material only. The decode map stays
+    // outside the WorkReader capability, in a router-only private map.
+    tx.execute("INSERT INTO contest_private_maps VALUES (?,?,?) ON CONFLICT(contest_id,scope_key) DO UPDATE SET map_json=excluded.map_json",params![s.contest_id.to_string(),format!("{}.current",scope(s)),serde_json::json!({"labels":map,"voter":voter}).to_string()])?;
     Ok(())
 }
 #[allow(clippy::type_complexity)]
@@ -306,7 +317,7 @@ fn current(
     db: &Connection,
     s: &TournamentState,
 ) -> Result<(Work, Vec<(String, MemberNick)>, Option<MemberNick>)> {
-    let (raw,w):(String,String)=db.query_row("SELECT state_json,judge_work_id FROM tournament_rounds WHERE contest_id=? AND round=? AND replay=?",params![s.contest_id.to_string(),s.round,s.replay],|r|Ok((r.get(0)?,r.get(1)?)))?;
+    let (raw,w):(String,String)=db.query_row("SELECT p.map_json,r.judge_work_id FROM tournament_rounds r JOIN contest_private_maps p ON p.contest_id=r.contest_id AND p.scope_key=? WHERE r.contest_id=? AND r.round=? AND r.replay=?",params![format!("{}.current",scope(s)),s.contest_id.to_string(),s.round,s.replay],|r|Ok((r.get(0)?,r.get(1)?)))?;
     let v: serde_json::Value = serde_json::from_str(&raw)?;
     Ok((
         squad_store::work::template(db, w.parse().map_err(|_| gate::invalid())?)?
@@ -507,7 +518,25 @@ fn complete(
             .enumerate()
             .map(|(i, n)| {
                 let score = p.scores.iter().find(|v| &v.entrant == n);
-                let critiques = feedback(s.contest_id, s.round, n, &p);
+                let mut critiques = feedback(s.contest_id, s.round, n, &p);
+                if let Some((response, map)) = judge
+                    && let Some((label, _)) = map.iter().find(|(_, target)| target == n)
+                    && let Some(row) = response.ranking.iter().find(|r| &r.label == label)
+                {
+                    if !critiques.is_empty() {
+                        critiques.push('\n');
+                    }
+                    critiques.push_str(&format!(
+                        "Judge ({}): {}/10 · {}",
+                        if p.rule.starts_with("judge fallback") {
+                            "fallback"
+                        } else {
+                            "tie-break"
+                        },
+                        row.score,
+                        row.critique
+                    ));
+                }
                 TournamentRank {
                     nick: n.clone(),
                     rank: i as u32 + 1,

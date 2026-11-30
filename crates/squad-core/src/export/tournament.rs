@@ -37,10 +37,15 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
             paragraph(
                 out,
                 &format!(
-                    "Planned calls: {} · estimated ${:.4} · reserved ${:.4} including retries and one replay per round",
+                    "Planned calls: {} · estimated ${:.4} · reserved ${:.4} {}",
                     p.base.estimate.model_calls,
                     p.base.estimate.estimated_usd,
-                    p.base.estimate.reserved_usd
+                    p.base.estimate.reserved_usd,
+                    if p.base.settings["jury"] == "peers" {
+                        "including retries and optional tie/quorum judge calls"
+                    } else {
+                        "including retries and one replay per round"
+                    }
                 ),
             );
         }
