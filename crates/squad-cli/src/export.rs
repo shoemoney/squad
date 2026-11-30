@@ -42,16 +42,9 @@ fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o600);
+        options.mode(0o600).custom_flags(libc::O_NOFOLLOW);
     }
-    // mode() applies only on creation; tighten existing files without adding permissions.
     let mut file = options.open(path)?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let mode = file.metadata()?.permissions().mode() & 0o600;
-        file.set_permissions(std::fs::Permissions::from_mode(mode))?;
-    }
     file.write_all(bytes)?;
     file.flush()
 }

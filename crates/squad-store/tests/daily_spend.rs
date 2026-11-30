@@ -224,3 +224,13 @@ fn catalog_fixed_fees_fail_closed_and_actual_receipt_settles_search_cost() {
         })
         .unwrap();
 }
+
+#[test]
+fn unbounded_search_charges_cannot_be_admitted_as_one_search() {
+    let pricing = serde_json::json!({"prompt":"0","completion":"0","web_search":"0.018"});
+    let supported = vec!["web_search_options".into()];
+    assert!(a::CatalogPrices::for_model("fixture/agentic-search", &pricing, &supported).is_err());
+    let prices =
+        a::CatalogPrices::for_model("perplexity/sonar-pro-search", &pricing, &supported).unwrap();
+    assert_eq!(prices.fixed, 0.018);
+}

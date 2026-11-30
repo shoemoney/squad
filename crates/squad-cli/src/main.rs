@@ -193,6 +193,28 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
             config.data_dir = session.data_dir.clone();
         }
     }
+    let upgrade_notice = if matches!(cli.command, None | Some(Command::Send(_) | Command::Mcp(_))) {
+        if let Ok(config) = &config {
+            let default_roster = config
+                .agents
+                .iter()
+                .any(|a| a.nick.as_str() == "perplexity")
+                && effective.source("SQUAD_MODEL_PERPLEXITY")
+                    == squad_protocol::config::VariableSource::Default;
+            squad_cli::onboarding::perplexity_upgrade_notice(
+                log_dir.as_deref().unwrap_or(&config.data_dir),
+                default_roster,
+            )
+            .map_err(|_| "Could not save upgrade notice state.")?
+        } else {
+            None
+        }
+    } else {
+        None
+    };
+    if let Some(notice) = &upgrade_notice {
+        eprintln!("{notice}");
+    }
     if let Some(Command::Export(export)) = &cli.command {
         let data_dir = effective
             .data_dir(&options)
@@ -354,7 +376,7 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
     }
     let startup = if cli.command.is_none() {
         Some(
-            squad_tui::startup::StartupSession::begin(&config)
+            squad_tui::startup::StartupSession::begin_with_notice(&config, upgrade_notice)
                 .map_err(|_| "Terminal application failed.")?,
         )
     } else {

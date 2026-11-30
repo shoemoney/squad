@@ -612,6 +612,28 @@ async fn seven_member_all_and_perplexity_replies_preserve_sources_and_actual_cos
     let events = squad_store::events::page(&db, None, usize::MAX).unwrap();
     let sources=events.iter().filter(|e| matches!(&e.content,EnvelopePayload::MessageFinal(m) if m.content.contains("Sources\n- https://example.com/fixture-source"))).count();
     assert_eq!(sources, 2);
+    let accounts = events
+        .iter()
+        .filter(|e| matches!(e.content, EnvelopePayload::UsageRecord(_)))
+        .count();
+    let budgets = events
+        .iter()
+        .filter(|e| matches!(e.content, EnvelopePayload::BudgetState(_)))
+        .count();
+    eprintln!(
+        "eight replies: {accounts} UsageRecord events, {budgets} BudgetState events, {} total events",
+        events.len()
+    );
+    assert!(accounts <= 8 * 6, "per-chunk accounting: {accounts}");
+    let mut per_work = BTreeMap::new();
+    for event in &events {
+        if let EnvelopePayload::UsageRecord(record) = &event.content {
+            *per_work.entry(record.work_id).or_insert(0usize) += 1;
+        }
+    }
+    assert_eq!(per_work.len(), 8);
+    assert!(per_work.values().all(|count| *count == 4), "{per_work:?}");
+
     assert!(events.iter().any(|e| matches!(&e.content,EnvelopePayload::UsageRecord(u) if u.provider_metadata.contains_key("citations") && u.provider_metadata.contains_key("search_results"))));
     room.shutdown().await.unwrap();
 }

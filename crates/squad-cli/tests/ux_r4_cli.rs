@@ -484,7 +484,11 @@ async fn fresh_mcp_completes_handshake_without_provider_io() {
 fn provider_start_failure_in_real_terminal_leaves_no_session() {
     use portable_pty::{CommandBuilder, PtySize, native_pty_system};
     use std::{
-        io::Read,
+        io::{Read, Write},
+        sync::{
+            Arc,
+            atomic::{AtomicBool, Ordering},
+        },
         time::{Duration, Instant},
     };
     let tmp = tempfile::tempdir().unwrap();
@@ -507,26 +511,58 @@ fn provider_start_failure_in_real_terminal_leaves_no_session() {
     let mut child = pair.slave.spawn_command(command).unwrap();
     drop(pair.slave);
     let mut reader = pair.master.try_clone_reader().unwrap();
+    let mut writer = pair.master.take_writer().unwrap();
+    let notice_ready = Arc::new(AtomicBool::new(false));
+    let observed_notice = notice_ready.clone();
     let draining = std::thread::spawn(move || {
         let mut bytes = Vec::new();
-        let _ = reader.read_to_end(&mut bytes);
+        let mut terminal = vt100::Parser::new(
+            std::num::NonZeroU16::new(24).unwrap(),
+            std::num::NonZeroU16::new(100).unwrap(),
+            0,
+        );
+        let mut buffer = [0; 4096];
+        while let Ok(count) = reader.read(&mut buffer) {
+            if count == 0 {
+                break;
+            }
+            bytes.extend_from_slice(&buffer[..count]);
+            terminal.process(&buffer[..count]);
+            if terminal.screen().contents().contains("Enter to continue") {
+                observed_notice.store(true, Ordering::Release);
+            }
+        }
         bytes
     });
     let deadline = Instant::now() + Duration::from_secs(15);
+    let mut acknowledged_notice = false;
     let status = loop {
+        if !acknowledged_notice && notice_ready.load(Ordering::Acquire) {
+            writer.write_all(b"\r").unwrap();
+            writer.flush().unwrap();
+            acknowledged_notice = true;
+        }
         if let Some(status) = child.try_wait().unwrap() {
             break status;
         }
         if Instant::now() >= deadline {
             child.kill().unwrap();
             child.wait().unwrap();
-            panic!("failed startup did not exit");
+            panic!(
+                "failed startup did not exit; notice ready={}, acknowledged={acknowledged_notice}",
+                notice_ready.load(Ordering::Acquire)
+            );
         }
         std::thread::sleep(Duration::from_millis(15));
     };
+    drop(writer);
     drop(pair.master);
     let bytes = draining.join().unwrap();
     let text = String::from_utf8_lossy(&bytes);
+    assert!(
+        acknowledged_notice,
+        "default roster notice was not displayed: {text}"
+    );
     assert!(!status.success(), "{text}");
     assert!(text.contains("model list"), "{text}");
     assert!(

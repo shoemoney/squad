@@ -785,3 +785,157 @@ async fn a_terminal_reporting_a_white_background_gets_the_light_theme_unless_ove
         pty.send(b"\x03");
     }
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn signal_mid_stream_restart_accounts_each_provider_call_once() {
+    if pty_deadline::run_test("signal_mid_stream_restart_accounts_each_provider_call_once") {
+        return;
+    }
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let catalog = provider(vec![]).await;
+    let upstream = catalog.base_url();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let proxy = tokio::spawn(async move {
+        loop {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let upstream = upstream.clone();
+            tokio::spawn(async move {
+                let mut bytes = Vec::new();
+                let mut buf = [0; 4096];
+                while !bytes.windows(4).any(|w| w == b"\r\n\r\n") {
+                    let n = socket.read(&mut buf).await.unwrap();
+                    if n == 0 {
+                        return;
+                    }
+                    bytes.extend_from_slice(&buf[..n]);
+                }
+                let header = String::from_utf8_lossy(&bytes);
+                if header.starts_with("POST ") {
+                    let chunk = fake_openrouter::event(
+                        serde_json::json!({"id":"signal-original","model":MODEL,"choices":[{"delta":{"content":"PARTIAL_BEFORE_SIGNAL"}}]}),
+                    );
+                    socket.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n{chunk}").as_bytes()).await.unwrap();
+                    // Keep the response in flight after visible output and durable identity.
+                    std::future::pending::<()>().await;
+                } else {
+                    let path = header.split_whitespace().nth(1).unwrap();
+                    let body = reqwest::get(format!(
+                        "{}{}",
+                        upstream,
+                        path.trim_start_matches("/api/v1/")
+                    ))
+                    .await
+                    .unwrap()
+                    .bytes()
+                    .await
+                    .unwrap();
+                    socket.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len()).as_bytes()).await.unwrap();
+                    socket.write_all(&body).await.unwrap();
+                }
+            });
+        }
+    });
+    let root = tempfile::tempdir().unwrap();
+    let url = format!("http://{address}/api/v1/");
+    let mut pty = Pty::spawn(
+        root.path(),
+        Some(&catalog),
+        &[("OPENROUTER_BASE_URL", &url)],
+    );
+    pty.wait_for("the room to render", ready_screen);
+    pty.send(b"@a crash-billing-check\r");
+    pty.wait_for("visible partial stream", |s| {
+        s.contains("PARTIAL_BEFORE_SIGNAL")
+    });
+    pty.signal("KILL");
+    pty.wait_exit();
+    drop(pty);
+    proxy.abort();
+    let fresh = provider(vec![fake_openrouter::streaming(
+        "RECOVERED_SIGNAL_REPLY",
+        "stop",
+    )])
+    .await;
+    fresh
+        .generation(
+            "signal-original",
+            serde_json::json!({"tokens_prompt":11,"tokens_completion":17,"total_cost":0.000045}),
+        )
+        .await;
+    let mut resumed = Pty::spawn(root.path(), Some(&fresh), &[]);
+    resumed.wait_for("recovered signal reply", |s| {
+        s.contains("RECOVERED_SIGNAL_REPLY")
+    });
+    resumed.send(b"\x03");
+    assert_eq!(resumed.wait_exit().exit_code(), 0);
+    let db = rusqlite::Connection::open(session_dir(root.path()).join("squad.db")).unwrap();
+    let calls: i64 = db
+        .query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(calls, 2, "original call and the authorized recovery call");
+    let rows: i64 = db
+        .query_row(
+            "SELECT COUNT(*) FROM attempts WHERE reported_cost_micros IS NOT NULL",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(
+        rows, 2,
+        "each provider call has exactly one durable accounting row"
+    );
+    let spent: i64 = db
+        .query_row("SELECT SUM(spent_micros) FROM spend_daily", [], |r| {
+            r.get(0)
+        })
+        .unwrap();
+    assert_eq!(
+        spent, 90,
+        "two distinct calls charged once each, with no duplicate settlement"
+    );
+    assert_eq!(
+        fresh.captured_bodies().await.len(),
+        1,
+        "one recovery dispatch"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn default_roster_upgrade_notice_stays_visible_before_any_provider_call() {
+    if pty_deadline::run_test(
+        "default_roster_upgrade_notice_stays_visible_before_any_provider_call",
+    ) {
+        return;
+    }
+    let server = provider(vec![]).await;
+    let root = tempfile::tempdir().unwrap();
+    let base = server.base_url();
+    let mut pty = Pty::spawn(
+        root.path(),
+        None,
+        &[
+            ("OPENROUTER_API_KEY", "fixture-key"),
+            ("OPENROUTER_BASE_URL", &base),
+        ],
+    );
+    pty.wait_for("the default roster upgrade notice", |s| {
+        s.contains("Squad 0.6.0 added @perplexity")
+    });
+    let screen = pty.contents();
+    for expected in [
+        "$0.018",
+        "$3/M",
+        "$15/M",
+        "@all",
+        "remove",
+        "SQUAD_MODEL_CLAUDE",
+        "Enter to continue",
+    ] {
+        assert!(screen.contains(expected), "{expected}: {screen}");
+    }
+    assert!(server.captured_bodies().await.is_empty());
+    pty.send(b"\x03");
+    assert_eq!(pty.wait_exit().exit_code(), 130);
+    assert_restored(&pty);
+}

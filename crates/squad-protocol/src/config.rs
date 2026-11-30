@@ -553,7 +553,9 @@ impl EffectiveEnvironment {
                 .cloned()
                 .unwrap_or_else(|| default.to_owned())
         };
-        let api_key = get("OPENROUTER_API_KEY", "");
+        let api_key = get("OPENROUTER_API_KEY", "")
+            .trim_matches([' ', '\t', '\r'])
+            .to_owned();
         if api_key.trim().is_empty() {
             errors.push(ConfigError::MissingApiKey);
         } else if api_key == "your-key-here"

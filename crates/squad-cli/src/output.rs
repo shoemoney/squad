@@ -105,6 +105,10 @@ impl Output<'_> {
                 estimate.reserved_usd,
                 estimate.remaining_usd
             )?;
+            writeln!(
+                self.stdout,
+                "Search fees: Sonar Pro Search per request; unbounded fees refused."
+            )?;
             match preflight {
                 PendingPreflight::Debate(p) => {
                     writeln!(

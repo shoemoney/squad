@@ -313,14 +313,25 @@ async fn resume_keeps_a_failed_reply_retryable_and_a_retried_one_retired() {
     rig.close().await;
     rig.open().await;
     assert_stale_rejection(&rig.retry(failed).await);
-    tokio::time::sleep(Duration::from_millis(500)).await;
+    rig.say("@member0 resume barrier").await;
+    rig.until("the post-resume barrier reply", |db| {
+        db.query_row(
+            "SELECT status FROM work ORDER BY rowid DESC LIMIT 1",
+            [],
+            |r| r.get::<_, String>(0),
+        )
+        .ok()
+        .filter(|status| status == "completed")
+    })
+    .await;
+    rig.close().await;
     assert_eq!(
         rig.server.chat_requests(MEMBER0),
-        sent,
-        "resume re-sends nothing"
+        sent + 1,
+        "only the explicit barrier is sent after resume"
     );
     assert_eq!(rig.superseded().len(), 1);
-    rig.count_completed(1).await;
+    rig.count_completed(2).await;
 }
 
 #[tokio::test]
@@ -370,9 +381,21 @@ async fn stop_during_a_retry_then_resume_leaves_no_request_in_flight() {
         })
         .await;
     assert_eq!(status, "cancelled");
+    let sent = rig.server.chat_requests(MEMBER0);
     rig.close().await;
     rig.open().await;
-    tokio::time::sleep(Duration::from_secs(2)).await;
+    rig.say("@member0 stopped-reply barrier").await;
+    rig.until("the post-resume barrier reply", |db| {
+        db.query_row(
+            "SELECT status FROM work ORDER BY rowid DESC LIMIT 1",
+            [],
+            |r| r.get::<_, String>(0),
+        )
+        .ok()
+        .filter(|status| status == "completed")
+    })
+    .await;
+    assert_eq!(rig.server.chat_requests(MEMBER0), sent + 1);
     let db = rig.db();
     let status: String = db
         .query_row(

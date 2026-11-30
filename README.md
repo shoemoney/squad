@@ -1672,7 +1672,9 @@ For each call:
 
 1. **Prompt cost.** The catalog's prompt price times the size of the prompt Squad actually assembled for this request. The size is estimated the same way as the context-fit check, which overestimates rather than undercounts. It never exceeds what the model's context window admits (the window minus the output and a safety margin of the larger of `1,024` tokens or one twentieth of the context). Only if the prompt size is unavailable does Squad fall back to assuming the prompt fills that whole window.
 2. **Output cost.** The catalog's completion price times the output tokens. Output is the visible ceiling, capped by the model's published output limit. For reasoning-capable models, the reasoning budget is added.
-3. **Request and search fees.** Add catalog `pricing.request` once per attempt and `pricing.web_search` assuming one search per reply. Retries reserve these fees again. Perplexity lists $0.018 per search on top of token prices. Missing search pricing on a search-capable model, or a listed fee that cannot be parsed, produces `COST_UNKNOWN`. Actual provider-reported cost settles the bill, including any additional searches.
+3. **Request and search fees.** Add catalog `pricing.request` once per attempt and `pricing.web_search` as a documented per-request fee for Sonar Pro Search. Retries reserve these fees again. Perplexity lists $0.018 per request, including internal searches, on top of token prices. Missing search pricing on a search-capable model, or a listed fee that cannot be parsed, produces `COST_UNKNOWN`. Actual provider-reported cost settles the bill, including the documented request fee.
+
+Sonar Pro Search reserves its listed $0.018 fee once per provider attempt, including internal searches, plus the token bound. Other models with nonzero search fees are refused with `COST_UNKNOWN` until a documented bound is implemented. Squad sends no web search server tools, so their `max_uses` option does not cap native Sonar searches. See [OpenRouter’s model pricing](https://openrouter.ai/perplexity/sonar-pro-search).
 
 | Work | Visible output ceiling | Reasoning budget (reasoning models) |
 |------|------------------------|-------------------------------------|
@@ -1926,6 +1928,13 @@ SQUAD_MODEL_<NICK>=<OpenRouter model slug>
 - A process variable with the same name replaces the file's value. Other file lines still count.
 
 The seven default members span Anthropic, OpenAI, Google, xAI, Meta and Perplexity. If you already list `SQUAD_MODEL_*` entries in your environment file, add `SQUAD_MODEL_PERPLEXITY=perplexity/sonar-pro-search` to include the new member; explicit rosters keep their configured membership.
+
+On your first 0.6.0 run with the default roster, a notice explains that `@all` now includes Perplexity. Its listed price is $0.018 per request (including internal searches), plus $3/M input and $15/M output tokens. To remove it, explicitly list the previous six `SQUAD_MODEL_*` entries and omit `SQUAD_MODEL_PERPLEXITY`; a partial explicit roster contains only the entries you list. The notice supplies those six assignments.
+
+Streamed citations and search results are saved with the reply and shown as Sources. Repeated provider routing fields do not create per-chunk accounting events.
+
+Session selection reads the schema without scanning the whole store; `squad doctor` runs the full check. File exports refuse symlinks, create new files with mode 0600, and preserve existing file permissions.
+
 
 The default roster:
 

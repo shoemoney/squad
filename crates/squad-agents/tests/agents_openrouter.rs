@@ -749,7 +749,7 @@ async fn perplexity_uses_prompt_json_and_preserves_citations_and_extensions() {
         assert!(body.get(key).is_none(), "unsupported {key}: {body}");
     }
     let fake = fake::FakeOpenRouter::start().await;
-    let metadata = json!({"citations":["https://example.com/source"],"search_results":[{"url":"https://example.com/source"}],"future_extension":{"value":1}});
+    let metadata = json!({"citations":["https://example.com/source"],"search_results":[{"url":"https://example.com/source"}],"provider":"Mistral","system_fingerprint":"fp","service_tier":"default","future_extension":{"value":1}});
     fake.completions(vec![fake::raw_sse(format!(
         "{}{}",
         fake::event(metadata.clone()),
@@ -762,5 +762,5 @@ async fn perplexity_uses_prompt_json_and_preserves_citations_and_extensions() {
         .await;
     assert!(complete(&events, 1));
     assert_eq!(visible(&events, 1), "{\"answer\":true}");
-    assert!(events.iter().any(|event| matches!(event, StreamEvent::ResponseMetadata { fields } if serde_json::to_value(fields).unwrap() == metadata)));
+    assert!(events.iter().any(|event| matches!(event, StreamEvent::ResponseMetadata { fields } if serde_json::to_value(fields).unwrap() == json!({"citations":metadata["citations"],"search_results":metadata["search_results"]}))));
 }

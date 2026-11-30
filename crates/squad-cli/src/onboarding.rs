@@ -129,3 +129,34 @@ pub fn config_fix(error: &ConfigError, options: &LoadOptions) -> String {
         }
     }
 }
+
+/// One root-scoped notice, using the session notice channel on every frontend.
+pub fn perplexity_upgrade_notice(
+    root: &Path,
+    default_roster: bool,
+) -> std::io::Result<Option<String>> {
+    if !default_roster {
+        return Ok(None);
+    }
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    match options.open(root.join("notice-v0.6.0-perplexity")) {
+        Ok(file) => file.sync_all()?,
+        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => return Ok(None),
+        Err(error) => return Err(error),
+    }
+    let mut notice = String::from(
+        "Squad 0.6.0 added @perplexity to the default roster and every @all reply.\nSonar Pro Search: $0.018 per request (internal searches included), plus $3/M input and $15/M output tokens. Retries cost another request.\nTo remove it, explicitly list your members in your environment file, leaving out SQUAD_MODEL_PERPLEXITY. For the previous six defaults:\n",
+    );
+    for (nick, model) in squad_protocol::config::DEFAULT_MODELS {
+        if nick != "PERPLEXITY" {
+            notice.push_str(&format!("SQUAD_MODEL_{nick}={model}\n"));
+        }
+    }
+    Ok(Some(notice))
+}
