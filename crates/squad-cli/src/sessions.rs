@@ -111,20 +111,40 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
     }
     squad_core::room::check_data_dir(root)?;
     private_dir(root)?;
-    // A hard startup exit cannot drop its allocation while room initialization
-    // owns the lock. Retry conservative cleanup after that process has gone.
+    // Retry abandoned starts, including a discard interrupted between folder
+    // removal and index removal. The receipt lives outside the removed folder.
+    let mut abandoned = std::collections::BTreeSet::new();
     for id in session_folders(root)? {
-        let data_dir = root.join("sessions").join(&id);
-        if data_dir.join(".startup-pending").is_file() {
-            discard_failed_start(
-                root,
-                &Session {
-                    id,
-                    data_dir,
-                    notices: Vec::new(),
-                },
-            );
+        if root
+            .join("sessions")
+            .join(&id)
+            .join(".startup-pending")
+            .is_file()
+        {
+            abandoned.insert(id);
         }
+    }
+    for entry in std::fs::read_dir(root).map_err(|error| data_error(root, error))? {
+        let entry = entry.map_err(|error| data_error(root, error))?;
+        if let Some(id) = entry
+            .file_name()
+            .to_str()
+            .and_then(|name| name.strip_prefix(".startup-discard-"))
+            && uuid::Uuid::parse_str(id).is_ok()
+        {
+            abandoned.insert(id.to_owned());
+        }
+    }
+    for id in abandoned {
+        let data_dir = root.join("sessions").join(&id);
+        discard_failed_start(
+            root,
+            &Session {
+                id,
+                data_dir,
+                notices: Vec::new(),
+            },
+        );
     }
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
     let _index_lock = loop {
@@ -712,14 +732,35 @@ fn first_prompt(dir: &Path) -> Result<String, RoomError> {
         .collect())
 }
 
+fn finish_startup_discard(root: &Path, session: &Session, receipt: &Path) {
+    if let Ok(index) = Connection::open(root.join("sessions.db"))
+        && index
+            .execute("DELETE FROM sessions WHERE id=?", [&session.id])
+            .is_ok()
+    {
+        let _ = std::fs::remove_file(receipt);
+    }
+}
+
 /// Roll back a new interactive allocation only when it contains no events, attempts or budget records.
 pub fn discard_failed_start(root: &Path, session: &Session) {
     let Ok(_index_lock) = RoomLock::acquire(&root.join("sessions.lock")) else {
         return;
     };
+    let receipt = root.join(format!(".startup-discard-{}", session.id));
+    if receipt.is_file() && !session.data_dir.exists() {
+        finish_startup_discard(root, session, &receipt);
+        return;
+    }
     let Ok(_room_lock) = RoomLock::acquire(&session.data_dir.join("main.lock")) else {
         return;
     };
+    if receipt.is_file() && !session.data_dir.join("squad.db").exists() {
+        if std::fs::remove_dir_all(&session.data_dir).is_ok() {
+            finish_startup_discard(root, session, &receipt);
+        }
+        return;
+    }
     let empty = crate::export::open_readonly(&session.data_dir)
         .and_then(|db| {
             // Selection creates only session_meta. Logging/terminal failures can
@@ -735,13 +776,13 @@ pub fn discard_failed_start(root: &Path, session: &Session) {
         })
         .unwrap_or(false);
     if !empty {
+        let _ = std::fs::remove_file(&receipt);
         return;
     }
-    // Keep the index entry if deletion fails: discovery must retain damaged stores.
-    if std::fs::remove_dir_all(&session.data_dir).is_ok()
-        && let Ok(index) = Connection::open(root.join("sessions.db"))
-    {
-        let _ = index.execute("DELETE FROM sessions WHERE id=?", [&session.id]);
+    // Only a confirmed empty allocation gets a discard receipt. Never erase
+    // an arbitrary missing/damaged store from discovery.
+    if std::fs::write(&receipt, []).is_ok() && std::fs::remove_dir_all(&session.data_dir).is_ok() {
+        finish_startup_discard(root, session, &receipt);
     }
 }
 
@@ -779,6 +820,17 @@ impl Drop for StartupAllocation {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn startup_discard_receipt_finishes_index_cleanup_after_folder_removal() {
+        let root = tempfile::tempdir().unwrap();
+        let session = select(root.path(), None, true).unwrap();
+        let receipt = root.path().join(format!(".startup-discard-{}", session.id));
+        std::fs::write(&receipt, []).unwrap();
+        std::fs::remove_dir_all(&session.data_dir).unwrap();
+        assert!(list(root.path()).unwrap().is_empty());
+        assert!(!receipt.exists());
+    }
+
     #[test]
     fn hard_startup_exit_is_pruned_after_the_room_lock_is_released() {
         let root = tempfile::tempdir().unwrap();
