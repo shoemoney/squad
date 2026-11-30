@@ -155,7 +155,7 @@ On macOS use `shasum -a 256 -c` instead of `sha256sum -c`.
 ./setup.sh
 ```
 
-`./setup.sh --help` lists its options. It installs the toolchain it needs, builds the locked release binary at `target/release/squad` inside the checkout, and runs `squad doctor`; it does not put the binary on your `PATH`. A `.env` in the directory you run `squad` from is read first, so run it from the checkout or use the config-directory file from step 2. Prefer plain Cargo? `cargo install --path crates/squad-cli --root <empty-temp-directory>` installs the same binary.
+`./setup.sh --help` lists its options. By default it installs only the runtime toolchain (add `--dev-tools` for cargo-nextest and cargo-insta), builds the locked release binary at `target/release/squad` inside the checkout, creates a private `.env` if none exists (or the config-directory file with `--config-dir`, which works from any directory), and runs `squad doctor`. If the only thing missing is your key, it finishes with `Install complete: set your key, then run squad doctor.` instead of failing. It does not put the binary on your `PATH`. A `.env` in the directory you run `squad` from is read first, so run it from the checkout or use the config-directory file from step 2. Prefer plain Cargo? `cargo install --path crates/squad-cli --root <empty-temp-directory>` installs the same binary.
 
 </details>
 
@@ -235,7 +235,7 @@ squad
 
 <p align="center"><img src="docs/media/doctor-pass.png" alt="Terminal screenshot after installing: squad --version prints squad 0.2.1 and squad doctor reports Configuration PASS, Credential presence present, a writable data directory and Overall PASS." width="760"></p>
 
-<p align="center"><sub><i>What you should see: <code>Overall: PASS</code>. Without a key, <code>doctor</code> prints <code>Configuration: FAIL - OPENROUTER_API_KEY is required</code> and exits 1; see <a href="#-troubleshooting">Troubleshooting</a>.</i></sub></p>
+<p align="center"><sub><i>What you should see: <code>Overall: PASS</code>. Without a key, <code>doctor</code> prints <code>Configuration: FAIL - OPENROUTER_API_KEY is required</code> and exits 3; the <code>your-key-here</code> placeholder from <code>.env.example</code> is rejected the same way, offline, and never prints &ldquo;ready&rdquo;; see <a href="#-troubleshooting">Troubleshooting</a>.</i></sub></p>
 
 ### 4️⃣ Say hello to the squad
 
@@ -1273,7 +1273,7 @@ A participants list on the left, the conversation on the right. Everything below
 
 <p align="center"><img src="docs/media/palette.gif" alt="Ctrl+P opens a command palette; typing save, export or repaint narrows it, each entry says whether it runs or inserts and which key it replays." width="900"></p>
 
-<p align="center"><sub><i>Recorded 2026-11-29 on <b>v0.5.0</b> against the <b>offline fixture</b> (synthetic, no network, no key). <a href="docs/demo/palette.tape"><code>docs/demo/palette.tape</code></a>. Typing a key name such as <code>Ctrl+L</code> does not find its entry in v0.5.0; search by what it does (<code>repaint</code>).</i></sub></p>
+<p align="center"><sub><i>Recorded 2026-11-29 on <b>v0.5.0</b> against the <b>offline fixture</b> (synthetic, no network, no key). <a href="docs/demo/palette.tape"><code>docs/demo/palette.tape</code></a>. In v0.5.0, typing a key name such as <code>Ctrl+L</code> did not find its entry (this clip shows searching by what it does, <code>repaint</code>); after the round-4 fixes the palette and help search also accept the key itself, as <code>Ctrl+L</code>, <code>C-l</code> or <code>ctrl l</code>.</i></sub></p>
 
 <p align="center"><img src="docs/media/help-search.gif" alt="/help opens searchable help; pressing / and typing Ctrl+J, then export, filters the topics." width="900"></p>
 
@@ -1873,8 +1873,11 @@ Every failing command prints what happened in one sentence, then a `Fix:` line w
 | Code | Meaning |
 |---|---|
 | `0` | Success. |
-| `1` | A configuration, provider, execution, confirmation, export, storage or diagnostic failure. A waiting `send` also exits 1 if any addressed member ends in a terminal failure. |
-| `2` | Invalid command-line syntax or flags. |
+| `1` | A provider, execution, confirmation, export or diagnostic failure. A waiting `send` also exits 1 if any addressed member ends in a terminal failure. |
+| `2` | Invalid command-line syntax or flags, or an unknown or missing recipient. |
+| `3` | Configuration: a missing, placeholder or malformed `OPENROUTER_API_KEY`, or another invalid setting. |
+| `4` | Storage or lookup: the data directory is not writable, the storage ceiling is reached, or the room or session was not found. |
+| `5` | Unavailable: the provider or model catalog could not be reached, timed out, rate-limited, or the room is not ready yet. Usually temporary. |
 | `130` | Interrupted with Ctrl+C, after cleanup. |
 
 </details>
@@ -1996,7 +1999,7 @@ Every variable below is optional, except `OPENROUTER_API_KEY`. Run `squad doctor
 | Variable | Default | Meaning |
 |---|---|---|
 | `OPENROUTER_API_KEY` | None (required) | Your OpenRouter key. Never displayed. |
-| `OPENROUTER_BASE_URL` | `https://openrouter.ai/api/v1/` | API base URL. Keep the trailing slash. |
+| `OPENROUTER_BASE_URL` | `https://openrouter.ai/api/v1/` | API base URL. A missing trailing slash is added. |
 | `SQUAD_MODEL_<NICK>` | Six defaults above, when none are set | One roster member per variable. |
 | `SQUAD_JUDGE_MODEL` | `~anthropic/claude-fable-latest` | The summoned judge model. It is never a room member. |
 | `SQUAD_JUDGE_FALLBACKS` | `claude,openai` | Ordered fallback nicks when the judge model conflicts with a debate. Only checked against the roster when set explicitly. |
