@@ -34,6 +34,18 @@ pub fn frame_deadline(
         .min()?;
     Some(target.max(last_draw.map_or(Duration::ZERO, |last| last + FRAME_PERIOD)))
 }
+fn input_deadline(
+    now: Duration,
+    dirty: bool,
+    input_pending: bool,
+    paced: Option<Duration>,
+) -> Option<Duration> {
+    if input_pending && dirty {
+        Some(now)
+    } else {
+        paced
+    }
+}
 async fn wait_frame(deadline: Option<Instant>) {
     match deadline {
         Some(at) if at <= Instant::now() => {}
@@ -288,11 +300,10 @@ where
             if let Some(job) = app.pending_export.take() {
                 let room = room.clone(); ack = Some(tokio::spawn(async move { crate::actions::export_file(&*room, job).await }));
             }
-            let deadline = if input_pending && app.dirty {
-                Some(epoch + now)
-            } else {
-                frame_deadline(now, last_draw, app.dirty, app.ui_deadline(), app.fx.next_wake()).map(|at| epoch + at)
-            };
+            let deadline = input_deadline(
+                now, app.dirty, input_pending,
+                frame_deadline(now, last_draw, app.dirty, app.ui_deadline(), app.fx.next_wake()),
+            ).map(|at| epoch + at);
             tokio::select! {
                 biased;
                 event = input.recv() => match event { Some(Ok(event)) => { app.handle(event, app.now()); input_pending |= app.dirty; if let Some(job) = deliver_copy_via(app, clipboard, tool) { copy_job = Some(job); } }, Some(Err(e)) => return Err(Box::new(e) as Box<dyn std::error::Error>), None => { app.quit = true; } },
@@ -442,33 +453,14 @@ mod tests {
     use squad_protocol::{DebateStatus, EnvelopePayload, FeedItem};
     use tokio::sync::mpsc;
 
-    #[tokio::test(start_paused = true)]
-    async fn input_after_initial_frame_paints_before_another_timer_tick() {
-        let caps = TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap();
-        let mut app = App::new(caps);
-        app.composed.started = true;
-        app.tips_enabled = false;
-        let (tx, mut rx) = mpsc::channel(8);
-        tokio::spawn(async move {
-            // The initial ready draw completes before the loop yields to this task.
-            tx.send(Ok(Event::Key(crossterm::event::KeyEvent::new(
-                crossterm::event::KeyCode::Char('a'),
-                crossterm::event::KeyModifiers::NONE,
-            ))))
-            .await
-            .unwrap();
-            tokio::task::yield_now().await;
-            drop(tx);
-        });
-        let mut terminal = Terminal::new(ratatui::backend::TestBackend::new(80, 24)).unwrap();
-        run(&mut app, Arc::new(FakeRoom::new()), &mut terminal, &mut rx)
-            .await
-            .unwrap();
-        assert_eq!(
-            app.draws, 2,
-            "input must paint before yielding to a future tick"
-        );
-        assert_eq!(app.input.text(), "a");
+    #[test]
+    fn input_bypasses_pacing_but_idle_input_cannot_arm_a_frame() {
+        let now = Duration::from_millis(1);
+        let paced = frame_deadline(now, Some(Duration::ZERO), true, None, None);
+        assert_eq!(paced, Some(FRAME_PERIOD));
+        assert_eq!(input_deadline(now, true, true, paced), Some(now));
+        assert_eq!(input_deadline(now, true, false, paced), paced);
+        assert_eq!(input_deadline(now, false, true, None), None);
     }
 
     #[tokio::test(start_paused = true)]
