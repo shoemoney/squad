@@ -1,10 +1,6 @@
 //! Survey presentation uses committed core classifications and counts only.
 use crate::fx::survey::{Level, Motion, SurveyEffect, Votes};
-use ratatui::{
-    buffer::Buffer,
-    layout::Rect,
-    widgets::{Paragraph, Widget, Wrap},
-};
+use ratatui::{buffer::Buffer, layout::Rect, widgets::Widget};
 use squad_protocol::*;
 use std::time::Duration;
 #[derive(Debug, Clone, Default)]
@@ -108,24 +104,43 @@ pub fn render_geometry_with_palette(
             _ => squad_core::banner::BannerMode::On,
         });
     let mode = *MODE;
-    let banner = squad_core::banner::render("SURVEY", area.width as usize, mode);
+    let banner = crate::fx::banner::heading("SURVEY", area.width as usize, mode);
     let bh = banner.height().min(area.height as usize) as u16;
     for (i, line) in banner.lines.iter().take(bh as usize).enumerate() {
-        buffer.set_stringn(
+        let (label, rule) = crate::fx::banner::split_heading(line);
+        let (x, _) = buffer.set_stringn(
             area.x,
             area.y + i as u16,
-            line,
+            label,
             area.width as usize,
-            ratatui::style::Style::default(),
+            ratatui::style::Style::default().add_modifier(ratatui::style::Modifier::BOLD),
+        );
+        if !rule.is_empty() && x < area.right() {
+            buffer.set_stringn(
+                x,
+                area.y + i as u16,
+                rule,
+                usize::from(area.right() - x),
+                ratatui::style::Style::default().add_modifier(ratatui::style::Modifier::DIM),
+            );
+        }
+    }
+    // The report is Markdown, drawn as such: headings, emphasis and lists, never literal `#` and `**`.
+    let mut renderer = crate::markdown::MarkdownRenderer::new();
+    renderer.update("survey", &view.text(), true, usize::from(area.width));
+    let lines = renderer.row_count();
+    let shown = lines.min(usize::from(area.height - bh));
+    for (i, line) in renderer
+        .visible_rows(0..shown)
+        .lines
+        .into_iter()
+        .enumerate()
+    {
+        line.render(
+            Rect::new(area.x, area.y + bh + i as u16, area.width, 1),
+            buffer,
         );
     }
-    let text = view.text();
-    let paragraph = Paragraph::new(text).wrap(Wrap { trim: false });
-    let lines = paragraph.line_count(area.width);
-    paragraph.render(
-        Rect::new(area.x, area.y + bh, area.width, area.height - bh),
-        buffer,
-    );
     let mut y = area
         .y
         .saturating_add(bh)

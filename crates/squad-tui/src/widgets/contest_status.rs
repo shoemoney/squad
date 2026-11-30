@@ -458,6 +458,9 @@ pub fn has_details(state: &ContestState) -> bool {
 pub fn any_details(session: &crate::session::Session) -> bool {
     // Typed setup events can publish a live widget before its first state event.
     !session.debates.is_empty()
+        || !crate::failure_groups::collapse(session, false)
+            .leaders
+            .is_empty()
         || !session.grills.is_empty()
         || !session.tournaments.is_empty()
         || !session.census.is_empty()

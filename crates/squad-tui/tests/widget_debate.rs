@@ -353,7 +353,7 @@ fn narrow_banners_are_single_rows_and_state_labels_are_readable() {
 }
 
 #[test]
-fn wide_boundaries_use_prepared_art_and_middle_round_stays_compact() {
+fn every_round_heading_is_one_line_at_any_width() {
     let mut state = state();
     state.total_rounds = 3;
     state.round = 3;
@@ -368,9 +368,9 @@ fn wide_boundaries_use_prepared_art_and_middle_round_stays_compact() {
         &Palette::new(ColorTier::TrueColor),
     );
     assert_eq!(geometry.banners.len(), 3);
-    assert!(geometry.banners[0].1.height > 1);
-    assert_eq!(geometry.banners[1].1.height, 1);
-    assert!(geometry.banners[2].1.height > 1);
+    // Block letters are gone: the opening and closing boundaries are single rows like the rest.
+    assert!(geometry.banners.iter().all(|(_, r)| r.height == 1));
+    assert!(screen(&buf).contains("Round 3 / 3 · Closing ─"));
     assert!(screen(&buf).contains("Judge scoring…"));
 }
 

@@ -158,11 +158,7 @@ fn check(session: &Session, composed: &mut Composed, id: ContestId, heading: &st
     .filter(|part| !part.is_empty())
     .collect::<Vec<_>>()
     .join("\n");
-    assert_eq!(
-        text.lines().next().map(str::trim_end),
-        Some(heading),
-        "{text}"
-    );
+    assert_eq!(text.lines().next().map(str::trim), Some(heading), "{text}");
     assert!(
         text.contains(if heading == "Complete" {
             "/save"

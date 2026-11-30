@@ -24,6 +24,7 @@ pub struct Composed {
     dismissed_outcome: Option<(ContestId, u64)>,
     terminal_cache: BTreeMap<ContestId, (TerminalKey, TranscriptMessage)>,
     terminal_signature: Vec<(ContestId, TerminalKey)>,
+    failure_groups: crate::failure_groups::FailureGroups,
     palette_tier: Option<crate::fx::ColorTier>,
     /// Terminal export preparations, exposed for regression and performance probes.
     pub terminal_exports: usize,
@@ -307,7 +308,7 @@ impl Composed {
         self.transcript.resize(width);
         let body_width = width.saturating_sub(1);
         let mut models = Vec::new();
-        let ids = if full {
+        let mut ids = if full {
             session.transcript.cards.keys().copied().collect::<Vec<_>>()
         } else {
             session
@@ -316,6 +317,14 @@ impl Composed {
                 .collect::<Vec<_>>()
         };
         self.card_revision = session.transcript.revision;
+        // Replies that failed the same way share one card; a card whose group changed is redone.
+        let failures = crate::failure_groups::collapse(session, self.verdict_expanded);
+        if failures != self.failure_groups {
+            ids.extend(self.failure_groups.members.iter().chain(&failures.members));
+            ids.sort_unstable();
+            ids.dedup();
+        }
+        self.failure_groups = failures;
         for id in ids {
             self.prepared_cards += 1;
             let Some(card) = session.transcript.cards.get(&id) else {
@@ -325,6 +334,10 @@ impl Composed {
                 if self.transcript.message(card.id).is_some() {
                     self.transcript.retain(|id| id != card.id);
                 }
+                continue;
+            }
+            if self.failure_groups.hidden.contains(&card.id) {
+                self.transcript.retain(|id| id != card.id);
                 continue;
             }
             let replacement = session.transcript.superseded.get(&card.id).copied();
@@ -362,6 +375,19 @@ impl Composed {
                     )));
                 }
                 crate::transcript::CardState::Incomplete(cancelled) => {
+                    if let Some(others) = self.failure_groups.leaders.get(&card.id) {
+                        let key = crate::help::bindings::key(crate::help::bindings::Action::Detail);
+                        model.status = format!("{} · {} members", model.status, others.len() + 1);
+                        model.after_body.push(Line::raw(format!(
+                            "Failed the same way: {} · {key} {}",
+                            others.join(", "),
+                            if self.verdict_expanded {
+                                "collapses"
+                            } else {
+                                "shows each"
+                            },
+                        )));
+                    }
                     model.after_body.push(Line::raw(if cancelled {
                         "— Output stopped: cancelled before it finished."
                     } else {
@@ -1082,7 +1108,9 @@ impl Composed {
                     let mut styled: Vec<Line<'static>> = lines
                         .iter()
                         .take(lines.len().saturating_sub(1))
-                        .flat_map(|text| text.lines().map(|line| Line::from(line.to_owned())))
+                        .flat_map(|text| {
+                            crate::markdown::rendered_lines(text, usize::from(body_width))
+                        })
                         .collect();
                     if expanded {
                         styled.extend(styled_report);
@@ -1091,7 +1119,7 @@ impl Composed {
                             &styled_report,
                         ));
                     }
-                    styled.push(Line::from(action));
+                    styled.push(Line::from(format!("  {action}")));
                     let height = styled
                         .iter()
                         .map(|line| line.width().div_ceil(usize::from(body_width.max(1))) * 2 + 1)

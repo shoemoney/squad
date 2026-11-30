@@ -2,25 +2,27 @@
 source: crates/squad-tui/tests/palette.rs
 expression: screen
 ---
-                                                                                
-                                                                                
-  ┌Commands──────────────────────────────────────────────────────────────────┐  
-  │Filter:                                                                   │  
-  │> Clear and repaint the screen                                runs Ctrl+L │  
-  │  Suspend unavailable: notice explains Ctrl+C to quit         runs Ctrl+Z │  
-  │  Help                                                            runs F1 │  
-  │  help                                                             runs ? │  
-  │  Close / stop / dismiss outcome                                 runs Esc │  
-  │  Focus                                                           runs F6 │  
-  │  Models                                                          runs F8 │  
-  │  Details                                                         runs F7 │  
-  │  Grid                                                            runs F5 │  
-  │  Trace claim                                                     runs F9 │  
-  │  Debug                                                          runs F12 │  
-  │  Page up                                                       runs PgUp │  
-  │  Page down                                                     runs PgDn │  
-  │Clear and repaint the screen                                              │  
-  │Up / Down move · PgUp / PgDn page                                         │  
-  │Enter run / insert · Esc close · 1 of 145                                 │  
-  │                                                                          │  
-  └──────────────────────────────────────────────────────────────────────────┘
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+XX┏ Commands ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓XX
+XX┃ Filter:                                                                  ┃XX
+XX┃ > Clear and repaint the screen                              runs Ctrl+L  ┃XX
+XX┃   Suspend unavailable: notice explains Ctrl+C to quit       runs Ctrl+Z  ┃XX
+XX┃   Help                                                          runs F1  ┃XX
+XX┃   help                                                           runs ?  ┃XX
+XX┃   Close / stop / dismiss outcome                               runs Esc  ┃XX
+XX┃   Focus                                                         runs F6  ┃XX
+XX┃   Models                                                        runs F8  ┃XX
+XX┃   Details                                                       runs F7  ┃XX
+XX┃   Grid                                                          runs F5  ┃XX
+XX┃   Trace claim                                                   runs F9  ┃XX
+XX┃   Debug                                                        runs F12  ┃XX
+XX┃   Page up                                                     runs PgUp  ┃XX
+XX┃   Page down                                                   runs PgDn  ┃XX
+XX┃ Clear and repaint the screen                                             ┃XX
+XX┃ Up / Down move · PgUp / PgDn page                                        ┃XX
+XX┃ Enter run / insert · Esc close · 1 of 145                                ┃XX
+XX┃                                                                          ┃XX
+XX┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛XX
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
+XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX

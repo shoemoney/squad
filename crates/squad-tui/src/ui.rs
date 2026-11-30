@@ -525,36 +525,35 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
             frame.buffer_mut(),
         );
     }
+    // The rectangle of a modal dialog, if one is open: everything outside it is quieted below.
+    let mut dialog: Option<Rect> = None;
     if let Some(plan) = app.session.snapshot.preflights.first() {
-        let rect = Rect::new(
-            geometry.transcript.x,
-            geometry.transcript.y,
-            geometry.transcript.width,
-            geometry.transcript.height,
-        );
-        Clear.render(rect, frame.buffer_mut());
+        let view = PreflightView {
+            plan: plan.clone(),
+            pending: app.awaiting_ack,
+        };
         let source = preflight::source_preview(plan, &app.session);
-        preflight::render_themed(
-            &PreflightView {
-                plan: plan.clone(),
-                pending: app.awaiting_ack,
-            },
-            &source,
-            rect,
-            frame.buffer_mut(),
-            &theme,
-        );
+        let rect = preflight::dialog_rect(&view, &source, geometry.transcript, &theme);
+        dialog = Some(rect);
+        Clear.render(rect, frame.buffer_mut());
+        preflight::render_themed(&view, &source, rect, frame.buffer_mut(), &theme);
     }
     if let Some(text) = &app.transient {
+        dialog = Some(geometry.transcript);
         Clear.render(geometry.transcript, frame.buffer_mut());
-        Paragraph::new(text.as_str())
-            .wrap(Wrap { trim: false })
-            .block(theme.panel("Esc Close"))
-            .render(geometry.transcript, frame.buffer_mut());
+        // Command output is often a Markdown report: draw it, never its literal markers.
+        Paragraph::new(crate::markdown::rendered_lines(
+            text,
+            usize::from(geometry.transcript.width.saturating_sub(4)),
+        ))
+        .wrap(Wrap { trim: false })
+        .block(theme.overlay("Esc Close"))
+        .render(geometry.transcript, frame.buffer_mut());
     }
     if let Some(path) = &mut app.export_path {
+        dialog = Some(geometry.transcript.union(geometry.input));
         Clear.render(geometry.transcript, frame.buffer_mut());
-        Paragraph::new(format!("Save Markdown export\n\nEnter a destination path below. Existing files are preserved.\nEnter Save · Esc Cancel\n{}", app.export_error.as_deref().unwrap_or(""))).wrap(Wrap { trim: false }).block(theme.panel("Export")).render(geometry.transcript, frame.buffer_mut());
+        Paragraph::new(format!("Save Markdown export\n\nEnter a destination path below. Existing files are preserved.\nEnter Save · Esc Cancel\n{}", app.export_error.as_deref().unwrap_or(""))).wrap(Wrap { trim: false }).block(theme.overlay("Export")).render(geometry.transcript, frame.buffer_mut());
         frame.render_stateful_widget(InputWidget, geometry.input, path);
         if let Some((x, y)) = path.cursor_in(geometry.input) {
             frame.set_cursor_position((x, y));
@@ -668,11 +667,27 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
                 .set_string(geometry.divider.x, y, "┃", theme.chrome());
         }
     }
+    // An overlay owns the screen: what is behind it is quieted, and it carries the one heavy,
+    // accented border. Only drawn while open, so ordinary frames pay nothing for it.
+    if let Some(rect) = dialog
+        && app.help.is_none()
+        && app.palette.is_none()
+    {
+        theme.dim_outside(frame.buffer_mut(), area, rect);
+    }
     if let Some(help) = &app.help {
-        crate::widgets::help::render(help, area, frame.buffer_mut());
+        if let Some(rect) = crate::widgets::help::modal_rect(area) {
+            theme.dim_outside(frame.buffer_mut(), area, rect);
+        }
+        crate::widgets::help::render_themed(help, area, frame.buffer_mut(), &theme);
     }
     if let Some(palette) = &app.palette {
-        crate::widgets::palette::render(palette, area, frame.buffer_mut());
+        theme.dim_outside(
+            frame.buffer_mut(),
+            area,
+            crate::widgets::palette::modal_rect(area),
+        );
+        crate::widgets::palette::render_themed(palette, area, frame.buffer_mut(), &theme);
     }
     theme.palette.finish_buffer(frame.buffer_mut());
 }

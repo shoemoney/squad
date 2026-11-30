@@ -6,30 +6,25 @@ expression: expanded
 $1.57 ▰▰▰▰▰▰▱▱ $2.00 · pending $0.10 · remaining $0.33
 claude · claude-opus │╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 idle W1 L0           ││VERDICT                                                                                                             │
-n/a tok · n/a        ││                                         ____ _        _   _   _ ____  _____                                        │
-fable · claude-fable ││                                        / ___| |      / \ | | | |  _ \| ____|                                       │
-idle W0 L0           ││                                       | |   | |     / _ \| | | | | | |  _|                                         │
-n/a tok · n/a        ││                                       | |___| |___ / ___ \ |_| | |_| | |___                                        │
-openai · gpt-sol-lat ││                                        \____|_____/_/   \_\___/|____/|_____|                                       │
-idle W0 L1           ││Winner: @claude                                                                                                     │
-n/a tok · n/a        ││Weighted score                                                                                                      │
-gemini · 4-neon      ││claude 8.00 : 7.00 openai                                                                                           │
-idle W0 L0           ││Round tally 24 : 21 · Judge demo/judge                                                                              │
-n/a tok · n/a        ││Decision                                                                                                            │
-grok · grok-latest   ││Durability wins the foundation; take bounded, input-first scheduling from the other proposal. Together they make a  │
-idle W0 L0           ││responsive room that survives restarts.                                                                             │
-n/a tok · n/a        ││Takeaway · What to steal from the loser                                                                             │
-muse · muse-wonder   ││• Bounded input-first scheduling                                                                                    │
-idle W0 L0           ││Criteria · scale 1–10                claude             openai                                                      │
-n/a tok · n/a        ││Fit                                    8/10               7/10                                                      │
-perplexity · sonar-p ││@claude: A concrete, testable proposal supported by the discussion.                                                 │
-idle W0 L0           ││@openai: A concrete, testable proposal supported by the discussion.                                                 │
-n/a tok · n/a        ││Feasibility                            8/10               7/10                                                      │
-                     ││@claude: A concrete, testable proposal supported by the discussion.                                                 │
-                     ││@openai: A concrete, testable proposal supported by the discussion.                                                 │
-                     ││Originality                            8/10               7/10                                                      │
-                     ││@claude: A concrete, testable proposal supported by the discussion.                                                 │
-                     ││@openai: A concrete, testable proposal supported by the discussion.                                                 │
+n/a tok · n/a        ││Winner: @claude                                                                                                     │
+fable · claude-fable ││Weighted score                                                                                                      │
+idle W0 L0           ││claude 8.00 : 7.00 openai                                                                                           │
+n/a tok · n/a        ││Round tally 24 : 21 · Judge demo/judge                                                                              │
+openai · gpt-sol-lat ││Decision                                                                                                            │
+idle W0 L1           ││Durability wins the foundation; take bounded, input-first scheduling from the other proposal. Together they make a  │
+n/a tok · n/a        ││responsive room that survives restarts.                                                                             │
+gemini · 4-neon      ││Takeaway · What to steal from the loser                                                                             │
+idle W0 L0           ││• Bounded input-first scheduling                                                                                    │
+n/a tok · n/a        ││Criteria · scale 1–10                claude             openai                                                      │
+grok · grok-latest   ││Fit                                    8/10               7/10                                                      │
+idle W0 L0           ││@claude: A concrete, testable proposal supported by the discussion.                                                 │
+n/a tok · n/a        ││@openai: A concrete, testable proposal supported by the discussion.                                                 │
+muse · muse-wonder   ││Feasibility                            8/10               7/10                                                      │
+idle W0 L0           ││@claude: A concrete, testable proposal supported by the discussion.                                                 │
+n/a tok · n/a        ││@openai: A concrete, testable proposal supported by the discussion.                                                 │
+perplexity · sonar-p ││Originality                            8/10               7/10                                                      │
+idle W0 L0           ││@claude: A concrete, testable proposal supported by the discussion.                                                 │
+n/a tok · n/a        ││@openai: A concrete, testable proposal supported by the discussion.                                                 │
                      ││Survived attacks                       8/10               7/10                                                      │
                      ││@claude: A concrete, testable proposal supported by the discussion.                                                 │
                      ││@openai: A concrete, testable proposal supported by the discussion.                                                 │
@@ -41,6 +36,11 @@ n/a tok · n/a        ││Feasibility                            8/10         
                      ││@openai: 7/10 · Strong responsiveness argument                                                                      │
                      ││Round 3                                                                                                             │
                      ││@claude: 8/10 · Clear durability contract                                                                           │
+                     ││@openai: 7/10 · Strong responsiveness argument                                                                      │
+                     ││F7 Collapse details · Follow up with @judge                                                                         │
+                     │╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+
 ─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 > @all your question…  ·  F1 help
 End: back to live · INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -504,7 +504,7 @@ async fn too_small_terminal_shows_the_resize_message_and_recovers_on_resize() {
     let root = tempfile::tempdir().unwrap();
     let mut pty = Pty::spawn_sized(root.path(), Some(&server), &[], 60, 15);
     pty.wait_for("the too-small notice", |s| {
-        s.contains("Terminal too small: 60×15. Required: 80×24.")
+        s.contains("Terminal too small: needs 80×24, has 60×15.")
     });
     assert!(pty.contents().contains("Resize to continue"));
     pty.master

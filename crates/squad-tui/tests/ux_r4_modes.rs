@@ -466,16 +466,17 @@ fn survey_graphics_follow_real_wrapped_text_at_80_and_40() {
         let palette = Palette::new(ColorTier::NoColor);
         let (_, banner, graphics) =
             survey::render_geometry_with_palette(&v, area, &mut b, &palette);
-        let text =
-            ratatui::widgets::Paragraph::new(v.text()).wrap(ratatui::widgets::Wrap { trim: false });
-        let expected = text.line_count(width) as u16;
+        let rows = squad_tui::markdown::rendered_lines(&v.text(), usize::from(width));
+        let expected = rows.len() as u16;
         assert_eq!(graphics[0].1.y, banner.height + expected + 1);
         let mut expected_buf = Buffer::empty(area);
         use ratatui::widgets::Widget;
-        text.render(
-            Rect::new(0, banner.height, width, expected),
-            &mut expected_buf,
-        );
+        for (i, row) in rows.into_iter().enumerate() {
+            row.render(
+                Rect::new(0, banner.height + i as u16, width, 1),
+                &mut expected_buf,
+            );
+        }
         for y in banner.height..banner.height + expected {
             for x in 0..width {
                 assert_eq!(b[(x, y)].symbol(), expected_buf[(x, y)].symbol());

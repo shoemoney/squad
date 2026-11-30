@@ -2,11 +2,7 @@
 source: crates/squad-tui/tests/probe.rs
 expression: rows
 ---
-                         ____  ____   ___  ____  _____
-                        |  _ \|  _ \ / _ \| __ )| ____|
-                        | |_) | |_) | | | |  _ \|  _|
-                        |  __/|  _ <| |_| | |_) | |___
-                        |_|   |_| \_\\___/|____/|_____|
+Probe ──────────────────────────────────────────────────────────────────────────
 Brief: Intermittent noise; fan ruled out; inspect exterior indicator only
 Explainers: alpha, beta, gamma, delta · Checkers: checker1, checker2, checker3,
 checker4

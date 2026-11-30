@@ -5,10 +5,6 @@ expression: buffer
 Buffer {
     area: Rect { x: 0, y: 0, width: 80, height: 24 },
     content: [
-        "$3.42 / $20.00 | Pending $1.00 | Remaining $15.58                               ",
-        "Terminal too small: 80×24. Required: 80×24.                                     ",
-        "Resize to continue. Your draft and room activity are preserved.                 ",
-        "Ctrl+C: Exit                                                                    ",
         "                                                                                ",
         "                                                                                ",
         "                                                                                ",
@@ -18,6 +14,10 @@ Buffer {
         "                                                                                ",
         "                                                                                ",
         "                                                                                ",
+        "                                                                                ",
+        "                                                                                ",
+        "  Terminal too small: needs 80×24, has 80×24. Resize to continue, or Ctrl+C to  ",
+        "                                      quit.                                     ",
         "                                                                                ",
         "                                                                                ",
         "                                                                                ",
@@ -32,9 +32,9 @@ Buffer {
     ],
     styles: [
         x: 0, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
-        x: 0, y: 1, fg: Reset, bg: Reset, underline: Reset, modifier: BOLD,
-        x: 43, y: 1, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
-        x: 0, y: 3, fg: Reset, bg: Reset, underline: Reset, modifier: DIM,
-        x: 12, y: 3, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
+        x: 2, y: 11, fg: Reset, bg: Reset, underline: Reset, modifier: BOLD,
+        x: 78, y: 11, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
+        x: 38, y: 12, fg: Reset, bg: Reset, underline: Reset, modifier: BOLD,
+        x: 43, y: 12, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
     ]
 }

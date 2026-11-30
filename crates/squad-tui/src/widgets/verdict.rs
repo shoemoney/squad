@@ -49,14 +49,10 @@ impl VerdictView {
         view.judge_model = value.completed.model.to_string();
         Ok(view)
     }
-    pub fn prepare_banner(&mut self, width: u16, cache: &mut super::banner::BannerCache) {
-        self.winner_art = (width >= 90 && !self.tied()).then(|| {
-            cache.get(
-                &self.verdict.verdict.winner.to_string().to_uppercase(),
-                squad_core::banner::BannerMode::On,
-                width,
-            )
-        });
+    /// The winner is named on its own line in its own colour; the block-letter rendering of
+    /// the name is gone, so there is nothing to prepare. Kept so callers need no change.
+    pub fn prepare_banner(&mut self, _width: u16, _cache: &mut super::banner::BannerCache) {
+        self.winner_art = None;
     }
     pub fn tied(&self) -> bool {
         score_tied(&self.verdict)

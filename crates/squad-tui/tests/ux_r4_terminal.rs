@@ -230,20 +230,36 @@ fn start_here_is_as_tall_as_its_content() {
     assert!(bottom - top <= 8, "panel spans {} rows", bottom - top + 1);
 }
 
-/// The too-small screen leads with its verdict in bold and the way out quietly; before it was one
-/// undifferentiated paragraph.
+/// The too-small screen is one bold, centred sentence: the size needed, the size had, the way out.
 #[test]
-fn too_small_screen_has_a_bold_verdict_and_a_quiet_exit() {
+fn too_small_screen_is_one_centred_sentence() {
     let mut app = app(&[("TERM", "xterm-256color")], (50, 14));
     let buffer = draw(&mut app, (50, 14));
-    let verdict = (0..14)
-        .find(|y| row_text(&buffer, *y).starts_with("Terminal too small: 50×14. Required: 80×24."))
-        .expect("verdict line");
-    assert!(buffer[(0, verdict)].modifier.contains(Modifier::BOLD));
-    let exit = (verdict..14)
-        .find(|y| row_text(&buffer, *y).starts_with("Ctrl+C: Exit"))
-        .expect("exit line");
-    assert!(buffer[(0, exit)].modifier.contains(Modifier::DIM));
+    let text: String = (0..14)
+        .map(|y| row_text(&buffer, y).trim().to_owned())
+        .filter(|row| !row.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert_eq!(
+        text,
+        "Terminal too small: needs 80×24, has 50×14. Resize to continue, or Ctrl+C to quit."
+    );
+    let rows: Vec<u16> = (0..14)
+        .filter(|y| !row_text(&buffer, *y).trim().is_empty())
+        .collect();
+    assert!(rows.len() <= 3, "{rows:?}");
+    assert!(
+        rows[0] >= 4 && *rows.last().unwrap() <= 10,
+        "centred vertically: {rows:?}"
+    );
+    for y in rows {
+        let line = row_text(&buffer, y);
+        let lead = line.len() - line.trim_start().len();
+        let trail = line.len() - line.trim_end().len();
+        assert!(lead.abs_diff(trail) <= 1, "centred horizontally: {line:?}");
+        let x = lead as u16;
+        assert!(buffer[(x, y)].modifier.contains(Modifier::BOLD));
+    }
 }
 
 /// F6 moves the keys to the transcript but nothing on screen said so (kitty-dark--04b): only the

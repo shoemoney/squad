@@ -153,23 +153,6 @@ impl DebateView {
             ),
         ));
     }
-    fn banner(&self, kind: Banner, width: u16) -> Arc<RenderedBanner> {
-        self.banner_art
-            .iter()
-            .find(|(k, w, _)| *k == kind && *w == width && self.prepared_mode == self.banner_mode)
-            .map(|(_, _, art)| Arc::clone(art))
-            .unwrap_or_else(|| {
-                Arc::new(squad_core::banner::render(
-                    &kind.text(),
-                    usize::from(width),
-                    if width < 80 {
-                        BannerMode::Off
-                    } else {
-                        self.banner_mode
-                    },
-                ))
-            })
-    }
     fn ensure_rounds(&mut self) {
         if self.state.round == 0
             && matches!(
@@ -473,21 +456,14 @@ pub fn render(view: &DebateView, area: Rect, buf: &mut Buffer, palette: &Palette
                 }
             )
         };
-        let boundary = round.round == 0
-            || round.round == view.state.total_rounds
-            || (round.round == 1 && !view.rounds.iter().any(|r| r.round == 0));
         let separator = Style::default().fg(palette.member(
             view.state.debaters[(round.round as usize) % 2].as_str(),
             (round.round as usize) % 2,
         ));
-        let rect = if boundary && c.area.width >= 90 {
-            c.art(
-                &view.banner(banner, c.area.width),
-                separator.add_modifier(Modifier::BOLD),
-            )
-        } else {
-            c.line(&format!("── {label} ──"), separator)
-        };
+        let rect = c.art(
+            &crate::fx::banner::heading(&label, usize::from(c.area.width), view.banner_mode),
+            separator.add_modifier(Modifier::BOLD),
+        );
         out.banners.push((banner, rect));
         for (i, nick) in view.state.debaters.iter().enumerate() {
             let style = Style::default().fg(palette.member(nick.as_str(), i));
