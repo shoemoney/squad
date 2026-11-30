@@ -235,7 +235,7 @@ squad
 
 <p align="center"><img src="docs/media/doctor-pass.png" alt="Terminal screenshot after installing: squad --version prints squad 0.2.1 and squad doctor reports Configuration PASS, Credential presence present, a writable data directory and Overall PASS." width="760"></p>
 
-<p align="center"><sub><i>What you should see: <code>Overall: PASS</code>. Without a key, <code>doctor</code> prints <code>Configuration: FAIL - OPENROUTER_API_KEY is required</code> and exits 3; the <code>your-key-here</code> placeholder from <code>.env.example</code> is rejected the same way, offline, and never prints &ldquo;ready&rdquo;; see <a href="#-troubleshooting">Troubleshooting</a>.</i></sub></p>
+<p align="center"><sub><i>What you should see: <code>Overall: PASS</code>. Without a key, <code>doctor</code> prints <code>Configuration: FAIL - OPENROUTER_API_KEY is required</code> and exits 1 (starting <code>squad</code> itself exits 3); the <code>your-key-here</code> placeholder from <code>.env.example</code> is rejected the same way, offline, and <code>doctor</code> never says you are ready; see <a href="#-troubleshooting">Troubleshooting</a>.</i></sub></p>
 
 ### 4️⃣ Say hello to the squad
 
