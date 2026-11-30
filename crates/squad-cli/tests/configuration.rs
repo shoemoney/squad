@@ -9,6 +9,7 @@ const KEY: &str = "sk-test-not-a-real-key";
 fn invoke(root: &Path, args: &[&str], environment: &[(&str, &str)]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_squad"))
         .env_clear()
+        .env("SQUAD_PING", "off")
         .env("HOME", root)
         .envs(environment.iter().copied())
         .current_dir(root)

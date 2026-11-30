@@ -223,7 +223,7 @@ mode!(
 
 #[test]
 fn list_names_every_scenario() {
-    assert_eq!(offline::SCENARIOS.len(), 14);
+    assert_eq!(offline::SCENARIOS.len(), 24);
     for name in [
         "happy",
         "slow",

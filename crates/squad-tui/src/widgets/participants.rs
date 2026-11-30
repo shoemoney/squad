@@ -34,7 +34,11 @@ impl ParticipantView {
         };
         Some(Self {
             nick: nick.to_string(),
-            version: version.into(),
+            version: if model.free() {
+                "FREE".into()
+            } else {
+                version.into()
+            },
             model: model.resolved_slug.to_string(),
             slot: model.roster_order.unwrap_or(0) as usize,
             presence: PresenceStatus::Offline,

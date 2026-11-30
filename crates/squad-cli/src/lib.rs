@@ -16,3 +16,5 @@ pub mod adapter;
 pub mod sessions;
 
 pub mod onboarding;
+
+pub mod wizard;

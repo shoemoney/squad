@@ -2521,3 +2521,47 @@ Squad embeds two FIGlet fonts, **Standard** and **Small**, for its banners. They
 <sub>Built with Rust, Ratatui and a healthy fear of surprise invoices. Star the repo if a judge ever ruled in your favour. ⭐</sub>
 
 </div>
+
+### Try a free roster
+
+Copy [`.env.example.free`](.env.example.free) to `.env` and add an OpenRouter key.
+Its seven members and judge use free models. A normal seven-entrant tournament
+makes 33 requests, plus up to eight startup pings: about 41, within a new
+account's 50/day allowance without retries. The 20/minute limit still applies.
+Accounts with $10 or more in credits get 1,000 free requests/day.
+Using free models is fun, but they are limited and not reliable. `FREE` identifies
+them in a mixed room; the startup notice also includes a free judge.
+
+Squad pings every resolved model before opening a room. Successful responses
+need visible content, not an exact spelling of “ping”. Paid pings count toward
+spend and the daily budget. Passes are cached for 15 minutes per provider,
+credential and model, across sessions; failed checks are never cached.
+Use `/ping` in a room or `squad doctor` to check again.
+Doctor now checks models by default; use `--no-ping` for local-only checks.
+`SQUAD_PING=off` or `--no-ping` skips the check;
+`SQUAD_PING=force` or `--ping` ignores cached passes.
+`SQUAD_PING_CACHE_TTL_SECONDS=900` changes the cache window and
+`SQUAD_PING_TIMEOUT_SECONDS=15` changes the per-model timeout (1–60 seconds).
+On failure, retry, explicitly continue without failed members, or quit.
+A working judge and at least one member are required; contests retain their
+own minimum roster sizes. Rate limits are temporary and shown as such.
+Headless runs return a structured model failure report and never prompt.
+
+### Guided setup and model selection
+
+Run `squad` in a terminal with no key to start guided setup, or use `squad setup`
+later. One free-to-create OpenRouter key runs both free and paid models. Paste it
+into the masked field; Enter checks it, `o` opens the key page, and Esc quits.
+Over SSH, Squad prints a link to copy instead. No key or roster is saved until
+model selection is confirmed; the saved file is private to its owner.
+
+The next screen checks the candidates before listing them. Free-tier accounts
+start with working free models selected. Other accounts can scan free models
+alone or explicitly approve tiny paid probes against the daily budget.
+Move with arrows or `j`/`k`, toggle with Space, select working free models with
+`f`, and confirm 1–12 members with Enter. `r` retries, Esc goes back, and `q`
+quits. Failed models are unticked; a temporarily rate-limited model can be
+selected explicitly. `/models` in a room opens the same picker after saving and
+closing active room workers, then reopens the room with the selected roster.
+Non-interactive commands never run setup: configure the key with `squad setup`
+in a terminal first. `squad models` remains the read-only cache inspector.

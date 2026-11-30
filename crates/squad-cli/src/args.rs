@@ -12,6 +12,22 @@ use squad_protocol::{ContestId, ExportScope};
     propagate_version = true
 )]
 pub struct Cli {
+    /// Skip startup reachability requests
+    #[arg(
+        long = "no-ping",
+        alias = "skip-ping",
+        global = true,
+        conflicts_with = "force_ping"
+    )]
+    pub skip_ping: bool,
+    /// Check every model even if it passed recently
+    #[arg(
+        long = "ping",
+        alias = "force-ping",
+        global = true,
+        conflicts_with = "skip_ping"
+    )]
+    pub force_ping: bool,
     /// Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix
     #[arg(short = 'r', long, global = true, num_args = 0..=1, default_missing_value = "", value_name = "session-id")]
     pub resume: Option<String>,
@@ -154,6 +170,11 @@ fn has_positional(args: impl Iterator<Item = std::ffi::OsString>) -> bool {
 
 #[derive(Debug, Subcommand)]
 pub enum Command {
+    /// Set up an OpenRouter key and choose a roster interactively
+    #[command(
+        after_help = "Examples:\n  squad setup\n  squad setup --env-file ~/.config/squad/.env"
+    )]
+    Setup,
     /// Serve Squad tools over MCP (stdio by default, authenticated HTTP optionally)
     #[command(
         after_help = "Examples:\n  squad mcp\n  squad -r <session-id> mcp\n  squad mcp --http 127.0.0.1:8790 --token-file /private/token\n  squad mcp --http 127.0.0.1:8790 --public-url https://squad.example/mcp --oauth-issuer https://issuer.example --oauth-audience squad --oauth-subject owner"

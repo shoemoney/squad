@@ -495,69 +495,156 @@ pub struct Runtime {
 impl Runtime {
     pub async fn interactive_started(
         &self,
-        config: SquadConfig,
-        startup: squad_tui::startup::StartupSession,
+        mut config: SquadConfig,
+        mut startup: squad_tui::startup::StartupSession,
         session_id: Option<String>,
     ) -> Result<u8, RoomError> {
-        let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
-        let progress = |seat: &squad_agents::resolver::PinnedModel| {
-            let _ = tx.send(squad_tui::startup::SeatProgress {
-                nick: seat.nick.clone(),
-                result: seat
-                    .model
-                    .as_ref()
-                    .map(|model| model.id.clone())
-                    .ok_or_else(|| {
-                        seat.probes
-                            .iter()
-                            .rev()
-                            .find_map(|probe| probe.error.clone())
-                            .or_else(|| seat.error.clone())
-                            .unwrap_or_else(|| "No validated concrete target".into())
-                    }),
-            });
-        };
-        let opening = RoomHandle::open_with_progress(
-            config.clone(),
-            "main",
-            OpenPolicy::interactive().mode,
-            &progress,
-        );
-        let Some((room, guard, terminal)) = squad_tui::startup::wait(startup, opening, rx)
-            .await
-            .map_err(|_| RoomError {
-                code: ErrorCode::INTERNAL_ERROR,
-                message: "Terminal application failed.".into(),
-                retryable: false,
-            })?
-        else {
-            return Ok(130);
-        };
-        let room = match room {
-            Ok(room) => Arc::new(room),
-            Err(e) => {
-                drop(terminal);
-                drop(guard);
-                return Err(error(e));
-            }
-        };
-        let result = tokio::select! {
-            result = squad_tui::room_adapter::run_started(config, room.clone(), guard, terminal, session_id) =>
-                result.map(|()| 0).map_err(|_| RoomError { code: ErrorCode::INTERNAL_ERROR,
-                    message: "Terminal application failed.".into(), retryable: false }),
-            signal = tokio::signal::ctrl_c() => signal.map(|()| 130).map_err(|_| RoomError {
-                code: ErrorCode::NOT_READY, message: "Could not install interrupt handler.".into(), retryable: false,
-            }),
-        };
-        let shutdown = room.shutdown().await;
-        match result {
-            Ok(code) => {
-                shutdown?;
-                Ok(code)
-            }
-            Err(e) => {
-                let _ = shutdown;
-                Err(e)
+        'room: loop {
+            let (room, guard, terminal) = loop {
+                let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
+                let progress = |seat: &squad_agents::resolver::PinnedModel| {
+                    let _ = tx.send(squad_tui::startup::SeatProgress {
+                        free: seat.free,
+                        nick: seat.nick.clone(),
+                        result: seat
+                            .model
+                            .as_ref()
+                            .map(|model| {
+                                format!(
+                                    "{}{}",
+                                    seat.error.as_ref().unwrap_or(&model.id),
+                                    if seat.free { " [free]" } else { "" }
+                                )
+                            })
+                            .ok_or_else(|| {
+                                seat.error
+                                    .clone()
+                                    .or_else(|| {
+                                        seat.probes
+                                            .iter()
+                                            .rev()
+                                            .find_map(|probe| probe.error.clone())
+                                    })
+                                    .unwrap_or_else(|| "No validated concrete target".into())
+                            }),
+                    });
+                };
+                let opening = RoomHandle::open_with_progress(
+                    config.clone(),
+                    "main",
+                    OpenPolicy::interactive().mode,
+                    &progress,
+                );
+                let Some((room, guard, terminal)) = squad_tui::startup::wait(startup, opening, rx)
+                    .await
+                    .map_err(|_| RoomError {
+                        code: ErrorCode::INTERNAL_ERROR,
+                        message: "Terminal application failed.".into(),
+                        retryable: false,
+                    })?
+                else {
+                    return Ok(130);
+                };
+                match room {
+                    Ok(room) => break (Arc::new(room), guard, terminal),
+                    Err(e) => {
+                        if let Ok(report) =
+                            serde_json::from_str::<squad_core::ping::PingReport>(&e.message)
+                        {
+                            let (action, next) =
+                                squad_tui::startup::recover(&report, guard, terminal, &config)
+                                    .await
+                                    .map_err(|_| RoomError {
+                                        code: ErrorCode::INTERNAL_ERROR,
+                                        message: "Terminal application failed.".into(),
+                                        retryable: false,
+                                    })?;
+                            match action {
+                                squad_tui::startup::Recovery::Quit => return Ok(130),
+                                squad_tui::startup::Recovery::Continue => {
+                                    config.agents.retain(|a| {
+                                        report
+                                            .models
+                                            .iter()
+                                            .any(|m| m.nick == a.nick.as_str() && m.ok)
+                                    });
+                                    config.judge.conflict_fallbacks.retain(|nick| {
+                                        config.agents.iter().any(|a| a.nick == *nick)
+                                    });
+                                }
+                                squad_tui::startup::Recovery::Retry => (),
+                            }
+                            startup = next;
+                            continue;
+                        }
+                        drop(terminal);
+                        drop(guard);
+                        return Err(error(e));
+                    }
+                };
+            };
+            let result = tokio::select! {
+                result = squad_tui::room_adapter::run_started_with_picker(config.clone(), room.clone(), guard, terminal, session_id.clone()) =>
+                    result.map(|picker| if picker { 10 } else { 0 }).map_err(|_| RoomError { code: ErrorCode::INTERNAL_ERROR,
+                        message: "Terminal application failed.".into(), retryable: false }),
+                signal = tokio::signal::ctrl_c() => signal.map(|()| 130).map_err(|_| RoomError {
+                    code: ErrorCode::NOT_READY, message: "Could not install interrupt handler.".into(), retryable: false,
+                }),
+            };
+            let shutdown = room.shutdown().await;
+            match result {
+                Ok(code) => {
+                    shutdown?;
+                    if code == 10 {
+                        let (environment, _) =
+                            squad_protocol::config::snapshot_environment(std::env::vars_os());
+                        let cwd = std::env::current_dir().map_err(|_| RoomError {
+                            code: ErrorCode::UNAVAILABLE,
+                            message: "Cannot resolve setup directory.".into(),
+                            retryable: false,
+                        })?;
+                        let mut options = squad_protocol::config::LoadOptions::from_environment(
+                            cwd,
+                            &environment,
+                        );
+                        options.env_file = config.env_file.clone();
+                        options.data_dir = Some(config.data_dir.clone());
+                        let saved = crate::wizard::run(&options, &environment, Some(&config), true)
+                            .await
+                            .map_err(|message| RoomError {
+                                code: ErrorCode::CONFIG_INVALID,
+                                message,
+                                retryable: false,
+                            })?;
+                        let next = if let Some(saved) = saved {
+                            options.env_file = Some(saved.path);
+                            SquadConfig::load_with_env(&options, &saved.environment).map_err(
+                                |e| RoomError {
+                                    code: ErrorCode::CONFIG_INVALID,
+                                    message: e.to_string(),
+                                    retryable: false,
+                                },
+                            )?
+                        } else {
+                            config
+                        };
+                        startup =
+                            squad_tui::startup::StartupSession::begin(&next).map_err(|_| {
+                                RoomError {
+                                    code: ErrorCode::INTERNAL_ERROR,
+                                    message: "Cannot reopen terminal.".into(),
+                                    retryable: false,
+                                }
+                            })?;
+                        config = next;
+                        continue 'room;
+                    }
+                    return Ok(code);
+                }
+                Err(e) => {
+                    let _ = shutdown;
+                    return Err(e);
+                }
             }
         }
     }

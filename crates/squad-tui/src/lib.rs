@@ -32,3 +32,5 @@ pub mod typeahead;
 pub mod help;
 
 pub mod palette;
+
+pub mod wizard;

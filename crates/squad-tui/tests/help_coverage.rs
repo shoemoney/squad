@@ -363,6 +363,8 @@ fn every_binding_drives_real_dispatch() {
     for binding in BINDINGS
         .iter()
         .filter(|b| !matches!(b.action, Action::Editor | Action::Globals))
+        // Setup runs before App exists; its consent keys are exercised by CLI PTYs.
+        .filter(|b| b.context != Some(HelpContext::ScanConsent))
     {
         let mut a = app();
         a.focus_input = false;
@@ -1315,4 +1317,12 @@ fn help_coverage_help_controls_filter_footer_only_offers_working_keys() {
     h.key(&KeyEvent::new(KeyCode::Char('g'), KeyModifiers::NONE));
     assert_eq!(h.filter, "g");
     assert!(!h.globals);
+}
+
+#[test]
+fn startup_teaches_ping_recovery_and_free_notice() {
+    let topic = squad_tui::help::topic(squad_tui::help::HelpContext::Startup);
+    for text in ["/ping", "Retry", "quit", "Free", "Rate limits"] {
+        assert!(topic.summary.contains(text), "{text}");
+    }
 }

@@ -8,9 +8,11 @@ use crate::constants::*;
 #[derive(Clone, Debug, PartialEq)]
 pub struct SquadConfig {
     pub room: String,
+    pub env_file: Option<PathBuf>,
     pub openrouter_api_key: OpenRouterApiKey,
     pub openrouter_base_url: String,
     pub alias_cache_ttl_seconds: u64,
+    pub ping: PingConfig,
     pub user: UserConfig,
     pub agents: Vec<AgentConfig>,
     pub judge: JudgeConfig,
@@ -25,6 +27,14 @@ pub struct SquadConfig {
     pub tips: bool,
     pub fx_explicit: bool,
     pub fx_debug: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PingConfig {
+    pub enabled: bool,
+    pub force: bool,
+    pub cache_ttl_seconds: u64,
+    pub timeout_seconds: u64,
 }
 
 /// Not serializable. Only the provider integration should request the secret.
@@ -251,6 +261,7 @@ pub enum ConfigError {
     PrdHumanReview,
 
     AliasCacheTtl,
+    Ping,
 }
 impl std::error::Error for ConfigError {}
 impl fmt::Display for ConfigError {
@@ -292,10 +303,11 @@ impl fmt::Display for ConfigError {
                 write!(f, "{variable} refers to an unconfigured member: {nick}.")
             }
             Self::EmptyUserName => f.write_str("SQUAD_USER_NAME must be nonempty."),
-            Self::DailyMax => f.write_str("SQUAD_DAILY_MAX_USD must be a positive finite number."),
+            Self::DailyMax => f.write_str("SQUAD_DAILY_MAX_USD must be a nonnegative finite number."),
             Self::DebateConfirm => {
                 f.write_str("SQUAD_DEBATE_CONFIRM_USD must be a nonnegative finite number.")
             }
+            Self::Ping => f.write_str("SQUAD_PING must be on, off, or force; SQUAD_PING_CACHE_TTL_SECONDS must be nonnegative and SQUAD_PING_TIMEOUT_SECONDS must be 1 to 60."),
             Self::AliasCacheTtl => {
                 f.write_str("SQUAD_ALIAS_CACHE_TTL_SECONDS must be a nonnegative integer.")
             }
@@ -751,7 +763,7 @@ impl EffectiveEnvironment {
         let daily_max_usd = take!(
             money(
                 &get("SQUAD_DAILY_MAX_USD", &DEFAULT_DAILY_MAX_USD.to_string()),
-                false
+                true
             )
             .ok_or(ConfigError::DailyMax),
             DEFAULT_DAILY_MAX_USD
@@ -789,6 +801,7 @@ impl EffectiveEnvironment {
         // squad_core::room::check_data_dir checks creation and writability before room locking.
         let config = SquadConfig {
             room: ROOM.to_owned(),
+            env_file: options.selected_env_file().ok().flatten(),
             openrouter_api_key: OpenRouterApiKey(api_key),
             openrouter_base_url: format!(
                 "{}/",
@@ -800,6 +813,31 @@ impl EffectiveEnvironment {
                     .map_err(|_| ConfigError::AliasCacheTtl),
                 86400
             ),
+            ping: PingConfig {
+                enabled: match get("SQUAD_PING", "on").as_str() {
+                    "on" | "force" => true,
+                    "off" => false,
+                    _ => {
+                        errors.push(ConfigError::Ping);
+                        true
+                    }
+                },
+                force: get("SQUAD_PING", "on") == "force",
+                cache_ttl_seconds: take!(
+                    get("SQUAD_PING_CACHE_TTL_SECONDS", "900")
+                        .parse::<u64>()
+                        .map_err(|_| ConfigError::Ping),
+                    900
+                ),
+                timeout_seconds: take!(
+                    get("SQUAD_PING_TIMEOUT_SECONDS", "15")
+                        .parse::<u64>()
+                        .ok()
+                        .filter(|v| (1..=60).contains(v))
+                        .ok_or(ConfigError::Ping),
+                    15
+                ),
+            },
             user: UserConfig { name },
             agents,
             judge: JudgeConfig {

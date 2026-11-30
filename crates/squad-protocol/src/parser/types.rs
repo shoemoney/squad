@@ -172,6 +172,8 @@ pub enum SlashAction {
     },
     Clear,
     Who,
+    Ping,
+    Models,
     Help,
 }
 

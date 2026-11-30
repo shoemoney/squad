@@ -47,6 +47,7 @@ impl EscapeAction {
     }
 }
 pub struct App {
+    pub picker_requested: bool,
     pub(crate) terminal_replies: crate::terminal::BackgroundReplies,
     /// True while a palette entry replays a key: nothing it triggers may send
     /// paid work, whatever the key does elsewhere.
@@ -139,6 +140,13 @@ impl App {
                 .is_some_and(|(day, count)| *day == spend.day && spend.unknown_calls <= *count)
     }
     pub fn help_context(&self) -> crate::help::HelpContext {
+        if self
+            .transient
+            .as_ref()
+            .is_some_and(|s| s.starts_with("Model ping check\n"))
+        {
+            return crate::help::HelpContext::ModelCheck;
+        }
         use crate::help::HelpContext as H;
         if self.debug_open {
             return H::Debug;
@@ -278,6 +286,7 @@ impl App {
             last_recipients: vec![],
             fx: FxManager::new(clock.clone(), caps),
             clock,
+            picker_requested: false,
             input_events: InputEvents::default(),
             preview: validation::validate("", &Default::default(), &Default::default()),
             theme,
@@ -328,6 +337,11 @@ impl App {
             return;
         }
         if self.awaiting_ack {
+            return;
+        }
+        if self.input.text().trim() == "/models" {
+            self.picker_requested = true;
+            self.quit = true;
             return;
         }
         if let Some(query) = crate::help::command_query(self.input.text()) {

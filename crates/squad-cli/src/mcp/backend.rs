@@ -109,6 +109,9 @@ impl Backend {
             .await
             .map_err(|error| {
                 let message = config.openrouter_api_key.redact(&error.message);
+                if serde_json::from_str::<squad_core::ping::PingReport>(&message).is_ok() {
+                    return BackendError::new(error.code, message);
+                }
                 BackendError::new(
                     error.code,
                     squad_tui::markdown::sanitize(&crate::explain::human(
@@ -131,6 +134,7 @@ impl Backend {
         Ok(json!({
             "room": state.room,
             "participants": state.participants,
+            "freeModelsNotice": state.models.iter().any(Model::free).then_some(squad_core::ping::FREE_NOTICE),
             "models": state.models,
             "dailySpend": state.daily_spend,
             "trophies": state.trophies,

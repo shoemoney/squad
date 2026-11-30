@@ -24,6 +24,9 @@ pub struct Spend {
 }
 impl Spend {
     pub fn heat(self) -> Heat {
+        if self.max == 0 && self.actual == 0 && self.pending == 0 {
+            return Heat::Normal;
+        }
         let actual = u128::from(self.actual) * 100;
         let max = u128::from(self.max);
         if actual >= max * 100 {

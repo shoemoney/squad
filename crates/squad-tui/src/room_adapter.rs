@@ -214,10 +214,23 @@ pub async fn run(
 pub async fn run_started(
     config: SquadConfig,
     room: impl RoomPort + 'static,
+    guard: crate::terminal::TerminalGuard,
+    terminal: crate::startup::StartupTerminal,
+    session_id: Option<String>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    run_started_with_picker(config, room, guard, terminal, session_id)
+        .await
+        .map(|_| ())
+}
+
+/// Continue in the terminal already owned by the startup screen.
+pub async fn run_started_with_picker(
+    config: SquadConfig,
+    room: impl RoomPort + 'static,
     mut guard: crate::terminal::TerminalGuard,
     mut terminal: crate::startup::StartupTerminal,
     session_id: Option<String>,
-) -> Result<(), Box<dyn std::error::Error>> {
+) -> Result<bool, Box<dyn std::error::Error>> {
     guard.detect_background();
     guard.negotiate_keyboard()?;
     let mut caps = crate::fx::TerminalCaps::detect(guard.capabilities().synchronized_output)?;
@@ -273,5 +286,5 @@ pub async fn run_started(
     let _ = reader.join();
     drop(terminal);
     guard.restore()?;
-    result
+    result.map(|()| app.picker_requested)
 }

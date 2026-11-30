@@ -13,6 +13,7 @@ serde_json = { workspace = true }
 squad-protocol = { workspace = true }
 squad-store = { workspace = true }
 squad-agents = { workspace = true }
+futures = "0.3"
 figlet-rs = "1"
 unicode-width = "0.2"
 unicode-normalization = "0.1"

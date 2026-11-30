@@ -21,7 +21,7 @@ done
 cd -- "$repo"
 # CARGO_TARGET_DIR is deliberately ignored: use this worktree's artifacts.
 if ! $run; then
-    CARGO_BUILD_JOBS=8 CARGO_TARGET_DIR="$repo/target" cargo build -p squad-cli --bin squad --example mock_openrouter
+    CARGO_BUILD_JOBS=12 CARGO_TARGET_DIR="$repo/target" cargo build -p squad-cli --bin squad --example mock_openrouter
 fi
 if [[ -n $size ]]; then
     [[ $size =~ ^([0-9]+)x([0-9]+)$ ]] || { echo 'Expected --tmux WxH' >&2; exit 2; }
@@ -33,8 +33,8 @@ if [[ -n $size ]]; then
     for name in NO_COLOR COLORTERM SQUAD_THEME; do
         if [[ -n ${!name+set} ]]; then tmux_env+=(-e "$name=${!name}"); fi
     done
-    tmux new-session -d -s "$session" -x "$width" -y "$height" ${tmux_env[@]+"${tmux_env[@]}"} "$command"
-    echo "tmux attach -t $session"
+    tmux -L "${SQUAD_TMUX_SERVER:-squad-offline}" new-session -d -s "$session" -x "$width" -y "$height" ${tmux_env[@]+"${tmux_env[@]}"} "$command"
+    echo "tmux -L ${SQUAD_TMUX_SERVER:-squad-offline} attach -t $session"
     exit
 fi
 root=$(mktemp -d)

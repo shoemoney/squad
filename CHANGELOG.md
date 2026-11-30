@@ -6,6 +6,44 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Added
+
+- Check every member and the judge before opening a room, with parallel, bounded
+  requests, per-model latency, plain-language failures and recorded answers.
+  Retry, explicitly continue without failed members, or quit; a working judge
+  and at least one member are required. Rate limits are shown as temporary.
+- Reuse successful checks across sessions for 15 minutes. Configure the window
+  and timeout, skip with `--no-ping`, or force fresh checks with `--ping`.
+  `squad doctor` and `/ping` share the same check and paid-call ledger.
+- A ready-to-copy `.env.example.free`, with seven free members and a free judge,
+  request-limit guidance, friendly model notes, and a zero-dollar paid budget.
+- Identify free models from resolved prices, show a friendly startup notice,
+  mark free members and the judge persistently, and include flags in doctor
+  and MCP roster output.
+- Guided first-run setup when a key is missing or malformed: masked paste,
+  key validation, optional browser opening with an SSH fallback, and a model
+  checklist showing price tier, reachability and short notes. Free-tier keys
+  start with working free models selected; scanning paid candidates requires
+  an explicit choice. `squad setup` and `/models` reopen the picker later.
+- Offline provider scenarios for failed, busy, slow and successful pings,
+  free and mixed rosters, and free-tier, paid-tier and rejected setup keys.
+
+### Changed
+
+- Doctor performs model reachability checks by default; use `--no-ping` for
+  local-only diagnostics, or `--online --no-ping` for credential GET checks.
+- Setup saves the key and roster together, privately and atomically, preserving
+  unrelated settings. Quitting leaves configuration untouched. A paid scan's
+  durable accounting stays available even if setup is cancelled.
+
+### Fixed
+
+- Zero-dollar budgets allow zero-price calls while continuing to refuse paid
+  reservations. Free preflight and zero-budget displays say “Free” rather than
+  showing a zero-of-zero dollar meter.
+- Headless startup failures return model details as structured data and never
+  ask interactive recovery questions.
+
 ## [0.6.0] - 2026-11-30
 
 ### Added

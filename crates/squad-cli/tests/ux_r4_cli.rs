@@ -8,6 +8,7 @@ use std::{
 fn invoke(root: &Path, args: &[&str], key: &str) -> Output {
     Command::new(env!("CARGO_BIN_EXE_squad"))
         .env_clear()
+        .env("SQUAD_PING", "off")
         .env("HOME", root)
         .env("OPENROUTER_API_KEY", key)
         .env("OPENROUTER_BASE_URL", "http://127.0.0.1:1/api/v1/")
@@ -201,6 +202,7 @@ fn cwd_dotenv_failure_explains_override() {
     std::fs::write(tmp.path().join(".env"), "invalid syntax").unwrap();
     let out = Command::new(env!("CARGO_BIN_EXE_squad"))
         .env_clear()
+        .env("SQUAD_PING", "off")
         .env("HOME", tmp.path())
         .current_dir(tmp.path())
         .arg("doctor")
@@ -450,6 +452,7 @@ async fn fresh_mcp_completes_handshake_without_provider_io() {
     let tmp = tempfile::tempdir().unwrap();
     let mut child = tokio::process::Command::new(env!("CARGO_BIN_EXE_squad"))
         .env_clear()
+        .env("SQUAD_PING", "off")
         .env("HOME", tmp.path())
         .env("OPENROUTER_API_KEY", "offline-fixture-key")
         .env("OPENROUTER_BASE_URL", "http://127.0.0.1:1/api/v1/")
@@ -498,6 +501,7 @@ fn provider_start_failure_in_real_terminal_leaves_no_session() {
         .unwrap();
     let mut command = CommandBuilder::new(env!("CARGO_BIN_EXE_squad"));
     command.env_clear();
+    command.env("SQUAD_PING", "off");
     command.cwd(tmp.path());
     command.env("HOME", tmp.path());
     command.env("TERM", "xterm-256color");
@@ -612,6 +616,7 @@ async fn automatic_mcp_start_already_returns_cost_estimates() {
     let env = std::collections::BTreeMap::from([
         ("HOME".into(), tmp.path().to_string_lossy().into_owned()),
         ("OPENROUTER_API_KEY".into(), "offline-fixture-key".into()),
+        ("SQUAD_PING".into(), "off".into()),
         (
             "OPENROUTER_BASE_URL".into(),
             format!("{}/api/v1/", provider.uri()),

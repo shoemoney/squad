@@ -68,6 +68,26 @@ pub fn admit(db: &Connection, day: &str, additional: i64, max: i64) -> Result<()
         return Err(invalid("Invalid daily amount"));
     }
     let spend = daily(db, day)?;
+    if additional == 0 {
+        let mut query = db.prepare("SELECT pricing_json FROM models")?;
+        let prices = query
+            .query_map([], |r| r.get::<_, String>(0))?
+            .collect::<rusqlite::Result<Vec<_>>>()?;
+        if !prices.is_empty()
+            && prices.iter().all(|raw| {
+                serde_json::from_str::<serde_json::Value>(raw).is_ok_and(|p| {
+                    squad_protocol::pricing_is_free(&p)
+                        && ["request", "web_search"].iter().all(|key| {
+                            p.get(key).is_none_or(|v| {
+                                v.as_f64().or_else(|| v.as_str()?.parse().ok()) == Some(0.0)
+                            })
+                        })
+                })
+            })
+        {
+            return Ok(());
+        }
+    }
     if spend.spent_micros >= max
         || spend
             .spent_micros
@@ -137,7 +157,9 @@ pub fn reserve(
         }
         return Err(invalid("Conflicting reservation"));
     }
-    admit(db, day, amount, max)?;
+    if amount > 0 {
+        admit(db, day, amount, max)?;
+    }
     ensure_day(db, day)?;
     let epoch: i64 = db.query_row("SELECT epoch FROM room_meta", [], |r| r.get(0))?;
     db.execute("INSERT INTO reservations(reservation_id,epoch,work_id,amount_usd,day,amount_micros) VALUES (?1,?2,?3,?4,?5,?6)",params![id,epoch,work.map(|id|id.to_string()),amount as f64/1e6,day,amount])?;
@@ -426,7 +448,9 @@ fn start_inner(
     }
     split_plan_reservation(db, grant, day)?;
     transfer_unstarted(db, grant.work.work_id, day)?;
-    admit(db, day, 0, max)?;
+    if dispatch_unit(db, grant, Some(0)).ok() != Some(0) {
+        admit(db, day, 0, max)?;
+    }
     ensure_day(db, day)?;
     db.execute("INSERT INTO attempts(work_id,attempt,epoch,target,context_id,model,day,started_at,outcome,unresolved,debate_id,case_id,contest_id) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,'unknown',1,?9,?10,?11)",params![grant.work.work_id.to_string(),grant.work.attempt,grant.epoch as i64,grant.work.target.to_string(),grant.work.context_id.0,grant.binding.model.as_str(),day,now.to_rfc3339(),grant.work.debate_id.map(|id|id.to_string()),grant.work.case_id.map(|id|id.to_string()),grant.work.contest_id.map(|id|id.to_string())])?;
     db.execute(

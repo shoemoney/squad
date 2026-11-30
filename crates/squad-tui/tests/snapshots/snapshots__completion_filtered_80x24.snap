@@ -3,7 +3,7 @@ source: crates/squad-tui/tests/snapshots.rs
 expression: screen
 ---
  SQUAD   /   main   ·   many minds, one room
-$0.00 ???????? $0.00 · pending $0.00 · remaining $0.00
+Free · paid requests disabled · request limits apply
 claude           ╭ Start here ─────────────────────────────────────────────────╮
 idle W0 L0       │ Ask everyone: @all <question>                               │
 gemini           │ Ask one: @claude …                                          │

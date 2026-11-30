@@ -26,6 +26,12 @@ fn result(value: Result<Value, BackendError>) -> CallToolResult {
     match value {
         Ok(value) => CallToolResult::structured(value),
         Err(error) => {
+            if let Ok(report) = serde_json::from_str::<squad_core::ping::PingReport>(&error.message)
+            {
+                return CallToolResult::structured_error(
+                    json!({"code":error.code,"message":"Model ping check failed. Run squad doctor or squad setup in a terminal.","models":report.models,"freeModelsNotice":report.notice}),
+                );
+            }
             let message = squad_tui::markdown::sanitize(&crate::explain::human(
                 error.code,
                 &error.message,
@@ -219,4 +225,31 @@ async fn shutdown_signal() {
         }
     }
     let _ = tokio::signal::ctrl_c().await;
+}
+
+#[cfg(test)]
+mod ping_error_tests {
+    #[test]
+    fn failed_models_are_structured_in_mcp_errors() {
+        let report = squad_core::ping::PingReport {
+            models: vec![squad_core::ping::PingResult {
+                nick: "a".into(),
+                model: "fixture/a".into(),
+                free: true,
+                ok: false,
+                detail: "rate limited; retry".into(),
+                response: None,
+                latency_ms: 0,
+                cached_age_seconds: None,
+            }],
+            notice: Some(squad_core::ping::FREE_NOTICE.into()),
+        };
+        let value = serde_json::to_value(super::result(Err(super::backend::BackendError {
+            code: squad_protocol::ErrorCode::MODEL_UNAVAILABLE,
+            message: serde_json::to_string(&report).unwrap(),
+        })))
+        .unwrap();
+        assert_eq!(value["structuredContent"]["models"][0]["nick"], "a");
+        assert_eq!(value["structuredContent"]["models"][0]["free"], true);
+    }
 }

@@ -39,6 +39,13 @@ pub struct DailySpendView {
 }
 impl DailySpendView {
     pub fn label(&self) -> String {
+        if self.spent_usd == 0.0
+            && self.reserved_usd == 0.0
+            && self.limit_usd == 0.0
+            && self.unknown_calls == 0
+        {
+            return "Free · paid requests disabled".into();
+        }
         format!(
             "Today {}${:.4} / ${:.2} · pending ${:.4} · remaining ${:.4}",
             if self.unknown_calls > 0 { "~" } else { "" },

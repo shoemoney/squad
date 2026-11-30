@@ -24,7 +24,7 @@ pub struct PromptRef {
     pub template_hash: Text,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, PartialEq, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct Model {
     pub nick: Actor, // Member or Judge only
@@ -35,6 +35,37 @@ pub struct Model {
     pub context_length: u64,
     pub pricing: serde_json::Value,
     pub resolved_at: DateTime,
+}
+
+impl Model {
+    pub fn free(&self) -> bool {
+        pricing_is_free(&self.pricing)
+    }
+}
+pub fn pricing_is_free(pricing: &serde_json::Value) -> bool {
+    ["prompt", "completion"].iter().all(|key| {
+        pricing
+            .get(key)
+            .and_then(|v| v.as_f64().or_else(|| v.as_str()?.parse().ok()))
+            .is_some_and(|v| v == 0.0)
+    })
+}
+impl Serialize for Model {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        use serde::ser::SerializeMap;
+        let mut map = serializer.serialize_map(None)?;
+        map.serialize_entry("nick", &self.nick)?;
+        map.serialize_entry("requestedSlug", &self.requested_slug)?;
+        map.serialize_entry("resolvedSlug", &self.resolved_slug)?;
+        if let Some(order) = self.roster_order {
+            map.serialize_entry("rosterOrder", &order)?;
+        }
+        map.serialize_entry("contextLength", &self.context_length)?;
+        map.serialize_entry("pricing", &self.pricing)?;
+        map.serialize_entry("resolvedAt", &self.resolved_at)?;
+        map.serialize_entry("free", &self.free())?;
+        map.end()
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]

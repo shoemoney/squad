@@ -107,6 +107,8 @@ fn format_valid(ast: &ParsedInput, ctx: &ParseContext) -> String {
                         .join(" ")
                 ),
                 SlashAction::Clear => "/clear".into(),
+                SlashAction::Ping => "/ping".into(),
+                SlashAction::Models => "/models".into(),
                 SlashAction::Who => "/who".into(),
                 SlashAction::Help => "/help".into(),
                 SlashAction::Save { path } => match path {

@@ -455,6 +455,26 @@ impl OpenRouterClient {
         .unwrap_or(Err(TransportError::Deadline))
     }
 
+    /// A bounded, non-streaming reachability request. Content is checked by the caller.
+    pub async fn ping(
+        &self,
+        model: &str,
+        max_tokens: u32,
+        effort: Option<&str>,
+        timeout: Duration,
+    ) -> Result<Value, TransportError> {
+        let mut body = json!({"model":model,"messages":[{"role":"user","content":"Answer with one word \"ping\"."}],"stream":false,"max_tokens":max_tokens});
+        if let Some(effort) = effort {
+            body["reasoning"] = json!({"effort":effort});
+        }
+        tokio::time::timeout(
+            timeout,
+            self.json_call(self.http.post(self.endpoint.clone()).json(&body)),
+        )
+        .await
+        .unwrap_or(Err(TransportError::Deadline))
+    }
+
     /// Reconcile a known provider generation without exposing credentials.
     pub async fn generation(&self, id: &str) -> Result<Value, TransportError> {
         let mut url = self

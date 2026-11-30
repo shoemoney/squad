@@ -63,13 +63,19 @@ fn main() -> ExitCode {
     }
 }
 
-fn run(cli: Cli) -> Result<u8, CliFailure> {
+fn run(mut cli: Cli) -> Result<u8, CliFailure> {
     let cwd =
         std::env::current_dir().map_err(|_| "Cannot resolve working directory.".to_owned())?;
     // One snapshot is passed to the sole configuration loader. Terminal detection
     // below reads only terminal variables, never application configuration.
-    let (environment, environment_errors) =
+    let (mut environment, environment_errors) =
         squad_protocol::config::snapshot_environment(std::env::vars_os());
+    if cli.skip_ping {
+        environment.insert("SQUAD_PING".into(), "off".into());
+    }
+    if cli.force_ping {
+        environment.insert("SQUAD_PING".into(), "force".into());
+    }
     let mut options = squad_protocol::config::LoadOptions::from_environment(cwd, &environment);
     options.env_file = cli.env_file;
     options.data_dir = cli.data_dir;
@@ -89,6 +95,55 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
         }
         errors
     });
+    let needs_setup = config.as_ref().err().is_some_and(|errors| {
+        errors.iter().any(|e| {
+            matches!(
+                e,
+                squad_protocol::config::ConfigError::MissingApiKey
+                    | squad_protocol::config::ConfigError::InvalidApiKey
+            )
+        })
+    });
+    if matches!(cli.command, Some(Command::Setup))
+        || (cli.command.is_none()
+            && needs_setup
+            && std::io::stdin().is_terminal()
+            && std::io::stdout().is_terminal())
+    {
+        if !(std::io::stdin().is_terminal() && std::io::stdout().is_terminal()) {
+            return Err(CliFailure::config("Setup requires a terminal. Run `squad setup` in an interactive terminal to configure OPENROUTER_API_KEY.".into()));
+        }
+        let saved = tokio::runtime::Runtime::new()
+            .map_err(|_| "Cannot start setup runtime.")?
+            .block_on(squad_cli::wizard::run(
+                &options,
+                &environment,
+                config.as_ref().ok(),
+                false,
+            ))?;
+        let Some(saved) = saved else {
+            return Ok(130);
+        };
+        if let Some(id) = saved.resume {
+            cli.resume = Some(id);
+        }
+        environment = saved.environment;
+        options.env_file = Some(saved.path);
+        effective = squad_protocol::config::EffectiveEnvironment::load(&options, &environment);
+        config = effective.validate(&options);
+        if matches!(cli.command, Some(Command::Setup)) {
+            cli.command = None;
+        }
+    }
+    if let Ok(config) = &mut config {
+        if cli.skip_ping {
+            config.ping.enabled = false;
+        }
+        if cli.force_ping {
+            config.ping.enabled = true;
+            config.ping.force = true;
+        }
+    }
     let diagnostic = matches!(
         cli.command,
         Some(Command::Doctor { .. } | Command::Models | Command::Sessions { .. })
@@ -265,7 +320,7 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
                 ));
             }
         }
-        if online {
+        if online || config.as_ref().is_ok_and(|c| c.ping.enabled) {
             report.text = report
                 .text
                 .replace("Online checks not run (use --online).\n", "");

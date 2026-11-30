@@ -395,6 +395,22 @@ pub const BINDINGS: &[Binding] = &[
         action: Action::Editor,
         description: "Delete next character",
     },
+    Binding {
+        context: Some(HelpContext::ScanConsent),
+        key: "f",
+        code: KeyCode::Char('f'),
+        modifiers: M::NONE,
+        action: Action::Select,
+        description: "Scan free models",
+    },
+    Binding {
+        context: Some(HelpContext::ScanConsent),
+        key: "a",
+        code: KeyCode::Char('a'),
+        modifiers: M::NONE,
+        action: Action::Confirm,
+        description: "Approve paid model checks",
+    },
 ];
 pub fn key(action: Action) -> &'static str {
     hint(action).0

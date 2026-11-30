@@ -410,6 +410,7 @@ async fn crosscheck_failed_reviewer_retains_open_cells() {
 async fn crosscheck_daily_max_refuses_before_provider_calls() {
     let mut f = Fixture::new().await;
     f.config.budget.daily_max_usd = 0.;
+    f.config.ping.enabled = false;
     let room = f.open(OpenMode::Interactive).await;
     let result = room
         .submit(request(

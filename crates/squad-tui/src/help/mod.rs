@@ -26,6 +26,10 @@ macro_rules! contexts { ($($v:ident => $area:ident),+ $(,)?) => {
 contexts! {
 Palette => palette,
 Startup => startup,
+ModelCheck => startup,
+WizardKey => startup,
+ModelPicker => startup,
+ScanConsent => startup,
 RoomLocked => startup,
 Case => panels,
 CensusReport => panels,
@@ -80,13 +84,25 @@ macro_rules! dead_ends { ($($v:ident),+ $(,)?) => {
     pub enum DeadEnd { $($v),+ }
     impl DeadEnd { pub const ALL: &'static [Self] = &[$(Self::$v),+]; }
 }; }
-dead_ends! { ContestFailure, CancelledReply, Error, Recipient, Validation, EmptyRoom, MissingKey, CapRefusal, Stopped, Failed, UnknownCommand, OfflineMember, Credentials, RateLimit, Provider, InvalidOutput, Accounting }
+dead_ends! { ScanConsent, WizardKey, ModelPicker, PingFailure, ContestFailure, CancelledReply, Error, Recipient, Validation, EmptyRoom, MissingKey, CapRefusal, Stopped, Failed, UnknownCommand, OfflineMember, Credentials, RateLimit, Provider, InvalidOutput, Accounting }
 pub struct NextAction {
     pub message: String,
     pub keys: &'static [(&'static str, &'static str)],
 }
 pub fn next_action(state: DeadEnd) -> NextAction {
     let message = match state {
+        DeadEnd::ScanConsent => {
+            "Press f to check free models, a to approve paid checks, Esc to go back, or q to exit."
+        }
+        DeadEnd::WizardKey => {
+            "Paste your OpenRouter key and press Enter, open its page with o, or quit with Esc."
+        }
+        DeadEnd::ModelPicker => {
+            "Select 1–12 models with Space; f selects all working free models. Enter saves, Esc goes back, q exits."
+        }
+        DeadEnd::PingFailure => {
+            "Retry with r, continue without failed members with c when available, or quit with q."
+        }
         DeadEnd::ContestFailure => "Rerun the contest.",
         DeadEnd::CancelledReply => "Send again: Up recalls it.",
         DeadEnd::Credentials => {

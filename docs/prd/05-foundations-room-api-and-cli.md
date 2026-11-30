@@ -286,7 +286,7 @@ pub enum EffectsMode {
 | `SQUAD_JUDGE_MODEL` | `~anthropic/claude-fable-latest` | Separate summoned judge model; never creates a member; default selection is independent of custom member selections |
 | `SQUAD_USER_NAME` | `the user` | Nonempty text supplied to prompts; the human remains `me` in the interface |
 | `SQUAD_PERSONA_<NICK>` | Empty string | Persona for a configured member; appended after the shared room system prompt |
-| `SQUAD_DAILY_MAX_USD` | `150` | Positive finite number; the single daily spending max |
+| `SQUAD_DAILY_MAX_USD` | `150` | Nonnegative finite number; zero permits zero-price calls only |
 | `SQUAD_DEBATE_CONFIRM_USD` | `2` | Nonnegative finite number |
 | `SQUAD_ROOM_WORDS` | `500` | Positive integer prompt limit |
 | `SQUAD_TURN_WORDS` | `400` | Positive integer prompt limit |
@@ -351,7 +351,7 @@ Configuration failures occur before generation starts. Diagnostics identify vari
 | Unknown model selection | `Unknown OpenRouter model in {variable}: {slug}.` |
 | Persona for missing member | `{variable} refers to an unconfigured member: {nick}.` |
 | Empty user name | `SQUAD_USER_NAME must be nonempty.` |
-| Invalid daily max | `SQUAD_DAILY_MAX_USD must be a positive finite number.` |
+| Invalid daily max | `SQUAD_DAILY_MAX_USD must be a nonnegative finite number.` |
 | Invalid confirmation threshold | `SQUAD_DEBATE_CONFIRM_USD must be a nonnegative finite number.` |
 | Invalid configurable word limit | `{variable} must be a positive integer.` |
 | Invalid reasoning effort | `{variable} must be low, medium, or high.` |
@@ -383,7 +383,7 @@ OPENROUTER_API_KEY=
 # Debate length: rounds per $debate (1 to 20). Change per room at runtime with $ROUNDS=5 or /set ROUNDS 5.
 SQUAD_ROUNDS=10
 
-# Daily spending cap in US dollars. Squad stops sending new requests when today's spend reaches it.
+# Daily paid spending cap in US dollars. Zero-price calls remain available at zero.
 SQUAD_DAILY_MAX_USD=150
 
 # Grill length: rounds per $grill (1 to 10). Change per room at runtime with $GRILL_ROUNDS=2 or /set GRILL_ROUNDS 2.
@@ -403,6 +403,12 @@ SQUAD_MODEL_PERPLEXITY=perplexity/sonar-pro-search
 
 # The judge is summoned, never a room member. Uses Fable by default.
 SQUAD_JUDGE_MODEL=~anthropic/claude-fable-latest
+
+# Startup reachability: on, off (skip), or force (ignore cached passes).
+SQUAD_PING=on
+# Successful checks are reused across sessions for 15 minutes. Failures are not cached.
+SQUAD_PING_CACHE_TTL_SECONDS=900
+SQUAD_PING_TIMEOUT_SECONDS=15
 ```
 
 Optional variables remain out of this example. Document them in the README and `squad doctor --env`.

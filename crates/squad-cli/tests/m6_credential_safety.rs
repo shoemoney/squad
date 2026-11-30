@@ -6,6 +6,7 @@ fn doctor_with_fake_credential_is_offline_redacted_and_does_not_open_the_room() 
     let dir = tempfile::tempdir().unwrap();
     let result = Command::new(env!("CARGO_BIN_EXE_squad"))
         .env_clear()
+        .env("SQUAD_PING", "off")
         .env("PATH", std::env::var_os("PATH").unwrap())
         .env("HOME", dir.path())
         .env("OPENROUTER_API_KEY", KEY)

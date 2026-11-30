@@ -11,6 +11,7 @@ fn squad(root: &Path, args: &[&str], env: &[(&str, &str)]) -> Output {
     let mut command = Command::new(env!("CARGO_BIN_EXE_squad"));
     command
         .env_clear()
+        .env("SQUAD_PING", "off")
         .env("HOME", root)
         .current_dir(root)
         .stdin(Stdio::null())

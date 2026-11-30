@@ -126,7 +126,7 @@ impl ResolutionStore for ResolutionPersistence {
         nick: &str,
         configured: &str,
         attempt: u32,
-        _max_tokens: u32,
+        max_tokens: u32,
     ) -> squad_store::Result<()> {
         if attempt == 1 {
             self.probes.insert(nick.into(), WorkId::new());
@@ -137,7 +137,19 @@ impl ResolutionStore for ResolutionPersistence {
         let max = self.max;
         self.store.call(move |db|{
             let tx=db.transaction()?;let day=chrono::Local::now().format("%Y-%m-%d").to_string();
-            squad_store::accounting::admit(&tx,&day,0,max)?;
+            let pricing: Option<(String,String)> = tx.query_row("SELECT pricing_json,supported_params_json FROM catalog WHERE slug=?",[&model],|r|Ok((r.get(0)?,r.get(1)?))).optional()?;
+            let amount = match pricing {
+                Some((raw,supported)) => {
+                    let price=serde_json::from_str(&raw)?;
+                    let supported=serde_json::from_str::<Vec<String>>(&supported)?;
+                    squad_store::accounting::CatalogPrices::parse(&price,&supported)?.cost(32,u64::from(max_tokens))
+                }
+                None => 0.01, // A conservative provisional hold while an alias identity is unknown.
+            };
+            let reserve = squad_store::accounting::reservation_micros(amount).map_err(|_| StoreError::Unavailable)?;
+            let reservation = format!("startup:{id}:{attempt}");
+            squad_store::accounting::reserve(&tx,&reservation,None,&day,reserve,max)?;
+            tx.execute("UPDATE reservations SET attempt=?,unresolved=1 WHERE reservation_id=?",params![attempt,reservation])?;
             tx.execute("INSERT OR IGNORE INTO spend_daily VALUES (?,0,0,0)",[&day])?;
             tx.execute("INSERT INTO attempts(work_id,attempt,epoch,target,context_id,model,day,started_at,outcome,unresolved) VALUES (?, ?, (SELECT epoch FROM room_meta), ?, ?, ?, ?, ?, 'unknown', 1)",params![id.to_string(),attempt,nick,format!("probe:{nick}"),model,day,chrono::Utc::now().to_rfc3339()])?;
             tx.execute("UPDATE spend_daily SET unknown_calls=unknown_calls+1 WHERE day=?",[day])?;
@@ -158,7 +170,12 @@ impl ResolutionStore for ResolutionPersistence {
             let (day,old,unknown):(String,Option<i64>,bool)=tx.query_row("SELECT day,reported_cost_micros,unresolved FROM attempts WHERE work_id=? AND attempt=?",params![id.to_string(),attempt],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?;
             let usage=probe.usage.as_ref().and_then(squad_agents::accounting::known_usage);
             let cost=usage.as_ref().and_then(|u|u.cost_usd).map(squad_store::accounting::reported_micros).transpose().map_err(|_|StoreError::Unavailable)?;
-            if let Some(cost)=cost {tx.execute("UPDATE spend_daily SET spent_micros=spent_micros+?,unknown_calls=unknown_calls-? WHERE day=?",params![cost-old.unwrap_or(0),u32::from(unknown),day])?;}
+            if let Some(cost)=cost {
+                let reservation = format!("startup:{id}:{attempt}");
+                let reserve: i64 = tx.query_row("SELECT amount_micros FROM reservations WHERE reservation_id=?",[&reservation],|r|r.get(0)).optional()?.unwrap_or(0);
+                tx.execute("UPDATE spend_daily SET reserved_micros=reserved_micros-? WHERE day=?",params![reserve,day])?;
+                tx.execute("DELETE FROM reservations WHERE reservation_id=?",[reservation])?;
+                tx.execute("UPDATE spend_daily SET spent_micros=spent_micros+?,unknown_calls=unknown_calls-? WHERE day=?",params![cost-old.unwrap_or(0),u32::from(unknown),day])?;}
             tx.execute("UPDATE attempts SET ended_at=?,outcome=?,provider_request_id=?,response_model=?,usage_json=?,reported_cost_micros=COALESCE(?,reported_cost_micros),unresolved=? WHERE work_id=? AND attempt=?",params![chrono::Utc::now().to_rfc3339(),if probe.error.is_some(){"failed"}else{"completed"},probe.generation_id,probe.response_model,usage.map(|u|serde_json::to_string(&u)).transpose()?,cost,cost.is_none(),id.to_string(),attempt])?;
             tx.commit()?;Ok(())
         })

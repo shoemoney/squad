@@ -404,6 +404,7 @@ async fn judge_exhaustion_and_daily_refusal() {
     room.shutdown().await.unwrap();
     let mut f = Fixture::new().await;
     f.config.budget.daily_max_usd = 0.001;
+    f.config.ping.enabled = false;
     let room = f.open(OpenMode::Interactive).await;
     let result = room
         .submit(request(&f.config, "@all $census Build a database service."))

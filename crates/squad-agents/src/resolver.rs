@@ -23,6 +23,9 @@ pub struct Model {
     pub pricing: Value,
 }
 impl Model {
+    pub fn is_free(&self) -> bool {
+        squad_protocol::pricing_is_free(&self.pricing)
+    }
     pub fn supports_reasoning(&self) -> bool {
         self.supported_parameters.iter().any(|p| p == "reasoning")
     }
@@ -49,6 +52,8 @@ pub struct PinnedModel {
     pub model: Option<Model>,
     pub error: Option<String>,
     pub probes: Vec<ProbeAttempt>,
+    #[serde(default)]
+    pub free: bool,
 }
 /// Safe provider metadata retained for router-owned probe accounting. No output
 /// or reasoning text is retained in startup snapshots.
@@ -61,7 +66,7 @@ pub struct ProbeAttempt {
     pub error: Option<String>,
 }
 impl ProbeAttempt {
-    fn capture(max_tokens: u32, result: &Result<Value, TransportError>) -> Self {
+    pub fn capture(max_tokens: u32, result: &Result<Value, TransportError>) -> Self {
         let value = result.as_ref().ok();
         Self {
             max_tokens,
@@ -332,21 +337,23 @@ async fn pin<S: ResolutionStore>(
     store: &mut S,
 ) -> Result<PinnedModel, ResolutionError> {
     if !configured.starts_with('~') {
-        let model = catalog
-            .get(configured)
-            .filter(|m| !m.id.starts_with('~'))
-            .ok_or_else(|| {
-                ResolutionError::Configuration(ConfigError::UnknownModel {
-                    variable: variable.to_owned(),
-                    slug: configured.to_owned(),
-                })
-            })?;
+        let Some(model) = catalog.get(configured).filter(|m| !m.id.starts_with('~')) else {
+            return Ok(PinnedModel {
+                nick: nick.into(),
+                configured: configured.into(),
+                model: None,
+                error: Some("not found; replace this model in your environment file".into()),
+                probes: vec![],
+                free: false,
+            });
+        };
         return Ok(PinnedModel {
             nick: nick.to_owned(),
             configured: configured.to_owned(),
             model: Some(model.clone()),
             error: None,
             probes: Vec::new(),
+            free: model.is_free(),
         });
     }
     let effort = catalog
@@ -359,6 +366,7 @@ async fn pin<S: ResolutionStore>(
             model: None,
             error: Some("MODEL_RESOLUTION_FAILED: probe dispatch refused".into()),
             probes: vec![],
+            free: false,
         });
     }
     let mut response = client
@@ -391,8 +399,9 @@ async fn pin<S: ResolutionStore>(
     Ok(PinnedModel {
         nick: nick.to_owned(),
         configured: configured.to_owned(),
-        model,
+        model: model.clone(),
         error,
+        free: model.as_ref().is_some_and(Model::is_free),
         probes,
     })
 }
@@ -424,9 +433,10 @@ async fn pin_cached<S: ResolutionStore>(
             return Ok(PinnedModel {
                 nick: nick.into(),
                 configured: configured.into(),
-                model: Some(model),
+                model: Some(model.clone()),
                 error: None,
                 probes: vec![],
+                free: model.is_free(),
             });
         }
     }
@@ -516,7 +526,16 @@ pub async fn resolve(
     cache: Option<&CatalogSnapshot>,
     now: u64,
 ) -> Result<ResolutionSnapshot, ResolutionError> {
-    resolve_inner(client, config, cache, now, &mut VolatileStore, &|_| {}).await
+    resolve_inner(
+        client,
+        config,
+        cache,
+        now,
+        &mut VolatileStore,
+        &|_| {},
+        true,
+    )
+    .await
 }
 pub async fn resolve_persisted<S: ResolutionStore>(
     client: &OpenRouterClient,
@@ -537,7 +556,16 @@ pub async fn resolve_persisted_with_progress<S: ResolutionStore>(
     let cache = store
         .cached_catalog()
         .map_err(|_| ResolutionError::Persistence)?;
-    let snapshot = resolve_inner(client, config, cache.as_ref(), now, store, progress).await?;
+    let snapshot = resolve_inner(
+        client,
+        config,
+        cache.as_ref(),
+        now,
+        store,
+        progress,
+        !config.ping.enabled,
+    )
+    .await?;
     store
         .save_resolution(&snapshot)
         .map_err(|_| ResolutionError::Persistence)?;
@@ -550,28 +578,30 @@ async fn resolve_inner<S: ResolutionStore>(
     now: u64,
     store: &mut S,
     progress: &(dyn Fn(&PinnedModel) + Send + Sync),
+    strict: bool,
 ) -> Result<ResolutionSnapshot, ResolutionError> {
     let (catalog, cached) = acquire_catalog(client, cache, now).await?;
-    // Validate all concrete selections before spending on any alias probe.
-    for (variable, selection) in config
-        .agents
-        .iter()
-        .map(|a| {
-            (
-                format!("SQUAD_MODEL_{}", a.nick.as_str().to_uppercase()),
-                a.model.as_str(),
-            )
-        })
-        .chain(std::iter::once((
-            "SQUAD_JUDGE_MODEL".to_owned(),
-            config.judge.model.as_str(),
-        )))
-    {
-        if !selection.starts_with('~') && !catalog.models.contains_key(selection) {
-            return Err(ResolutionError::Configuration(ConfigError::UnknownModel {
-                variable,
-                slug: selection.to_owned(),
-            }));
+    if strict {
+        for (variable, selection) in config
+            .agents
+            .iter()
+            .map(|a| {
+                (
+                    format!("SQUAD_MODEL_{}", a.nick.as_str().to_uppercase()),
+                    a.model.as_str(),
+                )
+            })
+            .chain(std::iter::once((
+                "SQUAD_JUDGE_MODEL".into(),
+                config.judge.model.as_str(),
+            )))
+        {
+            if !selection.starts_with('~') && !catalog.models.contains_key(selection) {
+                return Err(ResolutionError::Configuration(ConfigError::UnknownModel {
+                    variable,
+                    slug: selection.into(),
+                }));
+            }
         }
     }
     let selections: Vec<_> = config

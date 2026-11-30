@@ -96,10 +96,10 @@ fn launcher_passes_detached_tmux_geometry() {
         .unwrap();
     assert!(result.status.success());
     let output = String::from_utf8(result.stdout).unwrap();
-    assert!(output.starts_with("new-session\n-d\n-s\nsquad-offline-"));
+    assert!(output.starts_with("-L\nsquad-offline\nnew-session\n-d\n-s\nsquad-offline-"));
     assert!(output.contains("\n-x\n80\n-y\n24\n"));
     assert!(output.contains("--run --scenario slow"));
-    assert!(output.contains("tmux attach -t squad-offline-"));
+    assert!(output.contains("tmux -L squad-offline attach -t squad-offline-"));
 }
 
 fn launcher_repo(squad: &str) -> (tempfile::TempDir, std::path::PathBuf) {

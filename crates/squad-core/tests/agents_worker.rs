@@ -66,6 +66,7 @@ async fn cancellation_and_acceptance_are_serialized_and_old_attempts_rejected() 
 #[tokio::test]
 async fn daily_limit_refuses_queued_calls_and_dispatched_calls_finish() {
     let f = Fixture::new(2, 45).await;
+    f.use_paid_prices();
     f.fake
         .completions(vec![
             streaming("first", "stop"),
@@ -258,6 +259,7 @@ async fn full_capacity_one_mailbox_never_blocks_bounded_ingress_or_loses_durable
 #[tokio::test]
 async fn dispatch_rechecks_outstanding_reservations_against_current_limit() {
     let f = Fixture::new(2, 50).await;
+    f.use_paid_prices();
     let id = f.send("@member0 reserved before the limit changed").await[0];
     f.store
         .call(move |db| {

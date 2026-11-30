@@ -33,6 +33,7 @@ fn squad(root: &Path, provider: &FakeOpenRouter) -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_squad"));
     command
         .env_clear()
+        .env("SQUAD_PING", "off")
         .env("HOME", root)
         .env("OPENROUTER_BASE_URL", provider.base_url())
         .current_dir(root)

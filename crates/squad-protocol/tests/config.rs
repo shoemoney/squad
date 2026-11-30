@@ -195,10 +195,10 @@ fn exact_validation_diagnostics() {
         &[("SQUAD_USER_NAME", "")],
         "SQUAD_USER_NAME must be nonempty.",
     );
-    for value in ["", "-1", "0", "NaN", "inf", "-inf", "1e999", "20USD", " 2"] {
+    for value in ["", "-1", "NaN", "inf", "-inf", "1e999", "20USD", " 2"] {
         error(
             &[("SQUAD_DAILY_MAX_USD", value)],
-            "SQUAD_DAILY_MAX_USD must be a positive finite number.",
+            "SQUAD_DAILY_MAX_USD must be a nonnegative finite number.",
         );
     }
     for value in ["", "-1", "NaN", "inf", "-inf", "1e999", "2USD"] {
@@ -684,7 +684,7 @@ OPENROUTER_API_KEY=
 # Debate length: rounds per $debate (1 to 20). Change per room at runtime with $ROUNDS=5 or /set ROUNDS 5.
 SQUAD_ROUNDS=10
 
-# Daily spending cap in US dollars. Squad stops sending new requests when today's spend reaches it.
+# Daily paid spending cap in US dollars. Zero-price calls remain available at zero.
 SQUAD_DAILY_MAX_USD=150
 
 # Grill length: rounds per $grill (1 to 10). Change per room at runtime with $GRILL_ROUNDS=2 or /set GRILL_ROUNDS 2.
@@ -704,6 +704,12 @@ SQUAD_MODEL_PERPLEXITY=perplexity/sonar-pro-search
 
 # The judge is summoned, never a room member. Uses Fable by default.
 SQUAD_JUDGE_MODEL=~anthropic/claude-fable-latest
+
+# Startup reachability: on, off (skip), or force (ignore cached passes).
+SQUAD_PING=on
+# Successful checks are reused across sessions for 15 minutes. Failures are not cached.
+SQUAD_PING_CACHE_TTL_SECONDS=900
+SQUAD_PING_TIMEOUT_SECONDS=15
 "#
     );
 }

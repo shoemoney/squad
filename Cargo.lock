@@ -3747,6 +3747,7 @@ dependencies = [
  "libc",
  "p256",
  "portable-pty",
+ "ratatui",
  "reqwest",
  "rmcp",
  "rusqlite",
@@ -3775,6 +3776,7 @@ version = "0.6.0"
 dependencies = [
  "chrono",
  "figlet-rs",
+ "futures",
  "insta",
  "rand 0.9.5",
  "regex",

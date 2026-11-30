@@ -395,7 +395,11 @@ impl Router {
         }
         if matches!(
             request,
-            Request::Who | Request::Help | Request::Export { .. } | Request::Save { .. }
+            Request::Ping
+                | Request::Who
+                | Request::Help
+                | Request::Export { .. }
+                | Request::Save { .. }
         ) {
             let text = match request {
                 Request::Who => self

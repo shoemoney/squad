@@ -1,0 +1,42 @@
+ Model check needs attention
+
+ ✗ member0: timed out; retry or choose another model
+ ✓ member1: ok (32 ms)
+ ✓ member2: ok (35 ms)
+ ✓ member3: ok (35 ms)
+ ✓ member4: ok (35 ms)
+ ✓ member5: ok (35 ms)
+ ✓ perplexity: ok (35 ms)
+ ✓ judge: ok (34 ms)
+
+ c Continue without failed members (rate limits may be temporary)
+ r Retry check · q Quit · ?
+ ✓ perplexity → ok (35 ms)
+ ✓ judge → ok (34 ms)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ Ctrl+C to quit · ? help

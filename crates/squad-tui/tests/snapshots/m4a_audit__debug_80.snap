@@ -3,7 +3,7 @@ source: crates/squad-tui/tests/m4a_audit.rs
 expression: debug
 ---
  SQUAD   /   main   ·   many minds, one room
-$0.00 ???????? $0.00 · pending $0.00 · remaining $0.00
+Free · paid requests disabled · request limits apply
 alpha            ╭ Diagnostics ────────────────────────────────────────────────╮
 idle W0 L0       │ Debug · Esc Close · draws 23 · feed 41                      │
 beta             │ draws = frames · feed = events · max_feed_batch = peak      │

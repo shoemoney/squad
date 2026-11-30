@@ -3,7 +3,7 @@ source: crates/squad-tui/tests/render_budget.rs
 expression: text(&first)
 ---
  SQUAD   /   main   ·   many minds, one room
-$0.00 ???????? $0.00 · pending $0.00 · remaining $0.00
+Free · paid requests disabled · request limits apply
                      ╭ Start here ──────────────────────────────────────────────────────────────╮
                      │ Ask everyone: @all <question>                                            │
                      │ Ask one: @all …                                                          │

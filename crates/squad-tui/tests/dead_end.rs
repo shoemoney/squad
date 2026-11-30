@@ -291,3 +291,107 @@ fn dead_end_accounting_is_dismissible_and_current_error_wins() {
     app.session.snapshot.daily_spend.unknown_calls = 2;
     assert_eq!(help::dead_end(&app), Some(DeadEnd::Accounting));
 }
+
+#[test]
+fn ping_recovery_always_names_a_way_forward_at_both_sizes() {
+    for size in [(80, 24), (140, 42)] {
+        for can_continue in [false, true] {
+            let models = ["a", "b", "judge"]
+                .into_iter()
+                .map(|nick| squad_core::ping::PingResult {
+                    nick: nick.into(),
+                    model: format!("fixture/{nick}"),
+                    free: true,
+                    ok: nick == "judge" || (can_continue && nick == "b"),
+                    detail: if nick == "a" {
+                        "rate limited (not a broken model); wait and retry"
+                    } else {
+                        "timed out; retry"
+                    }
+                    .into(),
+                    response: None,
+                    latency_ms: 15,
+                    cached_age_seconds: None,
+                })
+                .collect();
+            let report = squad_core::ping::PingReport {
+                models,
+                notice: Some(squad_core::ping::FREE_NOTICE.into()),
+            };
+            let mut terminal = Terminal::new(TestBackend::new(size.0, size.1)).unwrap();
+            terminal
+                .draw(|f| {
+                    squad_tui::startup::render_ping_failure(&report, f.area(), f.buffer_mut())
+                })
+                .unwrap();
+            let text: String = terminal
+                .backend()
+                .buffer()
+                .content
+                .iter()
+                .map(|c| c.symbol())
+                .collect();
+            assert!(
+                text.contains("r Retry check") && text.contains("q Quit") && text.contains("Help")
+            );
+            assert_eq!(text.contains("c Continue"), can_continue);
+            assert!(text.contains("rate limited") && text.contains("timed out"));
+        }
+    }
+}
+
+#[test]
+fn wizard_key_and_empty_picker_show_recovery_at_both_sizes() {
+    for (width, height) in [(80, 24), (140, 42)] {
+        let area = ratatui::layout::Rect::new(0, 0, width, height);
+        let mut buffer = ratatui::buffer::Buffer::empty(area);
+        squad_tui::wizard::render_key(area, &mut buffer, 0, "No key saved.");
+        let text: String = buffer.content.iter().map(|c| c.symbol()).collect();
+        assert!(
+            text.contains("Enter Check key") && text.contains("Esc Quit") && text.contains("Help")
+        );
+        let picker = squad_tui::wizard::Picker::new(
+            vec![],
+            squad_core::ping::PingReport {
+                models: vec![],
+                notice: None,
+            },
+            true,
+        );
+        picker.render(area, &mut buffer);
+        let text: String = buffer.content.iter().map(|c| c.symbol()).collect();
+        assert!(
+            text.contains("Retry scan") && text.contains("q Quit") && text.contains("Esc Back")
+        );
+    }
+}
+
+#[test]
+fn room_ping_table_shows_all_thirteen_roles_and_close_control() {
+    for (w, h) in [(80, 24), (140, 42)] {
+        let mut app = App::new(TerminalCaps::resolve(|_| None, false, Size::new(w, h)).unwrap());
+        let mut rows = vec!["Model ping check".to_owned()];
+        rows.extend((0..12).map(|i| {
+            format!("member{i}: rate limited (not broken); wait and retry with another free model")
+        }));
+        rows.push("judge: ok (checked 0 min ago)".into());
+        app.transient = Some(rows.join("\n"));
+        let mut terminal = Terminal::new(TestBackend::new(w, h)).unwrap();
+        terminal
+            .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
+            .unwrap();
+        let frame: String = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect();
+        assert!(
+            frame.contains("member11")
+                && frame.contains("judge: ok")
+                && frame.contains("Esc Close")
+                && frame.contains("Help")
+        );
+    }
+}

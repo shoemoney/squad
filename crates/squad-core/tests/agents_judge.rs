@@ -137,6 +137,7 @@ async fn judges_never_retry_transport_retry_after_and_cancel_queued_and_active_c
 async fn round_exhaustion_is_unscored_and_daily_limit_can_refuse_only_the_repair_call() {
     for (limit, expected_attempts) in [(20_000_000, 2), (45, 1)] {
         let f = Fixture::new(2, limit).await;
+        f.use_paid_prices();
         f.fake
             .completions(vec![malformed_round_score(), malformed_round_score()])
             .await;

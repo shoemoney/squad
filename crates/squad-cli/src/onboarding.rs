@@ -24,7 +24,9 @@ pub fn setup(options: &LoadOptions) -> String {
         .or_else(|| options.selected_env_file().ok().flatten())
         .or_else(|| default.clone())
         .unwrap_or_else(|| options.working_dir.join(".env"));
-    let mut text = String::from("Get a key: https://openrouter.ai/keys\n");
+    let mut text = String::from(
+        "Run `squad setup` in an interactive terminal for guided setup.\nGet a key: https://openrouter.ai/keys\n",
+    );
     if let Some(default) = default {
         text.push_str(&format!("OS config file: {}\n", default.display()));
     }
@@ -79,7 +81,7 @@ pub fn room_error(code: squad_protocol::ErrorCode, message: String) -> String {
 /// Remove invalid overrides from both sources so built-in defaults can apply.
 pub fn config_fix(error: &ConfigError, options: &LoadOptions) -> String {
     match error {
-        ConfigError::InvalidApiKey => "replace OPENROUTER_API_KEY with the key from https://openrouter.ai/keys, then run squad doctor --online.".into(),
+        ConfigError::InvalidApiKey => "run squad setup in a terminal, or replace OPENROUTER_API_KEY with a key from https://openrouter.ai/keys, then run squad doctor --online.".into(),
         ConfigError::MissingApiKey => "set OPENROUTER_API_KEY using the setup instructions.".into(),
         ConfigError::EnvironmentFileNotFound(_)
         | ConfigError::EnvironmentFileUnreadable(_)

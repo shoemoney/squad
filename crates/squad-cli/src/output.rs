@@ -44,6 +44,11 @@ impl Output<'_> {
         message: &str,
         retryable: bool,
     ) -> io::Result<()> {
+        if self.json
+            && let Ok(report) = serde_json::from_str::<squad_core::ping::PingReport>(message)
+        {
+            return self.record(json!({"type":"error","error":{"code":code,"message":"Model ping check failed. Run squad doctor or squad setup in a terminal.","retryable":retryable,"models":report.models,"freeModelsNotice":report.notice}}));
+        }
         let message = diagnostic(code, message);
         if self.json {
             let mut value = json!({"type":"error","error":{"code":code,"message":message,"retryable":retryable}});

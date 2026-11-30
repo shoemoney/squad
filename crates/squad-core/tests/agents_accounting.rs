@@ -143,6 +143,7 @@ async fn wrong_epoch_invalid_cost_and_missing_start_cannot_mutate_ledger() {
 #[tokio::test]
 async fn local_day_rollover_shared_totals_and_raised_limit_use_the_configured_message() {
     let mut f = Fixture::new(2, 20_000_000).await;
+    f.use_paid_prices();
     let id = f.send("@member0 rollover").await[0];
     let old_day = (chrono::Local::now().date_naive() - chrono::Duration::days(1)).to_string();
     let old = old_day.clone();

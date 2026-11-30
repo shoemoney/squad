@@ -1,0 +1,24 @@
+ Squad setup · Choose models
+
+>(x) ernie      FREE ok (18 ms) baidu/ernie-5.5-flash-preview smartest free one
+ (x) super      FREE ok (17 ms) nvidia/nemotron-3.5-supe reads images and video
+ (x) ultra      FREE ok (17 ms) nvidia/nemotron-3-ultra- big popular open model
+ (x) lightning  FREE ok (17 ms) nvidia/nemotron-3.5-lightning: open model, fast
+ (x) gemma      FREE ok (16 ms) google/gemma-4-31b-it:fr Google open chat model
+ (x) particle   FREE ok (16 ms) particle-ai/particle-1:fr quick, lightly tested
+ (x) flint      FREE ok (16 ms) recursive/flint-v1.0:free built for coding
+ (x) claude     PAID ok (16 ms) ~anthropic/claude-opus-latest
+ (x) fable      PAID ok (16 ms) ~anthropic/claude-fable-latest
+ (x) openai     PAID ok (16 ms) ~openai/gpt-sol-latest
+ (x) gemini     PAID ok (16 ms) google/gemini-4-neon
+ (x) grok       PAID ok (16 ms) ~x-ai/grok-latest
+ (x) muse       PAID ok (16 ms) meta/muse-wonder
+ (x) perplexity PAID ok (15 ms) perplexity/sonar-pro-search
+
+Using free models. Have fun, but they are limited and not reliable.
+Selected 14; choose 1 to 12 members. Space toggles; f selects free models.
+ ↑/↓ or j/k Move · Space Toggle · f All free · Enter Save and open
+ r Retry scan · Esc Back · q Quit · ? Help
+
+
+

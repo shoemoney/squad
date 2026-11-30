@@ -1,0 +1,563 @@
+//! Transactional first-run setup. Secrets stay in memory until the final confirmation.
+use crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
+use ratatui::{
+    Terminal,
+    backend::CrosstermBackend,
+    widgets::{Paragraph, Widget, Wrap},
+};
+use squad_core::ping::PingResult;
+use squad_protocol::{
+    config::{AgentConfig, LoadOptions, SquadConfig},
+    roster::{PickerCandidate, picker_candidates},
+};
+use std::{
+    collections::BTreeMap,
+    io::{self, Write},
+    path::{Path, PathBuf},
+    time::Duration,
+};
+
+pub use squad_tui::wizard::{KEY_INTRO, KEY_URL, Picker, render_key};
+pub async fn validate_key(base: &str, key: &str) -> Result<bool, String> {
+    if key.trim() != key || key.is_empty() || key.chars().any(char::is_control) {
+        return Err("Paste a key without whitespace.".into());
+    }
+    let url = reqwest::Url::parse(base).map_err(|_| "Invalid provider URL.")?;
+    if !matches!(url.scheme(), "http" | "https")
+        || !url.username().is_empty()
+        || url.password().is_some()
+    {
+        return Err("Invalid provider URL.".into());
+    }
+    let mut header = reqwest::header::HeaderValue::from_str(&format!("Bearer {key}"))
+        .map_err(|_| "Invalid key format.")?;
+    header.set_sensitive(true);
+    let client = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(Duration::from_secs(10))
+        .build()
+        .map_err(|_| "HTTP client unavailable.")?;
+    let response = client
+        .get(url.join("key").map_err(|_| "Invalid provider URL.")?)
+        .header(reqwest::header::AUTHORIZATION, header)
+        .send()
+        .await
+        .map_err(|_| "Could not reach OpenRouter; check connectivity and retry.")?;
+    if !response.status().is_success() {
+        return Err(match response.status().as_u16() {
+            401 | 403 => "Key rejected; create or paste another key.",
+            429 => "Rate limited; wait and try again.",
+            _ => "Provider error; try again.",
+        }
+        .into());
+    }
+    let value: serde_json::Value = response
+        .json()
+        .await
+        .map_err(|_| "Invalid key response; retry.")?;
+    let data = value
+        .get("data")
+        .filter(|v| v.is_object())
+        .ok_or("Invalid key response; retry.")?;
+    Ok(data["is_free_tier"].as_bool().unwrap_or(false)
+        || data["limit_remaining"].as_f64().is_some_and(|n| n <= 0.0))
+}
+
+/// Never try a desktop opener over SSH; always leave a copyable URL on failure.
+pub fn open_key_page() -> String {
+    if std::env::var_os("SSH_CONNECTION").is_some()
+        || (cfg!(target_os = "linux")
+            && std::env::var_os("DISPLAY").is_none()
+            && std::env::var_os("WAYLAND_DISPLAY").is_none())
+    {
+        return format!("Copy this link on your computer: {KEY_URL}");
+    }
+    let opener = if cfg!(target_os = "macos") {
+        "open"
+    } else {
+        "xdg-open"
+    };
+    match std::process::Command::new(opener)
+        .arg(KEY_URL)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+    {
+        Ok(status) if status.success() => format!("Key page opened. Or copy: {KEY_URL}"),
+        _ => format!("Browser unavailable. Copy: {KEY_URL}"),
+    }
+}
+
+fn destination(options: &LoadOptions) -> Result<PathBuf, String> {
+    if let Some(path) = &options.env_file {
+        return Ok(if path.is_absolute() {
+            path.clone()
+        } else {
+            options.working_dir.join(path)
+        });
+    }
+    Ok(options
+        .selected_env_file()
+        .map_err(|e| e.to_string())?
+        .or_else(|| options.config_dir.as_ref().map(|p| p.join("squad/.env")))
+        .unwrap_or_else(|| options.working_dir.join(".env")))
+}
+/// Replace only the key and roster, preserving unrelated configuration. Rename is atomic.
+pub fn save(
+    path: &Path,
+    key: &str,
+    candidates: &[PickerCandidate],
+    checked: &[bool],
+    judge: &str,
+) -> Result<(), String> {
+    if std::fs::metadata(path).is_ok_and(|m| !m.is_file()) {
+        return Err("Setup destination must be a regular configuration file; choose --env-file with a writable file path.".into());
+    }
+    let old = match std::fs::read_to_string(path) {
+        Ok(s) => s,
+        Err(e) if e.kind() == io::ErrorKind::NotFound => String::new(),
+        Err(_) => return Err("Cannot read configuration file.".into()),
+    };
+    let selected: std::collections::BTreeSet<_> = candidates
+        .iter()
+        .zip(checked)
+        .filter(|(_, checked)| **checked)
+        .map(|(c, _)| c.nick.to_uppercase())
+        .collect();
+    let mut body = old
+        .lines()
+        .filter(|line| {
+            let key = setting_name(line);
+            key != "OPENROUTER_API_KEY"
+                && key != "SQUAD_JUDGE_MODEL"
+                && key != "SQUAD_JUDGE_FALLBACKS"
+                && !key.starts_with("SQUAD_MODEL_")
+                && !key.starts_with("sk-or-")
+                && member_setting_kept(key, &selected)
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    body.push_str(&format!("\nOPENROUTER_API_KEY={key}\n"));
+    for (c, checked) in candidates.iter().zip(checked) {
+        if *checked {
+            body.push_str(&format!("SQUAD_MODEL_{}={}\n", c.nick.to_uppercase(), c.id));
+        }
+    }
+    body.push_str(&format!("SQUAD_JUDGE_MODEL={judge}\n"));
+    let parent = path.parent().ok_or("Invalid configuration path.")?;
+    squad_core::room::create_private_dir(parent)
+        .map_err(|_| "Cannot create configuration directory.")?;
+    let tmp = parent.join(format!(".squad-setup-{}", uuid::Uuid::new_v4()));
+    let result = (|| {
+        let mut options = std::fs::OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
+        }
+        let mut file = options
+            .open(&tmp)
+            .map_err(|_| "Cannot create private configuration.")?;
+        file.write_all(body.as_bytes())
+            .and_then(|()| file.sync_all())
+            .map_err(|_| "Cannot save configuration.")?;
+        std::fs::rename(&tmp, path).map_err(|_| "Cannot replace configuration.")?;
+        Ok(())
+    })();
+    if result.is_err() {
+        let _ = std::fs::remove_file(tmp);
+    }
+    result
+}
+
+pub struct SavedSetup {
+    pub environment: BTreeMap<String, String>,
+    pub path: PathBuf,
+    pub resume: Option<String>,
+}
+fn stopped(event: &Event) -> bool {
+    matches!(event,Event::Key(key) if key.kind != KeyEventKind::Release && (key.code==KeyCode::Esc || (key.code==KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL))))
+}
+async fn next_event(
+    guard: &mut squad_tui::terminal::TerminalGuard,
+    pending: &mut std::collections::VecDeque<Event>,
+) -> io::Result<Event> {
+    loop {
+        if let Some(event) = pending.pop_front() {
+            return Ok(event);
+        }
+        if event::poll(Duration::ZERO)? {
+            pending.extend(guard.filter_event(event::read()?));
+            continue;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+}
+
+pub async fn run(
+    options: &LoadOptions,
+    environment: &BTreeMap<String, String>,
+    existing: Option<&SquadConfig>,
+    reuse_session: bool,
+) -> Result<Option<SavedSetup>, String> {
+    let path = destination(options)?;
+    let mut guard = squad_tui::terminal::TerminalGuard::enter_startup()
+        .map_err(|_| "Cannot start setup terminal.")?;
+    let mut terminal = Terminal::new(CrosstermBackend::new(io::stdout()))
+        .map_err(|_| "Cannot start setup screen.")?;
+    let mut seed_env = environment.clone();
+    seed_env.insert(
+        "OPENROUTER_API_KEY".into(),
+        "setup-temporary-credential".into(),
+    );
+    let seed = existing
+        .cloned()
+        .or_else(|| load_scan_config(options, &seed_env).ok());
+    let base = seed
+        .as_ref()
+        .map(|c| c.openrouter_base_url.clone())
+        .unwrap_or_else(|| {
+            format!(
+                "{}/",
+                environment
+                    .get("OPENROUTER_BASE_URL")
+                    .map_or("https://openrouter.ai/api/v1", String::as_str)
+                    .trim_end_matches('/')
+            )
+        });
+    let mut key = existing
+        .and_then(|c| c.openrouter_api_key.authorization_header().ok())
+        .and_then(|h| {
+            h.to_str()
+                .ok()
+                .map(|s| s.trim_start_matches("Bearer ").to_owned())
+        })
+        .unwrap_or_default();
+    let mut pending = std::collections::VecDeque::new();
+    let mut status = String::new();
+    let mut free_only = false;
+    let mut validated = false;
+    if existing.is_some() {
+        terminal
+            .draw(|f| render_key(f.area(), f.buffer_mut(), 0, "Checking saved key…"))
+            .map_err(|_| "Cannot draw setup.")?;
+        match validate_key(&base, &key).await {
+            Ok(free) => {
+                free_only = free;
+                validated = true;
+            }
+            Err(message) => {
+                status = message;
+                key.clear();
+            }
+        }
+    }
+    let mut scan_session: Option<crate::sessions::Session> = None;
+    'setup: loop {
+        while !validated {
+            terminal
+                .draw(|f| render_key(f.area(), f.buffer_mut(), key.chars().count(), &status))
+                .map_err(|_| "Cannot draw setup.")?;
+            let input = next_event(&mut guard, &mut pending)
+                .await
+                .map_err(|_| "Cannot read setup input.")?;
+            if stopped(&input) {
+                return Ok(None);
+            }
+            match input {
+                Event::Paste(text) => key.extend(text.chars().filter(|c|!c.is_control())),
+                Event::Key(event) if event.kind != KeyEventKind::Release => match event.code {
+                    KeyCode::Char('q') if key.is_empty() => return Ok(None),
+                    KeyCode::Char('o') if key.is_empty() => status=open_key_page(),
+                    KeyCode::Char('?') => status="Paste privately; Enter checks the key. Nothing is saved until you confirm models. Esc quits.".into(),
+                    KeyCode::Char(c) if !event.modifiers.contains(KeyModifiers::CONTROL) => key.push(c),
+                    KeyCode::Backspace => {key.pop();},
+                    KeyCode::Enter => {
+                        terminal.draw(|f|render_key(f.area(),f.buffer_mut(),key.chars().count(),"Checking key… Esc quits")).map_err(|_|"Cannot draw setup.")?;
+                        let candidate_key = key.clone();
+                        let validation = validate_key(&base,&candidate_key);
+                        tokio::pin!(validation);
+                        let result = loop {
+                            tokio::select! { result=&mut validation=>break Some(result),input=next_event(&mut guard,&mut pending)=> { if input.as_ref().is_ok_and(stopped) {break None;} } }
+                        };
+                        match result { None=>return Ok(None),Some(Ok(free))=>{free_only=free;validated=true;},Some(Err(message))=>{status=message;key.clear();} }
+                    }
+                    _=>(),
+                },
+                _=>(),
+            }
+        }
+        let mut include_paid = false;
+        if !free_only {
+            let mut scan_help = false;
+            loop {
+                terminal.draw(|f|{Paragraph::new(" Scan models before choosing\n\n f Scan free models (no charge)\n a Include paid defaults (tiny billed probes, daily budget applies)\n\n No paid model is called until you choose a.\n Esc Back to key · q Quit · ? Help").wrap(Wrap{trim:false}).render(f.area(),f.buffer_mut()); if scan_help {squad_tui::widgets::help::render(&squad_tui::widgets::help::HelpState::new(squad_tui::help::HelpContext::ScanConsent),f.area(),f.buffer_mut());}}).map_err(|_|"Cannot draw setup.")?;
+                let input = next_event(&mut guard, &mut pending)
+                    .await
+                    .map_err(|_| "Cannot read setup input.")?;
+                if interrupted(&input) {
+                    return Ok(None);
+                }
+                if stopped(&input) {
+                    if scan_help {
+                        scan_help = false;
+                        continue;
+                    }
+                    validated = false;
+                    status = "Key not saved. Edit it or press Enter to check again.".into();
+                    continue 'setup;
+                }
+                if let Event::Key(event) = input
+                    && event.kind != KeyEventKind::Release
+                {
+                    match event.code {
+                        KeyCode::Char('?') | KeyCode::F(1) => scan_help = !scan_help,
+                        KeyCode::Char('f') if !scan_help => break,
+                        KeyCode::Char('a') if !scan_help => {
+                            include_paid = true;
+                            break;
+                        }
+                        KeyCode::Char('q') => return Ok(None),
+                        _ => (),
+                    }
+                }
+            }
+        }
+        let candidates = picker_candidates();
+        let mut env = environment.clone();
+        env.insert("OPENROUTER_API_KEY".into(), key.clone());
+        env.insert("OPENROUTER_BASE_URL".into(), base.clone());
+        let mut scan = if let Some(config) = existing {
+            config.clone()
+        } else {
+            load_scan_config(options, &env)?
+        };
+        scan.judge.model = squad_protocol::roster::FREE_MODELS[0].model.into();
+        if !reuse_session {
+            if scan_session.is_none() {
+                scan_session = Some(
+                    crate::sessions::select(&scan.data_dir, None, true).map_err(|e| e.message)?,
+                );
+            }
+            scan.data_dir = scan_session
+                .as_ref()
+                .expect("scan session")
+                .data_dir
+                .clone();
+        }
+        scan.agents = candidates
+            .iter()
+            .filter(|c| !c.hidden && (include_paid || c.free))
+            .map(|c| {
+                Ok(AgentConfig {
+                    nick: c.nick.parse().map_err(|_| "Invalid candidate nick.")?,
+                    model: c.id.clone(),
+                    persona: String::new(),
+                    reasoning_effort: None,
+                })
+            })
+            .collect::<Result<Vec<_>, String>>()?;
+        if !include_paid {
+            scan.budget.daily_max_usd = 0.0;
+        }
+        // Keep any paid scan ledger durably in the selected data root.
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        let progress = |seat: &squad_agents::resolver::PinnedModel| {
+            let _ = tx.send(squad_tui::startup::SeatProgress {
+                free: seat.free,
+                nick: seat.nick.clone(),
+                result: if seat.model.is_some() {
+                    Ok(format!(
+                        "{}{}",
+                        seat.error.as_deref().unwrap_or("resolved"),
+                        if seat.free { " [free]" } else { "" }
+                    ))
+                } else {
+                    Err(seat
+                        .error
+                        .clone()
+                        .unwrap_or_else(|| "provider error; retry".into()))
+                },
+            });
+        };
+        let mut screen = squad_tui::startup::StartupScreen::new(&scan);
+        let started = std::time::Instant::now();
+        let check = squad_core::ping::diagnose_with_progress(&scan, &progress);
+        tokio::pin!(check);
+        let mut report = loop {
+            terminal
+                .draw(|f| screen.render(f.area(), f.buffer_mut(), started.elapsed()))
+                .map_err(|_| "Cannot draw setup scan.")?;
+            tokio::select! {
+                result=&mut check=>break result.map_err(|e|e.to_string())?,
+                update=rx.recv()=>if let Some(update)=update{screen.update(update);},
+                input=next_event(&mut guard,&mut pending)=>if input.as_ref().is_ok_and(stopped){return Ok(None);},
+                _=tokio::time::sleep(Duration::from_millis(30))=>(),
+            }
+        };
+        // Unscanned paid candidates remain visible, clearly labelled and unticked.
+        for c in candidates.iter().filter(|c| !c.free && !include_paid) {
+            report.models.push(PingResult {
+                nick: c.nick.clone(),
+                model: c.id.clone(),
+                free: false,
+                ok: false,
+                detail: if free_only {
+                    "no access; needs credits"
+                } else {
+                    "provider error; paid scan not approved"
+                }
+                .into(),
+                response: None,
+                latency_ms: 0,
+                cached_age_seconds: None,
+            });
+        }
+        let mut picker = Picker::new(candidates, report, free_only);
+        loop {
+            terminal
+                .draw(|f| picker.render(f.area(), f.buffer_mut()))
+                .map_err(|_| "Cannot draw model picker.")?;
+            let input = next_event(&mut guard, &mut pending)
+                .await
+                .map_err(|_| "Cannot read picker input.")?;
+            if interrupted(&input) {
+                return Ok(None);
+            }
+            if stopped(&input) {
+                validated = false;
+                status = "Nothing saved. Check your key again or Esc to quit.".into();
+                continue 'setup;
+            }
+            if let Event::Key(event) = input
+                && event.kind != KeyEventKind::Release
+            {
+                match event.code {
+                    KeyCode::Char('q')=>return Ok(None),
+                    KeyCode::Char('r')=>continue 'setup,
+                    KeyCode::Up|KeyCode::Char('k')=>picker.selected=picker.selected.saturating_sub(1),
+                    KeyCode::Down|KeyCode::Char('j')=>picker.selected=(picker.selected+1).min(picker.candidates.len().saturating_sub(1)),
+                    KeyCode::Char(' ')=>picker.toggle(),
+                    KeyCode::Char('f')=>picker.select_free(),
+                    KeyCode::Char('?')=>picker.message="Choose 1–12. FREE means zero prompt and completion price. Only busy (rate limited) failures can be selected. Enter saves; q quits.".into(),
+                    KeyCode::Enter if picker.valid()=>{
+                        let selected:Vec<_>=picker.candidates.iter().zip(&picker.checked).filter_map(|(c,t)|t.then_some(c)).collect();
+                        // Prefer the recommended free judge when it answered, otherwise a selected working model.
+                        let judge=picker.results.iter().find(|r|r.nick=="judge" && r.ok).map(|r|r.model.as_str()).unwrap_or(&selected[0].id);
+                        save(&path,&key,&picker.candidates,&picker.checked,judge)?;
+                        let selected_names=selected.iter().map(|c|c.nick.to_uppercase()).collect();
+                        env.retain(|k,_|!k.starts_with("SQUAD_MODEL_") && k!="SQUAD_JUDGE_FALLBACKS" && member_setting_kept(k,&selected_names));
+                        for c in selected {env.insert(format!("SQUAD_MODEL_{}",c.nick.to_uppercase()),c.id.clone());}
+                        env.insert("SQUAD_JUDGE_MODEL".into(),judge.into());
+                        guard.restore().map_err(|_|"Cannot restore setup terminal.")?;
+                        eprintln!("Saved configuration to {}",path.display());
+                        return Ok(Some(SavedSetup{environment:env,path,resume:scan_session.as_ref().map(|s|s.id.clone())}));
+                    }
+                    _=>(),
+                }
+            }
+        }
+    }
+}
+
+fn member_setting_kept(name: &str, selected: &std::collections::BTreeSet<String>) -> bool {
+    name.strip_prefix("SQUAD_PERSONA_")
+        .or_else(|| name.strip_prefix("SQUAD_REASONING_EFFORT_"))
+        .is_none_or(|nick| selected.contains(nick))
+}
+fn load_scan_config(
+    options: &LoadOptions,
+    env: &BTreeMap<String, String>,
+) -> Result<SquadConfig, String> {
+    let mut options = options.clone();
+    if let Some(path) = &options.env_file
+        && !path.is_absolute()
+    {
+        options.env_file = Some(options.working_dir.join(path));
+    }
+    if options.env_file.as_ref().is_some_and(|p| !p.exists()) {
+        options.env_file = Some(PathBuf::from(if cfg!(windows) {
+            "NUL"
+        } else {
+            "/dev/null"
+        }));
+    }
+    match SquadConfig::load_with_env(&options, env) {
+        Ok(config) => Ok(config),
+        Err(squad_protocol::config::ConfigError::EnvironmentFileSyntax { path, .. }) => {
+            let old = std::fs::read_to_string(&path)
+                .map_err(|_| "Cannot read existing settings; choose a new --env-file for setup.")?;
+            let cleaned = old
+                .lines()
+                .filter(|line| {
+                    let name = setting_name(line);
+                    name != "OPENROUTER_API_KEY" && !name.starts_with("sk-or-")
+                })
+                .collect::<Vec<_>>()
+                .join("\n");
+            struct Scratch(PathBuf);
+            impl Drop for Scratch {
+                fn drop(&mut self) {
+                    let _ = std::fs::remove_file(&self.0);
+                }
+            }
+            let scratch =
+                Scratch(path.with_file_name(format!(".squad-settings-{}", uuid::Uuid::new_v4())));
+            let mut create = std::fs::OpenOptions::new();
+            create.create_new(true).write(true);
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::OpenOptionsExt;
+                create.mode(0o600);
+            }
+            create
+                .open(&scratch.0)
+                .and_then(|mut f| f.write_all(cleaned.as_bytes()))
+                .map_err(|_| "Cannot prepare existing settings privately.")?;
+            options.env_file = Some(scratch.0.clone());
+            let mut config=SquadConfig::load_with_env(&options,env).map_err(|_|"Existing settings need repair. Run squad setup --env-file with a new writable file path.")?;
+            config.env_file = Some(path);
+            Ok(config)
+        }
+        Err(error) => Err(error.to_string()),
+    }
+}
+
+fn interrupted(event: &Event) -> bool {
+    matches!(event,Event::Key(key) if key.code==KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL))
+}
+
+fn setting_name(line: &str) -> &str {
+    let line = line.trim_start();
+    let line = line
+        .strip_prefix("export")
+        .filter(|s| s.starts_with(char::is_whitespace))
+        .map(str::trim_start)
+        .unwrap_or(line);
+    line.split('=').next().unwrap_or("").trim()
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn malformed_key_repair_preserves_budget_and_ping_policy_without_writing_a_key() {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("settings");
+        let original = "export\tOPENROUTER_API_KEY=\"unfinished\nSQUAD_DAILY_MAX_USD=0\nSQUAD_PING=off\nOPENROUTER_BASE_URL=http://127.0.0.1:9/api/v1\n";
+        std::fs::write(&path, original).unwrap();
+        let env = BTreeMap::from([
+            ("HOME".into(), root.path().to_string_lossy().into_owned()),
+            ("OPENROUTER_API_KEY".into(), "offline-fixture-key".into()),
+        ]);
+        let mut options = LoadOptions::from_environment(root.path().into(), &env);
+        options.env_file = Some("settings".into());
+        let config = load_scan_config(&options, &env).unwrap();
+        assert_eq!(config.budget.daily_max_usd, 0.0);
+        assert!(!config.ping.enabled);
+        assert_eq!(config.openrouter_base_url, "http://127.0.0.1:9/api/v1/");
+        assert_eq!(std::fs::read_to_string(path).unwrap(), original);
+        assert_eq!(std::fs::read_dir(root.path()).unwrap().count(), 1);
+    }
+}
