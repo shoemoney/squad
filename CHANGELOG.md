@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Crosscheck uses sampled counts and readable audit facts, conditional acceptance guidance and default body text.
+
 - PRD hides empty sections and nonexistent trees, marks unknown decisions and rejects stale state.
 
 - Tune counts completed executions within the active step and generation and labels reporting as reporting.

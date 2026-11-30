@@ -310,3 +310,143 @@ fn prd_unknown_decision_is_not_a_rejection() {
     assert!(rows.contains("unknown"));
     assert!(!rows.contains('✗'));
 }
+#[test]
+fn crosscheck_empty_state_has_no_accept_hint_and_body_uses_default_foreground() {
+    let mut v = crosscheck::CrosscheckView::default();
+    assert!(!v.lines().iter().any(|l| l.to_string().contains("/accept")));
+    let area = Rect::new(0, 0, 80, 24);
+    let mut b = Buffer::empty(area);
+    crosscheck::render(&v, area, &mut b, &Palette::new(ColorTier::TrueColor));
+    assert!(
+        b.content
+            .iter()
+            .all(|c| c.fg == ratatui::style::Color::Reset)
+    );
+    let contest_id = ContestId::new();
+    let plan_id = PlanId::new();
+    let cell = CrosscheckCell {
+        cell_id: CellId::new(),
+        key: "single:one".into(),
+        items: vec![Text::new("one").unwrap()],
+        originators: vec![],
+        reviewer: None,
+    };
+    v.grid = Some(CrosscheckGrid {
+        contest_id,
+        plan_id,
+        plan_version: 1,
+        grid_version: 1,
+        items: vec![],
+        cells: vec![cell.clone()],
+        omitted: vec![],
+    });
+    assert!(
+        v.lines()
+            .iter()
+            .any(|l| l.to_string().contains(" · open · "))
+    );
+    v.reviews.insert(
+        cell.cell_id,
+        CrosscheckCellReview {
+            cell_id: cell.cell_id,
+            status: CrosscheckDisposition::Inapplicable,
+            citation: None,
+            reason: Text::new("not relevant").unwrap(),
+            proposed_fix: None,
+        },
+    );
+    assert!(
+        v.lines()
+            .iter()
+            .any(|l| l.to_string().contains(" · inapplicable · "))
+    );
+    v.report = Some(CrosscheckReport {
+        contest_id,
+        plan_id,
+        plan_version: 1,
+        grid_version: 1,
+        ledger: vec![CrosscheckLedgerCell {
+            cell,
+            review: None,
+            challenges: vec![],
+            ruling: None,
+            acceptance_event_id: Some(EventId::new()),
+        }],
+        omitted: vec![],
+        residual_risks: vec![],
+        failed_inventories: vec![],
+        failed_reviewers: vec![],
+        failed_auditors: vec![],
+        audits_complete: true,
+        audit_clean: true,
+        bounded_stop: true,
+    });
+    assert!(
+        v.lines()
+            .iter()
+            .any(|l| l.to_string().contains(" · human accepted · "))
+    );
+}
+#[test]
+fn crosscheck_samples_and_stop_facts_use_words() {
+    let id = ContestId::new();
+    let plan = PlanId::new();
+    let nick: MemberNick = "auditor".parse().unwrap();
+    let mut v = crosscheck::CrosscheckView::default();
+    v.audits.insert(
+        nick.clone(),
+        CrosscheckAudit {
+            contest_id: id,
+            work_id: WorkId::new(),
+            auditor: nick,
+            sample: vec![CellId::new()],
+            response: CrosscheckAuditResponse {
+                audits: vec![],
+                missed_case: CrosscheckMissedCase {
+                    case: Text::new("none").unwrap(),
+                    reason: Text::new("none").unwrap(),
+                    proposed_fix: Text::new("none").unwrap(),
+                },
+            },
+        },
+    );
+    v.report = Some(CrosscheckReport {
+        contest_id: id,
+        plan_id: plan,
+        plan_version: 1,
+        grid_version: 1,
+        ledger: vec![],
+        omitted: vec![],
+        residual_risks: vec![],
+        failed_inventories: vec![],
+        failed_reviewers: vec![],
+        failed_auditors: vec![],
+        audits_complete: true,
+        audit_clean: false,
+        bounded_stop: true,
+    });
+    let text = v
+        .lines()
+        .iter()
+        .map(ToString::to_string)
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(text.contains("1 sampled closures"));
+    assert!(!text.contains("/5"));
+    assert!(text.contains("not clean"));
+    assert!(text.contains("bounded stop: reached"));
+    assert!(!text.contains("false"));
+    assert!(!text.contains("true"));
+    assert!(!text.contains("/accept"));
+    v.state = Some(CrosscheckState {
+        contest_id: id,
+        plan_id: plan,
+        plan_version: 1,
+        grid_version: 1,
+        state_version: 1,
+        status: CrosscheckStatus::Complete,
+        step_id: None,
+        terminal_reason: None,
+    });
+    assert!(v.lines().iter().any(|l| l.to_string().contains("/accept")));
+}

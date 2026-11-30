@@ -53,7 +53,13 @@ impl CrosscheckView {
         if let Some(p) = &self.preflight {
             rows.push(Line::from(format!(
                 "{} normal calls · {} reserved attempts · optional extraction {}",
-                p.base.estimate.model_calls, p.reserved_attempts, p.extraction_required
+                p.base.estimate.model_calls,
+                p.reserved_attempts,
+                if p.extraction_required {
+                    "required"
+                } else {
+                    "not needed"
+                }
             )));
         }
         if let Some(s) = &self.setup {
@@ -112,11 +118,11 @@ impl CrosscheckView {
                     "{} · {} · {}",
                     cell.cell_id,
                     if accepted {
-                        "HUMAN ACCEPTED".into()
+                        "human accepted".into()
                     } else {
                         review
                             .map(|r| squad_protocol::human::label(&r.status))
-                            .unwrap_or_else(|| "OPEN".into())
+                            .unwrap_or_else(|| "open".into())
                     },
                     cell.items
                         .iter()
@@ -158,7 +164,7 @@ impl CrosscheckView {
         }
         for audit in self.audits.values() {
             rows.push(Line::from(format!(
-                "Audit {} · {}/5 sampled closures",
+                "Audit {} · {} sampled closures",
                 audit.auditor,
                 audit.sample.len()
             )));
@@ -205,9 +211,9 @@ impl CrosscheckView {
                         "Audit addition {} · {} · {}",
                         c.cell.cell_id,
                         if c.acceptance_event_id.is_some() {
-                            "HUMAN ACCEPTED"
+                            "human accepted"
                         } else {
-                            "OPEN"
+                            "open"
                         },
                         join_display(&c.cell.items)
                     )));
@@ -218,9 +224,9 @@ impl CrosscheckView {
                     "Residual {} · {}: {} · fix {}",
                     risk.id,
                     if risk.acceptance_event_id.is_some() {
-                        "HUMAN ACCEPTED"
+                        "human accepted"
                     } else {
-                        "OPEN"
+                        "open"
                     },
                     risk.case,
                     risk.proposed_fix
@@ -234,7 +240,12 @@ impl CrosscheckView {
             )));
             rows.push(Line::from(format!(
                 "Clean audit: {} · bounded stop: {}",
-                r.audit_clean, r.bounded_stop
+                if r.audit_clean { "clean" } else { "not clean" },
+                if r.bounded_stop {
+                    "reached"
+                } else {
+                    "not reached"
+                }
             )));
         }
         for a in &self.acceptances {
@@ -247,14 +258,22 @@ impl CrosscheckView {
                 a.reason
             )));
         }
-        rows.push(Line::from("Stop rule: every retained cell has evidence, justified exclusion or explicit human acceptance; audit has no unresolved material finding. Bounded coverage is not proof of completeness."));
-        rows.push(Line::from("On COMPLETE: /accept <cellId…> -- <reason>"));
+        if self.grid.is_some() || self.report.is_some() {
+            rows.push(Line::from("Stop rule: every retained cell has evidence, justified exclusion or explicit human acceptance; audit has no unresolved material finding. Bounded coverage is not proof of completeness."));
+        }
+        if self
+            .state
+            .as_ref()
+            .is_some_and(|s| s.status == CrosscheckStatus::Complete)
+        {
+            rows.push(Line::from("/accept <cellId…> -- <reason>"));
+        }
         rows
     }
 }
-pub fn render(view: &CrosscheckView, area: Rect, buf: &mut Buffer, palette: &Palette) {
+pub fn render(view: &CrosscheckView, area: Rect, buf: &mut Buffer, _palette: &Palette) {
     Paragraph::new(view.lines())
-        .style(Style::default().fg(palette.chrome()))
+        .style(Style::default())
         .wrap(Wrap { trim: false })
         .render(area, buf);
 }
