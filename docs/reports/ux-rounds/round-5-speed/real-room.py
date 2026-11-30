@@ -17,6 +17,8 @@ try:
             key, value = line[7:].strip().split('=', 1)
             env[key] = shlex.split(value)[0]
             if key == 'SQUAD_DEBATE_CONFIRM_USD': break
+    if 'UX_SPEED_FX' in os.environ: env['SQUAD_FX'] = os.environ['UX_SPEED_FX']
+    print('presentation_fx=' + env.get('SQUAD_FX', 'default'), flush=True)
     command = ['env', '-i', *[f'{k}={v}' for k,v in env.items()], os.path.abspath(binary), '--env-file', '/dev/null', '--data-dir', str(root/'data')]
     if mode != 'seed': command.append('-r')
     tmux('new-session', '-d', '-s', 'room', '-x', width, '-y', height, shlex.join(command))

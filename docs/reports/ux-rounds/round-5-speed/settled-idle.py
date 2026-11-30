@@ -1,4 +1,4 @@
-"""Four independent idle rooms, with default effects/tips and 25 extra warmup seconds."""
+"""Four independent idle rooms, with full effects and default tips and 25 extra warmup seconds."""
 import os, pathlib, shutil, subprocess, sys, tempfile
 root = pathlib.Path(__file__).resolve().parent
 artifacts = pathlib.Path(sys.argv[1]).resolve()
@@ -11,7 +11,7 @@ with tempfile.TemporaryDirectory(prefix='r5-settled-') as temporary:
             shutil.copytree(artifacts/'room/data', room/'data')
             log = open(root/f'settled-{phase}-idle-{size}.log', 'w')
             environment = dict(os.environ, UX_SPEED_SERVER=f'r5-idle-{os.getpid()}-{index}',
-                               UX_SPEED_VIEWPORT=size, UX_SPEED_SETTLE_SECONDS='25')
+                               UX_SPEED_VIEWPORT=size, UX_SPEED_SETTLE_SECONDS='25', UX_SPEED_FX='full')
             child = subprocess.Popen([sys.executable, str(root/'real-room.py'), str(artifacts/phase),
                                       str(fixture), str(room), 'idle'], env=environment, stdout=log, stderr=log)
             children.append((child, log))
