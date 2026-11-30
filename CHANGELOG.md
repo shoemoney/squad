@@ -19,6 +19,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Match F7 admission and hints to real expanded views, explain active debate cases and tied or unverifiable verdicts, retain tournament placements, and leave history navigation when a recalled draft is cleared.
+
 - Present unjudged Forge ballot fallbacks honestly, remove redundant Census estimate effects and static severity colours, and keep mode reports, human-answer progress and tournament fields accurate.
 
 - Keep slow-fixture delays on chat completions, wait for rendered settings acknowledgements in PTY audits, and allow finite CI headroom for six-member decision repairs.

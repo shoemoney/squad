@@ -1612,17 +1612,9 @@ impl App {
                         crate::help::bindings::Action::Detail,
                     ) =>
                     {
-                        if self.session.debates.is_empty()
-                            && self.session.grills.is_empty()
-                            && self.session.tournaments.is_empty()
-                            && self.session.probes.is_empty()
-                            && !self.session.contests.values().any(|c| {
-                                c.survey.is_some()
-                                    || matches!(c.state, Some(ContestState::Decide(_)))
-                            })
-                        {
+                        if !crate::widgets::contest_status::any_details(&self.session) {
                             self.notice = Some(format!(
-                                "{} expands scores and reports · complete a Debate, Probe, Survey or Decide first",
+                                "{} expands scores and reports · no expandable evidence is available yet",
                                 bindings::key(Action::Detail)
                             ));
                             self.dirty = true;
@@ -1810,6 +1802,10 @@ impl App {
             } else {
                 format!("Input is {} bytes; maximum is {}.", e.bytes, e.max_bytes)
             });
+        }
+        if self.input.text().is_empty() && self.input.history_position().is_some() {
+            // Clearing a recall starts a fresh draft and retains its stashed draft in history.
+            self.input.save_for_replacement();
         }
         self.refresh_preview();
         let starters = self.completion_open && self.completion_starters;

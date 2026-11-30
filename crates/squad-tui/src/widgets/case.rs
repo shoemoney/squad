@@ -25,6 +25,7 @@ pub struct CaseView {
     /// Verbatim core warning, including concrete-model conflict resolution.
     pub warning: Option<String>,
     pub failure: Option<String>,
+    pub debate_status: Option<squad_protocol::DebateStatus>,
 }
 impl From<&CaseOpened> for CaseView {
     fn from(opened: &CaseOpened) -> Self {
@@ -36,6 +37,7 @@ impl From<&CaseOpened> for CaseView {
             scroll: 0,
             warning: None,
             failure: None,
+            debate_status: None,
         }
     }
 }
@@ -83,6 +85,13 @@ pub fn render(view: &CaseView, area: Rect, buf: &mut Buffer, palette: &Palette) 
                 "Accepted verdict"
             } else if view.failure.is_some() {
                 "Judging failed"
+            } else if let Some(status) = &view.debate_status {
+                match status {
+                    squad_protocol::DebateStatus::Judging => "Judging",
+                    squad_protocol::DebateStatus::RoundRunning
+                    | squad_protocol::DebateStatus::RoundCommitting => "Debate in progress",
+                    _ => "Debate",
+                }
             } else {
                 "Judging"
             },
@@ -165,7 +174,39 @@ pub fn render(view: &CaseView, area: Rect, buf: &mut Buffer, palette: &Palette) 
         if view.original_verdict.is_some() {
             c.line("Ask a follow-up with @judge", body);
         } else {
-            c.line("@judge · awaiting ruling", body);
+            let status = match view.debate_status {
+                Some(squad_protocol::DebateStatus::RoundRunning) => {
+                    "Debate in progress; judging has not started"
+                }
+                Some(squad_protocol::DebateStatus::CompleteUnjudged) => {
+                    "Arguments finished without a ruling · /judge requests one"
+                }
+                Some(squad_protocol::DebateStatus::Stopped) => {
+                    "Debate stopped without a ruling · /judge requests one"
+                }
+                Some(squad_protocol::DebateStatus::Cancelled) => {
+                    "Debate cancelled without a ruling · start a new $debate"
+                }
+                Some(squad_protocol::DebateStatus::Rejected) => {
+                    "Debate rejected · start a new $debate"
+                }
+                Some(squad_protocol::DebateStatus::Expired) => {
+                    "Debate confirmation expired · start a new $debate"
+                }
+                Some(squad_protocol::DebateStatus::RoundCommitting) => "Round scoring in progress",
+                Some(squad_protocol::DebateStatus::Stopping) => "Stopping debate",
+                Some(squad_protocol::DebateStatus::AwaitingConfirmation) => {
+                    "Awaiting debate confirmation"
+                }
+                Some(squad_protocol::DebateStatus::WaitingForDebaters) => "Waiting for debaters",
+                Some(squad_protocol::DebateStatus::Failed) => {
+                    "Debate failed without a ruling · /judge requests one"
+                }
+                Some(squad_protocol::DebateStatus::Completed) => "Debate completed",
+                Some(squad_protocol::DebateStatus::Judging) | None => "@judge · awaiting ruling",
+                _ => "Debate preparing; judging has not started",
+            };
+            c.line(status, body);
         }
     }
     if let Some(error) = &view.failure {

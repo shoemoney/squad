@@ -50,7 +50,7 @@ impl VerdictView {
         Ok(view)
     }
     pub fn prepare_banner(&mut self, width: u16, cache: &mut super::banner::BannerCache) {
-        self.winner_art = (width >= 90).then(|| {
+        self.winner_art = (width >= 90 && !self.tied()).then(|| {
             cache.get(
                 &self.verdict.verdict.winner.to_string().to_uppercase(),
                 squad_core::banner::BannerMode::On,
@@ -58,18 +58,9 @@ impl VerdictView {
             )
         });
     }
-    /// Conflict nick must come from core's concrete-model conflict resolution.
-    pub fn with_judge(mut self, model: &str, conflict: Option<&MemberNick>) -> Self {
-        self.judge_model = model.into();
-        self.substitution_warning = conflict
-            .map(|nick| format!("Judge model changed to {model} because @{nick} is debating."));
-        self
-    }
-    /// Blind tournaments never substitute their judge.
-    pub fn with_tournament_judge(mut self, model: &str) -> Self {
-        self.judge_model = model.into();
-        self.substitution_warning = None;
-        self
+    pub fn tied(&self) -> bool {
+        let totals = &self.verdict.weighted_totals;
+        totals.len() == 2 && (totals[0].total - totals[1].total).abs() < 1e-9
     }
 }
 #[derive(Clone, Debug, Default)]
@@ -97,16 +88,30 @@ pub fn render(view: &VerdictView, area: Rect, buf: &mut Buffer, palette: &Palett
     let accent = Style::default().add_modifier(Modifier::BOLD);
     let winner = &view.verdict.verdict.winner;
     let winner_slot = usize::from(winner == &view.debaters[1]);
-    let winner_style = Style::default()
-        .fg(palette.member(winner.as_str(), winner_slot))
-        .add_modifier(Modifier::BOLD);
+    let tied = view.tied();
+    let winner_style = if tied {
+        accent
+    } else {
+        Style::default()
+            .fg(palette.member(winner.as_str(), winner_slot))
+            .add_modifier(Modifier::BOLD)
+    };
     c.line("VERDICT", Style::default().add_modifier(Modifier::DIM));
     let winner_start = c.row;
-    if let Some(art) = &view.winner_art {
+    if !tied && let Some(art) = &view.winner_art {
         c.art(art, winner_style);
     }
-    c.line(&format!("Winner: @{winner}"), winner_style);
-    out.winner = c.span(winner_start, c.row);
+    c.line(
+        &if tied {
+            format!("Tie on score · judge picked @{winner}")
+        } else {
+            format!("Winner: @{winner}")
+        },
+        winner_style,
+    );
+    if !tied {
+        out.winner = c.span(winner_start, c.row);
+    }
     let totals = view.debaters.each_ref().map(|nick| {
         view.verdict
             .weighted_totals

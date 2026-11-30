@@ -57,9 +57,10 @@ fn screen(buf: &Buffer) -> String {
 fn criteria_totals_winner_and_respect_viewports() {
     let (verdict, nicks) = fixture();
     for (width, height) in [(80, 24), (120, 40), (32, 40)] {
-        let mut view = VerdictView::new(&verdict, &nicks)
-            .unwrap()
-            .with_judge("judge/actual", Some(&nicks[0]));
+        let mut view = VerdictView::new(&verdict, &nicks).unwrap();
+        view.judge_model = "judge/actual".into();
+        view.substitution_warning =
+            Some("Judge model changed to judge/actual because @claude is debating.".into());
         view.show_criterion_reasons = true;
         let area = Rect::new(0, 0, width, height);
         let mut buf = Buffer::empty(area);
@@ -72,22 +73,11 @@ fn criteria_totals_winner_and_respect_viewports() {
     }
 }
 #[test]
-fn protocol_arithmetic_and_exact_conflict_warning() {
+fn protocol_arithmetic_rejects_invalid_committed_totals() {
     let (mut verdict, nicks) = fixture();
-    let view = VerdictView::new(&verdict, &nicks)
-        .unwrap()
-        .with_judge("judge/replacement", Some(&nicks[1]));
-    assert_eq!(
-        view.substitution_warning.as_deref(),
-        Some("Judge model changed to judge/replacement because @gemini is debating.")
-    );
+    let view = VerdictView::new(&verdict, &nicks).unwrap();
     assert_eq!(view.verdict.verdict.winner, nicks[0]);
     assert_eq!(view.verdict.weighted_totals[0].total, 8.0);
-    assert!(
-        view.with_tournament_judge("blind/judge")
-            .substitution_warning
-            .is_none()
-    );
     verdict.weighted_totals[0].total = 9.0;
     assert!(VerdictView::new(&verdict, &nicks).is_err());
     verdict.weighted_totals[0].total = 8.0;
@@ -117,16 +107,33 @@ fn scrolling_exposes_all_details_with_effects_off() {
 #[test]
 fn compact_verdict_keeps_result_within_eighteen_rows() {
     let (verdict, nicks) = fixture();
-    let view = VerdictView::new(&verdict, &nicks)
-        .unwrap()
-        .with_judge("judge/actual", None);
+    let mut view = VerdictView::new(&verdict, &nicks).unwrap();
+    view.judge_model = "judge/actual".into();
     let mut buf = Buffer::empty(Rect::new(0, 0, 62, 30));
     let rects = render(&view, buf.area, &mut buf, &Palette::new(ColorTier::NoColor));
     assert!(rects.content_height <= 18, "{}", rects.content_height);
     assert!(rects.score_cells.is_empty());
     let output = screen(&buf);
-    assert!(output.contains("Winner: @claude"));
+    assert!(output.contains("Tie on score · judge picked @claude"));
     assert!(output.contains("claude 8.00 : 8.00 gemini"));
     assert!(output.contains("Round tally 12 : 16 · Judge judge/actual"));
     assert!(output.contains("F7 Expand"));
+}
+
+#[test]
+fn leftover_equal_totals_are_a_judge_pick_not_a_score_win() {
+    let (v, nicks) = fixture();
+    let mut view = VerdictView::new(&v, &nicks).unwrap();
+    let mut cache = squad_tui::widgets::banner::BannerCache::default();
+    view.prepare_banner(120, &mut cache);
+    let mut b = Buffer::empty(Rect::new(0, 0, 120, 40));
+    let geometry = render(&view, b.area, &mut b, &Palette::new(ColorTier::NoColor));
+    assert!(
+        geometry.winner.is_empty(),
+        "a tied score must not anchor winner effects"
+    );
+    let text = screen(&b);
+    assert!(text.contains("Tie on score · judge picked @claude"));
+    assert!(!text.contains("Winner:"));
+    assert!(view.winner_art.is_none());
 }

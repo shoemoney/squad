@@ -4,7 +4,8 @@ expression: screen(&buf)
 ---
 ╭──────────────────────────────╮
 │VERDICT                       │
-│Winner: @claude               │
+│Tie on score · judge picked @ │
+│claude                        │
 │Weighted score                │
 │claude 8.00 : 8.00 gemini     │
 │Round tally 12 : 16 · Judge   │
@@ -41,4 +42,3 @@ expression: screen(&buf)
 │@claude: Concrete and testable│
 │.                             │
 │@gemini: Concrete and testable│
-│.                             │

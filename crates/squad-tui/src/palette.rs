@@ -73,14 +73,7 @@ impl Palette {
             {
                 unavailable = Some("Run a Trace first".into());
             } else if binding.action == Action::Detail
-                && app.session.debates.is_empty()
-                && app.session.grills.is_empty()
-                && app.session.tournaments.is_empty()
-                && app.session.probes.is_empty()
-                && !app.session.contests.values().any(|c| {
-                    c.survey.is_some()
-                        || matches!(c.state, Some(squad_protocol::ContestState::Decide(_)))
-                })
+                && !crate::widgets::contest_status::any_details(&app.session)
             {
                 unavailable = Some("Complete a report first".into());
             }
