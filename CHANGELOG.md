@@ -18,6 +18,8 @@ All notable changes to Squad will be documented in this file, following
 - Retain accepted interim pools, ledgers, fitted rankings, diagnostic differentials, decision matrices, playbooks and saved specs after interruption, including when no final report exists. Preserve quoted numbers and nested evidence headings while simplifying report titles.
 - Derive pinned contest summaries from accepted typed results: Rank requires a fitted winner or tie, Trace counts supported ledger claims, and interrupted or unjudged runs never promote a topic or heading into an answer.
 - Keep older result-card exports attached to their owning contest, including cached cards as soon as a newer same-mode contest appears, and simplify report headings, duplicate Debug differentials, Forecast pools, Decide matrices and fitted Rank score precision.
+- Context help leads with confirmation, cost and export recovery steps, distinguishes contest targets from destination failures, and teaches latest-mode exports. Human pauses avoid repeated question and answer reference text.
+- Help search accepts displayed key aliases such as `Ctrl+L`, `C-l` and `ctrl l`, and matches complete slash commands and mode names. Report help names executable export targets.
 
 ## [0.5.0] - 2026-11-29
 

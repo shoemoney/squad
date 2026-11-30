@@ -64,6 +64,17 @@ impl HelpState {
         if app.stop_confirmation.is_some() && context == HelpContext::Confirm {
             help.notice = Some("Stop armed: a second Esc within two seconds stops active work. F1 opens this explanation without cancelling the arm; the original deadline still applies. Close help to return to the room.".into());
         }
+        if context == HelpContext::ExportPath {
+            let repair = if app.export_alternative.is_some() {
+                "Press Tab to use the unused filename, then Enter to write."
+            } else {
+                "Edit the destination to a new filename in a writable directory, then Enter to write."
+            };
+            help.notice = app
+                .export_error
+                .as_ref()
+                .map(|error| format!("{repair}\n{error}"));
+        }
         if context == HelpContext::Settings {
             help.notice = app.transient.clone();
         }
@@ -81,7 +92,15 @@ impl HelpState {
         if context == HelpContext::Error
             && let Some(dead_end) = help::dead_end(app)
         {
-            let fix = help::recovery_message(app, dead_end);
+            let fix = if help.notice.as_deref().is_some_and(|message| {
+                let message = message.to_lowercase();
+                message.contains("export")
+                    && (message.contains("contest") || message.contains("mode"))
+            }) {
+                "Correct the export target or run that mode first, then retry. Bare mode exports use the latest contest of that mode; explicit IDs must belong to it. /export room exports the room instead.".into()
+            } else {
+                help::recovery_message(app, dead_end)
+            };
             help.notice = Some(match help.notice.take() {
                 Some(diagnostic) => format!("{fix}\n{diagnostic}"),
                 None => fix,
@@ -143,7 +162,7 @@ impl HelpState {
             bindings::key(Action::Quit)
         ));
         if p.prompt.contains('\n') {
-            lines.push(p.prompt.clone());
+            lines.extend(p.prompt.lines().skip(1).map(str::to_owned));
         }
         for (i, item) in p.items.iter().enumerate() {
             lines.push(format!("{}. {}", i + 1, item));
@@ -172,7 +191,16 @@ impl HelpState {
             .map(|(c, _)| *c)
     }
     pub fn topics(&self) -> Vec<HelpContext> {
-        let query = self.filter.trim().to_lowercase();
+        let raw_query = self
+            .filter
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .to_lowercase();
+        let query = bindings::BINDINGS
+            .iter()
+            .find(|b| bindings::key_alias_matches(b.key, &raw_query))
+            .map_or(raw_query.clone(), |b| b.key.to_lowercase());
         let mut topics: Vec<_> = HelpContext::ALL
             .iter()
             .copied()
@@ -202,7 +230,16 @@ impl HelpState {
                 if t.commands.iter().any(|(c, _)| c.contains('\n')) {
                     body.push_str(&bindings::newline_hint());
                 }
-                body.to_lowercase().contains(&query)
+                let body = body.to_lowercase();
+                if query.len() > 1 && query.starts_with(['/', '$']) && !query.contains(' ') {
+                    body.split(|c: char| !c.is_alphanumeric() && !matches!(c, '/' | '$' | '_'))
+                        .any(|token| token == query)
+                } else {
+                    body.split_whitespace()
+                        .collect::<Vec<_>>()
+                        .join(" ")
+                        .contains(&query)
+                }
             })
             .collect();
         if !query.is_empty() {
@@ -380,11 +417,27 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
             }
         }
     }
+    let next_step_first = matches!(
+        state.context,
+        HelpContext::Confirm | HelpContext::ExportPath
+    );
+    if next_step_first {
+        lines.push(Line::raw(t.summary));
+    }
     for (command, description) in t.commands {
+        // The concrete answer and continuation consequence already lead this task.
+        if state.context == HelpContext::HumanStep
+            && state.notice.is_some()
+            && (command.starts_with("/answer") || *command == "/continue")
+        {
+            continue;
+        }
         let answer = format!("{command}: {description}");
         lines.extend(answer.lines().map(|line| Line::raw(line.to_owned())));
     }
-    lines.push(Line::raw(t.summary));
+    if !next_step_first {
+        lines.push(Line::raw(t.summary));
+    }
     for tip in t.tips {
         lines.push(Line::raw(format!("Tip: {tip}")));
     }
