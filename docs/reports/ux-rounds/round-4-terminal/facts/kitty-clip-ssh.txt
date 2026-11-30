@@ -1,0 +1,6 @@
+clipboard before: [STALE-CLIPBOARD-MARKER]
+shot: kitty-clip-ssh--J-focused.png (the member0 reply focused (heavy bar marks the transcript) before Ctrl+Y)
+shot: kitty-clip-ssh--K-copied.png (after Ctrl+Y: the notice says delivery is not confirmed)
+env [SSH_TTY=/dev/pts/9]
+host clipboard after Ctrl+Y = [SOURCE_fixture/member0]
+RESULT: sentinel arrived on the host clipboard

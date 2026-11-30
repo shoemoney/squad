@@ -10,12 +10,21 @@ All notable changes to Squad will be documented in this file, following
 
 - `docs/terminal-support.md` (which terminals are verified and which are guesses), `docs/onboarding-checklist.md`, and demos re-recorded on the v0.5.0 offline fixture.
 - Performance measurement harness (`ux_r4_speed`, long-session and startup sampling) and the round-4 speed report.
+- Offline fixture: stateful `fail-once-429` and `fail-once-500` scenarios (the first reply fails on every provider attempt, the retry succeeds), a `soak` scenario with 2.9 KB Markdown replies, and `--members N` (up to 12) on `mock_openrouter` and `scripts/offline-room.sh`.
+- `ux_r4_recovery` integration tests: failed reply, one retry, exactly one replacement, stale source and replacement ineligible, rapid double retry sends one request, stop and resume keep the right state.
+- `scripts/ux-soak.sh`: repeatable optimized 12-member soak with paging, search, resize and resume, input-to-echo latency probes and per-process CPU/RSS sampling; v0.5.0 numbers in `docs/performance.md`.
 
 ### Changed
 
 - Saved results link to their exact contest export in the original room, omit empty decorative sections and blank Debug limits, and explain Debate opening turns, score totals and Tournament replay counts.
 - Reduce transcript wrapping allocations while preserving Unicode, tab, and style output; add long-session timing and streaming RSS evidence.
 - Default setup to runtime tools with optional development tools, offer OS configuration paths, and finish successful installs when only an API key is missing.
+- One panel frame for every surface (Start here, Model details, Diagnostics, Preflight, Export, the transient pane): rounded corners, the quiet border colour, the title set off from the corners, one column of padding. The Start here guide is as tall as its content instead of filling the transcript, with its labels quiet.
+- The confirm panel is the only place that asks for Y or N; the status line under it that repeated the question is gone.
+- The Preflight panel leads with the plan's headline in bold and answers on a line of its own in the accent; the verdict card keeps the winner's line as its one bold line, with section labels in the accent at normal weight and a quiet frame.
+- The pane that holds the keys is marked: while the transcript is focused a heavy bar runs down the gutter beside it, bold so it shows without colour.
+- The too-small screen leads with a bold verdict and a quiet way out.
+- Theme gains the remaining roles (`success`, `warning`, `error`, `border`, `selected`, `panel`), so screens draw from one set.
 
 ### Fixed
 
@@ -50,6 +59,15 @@ All notable changes to Squad will be documented in this file, following
 - Check storage before selecting sessions, retain damaged stores with paths and recovery steps, create first-use headless sessions, and roll back failed interactive starts without leaving empty sessions.
 - Preserve export error codes, distinguish usage/configuration/storage/unavailable exit categories, and provide key-refusal and MCP transport recovery instructions.
 - Reject placeholder and malformed credentials offline, identify working-directory environment files, normalize provider URL paths, and distinguish offline doctor success from key verification.
+- Copying a message (Ctrl+Y or the palette) now writes the OSC 52 request to the terminal. Before, the app built the request and showed "Copy requested" but nothing wrote it, so no copied text ever reached the host clipboard.
+- Light themes no longer use the terminal's faint attribute. kitty draws faint black on white at about 1.6:1, which made roster status, the composer placeholder and the footers nearly invisible; quiet text is now a real grey that meets text contrast, in true colour, 256 colours and ANSI-16.
+- On a dark terminal limited to 16 colours, plain blue text (xterm's blue is 2.2:1 on black) is drawn in bright blue.
+- The too-small screen drew its faint line without the light-theme pass, so it faded on white.
+- SIGTERM, SIGHUP, SIGQUIT and SIGINT now put the terminal back (alternate screen, bracketed paste, mouse tracking, cursor, raw mode) and exit with 128 plus the signal. Work in flight stays unfinished in the store, as after any hangup, and the next start recovers it. Before, the process died with the screen, mouse tracking and raw mode still on, including when the terminal window was closed. A signal during the startup screen restores the terminal too. A panic restoring the terminal is now covered by a PTY test.
+- Copy uses the machine's own clipboard tool when there is one: `pbcopy` on macOS, `wl-copy` under Wayland, then `xclip` or `xsel` under X11. The text is piped to it off the UI thread with a 1.5 s limit and "Copied N characters (tool)" is said only when it exits 0; a failure falls back to OSC 52 and says so. Over SSH (`SSH_TTY` or `SSH_CONNECTION`) only OSC 52 is used, since the clipboard that matters is on the other machine. Terminal.app ignores OSC 52, so Ctrl+Y never changed the clipboard there; xterm ignores it by default too.
+- A background-colour reply that arrives in two parts more than 250 ms apart no longer leaks its tail into the composer: after a held `ESC ] 11 ;` reply times out, hex digits, `/`, `:` and `rgb` are still discarded until its BEL or ST terminator, any other key, or 2 s. A user's own Alt+] followed by typing is still replayed intact and in order.
+- Clearing a recalled history entry ends the recall: the composer title stops saying `history 2/2 · Down newer · Esc restore draft`, and Down no longer swaps the fresh text for the stashed draft.
+- A terminal that never answers the background query on a light background got the dark palette with no explanation; after two seconds the room now says so once, with `SQUAD_THEME=light` as the way out.
 
 ## [0.5.0] - 2026-11-29
 

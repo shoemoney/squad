@@ -1,10 +1,10 @@
 //! Accepted verdict presentation. Rubric arithmetic is delegated to protocol.
 use super::banner::Canvas;
-use crate::fx::Palette;
+use crate::fx::{Palette, Role};
 use ratatui::{
     buffer::Buffer,
     layout::Rect,
-    style::{Modifier, Style},
+    style::{Color, Modifier, Style},
 };
 use squad_protocol::{
     CriterionId, DebateRoundScore, DebateVerdict, MemberNick, Verdict, validation::ValidationError,
@@ -94,7 +94,13 @@ pub fn render(view: &VerdictView, area: Rect, buf: &mut Buffer, palette: &Palett
     c.line("", Style::default());
     let mut out = VerdictRects::default();
     let body = Style::default();
-    let accent = Style::default().add_modifier(Modifier::BOLD);
+    // Section labels take the accent at normal weight (bold only where there is no colour), the
+    // frame is the quiet rule colour, and the winner's line alone is bold in its own colour.
+    let accent = heading_style(palette);
+    let frame = match palette.role(Role::Rule) {
+        Color::Reset => Style::default().add_modifier(Modifier::DIM),
+        rule => Style::default().fg(rule),
+    };
     let winner = &view.verdict.verdict.winner;
     let winner_slot = usize::from(winner == &view.debaters[1]);
     let winner_style = Style::default()
@@ -122,7 +128,7 @@ pub fn render(view: &VerdictView, area: Rect, buf: &mut Buffer, palette: &Palett
         "Weighted score",
         Style::default().add_modifier(Modifier::DIM),
     );
-    let total_row = c.line(&paired, Style::default().add_modifier(Modifier::BOLD));
+    let total_row = c.line(&paired, body);
     let offsets = [
         view.debaters[0].as_str().len() + 1,
         view.debaters[0].as_str().len() + 1 + format!("{:.2}", totals[0]).len() + 3,
@@ -135,9 +141,7 @@ pub fn render(view: &VerdictView, area: Rect, buf: &mut Buffer, palette: &Palett
         c.buf.set_style(
             Rect::new(total_row.x + offset as u16, total_row.y, width as u16, 1)
                 .intersection(total_row),
-            Style::default()
-                .fg(palette.member(view.debaters[i].as_str(), i))
-                .add_modifier(Modifier::BOLD),
+            Style::default().fg(palette.member(view.debaters[i].as_str(), i)),
         );
     }
     for (i, offset) in offsets.into_iter().enumerate() {
@@ -150,9 +154,7 @@ pub fn render(view: &VerdictView, area: Rect, buf: &mut Buffer, palette: &Palett
         .intersection(total_row);
         c.buf.set_style(
             cell,
-            Style::default()
-                .fg(palette.member(view.debaters[i].as_str(), i))
-                .add_modifier(Modifier::BOLD),
+            Style::default().fg(palette.member(view.debaters[i].as_str(), i)),
         );
         out.totals.push(cell);
     }
@@ -304,7 +306,7 @@ pub fn render(view: &VerdictView, area: Rect, buf: &mut Buffer, palette: &Palett
             } else {
                 "│"
             },
-            winner_style,
+            frame,
         );
         c.buf.set_string(
             outer.right() - 1,
@@ -316,7 +318,7 @@ pub fn render(view: &VerdictView, area: Rect, buf: &mut Buffer, palette: &Palett
             } else {
                 "│"
             },
-            winner_style,
+            frame,
         );
         if top || bottom {
             c.buf.set_stringn(
@@ -324,11 +326,18 @@ pub fn render(view: &VerdictView, area: Rect, buf: &mut Buffer, palette: &Palett
                 y,
                 "─".repeat(inner.width as usize),
                 inner.width as usize,
-                winner_style,
+                frame,
             );
         }
     }
     out
+}
+/// A section label: the accent at normal weight, or bold when the terminal has no colour.
+fn heading_style(palette: &Palette) -> Style {
+    match palette.chrome() {
+        Color::Reset => Style::default().add_modifier(Modifier::BOLD),
+        accent => Style::default().fg(accent),
+    }
 }
 fn stacked_scores(
     c: &mut Canvas<'_>,
@@ -338,7 +347,7 @@ fn stacked_scores(
     label: &str,
     palette: &Palette,
 ) {
-    c.line(label, Style::default().add_modifier(Modifier::BOLD));
+    c.line(label, heading_style(palette));
     for (i, nick) in view.debaters.iter().enumerate() {
         let score = view
             .verdict

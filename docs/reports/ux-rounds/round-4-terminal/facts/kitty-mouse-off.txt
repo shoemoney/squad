@@ -1,0 +1,7 @@
+shot: kitty-mouse-off--H-before-drag.png (after sending the sentinel message)
+SQUAD_MOUSE=off (mouse capture OFF) plain drag: primary selection = [r0 · complete                                                                
+member2 · 2      │  SO]
+shot: kitty-mouse-off--I-after-drag.png (after a plain pointer drag across the transcript)
+SQUAD_MOUSE=off (mouse capture OFF) Shift+drag: primary selection = [r0 · complete                                                                
+member2 · 2      │  SO]
+shot: kitty-mouse-off--I2-after-shift-drag.png (after Shift+drag (the terminal's own selection override))

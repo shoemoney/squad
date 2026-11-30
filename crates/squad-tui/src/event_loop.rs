@@ -1,6 +1,7 @@
 //! The one scheduler for input, bounded feed work, acknowledgements and frames.
 use crate::{
     app::App,
+    clipboard::CopyRequest,
     fx::FrameSample,
     session::{FeedDelivery, RoomError, RoomFeed, RoomPort, RoomSnapshot},
     terminal, ui,
@@ -14,6 +15,9 @@ use tokio::{
     time::Instant,
 };
 pub const FEED_BATCH: usize = 256;
+/// How long to wait for the terminal's reply to the background query before saying it is missing.
+pub const THEME_HINT_AFTER: Duration = Duration::from_secs(2);
+pub const THEME_HINT: &str = "Your terminal did not report its background colour, so the dark theme is in use. If text is hard to read, restart with SQUAD_THEME=light (or SQUAD_THEME=mono).";
 pub const FRAME_PERIOD: Duration = Duration::from_nanos(16_666_667);
 /// Earliest dirty/UI/effects deadline, constrained by the previous actual draw.
 /// None means no timer at all: an idle room cannot produce idle redraws.
@@ -37,6 +41,140 @@ async fn wait_frame(deadline: Option<Instant>) {
     }
 }
 
+/// The result of a local clipboard tool, ready to be told to the user.
+#[derive(Debug)]
+pub struct CopyOutcome {
+    result: Result<(), String>,
+    sequence: String,
+    chars: usize,
+    tool: &'static str,
+}
+
+/// Write a pending copy request (OSC 52) to the terminal. The app only *requests* a copy; until
+/// this runs nothing reaches the host clipboard. A failed write says so instead of pretending.
+pub fn deliver_copy(app: &mut App, terminal_out: &mut impl io::Write) {
+    let _ = deliver_copy_via(app, terminal_out, None);
+}
+
+/// Deliver a pending copy: through the local clipboard tool when there is one (run off the UI
+/// thread, reported by [`finish_copy`]), otherwise as OSC 52 written to the terminal.
+pub fn deliver_copy_via(
+    app: &mut App,
+    terminal_out: &mut impl io::Write,
+    tool: Option<&crate::clipboard::LocalTool>,
+) -> Option<tokio::task::JoinHandle<CopyOutcome>> {
+    let request = app.take_copy()?;
+    app.dirty = true;
+    if let Some(tool) = tool.cloned() {
+        app.notice = Some(format!("Copying to the clipboard with {}…", tool.name));
+        let CopyRequest { sequence, text, .. } = request;
+        return Some(tokio::task::spawn_blocking(move || CopyOutcome {
+            result: crate::clipboard::copy_with(&tool, &text, crate::clipboard::TOOL_TIMEOUT),
+            chars: text.chars().count(),
+            sequence,
+            tool: tool.name,
+        }));
+    }
+    write_osc52(app, terminal_out, &request.sequence);
+    None
+}
+
+fn write_osc52(app: &mut App, terminal_out: &mut impl io::Write, sequence: &str) {
+    let written = terminal_out
+        .write_all(sequence.as_bytes())
+        .and_then(|()| terminal_out.flush());
+    if written.is_err() {
+        app.notice = Some(crate::clipboard::CopyError::Unavailable.feedback().into());
+    }
+}
+
+/// Say what happened to a local-tool copy. "Copied" only when the tool exited 0; on any failure the
+/// request goes to the terminal as OSC 52 instead, and the notice says so.
+pub fn finish_copy(app: &mut App, terminal_out: &mut impl io::Write, outcome: CopyOutcome) {
+    app.dirty = true;
+    match outcome.result {
+        Ok(()) => {
+            app.notice = Some(format!(
+                "Copied {} characters to the clipboard ({}).",
+                outcome.chars, outcome.tool
+            ));
+        }
+        Err(error) => {
+            write_osc52(app, terminal_out, &outcome.sequence);
+            if app.notice.is_none()
+                || app
+                    .notice
+                    .as_deref()
+                    .is_some_and(|n| n.starts_with("Copying"))
+            {
+                app.notice = Some(format!(
+                    "{error}; copy requested through the terminal instead, delivery not confirmed. Use /export if blocked."
+                ));
+            }
+        }
+    }
+}
+
+/// SIGTERM, SIGHUP, SIGQUIT and SIGINT, registered up front so none can arrive unhandled.
+/// A terminal window closing sends SIGHUP; `pkill` and service managers send SIGTERM. Without a
+/// handler the process dies with the screen, mouse tracking and raw mode still switched on.
+pub struct ExitSignals {
+    #[cfg(unix)]
+    streams: Vec<(i32, tokio::signal::unix::Signal)>,
+}
+impl ExitSignals {
+    /// Must be called inside a tokio runtime. A signal that cannot be registered is skipped.
+    pub fn install() -> Self {
+        #[cfg(unix)]
+        {
+            use tokio::signal::unix::{SignalKind, signal};
+            let streams = [
+                (1, SignalKind::hangup()),
+                (2, SignalKind::interrupt()),
+                (3, SignalKind::quit()),
+                (15, SignalKind::terminate()),
+            ]
+            .into_iter()
+            .filter_map(|(number, kind)| signal(kind).ok().map(|stream| (number, stream)))
+            .collect();
+            Self { streams }
+        }
+        #[cfg(not(unix))]
+        Self {}
+    }
+    /// Resolves with the number of the first signal to arrive; pending forever where there are none.
+    pub async fn wait(&mut self) -> i32 {
+        #[cfg(unix)]
+        {
+            let waits = self.streams.iter_mut().map(|(number, stream)| {
+                Box::pin(async move {
+                    stream.recv().await;
+                    *number
+                })
+            });
+            let mut waits: Vec<_> = waits.collect();
+            if waits.is_empty() {
+                return pending().await;
+            }
+            std::future::poll_fn(move |cx| {
+                for wait in &mut waits {
+                    if let std::task::Poll::Ready(number) = wait.as_mut().poll(cx) {
+                        return std::task::Poll::Ready(number);
+                    }
+                }
+                std::task::Poll::Pending
+            })
+            .await
+        }
+        #[cfg(not(unix))]
+        pending().await
+    }
+}
+
+/// Set by the event loop while it owns signal handling; the terminal guard's own fallback stands down.
+pub static LOOP_OWNS_SIGNALS: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
 pub async fn run<B: Backend>(
     app: &mut App,
     room: Arc<dyn RoomPort>,
@@ -46,6 +184,73 @@ pub async fn run<B: Backend>(
 where
     B::Error: std::error::Error + 'static,
 {
+    let tool =
+        crate::clipboard::select_local_tool(&|key| std::env::var(key).ok(), std::env::consts::OS);
+    let mut signals = ExitSignals::install();
+    LOOP_OWNS_SIGNALS.store(true, std::sync::atomic::Ordering::SeqCst);
+    let signalled = run_with(
+        app,
+        room,
+        terminal,
+        input,
+        &mut io::stdout(),
+        tool.as_ref(),
+        signals.wait(),
+    )
+    .await;
+    LOOP_OWNS_SIGNALS.store(false, std::sync::atomic::Ordering::SeqCst);
+    if let Some(signal) = signalled? {
+        // Put the terminal back and leave with the conventional status for a process ended by
+        // that signal.
+        let _ = terminal::restore_now();
+        std::process::exit(128 + signal);
+    }
+    Ok(())
+}
+
+/// `run`, with the writer that carries copy requests to the terminal made explicit. Copies always
+/// go out as OSC 52 here, and no signal ends the loop.
+pub async fn run_with_clipboard<B: Backend, W: io::Write>(
+    app: &mut App,
+    room: Arc<dyn RoomPort>,
+    terminal: &mut Terminal<B>,
+    input: &mut mpsc::Receiver<io::Result<Event>>,
+    clipboard: &mut W,
+) -> Result<(), Box<dyn std::error::Error>>
+where
+    B::Error: std::error::Error + 'static,
+{
+    run_with(
+        app,
+        room,
+        terminal,
+        input,
+        clipboard,
+        None,
+        pending::<i32>(),
+    )
+    .await
+    .map(|_| ())
+}
+
+/// The whole loop. `exit_signal` resolving ends it (in-flight requests are aborted, the room is
+/// left as a hangup always left it, so interrupted work is recovered by the next start) and
+/// returns the signal number.
+pub async fn run_with<B: Backend, W: io::Write>(
+    app: &mut App,
+    room: Arc<dyn RoomPort>,
+    terminal: &mut Terminal<B>,
+    input: &mut mpsc::Receiver<io::Result<Event>>,
+    clipboard: &mut W,
+    tool: Option<&crate::clipboard::LocalTool>,
+    exit_signal: impl std::future::Future<Output = i32>,
+) -> Result<Option<i32>, Box<dyn std::error::Error>>
+where
+    B::Error: std::error::Error + 'static,
+{
+    tokio::pin!(exit_signal);
+    let mut signalled: Option<i32> = None;
+    let mut copy_job: Option<tokio::task::JoinHandle<CopyOutcome>> = None;
     // Subscribe first. Events committed during state() queue in the receiver;
     // canonical identity reconciliation removes duplicates after restoration.
     let mut feed = match room.subscribe(None) {
@@ -60,6 +265,12 @@ where
     let epoch = Instant::now() - app.now();
     let mut last_draw = None;
     let mut feed_open = true;
+    // A terminal that never answers the background query leaves the dark theme in place, which
+    // is unreadable on a white terminal. Say so once, after a grace period, with the way out.
+    let mut theme_hint = app.terminal_replies.probed
+        && app.terminal_replies.background.is_none()
+        && std::env::var_os("COLORFGBG").is_none();
+    let theme_hint_at = Instant::now() + THEME_HINT_AFTER;
     let mut ack: Option<tokio::task::JoinHandle<RequestResult>> = None;
     let mut restoration: Option<tokio::task::JoinHandle<RoomSnapshot>> = None;
     let result = async {
@@ -77,7 +288,7 @@ where
             let deadline = frame_deadline(now, last_draw, app.dirty, app.ui_deadline(), app.fx.next_wake()).map(|at| epoch + at);
             tokio::select! {
                 biased;
-                event = input.recv() => match event { Some(Ok(event)) => app.handle(event, app.now()), Some(Err(e)) => return Err(Box::new(e) as Box<dyn std::error::Error>), None => { app.quit = true; } },
+                event = input.recv() => match event { Some(Ok(event)) => { app.handle(event, app.now()); if let Some(job) = deliver_copy_via(app, clipboard, tool) { copy_job = Some(job); } }, Some(Err(e)) => return Err(Box::new(e) as Box<dyn std::error::Error>), None => { app.quit = true; } },
                 _ = wait_frame(deadline) => {
                     let started = std::time::Instant::now();
                     let now = app.now(); app.expire(now);
@@ -87,6 +298,22 @@ where
                     terminal.draw(|frame| ui::render(app, frame, now))?;
                     app.draws += 1; app.dirty = false; last_draw = Some(app.now());
                     app.fx.observe_frame(FrameSample { draw_and_flush: started.elapsed(), bytes_per_second: 0, input_wait: Duration::ZERO });
+                },
+                signal = &mut exit_signal, if signalled.is_none() => { signalled = Some(signal); app.quit = true; },
+                done = async { match copy_job.as_mut() { Some(job) => job.await, None => pending().await } } => {
+                    copy_job = None;
+                    match done {
+                        Ok(outcome) => finish_copy(app, clipboard, outcome),
+                        Err(_) => app.notice = Some(crate::clipboard::CopyError::Unavailable.feedback().into()),
+                    }
+                    app.dirty = true;
+                },
+                _ = async { if theme_hint { tokio::time::sleep_until(theme_hint_at).await } else { pending().await } } => {
+                    theme_hint = false;
+                    if app.terminal_replies.background.is_none() && app.notice.is_none() {
+                        app.notice = Some(THEME_HINT.into());
+                        app.dirty = true;
+                    }
                 },
                 response = async { match ack.as_mut() { Some(task) => task.await, None => pending().await } } => {
                     ack = None; app.acknowledge(response?);
@@ -128,10 +355,21 @@ where
         task.abort();
         let _ = task.await;
     }
-    let shutdown = room.shutdown().await;
+    // A signal is the process being taken away (a closed window, a service stop), not the user
+    // leaving: work in flight stays unfinished in the store, as it always has after a hangup, and
+    // the next start recovers it. The store is crash-safe; only the terminal needed fixing.
+    let shutdown = if signalled.is_some() {
+        Ok(())
+    } else {
+        room.shutdown().await
+    };
+    if let Some(job) = copy_job {
+        // A copy still running when the room closes is let go; the tool finishes on its own.
+        drop(job);
+    }
     result?;
     shutdown?;
-    Ok(())
+    Ok(signalled)
 }
 fn reduce(app: &mut App, delivery: FeedDelivery) {
     let now = app.now();
@@ -193,7 +431,9 @@ mod tests {
         fx::{CatalogueEffect, FeedOrigin, FxCue, TerminalCaps},
         session::{FakeRoom, RoomPort},
     };
+    use ratatui::Terminal;
     use squad_protocol::{DebateStatus, EnvelopePayload, FeedItem};
+    use tokio::sync::mpsc;
 
     #[tokio::test(start_paused = true)]
     async fn completed_debate_preserves_queued_result_reveal() {
@@ -237,5 +477,49 @@ mod tests {
             reveal,
             "completion discarded the verdict animation before the next frame"
         );
+    }
+
+    /// A terminal that never answers OSC 11 left a white terminal with the dark palette and no
+    /// word about it (silent-light screenshot: yellow and cyan text on white). After a grace
+    /// period the room says why and how to fix it, once; a terminal that did answer, or was
+    /// never asked, hears nothing.
+    async fn run_for(app: &mut App, seconds: u64) {
+        let (tx, mut rx) = mpsc::channel(8);
+        tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_secs(seconds)).await;
+            drop(tx);
+        });
+        let mut terminal = Terminal::new(ratatui::backend::TestBackend::new(80, 24)).unwrap();
+        run(app, Arc::new(FakeRoom::new()), &mut terminal, &mut rx)
+            .await
+            .unwrap();
+    }
+    fn quiet_app() -> App {
+        let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+        app.composed.started = true;
+        app
+    }
+    #[tokio::test(start_paused = true)]
+    async fn a_silent_terminal_gets_a_theme_hint_once_the_grace_period_passes() {
+        let mut early = quiet_app();
+        early.terminal_replies.probed = true;
+        run_for(&mut early, 1).await;
+        assert!(early.notice.is_none(), "no hint inside the grace period");
+        let mut app = quiet_app();
+        app.terminal_replies.probed = true;
+        run_for(&mut app, 4).await;
+        let notice = app.notice.clone().expect("hint after the grace period");
+        assert!(notice.contains("SQUAD_THEME=light"), "{notice}");
+    }
+    #[tokio::test(start_paused = true)]
+    async fn no_hint_when_the_terminal_answered_or_was_never_asked() {
+        let mut asked = quiet_app();
+        asked.terminal_replies.probed = true;
+        asked.terminal_replies.background = Some(crate::fx::Background::Light);
+        run_for(&mut asked, 4).await;
+        assert!(asked.notice.is_none());
+        let mut never = quiet_app();
+        run_for(&mut never, 4).await;
+        assert!(never.notice.is_none());
     }
 }

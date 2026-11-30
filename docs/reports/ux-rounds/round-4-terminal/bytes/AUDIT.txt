@@ -1,0 +1,56 @@
+== xterm-nocolorterm (--max-slot 15)
+file: bytes/xterm-nocolorterm.raw  bytes: 19526  sgr-sequences: 554
+colour/attr uses: {'attr:0': 29, 'attr:1': 58, 'attr:2': 38, 'attr:22': 93, 'default-colour': 428, 'indexed:0-15': 128, 'other:59': 29}
+colour slots used (0-15 = the terminal's own palette): [2, 3, 5, 6, 12, 13]
+OSC sequences by number: {'11': 1}
+rgb sequences: 0
+PASS
+
+== xterm-light-env (--max-slot 15)
+file: bytes/xterm-light-env.raw  bytes: 18891  sgr-sequences: 497
+colour/attr uses: {'attr:0': 28, 'attr:1': 63, 'attr:22': 63, 'default-colour': 433, 'indexed:0-15': 141, 'other:59': 28}
+colour slots used (0-15 = the terminal's own palette): [1, 4, 5, 8]
+OSC sequences by number: {}
+rgb sequences: 0
+PASS
+
+== xterm-colorfgbg-light (--max-slot 15)
+file: bytes/xterm-colorfgbg-light.raw  bytes: 12955  sgr-sequences: 356
+colour/attr uses: {'attr:0': 28, 'attr:1': 41, 'attr:22': 41, 'default-colour': 292, 'indexed:0-15': 88, 'other:59': 28}
+colour slots used (0-15 = the terminal's own palette): [1, 4, 5, 8]
+OSC sequences by number: {'11': 1}
+rgb sequences: 0
+PASS
+
+== xterm256 
+file: bytes/xterm256.raw  bytes: 24452  sgr-sequences: 658
+colour/attr uses: {'attr:0': 29, 'attr:1': 70, 'attr:2': 38, 'attr:22': 106, 'default-colour': 542, 'indexed:16-255': 172, 'other:59': 29}
+colour slots used (0-15 = the terminal's own palette): [36, 69, 141, 173, 189, 205, 221]
+OSC sequences by number: {'11': 1}
+rgb sequences: 0
+PASS
+
+== truecolor 
+file: bytes/truecolor.raw  bytes: 20459  sgr-sequences: 569
+colour/attr uses: {'attr:0': 30, 'attr:1': 58, 'attr:2': 38, 'attr:22': 93, 'default-colour': 441, 'other:59': 30, 'rgb': 139}
+colour slots used (0-15 = the terminal's own palette): []
+OSC sequences by number: {'11': 1}
+rgb sequences: 139
+PASS
+
+== no-color-1 (--no-colour)
+file: bytes/no-color-1.raw  bytes: 16448  sgr-sequences: 338
+colour/attr uses: {'attr:0': 116, 'attr:1': 63, 'attr:2': 48, 'attr:22': 107, 'attr:27': 2, 'attr:7': 2}
+colour slots used (0-15 = the terminal's own palette): []
+OSC sequences by number: {}
+rgb sequences: 0
+PASS
+
+== no-color-empty 
+file: bytes/no-color-empty.raw  bytes: 25767  sgr-sequences: 660
+colour/attr uses: {'attr:0': 29, 'attr:1': 71, 'attr:2': 38, 'attr:22': 107, 'default-colour': 542, 'other:59': 29, 'rgb': 172}
+colour slots used (0-15 = the terminal's own palette): []
+OSC sequences by number: {'11': 1}
+rgb sequences: 172
+PASS
+

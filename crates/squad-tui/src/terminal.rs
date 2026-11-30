@@ -106,6 +106,12 @@ pub fn query_synchronized_output<W: Write>(
     false
 }
 
+/// Put the terminal back now, whoever owns it: modes, screen and raw mode. Idempotent, and a
+/// later `TerminalGuard` drop finds nothing left to do. For paths that end the process.
+pub fn restore_now() -> io::Result<()> {
+    cleanup(None)
+}
+
 const OWNED: u64 = 1;
 const RAW: u64 = 2;
 const MODES: u64 = 4;
@@ -229,12 +235,30 @@ impl TerminalGuard {
         if mouse_capture_enabled(std::env::var("SQUAD_MOUSE").ok().as_deref()) {
             execute!(output, EnableMouseCapture)?;
         }
+        guard.stand_by_for_signals();
         guard.capabilities.synchronized_output =
             receive.is_some_and(|receive| query_synchronized_output(&mut output, receive));
         if probe_keyboard {
             guard.negotiate_keyboard()?;
         }
         Ok(guard)
+    }
+
+    /// Before the event loop owns signal handling (the startup screen), a terminating signal
+    /// still puts the terminal back before the process leaves with the conventional status.
+    /// The loop takes over, and this stands down, as soon as it starts.
+    fn stand_by_for_signals(&self) {
+        let Ok(handle) = tokio::runtime::Handle::try_current() else {
+            return;
+        };
+        let mut signals = crate::event_loop::ExitSignals::install();
+        handle.spawn(async move {
+            let signal = signals.wait().await;
+            if !crate::event_loop::LOOP_OWNS_SIGNALS.load(Ordering::SeqCst) {
+                let _ = cleanup(None);
+                std::process::exit(128 + signal);
+            }
+        });
     }
 
     /// Ask once when auto theme can use the answer. The event reader filters
@@ -252,7 +276,9 @@ impl TerminalGuard {
         }
         // The normal event reader owns all input, including delayed replies. Never
         // race it with a raw stdin read or discard keystrokes during startup.
-        let _ = request_background(&mut io::stdout());
+        if request_background(&mut io::stdout()).is_ok() {
+            self.replies.probed = true;
+        }
     }
 
     /// Deferred until a frame is visible; run before the event reader starts.
@@ -347,6 +373,9 @@ pub fn synchronized_output<W: Write, T>(
 
 /// How long a possible reply may sit unfinished before it is given up on.
 const HOLD: Duration = Duration::from_millis(250);
+/// After a reply that matched `ESC ] 11 ;` is given up on, how long its late tail is still
+/// recognised and discarded instead of being typed into the composer.
+pub const LATE_REPLY_WINDOW: Duration = Duration::from_secs(2);
 const REPLY_PREFIX: &[u8] = b"\x1b]11;";
 
 /// Crossterm exposes OSC bytes as keys (ESC ] becomes Alt+]). Retain only a
@@ -362,6 +391,11 @@ pub struct BackgroundReplies {
     bytes: Vec<u8>,
     since: Option<Instant>,
     pub background: Option<Background>,
+    /// True once an OSC 11 query was actually sent (auto theme only); a reply that never comes
+    /// is then worth telling the user about.
+    pub probed: bool,
+    /// Set when a held reply timed out: until then (or its terminator) the tail is still a reply.
+    late_until: Option<Instant>,
 }
 impl BackgroundReplies {
     /// Give up on the held sequence: its keys are replayed unless they already
@@ -383,13 +417,67 @@ impl BackgroundReplies {
     }
     pub fn expire_at(&mut self, now: Instant) -> Vec<crossterm::event::Event> {
         match self.deadline() {
-            Some(deadline) if now >= deadline => self.abandon(),
+            Some(deadline) if now >= deadline => {
+                let was_reply = self.bytes.starts_with(REPLY_PREFIX);
+                let held = self.abandon();
+                if was_reply {
+                    // A terminal that answers in two parts, further apart than the hold, must not
+                    // have its tail typed into the composer.
+                    self.late_until = Some(now + LATE_REPLY_WINDOW);
+                }
+                held
+            }
             _ => Vec::new(),
         }
     }
-    pub fn push(&mut self, event: crossterm::event::Event) -> Vec<crossterm::event::Event> {
+    /// Is this key still plausibly the tail of a reply that already timed out? Consumes it if so;
+    /// the terminator or any other key ends the window, and the other key is the user's.
+    fn swallow_late_tail(&mut self, event: &crossterm::event::Event, now: Instant) -> bool {
         use crossterm::event::{Event, KeyCode, KeyEventKind, KeyModifiers as M};
-        let mut out = self.expire_at(Instant::now());
+        let Some(until) = self.late_until else {
+            return false;
+        };
+        if now >= until {
+            self.late_until = None;
+            return false;
+        }
+        let Event::Key(key) = event else {
+            self.late_until = None;
+            return false;
+        };
+        if key.kind == KeyEventKind::Release {
+            return false;
+        }
+        match (key.code, key.modifiers) {
+            (KeyCode::Char('g'), M::CONTROL) | (KeyCode::Char('\\'), M::ALT) => {
+                self.late_until = None;
+                true
+            }
+            (KeyCode::Char(c), M::NONE | M::SHIFT)
+                if c.is_ascii_hexdigit() || matches!(c, '/' | ':' | 'r' | 'g' | 'b') =>
+            {
+                true
+            }
+            _ => {
+                self.late_until = None;
+                false
+            }
+        }
+    }
+    pub fn push(&mut self, event: crossterm::event::Event) -> Vec<crossterm::event::Event> {
+        self.push_at(event, Instant::now())
+    }
+    /// `push` with the clock supplied, so timeouts can be tested without sleeping.
+    pub fn push_at(
+        &mut self,
+        event: crossterm::event::Event,
+        now: Instant,
+    ) -> Vec<crossterm::event::Event> {
+        use crossterm::event::{Event, KeyCode, KeyEventKind, KeyModifiers as M};
+        let mut out = self.expire_at(now);
+        if self.swallow_late_tail(&event, now) {
+            return out;
+        }
         let Event::Key(key) = &event else {
             // A reply being assembled is not the user's input and can finish
             // after this event; held user keys must not be overtaken by it.
@@ -428,7 +516,7 @@ impl BackgroundReplies {
         let was_reply = self.bytes.starts_with(REPLY_PREFIX);
         self.bytes.extend(bytes);
         self.pending.push(event);
-        self.since.get_or_insert_with(Instant::now);
+        self.since.get_or_insert(now);
         if REPLY_PREFIX.starts_with(&self.bytes) {
             return out;
         }
