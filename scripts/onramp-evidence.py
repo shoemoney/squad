@@ -165,19 +165,19 @@ class Capture:
         try:
             fields = Path(f'/proc/{pid}/stat').read_text().split(') ', 1)[1].split()
             self.created[pid] = fields[19]
-        except FileNotFoundError: pass
+        except (FileNotFoundError, ProcessLookupError): pass
     def owned_tree(self, pid):
         self.remember(pid)
         try:
             for child in Path(f'/proc/{pid}/task/{pid}/children').read_text().split():
                 self.owned_tree(int(child))
-        except FileNotFoundError: pass
+        except (FileNotFoundError, ProcessLookupError): pass
     def terminate_owned(self, pid):
         try:
             fields = Path(f'/proc/{pid}/stat').read_text().split(') ', 1)[1].split()
             if fields[19] == self.created.get(pid): os.kill(pid, signal.SIGTERM)
         except ProcessLookupError: pass
-        except FileNotFoundError: pass
+        except (FileNotFoundError, ProcessLookupError): pass
     def stop_window(self):
         if self.server_pid:
             # Remember every descendant before terminating parent shells, by PID.
@@ -300,7 +300,7 @@ class Capture:
                 try:
                     fields = Path(f'/proc/{pid}/stat').read_text().split(') ', 1)[1].split()
                     if fields[19] == identity and fields[0] != 'Z': alive.append(pid)
-                except FileNotFoundError: pass
+                except (FileNotFoundError, ProcessLookupError): pass
             if not alive: break
             time.sleep(.025)
         if alive: raise RuntimeError(f'Owned processes survived cleanup: {alive}')
