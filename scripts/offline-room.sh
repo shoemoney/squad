@@ -5,12 +5,14 @@ repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 scenario=happy
 size=
 run=false
+members=6
 while (($#)); do
     case "$1" in
         --scenario) scenario=${2:?scenario required}; shift 2 ;;
         --tmux) size=${2:?WxH required}; shift 2 ;;
+        --members) members=${2:?count required}; shift 2 ;;
         --run) run=true; shift ;;
-        *) echo "Usage: $0 [--scenario NAME] [--tmux WxH]" >&2; exit 2 ;;
+        *) echo "Usage: $0 [--scenario NAME] [--members N] [--tmux WxH]" >&2; exit 2 ;;
     esac
 done
 cd -- "$repo"
@@ -21,7 +23,7 @@ fi
 if [[ -n $size ]]; then
     [[ $size =~ ^([0-9]+)x([0-9]+)$ ]] || { echo 'Expected --tmux WxH' >&2; exit 2; }
     width=${BASH_REMATCH[1]}; height=${BASH_REMATCH[2]}
-    printf -v command '%q --run --scenario %q' "$repo/scripts/offline-room.sh" "$scenario"
+    printf -v command '%q --run --scenario %q --members %q' "$repo/scripts/offline-room.sh" "$scenario" "$members"
     session="squad-offline-$$"
     # A tmux server keeps its own environment, so hand the presentation variables over by name.
     tmux_env=()
@@ -41,7 +43,7 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-"$repo/target/debug/examples/mock_openrouter" --scenario "$scenario" > "$root/environment" &
+"$repo/target/debug/examples/mock_openrouter" --scenario "$scenario" --members "$members" > "$root/environment" &
 provider=$!
 ready=false
 for ((i=0; i<200; i++)); do

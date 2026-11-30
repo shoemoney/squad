@@ -40,7 +40,15 @@ pub const SCENARIOS: &[&str] = &[
     "accounting-timeout",
     "one-member-offline",
     "human-steps",
+    "fail-once-429",
+    "fail-once-500",
+    "soak",
 ];
+/// Completion requests a `fail-once-*` scenario rejects for `fixture/member0`.
+/// One ordinary reply makes `REPLY_ATTEMPTS` (2) attempts, so rejecting exactly that many
+/// leaves one visible failed reply and lets every later request, such as an explicit retry,
+/// succeed.
+pub const FAIL_ONCE_REQUESTS: u32 = 2;
 struct HttpRequest {
     body: Vec<u8>,
 }
@@ -105,8 +113,14 @@ struct Contracts {
     blow_it_up: blow_it_up::Answers,
 }
 
+/// Completion traffic seen by the fixture: `(model, HTTP status served)` in arrival order.
+#[derive(Default)]
+struct Traffic(std::sync::Mutex<Vec<(String, u16)>>);
+
 pub struct OfflineServer {
     pub base_url: String,
+    members: usize,
+    traffic: std::sync::Arc<Traffic>,
     task: JoinHandle<()>,
 }
 impl Drop for OfflineServer {
@@ -116,6 +130,18 @@ impl Drop for OfflineServer {
 }
 impl OfflineServer {
     pub async fn start(scenario: &str, port: u16, delay_ms: u64) -> std::io::Result<Self> {
+        Self::start_sized(scenario, port, delay_ms, 6).await
+    }
+    /// Like [`start`](Self::start) with `members` concrete member models (1 to 12).
+    pub async fn start_sized(
+        scenario: &str,
+        port: u16,
+        delay_ms: u64,
+        members: usize,
+    ) -> std::io::Result<Self> {
+        if !(1..=12).contains(&members) {
+            return Err(std::io::Error::other("members must be 1 to 12"));
+        }
         if !SCENARIOS.contains(&scenario) {
             return Err(std::io::Error::other("unknown fixture scenario"));
         }
@@ -123,35 +149,54 @@ impl OfflineServer {
         let base_url = format!("http://{}/api/v1/", listener.local_addr()?);
         let scenario = scenario.to_owned();
         let contracts = std::sync::Arc::new(Contracts::default());
+        let traffic = std::sync::Arc::new(Traffic::default());
+        let seen = traffic.clone();
         let task = tokio::spawn(async move {
             let mut connections = tokio::task::JoinSet::new();
             loop {
                 tokio::select! {
-                 accepted=listener.accept()=>{let Ok((socket,_))=accepted else {break}; let scenario=scenario.clone(); let contracts=contracts.clone(); connections.spawn(async move {let _=serve(socket,&scenario,delay_ms,&contracts).await;});},
+                 accepted=listener.accept()=>{let Ok((socket,_))=accepted else {break}; let scenario=scenario.clone(); let contracts=contracts.clone(); let traffic=seen.clone(); connections.spawn(async move {let _=serve(socket,&scenario,delay_ms,&contracts,&traffic,members).await;});},
                  _=connections.join_next(), if !connections.is_empty()=>{}
                 }
             }
         });
-        Ok(Self { base_url, task })
+        Ok(Self {
+            base_url,
+            members,
+            traffic,
+            task,
+        })
+    }
+    /// Completion requests received for `model`, including rejected ones.
+    pub fn chat_requests(&self, model: &str) -> usize {
+        self.traffic
+            .0
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|(m, _)| m == model)
+            .count()
+    }
+    /// Every completion request so far as `(model, status served)`, oldest first.
+    pub fn chat_log(&self) -> Vec<(String, u16)> {
+        self.traffic.0.lock().unwrap().clone()
     }
     pub fn environment(&self) -> String {
         let mut s = format!(
             "export OPENROUTER_BASE_URL='{}'\nexport OPENROUTER_API_KEY=fixture-key\n",
             self.base_url
         );
-        for (i, nick) in [
-            "MEMBER0", "MEMBER1", "MEMBER2", "MEMBER3", "MEMBER4", "MEMBER5",
-        ]
-        .iter()
-        .enumerate()
-        {
-            s += &format!("export SQUAD_MODEL_{nick}=fixture/member{i}\n");
+        for i in 0..self.members {
+            s += &format!("export SQUAD_MODEL_MEMBER{i}=fixture/member{i}\n");
         }
         s + "export SQUAD_JUDGE_MODEL=fixture/judge\nexport SQUAD_ROUNDS=1\nexport SQUAD_FX=off\nexport SQUAD_DAILY_MAX_USD=200\nexport SQUAD_DEBATE_CONFIRM_USD=100\n"
     }
 }
 pub fn catalog() -> Value {
-    json!({"data":(0..6).map(|i|format!("fixture/member{i}")).chain(std::iter::once("fixture/judge".into())).map(|id|json!({"id":id,"name":"Synthetic fixture","context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning","response_format"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect::<Vec<_>>()})
+    catalog_for(6)
+}
+pub fn catalog_for(members: usize) -> Value {
+    json!({"data":(0..members).map(|i|format!("fixture/member{i}")).chain(std::iter::once("fixture/judge".into())).map(|id|json!({"id":id,"name":"Synthetic fixture","context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning","response_format"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect::<Vec<_>>()})
 }
 fn answer(body: &[u8], contracts: &Contracts) -> ResponseTemplate {
     let Ok(v) = serde_json::from_slice::<Value>(body) else {
@@ -267,11 +312,36 @@ fn answer(body: &[u8], contracts: &Contracts) -> ResponseTemplate {
         _ => streaming("Synthetic response", "stop"),
     }
 }
+/// `soak`: the happy contracts, but an ordinary member reply is a substantial Markdown answer.
+fn soak_answer(body: &[u8], contracts: &Contracts, nth: u32) -> ResponseTemplate {
+    let reply = answer(body, contracts);
+    if !(reply.sse && reply.body.contains("SOURCE_fixture/")) {
+        return reply;
+    }
+    let model = serde_json::from_slice::<Value>(body)
+        .ok()
+        .and_then(|v| v["model"].as_str().map(str::to_owned))
+        .unwrap_or_default();
+    let mut text = format!("## SOAK reply {nth} from {model}\n\n");
+    for paragraph in 0..4 {
+        text += &format!(
+            "**Point {paragraph}.** Soak marker SOAK-{nth}-{paragraph}: the fixture answers at length so \
+             the transcript has real wrapping, paging and search work to do. Latency budgets are only \
+             honest when each message carries enough words to fill several screen rows, with `inline code`, \
+             a list and a quote.\n\n- first item {nth}.{paragraph}\n- second item with a longer clause that \
+             wraps across the narrow 80-column layout\n\n> Quoted evidence line {nth}.{paragraph}.\n\n"
+        );
+    }
+    text += "```text\nsoak block\n  indented line\n```\n";
+    streaming(&text, "stop").set_delay(Duration::from_millis(40))
+}
 async fn serve(
     mut socket: tokio::net::TcpStream,
     scenario: &str,
     delay_ms: u64,
     contracts: &Contracts,
+    traffic: &Traffic,
+    members: usize,
 ) -> std::io::Result<()> {
     let mut received = Vec::new();
     let end;
@@ -303,9 +373,10 @@ async fn serve(
     let headers = String::from_utf8_lossy(&received[..end]);
     let path = headers.split_whitespace().nth(1).unwrap_or("");
     let body = &received[end + 4..];
+    let mut claimed = None;
     let mut reply = if path.starts_with("/api/v1/models") {
         ResponseTemplate::new(if scenario == "catalog-down" { 503 } else { 200 })
-            .set_body_json(catalog())
+            .set_body_json(catalog_for(members))
     } else if path.starts_with("/api/v1/generation") {
         if scenario == "accounting-timeout" {
             tokio::time::sleep(Duration::from_secs(3600)).await;
@@ -313,7 +384,20 @@ async fn serve(
         ResponseTemplate::new(200).set_body_json(json!({"data":{"id":GENERATION,"total_cost":0.000045,"tokens_prompt":11,"tokens_completion":17}}))
     } else if path == "/api/v1/chat/completions" {
         let v: Value = serde_json::from_slice(body).unwrap_or(Value::Null);
+        let model = v["model"].as_str().unwrap_or("").to_owned();
+        // Claim the slot now so concurrent requests are counted in arrival order.
+        let (slot, nth) = {
+            let mut seen = traffic.0.lock().unwrap();
+            let nth = seen.iter().filter(|(m, _)| *m == model).count() as u32;
+            seen.push((model.clone(), 0));
+            (Some(seen.len() - 1), nth)
+        };
+        claimed = slot;
+        let rejected = model == "fixture/member0" && nth < FAIL_ONCE_REQUESTS;
         match scenario {
+            "fail-once-429" if rejected => provider_error(429),
+            "fail-once-500" if rejected => provider_error(500),
+            "soak" => soak_answer(body, contracts, nth),
             "auth-401" => provider_error(401),
             "rate-429" => provider_error(429),
             "server-500" => provider_error(500),
@@ -327,6 +411,9 @@ async fn serve(
     } else {
         ResponseTemplate::new(404)
     };
+    if let Some(slot) = claimed {
+        traffic.0.lock().unwrap()[slot].1 = reply.status;
+    }
     if scenario == "accounting-timeout" && reply.sse {
         // Force the real accounting adapter to consult /generation.
         let mut u = usage();
@@ -336,7 +423,8 @@ async fn serve(
             &event(json!({"choices":[],"usage":u})),
         );
     }
-    if scenario == "slow" {
+    // `fail-once-*` delays only the replies that succeed, so a retry can be caught in flight.
+    if scenario == "slow" || (scenario.starts_with("fail-once") && reply.status == 200) {
         tokio::time::sleep(Duration::from_millis(delay_ms)).await;
     }
     tokio::time::sleep(reply.delay).await;

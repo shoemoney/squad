@@ -10,6 +10,9 @@ struct Args {
     port: u16,
     #[arg(long, default_value_t = 1000)]
     delay_ms: u64,
+    /// Concrete member models to publish, 1 to 12 (member0 ..).
+    #[arg(long, default_value_t = 6)]
+    members: usize,
     #[arg(long)]
     list: bool,
 }
@@ -20,7 +23,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         println!("{}", scenario_list());
         return Ok(());
     }
-    let server = offline::OfflineServer::start(&args.scenario, args.port, args.delay_ms).await?;
+    let server =
+        offline::OfflineServer::start_sized(&args.scenario, args.port, args.delay_ms, args.members)
+            .await?;
     print!("{}", server.environment());
     tokio::signal::ctrl_c().await?;
     Ok(())
@@ -46,7 +51,10 @@ fn list_cli_names_every_scenario() {
             "catalog-down",
             "accounting-timeout",
             "one-member-offline",
-            "human-steps"
+            "human-steps",
+            "fail-once-429",
+            "fail-once-500",
+            "soak"
         ]
     );
 }
