@@ -17,14 +17,11 @@ fn banner_dividers_and_terminal_state_replay_are_stable() {
     view.apply(event, &EnvelopePayload::BlowItUpState(state.clone()));
     view.apply(event, &EnvelopePayload::BlowItUpState(state));
     let lines = render(&view).join("\n");
-    for expected in [
-        "BLOW IT UP",
-        "ATTACKS",
-        "CHALLENGE",
-        "WHAT SURVIVED",
-        "stopped",
-    ] {
+    for expected in ["BLOW IT UP", "stopped"] {
         assert!(lines.contains(expected));
+    }
+    for absent in ["ATTACKS", "CHALLENGE", "WHAT SURVIVED"] {
+        assert!(!lines.contains(absent));
     }
     assert!(!view.killed_expanded);
     view.toggle_killed();
@@ -33,7 +30,8 @@ fn banner_dividers_and_terminal_state_replay_are_stable() {
 #[test]
 fn severity_palette_is_distinct() {
     use squad_protocol::blow_it_up::Severity::*;
-    let colors = [Critical, High, Medium, Low].map(severity_color);
+    let palette = squad_tui::fx::Palette::new(squad_tui::fx::ColorTier::TrueColor);
+    let colors = [Critical, High, Medium, Low].map(|s| severity_color_with_palette(s, &palette));
     for i in 0..4 {
         for j in 0..i {
             assert_ne!(colors[i], colors[j]);

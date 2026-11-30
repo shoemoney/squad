@@ -525,3 +525,44 @@ fn survey_palette_honors_mono_and_light_and_retains_vote_labels() {
         }
     }
 }
+#[test]
+fn blow_it_up_has_no_empty_headings_or_pending_survivors() {
+    assert_eq!(blow_it_up::render(&Default::default()), vec!["BLOW IT UP"]);
+}
+#[test]
+fn blow_it_up_latest_report_and_palette_roles() {
+    use squad_protocol::blow_it_up::Severity;
+    for mode in [
+        squad_tui::fx::ThemeMode::Light,
+        squad_tui::fx::ThemeMode::Dark,
+        squad_tui::fx::ThemeMode::Mono,
+    ] {
+        let p = Palette::with_mode(ColorTier::TrueColor, mode);
+        assert_eq!(
+            blow_it_up::severity_color_with_palette(Severity::High, &p),
+            p.role(squad_tui::fx::Role::Warning)
+        );
+    }
+    let mut v = blow_it_up::View::default();
+    for (n, title) in [(1, "old"), (2, "new")] {
+        let a = artifact(
+            ContestId::new(),
+            "blow_it_up.report",
+            json!({"findings":[],"additions":[{"vectorId":"v1","title":title,"targetQuote":"quote","exploit":"path","severity":"high","likelihood":"likely","blastRadius":"service","addition":true}],"unchallenged":[],"killed":[],"skipped":[]}),
+        );
+        v.artifacts.insert(
+            format!("01900000-0000-7000-8000-{n:012}").parse().unwrap(),
+            a,
+        );
+    }
+    let text = blow_it_up::render(&v).join("\n");
+    assert!(text.contains("new"));
+    assert!(!text.contains("old"));
+    assert_eq!(text.matches("BLOW IT UP").count(), 1);
+    assert!(text.contains("WHAT SURVIVED"));
+    assert!(
+        blow_it_up::terminal_report(&v)
+            .iter()
+            .any(|l| l.to_string().contains("new"))
+    );
+}
