@@ -35,6 +35,12 @@ pub fn single_line(text: &str) -> String {
     text.replace("\r\n", " ").replace(['\r', '\n'], " ")
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum ActionKind {
+    History,
+    Edit,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct InputError {
     pub bytes: usize,
@@ -275,6 +281,11 @@ impl InputState {
         if !matches!(action, EditorAction::Paste(_)) {
             self.paste_receipt = None;
         }
+        let action_kind = if matches!(action, EditorAction::HistoryPrevious | EditorAction::HistoryNext) {
+            ActionKind::History
+        } else {
+            ActionKind::Edit
+        };
         match action {
             EditorAction::Insert(value) => {
                 self.replace(self.selection().unwrap_or(self.cursor..self.cursor), &value)?
@@ -406,6 +417,16 @@ impl InputState {
                 }
                 return Ok(Some(self.text.clone()));
             }
+        }
+        // Clearing the whole composer ends a history recall: the entry is gone, so the title must
+        // stop saying "history 2/2 · Down newer · Esc restore draft", and Down must not swap the
+        // fresh text for the stashed draft.
+        if self.history_index.is_some()
+            && self.text.is_empty()
+            && !matches!(action_kind, ActionKind::History)
+        {
+            self.history_index = None;
+            self.draft = None;
         }
         Ok(None)
     }

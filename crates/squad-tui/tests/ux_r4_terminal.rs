@@ -661,3 +661,51 @@ finally:
         panic!("PTY_PANIC_MESSAGE");
     }
 }
+
+mod composer_history {
+    use squad_tui::widgets::input::{EditorAction, InputState};
+
+    fn recalled() -> InputState {
+        let mut input = InputState::default();
+        for entry in ["first sent", "second sent"] {
+            input.apply(EditorAction::Insert(entry.into())).unwrap();
+            input.accept_submission();
+        }
+        input.apply(EditorAction::Insert("my draft".into())).unwrap();
+        input.apply(EditorAction::HistoryPrevious).unwrap();
+        assert_eq!(input.history_position(), Some((2, 2)));
+        input
+    }
+
+    /// Recall an entry, clear the composer and type something new: the title kept saying
+    /// "history 2/2 · Down newer · Esc restore draft", and Down would have swapped the new text
+    /// for the stashed draft.
+    #[test]
+    fn clearing_a_recalled_entry_ends_the_recall() {
+        for clear in [
+            vec![EditorAction::SelectAll, EditorAction::Backspace],
+            vec![EditorAction::ClearToStart],
+            vec![EditorAction::DeleteWord, EditorAction::DeleteWord],
+        ] {
+            let mut input = recalled();
+            for action in clear {
+                input.apply(action).unwrap();
+            }
+            assert_eq!(input.text(), "");
+            assert_eq!(input.history_position(), None, "stale history title");
+            input.apply(EditorAction::Insert("brand new".into())).unwrap();
+            input.apply(EditorAction::HistoryNext).unwrap();
+            assert_eq!(input.text(), "brand new", "Down must not swap in the old draft");
+            assert!(!input.restore_draft(), "nothing left to restore");
+        }
+    }
+
+    #[test]
+    fn editing_a_recalled_entry_keeps_the_recall_and_its_draft() {
+        let mut input = recalled();
+        input.apply(EditorAction::Insert("!".into())).unwrap();
+        assert_eq!(input.history_position(), Some((2, 2)));
+        assert!(input.restore_draft());
+        assert_eq!(input.text(), "my draft");
+    }
+}
