@@ -154,6 +154,16 @@ def wait_for(pattern, timeout=60, target="s"):
         time.sleep(0.25)
     return None
 
+def alive():
+    r = tmux("display-message", "-p", "-t", "s", "#{pane_dead}")
+    return r.returncode == 0 and r.stdout.strip() == "0"
+
+def record_death(where):
+    r = tmux("display-message", "-p", "-t", "s", "status=#{pane_dead_status} signal=#{pane_dead_signal} time=#{pane_dead_time}")
+    log(f"DEATH at {where}: {r.stdout.strip()}")
+    open(f"{OUT}/screens/death.txt", "w").write(pane())
+    log("last screen saved to screens/death.txt")
+
 def input_line(screen):
     for line in screen.splitlines():
         if line.startswith("> "):
@@ -206,6 +216,7 @@ def start_squad(resume=False):
     t = time.perf_counter()
     tmux("new-session", "-d", "-s", "s", "-x", str(W), "-y", str(H),
          f"{ROOT}/run-squad.sh" + (" -r" if resume else ""))
+    tmux("set-option", "-t", "s", "remain-on-exit", "on")
     screen = wait_for(r"Resumed session" if resume else r"Start here|SQUAD", 120)
     # The first frame is not enough: wait until the input line accepts focus.
     wait_for(r"INPUT ·", 60)
@@ -257,8 +268,9 @@ while time.time() < end:
     next_ask += INTERVAL
     asks += 1
     k = asks
-    if tmux("has-session", "-t", "s").returncode != 0:
-        log("FATAL: the TUI session is gone before ask %d" % k)
+    if not alive():
+        record_death(f"before ask {k}")
+        log("FATAL: the TUI is gone before ask %d" % k)
         fatal = True
         break
     ensure_input_focus()
@@ -304,11 +316,13 @@ while time.time() < end:
         resumed = True
         keys("C-c")
         for _ in range(60):
-            if tmux("has-session", "-t", "s").returncode != 0:
+            if not alive():
                 break
             time.sleep(0.5)
         else:
-            log("WARNING: squad did not exit on Ctrl+C"); tmux("kill-session", "-t", "s")
+            log("WARNING: squad did not exit on Ctrl+C")
+        log("quit status: " + tmux("display-message", "-p", "-t", "s", "status=#{pane_dead_status} signal=#{pane_dead_signal}").stdout.strip())
+        tmux("kill-session", "-t", "s")
         name, pid, p = segments[-1]; p.send_signal(signal.SIGINT); p.wait(timeout=10)
         log("quit; resuming")
         resume_startup, screen = start_squad(resume=True)
@@ -320,6 +334,10 @@ while time.time() < end:
     wait = next_ask - time.time() - 4
     if wait > 0:
         time.sleep(wait)
+        if not alive():
+            record_death("idle wait")
+            fatal = True
+            break
         ensure_input_focus()
         probe("tui-idle")
 
@@ -327,17 +345,24 @@ while time.time() < end:
 time.sleep(10)
 if not fatal:
     snap("final")
-keys("C-c")
-for _ in range(60):
-    if tmux("has-session", "-t", "s").returncode != 0:
-        break
-    time.sleep(0.5)
+if alive():
+    keys("C-c")
+    for _ in range(60):
+        if not alive():
+            break
+        time.sleep(0.5)
 for name, pid, p in segments:
     if p.poll() is None:
         p.send_signal(signal.SIGINT)
         try: p.wait(timeout=10)
         except Exception: p.kill()
 mock_ps.send_signal(signal.SIGINT); mock_ps.wait(timeout=10)
+
+# keep the app's own log (compressed tail) beside the measurements
+import gzip
+for lg in glob.glob(f"{ROOT}/data/logs/squad.jsonl"):
+    with open(lg, "rb") as f, gzip.open(f"{OUT}/squad-log-tail.jsonl.gz", "wb") as g:
+        g.writelines(f.readlines()[-3000:])
 
 # --- durable truth from the session database (read-only)
 db_path = glob.glob(f"{ROOT}/data/sessions/*/squad.db")[0]
