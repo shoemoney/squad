@@ -828,6 +828,16 @@ finally:
         );
     }
     #[test]
+    fn a_signal_during_the_startup_screen_restores_the_terminal_with_no_runtime_yet() {
+        // The binary takes the terminal before it builds its async runtime.
+        drive(
+            "terminal_restoration::pty_startup_child_without_a_runtime",
+            "SIGTERM",
+            143,
+            "-",
+        );
+    }
+    #[test]
     fn a_panic_restores_the_terminal_before_its_message_is_printed() {
         drive(
             "terminal_restoration::pty_panic_child",
@@ -887,6 +897,14 @@ finally:
         let _guard = squad_tui::terminal::TerminalGuard::enter().unwrap();
         announce_ready_soon();
         tokio::time::sleep(Duration::from_secs(30)).await;
+    }
+
+    #[test]
+    #[ignore = "PTY child, driven by the terminal_restoration tests"]
+    fn pty_startup_child_without_a_runtime() {
+        let _guard = squad_tui::terminal::TerminalGuard::enter().unwrap();
+        announce_ready_soon();
+        std::thread::sleep(Duration::from_secs(30));
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

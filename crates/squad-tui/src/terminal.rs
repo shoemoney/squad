@@ -248,17 +248,33 @@ impl TerminalGuard {
     /// still puts the terminal back before the process leaves with the conventional status.
     /// The loop takes over, and this stands down, as soon as it starts.
     fn stand_by_for_signals(&self) {
-        let Ok(handle) = tokio::runtime::Handle::try_current() else {
-            return;
-        };
-        let mut signals = crate::event_loop::ExitSignals::install();
-        handle.spawn(async move {
+        async fn stand_by(mut signals: crate::event_loop::ExitSignals) {
             let signal = signals.wait().await;
             if !crate::event_loop::LOOP_OWNS_SIGNALS.load(Ordering::SeqCst) {
                 let _ = cleanup(None);
                 std::process::exit(128 + signal);
             }
-        });
+        }
+        if let Ok(handle) = tokio::runtime::Handle::try_current() {
+            handle.spawn(stand_by(crate::event_loop::ExitSignals::install()));
+            return;
+        }
+        // The binary takes the terminal for its startup screen before it has a runtime, so the
+        // watcher gets a small runtime of its own on a thread.
+        let Ok(runtime) = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+        else {
+            return;
+        };
+        // Registered here, before the thread starts, so no signal can slip between the two.
+        let signals = {
+            let _entered = runtime.enter();
+            crate::event_loop::ExitSignals::install()
+        };
+        let _ = std::thread::Builder::new()
+            .name("squad-signals".into())
+            .spawn(move || runtime.block_on(stand_by(signals)));
     }
 
     /// Ask once when auto theme can use the answer. The event reader filters
