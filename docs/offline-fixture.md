@@ -58,6 +58,7 @@ TERM=xterm-16color scripts/offline-room.sh --scenario happy
 | fail-once-429 | Stateful. The first two completion requests for `member0` get HTTP 429 with Retry-After: 0; every later request, and every other member, succeeds. `--delay-ms` (default 1000) holds each successful reply back, so a retry can be caught in flight |
 | fail-once-500 | Same, with HTTP 500 |
 | soak | Happy contracts, but an ordinary reply is a 2.9 KB Markdown answer with unique `SOAK-<n>-<p>` markers (heading, bold, list, quote, code fence). Pair it with `--members 12` |
+| peer-showcase | A scripted peer-voted tournament for recordings. Five members (`--members 5`, `fixture/member0` to `member4`) write distinct pitches, every voter scores every other entry with its own critique, and the scores are fixed: round 1 eliminates `member4`, round 2 `member3`, round 3 `member2`, and `member1` beats `member0` in the final with 9. Replies are delayed and staggered by `--delay-ms` (default 1000) so votes arrive one after another. Start it with `@all $tournament <brief> @peers`; `docs/demo/peer-tournament.tape` records it |
 
 Most scenarios affect every applicable request, including retries, so a retry fails
 again. The two `fail-once-*` scenarios are the exception and keep a request counter

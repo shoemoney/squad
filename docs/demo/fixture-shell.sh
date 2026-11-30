@@ -14,7 +14,7 @@
 
 SQUAD_FIXTURE_REPO=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
 SQUAD_FIXTURE_ROOT=$(mktemp -d)
-"$SQUAD_FIXTURE_REPO/target/debug/examples/mock_openrouter" --scenario "${1:-happy}" \
+"$SQUAD_FIXTURE_REPO/target/debug/examples/mock_openrouter" --scenario "${1:-happy}" ${SQUAD_FIXTURE_ARGS:-} \
     > "$SQUAD_FIXTURE_ROOT/environment" &
 SQUAD_FIXTURE_PID=$!
 disown "$SQUAD_FIXTURE_PID" 2>/dev/null

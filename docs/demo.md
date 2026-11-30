@@ -19,6 +19,7 @@ no key, credential or personal data is on screen (the fixture key is the literal
 | Hero | `docs/demo/squad.tape` | `squad-demo.gif` (1.56 MB, 47 s) | `squad --version`, `squad doctor`, an `@all` question, a judged debate, `/save`, `/export room`, quit, `squad -r` resume |
 | Debate | `docs/demo/debate.tape` | `debate.gif` (1.32 MB, 24 s) | `/set ROUNDS 3`, then a three-round judged debate and its verdict card |
 | Tournament | `docs/demo/tournament.tape` | `tournament.gif` (0.67 MB, 18 s) | Six entrants, a blind judge eliminating one per round, a champion |
+| Peer-voted tournament | `docs/demo/peer-tournament.tape` | `tournament-peers.gif` (README cut) and `full/tournament-peers.{gif,mp4}` (about 60 s, v0.7.0 candidate, 2026-11-30) | Five entrants, every model scoring every other model's entry, the lowest eliminated, survivors rewriting from the critiques, a champion with its score |
 | Command palette | `docs/demo/palette.tape` | `palette.gif` (1.04 MB, 22 s) | `Ctrl+P`, filtering by `save`, `export` and `repaint` |
 | Help search | `docs/demo/help-search.tape` | `help-search.gif` (0.85 MB, 20 s) | `/help`, then `/` to filter topics by `Ctrl+J` and `export` |
 | Light theme | `docs/demo/light-theme.tape` | `light-theme.gif` (0.86 MB, 18 s) | `SQUAD_THEME=light` in a light terminal: a survey and `/save` |
@@ -414,6 +415,23 @@ The goal goes after a `--` line, so there is no extraction call. Newlines are in
 ## 🏆 Walkthrough: Tournament (`tournament.tape`)
 
 **Recorded 2026-11-29 on v0.5.0 against the offline fixture** (synthetic answers, no spend, real time, no cuts): [`docs/media/tournament.gif`](media/tournament.gif), tape `docs/demo/tournament.tape`. Six entrants, one prompt: blind judging eliminates one entrant per round until a champion remains. The earlier live recording (v0.1.0, three entrants) was replaced by this one. For a live tournament cost, see [costs.md](costs.md).
+
+---
+
+## 🗳️ Walkthrough: Peer-voted tournament (`peer-tournament.tape`)
+
+**Recorded 2026-11-30 on the v0.7.0 candidate against the offline fixture** (synthetic answers, no spend, real time, no cuts). Start command: `@all $tournament <brief> @peers`. Five members nicked `claude`, `fable`, `gemini`, `grok` and `muse` write a pitch; each model then scores and critiques every other entry (never its own, labels shuffled); the lowest mean is eliminated; the survivors rewrite from the critiques; four rounds later one entrant wins. Eliminated models keep voting.
+
+Re-record with `docs/demo/record-peer-tournament.sh` (needs `vhs`, `ffmpeg`, `gifsicle`, `tesseract`). Outputs: `docs/media/full/tournament-peers.gif` and `.mp4` (1200x844) and the README cut `docs/media/tournament-peers.gif` (960 wide).
+
+What differs from the other clips, and why:
+
+- **Fixture scenario `peer-showcase`** (see [offline-fixture.md](offline-fixture.md)). The stock fixture gives every entry the same text and every ballot an 8, so nothing would be eliminated for a reason. This scenario writes a distinct pitch per entrant and round, gives every voter its own critique and score, and delays replies by `--delay-ms` so votes arrive one after another. The binary is the real one; only the provider's canned words are new.
+- **`FontSize 18`** (the others use 14). The mode puts a score table on screen and the clip is made for a feed; at 14 pt the numbers are unreadable at phone width.
+- **A caption band under the terminal** (1200x844 instead of 1200x760). The room does not label eliminations, so the captions name them. The terminal frame is untouched. Caption times are read off the frames by `peer-tournament-encode.py` (tesseract), which also stops if a home path, account name, hostname or key shows up on screen.
+- **The score table is reached through the palette.** VHS cannot send `F7`, so the tape presses `Ctrl+P`, types `details` and Enter, which runs the same command. The report then scrolls page by page.
+
+What the room shows, as recorded: entries appear as each model finishes; each ballot is a card `Judging · @judge · fixture/memberN · awaiting ruling` that never shows its score; the roster marks the eliminated member `out`; the scores and per-voter critiques exist only in the expanded report after the contest completes.
 
 ---
 

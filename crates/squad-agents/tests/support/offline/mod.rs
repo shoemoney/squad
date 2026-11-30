@@ -21,6 +21,7 @@ mod forecast;
 mod forge;
 mod grill;
 mod negotiate;
+mod peer_showcase;
 mod probe;
 mod rank;
 mod readback;
@@ -56,6 +57,7 @@ pub const SCENARIOS: &[&str] = &[
     "fail-once-500",
     "soak",
     "peer-jury",
+    "peer-showcase",
 ];
 /// Completion requests a `fail-once-*` scenario rejects for `fixture/member0`.
 /// One ordinary reply makes `REPLY_ATTEMPTS` (2) attempts, so rejecting exactly that many
@@ -292,6 +294,11 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
         .and_then(|message| message["content"].as_str())
         .unwrap_or("");
 
+    if scenario == "peer-showcase"
+        && let Some(reply) = peer_showcase::respond(&v)
+    {
+        return reply;
+    }
     if let Some(reply) = tournament::respond(&v, scenario) {
         return reply;
     }
@@ -605,7 +612,10 @@ async fn serve(
         );
     }
     // `fail-once-*` delays only the replies that succeed, so a retry can be caught in flight.
-    if (scenario == "slow" && path == "/api/v1/chat/completions")
+    if scenario == "peer-showcase" && path == "/api/v1/chat/completions" {
+        tokio::time::sleep(peer_showcase::stagger(body, delay_ms)).await;
+    }
+    if (matches!(scenario, "slow" | "peer-showcase") && path == "/api/v1/chat/completions")
         || (scenario.starts_with("fail-once") && reply.status == 200)
     {
         tokio::time::sleep(Duration::from_millis(delay_ms)).await;
@@ -658,7 +668,7 @@ async fn serve(
             tokio::time::sleep(Duration::from_millis(20)).await;
         }
         socket.write_all(&reply.body.as_bytes()[end..]).await?;
-    } else if scenario == "slow" && reply.sse {
+    } else if matches!(scenario, "slow" | "peer-showcase") && reply.sse {
         for chunk in reply.body.as_bytes().chunks(96) {
             socket.write_all(chunk).await?;
             tokio::time::sleep(Duration::from_millis(20)).await;
