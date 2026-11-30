@@ -9,6 +9,13 @@ spec = importlib.util.spec_from_file_location('onramp', Path(__file__).resolve()
 onramp = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(onramp)
 
+class VerdictTests(unittest.TestCase):
+    def test_pending_or_failed_verdict_is_not_a_completed_debate(self):
+        for text in ['Judging · awaiting verdict','No verdict produced · MODEL UNAVAILABLE','@judge · awaiting ruling']:
+            self.assertFalse(onramp.completed_debate(text))
+        for text in ['debate · Complete · Tie on score · judge picked @ernie','DEBATE\nComplete\nThe contest has finished.']:
+            self.assertTrue(onramp.completed_debate(text))
+
 class OwnershipTests(unittest.TestCase):
     def test_child_disappearing_during_proc_snapshot_is_already_gone(self):
         capture = onramp.Capture.__new__(onramp.Capture)

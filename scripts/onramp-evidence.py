@@ -11,6 +11,7 @@ import re
 import shlex
 import signal
 import statistics
+import sqlite3
 import subprocess as sp
 import tempfile
 import threading
@@ -23,6 +24,10 @@ ENV = {'PATH': '/usr/local/bin:/usr/bin:/bin', 'DISPLAY': ':1', 'LANG': 'C.UTF-8
 
 def run(*args, **kw):
     return sp.check_output(list(map(str, args)), text=True, **kw)
+
+def completed_debate(text):
+    # Pending cards also contain "verdict". Require the terminal outcome.
+    return bool(re.search(r'(?i)\bdebate\W+complete\b', text))
 
 class Provider:
     """Loopback-only adapter over the existing Rust fixture, adding observable delays/failures.
@@ -248,12 +253,32 @@ class Capture:
         png = self.out/(stem+'.png')
         run('import', '-display', ':1', '-window', self.window, png, env=ENV)
         ocr = run('tesseract', png, 'stdout', env=ENV, stderr=sp.DEVNULL)
+        if name == '15-frame-05-default-debate' and reached:
+            deadline=time.monotonic()+3
+            while not completed_debate(ocr) and time.monotonic()<deadline:
+                time.sleep(.05)
+                run('import', '-display', ':1', '-window', self.window, png, env=ENV)
+                ocr = run('tesseract', png, 'stdout', env=ENV, stderr=sp.DEVNULL)
+            if not completed_debate(ocr): raise RuntimeError('PNG does not show the completed debate outcome')
         self.check_key(ocr)
         self.check_key(text)
         self.check_key(self.tm('capture-pane', '-p', '-S', '-', '-t', 'evidence'))
+        extra=[]
+        if name == '15-frame-05-default-debate' and reached:
+            records=[]
+            for dbpath in (self.state/'data').rglob('squad.db'):
+                with sqlite3.connect(dbpath.as_uri()+'?mode=ro',uri=True) as db:
+                    row=db.execute("SELECT state_json FROM contests WHERE kind='debate' ORDER BY rowid DESC LIMIT 1").fetchone()
+                    if row:
+                        state=json.loads(row[0]); count=db.execute("SELECT COUNT(*) FROM events WHERE kind='verdict'").fetchone()[0]
+                        totals=db.execute("SELECT COALESCE(SUM(spent_micros),0),COALESCE(SUM(reserved_micros),0),COALESCE(SUM(unknown_calls),0) FROM spend_daily").fetchone()
+                        assert state['state']=='COMPLETED' and state['totalRounds']==10 and count==1 and totals==(0,0,0),(state,count,totals)
+                        records.append({'state':state,'committed_verdicts':count,'spent_reserved_unknown':totals})
+            assert len(records)==1,records
+            evidence=stem+'.debate.json';(self.out/evidence).write_text(json.dumps(records[0],indent=2)+'\n');extra=[evidence]
         self.rows.append({'case': name, 'size': self.size, 'theme': self.theme,
                           'status': 'REACHED' if reached else 'FAILED TO REACH', 'reason': reason,
-                          'files': [stem+'.txt', stem+'.png', stem+'.ansi'], 'keys': list(self.keys),
+                          'files': [stem+'.txt', stem+'.png', stem+'.ansi']+extra, 'keys': list(self.keys),
                           'commit': self.commit, 'launch':self.launch_manifest})
         self.flush()
         print(stem, self.rows[-1]['status'], reason, flush=True)
@@ -361,9 +386,9 @@ def matrix(c, size, theme, full):
                 c.shot('15-frame-05-debate-pick')
                 c.send(literal='@ernie @super')
                 c.send('Enter')
-                c.wait(lambda t: any(w in t.lower() for w in ('verdict', 'winner', 'invalid_command', 'rejected', 'does not match', 'confirm plan')), timeout=55)
+            c.wait(lambda t: completed_debate(t) or any(w in t.lower() for w in ('no verdict','model unavailable','invalid_command','rejected','does not match')), timeout=55, stable=True)
             screen = c.pane()
-            done = ('verdict' in screen.lower() or 'winner' in screen.lower()) and not any(w in screen.lower() for w in ('no verdict', 'failed', 'model unavailable'))
+            done = completed_debate(screen)
             done = done and 'Free models' in screen and '$' not in screen.splitlines()[1]
             c.shot('15-frame-05-default-debate', done, '' if done else 'Default debate stopped without a successful verdict; see the captured screen. No setting changed or workaround applied.')
         except TimeoutError:
