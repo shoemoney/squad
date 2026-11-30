@@ -36,6 +36,7 @@ pub fn colour(env: &impl Fn(&str) -> Option<OsString>) -> Colour {
 pub struct Report {
     pub text: String,
     pub code: u8,
+    pub missing_key_only: bool,
 }
 
 /// The closing line: the single most important next step, or "ready".
@@ -73,7 +74,10 @@ pub fn run(
     show_env: bool,
 ) -> Report {
     let mut text = String::new();
-    let mut failed = false;
+    let missing_key_only =
+        matches!(config, Err(errors) if matches!(errors.as_slice(), [ConfigError::MissingApiKey]));
+    // Track all other failures independently of the deferred setup credential.
+    let mut other_failed = false;
     match config {
         Ok(config) => {
             let source = options
@@ -128,7 +132,7 @@ pub fn run(
             }) {
                 text.push_str(&squad_cli::onboarding::setup(options));
             }
-            failed = true;
+            other_failed = !missing_key_only;
         }
     }
     let _ = writeln!(
@@ -186,7 +190,7 @@ pub fn run(
             false
         }
     };
-    failed |= !writable;
+    other_failed |= !writable;
     let colour = match if config.as_ref().is_ok_and(|config| config.no_color) {
         Colour::None
     } else {
@@ -242,7 +246,7 @@ pub fn run(
                         text,
                         "Diagnostics: FAIL - {error}\nFix: close other Squad processes; restore squad.db from a backup, or run squad to create a new session."
                     );
-                    failed = true;
+                    other_failed = true;
                 }
             }
         }
@@ -255,7 +259,7 @@ pub fn run(
                     text,
                     "Model resolution: FAIL - {error}\nFix: run squad in an interactive terminal to refresh model resolution; check SQUAD_MODEL_<NICK> and SQUAD_JUDGE_MODEL."
                 );
-                failed = true;
+                other_failed = true;
             }
         }
     }
@@ -269,7 +273,7 @@ pub fn run(
                 text,
                 "Logging: FAIL - {error}\nFix: use squad --data-dir <writable-directory> (logs must be writable by your user)."
             );
-            failed = true;
+            other_failed = true;
         } else {
             tracing::info!("Doctor initialized");
         }
@@ -279,10 +283,19 @@ pub fn run(
         text.push_str(include_str!("env-help.md"));
         text.push_str("\nProcess environment overrides file values, including empty values. Load exactly one environment file.\nPersisted /set settings override their environment seeds.\nLoaded roster and numeric values are reported above; credential values are never displayed.\n");
     }
-    let _ = writeln!(text, "Overall: {}", if failed { "FAIL" } else { "PASS" });
+    let _ = writeln!(
+        text,
+        "Overall: {}",
+        if other_failed || missing_key_only {
+            "FAIL"
+        } else {
+            "PASS"
+        }
+    );
     Report {
         text,
-        code: u8::from(failed),
+        code: u8::from(other_failed || missing_key_only),
+        missing_key_only: missing_key_only && !other_failed,
     }
 }
 
@@ -296,12 +309,14 @@ pub async fn online(config: &SquadConfig) -> Report {
         return Report {
             text: "Online checks: FAIL - HTTP client unavailable\nFix: check system TLS certificates and rerun squad doctor --online.\n".into(),
             code: 1,
+            missing_key_only: false,
         };
     };
     let Ok(base) = reqwest::Url::parse(&config.openrouter_base_url) else {
         return Report {
             text: "Online checks: FAIL - invalid provider URL\nFix: unset OPENROUTER_BASE_URL and remove its file override to use https://openrouter.ai/api/v1/.\n".into(),
             code: 1,
+            missing_key_only: false,
         };
     };
     if !matches!(base.scheme(), "http" | "https")
@@ -313,12 +328,14 @@ pub async fn online(config: &SquadConfig) -> Report {
         return Report {
             text: "Online checks: FAIL - invalid provider URL\nFix: unset OPENROUTER_BASE_URL and remove its file override to use https://openrouter.ai/api/v1/.\n".into(),
             code: 1,
+            missing_key_only: false,
         };
     }
     let Ok(authorization) = config.openrouter_api_key.authorization_header() else {
         return Report {
             text: "Online checks: FAIL - invalid credential format\nFix: replace OPENROUTER_API_KEY with a key from https://openrouter.ai/keys without whitespace or control characters.\n".into(),
             code: 1,
+            missing_key_only: false,
         };
     };
     let mut text = String::new();
@@ -366,6 +383,7 @@ pub async fn online(config: &SquadConfig) -> Report {
     Report {
         text,
         code: u8::from(failed),
+        missing_key_only: false,
     }
 }
 

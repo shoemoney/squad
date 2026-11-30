@@ -47,6 +47,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Keep missing-key source installs successful using a stable doctor status instead of parsing diagnostic prose; exercise the real doctor in installer CI and retain failures for broken data directories.
+
 - Refuse search fees without a documented bound. Sonar Pro Search's fee is per request, including its internal searches; estimates explain the fee rule.
 - Prune deleted sessions, keep obstructing paths visible, recover recency when an unreadable store heals, and move full store checks from selection to doctor. Explain database and WAL access failures accurately.
 - Refuse export symlinks and preserve existing file permissions; new exports remain private.
