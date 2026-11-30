@@ -583,7 +583,12 @@ async fn serve(
         && serde_json::from_slice::<Value>(body)
             .ok()
             .and_then(|v| v["model"].as_str().map(str::to_owned))
-            .is_some_and(|m| m.ends_with(":free") || m == "openrouter/free")
+            .is_some_and(|m| {
+                scenario == "ping-free"
+                    || (scenario == "ping-mixed" && m == "fixture/member0")
+                    || m.ends_with(":free")
+                    || m == "openrouter/free"
+            })
     {
         reply.body = reply.body.replace("\"cost\":0.000045", "\"cost\":0.0");
     }

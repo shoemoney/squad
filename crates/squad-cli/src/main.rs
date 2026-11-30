@@ -99,7 +99,10 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         println!("Loading model catalog");
         let catalog = tokio::runtime::Runtime::new()
             .map_err(|_| "Cannot start async runtime.")?
-            .block_on(squad_agents::catalog::load(&catalog_options));
+            .block_on(squad_cli::catalog::load_catalog(
+                &catalog_options,
+                &environment,
+            ));
         print!("{}", squad_cli::catalog::render(&catalog));
         return Ok(0);
     }
@@ -377,7 +380,10 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             catalog_options.enabled = false; // Doctor inspects local copies; catalog --refresh fetches.
             let catalog = tokio::runtime::Runtime::new()
                 .map_err(|_| "Cannot start async runtime.")?
-                .block_on(squad_agents::catalog::load(&catalog_options));
+                .block_on(squad_cli::catalog::load_catalog(
+                    &catalog_options,
+                    &environment,
+                ));
             let status = if effective.catalog_enabled() && !cli.no_catalog_update {
                 format!(
                     "{} free models available locally (updates not checked)",

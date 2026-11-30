@@ -90,6 +90,7 @@ impl Picker {
         if let Some(result) = self.results.get(self.selected) {
             if result.ok || result.detail.starts_with("rate limited") {
                 self.checked[self.selected] = !self.checked[self.selected];
+                self.message.clear();
             } else {
                 self.message =
                     "That model did not answer. Retry the scan or choose another.".into();
@@ -97,6 +98,15 @@ impl Picker {
         }
     }
     pub fn select_free(&mut self) {
+        let available = self.results.iter().filter(|r| r.free && r.ok).count();
+        self.message = if available > 12 {
+            format!(
+                "12 selected; {} more available. Scroll to choose.",
+                available - 12
+            )
+        } else {
+            String::new()
+        };
         let mut remaining = 12;
         for (checked, result) in self.checked.iter_mut().zip(&self.results) {
             *checked = remaining > 0 && result.free && result.ok;

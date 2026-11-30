@@ -534,8 +534,14 @@ fn default_picker_caps_answering_models_and_keeps_distinctive_id_suffixes() {
     assert!(frame.contains("5 more available"));
     assert!(frame.contains('…'));
     assert!(frame.contains("suffix-0:free"), "{frame}");
+    picker.selected = 12;
+    picker.toggle();
+    assert_eq!(picker.checked.iter().filter(|v| **v).count(), 13);
+    assert!(!picker.valid());
+    assert!(picker.message.contains("Selected 13"));
     picker.select_free();
     assert_eq!(picker.checked.iter().filter(|v| **v).count(), 12);
+    assert!(picker.message.contains("5 more available"));
 }
 
 #[tokio::test]
@@ -633,4 +639,46 @@ async fn explicit_loopback_catalog_urls_update_cache_and_reject_bad_schema_witho
         squad_cli::catalog::status_line(&disabled, "http://127.0.0.1:9")
             .contains("updates disabled for custom provider")
     );
+}
+
+#[tokio::test]
+async fn offline_fixture_stream_costs_match_its_free_and_paid_metadata() {
+    for (scenario, model, free) in [
+        ("ping-free", "fixture/member0", true),
+        ("wizard-free", "baidu/ernie-5.5-flash-preview:free", true),
+        ("ping-mixed", "fixture/member1", false),
+    ] {
+        let server = offline::OfflineServer::start(scenario, 0, 0).await.unwrap();
+        let client = reqwest::Client::builder().no_proxy().build().unwrap();
+        let catalog: serde_json::Value = client
+            .get(format!("{}/models", server.base_url.trim_end_matches('/')))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        let metadata = catalog["data"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|m| m["id"] == model)
+            .unwrap();
+        assert_eq!(
+            metadata["pricing"]["prompt"] == "0" && metadata["pricing"]["completion"] == "0",
+            free
+        );
+        let response=client.post(format!("{}/chat/completions",server.base_url.trim_end_matches('/'))).json(&serde_json::json!({"model":model,"stream":true,"messages":[{"role":"user","content":"A fixture answer"}],"max_tokens":16})).send().await.unwrap().text().await.unwrap();
+        let cost = response
+            .lines()
+            .filter_map(|l| l.strip_prefix("data: "))
+            .filter_map(|s| serde_json::from_str::<serde_json::Value>(s).ok())
+            .find_map(|v| v["usage"]["cost"].as_f64())
+            .unwrap();
+        assert_eq!(
+            cost == 0.0,
+            free,
+            "{scenario} {model}: metadata and streamed usage disagree"
+        );
+    }
 }

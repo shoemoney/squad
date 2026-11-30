@@ -139,3 +139,81 @@ fn explicit_missing_config_uses_the_existing_configuration_exit_code() {
             .contains("missing.env")
     );
 }
+
+#[tokio::test]
+async fn keyless_catalog_uses_only_explicit_loopback_test_urls() {
+    use wiremock::{
+        Mock, MockServer, ResponseTemplate,
+        matchers::{method, path},
+    };
+    let server = MockServer::start().await;
+    let root = tempfile::tempdir().unwrap();
+    for (url, body) in [
+        (
+            "/models",
+            include_str!("../../squad-agents/src/catalog/builtin-models.json"),
+        ),
+        (
+            "/hints",
+            include_str!("../../squad-agents/src/catalog/builtin-catalog.json"),
+        ),
+    ] {
+        Mock::given(method("GET"))
+            .and(path(url))
+            .respond_with(ResponseTemplate::new(200).set_body_raw(body, "application/json"))
+            .mount(&server)
+            .await;
+    }
+    let output = tokio::process::Command::new(env!("CARGO_BIN_EXE_squad"))
+        .env_clear()
+        .env("HOME", root.path())
+        .env("HTTPS_PROXY", "http://127.0.0.1:9")
+        .env(
+            "SQUAD_TEST_CATALOG_MODELS_URL",
+            format!("{}/models", server.uri()),
+        )
+        .env(
+            "SQUAD_TEST_CATALOG_HINTS_URL",
+            format!("{}/hints", server.uri()),
+        )
+        .current_dir(root.path())
+        .arg("--data-dir")
+        .arg(root.path().join("data"))
+        .args(["catalog", "--refresh"])
+        .output()
+        .await
+        .unwrap();
+    assert!(output.status.success());
+    assert!(String::from_utf8(output.stdout).unwrap().contains("new"));
+    let requests = server.received_requests().await.unwrap();
+    assert_eq!(requests.len(), 2);
+    assert!(
+        requests
+            .iter()
+            .all(|r| !r.headers.contains_key("authorization"))
+    );
+    assert!(!root.path().join("data/sessions.db").exists());
+    server.reset().await;
+    let invalid = tokio::process::Command::new(env!("CARGO_BIN_EXE_squad"))
+        .env_clear()
+        .env("HOME", root.path())
+        .env("HTTPS_PROXY", "http://127.0.0.1:9")
+        .env(
+            "SQUAD_TEST_CATALOG_MODELS_URL",
+            format!("{}/models", server.uri()),
+        )
+        .current_dir(root.path())
+        .arg("--data-dir")
+        .arg(root.path().join("data"))
+        .args(["catalog", "--refresh"])
+        .output()
+        .await
+        .unwrap();
+    assert!(invalid.status.success());
+    assert!(
+        String::from_utf8(invalid.stdout)
+            .unwrap()
+            .contains("updates disabled")
+    );
+    assert!(server.received_requests().await.unwrap().is_empty());
+}

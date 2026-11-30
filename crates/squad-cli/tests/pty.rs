@@ -1401,15 +1401,24 @@ async fn wizard_paid_scan_needs_consent_and_enforces_twelve_seats() {
     pty.wait_for("paid candidates", |s| {
         s.contains("Choose models") && s.contains("PAID")
     });
-    pty.send(b"\r");
-    pty.wait_for("maximum remedy", |s| {
-        s.contains("Selected 14") && s.contains("1 to 12")
+    pty.wait_for("bounded default selection", |s| {
+        s.contains("12 selected") && s.contains("more available")
     });
-    onramp_capture("picker-too-many-80x24", &pty);
-    pty.send(b"f\r");
-    pty.wait_for("free room after paid scan", |s| {
+    assert_eq!(pty.contents().matches("(x)").count(), 12);
+    onramp_capture("paid-default-twelve-80x24", &pty);
+    // Enter on the untouched default must work; no unticking workaround.
+    pty.send(b"\r");
+    pty.wait_for("room after default paid selection", |s| {
         s.contains("FREE:") && s.contains("Input")
     });
+    let saved = std::fs::read_to_string(root.path().join(".config/squad/.env")).unwrap();
+    assert_eq!(
+        saved
+            .lines()
+            .filter(|l| l.starts_with("SQUAD_MODEL_"))
+            .count(),
+        12
+    );
     let session = squad_cli::sessions::select(&root.path().join("data"), Some(""), false).unwrap();
     let db = rusqlite::Connection::open(session.data_dir.join("squad.db")).unwrap();
     let paid: i64 = db
@@ -1527,7 +1536,8 @@ async fn setup_command_with_a_valid_key_opens_the_picker_then_the_room() {
     pty.wait_for("room after squad setup", |s| {
         s.contains("FREE:") && s.contains("Input")
     });
-    assert_eq!(server.ping_requests().len(), 8);
+    // Nine advertised free candidates plus the judge; room startup reuses passes.
+    assert_eq!(server.ping_requests().len(), 10);
     onramp_capture("setup-command-room-80x24", &pty);
     pty.send(b"\x03");
     assert_eq!(pty.wait_exit().exit_code(), 0);

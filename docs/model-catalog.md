@@ -124,3 +124,7 @@ The offline provider serves `/api/v1/models` and `/api/v1/catalog.json`.
 fetch failures or an unsupported schema without disabling provider resolution.
 It captures updated counts, unchanged inventory, built-in/cached fallback and
 schema rejection reasons. The driver fails if any indexed case is unreached.
+
+The overrides also apply to the credential-free `squad catalog --refresh` command.
+A partial or invalid override pair disables catalog networking, rather than
+silently falling through to public endpoints.

@@ -71,10 +71,25 @@ pub async fn for_setup(
     let test_urls = test_urls(environment);
     load.enabled = effective.catalog_enabled()
         && (base.trim_end_matches('/') == "https://openrouter.ai/api/v1" || test_urls.is_some());
-    if let Some((models, hints)) = test_urls {
-        squad_agents::catalog::load_from_urls(&load, models, hints).await
+    load_catalog(&load, environment).await
+}
+
+/// Share explicit test transport across setup, startup and keyless catalog commands.
+pub async fn load_catalog(
+    options: &squad_agents::catalog::LoadOptions,
+    environment: &std::collections::BTreeMap<String, String>,
+) -> LoadedCatalog {
+    if let Some((models, hints)) = test_urls(environment) {
+        squad_agents::catalog::load_from_urls(options, models, hints).await
+    } else if environment.contains_key("SQUAD_TEST_CATALOG_MODELS_URL")
+        || environment.contains_key("SQUAD_TEST_CATALOG_HINTS_URL")
+    {
+        // Invalid test overrides must never fall through to public networking.
+        let mut local = options.clone();
+        local.enabled = false;
+        squad_agents::catalog::load(&local).await
     } else {
-        squad_agents::catalog::load(&load).await
+        squad_agents::catalog::load(options).await
     }
 }
 
