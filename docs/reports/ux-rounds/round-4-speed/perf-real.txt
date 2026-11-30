@@ -1,0 +1,497 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 961  of event 'cpu/cycles/P'
+# Event count (approx.): 190185582
+#
+# Overhead  Command          Shared Object      Symbol                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      
+# ........  ...............  .................  ............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+#
+     4.90%  squad            squad              [.] <squad_tui::fx::palette::Palette>::finish_buffer::{closure#0}
+            |
+            ---<squad_tui::fx::palette::Palette>::finish_buffer::{closure#0}
+
+     4.47%  squad            squad              [.] <ratatui_core::buffer::cell::Cell as core::cmp::PartialEq>::eq
+            |          
+            |--2.47%--__memcmp_evex_movbe
+            |          
+             --1.02%--<ratatui_core::buffer::cell::Cell as core::cmp::PartialEq>::eq
+
+     3.90%  squad            squad              [.] <crossterm::event::source::unix::mio::UnixInternalEventSource as crossterm::event::source::EventSource>::try_read
+            |          
+            |--2.79%--0x7199ef32fa7c
+            |          clock_gettime@@GLIBC_2.17
+            |          <std::sys::pal::unix::time::Timespec>::now
+            |          <std::time::Instant>::elapsed
+            |          <crossterm::event::source::unix::mio::UnixInternalEventSource as crossterm::event::source::EventSource>::try_read
+            |          0x628392c5fd80
+            |          
+             --1.07%--x64_sys_call
+                       do_syscall_64
+                       entry_SYSCALL_64_after_hwframe
+                       <crossterm::event::source::unix::mio::UnixInternalEventSource as crossterm::event::source::EventSource>::try_read
+
+     3.06%  squad-router     libc.so.6          [.] alloc_perturb
+            |
+            ---<serde_json::read::SliceRead>::skip_to_escape
+
+     2.70%  squad-writer     [kernel.kallsyms]  [k] dequeue_task
+            |
+            ---update_se
+               update_curr
+               dequeue_entity
+               dequeue_entities
+               dequeue_task_fair
+               dequeue_task
+               try_to_block_task.constprop.0.isra.0
+               __schedule
+               schedule
+               futex_do_wait
+               __futex_wait
+               futex_wait
+               do_futex
+               __x64_sys_futex
+               x64_sys_call
+               do_syscall_64
+               entry_SYSCALL_64_after_hwframe
+               syscall
+               <std::sync::mpmc::list::Channel<core::result::Result<core::result::Result<core::option::Option<squad_protocol::capabilities::WorkRecord>, squad_protocol::capabilities::ReaderError>, squad_store::error::StoreError>>>::recv::{closure#1}
+
+     2.47%  squad-writer     squad              [.] resolveExprStep
+            |
+            ---resolveExprStep
+
+     2.45%  squad            squad              [.] <ratatui_core::buffer::cell::Cell>::reset
+            |
+            ---<ratatui_core::buffer::buffer::Buffer>::index_of
+
+     2.38%  squad            squad              [.] <&ratatui_core::text::span::Span as ratatui_core::widgets::widget::Widget>::render
+            |
+            ---<ratatui_core::buffer::cell::Cell>::set_symbol
+
+     2.21%  squad            squad              [.] <squad_tui::app::App>::handle
+            |
+            ---<squad_tui::terminal::BackgroundReplies>::push
+
+     2.10%  squad-writer     libc.so.6          [.] pthread_mutex_unlock@@GLIBC_2.2.5
+            |
+            ---lll_mutex_unlock_optimized (inlined)
+               __GI___pthread_mutex_unlock_usercnt (inlined)
+               pthread_mutex_unlock@@GLIBC_2.2.5
+               pcache1Fetch
+
+     2.08%  squad            squad              [.] <ratatui_core::buffer::diff::BufferDiff as core::iter::traits::iterator::Iterator>::next
+            |
+            ---<ratatui_core::buffer::cell::Cell as core::cmp::PartialEq>::eq
+
+     1.99%  squad-writer     squad              [.] <alloc::collections::btree::map::IntoIter<alloc::string::String, squad_protocol::capabilities::ExecutorBinding>>::dying_next
+            |
+            ---_int_free_chunk
+               core::ptr::drop_glue::<serde_json::value::Value>
+               0x719960047330
+
+     1.90%  squad            squad              [.] <unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator>::next
+            |
+            ---<unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator>::next
+
+     1.88%  squad-router     squad              [.] <core::str::pattern::StrSearcher as core::str::pattern::Searcher>::next_match
+            |
+            ---<core::str::pattern::StrSearcher as core::str::pattern::Searcher>::next_match
+
+     1.87%  squad-writer     [kernel.kallsyms]  [k] entry_SYSRETQ_unsafe_stack
+            |          
+             --1.87%--__GI___pthread_mutex_unlock_usercnt (inlined)
+                       pthread_mutex_unlock@@GLIBC_2.2.5
+
+     1.87%  squad            squad              [.] <core::hash::sip::Hasher<core::hash::sip::Sip13Rounds> as core::hash::Hasher>::write
+            |          
+             --1.01%--<squad_tui::fx::palette::Palette>::finish_buffer
+
+     1.80%  squad            [kernel.kallsyms]  [k] lockref_get_not_dead
+            |
+            ---do_open
+               path_openat
+               do_file_open
+               do_sys_openat2
+               __x64_sys_openat
+               x64_sys_call
+               do_syscall_64
+               entry_SYSCALL_64_after_hwframe
+               __syscall_cancel_arch_end
+               __GI___libc_open
+               <std::sys::fs::unix::File>::open_c
+               <std::fs::OpenOptions>::_open
+               crossterm::terminal::sys::unix::window_size
+               0x448900001a48b38b
+
+     1.76%  squad            [kernel.kallsyms]  [k] do_syscall_64
+            |
+            ---switch_fpu_return
+               do_syscall_64
+               entry_SYSCALL_64_after_hwframe
+               __syscall_cancel_arch_end
+               epoll_wait
+               <mio::poll::Poll>::poll
+               0x628392c5fd80
+
+     1.75%  squad            squad              [.] <ratatui_widgets::reflow::LineTruncator<core::iter::adapters::skip::Skip<core::iter::adapters::map::Map<core::slice::iter::Iter<ratatui_core::text::line::Line>, <ratatui_widgets::paragraph::Paragraph>::render_paragraph::{closure#0}>>, core::iter::adapters::flatten::FlatMap<core::slice::iter::Iter<ratatui_core::text::span::Span>, core::iter::adapters::map::Map<core::iter::adapters::filter::Filter<unicode_segmentation::grapheme::Graphemes, <ratatui_core::text::span::Span>::styled_graphemes<ratatui_core::style::Style>::{closure#0}>, <ratatui_core::text::span::Span>::styled_graphemes<ratatui_core::style::Style>::{closure#1}>, <ratatui_core::text::line::Line>::styled_graphemes<ratatui_core::style::Style>::{closure#0}>> as ratatui_widgets::reflow::LineComposer>::next_line
+            |
+            ---realloc
+               <alloc::raw_vec::RawVecInner>::finish_grow
+
+     1.74%  squad-writer     squad              [.] sqlite3VdbeMemGrow
+            |
+            ---__memmove_avx512_unaligned_erms
+
+     1.74%  squad-writer     libc.so.6          [.] __memset_avx512_unaligned_erms
+            |
+            ---__memset_avx512_unaligned_erms
+               0x719960049c38
+               0x71996004ac70
+               0
+
+     1.61%  squad            squad              [.] <ratatui_core::buffer::buffer::Buffer>::set_style::<ratatui_core::style::Style>
+            |
+            ---<&ratatui_widgets::paragraph::Paragraph as ratatui_core::widgets::widget::Widget>::render
+
+     1.58%  squad            squad              [.] <std::sync::nonpoison::condvar::Condvar>::notify_one
+            |
+            ---entry_SYSCALL_64_safe_stack
+               <crossterm::event::source::unix::mio::UnixInternalEventSource as crossterm::event::source::EventSource>::try_read
+
+     1.48%  tokio-rt-worker  [kernel.kallsyms]  [k] x64_sys_call
+            |
+            ---ktime_get_ts64
+               __x64_sys_epoll_wait
+               x64_sys_call
+               do_syscall_64
+               entry_SYSCALL_64_after_hwframe
+               __syscall_cancel_arch_end
+               epoll_wait
+               <mio::poll::Poll>::poll
+
+     1.47%  tokio-rt-worker  [kernel.kallsyms]  [k] select_estimate_accuracy
+            |
+            ---ep_poll
+               do_epoll_wait
+               __x64_sys_epoll_wait
+               x64_sys_call
+               do_syscall_64
+               entry_SYSCALL_64_after_hwframe
+               __syscall_cancel_arch_end
+               epoll_wait
+               <mio::poll::Poll>::poll
+
+     1.45%  squad            [kernel.kallsyms]  [k] update_curr_dl_se
+            |
+            ---__update_load_avg_se
+               task_tick_fair
+               sched_tick
+               update_process_times
+               tick_nohz_handler
+               __hrtimer_run_queues
+               hrtimer_interrupt
+               __sysvec_apic_timer_interrupt
+               sysvec_apic_timer_interrupt
+               asm_sysvec_apic_timer_interrupt
+               _int_malloc
+               _int_realloc
+               realloc
+               <alloc::raw_vec::RawVecInner>::finish_grow
+
+     1.41%  tokio-rt-worker  [kernel.kallsyms]  [k] srso_alias_return_thunk
+            |          
+             --1.40%--__x64_sys_epoll_wait
+                       do_syscall_64
+                       entry_SYSCALL_64_after_hwframe
+                       __syscall_cancel_arch_end
+                       epoll_wait
+                       <mio::poll::Poll>::poll
+
+     1.38%  squad            [kernel.kallsyms]  [k] update_sg_lb_stats
+            |
+            ---update_sg_lb_stats
+               update_sd_lb_stats.constprop.0
+               sched_balance_find_src_group
+               sched_balance_rq
+               sched_balance_newidle
+               pick_next_task_fair
+               __pick_next_task
+               pick_next_task
+               __schedule
+               schedule
+               schedule_hrtimeout_range_clock
+               schedule_hrtimeout_range
+               ep_poll
+               do_epoll_wait
+               __x64_sys_epoll_wait
+               x64_sys_call
+               do_syscall_64
+               entry_SYSCALL_64_after_hwframe
+               __syscall_cancel_arch_end
+               epoll_wait
+               <mio::poll::Poll>::poll
+               0x628392c5fd80
+
+     1.36%  squad            [kernel.kallsyms]  [k] __update_load_avg_se
+            |
+            ---update_load_avg
+               dequeue_entities
+               dequeue_task_fair
+               dequeue_task
+               try_to_block_task.constprop.0.isra.0
+               __schedule
+               schedule
+               futex_do_wait
+               __futex_wait
+               futex_wait
+               do_futex
+               __x64_sys_futex
+               x64_sys_call
+               do_syscall_64
+               entry_SYSCALL_64_after_hwframe
+               syscall
+               <tokio::runtime::park::Inner>::park
+
+     1.35%  squad            [kernel.kallsyms]  [k] security_file_free
+            |
+            ---security_file_free
+               __fput
+               fput_close_sync
+               __x64_sys_close
+               x64_sys_call
+               do_syscall_64
+               entry_SYSCALL_64_after_hwframe
+               __syscall_cancel_arch_end
+               __close
+               crossterm::terminal::sys::unix::window_size
+
+     1.32%  tokio-rt-worker  [kernel.kallsyms]  [k] __sched_balance_update_blocked_averages
+            |
+            ---__sched_balance_update_blocked_averages
+               sched_balance_newidle
+               pick_next_task_fair
+               __pick_next_task
+               pick_next_task
+               __schedule
+               schedule
+               schedule_hrtimeout_range_clock
+               schedule_hrtimeout_range
+               ep_poll
+               do_epoll_wait
+               __x64_sys_epoll_wait
+               x64_sys_call
+               do_syscall_64
+               entry_SYSCALL_64_after_hwframe
+               __syscall_cancel_arch_end
+               epoll_wait
+               <mio::poll::Poll>::poll
+
+     1.32%  squad            [kernel.kallsyms]  [k] __x64_sys_epoll_wait
+            |
+            ---exit_to_user_mode_loop
+               do_syscall_64
+               entry_SYSCALL_64_after_hwframe
+               __syscall_cancel_arch_end
+               epoll_wait
+               <mio::poll::Poll>::poll
+               0x628392c5fd80
+
+     1.30%  squad-writer     libc.so.6          [.] _int_free_merge_chunk
+            |
+            ---_int_free_merge_chunk
+               _int_free_chunk
+               core::ptr::drop_glue::<serde_json::value::Value>
+               0
+
+     1.29%  tokio-rt-worker  [kernel.kallsyms]  [k] hrtimer_cancel
+            |
+            ---schedule_hrtimeout_range
+               ep_poll
+               do_epoll_wait
+               __x64_sys_epoll_wait
+               x64_sys_call
+               do_syscall_64
+               entry_SYSCALL_64_after_hwframe
+               __syscall_cancel_arch_end
+               epoll_wait
+               <mio::poll::Poll>::poll
+
+     1.27%  squad            squad              [.] <ratatui_core::buffer::buffer::Buffer>::index_of
+            |
+            ---<ratatui_core::buffer::buffer::Buffer>::index_of
+
+     1.26%  squad-writer     squad              [.] sqlite3BtreeInsert
+            |
+            ---sqlite3BtreeInsert
+
+     1.25%  squad-router     libc.so.6          [.] __memmove_avx512_unaligned_erms
+            |
+            ---<squad_store::writer::Store>::call::<alloc::vec::Vec<alloc::string::String>, <squad_core::router::Router>::drive_crosschecks::{closure#0}>
+               0x628392cc7df0
+
+     1.24%  tokio-rt-worker  squad              [.] squad_core::runtime::launch_mode::{closure#7}
+            |
+            ---<core::future::poll_fn::PollFn<squad_core::runtime::launch_mode::{closure#7}::{closure#8}> as core::future::future::Future>::poll
+
+     1.21%  tokio-rt-worker  squad              [.] <tokio::sync::notify::NotifyGuard>::notify_waiters
+            |
+            ---<tokio::sync::notify::NotifyGuard>::notify_waiters
+
+     1.21%  tokio-rt-worker  [kernel.kallsyms]  [k] __update_load_avg_cfs_rq
+            |          
+             --1.19%--entity_lag.isra.0
+                       dequeue_entities
+                       dequeue_task_fair
+                       dequeue_task
+                       try_to_block_task.constprop.0.isra.0
+                       __schedule
+                       schedule
+                       schedule_hrtimeout_range_clock
+                       schedule_hrtimeout_range
+                       ep_poll
+                       do_epoll_wait
+                       __x64_sys_epoll_wait
+                       x64_sys_call
+                       do_syscall_64
+                       entry_SYSCALL_64_after_hwframe
+                       __syscall_cancel_arch_end
+                       epoll_wait
+                       <mio::poll::Poll>::poll
+
+     1.19%  squad-writer     [kernel.kallsyms]  [k] srso_alias_return_thunk
+            |          
+             --1.19%--arch_exit_to_user_mode_prepare.isra.0
+                       do_syscall_64
+                       entry_SYSCALL_64_after_hwframe
+                       __fcntl64_nocancel_adjusted
+                       __GI___libc_fcntl64
+                       unixShmLock
+
+     1.16%  squad            [kernel.kallsyms]  [k] __sched_balance_update_blocked_averages
+            |
+            ---__sched_balance_update_blocked_averages
+               sched_balance_update_blocked_averages
+               sched_balance_softirq
+               handle_softirqs
+               __irq_exit_rcu
+               irq_exit_rcu
+               sysvec_apic_timer_interrupt
+               asm_sysvec_apic_timer_interrupt
+               <ratatui_core::buffer::buffer::Buffer>::reset
+               0x448900001a48b38b
+
+     1.16%  squad            squad              [.] <&ratatui_widgets::clear::Clear as ratatui_core::widgets::widget::Widget>::render
+            |
+            ---<ratatui_core::buffer::buffer::Buffer>::index_of
+
+     1.15%  tokio-rt-worker  squad              [.] <tokio::runtime::io::driver::Driver>::turn
+            |          
+             --1.14%--<tokio::runtime::time::Driver>::park_internal
+
+     1.15%  squad-writer     squad              [.] sqlite3GetVdbe.part.0
+            |
+            ---sqlite3DbMallocRawNN
+               0
+               0x628392bb7d98
+               0x200
+
+     1.13%  tokio-rt-worker  [kernel.kallsyms]  [k] dequeue_entities
+            |
+            ---update_se
+               update_curr
+               dequeue_entity
+               dequeue_entities
+               dequeue_task_fair
+               dequeue_task
+               try_to_block_task.constprop.0.isra.0
+               __schedule
+               schedule
+               futex_do_wait
+               __futex_wait
+               futex_wait
+               do_futex
+               __x64_sys_futex
+               x64_sys_call
+               do_syscall_64
+               entry_SYSCALL_64_after_hwframe
+               syscall
+               <std::sync::mpmc::array::Channel<core::result::Result<core::option::Option<squad_agents::resolver::AliasCacheEntry>, squad_store::error::StoreError>>>::recv::{closure#1}
+
+     1.13%  squad            squad              [.] <tokio::runtime::park::CachedParkThread>::block_on::<squad::run::{closure#22}>
+            |          
+             --1.05%--tokio::signal::make_future::{closure#0}
+
+     1.12%  squad-writer     libc.so.6          [.] _int_malloc
+            |
+            ---lll_mutex_unlock_optimized (inlined)
+               __GI___pthread_mutex_unlock_usercnt (inlined)
+               pthread_mutex_unlock@@GLIBC_2.2.5
+               sqlite3Malloc.part.0
+
+     1.12%  squad            [kernel.kallsyms]  [k] select_task_rq_fair
+            |
+            ---select_task_rq_fair
+               select_task_rq
+               try_to_wake_up
+               wake_up_process
+               kick_pool
+               __queue_work.part.0
+               __queue_work
+               queue_work_on
+               tty_insert_flip_string_and_push_buffer
+               pty_write
+               n_tty_write
+               iterate_tty_write
+               file_tty_write.isra.0
+               tty_write
+               vfs_write
+               ksys_write
+               __x64_sys_write
+               x64_sys_call
+               do_syscall_64
+               entry_SYSCALL_64_after_hwframe
+               __syscall_cancel_arch_end
+               __GI___libc_write
+               <alloc::io::buffered::bufwriter::BufWriter<std::io::stdio::StdoutRaw>>::flush_buf
+               <&std::io::stdio::Stdout as core::io::write::Write>::flush
+               <std::io::stdio::Stdout as core::io::write::Write>::flush
+               <ratatui_core::terminal::Terminal<ratatui_crossterm::CrosstermBackend<std::io::stdio::Stdout>>>::apply_buffer_with_cursor
+               0x448900001a48b38b
+
+     1.07%  squad            [kernel.kallsyms]  [k] n_tty_write
+            |
+            ---n_tty_write
+               iterate_tty_write
+               file_tty_write.isra.0
+               tty_write
+               vfs_write
+               ksys_write
+               __x64_sys_write
+               x64_sys_call
+               do_syscall_64
+               entry_SYSCALL_64_after_hwframe
+               __syscall_cancel_arch_end
+               __GI___libc_write
+               <alloc::io::buffered::bufwriter::BufWriter<std::io::stdio::StdoutRaw>>::flush_buf
+               <&std::io::stdio::Stdout as core::io::write::Write>::flush
+               <std::io::stdio::Stdout as core::io::write::Write>::flush
+               <ratatui_core::terminal::Terminal<ratatui_crossterm::CrosstermBackend<std::io::stdio::Stdout>>>::apply_buffer_with_cursor
+               0x448900001a48b38b
+
+     1.06%  squad            libc.so.6          [.] __memcmp_evex_movbe
+            |
+            ---__memcmp_evex_movbe
+
+     1.04%  squad            squad              [.] std::sys::backtrace::__rust_begin_short_backtrace::<squad_tui::room_adapter::run_started<alloc::sync::Arc<squad_core::room::RoomHandle>>::{closure#0}::{closure#0}, ()>
+            |
+            ---std::sys::backtrace::__rust_begin_short_backtrace::<squad_tui::room_adapter::run_started<alloc::sync::Arc<squad_core::room::RoomHandle>>::{closure#0}::{closure#0}, ()>
+               0x8949d7894128ec83
+
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#

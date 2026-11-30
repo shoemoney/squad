@@ -1,0 +1,24 @@
+ SQUAD   /   01a22ad5-76cb-7662-9fa1-d7c84184e06c
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0      │  /save · /export forge · F7 details
+idle W1 L0
+member1 · 1      │me · complete
+idle W0 L1       │  Propose a service
+member2 · 2
+idle W0 L0       │TOURNAMENT
+member3 · 3      │  Complete
+idle W0 L0       │  The contest has finished.
+member4 · 4      │  Save the result: /save
+idle W0 L0       │  Champion: @member3
+member5 · 5      │  Final placements
+idle W0 L0       │  1. @member3
+                 │  2. @member1
+                 │  3. @member0
+                 │  4. @member5
+                 │  5. @member2
+                 │  6. @member4
+                 │  /save · /export tournament · F7 details
+
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

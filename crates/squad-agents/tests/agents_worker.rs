@@ -41,14 +41,18 @@ impl Harness {
         )
     }
     async fn until_count(&self, count: usize) {
-        tokio::time::timeout(Duration::from_secs(2), async {
-            loop {
-                if self.executions.lock().unwrap().len() >= count {
-                    break;
+        squad_test_support::timeout(
+            Duration::from_secs(2),
+            "agents_worker.rs::until_count",
+            async {
+                loop {
+                    if self.executions.lock().unwrap().len() >= count {
+                        break;
+                    }
+                    tokio::task::yield_now().await;
                 }
-                tokio::task::yield_now().await;
-            }
-        })
+            },
+        )
         .await
         .unwrap();
     }

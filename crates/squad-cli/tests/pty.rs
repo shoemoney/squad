@@ -27,6 +27,21 @@ struct Pty {
     raw: Arc<Mutex<Vec<u8>>>,
 }
 
+/// A test that ends with the room still running (Ctrl+C sent, nothing awaited) must not leave
+/// `squad` behind: once its terminal is gone, nothing tells it to quit. Kill and reap it here.
+impl Drop for Pty {
+    fn drop(&mut self) {
+        if matches!(self.child.try_wait(), Ok(None)) {
+            if let Some(pid) = self.child.process_id() {
+                let _ = std::process::Command::new("kill")
+                    .args(["-KILL", &pid.to_string()])
+                    .status();
+            }
+            let _ = self.child.wait();
+        }
+    }
+}
+
 /// What the emulated terminal answers to startup probes. A real emulator answers
 /// device attributes, and most also report their background colour.
 #[derive(Clone, Copy)]
@@ -167,22 +182,23 @@ impl Pty {
 
     /// Poll the rendered screen until `ready` accepts it, else fail with the screen.
     fn wait_for(&self, what: &str, ready: impl Fn(&str) -> bool) {
-        let deadline = Instant::now() + WAIT;
+        let deadline = squad_test_support::Deadline::new(WAIT, "pty.rs completion");
         loop {
             let contents = self.contents();
             if ready(&contents) {
                 return;
             }
             assert!(
-                Instant::now() < deadline,
-                "timed out waiting for {what}; screen was:\n{contents}"
+                !deadline.expired(),
+                "{}; {what}; screen was:\n{contents}",
+                deadline.error()
             );
             std::thread::sleep(POLL);
         }
     }
 
     fn wait_exit(&mut self) -> portable_pty::ExitStatus {
-        let deadline = Instant::now() + WAIT;
+        let deadline = squad_test_support::Deadline::new(WAIT, "pty.rs completion");
         loop {
             if let Some(status) = self.child.try_wait().unwrap() {
                 // Let the reader drain what the child wrote before it exited.
@@ -190,8 +206,9 @@ impl Pty {
                 return status;
             }
             assert!(
-                Instant::now() < deadline,
-                "process did not exit; screen was:\n{}",
+                !deadline.expired(),
+                "{}; process did not exit; screen was:\n{}",
+                deadline.error(),
                 self.contents()
             );
             std::thread::sleep(POLL);
@@ -200,10 +217,11 @@ impl Pty {
 
     /// Wait until the raw byte count stops changing across consecutive polls.
     fn drain(&self) {
-        let deadline = Instant::now() + Duration::from_secs(2);
+        let deadline =
+            squad_test_support::Deadline::new(Duration::from_secs(2), "pty.rs completion");
         let mut last = usize::MAX;
         let mut stable = 0;
-        while Instant::now() < deadline && stable < 5 {
+        while !deadline.expired() && stable < 5 {
             let len = self.raw.lock().unwrap().len();
             stable = if len == last { stable + 1 } else { 0 };
             last = len;
@@ -408,11 +426,12 @@ async fn hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recov
     let mut pty = Pty::spawn(root.path(), Some(&server), &[]);
     pty.wait_for("the room to render", ready_screen);
     pty.send(b"@all hello\r");
-    let deadline = Instant::now() + WAIT;
+    let deadline = squad_test_support::Deadline::new(WAIT, "pty.rs completion");
     while server.captured_bodies().await.len() < 2 {
         assert!(
-            Instant::now() < deadline,
-            "provider never received both requests; screen:\n{}",
+            !deadline.expired(),
+            "{}; provider never received both requests; screen:\n{}",
+            deadline.error(),
             pty.contents()
         );
         std::thread::sleep(POLL);
@@ -444,6 +463,15 @@ async fn hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recov
     .await;
     let mut pty = Pty::spawn(root.path(), Some(&fresh), &[]);
     pty.wait_for("recovered replies", |s| s.matches("Recovered").count() >= 2);
+    // Visible deltas precede the provider finish/usage and durable result commit.
+    let deadline = squad_test_support::Deadline::new(WAIT, "pty.rs recovered work commit");
+    while work_statuses(root.path())
+        .iter()
+        .any(|(_, status)| status != "completed")
+    {
+        deadline.check("recovered work never committed");
+        std::thread::sleep(POLL);
+    }
     pty.send(b"\x03");
     assert_eq!(pty.wait_exit().exit_code(), 0);
     assert_restored(&pty);
@@ -467,7 +495,7 @@ fn missing_key_prints_the_message_and_never_enters_the_alternate_screen() {
     let root = tempfile::tempdir().unwrap();
     let mut pty = Pty::spawn(root.path(), None, &[]);
     let status = pty.wait_exit();
-    assert_eq!(status.exit_code(), 1);
+    assert_eq!(status.exit_code(), 3);
     let screen = pty.contents();
     assert!(
         screen
@@ -504,9 +532,16 @@ async fn too_small_terminal_shows_the_resize_message_and_recovers_on_resize() {
     let root = tempfile::tempdir().unwrap();
     let mut pty = Pty::spawn_sized(root.path(), Some(&server), &[], 60, 15);
     pty.wait_for("the too-small notice", |s| {
-        s.contains("Terminal too small: 60×15. Required: 80×24.")
+        s.contains("Terminal too small: needs 80×24, has 60×15.")
     });
-    assert!(pty.contents().contains("Resize to continue"));
+    // The sentence is centred and wraps with the window, so compare it without line breaks.
+    assert!(
+        pty.contents()
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .contains("Resize to continue")
+    );
     pty.master
         .resize(PtySize {
             rows: 30,
@@ -766,15 +801,172 @@ async fn a_terminal_reporting_a_white_background_gets_the_light_theme_unless_ove
         // The background reply is read asynchronously, so an auto theme settles
         // after the first frame; an explicit override never probes and is exact.
         let overridden = extra.iter().any(|(key, _)| *key == "SQUAD_THEME");
-        let deadline = Instant::now() + WAIT;
+        let deadline = squad_test_support::Deadline::new(WAIT, "pty.rs completion");
         while !overridden
             && divider_cell(&pty).map(|(colour, _)| colour) != Some(expected)
-            && Instant::now() < deadline
+            && !deadline.expired()
         {
             std::thread::sleep(POLL);
+        }
+        if !overridden && divider_cell(&pty).map(|(colour, _)| colour) != Some(expected) {
+            deadline.check(("divider colour", divider_cell(&pty), expected, &extra));
         }
         let (colour, _) = divider_cell(&pty).expect("divider");
         assert_eq!(colour, expected, "{extra:?}");
         pty.send(b"\x03");
     }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn signal_mid_stream_restart_accounts_each_provider_call_once() {
+    if pty_deadline::run_test("signal_mid_stream_restart_accounts_each_provider_call_once") {
+        return;
+    }
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let catalog = provider(vec![]).await;
+    let upstream = catalog.base_url();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let proxy = tokio::spawn(async move {
+        loop {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let upstream = upstream.clone();
+            tokio::spawn(async move {
+                let mut bytes = Vec::new();
+                let mut buf = [0; 4096];
+                while !bytes.windows(4).any(|w| w == b"\r\n\r\n") {
+                    let n = socket.read(&mut buf).await.unwrap();
+                    if n == 0 {
+                        return;
+                    }
+                    bytes.extend_from_slice(&buf[..n]);
+                }
+                let header = String::from_utf8_lossy(&bytes);
+                if header.starts_with("POST ") {
+                    let chunk = fake_openrouter::event(
+                        serde_json::json!({"id":"signal-original","model":MODEL,"choices":[{"delta":{"content":"PARTIAL_BEFORE_SIGNAL"}}]}),
+                    );
+                    socket.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n{chunk}").as_bytes()).await.unwrap();
+                    // Keep the response in flight after visible output and durable identity.
+                    std::future::pending::<()>().await;
+                } else {
+                    let path = header.split_whitespace().nth(1).unwrap();
+                    let body = reqwest::get(format!(
+                        "{}{}",
+                        upstream,
+                        path.trim_start_matches("/api/v1/")
+                    ))
+                    .await
+                    .unwrap()
+                    .bytes()
+                    .await
+                    .unwrap();
+                    socket.write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len()).as_bytes()).await.unwrap();
+                    socket.write_all(&body).await.unwrap();
+                }
+            });
+        }
+    });
+    let root = tempfile::tempdir().unwrap();
+    let url = format!("http://{address}/api/v1/");
+    let mut pty = Pty::spawn(
+        root.path(),
+        Some(&catalog),
+        &[("OPENROUTER_BASE_URL", &url)],
+    );
+    pty.wait_for("the room to render", ready_screen);
+    pty.send(b"@a crash-billing-check\r");
+    pty.wait_for("visible partial stream", |s| {
+        s.contains("PARTIAL_BEFORE_SIGNAL")
+    });
+    pty.signal("KILL");
+    pty.wait_exit();
+    drop(pty);
+    proxy.abort();
+    let fresh = provider(vec![fake_openrouter::streaming(
+        "RECOVERED_SIGNAL_REPLY",
+        "stop",
+    )])
+    .await;
+    fresh
+        .generation(
+            "signal-original",
+            serde_json::json!({"tokens_prompt":11,"tokens_completion":17,"total_cost":0.000045}),
+        )
+        .await;
+    let mut resumed = Pty::spawn(root.path(), Some(&fresh), &[]);
+    resumed.wait_for("recovered signal reply", |s| {
+        s.contains("RECOVERED_SIGNAL_REPLY")
+    });
+    resumed.send(b"\x03");
+    assert_eq!(resumed.wait_exit().exit_code(), 0);
+    let db = rusqlite::Connection::open(session_dir(root.path()).join("squad.db")).unwrap();
+    let calls: i64 = db
+        .query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(calls, 2, "original call and the authorized recovery call");
+    let rows: i64 = db
+        .query_row(
+            "SELECT COUNT(*) FROM attempts WHERE reported_cost_micros IS NOT NULL",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(
+        rows, 2,
+        "each provider call has exactly one durable accounting row"
+    );
+    let spent: i64 = db
+        .query_row("SELECT SUM(spent_micros) FROM spend_daily", [], |r| {
+            r.get(0)
+        })
+        .unwrap();
+    assert_eq!(
+        spent, 90,
+        "two distinct calls charged once each, with no duplicate settlement"
+    );
+    assert_eq!(
+        fresh.captured_bodies().await.len(),
+        1,
+        "one recovery dispatch"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn default_roster_upgrade_notice_stays_visible_before_any_provider_call() {
+    if pty_deadline::run_test(
+        "default_roster_upgrade_notice_stays_visible_before_any_provider_call",
+    ) {
+        return;
+    }
+    let server = provider(vec![]).await;
+    let root = tempfile::tempdir().unwrap();
+    let base = server.base_url();
+    let mut pty = Pty::spawn(
+        root.path(),
+        None,
+        &[
+            ("OPENROUTER_API_KEY", "fixture-key"),
+            ("OPENROUTER_BASE_URL", &base),
+        ],
+    );
+    pty.wait_for("the default roster upgrade notice", |s| {
+        s.contains("Squad 0.6.0 added @perplexity")
+    });
+    let screen = pty.contents();
+    for expected in [
+        "$0.018",
+        "$3/M",
+        "$15/M",
+        "@all",
+        "remove",
+        "SQUAD_MODEL_CLAUDE",
+        "Enter to continue",
+    ] {
+        assert!(screen.contains(expected), "{expected}: {screen}");
+    }
+    assert!(server.captured_bodies().await.is_empty());
+    pty.send(b"\x03");
+    assert_eq!(pty.wait_exit().exit_code(), 130);
+    assert_restored(&pty);
 }

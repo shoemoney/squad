@@ -191,6 +191,10 @@ pub async fn stream_attempt(
                     account.submit(context.submit.as_ref()).await?;
                 }
             }
+            StreamEvent::ResponseMetadata { fields } => {
+                // Coalesce source updates into the terminal accounting snapshot.
+                account.record.provider_metadata.extend(fields);
+            }
             StreamEvent::Usage { usage, .. } => account.usage(&usage),
             StreamEvent::RetryAfter { delay } => retry_after = Some(delay),
             StreamEvent::Delta { text, .. } => {
@@ -260,8 +264,28 @@ pub async fn stream_attempt(
                 account.submit(context.submit.as_ref()).await?;
                 if !cancel.is_cancelled() {
                     // Failure to reconcile leaves a durable unknown-cost record.
+                    let previous = account.record.clone();
                     tokio::select! { biased; _ = cancel.cancelled() => {}, _ = account.reconcile(client) => {} }
-                    account.submit(context.submit.as_ref()).await?;
+                    if account.record != previous {
+                        account.submit(context.submit.as_ref()).await?;
+                    }
+                }
+                if grant.work.kind == WorkKind::Reply
+                    && let Some(urls) = account
+                        .record
+                        .provider_metadata
+                        .get("citations")
+                        .and_then(serde_json::Value::as_array)
+                {
+                    let sources = urls
+                        .iter()
+                        .filter_map(serde_json::Value::as_str)
+                        .filter(|url| url.starts_with("https://") || url.starts_with("http://"))
+                        .map(|url| format!("- {url}"))
+                        .collect::<Vec<_>>();
+                    if !sources.is_empty() {
+                        content.push_str(&format!("\n\nSources\n{}", sources.join("\n")));
+                    }
                 }
                 return Ok(StreamOutput {
                     content,
@@ -286,8 +310,11 @@ pub async fn stream_attempt(
     );
     account.submit(context.submit.as_ref()).await?;
     if !cancel.is_cancelled() {
+        let previous = account.record.clone();
         tokio::select! { biased; _ = cancel.cancelled() => {}, _ = account.reconcile(client) => {} }
-        account.submit(context.submit.as_ref()).await?;
+        if account.record != previous {
+            account.submit(context.submit.as_ref()).await?;
+        }
     }
     Err(if let Some(delay) = retry_after {
         ExecutionError::RetryAfter(error, delay)

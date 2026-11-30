@@ -2,17 +2,17 @@
 source: crates/squad-tui/tests/m4a_audit.rs
 expression: "draw(&mut app, width, height)"
 ---
- SQUAD   /   main   ·   six minds, one room
+ SQUAD   /   main   ·   many minds, one room
 $0.00 ???????? $0.00 · pending $0.00 · remaining $0.00
-alpha            ┌Start here───────────────────────────────────────────────────┐
-idle W0 L0       │Ask everyone: @all <question>                                │
-beta             │Ask one: @alpha …                                            │
-idle W0 L0       │Run a contest: type $ to see 18 modes                        │
-gamma            │Ctrl+P commands · F1 help · Ctrl+C quit                      │
-idle W0 L0       │                                                             │
-                 │                                                             │
-                 │                                                             │
-                 └─────────────────────────────────────────────────────────────┘
+alpha            ╭ Start here ─────────────────────────────────────────────────╮
+idle W0 L0       │ Ask everyone: @all <question>                               │
+beta             │ Ask one: @alpha …                                           │
+idle W0 L0       │ Run a contest: type $ to see 18 modes                       │
+gamma            │ Ctrl+P commands · F1 help · Ctrl+C quit                     │
+idle W0 L0       ╰─────────────────────────────────────────────────────────────╯
+
+
+
 Next: Write @all and a question, then press Enter.
 
 

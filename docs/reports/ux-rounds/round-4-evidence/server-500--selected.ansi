@@ -1,0 +1,30 @@
+[2m SQUAD   /   01a22a03-f3ac-74f5-a775-c7362b76ad8a
+[0m$0.00 [38;2;255;210;63m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.00 · remaining $200.00
+[1m[38;2;224;130;90mmember0 · 0     [0m [38;2;25;195;154m│[39m  ask another @member.
+[2midle W0 L0[0m       [38;2;25;195;154m│[39m  — Output stopped: this reply did not finish.
+[1m[38;2;167;139;250mmember1 · 1     [0m [38;2;25;195;154m [39m
+[2midle W0 L0[0m       [38;2;167;139;250m│[1mmember1 · incomplete · failed
+[38;2;25;195;154mmember2 · 2     [0m [38;2;167;139;250m│[39m  Error: PROVIDER_ERROR (HTTP 500): Synthetic fixture failure
+[2midle W0 L0[0m       [38;2;167;139;250m│[39m  Temporary provider problem. F6, then ↑/↓ to this reply, then t to retry, or
+[1m[38;2;91;155;255mmember3 · 3     [0m [38;2;167;139;250m│[39m  ask another @member.
+[2midle W0 L0[0m       [38;2;167;139;250m│[39m  — Output stopped: this reply did not finish.
+[1m[38;2;230;233;239mmember4 · 4     [0m [38;2;167;139;250m [39m
+[2midle W0 L0[0m       [38;2;255;79;163m│[1mmember5 · incomplete · failed
+member5 · 5     [0m [38;2;255;79;163m│[39m  Error: PROVIDER_ERROR (HTTP 500): Synthetic fixture failure
+[2midle W0 L0[0m       [38;2;255;79;163m│[39m  Temporary provider problem. F6, then ↑/↓ to this reply, then t to retry, or
+                 [38;2;255;79;163m│[39m  ask another @member.
+                 [38;2;255;79;163m│[39m  — Output stopped: this reply did not finish.
+                 [38;2;255;79;163m [39m
+                 [38;2;91;155;255m│[1mmember3 · incomplete · failed
+[0m                 [38;2;91;155;255m│[39m  Error: PROVIDER_ERROR (HTTP 500): Synthetic fixture failure
+                 [38;2;91;155;255m│[39m  Temporary provider problem. F6, then ↑/↓ to this reply, then t to retry, or
+                 [38;2;91;155;255m│[39m  ask another @member.
+                 [38;2;91;155;255m│[39m  — Output stopped: this reply did not finish.
+                 [38;2;91;155;255m [39m
+[ ] member3 · Failed work · ↑/↓ Move · Space Select · Enter Actions · t Retry
+Next: Temporary provider problem. F6, then ↑/↓ to this reply, then t to retry, or ask another
+@member.
+[38;2;255;210;63mEsc close
+[2m[39m─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────
+[0m> [2m@all your question…  ·  F1 help[0m
+[2mTRANSCRIPT · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands

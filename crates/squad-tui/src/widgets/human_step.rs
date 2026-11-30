@@ -2,9 +2,17 @@
 use squad_protocol::parser::PendingHuman;
 pub fn lines(pending: &PendingHuman) -> Vec<String> {
     let mut out = vec![
-        pending.kind.as_str().to_uppercase(),
+        squad_protocol::human::label(&pending.kind).to_uppercase(),
         pending.prompt.clone(),
-        "answer pending".into(),
+        if pending.items.is_empty() {
+            format!("{} answered", pending.answers.len())
+        } else {
+            format!(
+                "{} of {} answered",
+                pending.answers.len(),
+                pending.items.len()
+            )
+        },
     ];
     out.extend(
         pending

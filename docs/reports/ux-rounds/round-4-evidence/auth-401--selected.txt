@@ -1,0 +1,30 @@
+ SQUAD   /   01a22a03-be26-7615-8bcb-38dda5972726
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00
+member0 · 0      │member2 · incomplete · failed
+idle W0 L0       │  Error: PROVIDER_ERROR (HTTP 401): Synthetic fixture failure
+member1 · 1      │  The key is wrong or revoked. Run squad doctor; check OPENROUTER_API_KEY in
+idle W0 L0       │  your selected --env-file (default .env), or environment. To retry: F6, then ↑/
+member2 · 2      │  ↓ to this reply, then t.
+idle W0 L0       │  — Output stopped: this reply did not finish.
+member3 · 3
+idle W0 L0       │member4 · incomplete · failed
+member4 · 4      │  Error: PROVIDER_ERROR (HTTP 401): Synthetic fixture failure
+idle W0 L0       │  The key is wrong or revoked. Run squad doctor; check OPENROUTER_API_KEY in
+member5 · 5      │  your selected --env-file (default .env), or environment. To retry: F6, then ↑/
+idle W0 L0       │  ↓ to this reply, then t.
+                 │  — Output stopped: this reply did not finish.
+
+                 │member5 · incomplete · failed
+                 │  Error: PROVIDER_ERROR (HTTP 401): Synthetic fixture failure
+                 │  The key is wrong or revoked. Run squad doctor; check OPENROUTER_API_KEY in
+                 │  your selected --env-file (default .env), or environment. To retry: F6, then ↑/
+                 │  ↓ to this reply, then t.
+                 │  — Output stopped: this reply did not finish.
+
+[ ] member4 · Failed work · ↑/↓ Move · Space Select · Enter Actions · t Retry
+Next: The key is wrong or revoked. Run squad doctor; check OPENROUTER_API_KEY in your selected
+--env-file (default .env), or environment.
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+TRANSCRIPT · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands

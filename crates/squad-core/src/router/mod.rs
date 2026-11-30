@@ -1008,6 +1008,7 @@ fn settle_usage(
         ));
     };
     let record = UsageRecord {
+        provider_metadata: Default::default(),
         work_id: work.work_id,
         attempt: work.attempt,
         target: work.target.clone(),

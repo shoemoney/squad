@@ -133,14 +133,14 @@ impl Fixture {
         assert!(spent >= 0 && reserved >= 0);
     }
     async fn wait(&self, check: impl Fn() -> bool) {
-        tokio::time::timeout(Duration::from_secs(15), async {
+        squad_test_support::timeout(Duration::from_secs(15), "tune_workflows.rs::wait", async {
             while !check() {
                 self.assert_ledger();
                 tokio::time::sleep(Duration::from_millis(20)).await;
             }
         })
         .await
-        .unwrap_or_else(|_| {
+        .unwrap_or_else(|timeout| {
             let db = self.db();
             let mut q = db
                 .prepare("SELECT kind,status,attempt,error_json FROM work")
@@ -157,7 +157,7 @@ impl Fixture {
                 .unwrap()
                 .collect::<Result<Vec<_>, _>>()
                 .unwrap();
-            panic!("timeout: {rows:?}")
+            panic!("{timeout}; last observed work: {rows:?}")
         });
     }
 }
@@ -995,4 +995,63 @@ async fn waiting_for_prior_member_work_survives_restart_and_can_stop() {
         f.assert_ledger();
         room.shutdown().await.unwrap();
     }
+}
+
+/// A OneShot contest deliberately receives no wake. Prove the real queued state
+/// is reported by a failing child, without making the normal suite fail.
+#[tokio::test]
+async fn stalled_contest_deadline_diagnostic() {
+    const CHILD: &str = "SQUAD_STALLED_CONTEST_PROOF";
+    if std::env::var_os(CHILD).is_some() {
+        let mut f = Fixture::scenario(3, Scenario::Happy).await;
+        f.config.budget.debate_confirm_usd = 100.;
+        let room = f.open(OpenMode::OneShot).await;
+        let result = room.submit_commit_only(request(&f.config, "$TUNE_GENERATIONS=1 @all $tune PROMPT answer clearly\n--\nprovide helpful concise answers")).await;
+        assert!(
+            matches!(result, RequestResult::Accepted { .. }),
+            "{result:?}"
+        );
+        squad_test_support::wait_until(
+            Duration::from_millis(100),
+            "deliberately stalled tune contest to complete",
+            || {
+                let rows = f
+                    .db()
+                    .prepare("SELECT kind,status FROM work")
+                    .unwrap()
+                    .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
+                    .unwrap()
+                    .collect::<Result<Vec<_>, _>>()
+                    .unwrap();
+                let complete = f.count("tune.report") > 0;
+                (complete, rows)
+            },
+        )
+        .await;
+        panic!("stalled contest unexpectedly completed");
+    }
+    let output = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "stalled_contest_deadline_diagnostic",
+            "--nocapture",
+        ])
+        .env(CHILD, "1")
+        .env(squad_test_support::MULTIPLIER_ENV, "1")
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    let diagnostic = String::from_utf8_lossy(&output.stderr);
+    for expected in [
+        "timed out",
+        "deliberately stalled tune contest",
+        "SQUAD_TEST_TIMEOUT_MULTIPLIER=1",
+        "queued",
+    ] {
+        assert!(
+            diagnostic.contains(expected),
+            "missing {expected}: {diagnostic}"
+        );
+    }
+    println!("Expected stalled-contest failure:\n{diagnostic}");
 }

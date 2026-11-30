@@ -156,13 +156,14 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
 
     // Commands and recipient recall reach the parser through real terminal input.
     submit(&pty, "/set ROUNDS 2");
+    pty.wait_for("settings acknowledgement", |screen| {
+        screen.contains("ROUNDS: 1 → 2 · applies to the next contest")
+    });
     assert_eq!(
         scalar(root.path(), "SELECT value FROM vars WHERE name='ROUNDS'"),
         2
     );
-    pty.wait_for("settings acknowledgement", |screen| {
-        screen.contains("ROUNDS: 1 → 2 · applies to the next contest")
-    });
+
     pty.send(b"\x1b");
     pty.wait_for("settings acknowledgement dismissed", |screen| {
         !screen.contains("ROUNDS: 1 → 2 · applies to the next contest")

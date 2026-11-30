@@ -4,7 +4,7 @@
 
 **Exit criteria:**
 
-- The six default members and configurable rosters through 12 members validate concrete configured slugs and resolved alias targets; unknown concrete slugs produce startup errors naming their variables.
+- The seven default members and configurable rosters through 12 members validate concrete configured slugs and resolved alias targets; unknown concrete slugs produce startup errors naming their variables.
 - Alias probes record concrete identities in the `models` table, completion requests use those identities until restart, and response-model mismatches reach diagnostics.
 - The wiremock fixture demonstrates concurrent independent replies without foreign-history content in captured requests.
 - Queue limits, ordered follow-ups, contest holds, cancellation, ordinary retries, regeneration, and restart fencing pass adapter integration tests.
@@ -32,7 +32,7 @@
 
 - **M2.P1.L1 — Consume validated model configuration**
   - [x] M2.P1.L1.T1 — Consume the Foundations-owned `SquadConfig` in crate `squad-agents`, file `crates/squad-agents/src/registry.rs`, without defining another configuration schema.
-  - [x] M2.P1.L1.T2 — Register the six default configured slugs in crate `squad-agents`, file `crates/squad-agents/src/registry.rs`.
+  - [x] M2.P1.L1.T2 — Register the seven default configured slugs in crate `squad-agents`, file `crates/squad-agents/src/registry.rs`.
   - [x] M2.P1.L1.T3 — Test arbitrary slugs, repeated models under distinct nicks, personas, and roster bounds in crate `squad-agents`, file `crates/squad-agents/tests/agents_registry.rs`.
   - [x] M2.P1.L1.T4 — Test unsupported reasoning parameters and effective visible output ceilings with separate reasoning reservations in crate `squad-agents`, file `crates/squad-agents/tests/agents_registry.rs`.
   - [x] M2.P1.L1.T5 — Implement per-member reasoning precedence, omission of implicit defaults for unsupported models, explicit unsupported-value errors, and low round-score effort in crate `squad-agents`, file `crates/squad-agents/src/registry.rs`.

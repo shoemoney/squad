@@ -22,7 +22,7 @@ pub fn export_note() -> String {
 /// The same promise, for `/save` output.
 pub fn save_note(scope: &str) -> String {
     format!(
-        "<!-- Squad /save · shareable result. For the complete transcript and evidence, run /export {scope}. -->\n"
+        "<!-- Squad /save · shareable result. For the complete transcript and evidence, run /export {scope} in the original room for its latest contest; see the appendix for this exact contest. -->\n"
     )
 }
 
@@ -92,6 +92,22 @@ fn parse(md: &str) -> Doc {
             None => doc.preamble.push_str(line),
         }
     }
+    // Retain empty parent headings when they organize actual evidence, but
+    // discard decorative leaves (including sections emptied by cleaning).
+    let keep: Vec<bool> = doc
+        .secs
+        .iter()
+        .enumerate()
+        .map(|(i, sec)| {
+            !clean(&sec.body).is_empty()
+                || doc.secs[i + 1..]
+                    .iter()
+                    .take_while(|child| child.level > sec.level)
+                    .any(|child| !clean(&child.body).is_empty())
+        })
+        .collect();
+    let mut keep = keep.into_iter();
+    doc.secs.retain(|_| keep.next().unwrap_or(false));
     doc
 }
 
@@ -289,6 +305,9 @@ fn clean(body: &str) -> String {
         {
             continue;
         }
+        if line.trim() == "Limits:" {
+            continue;
+        }
         let caps = line.len() >= 4
             && line.chars().any(|c| c.is_ascii_uppercase())
             && line.chars().all(|c| c.is_ascii_uppercase() || c == ' ');
@@ -483,7 +502,7 @@ fn debate(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
         if line.starts_with("Weighted total · ") || line.starts_with("roundTally · ") {
             let (k, rest) = line.split_once(" · ")?;
             let k = if k == "roundTally" {
-                "Round tally"
+                "Round score total (points, not rounds won)"
             } else {
                 "Weighted total"
             };
@@ -572,14 +591,19 @@ fn tournament(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     if let Some(a) = answer {
         let _ = write!(body, "### Champion's final answer\n\n{}\n", clean(&a.body));
     }
-    let rounds = doc.prefixed("Accepted ranking").count();
+    let rankings = doc.prefixed("Accepted ranking").count();
+    let rounds = doc
+        .prefixed("Accepted ranking")
+        .filter_map(|s| s.title.split(" · round ").nth(1)?.split(" · ").next())
+        .collect::<std::collections::BTreeSet<_>>()
+        .len();
     let mut appendix = String::new();
     for s in doc.prefixed("Accepted ranking") {
         appendix.push_str(&sec_md(s, 0));
     }
     Some(Parts {
         summary: format!(
-            "{name} won the tournament after {}.",
+            "{name} won the tournament after {} ({rankings} accepted rankings, including replays).",
             plural(rounds, "elimination round", "elimination rounds")
         ),
         body,
@@ -1308,7 +1332,24 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
         let _ = writeln!(out, "- **Judge:** {judge}");
     }
     if let Some(rounds) = meta.rounds {
-        let _ = writeln!(out, "- **Rounds:** {rounds}");
+        match meta.scope.as_str() {
+            "debate" => {
+                let _ = writeln!(
+                    out,
+                    "- **Planned rounds:** {} after the opening turns (round 0); round score totals are points, not rounds won.",
+                    plural(rounds as usize, "scored round", "scored rounds")
+                );
+            }
+            "tournament" => {
+                let _ = writeln!(
+                    out,
+                    "- **Planned elimination rounds:** {rounds}; replays do not add an elimination round."
+                );
+            }
+            _ => {
+                let _ = writeln!(out, "- **Planned rounds:** {rounds}");
+            }
+        }
     }
     let _ = writeln!(
         out,
@@ -1331,10 +1372,13 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
     if let Some(id) = &meta.contest_id {
         let _ = writeln!(out, "- **Contest ID:** `{id}`");
     }
+    let target = meta
+        .contest_id
+        .as_ref()
+        .map_or_else(|| meta.scope.clone(), |id| format!("{} {id}", meta.scope));
     let _ = writeln!(
         out,
-        "- **Complete transcript and evidence:** run `/export {}`.\n",
-        meta.scope
+        "- **Complete transcript and evidence:** in the original room, run `/export {target}`.\n"
     );
     let appendix = parts.appendix.trim();
     if !appendix.is_empty() {

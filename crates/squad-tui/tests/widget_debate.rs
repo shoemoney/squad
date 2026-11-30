@@ -96,7 +96,7 @@ fn late_duplicate_unscored_and_foreign_scores() {
     assert!(view.apply_score(&accepted));
     assert!(view.apply_score(&accepted));
     assert_eq!(view.rounds[0].scoring, Scoring::Accepted(accepted));
-    assert_eq!(view.rounds[1].scoring, Scoring::Pending);
+    assert_eq!(view.rounds[1].scoring, Scoring::Unscored);
     let mut unscored = score(&state, 2);
     unscored.scores = None;
     unscored.reason = Some(Text::new("unscored").unwrap());
@@ -353,7 +353,7 @@ fn narrow_banners_are_single_rows_and_state_labels_are_readable() {
 }
 
 #[test]
-fn wide_boundaries_use_prepared_art_and_middle_round_stays_compact() {
+fn every_round_heading_is_one_line_at_any_width() {
     let mut state = state();
     state.total_rounds = 3;
     state.round = 3;
@@ -368,8 +368,26 @@ fn wide_boundaries_use_prepared_art_and_middle_round_stays_compact() {
         &Palette::new(ColorTier::TrueColor),
     );
     assert_eq!(geometry.banners.len(), 3);
-    assert!(geometry.banners[0].1.height > 1);
-    assert_eq!(geometry.banners[1].1.height, 1);
-    assert!(geometry.banners[2].1.height > 1);
+    // Block letters are gone: the opening and closing boundaries are single rows like the rest.
+    assert!(geometry.banners.iter().all(|(_, r)| r.height == 1));
+    assert!(screen(&buf).contains("Round 3 / 3 · Closing ─"));
     assert!(screen(&buf).contains("Judge scoring…"));
+}
+
+#[test]
+fn perplexity_scorecard_and_tug_bar_at_supported_sizes() {
+    let mut state = state();
+    state.debaters[1] = "perplexity".parse().unwrap();
+    for (width, height) in [(80, 24), (140, 42)] {
+        let mut view = DebateView::from(&state);
+        view.banner_mode = BannerMode::Off;
+        view.apply_score(&score(&state, 1));
+        view.rounds[0].reasons_expanded = true;
+        let area = Rect::new(0, 0, width, height);
+        let mut buf = Buffer::empty(area);
+        let rects = render(&view, area, &mut buf, &Palette::new(ColorTier::NoColor));
+        assert_eq!(rects.score_cells.len(), 2);
+        assert!(screen(&buf).contains("perplexity"));
+        insta::assert_snapshot!(format!("perplexity_debate_{width}x{height}"), screen(&buf));
+    }
 }

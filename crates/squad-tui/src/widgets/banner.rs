@@ -27,7 +27,7 @@ pub struct BannerRects {
 }
 
 pub fn render(view: &BannerView, area: Rect, buf: &mut Buffer, palette: &Palette) -> BannerRects {
-    let art = squad_core::banner::render(&view.kind.text(), usize::from(area.width), view.mode);
+    let art = crate::fx::banner::heading(&view.kind.text(), usize::from(area.width), view.mode);
     render_art(&art, area, buf, palette)
 }
 /// Use a cached core result for frame rendering, without regenerating FIGlet rows.
@@ -119,13 +119,24 @@ impl<'a> Canvas<'a> {
         }
         self.span(start, self.row)
     }
+    /// Paint a heading: the label in `style`, the rule after it as quiet text.
     pub fn art(&mut self, art: &RenderedBanner, style: Style) -> Rect {
         let start = self.row;
         for line in &art.lines {
             let rect = self.span(self.row, self.row + 1);
             if !rect.is_empty() {
-                self.buf
-                    .set_stringn(rect.x, rect.y, line, usize::from(rect.width), style);
+                let (label, rule) = crate::fx::banner::split_heading(line);
+                let width = usize::from(rect.width);
+                let (x, _) = self.buf.set_stringn(rect.x, rect.y, label, width, style);
+                if !rule.is_empty() && x < rect.right() {
+                    self.buf.set_stringn(
+                        x,
+                        rect.y,
+                        rule,
+                        usize::from(rect.right() - x),
+                        Style::default().add_modifier(ratatui::style::Modifier::DIM),
+                    );
+                }
             }
             self.row += 1;
         }

@@ -115,6 +115,7 @@ fn fixture() -> ProbeView {
     };
     report.validate_against(&material).unwrap();
     ProbeView {
+        seen_events: Default::default(),
         matrix_collapsed: false,
         banner_mode: None,
         banner_art: None,
@@ -313,5 +314,72 @@ fn banner_off_keeps_the_authoritative_probe_label() {
     let mut buf = Buffer::empty(Rect::new(0, 0, 40, 80));
     let geometry = render(&view, buf.area, &mut buf, &Palette::new(ColorTier::NoColor));
     assert_eq!(geometry.banner.height, 1);
-    assert!(glyphs(&buf).trim_start().starts_with("PROBE"));
+    assert!(glyphs(&buf).trim_start().starts_with("Probe"));
+}
+
+#[test]
+fn leftover_probe_replay_and_reconnect_do_not_duplicate_rows() {
+    let view = fixture();
+    let id = view.setup.as_ref().unwrap().contest_id;
+    let data = view.explanations[0].1.clone();
+    let event = CommittedEnvelope {
+        base: EnvelopeBase {
+            version: 1,
+            id: EventId::new(),
+            room_id: MainRoom::Main,
+            correlation_id: EventId::new(),
+            causation_id: None,
+            sender: Actor::Member("alpha".parse().unwrap()),
+            recipients: vec![Recipient::Me],
+            created_at: std::time::SystemTime::now().into(),
+        },
+        content: EnvelopePayload::ProbeExplanation(ProbeOutput {
+            contest_id: id,
+            step_id: StepId::new(),
+            data,
+            completed: CompletedGeneration {
+                generation: GenerationIdentity {
+                    message_id: MessageId::new(),
+                    work_id: WorkId::new(),
+                    trigger_event_id: EventId::new(),
+                    attempt: 1,
+                },
+                model: t("fixture/member0"),
+                finish_reason: FinishReason::Stop,
+                usage: None,
+            },
+        }),
+        commit: CommitFields {
+            seq: Cursor::new(1).unwrap(),
+            accepted_at: "2026-11-29T00:00:00Z".parse().unwrap(),
+            commit_index: 0,
+            commit_size: 1,
+        },
+    };
+    let mut session = Session::default();
+    let mut queue = FxQueue::new();
+    for origin in [
+        FeedOrigin::Replay,
+        FeedOrigin::Replay,
+        FeedOrigin::Live,
+        FeedOrigin::Live,
+    ] {
+        session.reduce(
+            FeedItem::Committed(event.clone()),
+            origin,
+            Duration::ZERO,
+            &mut queue,
+        );
+    }
+    assert_eq!(session.probes[&id].explanations.len(), 1);
+    assert_eq!(session.snapshot.events.len(), 1);
+    let snapshot = session.snapshot.clone();
+    session.restore(snapshot);
+    session.reduce(
+        FeedItem::Committed(event),
+        FeedOrigin::Live,
+        Duration::ZERO,
+        &mut queue,
+    );
+    assert_eq!(session.probes[&id].explanations.len(), 1);
 }

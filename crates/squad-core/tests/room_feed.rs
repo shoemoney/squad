@@ -62,22 +62,26 @@ async fn drain_settled(
     room: &squad_core::room::RoomHandle,
 ) -> Vec<FeedItem> {
     let mut items = Vec::new();
-    tokio::time::timeout(Duration::from_secs(15), async {
-        loop {
-            items.extend(drain(feed));
-            let delivered = committed(&items).last().map(|e| e.commit.seq);
-            let last = room
-                .page_events(None, 500)
-                .await
-                .unwrap()
-                .last()
-                .map(|e| e.commit.seq);
-            if delivered >= last {
-                break;
+    squad_test_support::timeout(
+        Duration::from_secs(15),
+        "room_feed.rs::drain_settled",
+        async {
+            loop {
+                items.extend(drain(feed));
+                let delivered = committed(&items).last().map(|e| e.commit.seq);
+                let last = room
+                    .page_events(None, 500)
+                    .await
+                    .unwrap()
+                    .last()
+                    .map(|e| e.commit.seq);
+                if delivered >= last {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(10)).await;
             }
-            tokio::time::sleep(Duration::from_millis(10)).await;
-        }
-    })
+        },
+    )
     .await
     .expect("feed did not catch up with committed history");
     items
@@ -117,8 +121,15 @@ async fn higher_attempt_replacement_deltas_precede_the_ordered_final() {
     let mut feed = room.subscribe();
     room.submit(f.request("@member0 stream with a retry")).await;
     f.finals(1).await;
-    tokio::time::sleep(Duration::from_millis(100)).await;
-    let items = drain(&mut feed);
+    let mut items = Vec::new();
+    squad_test_support::timeout(Duration::from_secs(15), "replacement final delivered to feed", async {
+        loop {
+            let item = feed.recv().await.unwrap();
+            let done = matches!(&item, FeedItem::Committed(e) if matches!(e.content, EnvelopePayload::MessageFinal(_)));
+            items.push(item);
+            if done { break; }
+        }
+    }).await.unwrap();
     let deltas: Vec<&Delta> = items
         .iter()
         .filter_map(|i| match i {

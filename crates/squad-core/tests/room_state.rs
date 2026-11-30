@@ -57,6 +57,7 @@ async fn contest_activity_counts_durable_starts_and_ledger_settlements_after_reo
                 squad_store::accounting::reconcile(
                     &tx,
                     &UsageRecord {
+                        provider_metadata: Default::default(),
                         work_id: grant.work.work_id,
                         attempt: grant.work.attempt,
                         target: grant.work.target,

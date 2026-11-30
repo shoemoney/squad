@@ -222,36 +222,42 @@ pub fn slug(title: &str) -> String {
     if s.is_empty() { "prd".into() } else { s }
 }
 pub fn blind(value: &mut serde_json::Value, setup: &BassAckwardsPrdSetup) {
+    let mut tokens = setup.redaction_tokens.clone();
+    tokens.extend(setup.participants.iter().map(ToString::to_string));
+    let slugs = tokens
+        .iter()
+        .filter(|t| t.contains('/'))
+        .cloned()
+        .collect::<Vec<_>>();
+    for slug in slugs {
+        tokens.extend(
+            slug.split(['/', '-', '_', '.', '~'])
+                .filter(|p| p.chars().any(char::is_alphabetic))
+                .map(str::to_owned),
+        );
+    }
+    tokens.sort_by_key(|s| std::cmp::Reverse(s.len()));
+    // Preserve sequential replacement semantics, but compile once for the tree.
+    let patterns = tokens
+        .into_iter()
+        .filter(|t| !t.trim().is_empty())
+        .map(|t| {
+            let pattern = format!(r"(?i)\b{}\b", regex::escape(t.trim_start_matches('~')));
+            regex::Regex::new(&pattern).expect("escaped")
+        })
+        .collect::<Vec<_>>();
+    blind_with(value, &patterns);
+}
+fn blind_with(value: &mut serde_json::Value, patterns: &[regex::Regex]) {
     match value {
         serde_json::Value::String(s) => {
-            let mut tokens = setup.redaction_tokens.clone();
-            tokens.extend(setup.participants.iter().map(ToString::to_string));
-            let slugs = tokens
-                .iter()
-                .filter(|t| t.contains('/'))
-                .cloned()
-                .collect::<Vec<_>>();
-            for slug in slugs {
-                tokens.extend(
-                    slug.split(['/', '-', '_', '.', '~'])
-                        .filter(|p| p.chars().any(char::is_alphabetic))
-                        .map(str::to_owned),
-                );
-            }
-            tokens.sort_by_key(|s| std::cmp::Reverse(s.len()));
-            for t in tokens {
-                if !t.trim().is_empty() {
-                    let pattern = format!(r"(?i)\b{}\b", regex::escape(t.trim_start_matches('~')));
-                    *s = regex::Regex::new(&pattern)
-                        .expect("escaped")
-                        .replace_all(s, "[redacted]")
-                        .into_owned();
-                }
+            for pattern in patterns {
+                *s = pattern.replace_all(s, "[redacted]").into_owned();
             }
         }
         serde_json::Value::Array(a) => {
             for v in a {
-                blind(v, setup)
+                blind_with(v, patterns)
             }
         }
         serde_json::Value::Object(o) => {
@@ -274,7 +280,7 @@ pub fn blind(value: &mut serde_json::Value, setup: &BassAckwardsPrdSetup) {
                 ]
                 .contains(&k.as_str())
                 {
-                    blind(v, setup);
+                    blind_with(v, patterns);
                 }
             }
         }
@@ -391,5 +397,42 @@ pub fn restore_unaddressed(
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod redaction_tests {
+    use super::*;
+    #[test]
+    fn blinding_preserves_structural_ids_and_scrubs_nested_unicode_prose() {
+        let setup = BassAckwardsPrdSetup {
+            contest_id: ContestId::new(),
+            end_result: String::new(),
+            today: None,
+            participants: vec!["alice".parse().unwrap()],
+            human_review: false,
+            rotation: vec![],
+            models: Default::default(),
+            prompt_refs: Default::default(),
+            room_words: 100,
+            plan_words: 100,
+            prd_words: 100,
+            data_dir: String::new(),
+            redaction_tokens: vec!["Vendor/Model-One".into(), "élise".into(), "a+b".into()],
+        };
+        let mut value = serde_json::json!({
+            "key":"alice", "lens":"ALICE", "sources":["Vendor/Model-One"],
+            "text":"Alice ALICE malice élise ÉLISE a+b aa+b Vendor/Model-One Model one",
+            "nested":[{"ref":"alice", "text":"vendor and alice"}, 17, null]
+        });
+        blind(&mut value, &setup);
+        assert_eq!(
+            value,
+            serde_json::json!({
+                "key":"alice", "lens":"ALICE", "sources":["Vendor/Model-One"],
+                "text":"[redacted] [redacted] malice [redacted] [redacted] [redacted] aa+b [redacted] [redacted] [redacted]",
+                "nested":[{"ref":"alice", "text":"[redacted] and [redacted]"}, 17, null]
+            })
+        );
     }
 }

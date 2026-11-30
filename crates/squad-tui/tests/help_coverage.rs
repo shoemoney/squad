@@ -206,7 +206,7 @@ fn help_coverage_multiline_commands_preserve_separator_rows() {
         let row = (0..120)
             .map(|x| buffer[(x, y)].symbol())
             .collect::<String>();
-        row.trim_matches([' ', '│']) == "--"
+        row.trim_matches([' ', '│', '┃']) == "--"
     }));
 }
 #[test]

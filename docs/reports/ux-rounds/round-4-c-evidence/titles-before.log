@@ -1,0 +1,113 @@
+   Compiling squad-tui v0.5.0 (/home/shoemoney/.t3/worktrees/Squad/ux-r4-c-outcomes-110e1281937e384d/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.59s
+     Running tests/ux_r4_outcomes.rs (target/debug/deps/ux_r4_outcomes-ab696bcec20462de)
+
+running 7 tests
+test report_presentation_removes_repeated_topic_headings_and_negative_zero ... ok
+test shared_reports_remove_each_modes_redundant_title ... FAILED
+test report_titles_do_not_erase_another_modes_name_inside_the_evidence ... FAILED
+test decide_report_does_not_repeat_the_matrix_and_winner ... FAILED
+test accepted_interim_results_survive_interruptions_without_a_final_report ... FAILED
+test report_shaped_private_and_malformed_artifacts_cannot_claim_a_result ... ok
+test stopped_forecast_reports_partial_probability_without_duplicate_pool ... ok
+
+failures:
+
+---- shared_reports_remove_each_modes_redundant_title stdout ----
+
+thread 'shared_reports_remove_each_modes_redundant_title' (3152655) panicked at crates/squad-tui/tests/ux_r4_outcomes.rs:490:9:
+assertion `left == right` failed: debate
+  left: "# DEBATE\n\nAccepted evidence"
+ right: "Accepted evidence"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- report_titles_do_not_erase_another_modes_name_inside_the_evidence stdout ----
+
+thread 'report_titles_do_not_erase_another_modes_name_inside_the_evidence' (3152654) panicked at crates/squad-tui/tests/ux_r4_outcomes.rs:499:5:
+Result: stopped
+
+
+Inspect the tracing component
+
+Limits: Read only
+
+## DIFFERENTIAL
+
+| ID | Cause | Status | Consistent results | Failed prediction |
+| --- | --- | --- | --- | --- |
+
+No patch: the evidence does not yet isolate a cause.
+
+---- decide_report_does_not_repeat_the_matrix_and_winner stdout ----
+
+thread 'decide_report_does_not_repeat_the_matrix_and_winner' (3152651) panicked at crates/squad-tui/tests/ux_r4_outcomes.rs:480:9:
+assertion `left == right` failed: Winner: O1
+robust · margin 0.2000 · 3 members rank the leader first
+
+| Option | Total |
+|---|---:|
+| O1 | 0.7000 |
+
+SCORES (* contested: score range ≥ 4)
+
+| Criterion | O1 |
+|---|---:|
+
+WHAT FLIPS IT
+
+| Removed criterion | Ranking |
+|---|---|
+
+| Criterion | Rival | Overtakes when weight |
+|---|---|---:|
+
+
+OPTIONS
+
+RUBRIC
+
+| Criterion | Definition | Weight | Support |
+|---|---|---:|---:|
+
+Winner: O1
+robust · margin 0.2000 · 3 members rank the leader first
+
+| Option | Total |
+|---|---:|
+| O1 | 0.7000 |
+
+SCORES (* contested: score range ≥ 4)
+
+| Criterion | O1 |
+|---|---:|
+
+WHAT FLIPS IT
+
+| Removed criterion | Ranking |
+|---|---|
+
+| Criterion | Rival | Overtakes when weight |
+|---|---|---:|
+
+Dropped criteria
+
+Skipped members
+  left: 2
+ right: 1
+
+---- accepted_interim_results_survive_interruptions_without_a_final_report stdout ----
+
+thread 'accepted_interim_results_survive_interruptions_without_a_final_report' (3152650) panicked at crates/squad-tui/tests/ux_r4_outcomes.rs:460:13:
+forecast.aggregate/FAILED: forecast · Failed · No accepted result produced
+/save · /export forecast · F7 details · Esc dismiss
+
+
+failures:
+    accepted_interim_results_survive_interruptions_without_a_final_report
+    decide_report_does_not_repeat_the_matrix_and_winner
+    report_titles_do_not_erase_another_modes_name_inside_the_evidence
+    shared_reports_remove_each_modes_redundant_title
+
+test result: FAILED. 3 passed; 4 failed; 0 ignored; 0 measured; 7 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p squad-tui --test ux_r4_outcomes`

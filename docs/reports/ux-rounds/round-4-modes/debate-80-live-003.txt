@@ -1,0 +1,24 @@
+ SQUAD   /   01a22a52-4eec-772d-ae8f-495351f624b6
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.32 · remaining $199.67 · 2 unknown
+member0 · 0      member0 vs member1 · Round 1 of 1
+think W0 L0      │── Opening ──
+member1 · 1      │▌  @member0
+think W0 L0      │▌  CURRENT_TURN_fixture/member0
+member2 · 2      │▌  @member1
+idle W0 L0       │▌  CURRENT_TURN_fixture/member1
+member3 · 3      │── Round 1 / 1 · Closing ──
+idle W0 L0       │▌  @member0 · waiting
+member4 · 4      │▌  @member1 · waiting
+idle W0 L0       │Round score: unscored
+member5 · 5
+idle W0 L0       │▾ Judging · @judge · fixture/judge
+                 │Debate · Compare designs @judge
+                 │@judge · awaiting ruling
+
+Next: Cost unknown: pending is a held reserve, unknown counts calls without a
+final cost. Accounting settles later; Esc dismisses this notice.
+
+
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

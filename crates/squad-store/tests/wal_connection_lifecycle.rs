@@ -45,7 +45,10 @@ fn concurrent_wal_open_and_close_completes() {
         .env(CHILD, "1")
         .spawn()
         .unwrap();
-    let deadline = std::time::Instant::now() + Duration::from_secs(20);
+    let deadline = squad_test_support::Deadline::new(
+        Duration::from_secs(20),
+        "wal_connection_lifecycle.rs completion",
+    );
     loop {
         if let Some(status) = child.try_wait().unwrap() {
             assert!(
@@ -54,10 +57,10 @@ fn concurrent_wal_open_and_close_completes() {
             );
             break;
         }
-        if std::time::Instant::now() >= deadline {
+        if deadline.expired() {
             child.kill().unwrap();
             child.wait().unwrap();
-            panic!("concurrent WAL open/close deadlocked");
+            panic!("{}; state: WAL subprocess still running", deadline.error());
         }
         std::thread::sleep(Duration::from_millis(10));
     }

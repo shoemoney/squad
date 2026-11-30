@@ -394,14 +394,18 @@ async fn cancelled_billed_call_and_delayed_cost_remain_reconcilable() {
     let events = c.stream(request, cancel.clone()).collect::<Vec<_>>();
     let cancellation = async {
         // Wait until this specific fake has accepted the request before cancelling.
-        tokio::time::timeout(std::time::Duration::from_secs(2), async {
-            loop {
-                if !fake.captured_bodies().await.is_empty() {
-                    break;
+        squad_test_support::timeout(
+            std::time::Duration::from_secs(2),
+            "agents_resolver.rs::cancelled_billed_call_and_delayed_cost_remain_reconcilable",
+            async {
+                loop {
+                    if !fake.captured_bodies().await.is_empty() {
+                        break;
+                    }
+                    tokio::task::yield_now().await;
                 }
-                tokio::task::yield_now().await;
-            }
-        })
+            },
+        )
         .await
         .unwrap();
         cancel.cancel();
@@ -574,11 +578,15 @@ async fn identity_probe_uses_first_token_deadline_including_response_body() {
         .await;
     let c = client(&fake);
     let request = tokio::spawn(async move { c.probe_alias("~fixture/latest", 16).await });
-    tokio::time::timeout(Duration::from_secs(2), async {
-        while fake.captured_bodies().await.is_empty() {
-            tokio::task::yield_now().await;
-        }
-    })
+    squad_test_support::timeout(
+        Duration::from_secs(2),
+        "agents_resolver.rs::identity_probe_uses_first_token_deadline_including_response_body",
+        async {
+            while fake.captured_bodies().await.is_empty() {
+                tokio::task::yield_now().await;
+            }
+        },
+    )
     .await
     .unwrap();
     tokio::time::pause();

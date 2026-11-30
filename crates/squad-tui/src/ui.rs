@@ -15,7 +15,7 @@ use ratatui::{
     Frame,
     layout::Rect,
     text::{Line, Span},
-    widgets::{Block, Borders, Clear, Paragraph, Widget, Wrap},
+    widgets::{Clear, Paragraph, Widget, Wrap},
 };
 use std::time::Duration;
 
@@ -34,6 +34,7 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
             &app.session.snapshot.daily_spend.label(),
         );
         app.fx.settle();
+        theme.palette.finish_buffer(frame.buffer_mut());
         return;
     }
     let mut notice = app
@@ -46,6 +47,14 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
             Some(text) => format!("{text}\nNext: {next}"),
             None => format!("Next: {next}"),
         });
+    }
+    // The confirm panel names the keys that answer it; saying so again underneath is noise.
+    if !app.session.snapshot.preflights.is_empty()
+        && notice
+            .as_deref()
+            .is_some_and(|text| text.contains("Confirm") && text.contains("Cancel"))
+    {
+        notice = None;
     }
     if notice.is_none()
         && !app.session.transcript.follow
@@ -131,7 +140,7 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     )
     .render(outcome_area, buffer);
     Paragraph::new(app.session_id.as_ref().map_or_else(
-        || " SQUAD   /   main   ·   six minds, one room".to_owned(),
+        || " SQUAD   /   main   ·   many minds, one room".to_owned(),
         |id| format!(" SQUAD   /   {id}"),
     ))
     .style(theme.quiet_chrome())
@@ -254,10 +263,36 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         if app.session.cleared_notice {
             guide.push_str("\nCleared messages and contest results; kept spend.");
         }
-        Paragraph::new(guide)
+        let lines: Vec<Line> = guide
+            .lines()
+            .map(|line| match line.split_once(": ") {
+                Some((label, rest)) if !label.contains(' ') || label.len() < 16 => {
+                    Line::from(vec![
+                        Span::styled(format!("{label}: "), theme.quiet_chrome()),
+                        Span::raw(rest.to_owned()),
+                    ])
+                }
+                _ => Line::styled(line.to_owned(), theme.quiet_chrome()),
+            })
+            .collect();
+        let panel = theme.panel("Start here");
+        let width = transcript_area.width.min(76);
+        let wanted = Paragraph::new(lines.clone())
             .wrap(Wrap { trim: false })
-            .block(Block::bordered().title("Start here"))
-            .render(transcript_area, buffer);
+            .line_count(width.saturating_sub(4)) as u16
+            + 2;
+        Paragraph::new(lines)
+            .wrap(Wrap { trim: false })
+            .block(panel)
+            .render(
+                Rect::new(
+                    transcript_area.x,
+                    transcript_area.y,
+                    width,
+                    wanted.min(transcript_area.height),
+                ),
+                buffer,
+            );
     }
     let mut protected = transcript.protected.clone();
     protected.extend(roster.protected.iter().copied());
@@ -408,16 +443,19 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         );
     }
     let footer = crate::help::bindings::key_strip(app.text_entry_focused());
-    let commands = format!(" · {} commands", bindings::key(bindings::Action::Palette));
-    let footer = if footer.chars().count() + commands.len() <= usize::from(geometry.help.width) {
-        format!("{footer}{commands}")
+    // The back-to-live prefix is part of the line, so the optional "commands" tail is
+    // only added when everything still fits; it is never what gets clipped.
+    let prefix = if app.session.transcript.follow {
+        ""
     } else {
-        footer
+        "End: back to live · "
     };
-    let footer = if app.session.transcript.follow {
-        footer
+    let commands = format!(" · {} commands", bindings::key(bindings::Action::Palette));
+    let used = prefix.chars().count() + footer.chars().count();
+    let footer = if used + commands.chars().count() <= usize::from(geometry.help.width) {
+        format!("{prefix}{footer}{commands}")
     } else {
-        format!("End: back to live · {footer}")
+        format!("{prefix}{footer}")
     };
     Paragraph::new(footer)
         .style(theme.quiet_chrome())
@@ -432,13 +470,14 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
             transcript_area.height.min(12),
         );
         Clear.render(details, frame.buffer_mut());
-        let mut lines = vec![ratatui::text::Line::raw(
+        let mut lines = vec![ratatui::text::Line::styled(
             "Participant · ↑/↓ Choose · F8 Close",
+            theme.quiet_chrome(),
         )];
         lines.extend(member.lines(&theme.palette));
         Paragraph::new(lines)
             .wrap(ratatui::widgets::Wrap { trim: false })
-            .block(ratatui::widgets::Block::bordered().title("Model details"))
+            .block(theme.panel("Model details"))
             .render(details, frame.buffer_mut());
     }
     if !app.quotes.ids.is_empty() {
@@ -486,35 +525,35 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
             frame.buffer_mut(),
         );
     }
+    // The rectangle of a modal dialog, if one is open: everything outside it is quieted below.
+    let mut dialog: Option<Rect> = None;
     if let Some(plan) = app.session.snapshot.preflights.first() {
-        let rect = Rect::new(
-            geometry.transcript.x,
-            geometry.transcript.y,
-            geometry.transcript.width,
-            geometry.transcript.height,
-        );
-        Clear.render(rect, frame.buffer_mut());
+        let view = PreflightView {
+            plan: plan.clone(),
+            pending: app.awaiting_ack,
+        };
         let source = preflight::source_preview(plan, &app.session);
-        preflight::render_with_source(
-            &PreflightView {
-                plan: plan.clone(),
-                pending: app.awaiting_ack,
-            },
-            &source,
-            rect,
-            frame.buffer_mut(),
-        );
+        let rect = preflight::dialog_rect(&view, &source, geometry.transcript, &theme);
+        dialog = Some(rect);
+        Clear.render(rect, frame.buffer_mut());
+        preflight::render_themed(&view, &source, rect, frame.buffer_mut(), &theme);
     }
     if let Some(text) = &app.transient {
+        dialog = Some(geometry.transcript);
         Clear.render(geometry.transcript, frame.buffer_mut());
-        Paragraph::new(text.as_str())
-            .wrap(Wrap { trim: false })
-            .block(Block::default().title("Esc Close").borders(Borders::ALL))
-            .render(geometry.transcript, frame.buffer_mut());
+        // Command output is often a Markdown report: draw it, never its literal markers.
+        Paragraph::new(crate::markdown::rendered_lines(
+            text,
+            usize::from(geometry.transcript.width.saturating_sub(4)),
+        ))
+        .wrap(Wrap { trim: false })
+        .block(theme.overlay("Esc Close"))
+        .render(geometry.transcript, frame.buffer_mut());
     }
     if let Some(path) = &mut app.export_path {
+        dialog = Some(geometry.transcript.union(geometry.input));
         Clear.render(geometry.transcript, frame.buffer_mut());
-        Paragraph::new(format!("Save Markdown export\n\nEnter a destination path below. Existing files are preserved.\nEnter Save · Esc Cancel\n{}", app.export_error.as_deref().unwrap_or(""))).wrap(Wrap { trim: false }).block(Block::default().borders(Borders::ALL).title("Export")).render(geometry.transcript, frame.buffer_mut());
+        Paragraph::new(format!("Save Markdown export\n\nEnter a destination path below. Existing files are preserved.\nEnter Save · Esc Cancel\n{}", app.export_error.as_deref().unwrap_or(""))).wrap(Wrap { trim: false }).block(theme.overlay("Export")).render(geometry.transcript, frame.buffer_mut());
         frame.render_stateful_widget(InputWidget, geometry.input, path);
         if let Some((x, y)) = path.cursor_in(geometry.input) {
             frame.set_cursor_position((x, y));
@@ -551,13 +590,14 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     app.fx.post(frame.buffer_mut(), area, now);
     if app.debug_open || app.fx.debug_tag().is_some() {
         let debug_rect = if app.debug_open {
-            geometry.transcript
+            Clear.render(geometry.transcript, frame.buffer_mut());
+            let panel = theme.panel("Diagnostics");
+            let inner = panel.inner(geometry.transcript);
+            panel.render(geometry.transcript, frame.buffer_mut());
+            inner
         } else {
             geometry.status
         };
-        if app.debug_open {
-            Clear.render(debug_rect, frame.buffer_mut());
-        }
         crate::widgets::debug::render(
             &crate::widgets::debug::DebugView {
                 tag: app.fx.debug_tag(),
@@ -577,6 +617,7 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
             Paragraph::new(
                 "draws = frames · feed = events · max_feed_batch = peak events per tick",
             )
+            .style(theme.quiet_chrome())
             .wrap(Wrap { trim: false })
             .render(
                 Rect::new(debug_rect.x, debug_rect.y + 1, debug_rect.width, 2),
@@ -617,11 +658,36 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
                 .render(detail_rect, frame.buffer_mut());
         }
     }
+    // The pane that has the keys is marked: a heavy bar down the gutter between roster and
+    // transcript while the transcript is focused (the composer's label carries its own focus).
+    if !app.focus_input && !app.read_only_surface() && geometry.divider.height > 0 {
+        for y in geometry.divider.y..geometry.divider.bottom() {
+            frame
+                .buffer_mut()
+                .set_string(geometry.divider.x, y, "┃", theme.chrome());
+        }
+    }
+    // An overlay owns the screen: what is behind it is quieted, and it carries the one heavy,
+    // accented border. Only drawn while open, so ordinary frames pay nothing for it.
+    if let Some(rect) = dialog
+        && app.help.is_none()
+        && app.palette.is_none()
+    {
+        theme.dim_outside(frame.buffer_mut(), area, rect);
+    }
     if let Some(help) = &app.help {
-        crate::widgets::help::render(help, area, frame.buffer_mut());
+        if let Some(rect) = crate::widgets::help::modal_rect(area) {
+            theme.dim_outside(frame.buffer_mut(), area, rect);
+        }
+        crate::widgets::help::render_themed(help, area, frame.buffer_mut(), &theme);
     }
     if let Some(palette) = &app.palette {
-        crate::widgets::palette::render(palette, area, frame.buffer_mut());
+        theme.dim_outside(
+            frame.buffer_mut(),
+            area,
+            crate::widgets::palette::modal_rect(area),
+        );
+        crate::widgets::palette::render_themed(palette, area, frame.buffer_mut(), &theme);
     }
     theme.palette.finish_buffer(frame.buffer_mut());
 }

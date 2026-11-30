@@ -477,3 +477,102 @@ async fn terminal_failure_releases_unused_reserve_and_publishes_balance() {
         assert_eq!(published.unknown_calls, expected.2);
     }
 }
+
+// Exercise the documented per-request search contract without a provider call.
+async fn bounded_search(max: i64) -> Fixture {
+    const SEARCH: &str = "perplexity/sonar-pro-search";
+    let mut f = priced(max).await;
+    f.store
+        .call(|db| {
+            db.execute("UPDATE catalog SET slug=?", [SEARCH])?;
+            Ok(())
+        })
+        .unwrap();
+    for agent in &mut f.config.agents {
+        agent.model = SEARCH.into();
+    }
+    f.config.judge.model = SEARCH.into();
+    let binding = ExecutorBinding {
+        model: Text::new(SEARCH).unwrap(),
+        effort: ReasoningEffort::Medium,
+    };
+    let mut bindings: std::collections::BTreeMap<_, _> = f
+        .config
+        .agents
+        .iter()
+        .map(|a| (a.nick.to_string(), binding.clone()))
+        .collect();
+    bindings.insert("judge".into(), binding);
+    f.bus = squad_core::bus::InProcessBus::start(
+        squad_core::router::Router::new(
+            f.store.clone(),
+            f.config.agents.iter().map(|a| a.nick.clone()).collect(),
+            bindings,
+            max,
+        )
+        .unwrap(),
+    );
+    f
+}
+
+#[tokio::test]
+async fn fixed_fees_reserve_each_attempt_and_missing_search_price_refuses_start() {
+    for (bounded, pricing, max, expected) in [
+        (
+            true,
+            r#"{"prompt":"0","completion":"0","request":"0.002","web_search":"0.018"}"#,
+            39_999,
+            ErrorCode::DAILY_MAX_REACHED,
+        ),
+        (
+            true,
+            r#"{"prompt":"0","completion":"0"}"#,
+            1_000_000,
+            ErrorCode::COST_UNKNOWN,
+        ),
+        (
+            true,
+            r#"{"prompt":"0","completion":"0","web_search":"bad"}"#,
+            1_000_000,
+            ErrorCode::COST_UNKNOWN,
+        ),
+        (
+            false,
+            r#"{"prompt":"0","completion":"0","request":"0.002","web_search":"0.018"}"#,
+            1_000_000,
+            ErrorCode::COST_UNKNOWN,
+        ),
+    ] {
+        let f = if bounded {
+            bounded_search(max).await
+        } else {
+            priced(max).await
+        };
+        f.store.call(move |db| {
+            db.execute("UPDATE catalog SET pricing_json=?,supported_params_json='[\"web_search_options\"]'",[pricing])?;
+            Ok(())
+        }).unwrap();
+        let id = f.send("@member0 search").await[0];
+        assert!(
+            matches!(try_start(&f,id).await,RequestResult::Rejected{error,..} if error.code==expected)
+        );
+        assert_eq!(totals(&f), (0, 0, 0));
+        assert!(f.fake.captured_bodies().await.is_empty());
+    }
+    let f = bounded_search(40_000).await;
+    f.store
+        .call(|db| {
+            db.execute(
+                "UPDATE catalog SET pricing_json=?",
+                [r#"{"prompt":"0","completion":"0","request":"0.002","web_search":"0.018"}"#],
+            )?;
+            Ok(())
+        })
+        .unwrap();
+    let id = f.send("@member0 search").await[0];
+    assert!(matches!(
+        try_start(&f, id).await,
+        RequestResult::Internal(InternalResult::Started(_))
+    ));
+    assert_eq!(totals(&f), (0, 40_000, 1));
+}

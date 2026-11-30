@@ -37,6 +37,14 @@ async fn run_expected(command: &str, scenario: &str, malformed: bool) {
             reasoning_effort: None,
         })
         .collect();
+    if command.contains("perplexity") {
+        config.agents.push(config::AgentConfig {
+            nick: "perplexity".parse().unwrap(),
+            model: "perplexity/sonar-pro-search".into(),
+            persona: String::new(),
+            reasoning_effort: None,
+        });
+    }
     config.judge.model = "fixture/judge".into();
     config.budget.daily_max_usd = 200.;
     config.budget.debate_confirm_usd = 100.;
@@ -66,7 +74,7 @@ async fn run_expected(command: &str, scenario: &str, malformed: bool) {
     );
     let db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
     let mut human_steps = 0;
-    let done=tokio::time::timeout(Duration::from_secs(90),async {
+    let done=squad_test_support::timeout(Duration::from_secs(90), "offline_fixture.rs::run_expected",async {
         loop {
             let status: Option<(bool,String)>=db.query_row("SELECT active=0,COALESCE(json_extract(state_json,'$.state'),json_extract(state_json,'$.status')) FROM contests ORDER BY rowid DESC LIMIT 1",[],|r|Ok((r.get(0)?,r.get(1)?))).ok();
             if let Some((true,status))=status { let expected=if malformed {"FAILED"} else if command.contains("$debate") {"COMPLETED"} else {"COMPLETE"};
@@ -94,7 +102,7 @@ async fn run_expected(command: &str, scenario: &str, malformed: bool) {
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
     }).await;
-    if done.is_err() {
+    if let Err(timeout) = done {
         let state: String = db
             .query_row(
                 "SELECT state_json FROM contests ORDER BY rowid DESC LIMIT 1",
@@ -109,7 +117,7 @@ async fn run_expected(command: &str, scenario: &str, malformed: bool) {
             .unwrap()
             .map(Result::unwrap)
             .collect();
-        panic!("{command}: {state}; {errors:?}");
+        panic!("{timeout}; {command}: {state}; {errors:?}");
     }
     let failures: Vec<(String, String)> = db
         .prepare("SELECT kind,error_json FROM work WHERE error_json IS NOT NULL")
@@ -134,35 +142,39 @@ async fn run_expected(command: &str, scenario: &str, malformed: bool) {
     if scenario == "human-steps" {
         assert!(human_steps > 0);
     }
-    tokio::time::timeout(Duration::from_secs(3), async {
-        loop {
-            let state = room.state().await;
-            let mut events = Vec::new();
-            let mut cursor = None;
+    squad_test_support::timeout(
+        Duration::from_secs(3),
+        "offline_fixture.rs::run_expected",
+        async {
             loop {
-                let page = room.events_after(cursor, 500).await.unwrap();
-                if page.is_empty() {
+                let state = room.state().await;
+                let mut events = Vec::new();
+                let mut cursor = None;
+                loop {
+                    let page = room.events_after(cursor, 500).await.unwrap();
+                    if page.is_empty() {
+                        break;
+                    }
+                    cursor = page.last().map(|e| e.commit.seq);
+                    events.extend(page);
+                }
+                let budget = events
+                    .iter()
+                    .rev()
+                    .find_map(|event| match &event.content {
+                        EnvelopePayload::BudgetState(b) => Some(b),
+                        _ => None,
+                    })
+                    .expect("published accounting");
+                if budget.reserved_usd == state.daily_spend.reserved_usd
+                    && budget.spent_usd == state.daily_spend.spent_usd
+                {
                     break;
                 }
-                cursor = page.last().map(|e| e.commit.seq);
-                events.extend(page);
+                tokio::time::sleep(Duration::from_millis(10)).await;
             }
-            let budget = events
-                .iter()
-                .rev()
-                .find_map(|event| match &event.content {
-                    EnvelopePayload::BudgetState(b) => Some(b),
-                    _ => None,
-                })
-                .expect("published accounting");
-            if budget.reserved_usd == state.daily_spend.reserved_usd
-                && budget.spent_usd == state.daily_spend.spent_usd
-            {
-                break;
-            }
-            tokio::time::sleep(Duration::from_millis(10)).await;
-        }
-    })
+        },
+    )
     .await
     .expect("live balance must converge to the durable reservation release");
     room.shutdown().await.unwrap();
@@ -215,7 +227,7 @@ mode!(
 
 #[test]
 fn list_names_every_scenario() {
-    assert_eq!(offline::SCENARIOS.len(), 11);
+    assert_eq!(offline::SCENARIOS.len(), 14);
     for name in [
         "happy",
         "slow",
@@ -228,6 +240,9 @@ fn list_names_every_scenario() {
         "accounting-timeout",
         "one-member-offline",
         "human-steps",
+        "fail-once-429",
+        "fail-once-500",
+        "soak",
     ] {
         assert!(offline::SCENARIOS.contains(&name));
     }
@@ -257,16 +272,20 @@ async fn transport_failure(scenario: &str) -> squad_agents::openrouter::Transpor
         },
         tokio_util::sync::CancellationToken::new(),
     );
-    tokio::time::timeout(Duration::from_secs(5), async {
-        while let Some(event) = std::future::poll_fn(|cx| stream.as_mut().poll_next(cx)).await {
-            match event {
-                StreamEvent::AttemptFailed { error, .. } => return error,
-                StreamEvent::Complete { .. } => panic!("{scenario} unexpectedly completed"),
-                _ => {}
+    squad_test_support::timeout(
+        Duration::from_secs(5),
+        "offline_fixture.rs::transport_failure",
+        async {
+            while let Some(event) = std::future::poll_fn(|cx| stream.as_mut().poll_next(cx)).await {
+                match event {
+                    StreamEvent::AttemptFailed { error, .. } => return error,
+                    StreamEvent::Complete { .. } => panic!("{scenario} unexpectedly completed"),
+                    _ => {}
+                }
             }
-        }
-        panic!("{scenario} ended without a classified failure")
-    })
+            panic!("{scenario} ended without a classified failure")
+        },
+    )
     .await
     .expect("fixture failure must arrive promptly")
 }
@@ -479,11 +498,13 @@ async fn environment_block_loads_concrete_fixture_models() {
         default_data_dir: root.path().join("data"),
     };
     let config = SquadConfig::load_with_env(&options, &exports).unwrap();
-    assert_eq!(config.agents.len(), 6);
-    for (i, agent) in config.agents.iter().enumerate() {
+    assert_eq!(config.agents.len(), 7);
+    for (i, agent) in config.agents.iter().take(6).enumerate() {
         assert_eq!(agent.nick.to_string(), format!("member{i}"));
         assert_eq!(agent.model, format!("fixture/member{i}"));
     }
+    assert_eq!(config.agents[6].nick.as_str(), "perplexity");
+    assert_eq!(config.agents[6].model, "perplexity/sonar-pro-search");
     assert_eq!(config.judge.model, "fixture/judge");
     assert_eq!(config.defaults.rounds, 1);
 }
@@ -496,4 +517,123 @@ async fn malformed_members_report_mode_invalid_output() {
         true,
     )
     .await;
+}
+
+#[tokio::test]
+async fn leftover_slow_catalog_has_no_completion_delay() {
+    let server = offline::OfflineServer::start("slow", 0, 10_000)
+        .await
+        .unwrap();
+    let response = tokio::time::timeout(
+        Duration::from_secs(5),
+        reqwest::get(format!("{}models", server.base_url)),
+    )
+    .await
+    .expect("catalog must not inherit the ten-second completion delay")
+    .unwrap();
+    assert!(response.status().is_success());
+}
+
+#[tokio::test]
+async fn seven_member_room_completes_rank_without_response_format_and_debate_with_perplexity() {
+    run("@all $rank prioritize by user impact for the perplexity fixture\n--\nRepair data loss\nImprove search\nRefresh icons").await;
+    run("@member0 @perplexity $debate Compare release approaches @judge").await;
+}
+
+#[tokio::test]
+async fn seven_member_all_and_perplexity_replies_preserve_sources_and_actual_cost() {
+    let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let env = server
+        .environment()
+        .lines()
+        .map(|line| {
+            let (k, v) = line
+                .strip_prefix("export ")
+                .unwrap()
+                .split_once('=')
+                .unwrap();
+            (k.to_owned(), v.trim_matches('\'').to_owned())
+        })
+        .collect::<BTreeMap<_, _>>();
+    let root = tempfile::tempdir().unwrap();
+    let options = config::LoadOptions {
+        env_file: None,
+        data_dir: Some(root.path().join("data")),
+        working_dir: root.path().into(),
+        config_dir: None,
+        default_data_dir: root.path().join("data"),
+    };
+    let config = SquadConfig::load_with_env(&options, &env).unwrap();
+    let room = RoomHandle::open_with_client(
+        config.clone(),
+        "main",
+        OpenMode::Interactive,
+        OpenRouterClient::new(&server.base_url, "fixture-key").unwrap(),
+    )
+    .await
+    .unwrap();
+    let db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
+    for (command, count) in [
+        ("@all Give a release tip", 7_i64),
+        ("@perplexity Give a source", 8),
+    ] {
+        let ctx = parser::ParseContext {
+            roster: config.agents.iter().map(|a| a.nick.clone()).collect(),
+            ..Default::default()
+        };
+        let meta = Default::default();
+        let parsed = parse(command, &meta, &ctx).unwrap();
+        assert!(matches!(
+            room.submit(
+                Request::from_parsed_with_context(EventId::new(), parsed, &meta, &ctx, true)
+                    .unwrap()
+            )
+            .await,
+            RequestResult::Accepted { .. }
+        ));
+        squad_test_support::timeout(Duration::from_secs(30), "offline_fixture.rs::seven_member_all_and_perplexity_replies_preserve_sources_and_actual_cost", async {
+            loop {
+                let n: i64 = db
+                    .query_row(
+                        "SELECT COUNT(*) FROM work WHERE status='completed'",
+                        [],
+                        |r| r.get(0),
+                    )
+                    .unwrap();
+                if n == count {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .unwrap();
+    }
+    let events = squad_store::events::page(&db, None, usize::MAX).unwrap();
+    let sources=events.iter().filter(|e| matches!(&e.content,EnvelopePayload::MessageFinal(m) if m.content.contains("Sources\n- https://example.com/fixture-source"))).count();
+    assert_eq!(sources, 2);
+    let accounts = events
+        .iter()
+        .filter(|e| matches!(e.content, EnvelopePayload::UsageRecord(_)))
+        .count();
+    let budgets = events
+        .iter()
+        .filter(|e| matches!(e.content, EnvelopePayload::BudgetState(_)))
+        .count();
+    eprintln!(
+        "eight replies: {accounts} UsageRecord events, {budgets} BudgetState events, {} total events",
+        events.len()
+    );
+    assert!(accounts <= 8 * 6, "per-chunk accounting: {accounts}");
+    let mut per_work = BTreeMap::new();
+    for event in &events {
+        if let EnvelopePayload::UsageRecord(record) = &event.content {
+            *per_work.entry(record.work_id).or_insert(0usize) += 1;
+        }
+    }
+    assert_eq!(per_work.len(), 8);
+    assert!(per_work.values().all(|count| *count == 4), "{per_work:?}");
+
+    assert!(events.iter().any(|e| matches!(&e.content,EnvelopePayload::UsageRecord(u) if u.provider_metadata.contains_key("citations") && u.provider_metadata.contains_key("search_results"))));
+    room.shutdown().await.unwrap();
 }

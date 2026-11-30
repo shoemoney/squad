@@ -298,15 +298,8 @@ fn dispatch_unit(
     ).optional()?;
     let (context, published, pricing, supported) = row.ok_or_else(unknown)?;
     let pricing: serde_json::Value = serde_json::from_str(&pricing)?;
-    let price = |key: &str| {
-        pricing[key]
-            .as_str()
-            .and_then(|s| s.parse::<f64>().ok())
-            .or_else(|| pricing[key].as_f64())
-            .filter(|p| p.is_finite() && *p >= 0.0)
-            .ok_or_else(unknown)
-    };
     let supported: Vec<String> = serde_json::from_str(&supported)?;
+    let prices = CatalogPrices::for_model(grant.binding.model.as_str(), &pricing, &supported)?;
     let reasoning = if supported.iter().any(|p| p == "reasoning") {
         constants::reasoning_budget(constants::effective_effort(
             &grant.work.kind,
@@ -338,8 +331,7 @@ fn dispatch_unit(
     // The adapter refuses any prompt above this budget, so it also bounds the estimate.
     let ceiling = context.saturating_sub(output + 1024.max(context.div_ceil(20)));
     let input = input_tokens.map_or(ceiling, |tokens| tokens.min(ceiling));
-    reservation_micros(input as f64 * price("prompt")? + output as f64 * price("completion")?)
-        .map_err(|_| unknown())
+    reservation_micros(prices.cost(input, output)).map_err(|_| unknown())
 }
 
 /// Remaining permitted attempts for ordinary work, counting the one about to run.
@@ -599,4 +591,83 @@ pub fn release_contest(db: &Connection, id: ContestId) -> Result<()> {
         [id.to_string()],
     )?;
     Ok(())
+}
+
+/// Catalog dollars per token and fixed fees per provider attempt. Search-capable
+/// models require a documented per-request fee bound before admission.
+#[derive(Clone, Copy, Debug)]
+pub struct CatalogPrices {
+    pub prompt: f64,
+    pub completion: f64,
+    pub fixed: f64,
+}
+impl CatalogPrices {
+    /// Admission requires a documented bound on fixed search charges.
+    pub fn for_model(
+        model: &str,
+        pricing: &serde_json::Value,
+        supported: &[String],
+    ) -> Result<Self> {
+        let prices = Self::parse(pricing, supported)?;
+        // Sonar Pro Search is explicitly priced per request, including its
+        // internal searches: https://openrouter.ai/perplexity/sonar-pro-search
+        // No generic max-search parameter is sent by this client. Other native
+        // search fees have no proven bound, so do not admit them as one search.
+        let has_search_charge = pricing.get("web_search").is_some_and(|v| {
+            v.as_str()
+                .and_then(|v| v.parse::<f64>().ok())
+                .or_else(|| v.as_f64())
+                .is_some_and(|v| v > 0.0)
+        });
+        if has_search_charge && model != "perplexity/sonar-pro-search" {
+            return Err(StoreError::Domain(
+                ErrorCode::COST_UNKNOWN,
+                "Search charges have no documented per-request bound",
+            ));
+        }
+        Ok(prices)
+    }
+
+    pub fn parse(pricing: &serde_json::Value, supported: &[String]) -> Result<Self> {
+        let unknown = || {
+            StoreError::Domain(
+                ErrorCode::COST_UNKNOWN,
+                "Resolved model pricing is unavailable",
+            )
+        };
+        let price = |key: &str| -> Result<f64> {
+            pricing[key]
+                .as_str()
+                .and_then(|s| s.parse::<f64>().ok())
+                .or_else(|| pricing[key].as_f64())
+                .filter(|p| p.is_finite() && *p >= 0.0)
+                .ok_or_else(unknown)
+        };
+        // Omitted optional fees mean not charged, except a search-capable model
+        // must publish its search price. Present but malformed fees fail closed.
+        let request = if pricing.get("request").is_some() {
+            price("request")?
+        } else {
+            0.0
+        };
+        let search = if pricing.get("web_search").is_some()
+            || supported.iter().any(|p| p == "web_search_options")
+        {
+            price("web_search")?
+        } else {
+            0.0
+        };
+        let fixed = request + search;
+        if !fixed.is_finite() {
+            return Err(unknown());
+        }
+        Ok(Self {
+            prompt: price("prompt")?,
+            completion: price("completion")?,
+            fixed,
+        })
+    }
+    pub fn cost(self, input: u64, output: u64) -> f64 {
+        input as f64 * self.prompt + output as f64 * self.completion + self.fixed
+    }
 }

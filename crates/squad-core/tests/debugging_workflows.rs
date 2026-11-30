@@ -592,12 +592,16 @@ async fn public_one_shot_reaches_human_then_isolates_and_exports() {
         )
         .unwrap()
     };
-    tokio::time::timeout(std::time::Duration::from_secs(30), async {
-        while state(&f).state != DebuggingStatus::AwaitingHuman {
-            assert!(!state(&f).state.is_terminal(), "{:?}", state(&f));
-            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
-        }
-    })
+    squad_test_support::timeout(
+        std::time::Duration::from_secs(30),
+        "debugging_workflows.rs::public_one_shot_reaches_human_then_isolates_and_exports",
+        async {
+            while state(&f).state != DebuggingStatus::AwaitingHuman {
+                assert!(!state(&f).state.is_terminal(), "{:?}", state(&f));
+                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+            }
+        },
+    )
     .await
     .expect("public Debug did not reach human selection");
     let db = rusqlite::Connection::open(f.config.data_dir.join("squad.db")).unwrap();
@@ -621,11 +625,15 @@ async fn public_one_shot_reaches_human_then_isolates_and_exports() {
         matches!(result, RequestResult::Accepted { .. }),
         "{result:?}"
     );
-    tokio::time::timeout(std::time::Duration::from_secs(30), async {
-        while !state(&f).state.is_terminal() {
-            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
-        }
-    })
+    squad_test_support::timeout(
+        std::time::Duration::from_secs(30),
+        "debugging_workflows.rs::public_one_shot_reaches_human_then_isolates_and_exports",
+        async {
+            while !state(&f).state.is_terminal() {
+                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+            }
+        },
+    )
     .await
     .expect("public Debug did not complete after human result");
     assert_eq!(

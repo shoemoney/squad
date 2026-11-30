@@ -2,30 +2,30 @@
 source: crates/squad-tui/tests/m4a_audit.rs
 expression: debug
 ---
- SQUAD   /   main   ·   six minds, one room
+ SQUAD   /   main   ·   many minds, one room
 $0.00 ???????? $0.00 · pending $0.00 · remaining $0.00
-alpha                Debug · Esc Close · draws 23 · feed 41
-idle W0 L0           draws = frames · feed = events · max_feed_batch = peak events per tick
-n/a tok · n/a
-beta                 draws 23
-idle W0 L0           feed_items 41
-n/a tok · n/a        max_feed_batch 17
-gamma
-idle W0 L0
-n/a tok · n/a
-
-
-
-
-
-
-
-
-
-
-
-
-
+alpha                ╭ Diagnostics ────────────────────────────────────────────────────────────────────────────────────╮
+idle W0 L0           │ Debug · Esc Close · draws 23 · feed 41                                                          │
+n/a tok · n/a        │ draws = frames · feed = events · max_feed_batch = peak events per tick                          │
+beta                 │                                                                                                 │
+idle W0 L0           │ draws 23                                                                                        │
+n/a tok · n/a        │ feed_items 41                                                                                   │
+gamma                │ max_feed_batch 17                                                                               │
+idle W0 L0           │                                                                                                 │
+n/a tok · n/a        │                                                                                                 │
+                     │                                                                                                 │
+                     │                                                                                                 │
+                     │                                                                                                 │
+                     │                                                                                                 │
+                     │                                                                                                 │
+                     │                                                                                                 │
+                     │                                                                                                 │
+                     │                                                                                                 │
+                     │                                                                                                 │
+                     │                                                                                                 │
+                     │                                                                                                 │
+                     │                                                                                                 │
+                     ╰─────────────────────────────────────────────────────────────────────────────────────────────────╯
 Next: Write @all and a question, then press Enter.
 
 

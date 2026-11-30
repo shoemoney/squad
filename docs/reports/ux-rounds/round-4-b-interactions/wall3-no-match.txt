@@ -1,0 +1,24 @@
+
+
+  ┌Commands──────────────────────────────────────────────────────────────────┐
+  │Filter: zzzxxyy                                                           │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │                                                                          │
+  │No matches · try an action or key · Ctrl+U clears                         │
+  │Up / Down move · PgUp / PgDn page                                         │
+  │Enter run / insert · Esc close · 0 of 0                                   │
+  │                                                                          │
+  └──────────────────────────────────────────────────────────────────────────┘
+
+

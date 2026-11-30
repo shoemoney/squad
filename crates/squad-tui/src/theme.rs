@@ -1,6 +1,12 @@
 //! Stable palette identities and default-foreground prose.
 use crate::fx::{ColorTier, Palette, Role, ThemeMode};
-use ratatui::style::{Modifier, Style};
+use ratatui::{
+    buffer::Buffer,
+    layout::Rect,
+    style::{Modifier, Style},
+    text::Span,
+    widgets::{Block, BorderType, Padding},
+};
 #[derive(Debug, Clone)]
 pub struct Theme {
     pub palette: Palette,
@@ -27,7 +33,8 @@ impl Theme {
         match self.palette.role(Role::Muted) {
             ratatui::style::Color::Reset => {
                 if self.mode() == ThemeMode::Light && !self.is_mono() {
-                    Style::default()
+                    // No grey meets text contrast in the 16-colour light tier: quiet is slanted.
+                    Style::default().add_modifier(Modifier::ITALIC)
                 } else {
                     Style::default().add_modifier(Modifier::DIM)
                 }
@@ -71,5 +78,98 @@ impl Theme {
     }
     pub fn body(&self) -> Style {
         Style::default()
+    }
+    /// The nine roles every screen draws from: text, quiet, accent, focus, success, warning,
+    /// error, border and selected. Panels, strips and cards all go through these, so a colour
+    /// means the same thing everywhere and mono carries the same distinctions as symbols and
+    /// weight instead.
+    pub fn success(&self) -> Style {
+        self.semantic(Role::Success, Modifier::BOLD)
+    }
+    pub fn warning(&self) -> Style {
+        self.semantic(Role::Warning, Modifier::BOLD)
+    }
+    pub fn error(&self) -> Style {
+        self.semantic(Role::Error, Modifier::BOLD)
+    }
+    pub fn border(&self) -> Style {
+        self.rule()
+    }
+    /// The highlighted row of a list. Reverse video survives every colour tier.
+    pub fn selected(&self) -> Style {
+        Style::default().add_modifier(Modifier::REVERSED)
+    }
+    fn semantic(&self, role: Role, mono: Modifier) -> Style {
+        match self.palette.role(role) {
+            ratatui::style::Color::Reset => Style::default().add_modifier(mono),
+            colour => Style::default().fg(colour).add_modifier(Modifier::BOLD),
+        }
+    }
+    /// A framed surface: rounded quiet border, the title padded away from the corners in
+    /// bold, one column of padding inside. An empty title draws no label. Reverse video is
+    /// kept for the one focused element, so a title here is weight, not a bar.
+    pub fn panel<'a>(&self, title: &'a str) -> Block<'a> {
+        self.framed(title, self.chrome())
+    }
+    /// A panel that has the keys: the same frame with the title as the focus label.
+    pub fn panel_focused<'a>(&self, title: &'a str) -> Block<'a> {
+        self.framed(title, self.focus_label())
+    }
+    fn framed<'a>(&self, title: &'a str, title_style: Style) -> Block<'a> {
+        let block = Block::bordered()
+            .border_type(BorderType::Rounded)
+            .border_style(self.border())
+            .padding(Padding::horizontal(1));
+        if title.is_empty() {
+            block
+        } else {
+            block.title(Span::styled(format!(" {title} "), title_style))
+        }
+    }
+    /// A surface that owns the screen: heavy border in the accent, the title as the focus
+    /// label. Mono has no hue, so the heavy border and the reversed title carry it.
+    pub fn overlay<'a>(&self, title: &'a str) -> Block<'a> {
+        let edge = if self.is_mono() {
+            Style::default().add_modifier(Modifier::BOLD)
+        } else {
+            self.accent().add_modifier(Modifier::BOLD)
+        };
+        let block = Block::bordered()
+            .border_type(BorderType::Thick)
+            .border_style(edge)
+            .padding(Padding::horizontal(1));
+        if title.is_empty() {
+            block
+        } else {
+            block.title(Span::styled(format!(" {title} "), self.focus_label()))
+        }
+    }
+    /// Quiet everything on screen outside `keep`, so the overlay is the only live thing.
+    /// Dark and mono add the terminal's faint; a light theme has no faint (it would be
+    /// stripped to a blend), so it flattens colour to the quiet grey instead.
+    pub fn dim_outside(&self, buf: &mut Buffer, area: Rect, keep: Rect) {
+        let area = area.intersection(buf.area);
+        let flatten = self.mode() == ThemeMode::Light && !self.is_mono();
+        let quiet = self.palette.role(Role::Muted);
+        for y in area.y..area.bottom() {
+            for x in area.x..area.right() {
+                if keep.contains((x, y).into()) {
+                    continue;
+                }
+                let cell = &mut buf[(x, y)];
+                if flatten {
+                    // The backdrop is meant to recede, so bright black is fine even where
+                    // it is under text contrast.
+                    cell.fg = if quiet == ratatui::style::Color::Reset {
+                        ratatui::style::Color::DarkGray
+                    } else {
+                        quiet
+                    };
+                    cell.modifier.remove(Modifier::BOLD);
+                } else {
+                    cell.modifier.insert(Modifier::DIM);
+                }
+            }
+        }
     }
 }

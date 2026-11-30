@@ -41,7 +41,11 @@ pub struct Report {
 /// The closing line: the single most important next step, or "ready".
 pub fn summary(text: &str, code: u8) -> String {
     if code == 0 {
-        return "You're ready: run `squad`.\n".into();
+        return if text.contains("Online checks not run") {
+            "Offline checks passed; online checks were not run. Run `squad doctor --online` to test your key before starting `squad`.\n".into()
+        } else {
+            "Checks passed: run `squad`.\n".into()
+        };
     }
     let mut lines = text.lines();
     let fix = lines
@@ -96,6 +100,16 @@ pub fn run(
             text.push_str(&environment_lines(config, effective));
         }
         Err(errors) => {
+            if options.env_file.is_none()
+                && let Ok(Some(path)) = options.selected_env_file()
+                && path == options.working_dir.join(".env")
+            {
+                let _ = writeln!(
+                    text,
+                    "Working-directory environment file: {}. --env-file overrides this selection.",
+                    path.display()
+                );
+            }
             for error in errors {
                 let _ = writeln!(
                     text,
@@ -126,14 +140,23 @@ pub fn run(
             "missing"
         }
     );
+    if let Ok(config) = config
+        && !config.openrouter_api_key.has_standard_prefix()
+    {
+        text.push_str("Credential format: WARN - key lacks the usual sk-or- prefix; squad doctor --online tests whether it is accepted.\n");
+    }
     let resolved_data_dir = effective.data_dir(options);
     text.push_str("Online checks not run (use --online).\n");
     let writable = match resolved_data_dir
         .as_ref()
         .map_err(ToString::to_string)
         .and_then(|path| {
-            crate::paths::check_writable(path)
-                .map_err(|_| format!("Data directory is not writable: {}.", path.display()))
+            crate::paths::check_writable(path).map_err(|error| {
+                format!(
+                    "Data directory is not writable: {}. Cause: {error}",
+                    path.display()
+                )
+            })
         }) {
         Ok(()) => {
             let path = resolved_data_dir.as_ref().expect("resolved writable path");
@@ -158,7 +181,7 @@ pub fn run(
         Err(error) => {
             let _ = writeln!(
                 text,
-                "Data directory: FAIL - {error}\nFix: squad doctor --data-dir <writable-directory> (choose a directory owned by your user)."
+                "Data directory: FAIL - {error}\nFix: use squad --data-dir <writable-directory> (choose a directory owned by your user)."
             );
             false
         }
@@ -195,6 +218,7 @@ pub fn run(
             .map_or(150.0, |config| config.budget.daily_max_usd);
         let day = chrono::Local::now().format("%Y-%m-%d").to_string();
         for check in [
+            squad_cli::diagnostics::integrity(path),
             squad_cli::diagnostics::accounting(path, &day, limit),
             squad_cli::diagnostics::identities(path),
             squad_cli::diagnostics::storage(
@@ -243,7 +267,7 @@ pub fn run(
         ) {
             let _ = writeln!(
                 text,
-                "Logging: FAIL - {error}\nFix: squad doctor --data-dir <writable-directory> (logs must be writable by your user)."
+                "Logging: FAIL - {error}\nFix: use squad --data-dir <writable-directory> (logs must be writable by your user)."
             );
             failed = true;
         } else {
@@ -459,7 +483,7 @@ mod tests {
     fn summary_names_one_next_step_or_ready() {
         assert_eq!(
             summary("Overall: PASS\n", 0),
-            "You're ready: run `squad`.\n"
+            "Checks passed: run `squad`.\n"
         );
         assert_eq!(
             summary(

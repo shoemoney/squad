@@ -6,13 +6,14 @@ use crate::resolver::Model;
 use squad_protocol::config::{AgentConfig, ConfigError, ReasoningEffort, SquadConfig};
 use squad_protocol::constants as limits;
 
-pub const DEFAULT_MODELS: [(&str, &str); 6] = [
+pub const DEFAULT_MODELS: [(&str, &str); 7] = [
     ("claude", "~anthropic/claude-opus-latest"),
     ("fable", "~anthropic/claude-fable-latest"),
     ("openai", "~openai/gpt-sol-latest"),
     ("gemini", "google/gemini-4-neon"),
     ("grok", "~x-ai/grok-latest"),
     ("muse", "meta/muse-wonder"),
+    ("perplexity", "perplexity/sonar-pro-search"),
 ];
 
 #[derive(Clone, Copy, Debug)]

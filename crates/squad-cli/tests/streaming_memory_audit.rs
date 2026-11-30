@@ -101,13 +101,17 @@ async fn six_and_twelve_agent_streaming_for_thirty_minutes() {
         }
         waves += 1;
         for (workers, fixture, _) in &rooms {
-            tokio::time::timeout(Duration::from_secs(60), async {
-                while fixture.scalar("SELECT COUNT(*) FROM events WHERE kind='message.final'")
-                    != (waves * workers) as i64
-                {
-                    tokio::time::sleep(Duration::from_millis(25)).await;
-                }
-            })
+            squad_test_support::timeout(
+                Duration::from_secs(60),
+                "streaming_memory_audit.rs::six_and_twelve_agent_streaming_for_thirty_minutes",
+                async {
+                    while fixture.scalar("SELECT COUNT(*) FROM events WHERE kind='message.final'")
+                        != (waves * workers) as i64
+                    {
+                        tokio::time::sleep(Duration::from_millis(25)).await;
+                    }
+                },
+            )
             .await
             .expect("streaming wave failed to complete");
         }

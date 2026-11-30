@@ -13,15 +13,20 @@ fn cost(model: &FrozenModel, input: u64, output: u64) -> Result<f64, ErrorCode> 
     if model.resolved_slug.trim().is_empty() || model.context_tokens == 0 {
         return Err(ErrorCode::MODEL_UNAVAILABLE);
     }
-    if ![model.input_usd_per_million, model.output_usd_per_million]
-        .iter()
-        .all(|n| n.is_finite() && *n >= 0.0)
+    if ![
+        model.input_usd_per_million,
+        model.output_usd_per_million,
+        model.fixed_usd_per_call,
+    ]
+    .iter()
+    .all(|n| n.is_finite() && *n >= 0.0)
     {
         return Err(ErrorCode::CONFIG_INVALID);
     }
     let value = (input as f64 * model.input_usd_per_million
         + output as f64 * model.output_usd_per_million)
-        / 1_000_000.0;
+        / 1_000_000.0
+        + model.fixed_usd_per_call;
     if !value.is_finite() {
         return Err(ErrorCode::CONFIG_INVALID);
     }

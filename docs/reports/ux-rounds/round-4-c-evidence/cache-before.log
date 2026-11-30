@@ -1,0 +1,25 @@
+   Compiling squad-tui v0.5.0 (/home/shoemoney/.t3/worktrees/Squad/ux-r4-c-outcomes-110e1281937e384d/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.18s
+     Running tests/ux_r4_outcomes.rs (target/debug/deps/ux_r4_outcomes-ab696bcec20462de)
+
+running 1 test
+test cached_older_card_refreshes_export_target_without_resize_or_details_toggle ... FAILED
+
+failures:
+
+---- cached_older_card_refreshes_export_target_without_resize_or_details_toggle stdout ----
+
+thread 'cached_older_card_refreshes_export_target_without_resize_or_details_toggle' (2716124) panicked at crates/squad-tui/tests/ux_r4_outcomes.rs:411:5:
+Failed
+Too few valid comparisons were returned to rank the items.
+Run it again: edit and resubmit the contest command.
+/export rank · F7 details
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    cached_older_card_refreshes_export_target_without_resize_or_details_toggle
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p squad-tui --test ux_r4_outcomes`

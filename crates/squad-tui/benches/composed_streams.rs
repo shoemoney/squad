@@ -153,12 +153,21 @@ fn run(width: u16, height: u16, seconds: u64) -> io::Result<()> {
     let load_start = fs::read_to_string("/proc/loadavg").unwrap_or_default();
     let mut latency = vec![];
     let mut frame_count = 0u64;
+    let mut memory_sample = 0u64;
     let mut deltas = 0u64;
     while start.elapsed() < Duration::from_secs(seconds) {
         thread::sleep(next.saturating_duration_since(Instant::now()));
         let frame_start = Instant::now();
         let mut pending = vec![];
         let elapsed = start.elapsed();
+        if elapsed.as_secs() >= memory_sample {
+            eprintln!(
+                "{width}x{height}: rss_elapsed_s={} {}",
+                elapsed.as_secs(),
+                memory()
+            );
+            memory_sample += 60;
+        }
         while elapsed >= Duration::from_millis(key * 83) {
             if app.input.text().len() >= 40 {
                 app.input
@@ -188,7 +197,11 @@ fn run(width: u16, height: u16, seconds: u64) -> io::Result<()> {
                     correlation_id: generation.trigger_event_id,
                     causation_id: None,
                     sender: Actor::Member(
-                        Nick::new(squad_tui::fx::palette::MEMBERS[i % 6]).unwrap(),
+                        Nick::new(
+                            squad_tui::fx::palette::MEMBERS
+                                [i % squad_tui::fx::palette::MEMBERS.len()],
+                        )
+                        .unwrap(),
                     ),
                     recipients: vec![Recipient::Me],
                     created_at: std::time::SystemTime::now().into(),
@@ -349,6 +362,9 @@ fn run(width: u16, height: u16, seconds: u64) -> io::Result<()> {
     let p95 = percentile(&mut draws, 0.95);
     let p99 = percentile(&mut draws, 0.99);
     let key_p95 = percentile(&mut latency, 0.95);
+    let key_p99 = percentile(&mut latency, 0.99);
+    let frame_max = work.iter().copied().fold(0., f64::max);
+    eprintln!("{width}x{height}: key_p99_ms={key_p99:.3} frame_max_ms={frame_max:.3}");
     let work_p95 = percentile(&mut work, 0.95);
     let work_p99 = percentile(&mut work, 0.99);
     let load_end = fs::read_to_string("/proc/loadavg").unwrap_or_default();
@@ -373,6 +389,9 @@ fn main() -> io::Result<()> {
         .map_or(Ok(300), |s| s.parse::<u64>().map_err(io::Error::other))?;
     assert!(seconds > 0);
     for (width, height) in [(140, 42), (80, 24), (200, 60)] {
+        if env::var("COMPOSED_VIEWPORT").is_ok_and(|size| size != format!("{width}x{height}")) {
+            continue;
+        }
         run(width, height, seconds)?;
     }
     Ok(())

@@ -3,41 +3,51 @@ use squad_protocol::{forecast::*, *};
 use std::collections::BTreeMap;
 /// Structural numeric fields never enter the bundle. Scrub numeric prose too.
 pub fn withhold(text: &str) -> String {
-    let pattern = r"(?ix)(?:\b\d+(?:\.\d+)?\s*(?:%|percent\b))|(?:(?:\b0\.\d+|\B\.\d+|\b1\.0+)\b)|(?:\b\d+(?:\.\d+)?\s*(?:in|to|:)\s*\d+(?:\.\d+)?\b)";
-    regex::Regex::new(pattern)
-        .expect("constant pattern")
-        .replace_all(text, "[number withheld]")
-        .into_owned()
+    static PATTERN: std::sync::LazyLock<regex::Regex> = std::sync::LazyLock::new(|| {
+        let pattern = r"(?ix)(?:\b\d+(?:\.\d+)?\s*(?:%|percent\b))|(?:(?:\b0\.\d+|\B\.\d+|\b1\.0+)\b)|(?:\b\d+(?:\.\d+)?\s*(?:in|to|:)\s*\d+(?:\.\d+)?\b)";
+        regex::Regex::new(pattern).expect("constant pattern")
+    });
+    PATTERN.replace_all(text, "[number withheld]").into_owned()
 }
 pub fn blind(text: &str, setup: &ForecastSetup) -> String {
-    let mut tokens = setup.redaction_tokens.clone();
-    tokens.extend(setup.participants.iter().map(ToString::to_string));
-    tokens.extend(setup.models.values().map(|m| m.model.to_string()));
-    let extra = tokens
-        .iter()
-        .flat_map(|s| s.split(['/', '-', '_', '.', '~']))
-        .filter(|s| s.chars().any(char::is_alphabetic))
-        .map(str::to_owned)
-        .collect::<Vec<_>>();
-    tokens.extend(extra);
-    tokens.retain(|t| !t.is_empty());
-    tokens.sort_by_key(|t| std::cmp::Reverse(t.len()));
-    tokens.dedup();
-    if tokens.is_empty() {
-        return text.into();
-    }
-    let pat = format!(
-        r"(?i)\b(?:{})\b",
-        tokens
+    Blind::new(setup).apply(text)
+}
+/// Scoped to one bundle or JSON traversal; never retains another room's identities.
+pub(crate) struct Blind(Option<regex::Regex>);
+impl Blind {
+    pub(crate) fn new(setup: &ForecastSetup) -> Self {
+        let mut tokens = setup.redaction_tokens.clone();
+        tokens.extend(setup.participants.iter().map(ToString::to_string));
+        tokens.extend(setup.models.values().map(|m| m.model.to_string()));
+        let extra = tokens
             .iter()
-            .map(|s| regex::escape(s.trim_start_matches('~')))
-            .collect::<Vec<_>>()
-            .join("|")
-    );
-    regex::Regex::new(&pat)
-        .expect("escaped tokens")
-        .replace_all(text, "[redacted]")
-        .into_owned()
+            .flat_map(|s| s.split(['/', '-', '_', '.', '~']))
+            .filter(|s| s.chars().any(char::is_alphabetic))
+            .map(str::to_owned)
+            .collect::<Vec<_>>();
+        tokens.extend(extra);
+        tokens.retain(|t| !t.is_empty());
+        tokens.sort_by_key(|t| std::cmp::Reverse(t.len()));
+        tokens.dedup();
+        if tokens.is_empty() {
+            return Self(None);
+        }
+        let pat = format!(
+            r"(?i)\b(?:{})\b",
+            tokens
+                .iter()
+                .map(|s| regex::escape(s.trim_start_matches('~')))
+                .collect::<Vec<_>>()
+                .join("|")
+        );
+        Self(Some(regex::Regex::new(&pat).expect("escaped tokens")))
+    }
+    pub(crate) fn apply(&self, text: &str) -> String {
+        self.0.as_ref().map_or_else(
+            || text.into(),
+            |pattern| pattern.replace_all(text, "[redacted]").into_owned(),
+        )
+    }
 }
 pub fn bundle(
     recipient: &MemberNick,
@@ -45,7 +55,8 @@ pub fn bundle(
     labels: &BTreeMap<MemberNick, String>,
     setup: &ForecastSetup,
 ) -> ForecastBundle {
-    let clean = |s: &str| withhold(&blind(s, setup));
+    let redactor = Blind::new(setup);
+    let clean = |s: &str| withhold(&redactor.apply(s));
     let mut entries = first
         .iter()
         .filter(|(n, _)| *n != recipient)

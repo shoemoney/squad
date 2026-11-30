@@ -1,0 +1,36 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 771  of event 'cpu/cycles/P'
+# Event count (approx.): 7624972015
+#
+# Overhead  Command          Shared Object                 Symbol                                                                                                                                                                                                                                                                                                                      
+# ........  ...............  ............................  ............................................................................................................................................................................................................................................................................................................................
+#
+    70.19%  long_session_se  ux_r4_speed-4795061196029e33  [.] <unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator>::next
+            |          
+            |--59.19%--<unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator>::next
+            |          
+            |--5.60%--<unicode_segmentation::grapheme::GraphemeCursor>::grapheme_category
+            |          
+             --3.35%--<alloc::vec::Vec<usize> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<usize, core::iter::adapters::chain::Chain<core::iter::adapters::map::Map<unicode_segmentation::grapheme::GraphemeIndices, <squad_tui::search::SearchState>::refresh::{closure#2}>, core::iter::sources::once::Once<usize>>>>::from_iter
+
+    10.30%  long_session_se  ux_r4_speed-4795061196029e33  [.] squad_tui::markdown::sanitize
+            |          
+             --9.93%--squad_tui::markdown::sanitize
+
+     9.02%  long_session_se  ux_r4_speed-4795061196029e33  [.] <unicode_segmentation::grapheme::GraphemeCursor>::grapheme_category
+            |          
+             --7.41%--<unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator>::next
+
+     5.21%  long_session_se  ux_r4_speed-4795061196029e33  [.] <alloc::vec::Vec<usize> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<usize, core::iter::adapters::chain::Chain<core::iter::adapters::map::Map<unicode_segmentation::grapheme::GraphemeIndices, <squad_tui::search::SearchState>::refresh::{closure#2}>, core::iter::sources::once::Once<usize>>>>::from_iter
+            |          
+             --4.56%--<unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator>::next
+
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#

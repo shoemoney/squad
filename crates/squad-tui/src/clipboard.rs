@@ -1,5 +1,12 @@
-//! Explicit clipboard requests. The caller writes the returned bytes to its terminal.
+//! Explicit clipboard requests. The caller writes the returned bytes to its terminal, or hands the
+//! text to the local clipboard tool [`select_local_tool`] picked.
 use crate::markdown::{MarkdownRenderer, sanitize};
+use std::{
+    io::Write,
+    path::{Path, PathBuf},
+    process::{Command, Stdio},
+    time::{Duration, Instant},
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CopyTarget {
@@ -10,6 +17,8 @@ pub enum CopyTarget {
 pub struct CopyRequest {
     pub sequence: String,
     pub feedback: &'static str,
+    /// What is being copied, for a local clipboard tool.
+    pub text: String,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CopyError {
@@ -51,7 +60,107 @@ pub fn request_copy(
     Ok(CopyRequest {
         sequence: format!("\x1b]52;c;{}\x07", base64(text.as_bytes())),
         feedback: "Copy requested; delivery not confirmed. Use /export if blocked.",
+        text,
     })
+}
+
+/// A clipboard program on this machine that takes the text on stdin.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LocalTool {
+    pub name: &'static str,
+    pub program: PathBuf,
+    pub args: &'static [&'static str],
+}
+
+/// How long a local tool may take before it is given up on. The UI never waits on it.
+pub const TOOL_TIMEOUT: Duration = Duration::from_millis(1500);
+
+fn find_on_path(name: &str, path: &str) -> Option<PathBuf> {
+    std::env::split_paths(path)
+        .map(|dir| dir.join(name))
+        .find(|candidate| is_executable(candidate))
+}
+#[cfg(unix)]
+fn is_executable(path: &Path) -> bool {
+    use std::os::unix::fs::PermissionsExt;
+    path.metadata()
+        .is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+}
+#[cfg(not(unix))]
+fn is_executable(path: &Path) -> bool {
+    path.is_file()
+}
+
+/// The local clipboard tool to use, chosen from the environment alone, or `None` to use OSC 52.
+///
+/// Over SSH the clipboard that matters is on the other machine, so the terminal's OSC 52 is the
+/// only path. On macOS `pbcopy`; on Linux `wl-copy` under Wayland, then `xclip` or `xsel` under X11.
+pub fn select_local_tool(env: &dyn Fn(&str) -> Option<String>, os: &str) -> Option<LocalTool> {
+    let set = |name: &str| env(name).is_some_and(|value| !value.is_empty());
+    if set("SSH_TTY") || set("SSH_CONNECTION") {
+        return None;
+    }
+    let path = env("PATH")?;
+    let tool = |name: &'static str, args: &'static [&'static str]| {
+        find_on_path(name, &path).map(|program| LocalTool {
+            name,
+            program,
+            args,
+        })
+    };
+    match os {
+        "macos" => tool("pbcopy", &[]),
+        "linux" | "freebsd" | "openbsd" | "netbsd" => {
+            if set("WAYLAND_DISPLAY")
+                && let Some(found) = tool("wl-copy", &[])
+            {
+                return Some(found);
+            }
+            if set("DISPLAY") {
+                return tool("xclip", &["-selection", "clipboard"])
+                    .or_else(|| tool("xsel", &["--clipboard", "--input"]));
+            }
+            None
+        }
+        _ => None,
+    }
+}
+
+/// Pipe `text` to the tool and wait for it, up to `timeout`. `Ok` only when it exited 0.
+pub fn copy_with(tool: &LocalTool, text: &str, timeout: Duration) -> Result<(), String> {
+    let mut child = Command::new(&tool.program)
+        .args(tool.args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|e| format!("{} did not start: {e}", tool.name))?;
+    let mut stdin = child.stdin.take().expect("piped stdin");
+    let payload = text.as_bytes().to_vec();
+    // A tool that never reads must not block the writer past the deadline.
+    std::thread::spawn(move || {
+        let _ = stdin.write_all(&payload);
+    });
+    let deadline = Instant::now() + timeout;
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) if status.success() => return Ok(()),
+            Ok(Some(status)) => {
+                return Err(format!(
+                    "{} exited with {}",
+                    tool.name,
+                    status.code().map_or("a signal".into(), |c| c.to_string())
+                ));
+            }
+            Ok(None) if Instant::now() < deadline => std::thread::sleep(Duration::from_millis(5)),
+            Ok(None) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(format!("{} timed out", tool.name));
+            }
+            Err(e) => return Err(format!("{} failed: {e}", tool.name)),
+        }
+    }
 }
 fn base64(bytes: &[u8]) -> String {
     const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";

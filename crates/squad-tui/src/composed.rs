@@ -24,6 +24,7 @@ pub struct Composed {
     dismissed_outcome: Option<(ContestId, u64)>,
     terminal_cache: BTreeMap<ContestId, (TerminalKey, TranscriptMessage)>,
     terminal_signature: Vec<(ContestId, TerminalKey)>,
+    failure_groups: crate::failure_groups::FailureGroups,
     palette_tier: Option<crate::fx::ColorTier>,
     /// Terminal export preparations, exposed for regression and performance probes.
     pub terminal_exports: usize,
@@ -55,6 +56,7 @@ struct TerminalKey {
     reports: usize,
     width: u16,
     expanded: bool,
+    export_with_id: bool,
     palette: crate::fx::ColorTier,
 }
 #[derive(Clone, Default)]
@@ -202,6 +204,7 @@ impl Composed {
                         reports: contest.reports.len(),
                         width,
                         expanded: self.verdict_expanded,
+                        export_with_id: widgets::contest_status::export_needs_id(session, state),
                         palette: palette.tier,
                     },
                 ))
@@ -305,7 +308,7 @@ impl Composed {
         self.transcript.resize(width);
         let body_width = width.saturating_sub(1);
         let mut models = Vec::new();
-        let ids = if full {
+        let mut ids = if full {
             session.transcript.cards.keys().copied().collect::<Vec<_>>()
         } else {
             session
@@ -314,6 +317,14 @@ impl Composed {
                 .collect::<Vec<_>>()
         };
         self.card_revision = session.transcript.revision;
+        // Replies that failed the same way share one card; a card whose group changed is redone.
+        let failures = crate::failure_groups::collapse(session, self.verdict_expanded);
+        if failures != self.failure_groups {
+            ids.extend(self.failure_groups.members.iter().chain(&failures.members));
+            ids.sort_unstable();
+            ids.dedup();
+        }
+        self.failure_groups = failures;
         for id in ids {
             self.prepared_cards += 1;
             let Some(card) = session.transcript.cards.get(&id) else {
@@ -323,6 +334,10 @@ impl Composed {
                 if self.transcript.message(card.id).is_some() {
                     self.transcript.retain(|id| id != card.id);
                 }
+                continue;
+            }
+            if self.failure_groups.hidden.contains(&card.id) {
+                self.transcript.retain(|id| id != card.id);
                 continue;
             }
             let replacement = session.transcript.superseded.get(&card.id).copied();
@@ -360,6 +375,19 @@ impl Composed {
                     )));
                 }
                 crate::transcript::CardState::Incomplete(cancelled) => {
+                    if let Some(others) = self.failure_groups.leaders.get(&card.id) {
+                        let key = crate::help::bindings::key(crate::help::bindings::Action::Detail);
+                        model.status = format!("{} · {} members", model.status, others.len() + 1);
+                        model.after_body.push(Line::raw(format!(
+                            "Failed the same way: {} · {key} {}",
+                            others.join(", "),
+                            if self.verdict_expanded {
+                                "collapses"
+                            } else {
+                                "shows each"
+                            },
+                        )));
+                    }
                     model.after_body.push(Line::raw(if cancelled {
                         "— Output stopped: cancelled before it finished."
                     } else {
@@ -437,10 +465,32 @@ impl Composed {
                     },
                 );
                 models.push(model);
-                if let Some(value) = session.contests.get(id).and_then(|c| c.verdict.as_ref())
-                    && let Ok(mut verdict) =
-                        widgets::verdict::VerdictView::from_debate(value, &view.state.debaters)
-                {
+                if let Some(value) = session.contests.get(id).and_then(|c| c.verdict.as_ref()) {
+                    let mut verdict = match widgets::verdict::VerdictView::from_debate(
+                        value,
+                        &view.state.debaters,
+                    ) {
+                        Ok(verdict) => verdict,
+                        Err(_) => {
+                            let mut model = TranscriptMessage::new(
+                                value.completed.generation.message_id,
+                                "JUDGE",
+                                "Verdict could not be verified.\nUse /export debate to inspect the evidence, then start a new $debate.",
+                            );
+                            model.presentation.revision = revision;
+                            models.push(model);
+                            continue;
+                        }
+                    };
+                    verdict.substitution_warning =
+                        session.snapshot.events.iter().rev().find_map(|event| {
+                            match &event.content {
+                                EnvelopePayload::DebatePreflight(p) if p.debate_id == *id => {
+                                    p.warning.as_ref().map(ToString::to_string)
+                                }
+                                _ => None,
+                            }
+                        });
                     verdict.show_criterion_reasons = self.verdict_expanded;
                     verdict.prepare_banner(body_width.saturating_sub(2), &mut self.banners);
                     verdict.round_scores = session.contests[id].scores.values().cloned().collect();
@@ -497,6 +547,13 @@ impl Composed {
                 {
                     setup.topic_text = topic;
                 }
+                view.debate_status = view
+                    .opened
+                    .debate_id
+                    .or(view.opened.contest_id)
+                    .and_then(|id| session.contests.get(&id))
+                    .and_then(|c| c.debate.as_ref())
+                    .map(|s| s.state.clone());
                 let view = &view;
                 let mut scratch = Buffer::empty(Rect::new(0, 0, body_width, 512));
                 let rect = scratch.area;
@@ -846,6 +903,7 @@ impl Composed {
                     reports: contest.reports.len(),
                     width,
                     expanded,
+                    export_with_id: widgets::contest_status::export_needs_id(session, state),
                     palette: palette.tier,
                 };
                 if let Some((key, model)) = self.terminal_cache.get(id)
@@ -878,19 +936,43 @@ impl Composed {
                         report.artifacts.retain(|_, artifact| {
                             artifact.artifact_kind.as_str() == "negotiate.report"
                         });
-                        widgets::negotiate::render_width(&report, usize::from(body_width))
+                        widgets::negotiate::terminal_report(&report, usize::from(body_width))
                             .into_iter()
-                            .skip(3)
                             .map(Line::from)
                             .collect()
                     }
-                    ContestState::Debugging(_) if !expanded => {
-                        widgets::debugging::terminal_report(&contest.debugging)
+                    ContestState::Debugging(s)
+                        if !expanded
+                            || !contest.artifacts.values().any(|a| {
+                                a.audience == Some(ArtifactAudience::Human)
+                                    && a.artifact_kind.as_str() == "debug.report"
+                                    && a.body.as_ref().is_some_and(|body| {
+                                        squad_protocol::validation::decode::<
+                                            squad_protocol::debugging::DebuggingReport,
+                                        >(body)
+                                        .is_ok()
+                                    })
+                            }) =>
+                    {
+                        let mut view = contest.debugging.clone();
+                        view.state = Some(s.clone());
+                        view.artifacts = contest
+                            .artifacts
+                            .iter()
+                            .filter(|(_, a)| {
+                                widgets::contest_status::artifact_mode(a)
+                                    == Some(ContestKind::Debugging)
+                                    && a.audience == Some(ArtifactAudience::Human)
+                            })
+                            .map(|(id, a)| (*id, a.clone()))
+                            .collect();
+                        widgets::debugging::terminal_report(&view)
                     }
                     _ => vec![],
                 };
                 self.terminal_exports += 1;
                 let mut reports = squad_core::export::ExportSnapshot::default();
+                let mut has_final_report = false;
                 for event in &session.snapshot.events {
                     let belongs = match &event.content {
                         EnvelopePayload::ContestArtifact(a) => a.contest_id == *id,
@@ -919,6 +1001,7 @@ impl Composed {
                     if let Some(report) =
                         widgets::contest_status::terminal_report_details(&event.content, expanded)
                     {
+                        has_final_report |= matches!(&event.content, EnvelopePayload::ContestArtifact(a) if a.artifact_kind.as_str().ends_with(".report"));
                         if styled_report.is_empty() {
                             lines.push(report);
                         }
@@ -940,11 +1023,10 @@ impl Composed {
                     && let Ok(report) =
                         squad_core::export::render(&reports, ExportScope::Room, None)
                 {
-                    lines.push(
-                        report
-                            .trim_start_matches("# Squad transcript\n\n")
-                            .to_owned(),
-                    );
+                    lines.push(widgets::contest_status::presentation_report_for(
+                        Some(widgets::contest_status::identity(state).2),
+                        report.trim_start_matches("# Squad transcript\n\n"),
+                    ));
                 }
                 if let Some(view) = session.debates.get(id) {
                     if let Some(topic) = debate_title(session, *id) {
@@ -965,6 +1047,15 @@ impl Composed {
                     if let Some(champion) = &view.champion {
                         lines.push(format!("Champion: @{champion}"));
                     }
+                    if !view.placements.is_empty() {
+                        lines.push("Final placements".into());
+                        lines.extend(
+                            view.placements
+                                .iter()
+                                .enumerate()
+                                .map(|(i, nick)| format!("{}. @{nick}", i + 1)),
+                        );
+                    }
                     for round in view.rounds.iter().filter(|_| expanded) {
                         for entry in &round.entries {
                             if !entry.text.is_empty() {
@@ -977,6 +1068,12 @@ impl Composed {
                                 rank.nick, rank.score, rank.critique
                             ));
                         }
+                    }
+                }
+                if !has_final_report && lines.len() == 3 {
+                    let summary = widgets::contest_status::result_summary(session, state);
+                    if !summary.starts_with("No ") {
+                        lines.push(summary);
                     }
                 }
                 let key = identity(id);
@@ -1011,7 +1108,9 @@ impl Composed {
                     let mut styled: Vec<Line<'static>> = lines
                         .iter()
                         .take(lines.len().saturating_sub(1))
-                        .flat_map(|text| text.lines().map(|line| Line::from(line.to_owned())))
+                        .flat_map(|text| {
+                            crate::markdown::rendered_lines(text, usize::from(body_width))
+                        })
                         .collect();
                     if expanded {
                         styled.extend(styled_report);
@@ -1020,7 +1119,7 @@ impl Composed {
                             &styled_report,
                         ));
                     }
-                    styled.push(Line::from(action));
+                    styled.push(Line::from(format!("  {action}")));
                     let height = styled
                         .iter()
                         .map(|line| line.width().div_ceil(usize::from(body_width.max(1))) * 2 + 1)
@@ -1045,70 +1144,12 @@ impl Composed {
             }
         }
         if let Some(id) = widgets::contest_status::latest_contest(session)
-            && let Some((_, model)) = self.terminal_cache.get(&id)
+            && self.terminal_cache.contains_key(&id)
             && !self.outcome_bar.is_empty()
+            && let Some(state) = session.contests.get(&id).and_then(|c| c.state.as_ref())
         {
-            let text = if model.source.is_empty() {
-                model
-                    .widget_rows
-                    .iter()
-                    .map(ToString::to_string)
-                    .collect::<Vec<_>>()
-                    .join("\n")
-            } else {
-                model.source.clone()
-            };
-            let candidates: Vec<_> = text
-                .lines()
-                .skip(3)
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-                .collect();
-            let result = candidates
-                .iter()
-                .find(|s| {
-                    [
-                        "Coverage:",
-                        "Claim map:",
-                        "Opening:",
-                        "Next test:",
-                        "Winner:",
-                        "Champion:",
-                        "Pooled probability:",
-                        "Complete with",
-                    ]
-                    .iter()
-                    .any(|prefix| s.starts_with(prefix))
-                })
-                .copied()
-                .or_else(|| {
-                    candidates
-                        .iter()
-                        .find(|s| {
-                            s.chars().any(char::is_lowercase)
-                                && !s.starts_with('#')
-                                && !s.starts_with("/save")
-                                && !s.starts_with("/export")
-                                && !s.contains("plan version")
-                                && !s.starts_with("Round ")
-                                && !s.starts_with("Result:")
-                        })
-                        .copied()
-                });
-            let winner = session
-                .contests
-                .get(&id)
-                .and_then(|c| c.verdict.as_ref())
-                .map(|v| format!("Winner: @{}", v.verdict.verdict.winner));
-            if let Some(result) = winner.as_deref().or(result) {
-                let result: String = result.replace("**", "").replace('`', "").to_owned();
-                let kind = session
-                    .contest_lifecycle(id)
-                    .map(|l| l.kind)
-                    .expect("contest lifecycle");
-                let result = widgets::contest_status::owned_summary(kind, &result);
-                self.outcome_bar[0].push_str(&format!(" · {result}"));
-            }
+            let result = widgets::contest_status::result_summary(session, state);
+            self.outcome_bar[0].push_str(&format!(" · {result}"));
         }
 
         for line in &mut self.outcome_bar {

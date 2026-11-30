@@ -192,14 +192,18 @@ async fn spawn_and_collect(command: &mut Command, seconds: u64) -> (Output, bool
         let _ = err.read_to_end(&mut buffer);
         buffer
     });
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(seconds);
+    let deadline = squad_test_support::Deadline::new(
+        std::time::Duration::from_secs(seconds),
+        "release.rs completion",
+    );
     let mut timed_out = false;
     let status = loop {
         if let Some(status) = child.try_wait().unwrap() {
             break status;
         }
-        if std::time::Instant::now() >= deadline {
+        if deadline.expired() {
             child.kill().unwrap();
+            eprintln!("{}; state: child still running", deadline.error());
             timed_out = true;
             break child.wait().unwrap();
         }
@@ -330,7 +334,7 @@ fn release_binary_reports_the_workspace_version_and_help_has_no_side_effects() {
 }
 
 #[test]
-fn six_workspace_crates_carry_release_metadata_and_versioned_internal_dependencies() {
+fn workspace_crates_carry_release_metadata_and_versioned_internal_dependencies() {
     let output = Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()))
         .args([
             "metadata",
@@ -348,6 +352,13 @@ fn six_workspace_crates_carry_release_metadata_and_versioned_internal_dependenci
     for package in metadata["packages"].as_array().unwrap() {
         let name = package["name"].as_str().unwrap();
         names.push(name.to_owned());
+        if name == "squad-test-support" {
+            assert_eq!(
+                package["publish"],
+                serde_json::json!([]),
+                "test support stays private"
+            );
+        }
         assert_eq!(package["version"], env!("CARGO_PKG_VERSION"), "{name}");
         assert_eq!(package["license"], "Apache-2.0", "{name}");
         assert_eq!(
@@ -380,6 +391,7 @@ fn six_workspace_crates_carry_release_metadata_and_versioned_internal_dependenci
             "squad-core",
             "squad-protocol",
             "squad-store",
+            "squad-test-support",
             "squad-tui"
         ]
     );
@@ -889,7 +901,7 @@ async fn room_export_works_offline_while_the_room_is_locked_and_other_commands_r
         2,
     )
     .await;
-    assert_eq!(blocked.status.code(), Some(1), "{blocked:?}");
+    assert_eq!(blocked.status.code(), Some(5), "{blocked:?}");
     assert!(!stderr(&blocked).is_empty());
     assert_eq!(server.captured_bodies().await.len(), posts);
 }
@@ -989,7 +1001,7 @@ async fn every_contest_scope_exports_from_the_release_binary_while_locked() {
             .args(["export", other, &id, "--data-dir", "data"])
             .output()
             .unwrap();
-        assert_eq!(mismatch.status.code(), Some(1), "{scope} as {other}");
+        assert_eq!(mismatch.status.code(), Some(2), "{scope} as {other}");
         assert!(mismatch.stdout.is_empty());
     }
 }
@@ -1046,7 +1058,7 @@ async fn grill_scope_exports_after_a_plan_is_grilled_while_locked() {
         .args(["export", "tournament", &id, "--data-dir", "data"])
         .output()
         .unwrap();
-    assert_eq!(mismatch.status.code(), Some(1));
+    assert_eq!(mismatch.status.code(), Some(2));
 }
 
 #[tokio::test]
@@ -1234,10 +1246,14 @@ async fn interrupting_a_running_contest_cleans_up_and_leaves_exportable_state() 
         "data",
     ]);
     let interrupter = tokio::spawn(async move {
-        tokio::time::timeout(std::time::Duration::from_secs(20), watcher)
-            .await
-            .expect("probe setup was not committed before interrupt deadline")
-            .unwrap();
+        squad_test_support::timeout(
+            std::time::Duration::from_secs(20),
+            "release.rs::interrupting_a_running_contest_cleans_up_and_leaves_exportable_state",
+            watcher,
+        )
+        .await
+        .expect("probe setup was not committed before interrupt deadline")
+        .unwrap();
         tokio::time::sleep(std::time::Duration::from_millis(500)).await;
         let pid = std::process::Command::new("pgrep")
             .args(["-n", "-f", "indicator only interrupt-test"])
@@ -1430,6 +1446,6 @@ fn seeded_census_report_exports_offline_and_a_stopped_census_carries_its_caveat(
             .args(["export", "debate", &id.to_string(), "--data-dir", "data"])
             .output()
             .unwrap();
-        assert_eq!(wrong.status.code(), Some(1));
+        assert_eq!(wrong.status.code(), Some(2));
     }
 }

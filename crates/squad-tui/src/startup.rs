@@ -26,11 +26,13 @@ struct StartupSeat {
 }
 
 pub struct StartupScreen {
+    notice: Option<String>,
     seats: Vec<StartupSeat>,
 }
 impl StartupScreen {
     pub fn new(config: &SquadConfig) -> Self {
         Self {
+            notice: None,
             seats: config
                 .agents
                 .iter()
@@ -58,6 +60,12 @@ impl StartupScreen {
     }
     pub fn render(&self, area: Rect, buffer: &mut ratatui::buffer::Buffer, elapsed: Duration) {
         use ratatui::widgets::Widget;
+        if let Some(notice) = &self.notice {
+            Paragraph::new(format!("{notice}\nEnter to continue · Ctrl+C to quit"))
+                .wrap(ratatui::widgets::Wrap { trim: false })
+                .render(area, buffer);
+            return;
+        }
         let mode = if usize::from(area.height) >= self.seats.len() + 10 {
             squad_core::banner::BannerMode::Compact
         } else {
@@ -113,9 +121,13 @@ pub struct StartupSession {
 }
 impl StartupSession {
     pub fn begin(config: &SquadConfig) -> io::Result<Self> {
+        Self::begin_with_notice(config, None)
+    }
+    pub fn begin_with_notice(config: &SquadConfig, notice: Option<String>) -> io::Result<Self> {
         let mut guard = TerminalGuard::enter_startup()?;
         let mut terminal = Terminal::new(CrosstermBackend::new(io::stdout()))?;
-        let screen = StartupScreen::new(config);
+        let mut screen = StartupScreen::new(config);
+        screen.notice = notice;
         let started = Instant::now();
         terminal
             .draw(|frame| screen.render(frame.area(), frame.buffer_mut(), started.elapsed()))?;
@@ -157,6 +169,7 @@ pub async fn wait<T>(
                     for event in guard.filter_event(event::read()?) {
                     if let Event::Key(key) = event && key.kind != KeyEventKind::Release {
                         if key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL) { return Ok(None); }
+                        if screen.notice.is_some() && key.code == KeyCode::Enter { screen.notice = None; }
                         if let Some(state) = &mut help { if state.key(&key) { help = None; } }
                         else if crate::help::bindings::matches(&key, crate::help::bindings::Action::Help) { help = Some(crate::widgets::help::HelpState::new(crate::help::HelpContext::Startup)); }
                     }
@@ -175,7 +188,7 @@ pub async fn wait<T>(
                 })?;
             }
             signal = tokio::signal::ctrl_c() => { signal?; return Ok(None); },
-            result = &mut opening => return Ok(Some((result, guard, terminal))),
+            result = &mut opening, if screen.notice.is_none() => return Ok(Some((result, guard, terminal))),
         }
     }
 }
@@ -186,6 +199,7 @@ mod tests {
     #[test]
     fn startup_checklist() {
         let mut screen = StartupScreen {
+            notice: None,
             seats: vec![
                 StartupSeat {
                     nick: "claude".into(),

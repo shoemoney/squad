@@ -2,12 +2,12 @@
 source: crates/squad-tui/tests/widget_grill.rs
 expression: t
 ---
-▾ GRILL · COMPLETE
+▾ GRILL · complete
 Leader @grok · grillers claude, gemini
 Stress-test the rollout plan.
 Shared floor: leader and grillers receive committed plans, questions and
 answers. Non-participants receive nothing.
-GRILL_ROUNDS 3 · round 2 · turn gemini · plan v2
+Rounds 3 · round 2 · turn gemini · plan v2
 questions asked 1 · passed 2
 GRILL ROUND 1
 claude ▸ grills ▸ grok · complete

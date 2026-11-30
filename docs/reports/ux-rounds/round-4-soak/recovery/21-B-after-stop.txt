@@ -1,0 +1,24 @@
+ SQUAD   /   01a22a2b-b8b1-7765-9b05-90a45c293fd7
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00
+member0 · 0      │me · complete
+idle W0 L0       │  hello
+member1 · 1
+idle W0 L0       │member0 · incomplete · cancelled
+member2 · 2      │  Work cancelled before output. send again: Up recalls it
+idle W0 L0       │  — Output stopped: cancelled before it finished.
+member3 · 3
+idle W0 L0
+member4 · 4
+idle W0 L0
+member5 · 5
+idle W0 L0
+
+
+
+
+
+
+
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

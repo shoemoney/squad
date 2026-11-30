@@ -2,7 +2,8 @@
 use ratatui::{
     buffer::Buffer,
     layout::Rect,
-    widgets::{Block, Borders, Paragraph, Widget, Wrap},
+    text::Line,
+    widgets::{Paragraph, Widget},
 };
 use squad_protocol::*;
 #[derive(Debug, Clone)]
@@ -299,6 +300,7 @@ impl PreflightView {
                 "{} calls · estimate ${:.4} · reserve ${:.4} · remaining ${:.4}",
                 e.model_calls, e.estimated_usd, e.reserved_usd, e.remaining_usd
             ),
+            "Search fees: Sonar Pro Search per request; unbounded fees refused.".into(),
             self.breakdown(),
         ];
         lines.extend(self.sources());
@@ -385,22 +387,151 @@ pub fn source_preview(plan: &PendingPreflight, session: &crate::session::Session
 }
 
 pub fn render_with_source(view: &PreflightView, source: &str, area: Rect, buffer: &mut Buffer) {
+    // Without a palette there is nothing to colour: the plain, monochrome panel.
+    let plain = crate::theme::Theme::new(crate::fx::ColorTier::NoColor);
+    render_themed(view, source, area, buffer, &plain);
+}
+
+/// Label column of the confirmation table; values start two columns after it.
+const LABEL_WIDTH: usize = 9;
+const LABELS: [&str; 5] = ["Members", "Mode", "Cost", "Search", "Breakdown"];
+
+/// Greedy fill that only breaks between the phrases of a line (` · ` or ` vs `), so a figure
+/// is never cut in half. A phrase wider than the line falls back to word wrapping.
+fn wrap_phrases(text: &str, width: usize) -> Vec<String> {
+    use unicode_width::UnicodeWidthStr;
+    let width = width.max(1);
+    let separator = if text.contains(" · ") {
+        " · "
+    } else {
+        " vs "
+    };
+    let mut lines: Vec<String> = Vec::new();
+    let mut current = String::new();
+    for phrase in text.split(separator) {
+        let joined = if current.is_empty() {
+            phrase.to_owned()
+        } else {
+            format!("{current}{separator}{phrase}")
+        };
+        if current.is_empty() || joined.width() <= width {
+            current = joined;
+        } else {
+            lines.push(format!("{}{}", current.trim_end(), separator.trim_end()));
+            current = phrase.to_owned();
+        }
+        while current.width() > width {
+            let mut cut = 0;
+            let mut seen = 0;
+            for (index, ch) in current.char_indices() {
+                seen += unicode_width::UnicodeWidthChar::width(ch).unwrap_or(0);
+                if seen > width {
+                    break;
+                }
+                if ch == ' ' {
+                    cut = index;
+                }
+            }
+            if cut == 0 {
+                cut = current
+                    .char_indices()
+                    .take_while(|(i, _)| *i < width)
+                    .last()
+                    .map_or(current.len(), |(i, c)| i + c.len_utf8());
+            }
+            lines.push(current[..cut].trim_end().to_owned());
+            current = current[cut..].trim_start().to_owned();
+        }
+    }
+    lines.push(current);
+    lines
+}
+
+/// The plan as an aligned table: quiet labels down the left, the plan's own sentences in the
+/// value column, wrapped between phrases. Returns the rows and the line of answering keys.
+fn table(
+    view: &PreflightView,
+    source: &str,
+    width: u16,
+    theme: &crate::theme::Theme,
+) -> (Vec<Line<'static>>, String) {
     let text = view.text();
     let (body, controls) = text.rsplit_once('\n').unwrap_or((&text, ""));
-    let body = if source.is_empty() {
-        body.to_owned()
-    } else {
-        format!("{body}\n{source}")
-    };
-    let block = Block::default().borders(Borders::ALL).title("Preflight");
+    let value_width = usize::from(width).saturating_sub(LABEL_WIDTH + 2).max(8);
+    let mut rows: Vec<Line<'static>> = Vec::new();
+    let mut extra = 0;
+    let all = body.lines().chain((!source.is_empty()).then_some(source));
+    for (index, line) in all.enumerate() {
+        if line.is_empty() {
+            continue;
+        }
+        let label = if let Some(label) = LABELS.get(index) {
+            (*label).to_owned()
+        } else {
+            extra += 1;
+            if extra == 1 {
+                "Context".to_owned()
+            } else {
+                String::new()
+            }
+        };
+        let value_style = if index == 0 {
+            theme.chrome()
+        } else {
+            ratatui::style::Style::default()
+        };
+        for (n, piece) in wrap_phrases(line, value_width).into_iter().enumerate() {
+            let label = if n == 0 { label.clone() } else { String::new() };
+            rows.push(Line::from(vec![
+                ratatui::text::Span::styled(
+                    format!("{label:<LABEL_WIDTH$}  "),
+                    theme.quiet_chrome(),
+                ),
+                ratatui::text::Span::styled(piece, value_style),
+            ]));
+        }
+    }
+    (rows, controls.to_owned())
+}
+
+/// The dialog's rectangle inside `area`: as tall as its table needs, at most 100 columns,
+/// centred. The rest of the screen stays, quieted, behind it.
+pub fn dialog_rect(
+    view: &PreflightView,
+    source: &str,
+    area: Rect,
+    theme: &crate::theme::Theme,
+) -> Rect {
+    let width = area.width.min(100);
+    let (rows, _) = table(view, source, width.saturating_sub(2), theme);
+    let height = (rows.len() as u16 + 3).min(area.height);
+    Rect::new(
+        area.x + (area.width - width) / 2,
+        area.y + (area.height - height) / 2,
+        width,
+        height,
+    )
+}
+
+/// The confirmation panel in the room's own theme: the overlay frame, the plan as an aligned
+/// table with its headline in bold, and the keys that answer it on a line of their own.
+pub fn render_themed(
+    view: &PreflightView,
+    source: &str,
+    area: Rect,
+    buffer: &mut Buffer,
+    theme: &crate::theme::Theme,
+) {
+    let block = theme.overlay("Preflight");
     let inner = block.inner(area);
     block.render(area, buffer);
     if inner.height == 0 {
         return;
     }
+    let (rows, controls) = table(view, source, inner.width, theme);
     // The composer can occupy eight rows. Keep plan-bound controls visible even
-    // when its source preview exceeds the remaining transcript height.
-    Paragraph::new(body).wrap(Wrap { trim: false }).render(
+    // when the table exceeds the remaining height.
+    Paragraph::new(rows).render(
         Rect::new(
             inner.x,
             inner.y,
@@ -409,7 +540,7 @@ pub fn render_with_source(view: &PreflightView, source: &str, area: Rect, buffer
         ),
         buffer,
     );
-    Paragraph::new(controls).render(
+    Paragraph::new(controls).style(theme.accent()).render(
         Rect::new(inner.x, inner.bottom() - 1, inner.width, 1),
         buffer,
     );

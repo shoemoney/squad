@@ -1,10 +1,10 @@
 //! Accepted verdict presentation. Rubric arithmetic is delegated to protocol.
 use super::banner::Canvas;
-use crate::fx::Palette;
+use crate::fx::{Palette, Role};
 use ratatui::{
     buffer::Buffer,
     layout::Rect,
-    style::{Modifier, Style},
+    style::{Color, Modifier, Style},
 };
 use squad_protocol::{
     CriterionId, DebateRoundScore, DebateVerdict, MemberNick, Verdict, validation::ValidationError,
@@ -49,28 +49,19 @@ impl VerdictView {
         view.judge_model = value.completed.model.to_string();
         Ok(view)
     }
-    pub fn prepare_banner(&mut self, width: u16, cache: &mut super::banner::BannerCache) {
-        self.winner_art = (width >= 90).then(|| {
-            cache.get(
-                &self.verdict.verdict.winner.to_string().to_uppercase(),
-                squad_core::banner::BannerMode::On,
-                width,
-            )
-        });
+    /// The winner is named on its own line in its own colour; the block-letter rendering of
+    /// the name is gone, so there is nothing to prepare. Kept so callers need no change.
+    pub fn prepare_banner(&mut self, _width: u16, _cache: &mut super::banner::BannerCache) {
+        self.winner_art = None;
     }
-    /// Conflict nick must come from core's concrete-model conflict resolution.
-    pub fn with_judge(mut self, model: &str, conflict: Option<&MemberNick>) -> Self {
-        self.judge_model = model.into();
-        self.substitution_warning = conflict
-            .map(|nick| format!("Judge model changed to {model} because @{nick} is debating."));
-        self
+    pub fn tied(&self) -> bool {
+        score_tied(&self.verdict)
     }
-    /// Blind tournaments never substitute their judge.
-    pub fn with_tournament_judge(mut self, model: &str) -> Self {
-        self.judge_model = model.into();
-        self.substitution_warning = None;
-        self
-    }
+}
+/// Accepted weighted totals can tie even though the judge must name a pick.
+pub fn score_tied(verdict: &Verdict) -> bool {
+    let totals = &verdict.weighted_totals;
+    totals.len() == 2 && (totals[0].total - totals[1].total).abs() < 1e-9
 }
 #[derive(Clone, Debug, Default)]
 pub struct VerdictRects {
@@ -94,19 +85,39 @@ pub fn render(view: &VerdictView, area: Rect, buf: &mut Buffer, palette: &Palett
     c.line("", Style::default());
     let mut out = VerdictRects::default();
     let body = Style::default();
-    let accent = Style::default().add_modifier(Modifier::BOLD);
+    // Section labels take the accent at normal weight (bold only where there is no colour), the
+    // frame is the quiet rule colour, and the winner's line alone is bold in its own colour.
+    let accent = heading_style(palette);
+    let frame = match palette.role(Role::Rule) {
+        Color::Reset => Style::default().add_modifier(Modifier::DIM),
+        rule => Style::default().fg(rule),
+    };
     let winner = &view.verdict.verdict.winner;
     let winner_slot = usize::from(winner == &view.debaters[1]);
-    let winner_style = Style::default()
-        .fg(palette.member(winner.as_str(), winner_slot))
-        .add_modifier(Modifier::BOLD);
+    let tied = view.tied();
+    let winner_style = if tied {
+        accent
+    } else {
+        Style::default()
+            .fg(palette.member(winner.as_str(), winner_slot))
+            .add_modifier(Modifier::BOLD)
+    };
     c.line("VERDICT", Style::default().add_modifier(Modifier::DIM));
     let winner_start = c.row;
-    if let Some(art) = &view.winner_art {
+    if !tied && let Some(art) = &view.winner_art {
         c.art(art, winner_style);
     }
-    c.line(&format!("Winner: @{winner}"), winner_style);
-    out.winner = c.span(winner_start, c.row);
+    c.line(
+        &if tied {
+            format!("Tie on score · judge picked @{winner}")
+        } else {
+            format!("Winner: @{winner}")
+        },
+        winner_style,
+    );
+    if !tied {
+        out.winner = c.span(winner_start, c.row);
+    }
     let totals = view.debaters.each_ref().map(|nick| {
         view.verdict
             .weighted_totals
@@ -122,7 +133,7 @@ pub fn render(view: &VerdictView, area: Rect, buf: &mut Buffer, palette: &Palett
         "Weighted score",
         Style::default().add_modifier(Modifier::DIM),
     );
-    let total_row = c.line(&paired, Style::default().add_modifier(Modifier::BOLD));
+    let total_row = c.line(&paired, body);
     let offsets = [
         view.debaters[0].as_str().len() + 1,
         view.debaters[0].as_str().len() + 1 + format!("{:.2}", totals[0]).len() + 3,
@@ -135,9 +146,7 @@ pub fn render(view: &VerdictView, area: Rect, buf: &mut Buffer, palette: &Palett
         c.buf.set_style(
             Rect::new(total_row.x + offset as u16, total_row.y, width as u16, 1)
                 .intersection(total_row),
-            Style::default()
-                .fg(palette.member(view.debaters[i].as_str(), i))
-                .add_modifier(Modifier::BOLD),
+            Style::default().fg(palette.member(view.debaters[i].as_str(), i)),
         );
     }
     for (i, offset) in offsets.into_iter().enumerate() {
@@ -150,9 +159,7 @@ pub fn render(view: &VerdictView, area: Rect, buf: &mut Buffer, palette: &Palett
         .intersection(total_row);
         c.buf.set_style(
             cell,
-            Style::default()
-                .fg(palette.member(view.debaters[i].as_str(), i))
-                .add_modifier(Modifier::BOLD),
+            Style::default().fg(palette.member(view.debaters[i].as_str(), i)),
         );
         out.totals.push(cell);
     }
@@ -304,7 +311,7 @@ pub fn render(view: &VerdictView, area: Rect, buf: &mut Buffer, palette: &Palett
             } else {
                 "│"
             },
-            winner_style,
+            frame,
         );
         c.buf.set_string(
             outer.right() - 1,
@@ -316,7 +323,7 @@ pub fn render(view: &VerdictView, area: Rect, buf: &mut Buffer, palette: &Palett
             } else {
                 "│"
             },
-            winner_style,
+            frame,
         );
         if top || bottom {
             c.buf.set_stringn(
@@ -324,11 +331,18 @@ pub fn render(view: &VerdictView, area: Rect, buf: &mut Buffer, palette: &Palett
                 y,
                 "─".repeat(inner.width as usize),
                 inner.width as usize,
-                winner_style,
+                frame,
             );
         }
     }
     out
+}
+/// A section label: the accent at normal weight, or bold when the terminal has no colour.
+fn heading_style(palette: &Palette) -> Style {
+    match palette.chrome() {
+        Color::Reset => Style::default().add_modifier(Modifier::BOLD),
+        accent => Style::default().fg(accent),
+    }
 }
 fn stacked_scores(
     c: &mut Canvas<'_>,
@@ -338,7 +352,7 @@ fn stacked_scores(
     label: &str,
     palette: &Palette,
 ) {
-    c.line(label, Style::default().add_modifier(Modifier::BOLD));
+    c.line(label, heading_style(palette));
     for (i, nick) in view.debaters.iter().enumerate() {
         let score = view
             .verdict

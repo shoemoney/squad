@@ -1,0 +1,21 @@
+Contrast of quiet text measured from the screenshots (WCAG ratio of the darkest/furthest ink pixel against the background; floor within ~5%).
+cell regions: idle = roster status line row 3 cols 0-12; placeholder = composer row 28 cols 2-32 (80x24: rows 3 and 22).
+== before kitty-light-80x24
+  roster 'idle W0 L0': bg=#ffffff ink=#cbcbcb contrast=1.62
+  composer placeholder: bg=#ffffff ink=#cbcbcb contrast=1.62
+  footer strip:         bg=#ffffff ink=#595959 contrast=7.00
+== before kitty-dark-80x24
+  roster 'idle W0 L0': bg=#000000 ink=#989898 contrast=7.28
+  composer placeholder: bg=#000000 ink=#989898 contrast=7.28
+  footer strip:         bg=#000000 ink=#989898 contrast=7.28
+== after kitty-light-80x24
+  roster 'idle W0 L0': bg=#ffffff ink=#595959 contrast=7.00
+  composer placeholder: bg=#ffffff ink=#595959 contrast=7.00
+  footer strip:         bg=#ffffff ink=#595959 contrast=7.00
+== after kitty-dark-80x24
+  roster 'idle W0 L0': bg=#000000 ink=#989898 contrast=7.28
+  composer placeholder: bg=#000000 ink=#989898 contrast=7.28
+  footer strip:         bg=#000000 ink=#989898 contrast=7.28
+== xterm (TERM=xterm, 16 colours) on black, member4's name (roster row 10)
+  before: bg=#000000 ink=#0000ee contrast=2.23
+  after:  bg=#000000 ink=#5c5cff contrast=4.43

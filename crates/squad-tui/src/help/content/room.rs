@@ -68,7 +68,7 @@ pub static Typeahead: HelpTopic = HelpTopic {
 pub static Confirm: HelpTopic = HelpTopic {
     id: "confirm",
     title: "Plan confirmation",
-    summary: "Review the frozen plan and estimated cost before approving. Press y to confirm or n to cancel.",
+    summary: "Press y to confirm or n (or q) to cancel. Review the frozen participants, work and estimated cost before approving.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Confirm),
         super::super::bindings::hint(super::super::bindings::Action::Cancel),
@@ -82,13 +82,18 @@ pub static Confirm: HelpTopic = HelpTopic {
 pub static ExportPath: HelpTopic = HelpTopic {
     id: "exportpath",
     title: "Export destination",
-    summary: "Choose the Markdown destination for the requested export. Enter writes the report; Esc cancels.",
+    summary: "Choose a new filename with Tab if the path exists; for a path that is not writable, edit it to a writable directory. Enter writes; Esc cancels.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Enter),
         super::super::bindings::hint(super::super::bindings::Action::Escape),
     ],
     commands: &[("/help", "Open contextual help")],
-    tips: &[],
+    tips: &[
+        "Target problem: no such contest or wrong mode? Esc to the composer, run the intended mode or correct its target, then retry. Targets are checked before the destination opens.",
+        "Bare /export debate targets the latest debate in this room; an explicit ID after the mode still works. No such contest means no destination editor.",
+        "Destination problem: path exists or not writable? Keep this editor open and change the path; Tab offers an unused filename after a collision. Existing files are never overwritten.",
+        "/export room exports the room transcript and evidence; /save saves a result artifact.",
+    ],
     see_also: &[HelpContext::Composer],
 };
 #[allow(non_upper_case_globals)]

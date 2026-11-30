@@ -41,6 +41,7 @@ fn usage(
     outcome: UsageOutcome,
 ) -> UsageRecord {
     UsageRecord {
+        provider_metadata: Default::default(),
         work_id: grant.work.work_id,
         attempt: 1,
         target: grant.work.target.clone(),
@@ -166,4 +167,70 @@ fn cost_conversion_rounds_once_and_reservations_round_up() {
     for invalid in [-1., f64::INFINITY, f64::NAN, f64::MAX] {
         assert!(a::reported_micros(invalid).is_err());
     }
+}
+
+#[test]
+fn catalog_fixed_fees_fail_closed_and_actual_receipt_settles_search_cost() {
+    use serde_json::json;
+    let pricing =
+        json!({"prompt":"0.000003","completion":"0.000015","request":"0.002","web_search":"0.018"});
+    let search = vec!["web_search_options".into()];
+    let prices = a::CatalogPrices::parse(&pricing, &search).unwrap();
+    assert!((prices.cost(100, 200) - 0.0233).abs() < 1e-12);
+    for key in ["request", "web_search"] {
+        for bad in [json!(null), json!("bad"), json!("NaN"), json!("-1")] {
+            let mut broken = pricing.clone();
+            broken[key] = bad;
+            assert!(matches!(
+                a::CatalogPrices::parse(&broken, &search),
+                Err(squad_store::StoreError::Domain(ErrorCode::COST_UNKNOWN, _))
+            ));
+        }
+    }
+    let mut missing = pricing.clone();
+    missing.as_object_mut().unwrap().remove("web_search");
+    assert!(a::CatalogPrices::parse(&missing, &search).is_err());
+    assert_eq!(
+        a::CatalogPrices::parse(&json!({"prompt":"0","completion":"0"}), &[])
+            .unwrap()
+            .fixed,
+        0.0
+    );
+    let store = Store::open(":memory:").unwrap();
+    store
+        .call(move |db| {
+            let grant = grant();
+            let day = "2026-11-29";
+            a::reserve(
+                db,
+                "search",
+                Some(grant.work.work_id),
+                day,
+                a::reservation_micros(prices.cost(100, 200)).unwrap(),
+                1_000_000,
+            )?;
+            a::start(db, &grant, chrono::Utc::now(), day, 1_000_000)?;
+            // The receipt includes multiple searches; settlement uses its actual total,
+            // never a token-only recomputation or the one-search estimate.
+            a::reconcile(
+                db,
+                &usage(&grant, day, Some(0.0413), UsageOutcome::Completed),
+            )?;
+            let spend = a::daily(db, day)?;
+            assert_eq!(spend.spent_micros, 41_300);
+            assert_eq!(spend.reserved_micros, 0);
+            assert_eq!(spend.unknown_calls, 0);
+            Ok(())
+        })
+        .unwrap();
+}
+
+#[test]
+fn unbounded_search_charges_cannot_be_admitted_as_one_search() {
+    let pricing = serde_json::json!({"prompt":"0","completion":"0","web_search":"0.018"});
+    let supported = vec!["web_search_options".into()];
+    assert!(a::CatalogPrices::for_model("fixture/agentic-search", &pricing, &supported).is_err());
+    let prices =
+        a::CatalogPrices::for_model("perplexity/sonar-pro-search", &pricing, &supported).unwrap();
+    assert_eq!(prices.fixed, 0.018);
 }

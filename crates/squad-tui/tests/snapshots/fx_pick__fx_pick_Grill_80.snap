@@ -4,7 +4,7 @@ expression: frames
 ---
 Full/TrueColor
 ||
-|                       ──── CHOOSE WHO GETS GRILLED ────|
+|Choose who gets grilled ────────────────────────────────────────────────────────|
 ||
 |Type one name, e.g. @grok · Esc to cancel|
 ||
@@ -28,7 +28,7 @@ Full/TrueColor
 (1,14) Cell { symbol: Some(" "), fg: Reset, bg: Reset, underline_color: Reset, modifier: NONE, diff_option: None, skip: false }
 Full/Indexed256
 ||
-|                       ──── CHOOSE WHO GETS GRILLED ────|
+|Choose who gets grilled ────────────────────────────────────────────────────────|
 ||
 |Type one name, e.g. @grok · Esc to cancel|
 ||
@@ -52,7 +52,7 @@ Full/Indexed256
 (1,14) Cell { symbol: Some(" "), fg: Reset, bg: Reset, underline_color: Reset, modifier: NONE, diff_option: None, skip: false }
 Full/Ansi16
 ||
-|                       ──── CHOOSE WHO GETS GRILLED ────|
+|Choose who gets grilled ────────────────────────────────────────────────────────|
 ||
 |Type one name, e.g. @grok · Esc to cancel|
 ||
@@ -76,7 +76,7 @@ Full/Ansi16
 (1,14) Cell { symbol: Some(" "), fg: Reset, bg: Reset, underline_color: Reset, modifier: NONE, diff_option: None, skip: false }
 Full/NoColor
 ||
-|                       ──── CHOOSE WHO GETS GRILLED ────|
+|Choose who gets grilled ────────────────────────────────────────────────────────|
 ||
 |Type one name, e.g. @grok · Esc to cancel|
 ||
@@ -100,7 +100,7 @@ Full/NoColor
 (1,14) Cell { symbol: Some(" "), fg: Reset, bg: Reset, underline_color: Reset, modifier: NONE, diff_option: None, skip: false }
 Lite/TrueColor
 ||
-|                       ──── CHOOSE WHO GETS GRILLED ────|
+|Choose who gets grilled ────────────────────────────────────────────────────────|
 ||
 |Type one name, e.g. @grok · Esc to cancel|
 ||
@@ -124,7 +124,7 @@ Lite/TrueColor
 (1,14) Cell { symbol: Some(" "), fg: Reset, bg: Reset, underline_color: Reset, modifier: NONE, diff_option: None, skip: false }
 Lite/Indexed256
 ||
-|                       ──── CHOOSE WHO GETS GRILLED ────|
+|Choose who gets grilled ────────────────────────────────────────────────────────|
 ||
 |Type one name, e.g. @grok · Esc to cancel|
 ||
@@ -148,7 +148,7 @@ Lite/Indexed256
 (1,14) Cell { symbol: Some(" "), fg: Reset, bg: Reset, underline_color: Reset, modifier: NONE, diff_option: None, skip: false }
 Lite/Ansi16
 ||
-|                       ──── CHOOSE WHO GETS GRILLED ────|
+|Choose who gets grilled ────────────────────────────────────────────────────────|
 ||
 |Type one name, e.g. @grok · Esc to cancel|
 ||
@@ -172,7 +172,7 @@ Lite/Ansi16
 (1,14) Cell { symbol: Some(" "), fg: Reset, bg: Reset, underline_color: Reset, modifier: NONE, diff_option: None, skip: false }
 Lite/NoColor
 ||
-|                       ──── CHOOSE WHO GETS GRILLED ────|
+|Choose who gets grilled ────────────────────────────────────────────────────────|
 ||
 |Type one name, e.g. @grok · Esc to cancel|
 ||
@@ -196,7 +196,7 @@ Lite/NoColor
 (1,14) Cell { symbol: Some(" "), fg: Reset, bg: Reset, underline_color: Reset, modifier: NONE, diff_option: None, skip: false }
 Off/TrueColor
 ||
-|                       ──── CHOOSE WHO GETS GRILLED ────|
+|Choose who gets grilled ────────────────────────────────────────────────────────|
 ||
 |Type one name, e.g. @grok · Esc to cancel|
 ||
@@ -220,7 +220,7 @@ Off/TrueColor
 (1,14) Cell { symbol: Some(" "), fg: Reset, bg: Reset, underline_color: Reset, modifier: NONE, diff_option: None, skip: false }
 Off/Indexed256
 ||
-|                       ──── CHOOSE WHO GETS GRILLED ────|
+|Choose who gets grilled ────────────────────────────────────────────────────────|
 ||
 |Type one name, e.g. @grok · Esc to cancel|
 ||
@@ -244,7 +244,7 @@ Off/Indexed256
 (1,14) Cell { symbol: Some(" "), fg: Reset, bg: Reset, underline_color: Reset, modifier: NONE, diff_option: None, skip: false }
 Off/Ansi16
 ||
-|                       ──── CHOOSE WHO GETS GRILLED ────|
+|Choose who gets grilled ────────────────────────────────────────────────────────|
 ||
 |Type one name, e.g. @grok · Esc to cancel|
 ||
@@ -268,7 +268,7 @@ Off/Ansi16
 (1,14) Cell { symbol: Some(" "), fg: Reset, bg: Reset, underline_color: Reset, modifier: NONE, diff_option: None, skip: false }
 Off/NoColor
 ||
-|                       ──── CHOOSE WHO GETS GRILLED ────|
+|Choose who gets grilled ────────────────────────────────────────────────────────|
 ||
 |Type one name, e.g. @grok · Esc to cancel|
 ||

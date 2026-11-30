@@ -1,50 +1,34 @@
-# Tournament walkthrough. Record with:  vhs docs/demo/tournament.tape
-# Runs the PUBLISHED release binary (`squad` on PATH from the GitHub Release archive).
-# The API key is loaded from the environment off-screen; it is never typed or shown.
-# Three entrants (the minimum) keep the model wait short. The complete recording is /tmp/squad-demo/tournament.mp4.
+# Squad tournament demo (README): a six-entrant knockout on the offline fixture.
+# Record from the repository root after building:
+#   cargo build -p squad-cli --bin squad --example mock_openrouter
+#   vhs docs/demo/tournament.tape
+# This checkout's debug build against the offline fixture (docs/offline-fixture.md):
+# loopback provider, synthetic answers, no network, no key, no spend.
 
-
-Output "/tmp/squad-demo/tournament.mp4"
-Output "/tmp/squad-demo/tournament.txt"
+Output docs/media/tournament.gif
 
 Set Shell "bash"
 Set FontSize 14
-Set Width 1400
-Set Height 860
-Set Padding 12
+Set Width 1200
+Set Height 760
+Set Padding 10
 Set Theme "Catppuccin Mocha"
-Set TypingSpeed 35ms
+Set TypingSpeed 40ms
+Set Framerate 12
 Set WindowBar Colorful
 
 Hide
-Type 'unset NO_COLOR; export SQUAD_DATA_DIR=/tmp/squad-demo/data-tournament SQUAD_DAILY_MAX_USD=1.50 SQUAD_DEBATE_CONFIRM_USD=0 && source "$DEMO_ENV" && source "$DEMO_MODELS" && cd "$(mktemp -d)" && clear'
-Enter
-Sleep 1s
-Show
-
-# 1. Open the room
-Type "squad"
-Sleep 600ms
-Enter
-Sleep 3s
-
-# 2. Three entrants, one prompt
-Type "@luna @nano @mini $tournament Design a useful CLI in two sentences."
-Sleep 500ms
-Enter
-Sleep 4s
-# Cost preview: confirm
-Type "y"
-Sleep 150s
-
-# 3. Champion and placings are on screen; export
-Sleep 6s
-Type "/export tournament"
-Sleep 500ms
+Type 'export PS1="\$ "; . docs/demo/fixture-shell.sh && clear'
 Enter
 Sleep 2s
+Show
+
+Type "squad"
 Enter
 Sleep 3s
-
+Type "@all $tournament Propose a service"
+Sleep 600ms
+Enter
+Sleep 12s
 Ctrl+C
 Sleep 1s

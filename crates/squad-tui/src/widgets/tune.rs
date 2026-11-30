@@ -32,16 +32,14 @@ pub fn lines(s: &TuneState) -> Vec<String> {
             format!("GENERATION {}", s.round)
         }
         TuneStatus::HoldoutExecuting | TuneStatus::HoldoutScoring => "HELD OUT".into(),
-        TuneStatus::Complete | TuneStatus::Failed | TuneStatus::Reporting | TuneStatus::Stopped => {
-            "RESULT".into()
-        }
+        TuneStatus::Complete | TuneStatus::Failed | TuneStatus::Stopped => "RESULT".into(),
         _ => squad_protocol::human::label(&s.state),
     };
     vec!["TUNE".into(), divider]
 }
 pub fn render(view: &View) -> Vec<String> {
     let Some(s) = &view.state else {
-        return vec![];
+        return vec!["TUNE".into(), "Waiting for committed state".into()];
     };
     let mut out = lines(s);
     let artifacts: Vec<_> = view
@@ -65,6 +63,9 @@ pub fn render(view: &View) -> Vec<String> {
             }
             "tune.generation" => {
                 if let Ok(g) = validation::decode::<TuneGeneration>(body) {
+                    if g.generation == s.round {
+                        out.retain(|line| line != &format!("GENERATION {}", g.generation));
+                    }
                     for (id, score) in &g.scores {
                         out.push(format!(
                             "Generation {} · {} · {:.2}{}",
@@ -90,16 +91,17 @@ pub fn render(view: &View) -> Vec<String> {
     }
     let executions = artifacts
         .iter()
-        .filter(|a| a.artifact_kind.as_str() == "tune.execute")
+        .filter(|a| {
+            a.artifact_kind.as_str() == "tune.execute"
+                && Some(a.step_id) == s.step_id
+                && a.round == Some(s.round)
+        })
         .count();
     if matches!(
         s.state,
         TuneStatus::Executing | TuneStatus::HoldoutExecuting
     ) {
         out.push(format!("Executions complete: {executions}"));
-    }
-    if s.state == TuneStatus::Stopped {
-        out.push("Stopped".into());
     }
     out
 }

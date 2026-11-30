@@ -140,10 +140,55 @@ pub fn styled_lines(view: &View) -> Vec<ratatui::text::Line<'static>> {
 
 /// Committed differential/report rows without the engine's phase and prompts.
 pub fn terminal_report(view: &View) -> Vec<ratatui::text::Line<'static>> {
+    let mut view = view.clone();
+    let owner = view.state.as_ref().map(|s| s.contest_id);
+    let report = view.artifacts.iter().rev().find_map(|(id, a)| {
+        (Some(a.contest_id) == owner
+            && a.artifact_kind.as_str() == "debug.report"
+            && a.body
+                .as_ref()
+                .is_some_and(|b| validation::decode::<debugging::DebuggingReport>(b).is_ok()))
+        .then_some(*id)
+    });
+    let latest = report
+        .or_else(|| {
+            view.artifacts
+                .iter()
+                .filter_map(|(id, a)| {
+                    if Some(a.contest_id) != owner
+                        || a.artifact_kind.as_str() != "debug.elimination"
+                    {
+                        return None;
+                    }
+                    let result =
+                        validation::decode::<debugging::DebuggingElimination>(a.body.as_ref()?)
+                            .ok()?;
+                    Some((result.round, *id))
+                })
+                .max_by_key(|(round, _)| *round)
+                .map(|(_, id)| id)
+        })
+        .or_else(|| {
+            view.artifacts.iter().rev().find_map(|(id, a)| {
+                (Some(a.contest_id) == owner
+                    && a.artifact_kind.as_str() == "debug.merge"
+                    && a.body.as_ref().is_some_and(|b| {
+                        validation::decode::<debugging::DebuggingDifferential>(b).is_ok()
+                    }))
+                .then_some(*id)
+            })
+        });
+    if let Some(latest) = latest {
+        view.artifacts.retain(|id, _| *id == latest);
+    }
     let prefix = view
         .state
         .as_ref()
         .map(lines)
         .map_or(0, |lines| lines.len());
-    styled_lines(view).into_iter().skip(prefix).collect()
+    styled_lines(&view)
+        .into_iter()
+        .skip(prefix)
+        .filter(|line| line.to_string() != "# DEBUG")
+        .collect()
 }

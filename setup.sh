@@ -5,28 +5,33 @@ set +x
 
 usage() {
     cat <<'HELP'
-Usage: ./setup.sh [--yes] [--runtime-only] [--no-build] [--help]
+Usage: ./setup.sh [--yes] [--runtime-only] [--dev-tools] [--config-dir] [--no-build] [--help]
 
 Supported platforms: macOS arm64 (Homebrew), Linux x64 (apt-get or dnf).
 Ensures a C toolchain, pkg-config, git and curl; installs rustup and the
 repository's pinned Rust toolchain with clippy and rustfmt; installs
-cargo-nextest and cargo-insta; creates a private .env only if absent;
+optional dev tools with --dev-tools; creates a private .env only if absent;
 reports credential presence; builds the locked release and runs squad doctor.
 
   --yes           Noninteractive; permits printed installer commands unattended
-  --runtime-only  Skip cargo-nextest and cargo-insta
+  --runtime-only  Skip cargo-nextest and cargo-insta (default)
+  --dev-tools     Also install cargo-nextest and cargo-insta
+  --config-dir    Create/use the OS config-directory squad/.env (works from any directory)
   --no-build      Skip release build and built-binary diagnostics
   --help          Show this help without making changes
 HELP
 }
 
 yes=false
-runtime_only=false
+runtime_only=true
 no_build=false
+use_config_dir=false
 for arg in "$@"; do
     case "$arg" in
         --yes) yes=true ;;
         --runtime-only) runtime_only=true ;;
+        --dev-tools) runtime_only=false ;;
+        --config-dir) use_config_dir=true ;;
         --no-build) no_build=true ;;
         --help) usage; exit 0 ;;
         *) printf 'Unknown option: %s\n' "$arg" >&2; usage >&2; exit 2 ;;
@@ -69,10 +74,10 @@ case "$os/$arch" in
         elif command -v dnf >/dev/null; then
             manager=dnf
         else
-            die 'Linux x64 requires apt-get or dnf.'
+            die 'Linux x64 requires apt-get or dnf. With Rust installed, use cargo install --path crates/squad-cli.'
         fi
         ;;
-    *) die "Unsupported platform: $os/$arch. Supported: macOS arm64 and Linux x64 (apt-get or dnf)." ;;
+    *) die "Unsupported platform: $os/$arch. Supported: macOS arm64 and Linux x64 (apt-get or dnf). With Rust installed, use cargo install --path crates/squad-cli." ;;
 esac
 printf 'Platform: %s/%s; package manager: %s\n' "$os" "$arch" "$manager"
 
@@ -86,6 +91,9 @@ if [[ $manager == brew ]]; then
         command -v "$tool" >/dev/null || missing+=("$tool")
     done
     if ((${#missing[@]})); then
+        printf 'Running: brew install'
+        printf ' %q' "${missing[@]}"
+        printf '\n'
         HOMEBREW_NO_AUTO_UPDATE=1 brew install "${missing[@]}"
     fi
 else
@@ -145,18 +153,32 @@ else
     done
 fi
 
-# noclobber also protects dangling symlinks and concurrent setup runs.
-if [[ -e .env || -L .env ]]; then
-    printf 'Preserving existing .env.\n'
-    # find's permission predicate works with both BSD and GNU find.
-    if [[ -n $(find -L .env -prune \( -perm -0040 -o -perm -0004 \) -print) ]]; then
-        printf 'Warning: existing .env is readable by group or others; consider chmod 600 .env.\n' >&2
-    fi
-elif (umask 077; set -o noclobber; cat .env.example > .env); then
-    chmod 600 .env
-    printf 'Created .env with mode 0600.\n'
+# The OS config location is useful when launching outside this checkout.
+if [[ $os == Darwin ]]; then
+    config_file="$HOME/Library/Application Support/squad/.env"
 else
-    die 'Could not create .env; existing configuration has been preserved.'
+    config_file="${XDG_CONFIG_HOME:-$HOME/.config}/squad/.env"
+fi
+printf 'OS config file: %s (select with --config-dir).\n' "$config_file"
+env_file=.env
+if "$use_config_dir"; then
+    env_file=$config_file
+    mkdir -p -- "$(dirname -- "$env_file")"
+fi
+# noclobber also protects dangling symlinks and concurrent setup runs.
+if [[ -e $env_file || -L $env_file ]]; then
+    printf 'Preserving existing %s.\n' "$env_file"
+    if [[ -n $(find -L "$env_file" -prune \( -perm -0040 -o -perm -0004 \) -print) ]]; then
+        printf 'Warning: existing %s is readable by group or others; consider chmod 600 %q.\n' "$env_file" "$env_file" >&2
+    fi
+else
+    [[ -f .env.example ]] || die 'Missing .env.example; restore it from the checkout before creating configuration.'
+    if (umask 077; set -o noclobber; cat .env.example > "$env_file"); then
+        chmod 600 "$env_file"
+        printf 'Created %s with mode 0600.\n' "$env_file"
+    else
+        die "Could not create $env_file; existing configuration has been preserved."
+    fi
 fi
 
 # Inspect only presence; never execute dotenv contents or emit their values.
@@ -171,13 +193,13 @@ elif awk '
         present = ($0 != "" && $0 != "\"\"" && $0 != "\047\047" && $0 !~ /^#/)
     }
     END { exit !present }
-' .env; then
+' "$env_file"; then
     key_present=true
 fi
 if "$key_present"; then
     printf 'OPENROUTER_API_KEY is set.\n'
 else
-    printf 'OPENROUTER_API_KEY is required. Add it to .env or the process environment.\n'
+    printf 'OPENROUTER_API_KEY is required. Add it to %s or the process environment.\n' "$env_file"
 fi
 
 status=0
@@ -189,12 +211,27 @@ else
     [[ -x $binary ]] || die "Built binary not found: $binary"
     help=$("$binary" --help)
     if [[ $help =~ (^|[[:space:]])doctor([[:space:]]|$) ]]; then
-        if "$binary" doctor; then
+        selected_env=$env_file
+        [[ $selected_env == /* ]] || selected_env="$root/$selected_env"
+        doctor_report=$(mktemp)
+        if "$binary" --env-file "$selected_env" doctor > "$doctor_report" 2>&1; then
             printf 'squad doctor succeeded (exit 0).\n'
         else
             status=$?
-            printf 'squad doctor failed (exit %s).\n' "$status" >&2
+            # Only the missing-key configuration failure may be deferred.
+            if ! "$key_present" && awk '
+                /Configuration: FAIL - OPENROUTER_API_KEY is required\./ {missing=1; next}
+                /: FAIL/ && !/^Overall:/ {other=1}
+                END {exit !(missing && !other)}
+            ' "$doctor_report"; then
+                status=0
+                printf 'Install complete: set your key, then run squad doctor.\n'
+            else
+                printf 'squad doctor failed (exit %s).\n' "$status" >&2
+            fi
         fi
+        cat "$doctor_report"
+        rm -f -- "$doctor_report"
     else
         printf 'Skipping doctor: this binary does not support it yet.\n'
     fi

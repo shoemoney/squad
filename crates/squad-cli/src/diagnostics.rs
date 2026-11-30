@@ -112,3 +112,21 @@ pub fn storage(data_dir: &Path, capacity: u64) -> Result<String, String> {
         mib(capacity)
     ))
 }
+
+/// Explicit diagnostics may scan the store; ordinary session selection must not.
+pub fn integrity(data_dir: &Path) -> Result<String, String> {
+    if !data_dir.join("squad.db").exists() {
+        return Ok("Store integrity: no store yet.\n".into());
+    }
+    let db = open_readonly(data_dir).map_err(|_| {
+        "Could not open store for integrity check (check database and WAL sidecar access)."
+            .to_owned()
+    })?;
+    let check: String = db
+        .query_row("PRAGMA quick_check", [], |r| r.get(0))
+        .map_err(|_| "Store integrity check failed.".to_owned())?;
+    if check != "ok" {
+        return Err("Store integrity check found damage.".into());
+    }
+    Ok("Store integrity: ok.\n".into())
+}

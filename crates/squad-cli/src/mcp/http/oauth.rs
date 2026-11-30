@@ -355,7 +355,7 @@ mod tests {
             let rotated = token("rotated");
             tokio::spawn(async move { verifier.accepts(&rotated).await })
         };
-        tokio::time::timeout(Duration::from_secs(2), async {
+        squad_test_support::timeout(Duration::from_secs(2), "JWKS refresh entered", async {
             while server.received_requests().await.unwrap().is_empty() {
                 tokio::task::yield_now().await;
             }

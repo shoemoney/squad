@@ -54,8 +54,15 @@ pub fn render(v: &View) -> Vec<String> {
 }
 /// Cell callers with a measured width can render the three tables side by side.
 pub fn render_width(v: &View, width: usize) -> Vec<String> {
-    let mut out = v.state.as_ref().map(lines).unwrap_or_default();
-    out.push("PREP".into());
+    render_inner(v, width, false)
+}
+fn render_inner(v: &View, width: usize, report_only: bool) -> Vec<String> {
+    let mut out = v
+        .state
+        .as_ref()
+        .map(lines)
+        .unwrap_or_else(|| vec!["NEGOTIATE".into()]);
+
     for a in v
         .artifacts
         .values()
@@ -64,6 +71,9 @@ pub fn render_width(v: &View, width: usize) -> Vec<String> {
         if let Some(b) = &a.body
             && let Ok(setup) = validation::decode::<negotiate::NegotiateSetup>(b)
         {
+            if !setup.tables.is_empty() {
+                out.push("PREP".into());
+            }
             for t in setup.tables {
                 out.push(format!(
                     "TABLE {}: @{} negotiator / @{} counterpart",
@@ -98,7 +108,7 @@ pub fn render_width(v: &View, width: usize) -> Vec<String> {
                 } else {
                     "negotiator"
                 },
-                t.body["message"].as_str().unwrap_or_default()
+                message(&t.body)
             ));
         }
         out.extend(layout(columns.into_values().collect(), width));
@@ -111,7 +121,12 @@ pub fn render_width(v: &View, width: usize) -> Vec<String> {
         if let Some(b) = &a.body
             && let Ok(r) = validation::decode::<negotiate::NegotiateReport>(b)
         {
-            out.extend(preparation(&r));
+            out.push(format!("Rehearsal: {} tables", r.tables.len()));
+            let prep = preparation(&r);
+            if !prep.is_empty() {
+                out.push("PREP".into());
+                out.extend(prep);
+            }
             let columns = r
                 .tables
                 .iter()
@@ -130,7 +145,7 @@ pub fn render_width(v: &View, width: usize) -> Vec<String> {
                             } else {
                                 "negotiator"
                             },
-                            turn.body["message"].as_str().unwrap_or_default()
+                            message(&turn.body)
                         ));
                     }
                     lines
@@ -186,12 +201,35 @@ pub fn render_width(v: &View, width: usize) -> Vec<String> {
             }
         }
     }
-    out
+    if out.len() == 1 {
+        out.push("Waiting for committed state".into());
+    }
+    let out = if report_only {
+        out.into_iter()
+            .skip_while(|line| !line.starts_with("Rehearsal: "))
+            .collect()
+    } else {
+        out
+    };
+    out.into_iter()
+        .flat_map(|line| {
+            if line.contains('│') && unicode_width::UnicodeWidthStr::width(line.as_str()) <= width
+            {
+                vec![line]
+            } else {
+                wrap(&line, width)
+            }
+        })
+        .collect()
 }
 fn layout(columns: Vec<Vec<String>>, width: usize) -> Vec<String> {
     use unicode_width::UnicodeWidthStr;
     if width < 120 || columns.len() < 2 {
-        return columns.into_iter().flatten().collect();
+        return columns
+            .into_iter()
+            .flatten()
+            .flat_map(|s| wrap(&s, width))
+            .collect();
     }
     let col = width / columns.len();
     let wrapped = columns
@@ -220,24 +258,22 @@ fn layout(columns: Vec<Vec<String>>, width: usize) -> Vec<String> {
         })
         .collect()
 }
+fn message(body: &serde_json::Value) -> &str {
+    body["message"]
+        .as_str()
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or("(no message)")
+}
 fn wrap(s: &str, width: usize) -> Vec<String> {
-    use unicode_width::UnicodeWidthChar;
-    let mut lines = vec![];
-    let mut line = String::new();
-    let mut used = 0;
-    for c in s.chars() {
-        let w = c.width().unwrap_or(0);
-        if used + w > width.max(2) && !line.is_empty() {
-            lines.push(std::mem::take(&mut line));
-            used = 0;
-        }
-        line.push(c);
-        used += w;
-    }
-    if !line.is_empty() || lines.is_empty() {
-        lines.push(line);
-    }
-    lines
+    // Markdown's prose wrapper shares Unicode word boundaries and grapheme layout.
+    // It reserves two cells on either side, which the table layout supplies itself.
+    s.split('\n')
+        .flat_map(|line| {
+            crate::markdown::wrap_lines(&[ratatui::text::Line::raw(line)], width.max(1) + 4)
+                .into_iter()
+                .map(|line| line.to_string().trim().to_owned())
+        })
+        .collect()
 }
 
 fn preparation(r: &negotiate::NegotiateReport) -> Vec<String> {
@@ -298,4 +334,9 @@ fn preparation(r: &negotiate::NegotiateReport) -> Vec<String> {
         ));
     }
     out
+}
+
+/// Extract the report by its evidence marker rather than a variable state header.
+pub fn terminal_report(view: &View, width: usize) -> Vec<String> {
+    render_inner(view, width, true)
 }

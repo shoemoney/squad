@@ -10,6 +10,7 @@ fn plan() -> DebatePlan {
         nick: Some(n.parse().unwrap()),
         resolved_slug: format!("fixture/{n}"),
         context_tokens: 1_000_000,
+        fixed_usd_per_call: 0.0,
         input_usd_per_million: 1.,
         output_usd_per_million: 2.,
         reasoning_tokens: 0,

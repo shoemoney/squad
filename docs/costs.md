@@ -230,3 +230,28 @@ runner was never called. That exact record was reconciled at zero through the
 accounting writer after a backup dry run, with a system audit notice. This is
 source-backed repair, not a policy that treats missing generation IDs as free.
 See [audit source and summary](reports/v0.2.0-debug-reconciliation/).
+
+## Seven-member roster update
+
+As of the v0.6.0 work on 2026-11-29, Perplexity (`perplexity/sonar-pro-search`)
+is the seventh default member. All tables above describe historical six-member
+runs, not measurements of the new roster. Seven-member `@all` **needs a paid
+re-measure**; no real Perplexity call was made for this change.
+
+The README's $0.09 was the rounded arithmetic mean of three completed ledger
+costs: (0.1655 + 0.0575 + 0.0447) / 3 = $0.089233. The $2.81 debate example was
+(2.8453 + 2.7778) / 2 = $2.81155, for exactly `@claude @openai`, ten rounds,
+with the default judge. Adding a seventh room member does not add a debater to
+that example. Token counts and provider search behavior for the new member
+cannot be inferred from these measurements, so multiplying by 7/6 is invalid.
+
+Estimates, daily-cap reservations (including retries), and confirmation
+thresholds now include catalog `pricing.request` once per attempt and
+`pricing.web_search` as a documented **per-request fee for Sonar Pro Search**. At the supplied catalog
+prices, Perplexity adds $0.018 per request (including internal searches), plus
+$3 / million input and $15 / million output tokens. Actual provider-reported cost
+settles the ledger. Present malformed fees, and missing
+search prices on models advertising `web_search_options`, fail with
+`COST_UNKNOWN`. Absent optional fees on other models mean no listed fee.
+
+Sonar Pro Search reserves its listed $0.018 fee once per provider attempt, including internal searches, plus the token bound. Other models with nonzero search fees are refused with `COST_UNKNOWN` until a documented bound is implemented. Squad sends no web search server tools, so their `max_uses` option does not cap native Sonar searches. See [OpenRouter’s model pricing](https://openrouter.ai/perplexity/sonar-pro-search).

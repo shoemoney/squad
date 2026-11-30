@@ -51,6 +51,7 @@ pub struct App {
     /// True while a palette entry replays a key: nothing it triggers may send
     /// paid work, whatever the key does elsewhere.
     pub(crate) palette_replay: bool,
+    pub(crate) palette_edit_tail: Option<String>,
     pub viewport_size: ratatui::layout::Size,
     pub palette: Option<crate::palette::Palette>,
     pub help: Option<crate::widgets::help::HelpState>,
@@ -230,6 +231,7 @@ impl App {
         Self {
             terminal_replies: Default::default(),
             palette_replay: false,
+            palette_edit_tail: None,
             viewport_size: caps.size,
             palette: None,
             help: None,
@@ -395,6 +397,17 @@ impl App {
                                 }
                             }
                         } else if let Request::Export { scope, id } = request {
+                            let id = match actions::resolve_export_target(&self.session, &scope, id)
+                            {
+                                Ok(id) => id,
+                                Err(reason) => {
+                                    self.notice = Some(reason);
+                                    self.submitted_draft = None;
+                                    self.pending_updates.clear();
+                                    self.submitted_recipients.clear();
+                                    return;
+                                }
+                            };
                             let mut path = InputState::new();
                             let _ = path.apply(EditorAction::Insert("squad-export.md".into()));
                             let _ = path.apply(EditorAction::SelectAll);
@@ -1233,6 +1246,9 @@ impl App {
             self.dirty = true;
             return;
         }
+        if !self.palette_replay && matches!(event, Event::Key(_) | Event::Paste(_)) {
+            self.palette_edit_tail = None;
+        }
         self.input.seed_history(&self.session.sent_inputs);
         if let Event::Paste(text) = &event {
             self.paste(text);
@@ -1596,17 +1612,9 @@ impl App {
                         crate::help::bindings::Action::Detail,
                     ) =>
                     {
-                        if self.session.debates.is_empty()
-                            && self.session.grills.is_empty()
-                            && self.session.tournaments.is_empty()
-                            && self.session.probes.is_empty()
-                            && !self.session.contests.values().any(|c| {
-                                c.survey.is_some()
-                                    || matches!(c.state, Some(ContestState::Decide(_)))
-                            })
-                        {
+                        if !crate::widgets::contest_status::any_details(&self.session) {
                             self.notice = Some(format!(
-                                "{} expands scores and reports · complete a Debate, Probe, Survey or Decide first",
+                                "{} expands scores and reports · no expandable evidence is available yet",
                                 bindings::key(Action::Detail)
                             ));
                             self.dirty = true;
@@ -1794,6 +1802,10 @@ impl App {
             } else {
                 format!("Input is {} bytes; maximum is {}.", e.bytes, e.max_bytes)
             });
+        }
+        if self.input.text().is_empty() && self.input.history_position().is_some() {
+            // Clearing a recall starts a fresh draft and retains its stashed draft in history.
+            self.input.save_for_replacement();
         }
         self.refresh_preview();
         let starters = self.completion_open && self.completion_starters;

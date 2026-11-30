@@ -6,6 +6,107 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-11-30
+
+### Upgrade note
+
+- With no explicit model lines, the room now includes `@perplexity` in every `@all`. Its listed fee is $0.018 per request, including internal searches, plus $3/M input and $15/M output tokens. A one-time notice explains this change and how to keep the previous six-member roster: explicitly list those members and omit `SQUAD_MODEL_PERPLEXITY`. Explicit rosters keep their membership.
+
+### Added
+
+- Perplexity Sonar Pro Search as the seventh default room member (`@perplexity`, `SQUAD_MODEL_PERPLEXITY`); preserve streamed provider citations and show ordinary-reply sources.
+- `docs/terminal-support.md` (which terminals are verified and which are guesses), `docs/onboarding-checklist.md`, and demos re-recorded on the v0.5.0 offline fixture.
+- Performance measurement harness (`ux_r4_speed`, long-session and startup sampling) and the round-4 speed report.
+- Offline fixture: stateful `fail-once-429` and `fail-once-500` scenarios (the first reply fails on every provider attempt, the retry succeeds), a `soak` scenario with 2.9 KB Markdown replies, and `--members N` (up to 12) on `mock_openrouter` and `scripts/offline-room.sh`.
+- `ux_r4_recovery` integration tests: failed reply, one retry, exactly one replacement, stale source and replacement ineligible, rapid double retry sends one request, stop and resume keep the right state.
+- `scripts/ux-soak.sh`: repeatable optimized 12-member soak with paging, search, resize and resume, input-to-echo latency probes and per-process CPU/RSS sampling; v0.5.0 numbers in `docs/performance.md`.
+- One-line installer: `install.sh` (run with `curl` or `wget`) downloads the release binary for your platform, verifies its checksum and installs it. It takes `--version`, `--dir`, `--dry-run` and `--uninstall` (which leaves your key, config and sessions alone). `scripts/test-install.sh` checks it on a Docker matrix of Linux distributions.
+
+### Changed
+
+- Version outer CLI JSON records with `schemaVersion: 1`, preserving shared event payloads.
+- Align installer fixtures with runtime-only defaults and missing-key onboarding while retaining development-tool opt-in and genuine doctor-failure checks.
+- Saved results link to their exact contest export in the original room, omit empty decorative sections and blank Debug limits, and explain Debate opening turns, score totals and Tournament replay counts.
+- Reduce transcript wrapping allocations while preserving Unicode, tab, and style output; add long-session timing and streaming RSS evidence.
+- Default setup to runtime tools with optional development tools, offer OS configuration paths, and finish successful installs when only an API key is missing.
+- One panel frame for every surface (Start here, Model details, Diagnostics, Preflight, Export, the transient pane): rounded corners, the quiet border colour, the title set off from the corners, one column of padding. The Start here guide is as tall as its content instead of filling the transcript, with its labels quiet.
+- The confirm panel is the only place that asks for Y or N; the status line under it that repeated the question is gone.
+- The Preflight panel leads with the plan's headline in bold and answers on a line of its own in the accent; the verdict card keeps the winner's line as its one bold line, with section labels in the accent at normal weight and a quiet frame.
+- The pane that holds the keys is marked: while the transcript is focused a heavy bar runs down the gutter beside it, bold so it shows without colour.
+- The too-small screen leads with a bold verdict and a quiet way out.
+- Theme gains the remaining roles (`success`, `warning`, `error`, `border`, `selected`, `panel`), so screens draw from one set.
+- Headings inside a contest (Opening, Round 2, Final round, Verdict, and the Survey, Probe and Census headings) are one line of weighted text with a quiet rule to the edge, instead of block letters that took a third of the screen. The block letters stay on the startup screen only. The verdict card no longer repeats the winner's name in block letters; the winner's line carries it.
+- The command palette, help and every dialog (Preflight, Export, the transient pane) now own the screen: everything behind them is dimmed, and they get a heavy accent border and a highlighted title, so it is plain where the keys are. In light themes the backdrop is flattened to the quiet grey, because a light terminal has no faint.
+- Panel titles in the mono and 16-colour themes are bold text again; reverse video is kept for the one focused element (the composer's label and the selected row).
+- The Preflight dialog is an aligned table (Members, Mode, Cost, Search, Breakdown) that fits at 80 columns and breaks only between phrases, so a figure is never cut in half. It is as tall as its content and centred, with the room dimmed behind it.
+- When several members fail the same way, the transcript shows one card with a count and the other members' names ("Failed the same way: member1, member2 · F7 shows each"). F7 opens every card again, so each can still be retried.
+- The too-small screen is one centred sentence: the size needed, the size you have, and the way out. A one-row window still shows the spend.
+- In the 16-colour light theme, quiet text (labels, token counts, footers) is a real grey, so text, secondary text and headings are three distinct levels.
+- The tests wait through one shared helper (`squad-test-support`, a private development-only crate and the workspace's seventh package). `SQUAD_TEST_TIMEOUT_MULTIPLIER` scales every completion deadline; it defaults to 1 and the CI workflow sets 10 only on the shared Linux runner. No assertion, product timeout or performance limit changed. CI now builds and runs the tests once through nextest (one worker, no retries, a 20-minute outer limit per test) plus a separate doctest step; see `docs/ci.md` and `docs/ci-wait-audit.md`.
+- Forecast and Bass-Ackwards PRD build their redaction patterns once per transaction instead of once per string, so those workflows spend less CPU while committing.
+
+### Fixed
+
+- Refuse search fees without a documented bound. Sonar Pro Search's fee is per request, including its internal searches; estimates explain the fee rule.
+- Prune deleted sessions, keep obstructing paths visible, recover recency when an unreadable store heals, and move full store checks from selection to doctor. Explain database and WAL access failures accurately.
+- Refuse export symlinks and preserve existing file permissions; new exports remain private.
+- Trim surrounding spaces, tabs and carriage returns from credentials while still rejecting embedded whitespace and invalid header characters.
+- Wait for durable replies in recovery tests and verify signal interruption does not duplicate settlement.
+- Keep stream accounting bounded per reply: routing fields no longer create stored events on every chunk. Preserve citations and Sources, and avoid unchanged settlement writes.
+- Match F7 admission and hints to real expanded views, explain active debate cases and tied or unverifiable verdicts, retain tournament placements, and leave history navigation when a recalled draft is cleared.
+- Present unjudged Forge ballot fallbacks honestly, remove redundant Census estimate effects and static severity colours, and keep mode reports, human-answer progress and tournament fields accurate.
+- Keep slow-fixture delays on chat completions, wait for rendered settings acknowledgements in PTY audits, and allow finite CI headroom for six-member decision repairs.
+- Create TUI and CLI exports privately (0600), preserving or tightening existing destination permissions.
+- Give `@perplexity` its own palette colour so widgets and the roster agree, and keep the "End: back to live" footer from clipping its last command at 80 columns.
+- Include catalog request and search fees in estimates, reservations and confirmation thresholds, assuming one search per reply; reject unknown search pricing and use prompt-only structured-output repair for Perplexity.
+- Bare contest exports resolve the latest contest of the requested mode, including failed and resumed contests, before opening the destination editor; missing targets explain what is absent.
+- Palette search recognizes displayed keys and Ctrl aliases, ranks exact keys first, offers an empty-search hint and clears with Ctrl+U. Composer Enter explicitly shows unavailable.
+- Repeated palette edits retain one recovery checkpoint, preserve edited recalls and stashed drafts, and keep refusal reasons visible when saving text.
+- Retain accepted interim pools, ledgers, fitted rankings, diagnostic differentials, decision matrices, playbooks and saved specs after interruption, including when no final report exists. Preserve quoted numbers and nested evidence headings while simplifying report titles.
+- Derive pinned contest summaries from accepted typed results: Rank requires a fitted winner or tie, Trace counts supported ledger claims, and interrupted or unjudged runs never promote a topic or heading into an answer.
+- Keep older result-card exports attached to their owning contest, including cached cards as soon as a newer same-mode contest appears, and simplify report headings, duplicate Debug differentials, Forecast pools, Decide matrices and fitted Rank score precision.
+- Context help leads with confirmation, cost and export recovery steps, distinguishes contest targets from destination failures, and teaches latest-mode exports. Human pauses avoid repeated question and answer reference text.
+- Help search accepts displayed key aliases such as `Ctrl+L`, `C-l` and `ctrl l`, and matches complete slash commands and mode names. Report help names executable export targets.
+- Decide omits missing matrix sections and empty reason rows; loading mode views retain visible content.
+- Readback labels each nonempty rewrite with its round and omits empty rewrite sections.
+- Forge labels unordered ballots accurately and suppresses the fusion verdict claim until a judge verdict exists.
+- Probe deduplicates committed evidence by event ID, renders checks before branches and explains incomplete trees.
+- Forecast clamps and orders finite range endpoints, omits invalid bands and waits for pooled evidence before showing its heading.
+- Negotiate wraps multiline messages safely in both layouts, labels empty messages and omits empty preparation headings.
+- Blow It Up selects the latest report, strips its header by marker and colors severity with existing palette roles.
+- Survey places graphics after measured wrapped text, uses palette roles and caches banner configuration.
+- Crosscheck uses sampled counts and readable audit facts, conditional acceptance guidance and default body text.
+- PRD hides empty sections and nonexistent trees, marks unknown decisions and rejects stale state.
+- Tune counts completed executions within the active step and generation and labels reporting as reporting.
+- Grill distinguishes missing setup from zero counters, humanizes wire labels and retains later valid updates.
+- Debate reserves pending scoring for completed live rounds, shows missing values as dashes and bounds score graphics.
+- Census omits its uncomputed estimate row, counts source events and measures wrapped content.
+- Report damaged selected sessions in doctor and model-cache commands instead of treating them as a fresh installation.
+- Preserve send messages, export scopes and help commands when an optional resume ID is omitted.
+- Preserve startup probe attempts and budget records during failed-start rollback, including before room events are published.
+- Keep fresh model inspection read-only while checking writable storage before commands that select sessions.
+- Keep JSON confirmation noninteractive, report otherwise silent member failures, and format CLI argument failures as JSON records.
+- Keep sanitized MCP configuration and lock-owner details with structured fixes, and document automatic paid starts at the confirmation threshold and the daily budget cap.
+- Check storage before selecting sessions, retain damaged stores with paths and recovery steps, create first-use headless sessions, and roll back failed interactive starts without leaving empty sessions.
+- Preserve export error codes, distinguish usage/configuration/storage/unavailable exit categories, and provide key-refusal and MCP transport recovery instructions.
+- Reject placeholder and malformed credentials offline, identify working-directory environment files, normalize provider URL paths, and distinguish offline doctor success from key verification.
+- Copying a message (Ctrl+Y or the palette) now writes the OSC 52 request to the terminal. Before, the app built the request and showed "Copy requested" but nothing wrote it, so no copied text ever reached the host clipboard.
+- Light themes no longer use the terminal's faint attribute. kitty draws faint black on white at about 1.6:1, which made roster status, the composer placeholder and the footers nearly invisible; quiet text is now a real grey that meets text contrast, in true colour, 256 colours and ANSI-16.
+- On a dark terminal limited to 16 colours, plain blue text (xterm's blue is 2.2:1 on black) is drawn in bright blue.
+- The too-small screen drew its faint line without the light-theme pass, so it faded on white.
+- SIGTERM, SIGHUP, SIGQUIT and SIGINT now put the terminal back (alternate screen, bracketed paste, mouse tracking, cursor, raw mode) and exit with 128 plus the signal. Work in flight stays unfinished in the store, as after any hangup, and the next start recovers it. Before, the process died with the screen, mouse tracking and raw mode still on, including when the terminal window was closed. A signal during the startup screen restores the terminal too. A panic restoring the terminal is now covered by a PTY test.
+- Copy uses the machine's own clipboard tool when there is one: `pbcopy` on macOS, `wl-copy` under Wayland, then `xclip` or `xsel` under X11. The text is piped to it off the UI thread with a 1.5 s limit and "Copied N characters (tool)" is said only when it exits 0; a failure falls back to OSC 52 and says so. Over SSH (`SSH_TTY` or `SSH_CONNECTION`) only OSC 52 is used, since the clipboard that matters is on the other machine. Terminal.app ignores OSC 52, so Ctrl+Y never changed the clipboard there; xterm ignores it by default too.
+- A background-colour reply that arrives in two parts more than 250 ms apart no longer leaks its tail into the composer: after a held `ESC ] 11 ;` reply times out, hex digits, `/`, `:` and `rgb` are still discarded until its BEL or ST terminator, any other key, or 2 s. A user's own Alt+] followed by typing is still replayed intact and in order.
+- Clearing a recalled history entry ends the recall: the composer title stops saying `history 2/2 · Down newer · Esc restore draft`, and Down no longer swaps the fresh text for the stashed draft.
+- A terminal that never answers the background query on a light background got the dark palette with no explanation; after two seconds the room now says so once, with `SQUAD_THEME=light` as the way out.
+- Survey, Probe, Census and Crosscheck reports, and command output shown in the pane, are drawn as Markdown. The literal `###` and `**` are gone.
+- When a signal ends Squad while another path is already restoring the terminal, the process now waits for every restore command to be written before it exits, so the terminal is never left half restored.
+- The offline room launcher (`scripts/offline-room.sh`) runs on the stock bash 3.2 that macOS ships.
+
+### Known issues
+
+- **A terminal that disappears without telling Squad to quit can leave Squad running at full speed.** If the terminal goes away (window closed, SSH dropped) and Squad is not sent a hangup signal, for example because it was started without a controlling terminal, the process stays alive and keeps one CPU core at 100% until it is killed. When the hangup signal does arrive, which is the usual case for a closed window, Squad restores the terminal and exits with status 129. Workaround: quit with `Ctrl+C` before you close the terminal, and if a `squad` is left behind, stop it with `pkill squad`. This is fixed in the next version.
+
 ## [0.5.0] - 2026-11-29
 
 ### Added

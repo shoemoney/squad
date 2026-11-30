@@ -7,16 +7,25 @@ use ratatui::{
 use std::collections::HashMap;
 
 pub const GOLD: Color = Color::Rgb(255, 210, 63);
-pub const MEMBERS: [&str; 6] = ["claude", "fable", "openai", "gemini", "grok", "muse"];
-pub const SIGNATURES: [Color; 6] = [
+pub const MEMBERS: [&str; 7] = [
+    "claude",
+    "fable",
+    "openai",
+    "gemini",
+    "grok",
+    "muse",
+    "perplexity",
+];
+pub const SIGNATURES: [Color; 7] = [
     Color::Rgb(224, 130, 90),
     Color::Rgb(167, 139, 250),
     Color::Rgb(25, 195, 154),
     Color::Rgb(91, 155, 255),
     Color::Rgb(230, 233, 239),
     Color::Rgb(255, 79, 163),
+    Color::Rgb(172, 214, 76),
 ];
-static INDEXED_SIGNATURES: std::sync::LazyLock<[Color; 6]> =
+static INDEXED_SIGNATURES: std::sync::LazyLock<[Color; 7]> =
     std::sync::LazyLock::new(|| SIGNATURES.map(cube256));
 
 pub const ANSI_MEMBERS: [Color; 12] = [
@@ -266,7 +275,7 @@ fn role_ansi(mode: ThemeMode, role: Role) -> Color {
     }
 }
 
-static LIGHT_SIGNATURES: std::sync::LazyLock<[Color; 6]> = std::sync::LazyLock::new(|| {
+static LIGHT_SIGNATURES: std::sync::LazyLock<[Color; 7]> = std::sync::LazyLock::new(|| {
     SIGNATURES.map(|c| match c {
         Color::Rgb(r, g, b) => {
             let dark = Oklch::from_rgb(r, g, b);
@@ -280,7 +289,7 @@ static LIGHT_SIGNATURES: std::sync::LazyLock<[Color; 6]> = std::sync::LazyLock::
         other => other,
     })
 });
-static LIGHT_INDEXED_SIGNATURES: std::sync::LazyLock<[Color; 6]> =
+static LIGHT_INDEXED_SIGNATURES: std::sync::LazyLock<[Color; 7]> =
     std::sync::LazyLock::new(|| LIGHT_SIGNATURES.map(indexed256));
 /// Oklab lightness of every light-theme member colour: about 6:1 against white.
 const LIGHT_LIGHTNESS: f64 = 0.5;
@@ -304,9 +313,9 @@ impl Palette {
         let light = mode == ThemeMode::Light;
         let mut slots = [Color::Reset; 12];
         if light {
-            slots[..6].copy_from_slice(&*LIGHT_SIGNATURES);
+            slots[..7].copy_from_slice(&*LIGHT_SIGNATURES);
         } else {
-            slots[..6].copy_from_slice(&SIGNATURES);
+            slots[..7].copy_from_slice(&SIGNATURES);
         }
         let mut hues: Vec<f64> = SIGNATURES
             .iter()
@@ -315,7 +324,7 @@ impl Palette {
                 _ => unreachable!(),
             })
             .collect();
-        for slot in &mut slots[6..] {
+        for slot in &mut slots[7..] {
             let distance = |h: f64| {
                 hues.iter()
                     .map(|used| {
@@ -366,8 +375,8 @@ impl Palette {
             ColorTier::TrueColor => &SIGNATURES,
             ColorTier::Indexed256 if light => &*LIGHT_INDEXED_SIGNATURES,
             ColorTier::Indexed256 => &*INDEXED_SIGNATURES,
-            ColorTier::Ansi16 if light => &ANSI_MEMBERS_LIGHT[..6],
-            ColorTier::Ansi16 => &ANSI_MEMBERS[..6],
+            ColorTier::Ansi16 if light => &ANSI_MEMBERS_LIGHT[..7],
+            ColorTier::Ansi16 => &ANSI_MEMBERS[..7],
             ColorTier::NoColor => &[],
         }
     }
@@ -461,13 +470,32 @@ impl Palette {
             }
             *cache.entry(color).or_insert_with(|| self.adapt(color))
         };
+        let light = self.mode == ThemeMode::Light;
+        let quiet = self.role(Role::Muted);
         for cell in &mut buffer.content {
             cell.fg = map(cell.fg);
-            cell.bg = if self.mode == ThemeMode::Light && self.tier != ColorTier::NoColor {
+            cell.bg = if light && self.tier != ColorTier::NoColor {
                 map_color(cell.bg, self.tier)
             } else {
                 map(cell.bg)
             };
+            if light && cell.modifier.contains(Modifier::DIM) {
+                // Faint is the terminal's own blend of the foreground into the background: dark
+                // text on white fades to about 1.6:1 in kitty. Quiet text gets a real grey instead.
+                cell.modifier.remove(Modifier::DIM);
+                if cell.fg == Color::Reset {
+                    cell.fg = quiet;
+                    // The 16-colour light tier has no grey that meets text contrast, so quiet
+                    // text is set apart by slant instead of being the same as body text.
+                    if quiet == Color::Reset {
+                        cell.modifier.insert(Modifier::ITALIC);
+                    }
+                }
+            }
+            // xterm's blue (#0000ee) is 2.2:1 on black; the bright blue is the readable one.
+            if self.tier == ColorTier::Ansi16 && !light && cell.fg == Color::Blue {
+                cell.fg = Color::LightBlue;
+            }
         }
     }
     pub fn body(&self) -> Color {

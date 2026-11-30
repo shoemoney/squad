@@ -1,0 +1,92 @@
+{
+  "soak": {
+    "db": "/tmp/tmp.QDKe8xD3rW/data/sessions/01a22a05-5e9e-70ac-813b-d5c98b7c2842/squad.db",
+    "sql": [
+      "select role,count(*),count(distinct origin_event_id) from history group by role",
+      "select status,count(*) from work group by status",
+      "select kind,active,state_json from contests"
+    ],
+    "history_roles": [
+      [
+        "assistant",
+        390,
+        390
+      ],
+      [
+        "user",
+        390,
+        65
+      ]
+    ],
+    "work_statuses": [
+      [
+        "completed",
+        390
+      ]
+    ],
+    "contests": []
+  },
+  "main": {
+    "db": "/tmp/tmp.agMpJ2cuRo/data/sessions/01a22a02-8fd6-75c1-8455-5eb2532aec6a/squad.db",
+    "sql": [
+      "select role,count(*),count(distinct origin_event_id) from history group by role",
+      "select status,count(*) from work group by status",
+      "select kind,active,state_json from contests"
+    ],
+    "history_roles": [
+      [
+        "assistant",
+        30,
+        30
+      ],
+      [
+        "user",
+        131,
+        57
+      ]
+    ],
+    "work_statuses": [
+      [
+        "completed",
+        103
+      ]
+    ],
+    "contests": [
+      {
+        "kind": "debate",
+        "active": 0,
+        "state": "COMPLETED"
+      },
+      {
+        "kind": "tournament",
+        "active": 0,
+        "state": "COMPLETE"
+      },
+      {
+        "kind": "survey",
+        "active": 0,
+        "state": "COMPLETE"
+      },
+      {
+        "kind": "debug",
+        "active": 0,
+        "state": "COMPLETE"
+      },
+      {
+        "kind": "rank",
+        "active": 0,
+        "state": "COMPLETE"
+      },
+      {
+        "kind": "trace",
+        "active": 0,
+        "state": "COMPLETE"
+      },
+      {
+        "kind": "crosscheck",
+        "active": 0,
+        "state": null
+      }
+    ]
+  }
+}

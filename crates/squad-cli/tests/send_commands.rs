@@ -14,7 +14,7 @@ async fn help_uses_local_result_without_durable_identity() {
     assert_eq!(code, 0);
     assert!(!output.contains("cursor"));
     assert!(!output.contains("eventIds"));
-    insta::assert_snapshot!(normalize(&output), @r#"{"requestId":"01900000-0000-7000-8000-000000000001","result":{"command":"help","text":"Shared parser help."},"type":"command.result"}"#);
+    insta::assert_snapshot!(normalize(&output), @r#"{"requestId":"01900000-0000-7000-8000-000000000001","result":{"command":"help","text":"Shared parser help."},"schemaVersion":1,"type":"command.result"}"#);
 }
 
 #[tokio::test]

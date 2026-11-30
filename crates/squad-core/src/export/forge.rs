@@ -61,7 +61,12 @@ pub fn report(r: &ForgeReport) -> String {
     out
 }
 pub fn verdict_line(r: &ForgeReport) -> String {
-    if r.reason == "fusion_won" {
+    if r.verdict.is_none() {
+        format!(
+            "No judge ruling; the highest-ballot draft by @{} is shown.",
+            r.winner
+        )
+    } else if r.reason == "fusion_won" {
         format!("Fusion by @{} beat the best draft.", r.winner)
     } else {
         format!("The best draft by @{} stands. No fusion beat it.", r.winner)

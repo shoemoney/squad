@@ -72,7 +72,8 @@ fn defaults() {
             ("openai", "~openai/gpt-sol-latest"),
             ("gemini", "google/gemini-4-neon"),
             ("grok", "~x-ai/grok-latest"),
-            ("muse", "meta/muse-wonder")
+            ("muse", "meta/muse-wonder"),
+            ("perplexity", "perplexity/sonar-pro-search")
         ]
     );
     assert!(
@@ -699,6 +700,7 @@ SQUAD_MODEL_OPENAI=~openai/gpt-sol-latest
 SQUAD_MODEL_GEMINI=google/gemini-4-neon
 SQUAD_MODEL_GROK=~x-ai/grok-latest
 SQUAD_MODEL_MUSE=meta/muse-wonder
+SQUAD_MODEL_PERPLEXITY=perplexity/sonar-pro-search
 
 # The judge is summoned, never a room member. Uses Fable by default.
 SQUAD_JUDGE_MODEL=~anthropic/claude-fable-latest
@@ -812,13 +814,26 @@ fn shared_nick_serde_preserves_validation() {
 }
 
 #[test]
-fn invalid_authorization_header_errors_are_redacted() {
+fn invalid_credentials_are_rejected_and_redacted_before_header_creation() {
     let f = Fixture::new();
-    let key = "fixture-invalid-credential\n";
+    // Keys that could not form a valid Authorization header (whitespace, control
+    // characters) are now refused at load, so the header error is unreachable from
+    // configuration. The refusal must still never echo the key.
+    for key in [
+        "fixture-invalid-credential\n",
+        "fixture-invalid-credential\u{7f}",
+        "fixture-invalid- credential",
+    ] {
+        let error = f.load(&[("OPENROUTER_API_KEY", key)]).unwrap_err();
+        assert_eq!(error, ConfigError::InvalidApiKey);
+        assert!(!format!("{error:?} {error}").contains("fixture-invalid"));
+    }
+    // A key that loads still builds a sensitive header and is redacted everywhere it prints.
+    let key = "fixture-valid-credential";
     let c = f.load(&[("OPENROUTER_API_KEY", key)]).unwrap();
-    let error = c.openrouter_api_key.authorization_header().unwrap_err();
-    assert!(!format!("{error:?} {error} {c:?}").contains(key));
-    assert!(!format!("{error:?} {error}").contains("fixture-invalid-credential"));
+    let header = c.openrouter_api_key.authorization_header().unwrap();
+    assert!(header.is_sensitive());
+    assert!(!format!("{header:?} {c:?}").contains(key));
 }
 
 #[test]
@@ -906,5 +921,27 @@ fn prd_human_review_defaults_off_and_accepts_only_zero_or_one() {
                 .to_string(),
             "SQUAD_PRD_HUMAN_REVIEW must be 0 or 1."
         );
+    }
+}
+
+#[test]
+fn credential_surrounding_whitespace_is_trimmed() {
+    let f = Fixture::new();
+    for value in ["fixture-credential\r", " fixture-credential  "] {
+        assert!(f.load(&[("OPENROUTER_API_KEY", value)]).is_ok());
+    }
+}
+
+#[test]
+fn credential_files_accept_crlf_and_trailing_spaces() {
+    let f = Fixture::new();
+    for contents in [
+        "OPENROUTER_API_KEY=fixture-credential\r\n",
+        "OPENROUTER_API_KEY=fixture-credential   \n",
+    ] {
+        let path = f.write("credential-fixture", contents);
+        let mut options = f.options.clone();
+        options.env_file = Some(path);
+        assert!(SquadConfig::load_with_env(&options, &BTreeMap::new()).is_ok());
     }
 }

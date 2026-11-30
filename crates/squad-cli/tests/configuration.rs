@@ -47,7 +47,7 @@ fn doctor_loads_dotenv_defaults_without_exposing_key_and_rejects_bad_roster() {
     let roster: Vec<_> = text
         .lines()
         .filter(|line| line.starts_with("  "))
-        .take(6)
+        .take(7)
         .collect();
     assert_eq!(
         roster,
@@ -58,6 +58,7 @@ fn doctor_loads_dotenv_defaults_without_exposing_key_and_rejects_bad_roster() {
             "  gemini: google/gemini-4-neon",
             "  grok: ~x-ai/grok-latest",
             "  muse: meta/muse-wonder",
+            "  perplexity: perplexity/sonar-pro-search",
         ]
     );
     assert!(text.contains(&format!("Configuration: PASS - {}", env_file.display())));
@@ -89,7 +90,7 @@ fn doctor_loads_dotenv_defaults_without_exposing_key_and_rejects_bad_roster() {
     assert!(stdout(&output).contains("Terminal capabilities:"));
     assert_secret_absent(&output, &log);
     let output = invoke(root, &["models"], &[]);
-    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(output.status.code(), Some(3));
     let stderr = std::str::from_utf8(&output.stderr).unwrap();
     assert_eq!(
         stderr.lines().next(),

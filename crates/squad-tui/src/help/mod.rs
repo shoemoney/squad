@@ -102,7 +102,7 @@ pub fn next_action(state: DeadEnd) -> NextAction {
             "The contest output was malformed. Rerun the contest command; reply retry cannot restart it."
         }
         DeadEnd::Accounting => {
-            "Cost unknown: pending is a held reserve, unknown counts calls without a final cost. Accounting settles later; Esc dismisses this notice."
+            "Wait for accounting to settle, or press Esc to dismiss this notice. Cost unknown: pending is a held reserve, unknown counts calls without a final cost. Open F8 for budget details before another run."
         }
         DeadEnd::Error => "Read the error details; use /help for available actions.",
         DeadEnd::Recipient => "Add @all or a member name, then press Enter.",
@@ -499,8 +499,13 @@ pub fn task_context(app: &crate::app::App) -> Option<(HelpContext, String)> {
     };
     let notice = if outcome == RunOutcome::Running {
         format!(
-            "Now running: {} · {phase}\n{explanation}\nF7 details",
-            topic(mode).title
+            "Now running: {} · {phase}\n{explanation}{}",
+            topic(mode).title,
+            if contest_status::has_details(state) {
+                "\nF7 details"
+            } else {
+                ""
+            }
         )
     } else {
         let judge =

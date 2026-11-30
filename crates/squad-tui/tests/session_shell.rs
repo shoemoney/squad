@@ -87,7 +87,7 @@ async fn restored_pick_has_no_expiry_and_no_entrance() {
     assert!(session.snapshot.context.pending_pick.is_some());
 }
 #[tokio::test(start_paused = true)]
-async fn realistic_demo_finishes_six_streams_debate_and_verdict_without_network() {
+async fn realistic_demo_finishes_seven_streams_debate_and_verdict_without_network() {
     let room = FakeRoom::new();
     room.start_demo().await.unwrap();
     let state = room.state().await;
@@ -96,14 +96,14 @@ async fn realistic_demo_finishes_six_streams_debate_and_verdict_without_network(
             .validate()
             .unwrap_or_else(|e| panic!("invalid demo event {:?}: {e:?}", event.content));
     }
-    assert_eq!(state.context.roster.len(), 6);
+    assert_eq!(state.context.roster.len(), 7);
     assert_eq!(
         state
             .events
             .iter()
             .filter(|e| matches!(e.content, EnvelopePayload::MessageFinal(_)))
             .count(),
-        7
+        8
     );
     assert_eq!(
         state
@@ -123,7 +123,7 @@ async fn realistic_demo_finishes_six_streams_debate_and_verdict_without_network(
     );
     let mut session = Session::default();
     session.restore(state);
-    assert_eq!(session.transcript.cards.len(), 16);
+    assert_eq!(session.transcript.cards.len(), 17);
     assert!(session.pick.is_some());
     assert!(session.contests.values().any(|v| v.verdict.is_some()));
 }

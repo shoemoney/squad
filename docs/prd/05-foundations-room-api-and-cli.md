@@ -275,13 +275,14 @@ pub enum EffectsMode {
 |---|---|---|
 | `OPENROUTER_API_KEY` | None | Required nonempty credential for generation and online model checks |
 | `SQUAD_ROUNDS` | `10` | Integer from 1 through 20; seeds `ROUNDS` only when no room value is stored |
-| `SQUAD_MODEL_<NICK>` | Six defaults below when none are set | One member per variable; valid unique nick and nonempty OpenRouter slug |
+| `SQUAD_MODEL_<NICK>` | Seven defaults below when none are set | One member per variable; valid unique nick and nonempty OpenRouter slug |
 | `SQUAD_MODEL_CLAUDE` | `~anthropic/claude-opus-latest` | Default `claude` selection |
 | `SQUAD_MODEL_FABLE` | `~anthropic/claude-fable-latest` | Default `fable` selection |
 | `SQUAD_MODEL_OPENAI` | `~openai/gpt-sol-latest` | Default `openai` selection |
 | `SQUAD_MODEL_GEMINI` | `google/gemini-4-neon` | Default `gemini` selection |
 | `SQUAD_MODEL_GROK` | `~x-ai/grok-latest` | Default `grok` selection |
 | `SQUAD_MODEL_MUSE` | `meta/muse-wonder` | Default `muse` selection |
+| `SQUAD_MODEL_PERPLEXITY` | `perplexity/sonar-pro-search` | Default `perplexity` selection |
 | `SQUAD_JUDGE_MODEL` | `~anthropic/claude-fable-latest` | Separate summoned judge model; never creates a member; default selection is independent of custom member selections |
 | `SQUAD_USER_NAME` | `the user` | Nonempty text supplied to prompts; the human remains `me` in the interface |
 | `SQUAD_PERSONA_<NICK>` | Empty string | Persona for a configured member; appended after the shared room system prompt |
@@ -305,7 +306,7 @@ pub enum EffectsMode {
 | `SQUAD_FX_DEBUG` | Unset | `1` shows the effects-grade tag |
 | `SQUAD_CENSUS_PASSES` | `2` | Optional integer from 1 through 5; seeds `CENSUS_PASSES` only when no room value is stored; omitted from `.env.example` |
 
-The six default members are used only when no `SQUAD_MODEL_*` variable exists. A partial custom roster does not inherit omitted members. An empty model variable is an error rather than a removal instruction.
+The seven default members are used only when no `SQUAD_MODEL_*` variable exists. A partial custom roster does not inherit omitted members. An empty model variable is an error rather than a removal instruction.
 
 Roster order follows the selected file. An environment override replaces the corresponding value without changing its position. Members supplied only through the process environment follow file members in lexicographic variable-name order.
 
@@ -398,6 +399,7 @@ SQUAD_MODEL_OPENAI=~openai/gpt-sol-latest
 SQUAD_MODEL_GEMINI=google/gemini-4-neon
 SQUAD_MODEL_GROK=~x-ai/grok-latest
 SQUAD_MODEL_MUSE=meta/muse-wonder
+SQUAD_MODEL_PERPLEXITY=perplexity/sonar-pro-search
 
 # The judge is summoned, never a room member. Uses Fable by default.
 SQUAD_JUDGE_MODEL=~anthropic/claude-fable-latest

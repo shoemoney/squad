@@ -332,6 +332,7 @@ fn storage_ceiling_refuses_new_work_but_not_reads_exports_or_reconciliation() {
             a::reserve(&tx, "r", Some(work), "2026-11-25", 100_000, 20_000_000)?;
             a::start(&tx, &grant, chrono::Utc::now(), "2026-11-25", 20_000_000)?;
             let record = UsageRecord {
+                provider_metadata: Default::default(),
                 work_id: work,
                 attempt: 1,
                 target: grant.work.target.clone(),

@@ -13,11 +13,13 @@ use squad_protocol::{
     DebateTurnOutcome, MemberNick,
 };
 use std::sync::Arc;
+use unicode_width::UnicodeWidthStr;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Scoring {
     NotApplicable,
     Pending,
+    Unscored,
     Cancelled,
     Accepted(DebateRoundScore),
 }
@@ -151,23 +153,6 @@ impl DebateView {
             ),
         ));
     }
-    fn banner(&self, kind: Banner, width: u16) -> Arc<RenderedBanner> {
-        self.banner_art
-            .iter()
-            .find(|(k, w, _)| *k == kind && *w == width && self.prepared_mode == self.banner_mode)
-            .map(|(_, _, art)| Arc::clone(art))
-            .unwrap_or_else(|| {
-                Arc::new(squad_core::banner::render(
-                    &kind.text(),
-                    usize::from(width),
-                    if width < 80 {
-                        BannerMode::Off
-                    } else {
-                        self.banner_mode
-                    },
-                ))
-            })
-    }
     fn ensure_rounds(&mut self) {
         if self.state.round == 0
             && matches!(
@@ -215,8 +200,16 @@ impl DebateView {
                     | DebateStatus::Expired
             ) {
                 Scoring::Cancelled
-            } else {
+            } else if matches!(
+                self.state.state,
+                DebateStatus::RoundRunning | DebateStatus::RoundCommitting
+            ) && (round.round < self.state.round
+                || self.state.state == DebateStatus::RoundCommitting
+                || (round.turns.len() == 2 && round.turns.iter().all(|t| t.is_final)))
+            {
                 Scoring::Pending
+            } else {
+                Scoring::Unscored
             };
         }
     }
@@ -463,21 +456,14 @@ pub fn render(view: &DebateView, area: Rect, buf: &mut Buffer, palette: &Palette
                 }
             )
         };
-        let boundary = round.round == 0
-            || round.round == view.state.total_rounds
-            || (round.round == 1 && !view.rounds.iter().any(|r| r.round == 0));
         let separator = Style::default().fg(palette.member(
             view.state.debaters[(round.round as usize) % 2].as_str(),
             (round.round as usize) % 2,
         ));
-        let rect = if boundary && c.area.width >= 90 {
-            c.art(
-                &view.banner(banner, c.area.width),
-                separator.add_modifier(Modifier::BOLD),
-            )
-        } else {
-            c.line(&format!("── {label} ──"), separator)
-        };
+        let rect = c.art(
+            &crate::fx::banner::heading(&label, usize::from(c.area.width), view.banner_mode),
+            separator.add_modifier(Modifier::BOLD),
+        );
         out.banners.push((banner, rect));
         for (i, nick) in view.state.debaters.iter().enumerate() {
             let style = Style::default().fg(palette.member(nick.as_str(), i));
@@ -505,7 +491,7 @@ pub fn render(view: &DebateView, area: Rect, buf: &mut Buffer, palette: &Palette
                     ),
                     Style::default().add_modifier(Modifier::DIM),
                 );
-                let name = Rect::new(heading.x, heading.y, nick.as_str().len() as u16 + 1, 1)
+                let name = Rect::new(heading.x, heading.y, nick.as_str().width() as u16 + 1, 1)
                     .intersection(heading);
                 c.buf.set_style(
                     name,
@@ -536,6 +522,9 @@ pub fn render(view: &DebateView, area: Rect, buf: &mut Buffer, palette: &Palette
         }
         match &round.scoring {
             Scoring::NotApplicable => {}
+            Scoring::Unscored => {
+                c.line("Round score: unscored", body);
+            }
             Scoring::Pending => {
                 c.line("Judge scoring…", body);
             }
@@ -545,29 +534,41 @@ pub fn render(view: &DebateView, area: Rect, buf: &mut Buffer, palette: &Palette
             Scoring::Accepted(score) => {
                 if let Some(scores) = &score.scores {
                     let nicks = &view.state.debaters;
-                    let values = nicks
-                        .each_ref()
-                        .map(|n| scores.get(n).map_or(0, |s| s.score));
+                    let values = nicks.each_ref().map(|n| {
+                        scores
+                            .get(n)
+                            .map(|s| s.score.to_string())
+                            .unwrap_or_else(|| "—".into())
+                    });
                     let a = format!("Round {} · {} ", round.round, nicks[0]);
-                    let middle = format!("{} : ", values[0]);
+                    let middle = format!("{:>2} : ", values[0]);
                     let row = c.line(
                         &format!(
-                            "{a}{middle}{} {} · tally {} : {}",
+                            "{a}{middle}{:>2} {} · tally {} : {}",
                             values[1],
                             nicks[1],
-                            score.tally.get(&nicks[0]).copied().unwrap_or(0),
-                            score.tally.get(&nicks[1]).copied().unwrap_or(0)
+                            score
+                                .tally
+                                .get(&nicks[0])
+                                .map(ToString::to_string)
+                                .unwrap_or_else(|| "—".into()),
+                            score
+                                .tally
+                                .get(&nicks[1])
+                                .map(ToString::to_string)
+                                .unwrap_or_else(|| "—".into())
                         ),
                         Style::default().add_modifier(Modifier::DIM),
                     );
-                    for (i, offset) in [a.len(), a.len() + middle.len()].into_iter().enumerate() {
-                        let cell = Rect::new(
-                            row.x + offset as u16,
-                            row.y,
-                            values[i].to_string().len() as u16,
-                            1,
-                        )
-                        .intersection(row);
+                    for (i, offset) in [a.width(), a.width() + middle.width()]
+                        .into_iter()
+                        .enumerate()
+                    {
+                        let cell = if row.height == 1 {
+                            Rect::new(row.x + offset as u16, row.y, 2, 1).intersection(row)
+                        } else {
+                            Rect::default()
+                        };
                         c.buf.set_style(
                             cell,
                             Style::default()
@@ -596,28 +597,41 @@ pub fn render(view: &DebateView, area: Rect, buf: &mut Buffer, palette: &Palette
         }
     }
     if let Some(tally) = &view.tally {
-        let a = tally.get(&view.state.debaters[0]).copied().unwrap_or(0);
-        let b = tally.get(&view.state.debaters[1]).copied().unwrap_or(0);
         let names = &view.state.debaters;
+        let values = names.each_ref().map(|n| tally.get(n).copied());
+        let labels = values.map(|v| v.map(|n| n.to_string()).unwrap_or_else(|| "—".into()));
         c.line("Round tally", Style::default().add_modifier(Modifier::DIM));
-        let prefix = format!("{} {a} [", names[0]);
-        let suffix = format!("] {b} {}", names[1]);
-        let width = usize::from(c.area.width)
-            .saturating_sub(prefix.len() + suffix.len())
-            .min(24);
-        let left = if a + b == 0 {
-            width / 2
-        } else {
-            (width as u64 * u64::from(a) / (u64::from(a) + u64::from(b))) as usize
-        };
-        let row = c.line(&format!("{prefix}{}{suffix}", "━".repeat(width)), body);
-        out.tug_bar = Rect::new(row.x + prefix.len() as u16, row.y, width as u16, row.height)
+        let prefix = format!("{} {} [", names[0], labels[0]);
+        let suffix = format!("] {} {}", labels[1], names[1]);
+        let fixed = prefix.width() + suffix.width();
+        if let [Some(a), Some(b)] = values
+            && fixed + 3 <= usize::from(c.area.width)
+        {
+            let width = (usize::from(c.area.width) - fixed).min(24);
+            let total = u64::from(a) + u64::from(b);
+            let left = (width as u64 * u64::from(a))
+                .checked_div(total)
+                .map_or(width / 2, |n| n as usize);
+            let row = c.line(&format!("{prefix}{}{suffix}", "━".repeat(width)), body);
+            out.tug_bar = Rect::new(
+                row.x + prefix.width() as u16,
+                row.y,
+                width as u16,
+                row.height,
+            )
             .intersection(row);
-        for x in out.tug_bar.x..out.tug_bar.right() {
-            let side = usize::from(usize::from(x - out.tug_bar.x) >= left);
-            c.buf[(x, row.y)].set_fg(palette.member(names[side].as_str(), side));
+            for x in out.tug_bar.x..out.tug_bar.right() {
+                let side = usize::from(usize::from(x - out.tug_bar.x) >= left);
+                c.buf[(x, row.y)].set_fg(palette.member(names[side].as_str(), side));
+            }
+        } else {
+            c.line(
+                &format!("{} {} : {} {}", names[0], labels[0], labels[1], names[1]),
+                body,
+            );
         }
     }
+
     if view.state.state == DebateStatus::RoundCommitting
         && view.rounds.iter().any(|r| r.scoring == Scoring::Pending)
     {

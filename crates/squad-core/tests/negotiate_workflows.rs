@@ -858,11 +858,15 @@ async fn public_one_shot_dispatch_completes_and_exports_negotiate() {
         matches!(result, RequestResult::Accepted { .. }),
         "{result:?}"
     );
-    tokio::time::timeout(std::time::Duration::from_secs(30), async {
-        while !terminal(&f) {
-            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
-        }
-    })
+    squad_test_support::timeout(
+        std::time::Duration::from_secs(30),
+        "negotiate_workflows.rs::public_one_shot_dispatch_completes_and_exports_negotiate",
+        async {
+            while !terminal(&f) {
+                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+            }
+        },
+    )
     .await
     .expect("public Negotiate workflow stalled");
     let state: NegotiateState = serde_json::from_str(

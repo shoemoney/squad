@@ -33,7 +33,7 @@ fn model(reasoning: bool, limit: u32) -> Model {
 fn defaults_and_arbitrary_repeated_models_keep_personas_and_order() {
     let cfg = config(&[]);
     let registry = Registry::new(&cfg).unwrap();
-    assert_eq!(registry.members().len(), 6);
+    assert_eq!(registry.members().len(), 7);
     for (member, (nick, slug)) in registry.members().iter().zip(DEFAULT_MODELS) {
         assert_eq!(member.nick.as_str(), nick);
         assert_eq!(member.model, slug);

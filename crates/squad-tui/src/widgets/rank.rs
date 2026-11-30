@@ -112,3 +112,32 @@ fn report_lines(r: &squad_protocol::rank::RankReport) -> Vec<String> {
 
     lines
 }
+
+/// Only the committed fitted order can identify a top choice.
+pub fn summary(r: &squad_protocol::rank::RankReport) -> String {
+    let Some(tally) = &r.tally else {
+        return "No ranking produced".into();
+    };
+    let Some(&first) = tally.order.first() else {
+        return "No ranking produced".into();
+    };
+    let Some(&score) = tally.scores.get(first) else {
+        return "No ranking produced".into();
+    };
+    let top: Vec<_> = tally
+        .order
+        .iter()
+        .take_while(|&&i| {
+            tally
+                .scores
+                .get(i)
+                .is_some_and(|s| (*s - score).abs() < 1e-9)
+        })
+        .filter_map(|&i| r.setup.items.get(i).map(|item| item.text.as_str()))
+        .collect();
+    match top.as_slice() {
+        [] => "No ranking produced".into(),
+        [winner] => format!("Top choice: {winner}"),
+        _ => format!("Tied top choices: {}", top.join(", ")),
+    }
+}

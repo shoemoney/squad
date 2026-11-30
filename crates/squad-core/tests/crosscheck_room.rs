@@ -105,14 +105,14 @@ impl Fixture {
         assert!(spent >= 0 && reserved >= 0);
     }
     async fn wait(&self, check: impl Fn() -> bool) {
-        tokio::time::timeout(Duration::from_secs(15), async {
+        squad_test_support::timeout(Duration::from_secs(15), "crosscheck_room.rs::wait", async {
             while !check() {
                 self.assert_ledger();
                 tokio::time::sleep(Duration::from_millis(20)).await;
             }
         })
         .await
-        .unwrap_or_else(|_| {
+        .unwrap_or_else(|timeout| {
             let db = self.db();
             let mut q = db
                 .prepare("SELECT kind,status,attempt,error_json FROM work")
@@ -129,7 +129,7 @@ impl Fixture {
                 .unwrap()
                 .collect::<Result<Vec<_>, _>>()
                 .unwrap();
-            panic!("timeout: {rows:?}")
+            panic!("{timeout}; last observed work: {rows:?}")
         });
     }
 }
@@ -191,7 +191,10 @@ impl Respond for CrosscheckAnswers {
             }
             other => panic!("unknown {other}"),
         };
-        structured_judge(result)
+        // Keep large grids streamed without expanding every JSON character into
+        // a separate SSE object. Fragmentation itself is covered by transport
+        // tests; these room tests exercise the full workflow and its ledger.
+        raw_sse(stream_body_chunked(&result.to_string(), "stop", 64))
     }
 }
 #[tokio::test]

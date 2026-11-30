@@ -235,7 +235,13 @@ async fn execute<R: RoomApi>(
                 let request_id = pending_id;
                 output.preflight(request_id, &preflight).map_err(io_error)?;
                 output.stdout.flush().map_err(io_error)?;
-                let accepted = if args.yes { Some(true) } else { confirm() };
+                let accepted = if args.yes {
+                    Some(true)
+                } else if output.json {
+                    None
+                } else {
+                    confirm()
+                };
                 if accepted.is_none() {
                     // PRD 05: a noninteractive refusal never admits the contest. Cancel the
                     // stored pending plan so the --yes re-run is not rejected as busy.
@@ -357,6 +363,7 @@ async fn execute<R: RoomApi>(
     let mut usage = std::collections::BTreeMap::new();
     let mut seen = BTreeSet::new();
     let mut rounds = std::collections::BTreeMap::<ContestId, u32>::new();
+    let mut reported_failure = false;
     loop {
         let state = room.state().await;
         // Capture progress before history, then refresh relevance after reading it:
@@ -367,6 +374,7 @@ async fn execute<R: RoomApi>(
         let state = room.state().await;
         for event in events {
             if R::relevant(&state, request_id, &event) && seen.insert(event.base.id) {
+                reported_failure |= matches!(event.content, EnvelopePayload::Error(_));
                 let latest_round = match &event.content {
                     EnvelopePayload::DebateState(state) => {
                         let round = rounds.entry(state.debate_id).or_default();
@@ -427,6 +435,16 @@ async fn execute<R: RoomApi>(
                     )
                     .map_err(io_error)?;
                 }
+            }
+            if output.json && progress == Progress::Failed && !reported_failure {
+                output
+                    .error(
+                        Some(request_id),
+                        ErrorCode::PROVIDER_ERROR,
+                        "One or more members failed; inspect the committed events for details.",
+                        false,
+                    )
+                    .map_err(io_error)?;
             }
             return Ok(u8::from(progress == Progress::Failed));
         }

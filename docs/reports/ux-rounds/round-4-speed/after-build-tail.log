@@ -1,0 +1,11 @@
+   Compiling squad-tui v0.5.0 (/home/shoemoney/.t3/worktrees/Squad/ux-r4-h-speed-b85271c8f85964de/crates/squad-tui)
+    Finished `release` profile [optimized] target(s) in 5.64s
+  Executable tests/ux_r4_speed.rs (target/release/deps/ux_r4_speed-4795061196029e33)
+   Compiling squad-tui v0.5.0 (/home/shoemoney/.t3/worktrees/Squad/ux-r4-h-speed-b85271c8f85964de/crates/squad-tui)
+    Finished `bench` profile [optimized] target(s) in 8.06s
+  Executable benches/composed_streams.rs (target/release/deps/composed_streams-0a6e884922dbda5f)
+  Executable benches/fx_frame.rs (target/release/deps/fx_frame-32f20de43a8b8a15)
+  Executable benches/twelve_streams.rs (target/release/deps/twelve_streams-24d26b199ff21461)
+   Compiling squad-tui v0.5.0 (/home/shoemoney/.t3/worktrees/Squad/ux-r4-h-speed-b85271c8f85964de/crates/squad-tui)
+   Compiling squad-cli v0.5.0 (/home/shoemoney/.t3/worktrees/Squad/ux-r4-h-speed-b85271c8f85964de/crates/squad-cli)
+    Finished `release` profile [optimized] target(s) in 1m 26s

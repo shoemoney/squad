@@ -1,0 +1,30 @@
+date_utc=2026-11-30T02:10:18Z
+date_local=2026-11-29T20:10:18-0600
+host=dev2 kernel=7.0.0-43-generic cpus=32
+cpu=AMD Ryzen 9 8945HX with Radeon Graphics
+mem_total_kib=31507144
+rustc=rustc 1.99.1 (58cf8f9c3 2026-10-13)
+git_head=19e0f1bf297b1fb77f6f260f80729dea26af9ae7 dirty=1
+squad_sha256=66aa45aafef7d2bc8a634c720368d5958a1aa87bd79f175a4ff7708f2f270a93
+tmux=tmux 3.6 pidstat=sysstat version 12.7.7
+args: minutes=30 members=12 interval=20s size=140x42 fx=on
+load_at_start=2.29 21.04 66.16 1/4933 414283
+--- busiest processes at start
+%CPU   RSS COMMAND
+12.2 75860 /opt/google/chrome/chrome --type=gpu-process --gpu-recent-crash-count=0 --ozone-platform=x11 --crashpad-handler-pid=2915642 --enable-crash-
+ 9.1 160248 kitty --title r4e-kitty-light-80x24-slow -o initial_window_width=80c -o initial_window_height=24c -o remember_window_size=no -o foreground
+ 8.4 17752 /home/shoemoney/.t3/tools/chrome-headless-shell/linux64/158.0.8127.88/chrome-headless-shell --type=gpu-process --gpu-recent-crash-count=0 -
+ 6.1 651676 /home/shoemoney/.t3/runtime/versions/0.1.14-nightly.20261128.5413/t3 serve
+ 4.8 308288 /home/shoemoney/.local/bin/claude --output-format stream-json --verbose --input-format stream-json --thinking=adaptive --thinking-display=
+ 4.3 215196 /usr/lib/xorg/Xorg :1 -config /etc/X11/devdt-dummy.conf -noreset -nolisten tcp -ac -logfile /var/log/Xorg.devdt.log vt9 -novtswitch
+ 3.9 311288 /home/shoemoney/.local/bin/claude --output-format stream-json --verbose --input-format stream-json --thinking=adaptive --thinking-display=
+load_at_end=1.82 3.76 17.66 3/2557 605531
+--- busiest processes at end
+%CPU   RSS COMMAND
+45.9 74836 /home/runner/target/squad/debug/deps/mode_recovery-d9121fed81839132
+ 8.3 16492 /home/shoemoney/.t3/tools/chrome-headless-shell/linux64/158.0.8127.88/chrome-headless-shell --type=gpu-process --gpu-recent-crash-count=0 -
+ 6.0 611716 /home/shoemoney/.t3/runtime/versions/0.1.14-nightly.20261128.5413/t3 serve
+ 2.9 305904 /home/shoemoney/.local/bin/claude --output-format stream-json --verbose --input-format stream-json --thinking=adaptive --thinking-display=
+ 2.8 105452 /tmp/claude-1000/baseline/squad --env-file /dev/null --data-dir /tmp/tmp.a3TtliyN2i/data
+ 2.1 101768 /usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
+ 2.1 277924 /home/shoemoney/.local/bin/claude --output-format stream-json --verbose --input-format stream-json --thinking=adaptive --thinking-display=

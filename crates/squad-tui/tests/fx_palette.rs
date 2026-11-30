@@ -43,10 +43,10 @@ fn tier_palette_snapshot() {
     .collect::<Vec<_>>()
     .join("\n");
     insta::assert_snapshot!(snapshot, @r"
-TrueColor: [Rgb(224, 130, 90), Rgb(167, 139, 250), Rgb(25, 195, 154), Rgb(91, 155, 255), Rgb(230, 233, 239), Rgb(255, 79, 163)]; chrome=Rgb(255, 210, 63); body=Reset
-Indexed256: [Indexed(173), Indexed(141), Indexed(36), Indexed(69), Indexed(189), Indexed(205)]; chrome=Indexed(221); body=Reset
-Ansi16: [Yellow, Magenta, Green, Cyan, Blue, LightMagenta]; chrome=Yellow; body=Reset
-NoColor: [Reset, Reset, Reset, Reset, Reset, Reset]; chrome=Reset; body=Reset
+TrueColor: [Rgb(224, 130, 90), Rgb(167, 139, 250), Rgb(25, 195, 154), Rgb(91, 155, 255), Rgb(230, 233, 239), Rgb(255, 79, 163), Rgb(172, 214, 76)]; chrome=Rgb(255, 210, 63); body=Reset
+Indexed256: [Indexed(173), Indexed(141), Indexed(36), Indexed(69), Indexed(189), Indexed(205), Indexed(149)]; chrome=Indexed(221); body=Reset
+Ansi16: [Yellow, Magenta, Green, Cyan, Blue, LightMagenta, LightRed]; chrome=Yellow; body=Reset
+NoColor: [Reset, Reset, Reset, Reset, Reset, Reset, Reset]; chrome=Reset; body=Reset
 ");
 }
 #[test]
@@ -85,7 +85,7 @@ fn extra_slots_are_stable_distinct_and_perceptually_balanced() {
     let p = Palette::new(ColorTier::TrueColor);
     let again = Palette::new(ColorTier::TrueColor);
     let mut colors = Vec::new();
-    for slot in 6..12 {
+    for slot in 7..12 {
         let c = p.member("extra", slot);
         assert_eq!(c, again.member("extra", slot));
         assert!(!colors.contains(&c));

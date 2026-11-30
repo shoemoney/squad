@@ -134,9 +134,10 @@ async fn cancel_has_no_fabricated_receipt_or_cursor() {
             cursor: Cursor::new(1).unwrap(),
         });
     let (code, output, _) = send(&room, &args("@all hello", true, false), Some(false)).await;
-    assert_eq!(code, 0);
+    assert_eq!(code, 1);
     let last: serde_json::Value = serde_json::from_str(output.lines().last().unwrap()).unwrap();
-    assert_eq!(last["type"], "contest.cancelled");
+    assert_eq!(last["type"], "error");
+    assert_eq!(last["error"]["code"], "INVALID_COMMAND");
     assert!(last.get("cursor").is_none());
     assert!(matches!(
         room.requests.borrow()[1],
@@ -588,12 +589,12 @@ async fn yes_confirms_each_mode_but_never_accepts_crosscheck_risks_and_cancel_is
         Some(false),
     )
     .await;
-    assert_eq!(code, 0);
+    assert_eq!(code, 1);
     assert!(matches!(
         room.requests.borrow()[1],
         Request::DebateCancel { .. }
     ));
-    assert_eq!(lines(&output).last().unwrap()["type"], "debate.cancelled");
+    assert_eq!(lines(&output).last().unwrap()["type"], "error");
 }
 
 #[tokio::test]

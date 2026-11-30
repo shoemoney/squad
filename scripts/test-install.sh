@@ -4,7 +4,7 @@
 # would run it, once with only curl and once with only wget.
 #
 #   scripts/test-install.sh            # whole matrix
-#   SQUAD_TEST_VERSION=v0.5.0 scripts/test-install.sh
+#   SQUAD_TEST_VERSION=v0.6.0 scripts/test-install.sh
 #
 # Needs: docker, python3, shellcheck, network access to github.com.
 # Builds nothing. Nothing is installed on the host outside a temp directory.

@@ -3715,7 +3715,7 @@ dependencies = [
 
 [[package]]
 name = "squad-agents"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "async-stream",
  "chrono",
@@ -3726,6 +3726,7 @@ dependencies = [
  "serde",
  "serde_json",
  "squad-protocol",
+ "squad-test-support",
  "tokio",
  "tokio-util",
  "tracing",
@@ -3736,7 +3737,7 @@ dependencies = [
 
 [[package]]
 name = "squad-cli"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "axum",
  "chrono",
@@ -3757,6 +3758,7 @@ dependencies = [
  "squad-core",
  "squad-protocol",
  "squad-store",
+ "squad-test-support",
  "squad-tui",
  "subtle",
  "tempfile",
@@ -3771,7 +3773,7 @@ dependencies = [
 
 [[package]]
 name = "squad-core"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "chrono",
  "figlet-rs",
@@ -3785,6 +3787,7 @@ dependencies = [
  "squad-agents",
  "squad-protocol",
  "squad-store",
+ "squad-test-support",
  "tempfile",
  "tokio",
  "tokio-util",
@@ -3799,7 +3802,7 @@ dependencies = [
 
 [[package]]
 name = "squad-protocol"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "chrono",
  "http",
@@ -3810,6 +3813,7 @@ dependencies = [
  "serde",
  "serde_json",
  "serde_path_to_error",
+ "squad-test-support",
  "tempfile",
  "tokio",
  "tokio-util",
@@ -3818,7 +3822,7 @@ dependencies = [
 
 [[package]]
 name = "squad-store"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "chrono",
  "fs2",
@@ -3827,12 +3831,20 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "squad-protocol",
+ "squad-test-support",
  "tempfile",
 ]
 
 [[package]]
+name = "squad-test-support"
+version = "0.6.0"
+dependencies = [
+ "tokio",
+]
+
+[[package]]
 name = "squad-tui"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "criterion",
  "crossterm",
@@ -3846,6 +3858,7 @@ dependencies = [
  "squad-core",
  "squad-protocol",
  "squad-store",
+ "squad-test-support",
  "syntect",
  "tachyonfx",
  "tempfile",

@@ -1,0 +1,30 @@
+ SQUAD   /   01a22a04-43ee-7098-b5c4-b2c668878ffa
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0      │RANK
+idle W0 L0       │  Failed
+member1 · 1      │  Too few valid comparisons were returned to rank the items.
+idle W0 L0       │  Run it again: edit and resubmit the contest command.
+member2 · 2      │  RANK
+idle W0 L0       │  Criterion: prioritize by user impact
+member3 · 3      │  Result: Too few valid comparisons were returned to rank the items.
+idle W0 L0       │  Design: Q = 3, v = 3, 9 planned judgments.
+member4 · 4      │  • @member0: 2 judgments
+idle W0 L0       │  • @member1: 2 judgments
+member5 · 5      │  • @member2: 1 judgments
+idle W0 L0       │  • @member3: 1 judgments
+                 │  • @member4: 1 judgments
+                 │  • @member5: 2 judgments
+                 │  No fitted order: insufficient accepted comparisons or stopped before
+                 │  aggregation.
+                 │  /save · /export rank · F7 details
+
+
+rank · Failed · Top choice: Criterion: prioritize by user impact
+/save · /export rank · F7 details · Esc dismiss
+Suspend is unavailable · use Ctrl+C to quit
+Next: Rerun the contest.
+
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

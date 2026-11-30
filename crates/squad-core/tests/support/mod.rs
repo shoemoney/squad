@@ -171,7 +171,7 @@ impl Fixture {
             .unwrap()
     }
     pub async fn until(&self, condition: impl Fn() -> bool) {
-        tokio::time::timeout(Duration::from_secs(10), async {
+        squad_test_support::timeout(Duration::from_secs(10), "mod.rs::until", async {
             while !condition() {
                 tokio::time::sleep(Duration::from_millis(10)).await;
             }

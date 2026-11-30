@@ -2,21 +2,21 @@
 source: crates/squad-tui/tests/snapshots.rs
 expression: screen
 ---
- SQUAD   /   main   ·   six minds, one room
+ SQUAD   /   main   ·   many minds, one room
 $0.00 ???????? $0.00 · pending $0.00 · remaining $0.00
-claude           ┌Start here───────────────────────────────────────────────────┐
-idle W0 L0       │Ask everyone: @all <question>                                │
-gemini           │Ask one: @claude …                                           │
-idle W0 L0       │Run a contest: type $ to see 18 modes                        │
-grok             │Ctrl+P commands · F1 help · Ctrl+C quit                      │
-idle W0 L0       │                                                             │
-openai           │                                                             │
-idle W0 L0       │                                                             │
-                 │                                                             │
-                 │                                                             │
-                 │                                                             │
-                 │                                                             │
-                 │                                                             │
+claude           ╭ Start here ─────────────────────────────────────────────────╮
+idle W0 L0       │ Ask everyone: @all <question>                               │
+gemini           │ Ask one: @claude …                                          │
+idle W0 L0       │ Run a contest: type $ to see 18 modes                       │
+grok             │ Ctrl+P commands · F1 help · Ctrl+C quit                     │
+idle W0 L0       ╰─────────────────────────────────────────────────────────────╯
+openai
+idle W0 L0
+
+
+
+
+
   $debate  Head-to-head arguments and a judge
   $tournament  Elimination rounds to choose a winner
 Ne$grill  Question one model in rounds

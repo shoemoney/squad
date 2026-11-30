@@ -2,39 +2,39 @@
 source: crates/squad-tui/tests/render_budget.rs
 expression: text(&first)
 ---
- SQUAD   /   main   ·   six minds, one room
+ SQUAD   /   main   ·   many minds, one room
 $0.00 ???????? $0.00 · pending $0.00 · remaining $0.00
-                     ┌Start here───────────────────────────────────────────────────────────────────────────────────────┐
-                     │Ask everyone: @all <question>                                                                    │
-                     │Ask one: @all …                                                                                  │
-                     │Run a contest: type $ to see 18 modes                                                            │
-                     │Ctrl+P commands · F1 help · Ctrl+C quit                                                          │
-                     │TIP: /set ROUNDS 3                                                                               │
-                     │                                                                                                 │
-                     │                                                                                                 │
-                     │                                                                                                 │
-                     │                                                                                                 │
-                     │                                                                                                 │
-                     │                                                                                                 │
-                     │                                                                                                 │
-                     │                                                                                                 │
-                     │                                                                                                 │
-                     │                                                                                                 │
-                     │                                                                                                 │
-                     │                                                                                                 │
-                     │                                                                                                 │
-                     │                                                                                                 │
-                     │                                                                                                 │
-                     │                                                                                                 │
-                     │                                                                                                 │
-                     │                                                                                                 │
-                     │                                                                                                 │
-                     │                                                                                                 │
-                     │                                                                                                 │
-                     │                                                                                                 │
-                     │                                                                                                 │
-                     │                                                                                                 │
-                     └─────────────────────────────────────────────────────────────────────────────────────────────────┘
+                     ╭ Start here ──────────────────────────────────────────────────────────────╮
+                     │ Ask everyone: @all <question>                                            │
+                     │ Ask one: @all …                                                          │
+                     │ Run a contest: type $ to see 18 modes                                    │
+                     │ Ctrl+P commands · F1 help · Ctrl+C quit                                  │
+                     │ TIP: /set ROUNDS 3                                                       │
+                     ╰──────────────────────────────────────────────────────────────────────────╯
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 Next: Write @all and a question, then press Enter.
 
 

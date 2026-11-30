@@ -284,10 +284,14 @@ async fn assert_cancelled(client: OpenRouterClient, req: ChatRequest) {
     let task = tokio::spawn(async move { client.stream(req, token).collect::<Vec<_>>().await });
     tokio::time::sleep(Duration::from_millis(100)).await;
     cancel.cancel();
-    let events = tokio::time::timeout(Duration::from_secs(1), task)
-        .await
-        .unwrap()
-        .unwrap();
+    let events = squad_test_support::timeout(
+        Duration::from_secs(1),
+        "agents_openrouter.rs::assert_cancelled",
+        task,
+    )
+    .await
+    .unwrap()
+    .unwrap();
     assert!(events.iter().any(|e| matches!(
         e,
         StreamEvent::AttemptFailed {
@@ -731,4 +735,32 @@ async fn captured_mistral_reasoning_only_stream_is_a_billed_truncation() {
     );
     assert!(events.iter().any(|e| matches!(e, StreamEvent::Usage { usage, .. } if usage.cost == Some(0.00142534) && usage.completion_tokens == Some(512))));
     assert!(!format!("{events:?}").contains("SCRUBBED THINKING"));
+}
+
+#[tokio::test]
+async fn perplexity_uses_prompt_json_and_preserves_citations_and_extensions() {
+    let mut req = request();
+    req.model = "perplexity/sonar-pro-search".into();
+    req.response_format = Some(
+        json!({"type":"json_schema","json_schema":{"name":"test","strict":true,"schema":{"type":"object"}}}),
+    );
+    let body = req.body().unwrap();
+    for key in ["response_format", "tools", "tool_choice", "stop"] {
+        assert!(body.get(key).is_none(), "unsupported {key}: {body}");
+    }
+    let fake = fake::FakeOpenRouter::start().await;
+    let metadata = json!({"citations":["https://example.com/source"],"search_results":[{"url":"https://example.com/source"}],"provider":"Mistral","system_fingerprint":"fp","service_tier":"default","future_extension":{"value":1}});
+    fake.completions(vec![fake::raw_sse(format!(
+        "{}{}",
+        fake::event(metadata.clone()),
+        fake::stream_body("{\"answer\":true}", "stop")
+    ))])
+    .await;
+    let events = client(&fake)
+        .stream(req, CancellationToken::new())
+        .collect::<Vec<_>>()
+        .await;
+    assert!(complete(&events, 1));
+    assert_eq!(visible(&events, 1), "{\"answer\":true}");
+    assert!(events.iter().any(|event| matches!(event, StreamEvent::ResponseMetadata { fields } if serde_json::to_value(fields).unwrap() == json!({"citations":metadata["citations"],"search_results":metadata["search_results"]}))));
 }

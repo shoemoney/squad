@@ -73,14 +73,7 @@ impl Palette {
             {
                 unavailable = Some("Run a Trace first".into());
             } else if binding.action == Action::Detail
-                && app.session.debates.is_empty()
-                && app.session.grills.is_empty()
-                && app.session.tournaments.is_empty()
-                && app.session.probes.is_empty()
-                && !app.session.contests.values().any(|c| {
-                    c.survey.is_some()
-                        || matches!(c.state, Some(squad_protocol::ContestState::Decide(_)))
-                })
+                && !crate::widgets::contest_status::any_details(&app.session)
             {
                 unavailable = Some("Complete a report first".into());
             }
@@ -337,7 +330,17 @@ impl Palette {
             .entries
             .iter()
             .enumerate()
-            .filter_map(|(i, e)| rank(&self.query, &e.title).map(|rank| (rank, i)))
+            .filter_map(|(i, e)| {
+                let key_match = !self.query.trim().is_empty()
+                    && e.key
+                        .split('/')
+                        .any(|k| crate::help::bindings::key_alias_matches(k, &self.query));
+                if key_match {
+                    Some((0, i))
+                } else {
+                    rank(&self.query, &e.title).map(|rank| (rank + 1, i))
+                }
+            })
             .collect();
         matches.sort_by_key(|v| *v);
         matches.into_iter().map(|(_, i)| i).collect()
@@ -422,6 +425,10 @@ impl App {
                 KeyCode::Down => palette.move_by(1),
                 KeyCode::PageUp => palette.move_by(-10),
                 KeyCode::PageDown => palette.move_by(10),
+                KeyCode::Char('u') if key.modifiers.contains(KeyModifiers::CONTROL) => {
+                    palette.query.clear();
+                    palette.filter_changed();
+                }
                 KeyCode::Backspace => {
                     palette.query.pop();
                     palette.filter_changed();
@@ -470,12 +477,20 @@ impl App {
             Effect::Key(i) => {
                 let b = &BINDINGS[*i];
                 let before = self.input.text().to_owned();
+                let previous_notice = self.notice.clone();
+                let continuing = self.palette_edit_tail.as_deref() == Some(before.as_str());
                 self.palette_replay = true;
                 self.handle(Event::Key(KeyEvent::new(b.code, b.modifiers)), now);
                 self.palette_replay = false;
-                if self.input.keep_in_history(&before) {
-                    self.notice = Some("Draft saved to history · Up recalls it.".into());
+                if !continuing && self.input.keep_in_history(&before) {
+                    let saved = "Draft saved to history · Up recalls it.";
+                    self.notice = Some(if self.notice != previous_notice {
+                        format!("{} · {saved}", self.notice.as_deref().unwrap_or_default())
+                    } else {
+                        saved.into()
+                    });
                 }
+                self.palette_edit_tail = Some(self.input.text().to_owned());
             }
             Effect::Topic(context) => {
                 self.help = Some(crate::widgets::help::HelpState::new(*context));

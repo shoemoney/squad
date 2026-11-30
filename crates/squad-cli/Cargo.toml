@@ -44,6 +44,7 @@ tokio-util = "0.7"
 schemars = "1"
 
 [dev-dependencies]
+squad-test-support.workspace = true
 wiremock = "0.6"
 insta = { workspace = true }
 tempfile = { workspace = true }

@@ -786,7 +786,7 @@ fn confirm_help_labels_q_as_cancel_and_q_cancels_plan() {
 }
 
 #[test]
-fn palette_clears_background_and_snapshot() {
+fn palette_draws_only_its_own_rectangle_and_snapshot() {
     use ratatui::{buffer::Buffer, layout::Rect};
     let area = Rect::new(0, 0, 80, 24);
     let mut buf = Buffer::empty(area);
@@ -794,7 +794,11 @@ fn palette_clears_background_and_snapshot() {
         cell.set_symbol("X");
     }
     squad_tui::widgets::palette::render(&Palette::from_app(&app()), area, &mut buf);
-    assert_eq!(buf[(0, 0)].symbol(), " ");
+    // What is behind the palette is left for the caller to dim; only its own rectangle is cleared.
+    assert_eq!(buf[(0, 0)].symbol(), "X");
+    let modal = squad_tui::widgets::palette::modal_rect(area);
+    assert_eq!(buf[(modal.x, modal.y)].symbol(), "┏");
+    assert_eq!(buf[(modal.x + 1, modal.y + 2)].symbol(), " ");
     let screen = (0..24)
         .map(|y| (0..80).map(|x| buf[(x, y)].symbol()).collect::<String>())
         .collect::<Vec<_>>()

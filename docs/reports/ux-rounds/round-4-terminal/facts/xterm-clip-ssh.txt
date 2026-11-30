@@ -1,0 +1,6 @@
+clipboard before: [STALE-CLIPBOARD-MARKER]
+shot: xterm-clip-ssh--J-focused.png (the member0 reply focused (heavy bar marks the transcript) before Ctrl+Y)
+shot: xterm-clip-ssh--K-copied.png (after Ctrl+Y: the notice says delivery is not confirmed)
+env [SSH_TTY=/dev/pts/9]
+host clipboard after Ctrl+Y = [STALE-CLIPBOARD-MARKER]
+RESULT: sentinel did NOT arrive on the host clipboard

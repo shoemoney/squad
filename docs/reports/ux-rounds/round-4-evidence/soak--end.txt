@@ -1,0 +1,30 @@
+ SQUAD   /   01a22a05-5e9e-70ac-813b-d5c98b7c2842
+~$0.01 ▱▱▱▱▱▱▱▱ $200.00 · pending $11.47 · remaining $188.50 · 6 unknown
+member0 · 0      │member0 · complete
+think W0 L0      │  SOURCE_fixture/member0
+member1 · 1
+think W0 L0      │member1 · complete
+member2 · 2      │  SOURCE_fixture/member1
+live W0 L0
+member3 · 3      │member2 · complete
+think W0 L0      │  SOURCE_fixture/member2
+member4 · 4
+think W0 L0      │member3 · complete
+member5 · 5      │  SOURCE_fixture/member3
+think W0 L0
+                 │member4 · complete
+                 │  SOURCE_fixture/member4
+
+                 │member5 · complete
+                 │  SOURCE_fixture/member5
+
+                 │me · complete
+                 │  Long session marker 063
+
+Waiting for acknowledgement…
+
+
+
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

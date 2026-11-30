@@ -139,3 +139,20 @@ pub fn render(v: &View) -> Vec<String> {
     out.extend(v.inspect());
     out
 }
+
+/// Supported counts come from verification status in the accepted ledger.
+pub fn summary(r: &TraceReport) -> String {
+    ledger_summary(&r.ledger)
+}
+
+pub fn ledger_summary(ledger: &TraceLedger) -> String {
+    format!(
+        "Supported claims: {} of {}",
+        ledger
+            .claims
+            .iter()
+            .filter(|c| c.status == TraceClaimStatus::Supported)
+            .count(),
+        ledger.claims.len()
+    )
+}
