@@ -96,6 +96,27 @@ Additional guards: inline OAuth `JWKS refresh entered` (2s), TUI
 900ms observation loop), and `room_feed` replacement final delivery (15s,
 replacing the 100ms sleep). The latter two now wait for the actual condition.
 
+### Added after the original audit (release/v0.6.0)
+
+Tests that landed after the table above was written now use the shared helper too:
+
+| Location | Waiting helper/test | Base budget | Change |
+|---|---|---|---|
+| `squad-agents/tests/agents_integration.rs` | `accounting_rejection_after_dispatch_never_retries_a_paid_call` | 3s | Shared async timeout (was a raw `tokio::time::timeout`). |
+| `squad-cli/tests/offline_fixture.rs` | `seven_member_all_and_perplexity_replies_preserve_sources_and_actual_cost` | 30s | Shared async timeout. |
+| `squad-cli/tests/ux_r4_cli.rs` | `fresh_mcp_completes_handshake_without_provider_io` (initialize reply, exit after stdin close) | 10s each | Shared async timeout. |
+| `squad-cli/tests/ux_r4_cli.rs` | `provider_start_failure_in_real_terminal_leaves_no_session` | 15s | Shared `Deadline`; the owned child is still killed and reaped, and the panic now carries the multiplier. |
+| `squad-cli/tests/ux_r4_recovery.rs` | `until` | 30s | Shared async timeout; the failure message still dumps the work table. |
+| `squad-tui/tests/ux_r4_terminal.rs` | `a_copy_request_is_written_to_the_terminal`, `copy_a_reply` | 15s each | The unbounded wait for demo records is now bounded by the shared timeout. |
+| `squad-tui/tests/ux_r4_terminal.rs` | signal PTY driver (Python) | 40s | The driver's deadline is multiplied by `SQUAD_TEST_TIMEOUT_MULTIPLIER`. |
+| `squad-tui/src/terminal.rs` | `process_exit_waits_for_the_competing_restoration_to_finish` | 1s (x2) | Completion waits scale with the multiplier; the 20ms "must still be waiting" window is unchanged. |
+
+Retained on purpose: `leftover_slow_catalog_has_no_completion_delay` (5s) asserts the catalog
+does not inherit a 10s delay, so scaling it would loosen the assertion; the `ux_r4_speed`
+`Instant` timings are measurements, not waits; the `ux_r4_terminal` 300ms held-key sleep,
+600ms and 50ms stimuli, the clipboard-tool 200ms/3s limits and the fake-clock timestamps are
+product timing contracts or scheduled stimuli.
+
 ## Synchronous guards and supervisors
 
 | Location/helper | Base budget | Treatment |
