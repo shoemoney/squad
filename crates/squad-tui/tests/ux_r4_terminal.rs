@@ -115,9 +115,17 @@ fn ansi16_dark_never_emits_plain_blue_foreground() {
 async fn a_copy_request_is_written_to_the_terminal() {
     let room = Arc::new(FakeRoom::new());
     let demo = room.start_demo();
-    while room.state().await.context.records.is_empty() {
-        tokio::time::sleep(Duration::from_millis(10)).await;
-    }
+    squad_test_support::timeout(
+        Duration::from_secs(15),
+        "ux_r4_terminal.rs::a_copy_request_is_written_to_the_terminal demo records",
+        async {
+            while room.state().await.context.records.is_empty() {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        },
+    )
+    .await
+    .unwrap();
     demo.abort();
     let mut app = app(&[("SQUAD_FX", "off")], (100, 30));
     let (tx, mut rx) = mpsc::channel(8);
@@ -639,9 +647,17 @@ mod copy_through_the_loop {
     async fn copy_a_reply(tool: Option<LocalTool>) -> (App, Vec<u8>) {
         let room = Arc::new(FakeRoom::new());
         let demo = room.start_demo();
-        while room.state().await.context.records.is_empty() {
-            tokio::time::sleep(Duration::from_millis(10)).await;
-        }
+        squad_test_support::timeout(
+            Duration::from_secs(15),
+            "ux_r4_terminal.rs::copy_a_reply demo records",
+            async {
+                while room.state().await.context.records.is_empty() {
+                    tokio::time::sleep(Duration::from_millis(10)).await;
+                }
+            },
+        )
+        .await
+        .unwrap();
         demo.abort();
         let mut app = app(&[("SQUAD_FX", "off")], (100, 30));
         let (tx, mut rx) = mpsc::channel(8);
@@ -756,7 +772,7 @@ mod terminal_restoration {
     /// it says it is ready, and check what the terminal was left with.
     const DRIVER: &str = r#"
 import errno, fcntl, os, pty, select, signal, struct, subprocess, sys, termios, time
-exe, child_name, signame, expect_status, expect_text = sys.argv[1:6]
+exe, child_name, signame, expect_status, expect_text, multiplier = sys.argv[1:7]
 master, slave = pty.openpty()
 fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 30, 100, 0, 0))
 before = termios.tcgetattr(slave)
@@ -776,7 +792,7 @@ def pump(t):
     except (BlockingIOError, OSError) as e:
         if isinstance(e, OSError) and e.errno not in (errno.EIO, errno.ENXIO):
             raise
-deadline = time.monotonic() + 40
+deadline = time.monotonic() + 40 * int(multiplier)
 try:
     while b"PTY_READY" not in out:
         assert time.monotonic() < deadline and child.poll() is None, ("never ready", bytes(out[-2000:]))
@@ -808,6 +824,7 @@ finally:
             .arg(DRIVER)
             .arg(std::env::current_exe().unwrap())
             .args([child, signal, &status.to_string(), text])
+            .arg(squad_test_support::multiplier().to_string())
             .output()
             .unwrap();
         assert!(

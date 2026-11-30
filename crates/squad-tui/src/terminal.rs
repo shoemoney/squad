@@ -590,10 +590,11 @@ mod restoration_completion_tests {
             wait_for_restoration(&waiting);
             finished.send(()).unwrap();
         });
-        ready.recv_timeout(Duration::from_secs(1)).unwrap();
+        let budget = Duration::from_secs(1) * squad_test_support::multiplier();
+        ready.recv_timeout(budget).unwrap();
         assert!(done.recv_timeout(Duration::from_millis(20)).is_err());
         state.store(0, Ordering::SeqCst);
-        done.recv_timeout(Duration::from_secs(1)).unwrap();
+        done.recv_timeout(budget).unwrap();
         thread.join().unwrap();
     }
 }

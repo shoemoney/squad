@@ -464,18 +464,26 @@ async fn fresh_mcp_completes_handshake_without_provider_io() {
     let mut stdin = child.stdin.take().unwrap();
     let mut stdout = BufReader::new(child.stdout.take().unwrap()).lines();
     stdin.write_all(b"{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"fixture\",\"version\":\"1\"}}}\n").await.unwrap();
-    let line = tokio::time::timeout(std::time::Duration::from_secs(10), stdout.next_line())
-        .await
-        .unwrap()
-        .unwrap()
-        .expect("initialize response");
+    let line = squad_test_support::timeout(
+        std::time::Duration::from_secs(10),
+        "ux_r4_cli.rs::fresh_mcp_completes_handshake_without_provider_io initialize response",
+        stdout.next_line(),
+    )
+    .await
+    .unwrap()
+    .unwrap()
+    .expect("initialize response");
     let response: serde_json::Value = serde_json::from_str(&line).unwrap();
     assert_eq!(response["result"]["serverInfo"]["name"], "squad");
     drop(stdin);
-    tokio::time::timeout(std::time::Duration::from_secs(10), child.wait())
-        .await
-        .unwrap()
-        .unwrap();
+    squad_test_support::timeout(
+        std::time::Duration::from_secs(10),
+        "ux_r4_cli.rs::fresh_mcp_completes_handshake_without_provider_io exit after stdin close",
+        child.wait(),
+    )
+    .await
+    .unwrap()
+    .unwrap();
     assert_eq!(sessions::list(&tmp.path().join("data")).unwrap().len(), 1);
 }
 
@@ -489,7 +497,7 @@ fn provider_start_failure_in_real_terminal_leaves_no_session() {
             Arc,
             atomic::{AtomicBool, Ordering},
         },
-        time::{Duration, Instant},
+        time::Duration,
     };
     let tmp = tempfile::tempdir().unwrap();
     let pair = native_pty_system()
@@ -534,7 +542,10 @@ fn provider_start_failure_in_real_terminal_leaves_no_session() {
         }
         bytes
     });
-    let deadline = Instant::now() + Duration::from_secs(15);
+    let deadline = squad_test_support::Deadline::new(
+        Duration::from_secs(15),
+        "ux_r4_cli.rs::provider_start_failure_in_real_terminal_leaves_no_session exit",
+    );
     let mut acknowledged_notice = false;
     let status = loop {
         if !acknowledged_notice && notice_ready.load(Ordering::Acquire) {
@@ -545,13 +556,13 @@ fn provider_start_failure_in_real_terminal_leaves_no_session() {
         if let Some(status) = child.try_wait().unwrap() {
             break status;
         }
-        if Instant::now() >= deadline {
+        if deadline.expired() {
             child.kill().unwrap();
             child.wait().unwrap();
-            panic!(
+            deadline.check(format!(
                 "failed startup did not exit; notice ready={}, acknowledged={acknowledged_notice}",
                 notice_ready.load(Ordering::Acquire)
-            );
+            ));
         }
         std::thread::sleep(Duration::from_millis(15));
     };

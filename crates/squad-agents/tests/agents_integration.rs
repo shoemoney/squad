@@ -1064,17 +1064,21 @@ async fn accounting_rejection_after_dispatch_never_retries_a_paid_call() {
         let (ctx, _tx) = f.context();
         let cancel = ctx.cancel.clone();
         let task = worker::spawn(ctx, executor(&server));
-        tokio::time::timeout(Duration::from_secs(3), async {
-            loop {
-                if f.requests.lock().unwrap().iter().any(|r| {
-                    matches!(r,
+        squad_test_support::timeout(
+            Duration::from_secs(3),
+            "agents_integration.rs::accounting_rejection_after_dispatch_never_retries_a_paid_call",
+            async {
+                loop {
+                    if f.requests.lock().unwrap().iter().any(|r| {
+                        matches!(r,
                     ExecutorRequest::Presence(p) if p.status == PresenceStatus::Error)
-                }) {
-                    break;
+                    }) {
+                        break;
+                    }
+                    tokio::task::yield_now().await;
                 }
-                tokio::task::yield_now().await;
-            }
-        })
+            },
+        )
         .await
         .unwrap();
         cancel.cancel();

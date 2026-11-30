@@ -591,7 +591,7 @@ async fn seven_member_all_and_perplexity_replies_preserve_sources_and_actual_cos
             .await,
             RequestResult::Accepted { .. }
         ));
-        tokio::time::timeout(Duration::from_secs(30), async {
+        squad_test_support::timeout(Duration::from_secs(30), "offline_fixture.rs::seven_member_all_and_perplexity_replies_preserve_sources_and_actual_cost", async {
             loop {
                 let n: i64 = db
                     .query_row(
