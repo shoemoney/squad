@@ -70,10 +70,13 @@ INSTALL
     squad)
         if [[ $1 == --help ]]; then
             printf "Commands: doctor\n"
+        elif [[ ${TEST_DOCTOR_FAILURE:-false} == true ]]; then
+            printf "Data directory: FAIL - fixture write failure\n" >&2
+            exit 1
         elif [[ -n ${OPENROUTER_API_KEY:-} ]]; then
             printf "Doctor PASS\n"
         else
-            printf "OPENROUTER_API_KEY is required\n" >&2
+            printf "Configuration: FAIL - OPENROUTER_API_KEY is required.\nCredential presence: missing\nOverall: FAIL\n" >&2
             exit 1
         fi ;;
     cc|make|pkg-config|git|brew|xcode-select) : ;;
@@ -131,8 +134,15 @@ printf "OPENROUTER_API_KEY=sk-fixture\n" > .env
 PATH="$TEST_BIN" "$BASH" -x ./setup.sh --yes --no-build > output 2>&1 < /dev/null
 grep -q "OPENROUTER_API_KEY is set" output
 if grep -q "sk-fixture" output; then exit 1; fi
+# Default installs never check or install development tools, even when absent.
+TEST_DEV_MISSING=true OPENROUTER_API_KEY=sk-fixture run_setup --yes --no-build
+grep -q "Skipping development tools" output
+if grep -Eq "pinned cargo (nextest|insta|install)" "$TEST_LOG"; then
+    printf "Default setup invoked development tools.\n" >&2
+    exit 1
+fi
 # Homebrew rust and rustup coexist: every cargo call must use rustup run.
-TEST_OS=Darwin TEST_ARCH=arm64 TEST_DEV_MISSING=true OPENROUTER_API_KEY=sk-fixture run_setup --yes
+TEST_OS=Darwin TEST_ARCH=arm64 TEST_DEV_MISSING=true OPENROUTER_API_KEY=sk-fixture run_setup --yes --dev-tools
 grep -q "Platform: Darwin/arm64; package manager: brew" output
 grep -q "rustup run $TEST_PIN cargo --version" "$TEST_LOG"
 # Development tools are opt-in: the default run installs the runtime toolchain only.
@@ -178,8 +188,10 @@ grep -q "rustup toolchain install $TEST_PIN" "$TEST_LOG"
 OPENROUTER_API_KEY=sk-fixture run_setup --yes
 grep -q "squad doctor succeeded (exit 0)" output
 if grep -q "sk-fixture" output; then exit 1; fi
-OPENROUTER_API_KEY='' reject_setup --yes
+OPENROUTER_API_KEY='' run_setup --yes
 grep -q "OPENROUTER_API_KEY is required" output
+grep -q "Install complete: set your key, then run squad doctor" output
+TEST_DOCTOR_FAILURE=true OPENROUTER_API_KEY=sk-fixture reject_setup --yes
 grep -q "squad doctor failed (exit 1)" output
 TEST_ARCH=aarch64 reject_setup --yes --no-build
 grep -q "Unsupported platform" output

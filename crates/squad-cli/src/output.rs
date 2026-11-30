@@ -26,7 +26,9 @@ impl Output<'_> {
         }
     }
 
-    pub fn record(&mut self, value: Value) -> io::Result<()> {
+    pub fn record(&mut self, mut value: Value) -> io::Result<()> {
+        // Version the CLI record, leaving nested shared protocol payloads intact.
+        value["schemaVersion"] = json!(1);
         // JSON escapes C0, but serde leaves Unicode C1 controls literal. Escape
         // those too so terminal output stays safe and decoded records stay intact.
         writeln!(

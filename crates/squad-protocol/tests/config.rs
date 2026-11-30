@@ -812,7 +812,7 @@ fn shared_nick_serde_preserves_validation() {
 }
 
 #[test]
-fn invalid_authorization_header_errors_are_redacted() {
+fn invalid_credentials_are_rejected_and_redacted_before_header_creation() {
     let f = Fixture::new();
     // Keys that could not form a valid Authorization header (whitespace, control
     // characters) are now refused at load, so the header error is unreachable from

@@ -87,7 +87,7 @@ fn ack_does_not_fabricate_a_cursor_or_message_identity() {
     }
     .ack(ID.parse().unwrap(), vec![], None)
     .unwrap();
-    insta::assert_snapshot!(String::from_utf8(stdout).unwrap(), @r#"{"eventIds":[],"requestId":"01900000-0000-7000-8000-000000000001","type":"ack"}
+    insta::assert_snapshot!(String::from_utf8(stdout).unwrap(), @r#"{"eventIds":[],"requestId":"01900000-0000-7000-8000-000000000001","schemaVersion":1,"type":"ack"}
 "#);
 }
 
@@ -297,7 +297,7 @@ fn saved_prd_prints_path_and_emits_export_ready() {
         if json {
             assert_eq!(
                 serde_json::from_str::<serde_json::Value>(&text).unwrap(),
-                serde_json::json!({"type":"export.ready","scope":"bass_ackwards_prd","filename":"prd-demo.md","path":"/room/exports/prd-demo.md"})
+                serde_json::json!({"schemaVersion":1,"type":"export.ready","scope":"bass_ackwards_prd","filename":"prd-demo.md","path":"/room/exports/prd-demo.md"})
             );
         } else {
             assert_eq!(text, "PRD saved to /room/exports/prd-demo.md\n");

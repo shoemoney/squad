@@ -214,6 +214,39 @@ fn cwd_dotenv_failure_explains_override() {
     assert!(text.contains("--env-file overrides"));
 }
 #[test]
+fn json_records_publish_schema_version() {
+    let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+    let mut output = squad_cli::output::Output {
+        json: true,
+        stdout: &mut stdout,
+        stderr: &mut stderr,
+    };
+    output
+        .record(serde_json::json!({"type":"command.result","result":{"answer":42}}))
+        .unwrap();
+    output
+        .error(
+            None,
+            squad_protocol::ErrorCode::INVALID_COMMAND,
+            "fixture failure",
+            false,
+        )
+        .unwrap();
+    let records: Vec<serde_json::Value> = String::from_utf8(stdout)
+        .unwrap()
+        .lines()
+        .map(|line| serde_json::from_str(line).unwrap())
+        .collect();
+    assert_eq!(records.len(), 2);
+    for record in &records {
+        assert_eq!(record["schemaVersion"], 1, "{record}");
+    }
+    assert_eq!(records[0]["result"]["answer"], 42);
+    assert_eq!(records[1]["error"]["code"], "INVALID_COMMAND");
+    assert!(stderr.is_empty());
+}
+
+#[test]
 fn json_usage_errors_are_records() {
     let tmp = tempfile::tempdir().unwrap();
     for args in [
@@ -230,6 +263,7 @@ fn json_usage_errors_are_records() {
         let out = invoke(tmp.path(), args, "offline-fixture-key");
         let value: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
         assert_eq!(value["type"], "error");
+        assert_eq!(value["schemaVersion"], 1);
         assert_eq!(out.status.code(), Some(2));
     }
 }

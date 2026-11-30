@@ -16,6 +16,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Changed
 
+- Version outer CLI JSON records with `schemaVersion: 1`, preserving shared event payloads.
+- Align installer fixtures with runtime-only defaults and missing-key onboarding while retaining development-tool opt-in and genuine doctor-failure checks.
 - Saved results link to their exact contest export in the original room, omit empty decorative sections and blank Debug limits, and explain Debate opening turns, score totals and Tournament replay counts.
 - Reduce transcript wrapping allocations while preserving Unicode, tab, and style output; add long-session timing and streaming RSS evidence.
 - Default setup to runtime tools with optional development tools, offer OS configuration paths, and finish successful installs when only an API key is missing.
