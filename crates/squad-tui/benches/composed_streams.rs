@@ -197,7 +197,11 @@ fn run(width: u16, height: u16, seconds: u64) -> io::Result<()> {
                     correlation_id: generation.trigger_event_id,
                     causation_id: None,
                     sender: Actor::Member(
-                        Nick::new(squad_tui::fx::palette::MEMBERS[i % 6]).unwrap(),
+                        Nick::new(
+                            squad_tui::fx::palette::MEMBERS
+                                [i % squad_tui::fx::palette::MEMBERS.len()],
+                        )
+                        .unwrap(),
                     ),
                     recipients: vec![Recipient::Me],
                     created_at: std::time::SystemTime::now().into(),

@@ -443,16 +443,19 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         );
     }
     let footer = crate::help::bindings::key_strip(app.text_entry_focused());
-    let commands = format!(" · {} commands", bindings::key(bindings::Action::Palette));
-    let footer = if footer.chars().count() + commands.len() <= usize::from(geometry.help.width) {
-        format!("{footer}{commands}")
+    // The back-to-live prefix is part of the line, so the optional "commands" tail is
+    // only added when everything still fits; it is never what gets clipped.
+    let prefix = if app.session.transcript.follow {
+        ""
     } else {
-        footer
+        "End: back to live · "
     };
-    let footer = if app.session.transcript.follow {
-        footer
+    let commands = format!(" · {} commands", bindings::key(bindings::Action::Palette));
+    let used = prefix.chars().count() + footer.chars().count();
+    let footer = if used + commands.chars().count() <= usize::from(geometry.help.width) {
+        format!("{prefix}{footer}{commands}")
     } else {
-        format!("End: back to live · {footer}")
+        format!("{prefix}{footer}")
     };
     Paragraph::new(footer)
         .style(theme.quiet_chrome())

@@ -199,17 +199,19 @@ impl OfflineServer {
 pub fn catalog() -> Value {
     catalog_for(6)
 }
-/// `members` numbered fixture members, the judge, and the Perplexity default seat.
+/// `members` numbered fixture members, the judge, and (below a full 12-member room) the Perplexity default seat.
 pub fn catalog_for(members: usize) -> Value {
     let mut data = (0..members).map(|i|format!("fixture/member{i}"))
         .chain(std::iter::once("fixture/judge".into()))
         .map(|id|json!({"id":id,"name":"Synthetic fixture","context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning","response_format"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect::<Vec<_>>();
-    data.push(json!({
-        "id":"perplexity/sonar-pro-search", "name":"Perplexity fixture",
-        "context_length":1000000, "top_provider":{"max_completion_tokens":65536},
-        "supported_parameters":["reasoning","include_reasoning","max_tokens","temperature","structured_outputs","web_search_options"],
-        "pricing":{"prompt":"0.000003","completion":"0.000015","web_search":"0.018","request":"0"}
-    }));
+    if members < 12 {
+        data.push(json!({
+            "id":"perplexity/sonar-pro-search", "name":"Perplexity fixture",
+            "context_length":1000000, "top_provider":{"max_completion_tokens":65536},
+            "supported_parameters":["reasoning","include_reasoning","max_tokens","temperature","structured_outputs","web_search_options"],
+            "pricing":{"prompt":"0.000003","completion":"0.000015","web_search":"0.018","request":"0"}
+        }));
+    }
     json!({"data":data})
 }
 
