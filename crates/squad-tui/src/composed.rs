@@ -55,6 +55,7 @@ struct TerminalKey {
     reports: usize,
     width: u16,
     expanded: bool,
+    export_with_id: bool,
     palette: crate::fx::ColorTier,
 }
 #[derive(Clone, Default)]
@@ -202,6 +203,7 @@ impl Composed {
                         reports: contest.reports.len(),
                         width,
                         expanded: self.verdict_expanded,
+                        export_with_id: widgets::contest_status::export_needs_id(session, state),
                         palette: palette.tier,
                     },
                 ))
@@ -846,6 +848,7 @@ impl Composed {
                     reports: contest.reports.len(),
                     width,
                     expanded,
+                    export_with_id: widgets::contest_status::export_needs_id(session, state),
                     palette: palette.tier,
                 };
                 if let Some((key, model)) = self.terminal_cache.get(id)

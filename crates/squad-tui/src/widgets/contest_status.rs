@@ -351,8 +351,8 @@ pub(crate) fn command(name: &str) -> &'static str {
         .find_map(|(command, _)| (*command == name).then_some(*command))
         .expect("terminal action must exist in the parser inventory")
 }
-/// Bare mode exports address that mode's latest contest; older cards name their owner.
-pub fn export_action(session: &crate::session::Session, state: &ContestState) -> String {
+/// Whether an older result card must name its owning contest in an export.
+pub fn export_needs_id(session: &crate::session::Session, state: &ContestState) -> bool {
     let (id, _, kind) = identity(state);
     let latest = session.snapshot.events.iter().rev().find_map(|event| {
         let (owner, mode) = match &event.content {
@@ -384,8 +384,13 @@ pub fn export_action(session: &crate::session::Session, state: &ContestState) ->
         };
         (mode == kind).then_some(owner)
     });
+    latest.is_some_and(|latest| latest != id)
+}
+/// Bare mode exports address that mode's latest contest; older cards name their owner.
+pub fn export_action(session: &crate::session::Session, state: &ContestState) -> String {
+    let (id, _, kind) = identity(state);
     let base = format!("{} {}", command("/export"), kind.as_str());
-    if latest.is_some_and(|latest| latest != id) {
+    if export_needs_id(session, state) {
         format!("{base} {id}")
     } else {
         base

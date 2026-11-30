@@ -386,3 +386,46 @@ fn report_presentation_removes_repeated_topic_headings_and_negative_zero() {
     assert_eq!(text.matches("Retention").count(), 1, "{text}");
     assert!(text.contains("score 0.00;"), "{text}");
 }
+
+#[tokio::test]
+async fn cached_older_card_refreshes_export_target_without_resize_or_details_toggle() {
+    let room = FakeRoom::new();
+    let older = ContestId::new();
+    room.commit(
+        Actor::System,
+        EnvelopePayload::ContestState(state("rank", older, "FAILED", 1)),
+    );
+    let mut session = Session::default();
+    session.restore(room.state().await);
+    let mut composed = Composed::default();
+    let palette = Palette::new(ColorTier::TrueColor);
+    composed.prepare(&session, 80, &palette);
+    let card_id = older.to_string().parse().unwrap();
+    assert!(
+        composed
+            .transcript
+            .message(card_id)
+            .unwrap()
+            .source
+            .contains("/export rank ·")
+    );
+    room.commit(
+        Actor::System,
+        EnvelopePayload::ContestState(state("rank", ContestId::new(), "PREFLIGHT", 1)),
+    );
+    session.reduce(
+        FeedItem::Committed(room.state().await.events.last().unwrap().clone()),
+        squad_tui::fx::FeedOrigin::Live,
+        std::time::Duration::ZERO,
+        &mut squad_tui::fx::FxQueue::new(),
+    );
+    composed.prepare(&session, 80, &palette);
+    let text = &composed.transcript.message(card_id).unwrap().source;
+    assert!(text.contains(&format!("/export rank {older}")), "{text}");
+    let exports = composed.terminal_exports;
+    composed.prepare(&session, 80, &palette);
+    assert_eq!(
+        composed.terminal_exports, exports,
+        "unchanged cards remain cached"
+    );
+}

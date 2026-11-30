@@ -9,7 +9,7 @@ All notable changes to Squad will be documented in this file, following
 ### Fixed
 
 - Derive pinned contest summaries from accepted typed results: Rank requires a fitted winner or tie, Trace counts supported ledger claims, and interrupted or unjudged runs never promote a topic or heading into an answer.
-- Keep older result-card exports attached to their owning contest, and simplify report headings, duplicate Debug differentials, Forecast pools and fitted Rank score precision.
+- Keep older result-card exports attached to their owning contest, including cached cards as soon as a newer same-mode contest appears, and simplify report headings, duplicate Debug differentials, Forecast pools and fitted Rank score precision.
 
 ## [0.5.0] - 2026-11-29
 
