@@ -217,4 +217,3 @@ so it remains registered in its own binary and is an ordinary fixture function
 in the include sites. No test was newly ignored or flaky-retried.
 
 Workspace validation results are recorded below when complete.
-
