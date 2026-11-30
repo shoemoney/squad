@@ -27,6 +27,9 @@ pub struct Cli {
     /// Include human-visible message bodies in bus diagnostics; requires --bus-log
     #[arg(long, global = true, requires = "bus_log")]
     pub bus_log_bodies: bool,
+    /// Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)
+    #[arg(long, global = true)]
+    pub no_catalog_update: bool,
     #[command(subcommand)]
     pub command: Option<Command>,
 }
@@ -169,6 +172,15 @@ pub enum Command {
         after_help = "Examples:\n  squad export room\n  squad -r <session-id> export room -o transcript.md"
     )]
     Export(Export),
+    /// List free tool-capable models; public OpenRouter/repo GETs send no user data
+    #[command(
+        after_help = "Examples:\n  squad catalog\n  squad catalog --refresh\n  squad --no-catalog-update catalog\nCached for one day. Set SQUAD_CATALOG=off in config or environment to disable fetches."
+    )]
+    Catalog {
+        /// Ignore both one-day caches (the off switch still wins)
+        #[arg(long)]
+        refresh: bool,
+    },
     /// Print the resolved roster in roster order
     #[command(after_help = "Examples:\n  squad models")]
     Models,

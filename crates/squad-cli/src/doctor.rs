@@ -286,7 +286,7 @@ pub fn run(
 }
 
 /// Free, read-only checks. Do not initialize the runtime or probe model aliases.
-pub async fn online(config: &SquadConfig) -> Report {
+pub async fn online(config: &SquadConfig, catalog_enabled: bool) -> Report {
     let Ok(client) = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(10))
         .redirect(reqwest::redirect::Policy::none())
@@ -326,11 +326,17 @@ pub async fn online(config: &SquadConfig) -> Report {
         ("models", "OpenRouter reachability"),
         ("key", "OpenRouter key validity"),
     ] {
-        let result = client
-            .get(base.join(path).expect("endpoint"))
-            .header(reqwest::header::AUTHORIZATION, authorization.clone())
-            .send()
-            .await;
+        if path == "models" && !catalog_enabled {
+            text.push_str("OpenRouter reachability: SKIPPED - catalog updates disabled\n");
+            continue;
+        }
+        let request = client.get(base.join(path).expect("endpoint"));
+        let request = if path == "key" {
+            request.header(reqwest::header::AUTHORIZATION, authorization.clone())
+        } else {
+            request.header(reqwest::header::USER_AGENT, "squad-catalog")
+        };
+        let result = request.send().await;
         let mut fix = "check connectivity and OPENROUTER_BASE_URL; rerun squad doctor --online.";
         let check_failed = match result {
             Ok(response) if response.status().is_success() => {
@@ -388,6 +394,17 @@ fn environment_lines(config: &SquadConfig, effective: &EffectiveEnvironment) -> 
     };
     let mut text = String::new();
     for (name, effective_value, default, accepted) in [
+        (
+            "SQUAD_CATALOG",
+            if effective.catalog_enabled() {
+                "on"
+            } else {
+                "off"
+            }
+            .to_owned(),
+            "on",
+            "on, off (0/false also disable)",
+        ),
         (
             "SQUAD_BANNERS",
             banners.to_owned(),
