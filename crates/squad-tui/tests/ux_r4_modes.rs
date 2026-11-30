@@ -450,3 +450,78 @@ fn crosscheck_samples_and_stop_facts_use_words() {
     });
     assert!(v.lines().iter().any(|l| l.to_string().contains("/accept")));
 }
+#[test]
+fn survey_graphics_follow_real_wrapped_text_at_80_and_40() {
+    let mut v = survey::SurveyView::default();
+    let tally = SurveyTally {
+        agree: 2,
+        disagree: 1,
+        unsure: 1,
+        missing: 0,
+    };
+    v.apply(&EnvelopePayload::SurveySelection(SurveySelection{contest_id:ContestId::new(),step_id:StepId::new(), tallies:vec![SurveyClaimMap{claim_id:"c1".into(),first:tally.clone(),final_tally:tally,not_revoted:vec![],switches:vec![],bands:vec![]}],claims:vec![serde_json::from_value(json!({"claimId":"c1","claim":("w".repeat(29)+" ").repeat(22),"agreeReasons":[],"disagreeReasons":[],"unsureReasons":[]})).unwrap()]}));
+    for width in [80, 40] {
+        let area = Rect::new(0, 0, width, 200);
+        let mut b = Buffer::empty(area);
+        let palette = Palette::new(ColorTier::NoColor);
+        let (_, banner, graphics) =
+            survey::render_geometry_with_palette(&v, area, &mut b, &palette);
+        let text =
+            ratatui::widgets::Paragraph::new(v.text()).wrap(ratatui::widgets::Wrap { trim: false });
+        let expected = text.line_count(width) as u16;
+        assert_eq!(graphics[0].1.y, banner.height + expected + 1);
+        let mut expected_buf = Buffer::empty(area);
+        use ratatui::widgets::Widget;
+        text.render(
+            Rect::new(0, banner.height, width, expected),
+            &mut expected_buf,
+        );
+        for y in banner.height..banner.height + expected {
+            for x in 0..width {
+                assert_eq!(b[(x, y)].symbol(), expected_buf[(x, y)].symbol());
+            }
+        }
+    }
+}
+#[test]
+fn survey_palette_honors_mono_and_light_and_retains_vote_labels() {
+    let tally = SurveyTally {
+        agree: 2,
+        disagree: 1,
+        unsure: 1,
+        missing: 0,
+    };
+    let mut v = survey::SurveyView::default();
+    v.apply(&EnvelopePayload::SurveySelection(SurveySelection {
+        contest_id: ContestId::new(),
+        step_id: StepId::new(),
+        claims: vec![],
+        tallies: vec![SurveyClaimMap {
+            claim_id: "c1".into(),
+            first: tally.clone(),
+            final_tally: tally,
+            not_revoted: vec![],
+            switches: vec![],
+            bands: vec![],
+        }],
+    }));
+    for mode in [
+        squad_tui::fx::ThemeMode::Mono,
+        squad_tui::fx::ThemeMode::Light,
+    ] {
+        let p = Palette::with_mode(ColorTier::TrueColor, mode);
+        let area = Rect::new(0, 0, 80, 50);
+        let mut b = Buffer::empty(area);
+        survey::render_geometry_with_palette(&v, area, &mut b, &p);
+        let colors = [
+            ratatui::style::Color::Reset,
+            p.role(squad_tui::fx::Role::Success),
+            p.role(squad_tui::fx::Role::Error),
+            p.role(squad_tui::fx::Role::Warning),
+        ];
+        assert!(b.content.iter().all(|c| colors.contains(&c.fg)));
+        for label in ["AGREE 2", "DISAGREE 1", "UNSURE 1", "MISSING 0"] {
+            assert!(screen(&b).contains(label));
+        }
+    }
+}
