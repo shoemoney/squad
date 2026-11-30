@@ -8,8 +8,6 @@ All notable changes to Squad will be documented in this file, following
 
 ### Changed
 
-- Saved results link to their exact contest export in the original room, omit empty decorative sections and blank Debug limits, and explain Debate opening turns, score totals and Tournament replay counts.
-
 ### Fixed
 
 - Bare contest exports resolve the latest contest of the requested mode, including failed and resumed contests, before opening the destination editor; missing targets explain what is absent.

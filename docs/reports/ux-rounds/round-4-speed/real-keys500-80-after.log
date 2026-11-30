@@ -1,0 +1,50 @@
+run=1 date=2026-11-29T20:36:55-06:00 host=dev3
+cargo_rustc_processes=11
+ 20:36:55 up 11 days,  5:44,  1 user,  load average: 37.14, 33.29, 29.51
+command=env UX_SPEED_VIEWPORT=80x24 python3 docs/reports/ux-rounds/round-4-speed/real-long-session.py target/release/squad target/release/examples/mock_openrouter /tmp/r4h-profile-vzr4zq19/data 
+viewport=80x24
+real_500 key=PPage samples=100 p99_upper_bound_ms=20.486 max_ms=22.079
+real_500 key=NPage samples=100 p99_upper_bound_ms=18.938 max_ms=23.380
+real_500 key=End samples=100 p99_upper_bound_ms=21.096 max_ms=25.268
+real_500 key=search_e samples=100 p99_upper_bound_ms=24.983 max_ms=62.419
+exit_code=0
+run=2 date=2026-11-29T20:37:15-06:00 host=dev3
+cargo_rustc_processes=24
+ 20:37:15 up 11 days,  5:45,  1 user,  load average: 38.38, 33.77, 29.74
+command=env UX_SPEED_VIEWPORT=80x24 python3 docs/reports/ux-rounds/round-4-speed/real-long-session.py target/release/squad target/release/examples/mock_openrouter /tmp/r4h-profile-vzr4zq19/data 
+viewport=80x24
+real_500 key=PPage samples=100 p99_upper_bound_ms=23.402 max_ms=25.711
+real_500 key=NPage samples=100 p99_upper_bound_ms=24.543 max_ms=25.616
+real_500 key=End samples=100 p99_upper_bound_ms=44.711 max_ms=530.165
+real_500 key=search_e samples=100 p99_upper_bound_ms=38.488 max_ms=39.798
+exit_code=0
+run=3 date=2026-11-29T20:37:34-06:00 host=dev3
+cargo_rustc_processes=49
+ 20:37:34 up 11 days,  5:45,  1 user,  load average: 41.01, 34.57, 30.07
+command=env UX_SPEED_VIEWPORT=80x24 python3 docs/reports/ux-rounds/round-4-speed/real-long-session.py target/release/squad target/release/examples/mock_openrouter /tmp/r4h-profile-vzr4zq19/data 
+viewport=80x24
+real_500 key=PPage samples=100 p99_upper_bound_ms=25.374 max_ms=28.005
+real_500 key=NPage samples=100 p99_upper_bound_ms=26.415 max_ms=29.092
+real_500 key=End samples=100 p99_upper_bound_ms=29.688 max_ms=32.832
+real_500 key=search_e samples=100 p99_upper_bound_ms=36.938 max_ms=39.350
+exit_code=0
+run=4 date=2026-11-29T20:37:53-06:00 host=dev3
+cargo_rustc_processes=32
+ 20:37:53 up 11 days,  5:45,  1 user,  load average: 38.34, 34.37, 30.10
+command=env UX_SPEED_VIEWPORT=80x24 python3 docs/reports/ux-rounds/round-4-speed/real-long-session.py target/release/squad target/release/examples/mock_openrouter /tmp/r4h-profile-vzr4zq19/data 
+viewport=80x24
+real_500 key=PPage samples=100 p99_upper_bound_ms=35.799 max_ms=47.478
+real_500 key=NPage samples=100 p99_upper_bound_ms=20.233 max_ms=27.071
+real_500 key=End samples=100 p99_upper_bound_ms=20.808 max_ms=24.810
+real_500 key=search_e samples=100 p99_upper_bound_ms=37.339 max_ms=39.361
+exit_code=0
+run=5 date=2026-11-29T20:38:14-06:00 host=dev3
+cargo_rustc_processes=29
+ 20:38:14 up 11 days,  5:46,  1 user,  load average: 38.42, 34.64, 30.28
+command=env UX_SPEED_VIEWPORT=80x24 python3 docs/reports/ux-rounds/round-4-speed/real-long-session.py target/release/squad target/release/examples/mock_openrouter /tmp/r4h-profile-vzr4zq19/data 
+viewport=80x24
+real_500 key=PPage samples=100 p99_upper_bound_ms=29.171 max_ms=282.542
+real_500 key=NPage samples=100 p99_upper_bound_ms=22.790 max_ms=27.844
+real_500 key=End samples=100 p99_upper_bound_ms=22.549 max_ms=42.467
+real_500 key=search_e samples=100 p99_upper_bound_ms=30.441 max_ms=34.423
+exit_code=0

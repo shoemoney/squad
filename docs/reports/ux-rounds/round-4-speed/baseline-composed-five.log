@@ -1,0 +1,119 @@
+run=1 date=2026-11-29T20:18:16-06:00 host=dev3
+cargo_rustc_processes=26
+ 20:18:16 up 11 days,  5:26,  1 user,  load average: 30.06, 21.31, 23.76
+command=env COMPOSED_SECS=7 target/release/deps/composed_streams-0a6e884922dbda5f 
+140x42 startup_ms=675.619
+140x42: rss_elapsed_s=0 VmHWM:	  188496 kB, VmRSS:	  187912 kB
+140x42: resize_count=1 resize_call_p95_ms=0.036 resize_frame_p95_ms=63.134 resize_frame_max_ms=63.134 visible_verdict_frames=60 historical=false
+140x42: key_p99_ms=16.811 frame_max_ms=63.134
+140x42: elapsed=7.002s frames=418 deltas=3372 draw_p95_ms=1.392 draw_p99_ms=1.992 key_p95_ms=15.791 cpu_one_core_pct=5.141 VmHWM:	  196580 kB, VmRSS:	  192032 kB gate=PASS
+140x42: reducer_plus_draw_p95_ms=1.435 reducer_plus_draw_p99_ms=2.023 load_start=30.06 21.31 23.76 12/2091 2748481 load_end=29.18 21.27 23.73 30/2119 2750208
+80x24 startup_ms=684.513
+80x24: rss_elapsed_s=0 VmHWM:	  196580 kB, VmRSS:	  186752 kB
+80x24: resize_count=1 resize_call_p95_ms=0.016 resize_frame_p95_ms=111.330 resize_frame_max_ms=111.330 visible_verdict_frames=60 historical=false
+80x24: key_p99_ms=54.265 frame_max_ms=111.330
+80x24: elapsed=7.000s frames=415 deltas=3372 draw_p95_ms=0.560 draw_p99_ms=0.929 key_p95_ms=15.581 cpu_one_core_pct=3.428 VmHWM:	  196580 kB, VmRSS:	  189200 kB gate=PASS
+80x24: reducer_plus_draw_p95_ms=0.595 reducer_plus_draw_p99_ms=0.955 load_start=29.18 21.27 23.73 4/2112 2750312 load_end=33.50 22.45 24.09 3/2107 2751043
+200x60 startup_ms=516.787
+200x60: rss_elapsed_s=0 VmHWM:	  196580 kB, VmRSS:	  196488 kB
+200x60: resize_count=1 resize_call_p95_ms=0.040 resize_frame_p95_ms=589.141 resize_frame_max_ms=589.141 visible_verdict_frames=60 historical=false
+200x60: key_p99_ms=538.322 frame_max_ms=589.141
+200x60: elapsed=7.001s frames=386 deltas=3372 draw_p95_ms=1.762 draw_p99_ms=3.703 key_p95_ms=206.322 cpu_one_core_pct=6.142 VmHWM:	  204160 kB, VmRSS:	  204160 kB gate=FAIL
+200x60: reducer_plus_draw_p95_ms=1.794 reducer_plus_draw_p99_ms=3.832 load_start=33.50 22.45 24.09 4/2107 2751091 load_end=35.94 23.14 24.30 10/2108 2752033
+
+thread 'main' (2748027) panicked at crates/squad-tui/benches/composed_streams.rs:379:9:
+real widget/full effects gate failed
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+exit_code=101
+run=2 date=2026-11-29T20:18:39-06:00 host=dev3
+cargo_rustc_processes=30
+ 20:18:39 up 11 days,  5:26,  1 user,  load average: 35.94, 23.14, 24.30
+command=env COMPOSED_SECS=7 target/release/deps/composed_streams-0a6e884922dbda5f 
+140x42 startup_ms=583.128
+140x42: rss_elapsed_s=0 VmHWM:	  188220 kB, VmRSS:	  187796 kB
+140x42: resize_count=1 resize_call_p95_ms=0.018 resize_frame_p95_ms=420.248 resize_frame_max_ms=420.248 visible_verdict_frames=60 historical=false
+140x42: key_p99_ms=371.188 frame_max_ms=420.248
+140x42: elapsed=7.001s frames=396 deltas=3372 draw_p95_ms=1.096 draw_p99_ms=3.379 key_p95_ms=39.188 cpu_one_core_pct=4.714 VmHWM:	  196804 kB, VmRSS:	  191924 kB gate=PASS
+140x42: reducer_plus_draw_p95_ms=1.139 reducer_plus_draw_p99_ms=3.466 load_start=37.15 23.60 24.45 7/2103 2752138 load_end=38.50 24.10 24.61 2/2108 2752933
+80x24 startup_ms=507.113
+80x24: rss_elapsed_s=0 VmHWM:	  196804 kB, VmRSS:	  186644 kB
+80x24: resize_count=1 resize_call_p95_ms=0.018 resize_frame_p95_ms=106.093 resize_frame_max_ms=106.093 visible_verdict_frames=60 historical=false
+80x24: key_p99_ms=53.968 frame_max_ms=106.093
+80x24: elapsed=7.065s frames=415 deltas=3372 draw_p95_ms=1.001 draw_p99_ms=1.600 key_p95_ms=15.874 cpu_one_core_pct=3.680 VmHWM:	  196804 kB, VmRSS:	  189108 kB gate=PASS
+80x24: reducer_plus_draw_p95_ms=1.081 reducer_plus_draw_p99_ms=1.690 load_start=38.50 24.10 24.61 2/2108 2752958 load_end=36.87 24.23 24.64 16/2118 2753774
+200x60 startup_ms=856.444
+200x60: rss_elapsed_s=0 VmHWM:	  196804 kB, VmRSS:	  196548 kB
+200x60: resize_count=1 resize_call_p95_ms=0.043 resize_frame_p95_ms=36.354 resize_frame_max_ms=36.354 visible_verdict_frames=60 historical=false
+200x60: key_p99_ms=17.131 frame_max_ms=36.354
+200x60: elapsed=7.001s frames=419 deltas=3372 draw_p95_ms=1.498 draw_p99_ms=1.865 key_p95_ms=15.774 cpu_one_core_pct=5.428 VmHWM:	  204224 kB, VmRSS:	  204224 kB gate=PASS
+200x60: reducer_plus_draw_p95_ms=1.511 reducer_plus_draw_p99_ms=1.892 load_start=36.87 24.23 24.64 14/2089 2753969 load_end=38.00 24.68 24.79 2/2104 2754821
+exit_code=0
+run=3 date=2026-11-29T20:19:03-06:00 host=dev3
+cargo_rustc_processes=23
+ 20:19:03 up 11 days,  5:27,  1 user,  load average: 38.00, 24.68, 24.79
+command=env COMPOSED_SECS=7 target/release/deps/composed_streams-0a6e884922dbda5f 
+140x42 startup_ms=545.418
+140x42: rss_elapsed_s=0 VmHWM:	  190048 kB, VmRSS:	  188456 kB
+140x42: resize_count=1 resize_call_p95_ms=0.024 resize_frame_p95_ms=38.045 resize_frame_max_ms=38.045 visible_verdict_frames=60 historical=false
+140x42: key_p99_ms=16.965 frame_max_ms=38.045
+140x42: elapsed=7.160s frames=419 deltas=3372 draw_p95_ms=1.795 draw_p99_ms=2.964 key_p95_ms=15.522 cpu_one_core_pct=4.889 VmHWM:	  198388 kB, VmRSS:	  192544 kB gate=PASS
+140x42: reducer_plus_draw_p95_ms=1.917 reducer_plus_draw_p99_ms=2.982 load_start=38.00 24.68 24.79 2/2104 2754860 load_end=37.39 24.98 24.88 14/2031 2755570
+80x24 startup_ms=657.940
+80x24: rss_elapsed_s=0 VmHWM:	  198388 kB, VmRSS:	  187264 kB
+80x24: resize_count=1 resize_call_p95_ms=0.026 resize_frame_p95_ms=114.882 resize_frame_max_ms=114.882 visible_verdict_frames=60 historical=false
+80x24: key_p99_ms=53.908 frame_max_ms=114.882
+80x24: elapsed=7.218s frames=415 deltas=3372 draw_p95_ms=0.700 draw_p99_ms=1.682 key_p95_ms=15.712 cpu_one_core_pct=3.879 VmHWM:	  198388 kB, VmRSS:	  189728 kB gate=PASS
+80x24: reducer_plus_draw_p95_ms=0.782 reducer_plus_draw_p99_ms=1.867 load_start=37.39 24.98 24.88 12/2053 2755816 load_end=37.36 25.18 24.95 12/2019 2757253
+200x60 startup_ms=596.397
+200x60: rss_elapsed_s=0 VmHWM:	  198388 kB, VmRSS:	  197124 kB
+200x60: resize_count=1 resize_call_p95_ms=0.036 resize_frame_p95_ms=36.593 resize_frame_max_ms=36.593 visible_verdict_frames=60 historical=false
+200x60: key_p99_ms=16.913 frame_max_ms=36.593
+200x60: elapsed=7.164s frames=419 deltas=3372 draw_p95_ms=2.485 draw_p99_ms=3.573 key_p95_ms=15.673 cpu_one_core_pct=6.142 VmHWM:	  204796 kB, VmRSS:	  204796 kB gate=PASS
+200x60: reducer_plus_draw_p95_ms=2.542 reducer_plus_draw_p99_ms=3.585 load_start=36.85 25.28 24.98 19/2066 2757478 load_end=36.30 25.36 25.01 42/2067 2758130
+exit_code=0
+run=4 date=2026-11-29T20:19:28-06:00 host=dev3
+cargo_rustc_processes=23
+ 20:19:28 up 11 days,  5:27,  1 user,  load average: 36.30, 25.36, 25.01
+command=env COMPOSED_SECS=7 target/release/deps/composed_streams-0a6e884922dbda5f 
+140x42 startup_ms=572.501
+140x42: rss_elapsed_s=0 VmHWM:	  189948 kB, VmRSS:	  188700 kB
+140x42: resize_count=1 resize_call_p95_ms=0.019 resize_frame_p95_ms=37.816 resize_frame_max_ms=37.816 visible_verdict_frames=60 historical=false
+140x42: key_p99_ms=16.739 frame_max_ms=37.816
+140x42: elapsed=7.299s frames=419 deltas=3372 draw_p95_ms=1.398 draw_p99_ms=2.672 key_p95_ms=15.505 cpu_one_core_pct=3.973 VmHWM:	  198292 kB, VmRSS:	  192776 kB gate=PASS
+140x42: reducer_plus_draw_p95_ms=1.416 reducer_plus_draw_p99_ms=2.750 load_start=36.30 25.36 25.01 8/2051 2758216 load_end=35.35 25.51 25.06 6/2095 2759062
+80x24 startup_ms=522.672
+80x24: rss_elapsed_s=0 VmHWM:	  198292 kB, VmRSS:	  187496 kB
+80x24: resize_count=1 resize_call_p95_ms=0.025 resize_frame_p95_ms=105.344 resize_frame_max_ms=105.344 visible_verdict_frames=60 historical=false
+80x24: key_p99_ms=53.869 frame_max_ms=105.344
+80x24: elapsed=7.000s frames=414 deltas=3372 draw_p95_ms=0.876 draw_p99_ms=1.465 key_p95_ms=15.535 cpu_one_core_pct=3.571 VmHWM:	  198292 kB, VmRSS:	  189956 kB gate=PASS
+80x24: reducer_plus_draw_p95_ms=0.946 reducer_plus_draw_p99_ms=1.560 load_start=35.35 25.51 25.06 3/2081 2759131 load_end=35.00 25.60 25.10 4/2034 2759880
+200x60 startup_ms=615.169
+200x60: rss_elapsed_s=0 VmHWM:	  198292 kB, VmRSS:	  197324 kB
+200x60: resize_count=1 resize_call_p95_ms=0.047 resize_frame_p95_ms=36.486 resize_frame_max_ms=36.486 visible_verdict_frames=60 historical=false
+200x60: key_p99_ms=17.907 frame_max_ms=36.486
+200x60: elapsed=7.001s frames=419 deltas=3372 draw_p95_ms=2.344 draw_p99_ms=4.829 key_p95_ms=15.938 cpu_one_core_pct=6.571 VmHWM:	  204984 kB, VmRSS:	  204984 kB gate=PASS
+200x60: reducer_plus_draw_p95_ms=2.391 reducer_plus_draw_p99_ms=5.052 load_start=35.41 25.84 25.18 5/2049 2760008 load_end=34.25 25.76 25.15 2/2060 2760724
+exit_code=0
+run=5 date=2026-11-29T20:19:52-06:00 host=dev3
+cargo_rustc_processes=17
+ 20:19:52 up 11 days,  5:27,  1 user,  load average: 34.25, 25.76, 25.15
+command=env COMPOSED_SECS=7 target/release/deps/composed_streams-0a6e884922dbda5f 
+140x42 startup_ms=557.542
+140x42: rss_elapsed_s=0 VmHWM:	  188708 kB, VmRSS:	  187796 kB
+140x42: resize_count=1 resize_call_p95_ms=0.023 resize_frame_p95_ms=37.838 resize_frame_max_ms=37.838 visible_verdict_frames=60 historical=false
+140x42: key_p99_ms=16.875 frame_max_ms=37.838
+140x42: elapsed=7.866s frames=419 deltas=3372 draw_p95_ms=1.261 draw_p99_ms=1.978 key_p95_ms=15.900 cpu_one_core_pct=3.687 VmHWM:	  196792 kB, VmRSS:	  191908 kB gate=PASS
+140x42: reducer_plus_draw_p95_ms=1.283 reducer_plus_draw_p99_ms=2.092 load_start=34.25 25.76 25.15 4/2060 2760853 load_end=33.01 25.77 25.16 35/2097 2761825
+80x24 startup_ms=622.987
+80x24: rss_elapsed_s=0 VmHWM:	  196792 kB, VmRSS:	  186628 kB
+80x24: resize_count=1 resize_call_p95_ms=0.039 resize_frame_p95_ms=119.398 resize_frame_max_ms=119.398 visible_verdict_frames=60 historical=false
+80x24: key_p99_ms=70.608 frame_max_ms=119.398
+80x24: elapsed=7.000s frames=414 deltas=3372 draw_p95_ms=0.802 draw_p99_ms=1.278 key_p95_ms=15.832 cpu_one_core_pct=3.571 VmHWM:	  196792 kB, VmRSS:	  189084 kB gate=PASS
+80x24: reducer_plus_draw_p95_ms=0.855 reducer_plus_draw_p99_ms=1.386 load_start=33.01 25.77 25.16 3/2020 2762007 load_end=31.49 25.58 25.10 2/2045 2762801
+200x60 startup_ms=501.693
+200x60: rss_elapsed_s=0 VmHWM:	  196792 kB, VmRSS:	  196480 kB
+200x60: resize_count=1 resize_call_p95_ms=0.039 resize_frame_p95_ms=36.999 resize_frame_max_ms=36.999 visible_verdict_frames=60 historical=false
+200x60: key_p99_ms=17.242 frame_max_ms=36.999
+200x60: elapsed=7.001s frames=419 deltas=3372 draw_p95_ms=1.633 draw_p99_ms=3.613 key_p95_ms=15.713 cpu_one_core_pct=5.714 VmHWM:	  204192 kB, VmRSS:	  204192 kB gate=PASS
+200x60: reducer_plus_draw_p95_ms=1.652 reducer_plus_draw_p99_ms=3.814 load_start=31.49 25.58 25.10 4/2045 2762850 load_end=30.36 25.53 25.09 2/2053 2763719
+exit_code=0

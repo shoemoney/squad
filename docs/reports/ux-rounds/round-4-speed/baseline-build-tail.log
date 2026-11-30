@@ -1,0 +1,20 @@
+   Compiling rmcp-macros v3.11.0
+   Compiling p256 v0.13.2
+   Compiling p384 v0.13.1
+   Compiling sse-stream v0.2.6
+   Compiling clap_derive v4.6.9
+   Compiling sharded-slab v0.1.7
+   Compiling tokio-stream v0.1.19
+   Compiling tracing-log v0.2.0
+   Compiling async-trait v0.1.92
+   Compiling thread_local v1.1.10
+   Compiling pastey v0.2.3
+   Compiling nu-ansi-term v0.50.3
+   Compiling matchit v0.8.4
+   Compiling axum v0.8.9
+   Compiling tracing-subscriber v0.3.23
+   Compiling squad-tui v0.5.0 (/home/shoemoney/.t3/worktrees/Squad/ux-r4-h-speed-b85271c8f85964de/crates/squad-tui)
+   Compiling clap v4.6.10
+   Compiling jsonwebtoken v10.4.0
+   Compiling squad-cli v0.5.0 (/home/shoemoney/.t3/worktrees/Squad/ux-r4-h-speed-b85271c8f85964de/crates/squad-cli)
+    Finished `release` profile [optimized] target(s) in 5m 18s

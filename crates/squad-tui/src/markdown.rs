@@ -562,13 +562,17 @@ fn wrap_lines_policy(lines: &[Line<'_>], width: usize, prose: bool) -> Vec<Line<
         let mut soft_wrap = false;
         let mut span_index = 0;
         let mut span_end = line.spans.first().map_or(0, |span| span.content.len());
-        let words: std::collections::HashMap<usize, usize> = text
+        let mut words = text
             .split_word_bound_indices()
             .filter(|(_, word)| !word.chars().all(char::is_whitespace))
             .map(|(offset, word)| (offset, word.width()))
-            .collect();
+            .peekable();
         for (offset, grapheme) in text.grapheme_indices(true) {
-            if let Some(word_width) = words.get(&offset)
+            while words.peek().is_some_and(|(start, _)| *start < offset) {
+                words.next();
+            }
+            if let Some((start, word_width)) = words.peek()
+                && *start == offset
                 && *word_width <= available
                 && cells + word_width > available
                 && !row.is_empty()
@@ -595,20 +599,12 @@ fn wrap_lines_policy(lines: &[Line<'_>], width: usize, prose: bool) -> Vec<Line<
                 soft_wrap = false;
                 continue;
             }
-            let expanded;
-            let grapheme = if grapheme == "\t" {
-                expanded = " ".repeat(4 - source_cells % 4);
-                expanded.as_str()
-            } else {
-                grapheme
-            };
-            // Expanded tab spaces may wrap individually; original graphemes never do.
-            let parts: Vec<&str> = if grapheme.starts_with(' ') {
-                grapheme.graphemes(true).collect()
-            } else {
-                vec![grapheme]
-            };
-            for part in parts {
+            // Only a tab expands into multiple source graphemes. Keep ordinary
+            // graphemes borrowed and avoid allocating a Vec for every character.
+            let tab = grapheme == "\t";
+            let parts = if tab { 4 - source_cells % 4 } else { 1 };
+            let part = if tab { " " } else { grapheme };
+            for _ in 0..parts {
                 let size = UnicodeWidthStr::width(part);
                 if cells + size > available && !row.is_empty() {
                     if prose {

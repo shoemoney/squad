@@ -1,0 +1,113 @@
+run=1 date=2026-11-29T20:22:05-06:00 host=dev3
+cargo_rustc_processes=24
+ 20:22:05 up 11 days,  5:30,  1 user,  load average: 40.15, 30.16, 26.79
+command=env COMPOSED_SECS=7 target/release/deps/composed_streams-0a6e884922dbda5f 
+140x42 startup_ms=583.967
+140x42: rss_elapsed_s=0 VmHWM:	  188896 kB, VmRSS:	  188544 kB
+140x42: resize_count=1 resize_call_p95_ms=0.021 resize_frame_p95_ms=37.868 resize_frame_max_ms=37.868 visible_verdict_frames=60 historical=false
+140x42: key_p99_ms=16.824 frame_max_ms=37.868
+140x42: elapsed=7.001s frames=419 deltas=3372 draw_p95_ms=1.203 draw_p99_ms=2.703 key_p95_ms=15.728 cpu_one_core_pct=4.571 VmHWM:	  197076 kB, VmRSS:	  192624 kB gate=PASS
+140x42: reducer_plus_draw_p95_ms=1.257 reducer_plus_draw_p99_ms=2.720 load_start=40.15 30.16 26.79 9/2067 2778858 load_end=37.89 29.86 26.71 2/2036 2779839
+80x24 startup_ms=471.715
+80x24: rss_elapsed_s=0 VmHWM:	  197076 kB, VmRSS:	  187344 kB
+80x24: resize_count=1 resize_call_p95_ms=0.016 resize_frame_p95_ms=88.680 resize_frame_max_ms=88.680 visible_verdict_frames=1 historical=false
+80x24: key_p99_ms=1167.623 frame_max_ms=1247.767
+80x24: elapsed=12.086s frames=342 deltas=3372 draw_p95_ms=1.192 draw_p99_ms=1.963 key_p95_ms=835.623 cpu_one_core_pct=2.234 VmHWM:	  197076 kB, VmRSS:	  193508 kB gate=FAIL
+80x24: reducer_plus_draw_p95_ms=1.305 reducer_plus_draw_p99_ms=2.729 load_start=37.89 29.86 26.71 1/2036 2779865 load_end=37.63 30.18 26.87 5/2024 2781321
+
+thread 'main' (2778519) panicked at crates/squad-tui/benches/composed_streams.rs:379:9:
+real widget/full effects gate failed
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+exit_code=101
+run=2 date=2026-11-29T20:22:26-06:00 host=dev3
+cargo_rustc_processes=21
+ 20:22:26 up 11 days,  5:30,  1 user,  load average: 37.63, 30.18, 26.87
+command=env COMPOSED_SECS=7 target/release/deps/composed_streams-0a6e884922dbda5f 
+140x42 startup_ms=574.147
+140x42: rss_elapsed_s=0 VmHWM:	  188796 kB, VmRSS:	  188796 kB
+140x42: resize_count=1 resize_call_p95_ms=0.058 resize_frame_p95_ms=114.174 resize_frame_max_ms=114.174 visible_verdict_frames=60 historical=false
+140x42: key_p99_ms=54.008 frame_max_ms=114.174
+140x42: elapsed=7.000s frames=415 deltas=3372 draw_p95_ms=1.263 draw_p99_ms=2.231 key_p95_ms=16.243 cpu_one_core_pct=5.714 VmHWM:	  197148 kB, VmRSS:	  192876 kB gate=PASS
+140x42: reducer_plus_draw_p95_ms=1.328 reducer_plus_draw_p99_ms=2.249 load_start=37.63 30.18 26.87 3/2018 2781494 load_end=35.58 29.88 26.79 6/2031 2782620
+80x24 startup_ms=533.551
+80x24: rss_elapsed_s=0 VmHWM:	  197148 kB, VmRSS:	  187600 kB
+80x24: resize_count=1 resize_call_p95_ms=0.026 resize_frame_p95_ms=103.102 resize_frame_max_ms=103.102 visible_verdict_frames=60 historical=false
+80x24: key_p99_ms=54.353 frame_max_ms=103.102
+80x24: elapsed=7.000s frames=415 deltas=3372 draw_p95_ms=0.852 draw_p99_ms=1.457 key_p95_ms=15.296 cpu_one_core_pct=3.857 VmHWM:	  197148 kB, VmRSS:	  193756 kB gate=PASS
+80x24: reducer_plus_draw_p95_ms=0.880 reducer_plus_draw_p99_ms=1.668 load_start=35.58 29.88 26.79 13/2034 2782696 load_end=37.37 30.43 27.00 8/2153 2783554
+200x60 startup_ms=501.614
+200x60: rss_elapsed_s=0 VmHWM:	  197608 kB, VmRSS:	  197608 kB
+200x60: resize_count=1 resize_call_p95_ms=0.043 resize_frame_p95_ms=34.458 resize_frame_max_ms=34.458 visible_verdict_frames=60 historical=false
+200x60: key_p99_ms=16.723 frame_max_ms=34.458
+200x60: elapsed=7.179s frames=419 deltas=3372 draw_p95_ms=2.200 draw_p99_ms=3.029 key_p95_ms=15.545 cpu_one_core_pct=6.129 VmHWM:	  205328 kB, VmRSS:	  205328 kB gate=PASS
+200x60: reducer_plus_draw_p95_ms=2.242 reducer_plus_draw_p99_ms=3.098 load_start=37.37 30.43 27.00 7/2153 2783662 load_end=38.30 30.74 27.12 4/2091 2784896
+exit_code=0
+run=3 date=2026-11-29T20:22:49-06:00 host=dev3
+cargo_rustc_processes=33
+ 20:22:49 up 11 days,  5:30,  1 user,  load average: 38.30, 30.74, 27.12
+command=env COMPOSED_SECS=7 target/release/deps/composed_streams-0a6e884922dbda5f 
+140x42 startup_ms=678.104
+140x42: rss_elapsed_s=0 VmHWM:	  188352 kB, VmRSS:	  188352 kB
+140x42: resize_count=1 resize_call_p95_ms=0.025 resize_frame_p95_ms=36.780 resize_frame_max_ms=36.780 visible_verdict_frames=60 historical=false
+140x42: key_p99_ms=16.759 frame_max_ms=36.780
+140x42: elapsed=7.002s frames=419 deltas=3372 draw_p95_ms=1.242 draw_p99_ms=2.282 key_p95_ms=15.799 cpu_one_core_pct=4.142 VmHWM:	  196656 kB, VmRSS:	  192444 kB gate=PASS
+140x42: reducer_plus_draw_p95_ms=1.275 reducer_plus_draw_p99_ms=2.420 load_start=38.04 30.81 27.16 3/2121 2785007 load_end=39.47 31.23 27.31 35/2081 2785435
+80x24 startup_ms=549.338
+80x24: rss_elapsed_s=0 VmHWM:	  196656 kB, VmRSS:	  187164 kB
+80x24: resize_count=1 resize_call_p95_ms=0.023 resize_frame_p95_ms=91.787 resize_frame_max_ms=91.787 visible_verdict_frames=60 historical=false
+80x24: key_p99_ms=37.584 frame_max_ms=91.787
+80x24: elapsed=7.000s frames=416 deltas=3372 draw_p95_ms=0.966 draw_p99_ms=1.892 key_p95_ms=15.937 cpu_one_core_pct=3.571 VmHWM:	  196656 kB, VmRSS:	  191148 kB gate=PASS
+80x24: reducer_plus_draw_p95_ms=1.083 reducer_plus_draw_p99_ms=1.959 load_start=39.47 31.23 27.31 12/2036 2785479 load_end=37.35 30.93 27.24 2/2025 2787006
+200x60 startup_ms=489.476
+200x60: rss_elapsed_s=0 VmHWM:	  197236 kB, VmRSS:	  197236 kB
+200x60: resize_count=1 resize_call_p95_ms=0.031 resize_frame_p95_ms=35.997 resize_frame_max_ms=35.997 visible_verdict_frames=60 historical=false
+200x60: key_p99_ms=17.385 frame_max_ms=35.997
+200x60: elapsed=8.866s frames=419 deltas=3372 draw_p95_ms=2.257 draw_p99_ms=4.475 key_p95_ms=16.008 cpu_one_core_pct=5.076 VmHWM:	  204956 kB, VmRSS:	  204956 kB gate=PASS
+200x60: reducer_plus_draw_p95_ms=2.338 reducer_plus_draw_p99_ms=4.631 load_start=36.44 30.85 27.23 5/2019 2787155 load_end=34.33 30.50 27.14 9/2033 2788236
+exit_code=0
+run=4 date=2026-11-29T20:23:14-06:00 host=dev3
+cargo_rustc_processes=12
+ 20:23:14 up 11 days,  5:31,  1 user,  load average: 34.33, 30.50, 27.14
+command=env COMPOSED_SECS=7 target/release/deps/composed_streams-0a6e884922dbda5f 
+140x42 startup_ms=652.846
+140x42: rss_elapsed_s=0 VmHWM:	  189840 kB, VmRSS:	  188276 kB
+140x42: resize_count=1 resize_call_p95_ms=0.032 resize_frame_p95_ms=50.580 resize_frame_max_ms=50.580 visible_verdict_frames=60 historical=false
+140x42: key_p99_ms=26.864 frame_max_ms=50.580
+140x42: elapsed=7.001s frames=416 deltas=3372 draw_p95_ms=1.497 draw_p99_ms=2.472 key_p95_ms=16.277 cpu_one_core_pct=4.714 VmHWM:	  197432 kB, VmRSS:	  192380 kB gate=PASS
+140x42: reducer_plus_draw_p95_ms=1.582 reducer_plus_draw_p99_ms=2.555 load_start=34.33 30.50 27.14 6/2048 2788457 load_end=33.45 30.43 27.15 3/2043 2789173
+80x24 startup_ms=498.617
+80x24: rss_elapsed_s=0 VmHWM:	  197432 kB, VmRSS:	  187100 kB
+80x24: resize_count=1 resize_call_p95_ms=0.048 resize_frame_p95_ms=183.965 resize_frame_max_ms=183.965 visible_verdict_frames=60 historical=false
+80x24: key_p99_ms=138.543 frame_max_ms=183.965
+80x24: elapsed=7.208s frames=410 deltas=3372 draw_p95_ms=0.893 draw_p99_ms=1.370 key_p95_ms=15.896 cpu_one_core_pct=4.439 VmHWM:	  197432 kB, VmRSS:	  191748 kB gate=PASS
+80x24: reducer_plus_draw_p95_ms=0.917 reducer_plus_draw_p99_ms=1.492 load_start=33.45 30.43 27.15 3/2014 2789357 load_end=31.65 30.11 27.07 24/2116 2790208
+200x60 startup_ms=604.848
+200x60: rss_elapsed_s=0 VmHWM:	  197432 kB, VmRSS:	  197048 kB
+200x60: resize_count=1 resize_call_p95_ms=0.032 resize_frame_p95_ms=37.145 resize_frame_max_ms=37.145 visible_verdict_frames=60 historical=false
+200x60: key_p99_ms=18.879 frame_max_ms=37.145
+200x60: elapsed=7.002s frames=419 deltas=3372 draw_p95_ms=2.238 draw_p99_ms=3.645 key_p95_ms=15.368 cpu_one_core_pct=6.284 VmHWM:	  204704 kB, VmRSS:	  204704 kB gate=PASS
+200x60: reducer_plus_draw_p95_ms=2.274 reducer_plus_draw_p99_ms=3.790 load_start=32.32 30.28 27.14 3/2133 2790349 load_end=31.66 30.17 27.12 2/2140 2791809
+exit_code=0
+run=5 date=2026-11-29T20:23:38-06:00 host=dev3
+cargo_rustc_processes=21
+ 20:23:39 up 11 days,  5:31,  1 user,  load average: 31.66, 30.17, 27.12
+command=env COMPOSED_SECS=7 target/release/deps/composed_streams-0a6e884922dbda5f 
+140x42 startup_ms=705.368
+140x42: rss_elapsed_s=0 VmHWM:	  190056 kB, VmRSS:	  188460 kB
+140x42: resize_count=1 resize_call_p95_ms=0.020 resize_frame_p95_ms=38.487 resize_frame_max_ms=38.487 visible_verdict_frames=60 historical=false
+140x42: key_p99_ms=17.849 frame_max_ms=38.487
+140x42: elapsed=7.001s frames=419 deltas=3372 draw_p95_ms=1.543 draw_p99_ms=2.849 key_p95_ms=15.539 cpu_one_core_pct=4.285 VmHWM:	  197356 kB, VmRSS:	  192596 kB gate=PASS
+140x42: reducer_plus_draw_p95_ms=1.575 reducer_plus_draw_p99_ms=2.896 load_start=31.66 30.17 27.12 30/2203 2792722 load_end=28.60 29.57 26.96 3/2155 2794539
+80x24 startup_ms=478.225
+80x24: rss_elapsed_s=0 VmHWM:	  197356 kB, VmRSS:	  187316 kB
+80x24: resize_count=1 resize_call_p95_ms=0.035 resize_frame_p95_ms=96.842 resize_frame_max_ms=96.842 visible_verdict_frames=60 historical=false
+80x24: key_p99_ms=37.581 frame_max_ms=96.842
+80x24: elapsed=7.004s frames=416 deltas=3372 draw_p95_ms=1.210 draw_p99_ms=2.009 key_p95_ms=15.920 cpu_one_core_pct=4.283 VmHWM:	  197356 kB, VmRSS:	  193904 kB gate=PASS
+80x24: reducer_plus_draw_p95_ms=1.285 reducer_plus_draw_p99_ms=2.142 load_start=28.60 29.57 26.96 4/2160 2794593 load_end=26.87 29.20 26.85 59/2293 2795907
+200x60 startup_ms=614.543
+200x60: rss_elapsed_s=0 VmHWM:	  197408 kB, VmRSS:	  197408 kB
+200x60: resize_count=1 resize_call_p95_ms=0.042 resize_frame_p95_ms=37.097 resize_frame_max_ms=37.097 visible_verdict_frames=60 historical=false
+200x60: key_p99_ms=16.938 frame_max_ms=37.097
+200x60: elapsed=7.001s frames=419 deltas=3372 draw_p95_ms=1.384 draw_p99_ms=1.768 key_p95_ms=15.528 cpu_one_core_pct=5.000 VmHWM:	  205104 kB, VmRSS:	  205104 kB gate=PASS
+200x60: reducer_plus_draw_p95_ms=1.390 reducer_plus_draw_p99_ms=1.768 load_start=25.03 28.78 26.72 3/2153 2796128 load_end=23.43 28.38 26.61 3/2151 2797937
+exit_code=0
