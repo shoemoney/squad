@@ -115,6 +115,7 @@ fn fixture() -> ProbeView {
     };
     report.validate_against(&material).unwrap();
     ProbeView {
+        seen_events: Default::default(),
         matrix_collapsed: false,
         banner_mode: None,
         banner_art: None,

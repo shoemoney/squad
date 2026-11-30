@@ -630,3 +630,66 @@ fn forecast_heading_and_actor_are_evidence_based() {
     assert!(!forecast::render(&v).contains(&"POOLED".into()));
     assert!(forecast::render(&v).contains(&"Estimate: 40%".into()));
 }
+#[test]
+fn probe_replay_dedupes_by_event_and_missing_tree_is_explicit() {
+    let mut v = probe::ProbeView::default();
+    let e = committed(EnvelopePayload::ProbeExplanation(ProbeOutput {
+        contest_id: ContestId::new(),
+        step_id: StepId::new(),
+        completed: completed(),
+        data: ProbeExplanation {
+            explanation: Text::new("idea").unwrap(),
+            key_assumption: Text::new("assumption").unwrap(),
+            limitations: vec![],
+        },
+    }));
+    v.apply(&e);
+    v.apply(&e);
+    assert_eq!(v.explanations.len(), 1);
+    let check = committed(EnvelopePayload::ProbeCheck(ProbeOutput {
+        contest_id: ContestId::new(),
+        step_id: StepId::new(),
+        completed: completed(),
+        data: ProbeCheck {
+            check: Text::new("inspect").unwrap(),
+            procedure: Text::new("look").unwrap(),
+            measurement: Text::new("signal").unwrap(),
+            outcomes: vec![],
+            effort: Text::new("minute").unwrap(),
+            safety_notes: vec![],
+        },
+    }));
+    let prediction = committed(EnvelopePayload::ProbePrediction(ProbeOutput {
+        contest_id: ContestId::new(),
+        step_id: StepId::new(),
+        completed: completed(),
+        data: ProbePrediction {
+            predictions: vec![],
+        },
+    }));
+    for event in [&check, &prediction] {
+        v.apply(event);
+        v.apply(event);
+    }
+    assert_eq!(v.checks.len(), 1);
+    assert_eq!(v.predictions.len(), 1);
+    v.report=Some(serde_json::from_value(json!({"decisionTree":{"root":"missing","nodes":{}},"predictionMatrix":{},"discardedChecks":[],"inseparableGroups":[],"limitations":[]})).unwrap());
+    v.banner_mode = Some(squad_core::banner::BannerMode::Off);
+    let area = Rect::new(0, 0, 80, 50);
+    let mut b = Buffer::empty(area);
+    probe::render(&v, area, &mut b, &Palette::new(ColorTier::NoColor));
+    assert!(screen(&b).contains("Decision tree incomplete"));
+}
+#[test]
+fn probe_check_precedes_its_result_rows() {
+    let mut v = probe::ProbeView {
+        banner_mode: Some(squad_core::banner::BannerMode::Off),
+        ..Default::default()
+    };
+    v.report=Some(serde_json::from_value(json!({"decisionTree":{"root":"root","nodes":{"root":{"kind":"check","checkId":CellId::new(),"measurement":"signal","branches":{"yes":"missing"},"unexpected":"other"}}},"predictionMatrix":{},"discardedChecks":[],"inseparableGroups":[],"limitations":[]})).unwrap());
+    let area = Rect::new(0, 0, 80, 50);
+    let mut b = Buffer::empty(area);
+    probe::render(&v, area, &mut b, &Palette::new(ColorTier::NoColor));
+    let text = screen(&b);
+    assert!(text.find("check ").unwrap() < text.find("Result yes").unwrap());
+}
