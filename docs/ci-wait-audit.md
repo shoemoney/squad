@@ -117,6 +117,32 @@ does not inherit a 10s delay, so scaling it would loosen the assertion; the `ux_
 600ms and 50ms stimuli, the clipboard-tool 200ms/3s limits and the fake-clock timestamps are
 product timing contracts or scheduled stimuli.
 
+### Added in the v0.7.0 line
+
+Waits written on the v0.7.0 branches before the shared helper reached them now use it too
+(budgets unchanged; the multiplier applies only where a test waits for something to finish):
+
+| Location | Waiting helper/test | Base budget | Change |
+|---|---|---|---|
+| `squad-cli/tests/free_judge.rs` | `shipped_free_config_reaches_a_verdict_for_every_member_pair` | 15s | Shared async timeout. |
+| `squad-cli/tests/mcp.rs` | five contest-status polls (`offline_empty_directory_tournament_estimates_and_resumed_details`, the two ordinary-question tests, the peer-jury test) | 60s, 15s, 5s, 15s, 15s | Shared async timeout. |
+| `squad-cli/tests/offline_fixture.rs` | `stream_barrier_holds_finish_until_explicit_release` (first-token and drain reads) | 3s each | Shared async timeout. |
+| `squad-cli/tests/onramp.rs` | `review_cancelled_paid_scan_releases_inflight_holds` | 5s | Shared async timeout. |
+| `squad-cli/tests/pty.rs` | reader EOF drain, requests reaching the fixture, room lease release, opener pid file | 30s, 30s, 30s, 5s | Shared `Deadline` or timeout. |
+| `squad-cli/tests/release.rs` | `executable_ready` launch retry window | 1s | Shared `Deadline`. |
+| `squad-tui/tests/event_loop_shell.rs` | terminal-failure case | 3s | Shared async timeout. |
+
+Left strict on purpose (product timing contracts, so scaling them would loosen the assertion):
+
+- `squad-cli/tests/pty.rs` `wait_hangup` (5s) and the stdin-EOF exit check (5s): Squad must exit
+  by itself within a few seconds of its terminal closing or hanging up.
+- `squad-cli/tests/pty.rs` `started.elapsed() < 5s` and `cancel.elapsed() < 5s`: a two-minute
+  catalog fetch must never gate terminal output or Ctrl+C.
+- `squad-cli/tests/offline_fixture.rs` 100ms read (the held stream must stay silent until released)
+  and `squad-agents/tests/catalog.rs` `FETCH_TIMEOUT` measurement (concurrent fetches finish within
+  their three-second limit).
+- Fixture delays (`set_delay`, scenario stagger) and poll cadences are stimuli, not deadlines.
+
 ## Synchronous guards and supervisors
 
 | Location/helper | Base budget | Treatment |
