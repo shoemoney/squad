@@ -4,7 +4,7 @@ binary, fixture, root, mode = sys.argv[1:5]
 root = pathlib.Path(root).resolve()
 root.mkdir(parents=True, exist_ok=True)
 width, height = os.environ.get('UX_SPEED_VIEWPORT', '140x42').split('x')
-server = 'r5speed'
+server = os.environ.get('UX_SPEED_SERVER', 'r5speed')
 def tmux(*args, **kwargs):
     return subprocess.run(['tmux', '-L', server, *args], check=True, **kwargs)
 provider = subprocess.Popen([fixture, '--scenario', 'happy'], stdout=subprocess.PIPE, text=True)
@@ -45,7 +45,7 @@ try:
             started = time.monotonic()
             send('-l', marker)
             while marker not in tmux('capture-pane', '-p', '-t', 'room', capture_output=True, text=True).stdout:
-                if time.monotonic() - started > 2: raise RuntimeError('typing not visible')
+                if time.monotonic() - started > 2: raise RuntimeError(f'typing {marker} not visible: ' + tmux('capture-pane', '-p', '-t', 'room', capture_output=True, text=True).stdout)
                 time.sleep(.001)
             samples.append((time.monotonic() - started) * 1000)
             send(*(['BSpace'] * len(marker)))
