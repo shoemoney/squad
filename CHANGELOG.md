@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Debate reserves pending scoring for completed live rounds, shows missing values as dashes and bounds score graphics.
+
 - Census omits its uncomputed estimate row, counts source events and measures wrapped content.
 
 ## [0.5.0] - 2026-11-29

@@ -96,7 +96,7 @@ fn late_duplicate_unscored_and_foreign_scores() {
     assert!(view.apply_score(&accepted));
     assert!(view.apply_score(&accepted));
     assert_eq!(view.rounds[0].scoring, Scoring::Accepted(accepted));
-    assert_eq!(view.rounds[1].scoring, Scoring::Pending);
+    assert_eq!(view.rounds[1].scoring, Scoring::Unscored);
     let mut unscored = score(&state, 2);
     unscored.scores = None;
     unscored.reason = Some(Text::new("unscored").unwrap());

@@ -133,3 +133,56 @@ fn census_sources_are_counts_and_height_tracks_wrapping() {
         "an empty viewport must not paint above its origin"
     );
 }
+#[test]
+fn debate_pending_requires_completed_round_and_live_score_wait() {
+    let mut s = debate_state();
+    let v = debate::DebateView::from(&s);
+    assert_ne!(v.rounds[0].scoring, debate::Scoring::Pending);
+    s.state = DebateStatus::Completed;
+    let v = debate::DebateView::from(&s);
+    assert_ne!(v.rounds[0].scoring, debate::Scoring::Pending);
+}
+#[test]
+fn debate_missing_scores_are_dashes_and_score_columns_are_padded() {
+    let s = debate_state();
+    let mut v = debate::DebateView::from(&s);
+    v.banner_mode = squad_core::banner::BannerMode::Off;
+    v.rounds[0].scoring = debate::Scoring::Accepted(DebateRoundScore {
+        debate_id: s.debate_id,
+        case_id: s.case_id.unwrap(),
+        round: 1,
+        scores: Some(std::collections::BTreeMap::from([(
+            s.debaters[0].clone(),
+            RoundScore {
+                score: 9,
+                reason: "why".into(),
+            },
+        )])),
+        tally: Default::default(),
+        reason: None,
+    });
+    let area = Rect::new(0, 0, 80, 80);
+    let mut b = Buffer::empty(area);
+    debate::render(&v, area, &mut b, &Palette::new(ColorTier::NoColor));
+    let text = screen(&b);
+    assert!(text.contains("alpha  9 :  — beta · tally — : —"));
+}
+#[test]
+fn debate_tug_bar_is_omitted_when_labels_cannot_fit() {
+    let mut s = debate_state();
+    s.debaters = [
+        "averylongmembername".parse().unwrap(),
+        "anotherlongmembername".parse().unwrap(),
+    ];
+    let mut v = debate::DebateView::from(&s);
+    v.banner_mode = squad_core::banner::BannerMode::Off;
+    v.tally = Some(std::collections::BTreeMap::from([
+        (s.debaters[0].clone(), 9),
+        (s.debaters[1].clone(), 10),
+    ]));
+    let area = Rect::new(0, 0, 40, 100);
+    let mut b = Buffer::empty(area);
+    let r = debate::render(&v, area, &mut b, &Palette::new(ColorTier::NoColor));
+    assert!(r.tug_bar.is_empty());
+    assert!(screen(&b).contains("9 : 10"));
+}

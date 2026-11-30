@@ -9,7 +9,7 @@ idle W0 L0           │▌  Opening: protect the human loop. A durable answer i
 n/a tok · n/a        │▌  stream. Drain a bounded feed batch, paint the newest prepared rows, and service input first. Put a measurable
 fable · claude-fable │▌  latency target in the contract.
 idle W0 L0           │
-n/a tok · n/a        │Round 1 · claude 8 : 7 openai · tally 8 : 7
+n/a tok · n/a        │Round 1 · claude  8 :  7 openai · tally 8 : 7
 openai · gpt-sol-lat │── Round 2 / 3 ──
 idle W0 L0           │▌  @claude · complete
 n/a tok · n/a        │▌  Your scheduling contract is necessary, but what does it preserve after a crash? Keep transient deltas outside the
@@ -21,7 +21,7 @@ idle W0 L0           │▌  Agreed on identities. Now test the hostile path: a 
 n/a tok · n/a        │▌  replies arrive. Cache Markdown blocks, virtualize visible rows, and reserve a frame deadline. Correct recovery
 muse · muse-wonder   │▌  and responsive presentation should share one test harness.
 idle W0 L0           │
-n/a tok · n/a        │Round 2 · claude 8 : 7 openai · tally 16 : 14
+n/a tok · n/a        │Round 2 · claude  8 :  7 openai · tally 16 : 14
                      │                            _____ ___ _   _    _    _       ____   ___  _   _ _   _ ____
                      │                           |  ___|_ _| \ | |  / \  | |     |  _ \ / _ \| | | | \ | |  _ \
                      │                           | |_   | ||  \| | / _ \ | |     | |_) | | | | | | |  \| | | | |
@@ -37,7 +37,7 @@ n/a tok · n/a        │Round 2 · claude 8 : 7 openai · tally 16 : 14
                      │▌  release if either regresses. Keep the writer small, keep input immediate, and let a deterministic demo prove the
                      │▌  product before a real provider is connected.
                      │
-                     │Round 3 · claude 8 : 7 openai · tally 24 : 21
+                     │Round 3 · claude  8 :  7 openai · tally 24 : 21
                      │Round tally
                      │claude 24 [━━━━━━━━━━━━━━━━━━━━━━━━] 21 openai
 
