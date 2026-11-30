@@ -54,6 +54,9 @@ pub fn render(v: &View) -> Vec<String> {
 }
 /// Cell callers with a measured width can render the three tables side by side.
 pub fn render_width(v: &View, width: usize) -> Vec<String> {
+    render_inner(v, width, false)
+}
+fn render_inner(v: &View, width: usize, report_only: bool) -> Vec<String> {
     let mut out = v
         .state
         .as_ref()
@@ -201,6 +204,13 @@ pub fn render_width(v: &View, width: usize) -> Vec<String> {
     if out.len() == 1 {
         out.push("Waiting for committed state".into());
     }
+    let out = if report_only {
+        out.into_iter()
+            .skip_while(|line| !line.starts_with("Rehearsal: "))
+            .collect()
+    } else {
+        out
+    };
     out.into_iter()
         .flat_map(|line| {
             if line.contains('│') && unicode_width::UnicodeWidthStr::width(line.as_str()) <= width
@@ -324,4 +334,9 @@ fn preparation(r: &negotiate::NegotiateReport) -> Vec<String> {
         ));
     }
     out
+}
+
+/// Extract the report by its evidence marker rather than a variable state header.
+pub fn terminal_report(view: &View, width: usize) -> Vec<String> {
+    render_inner(view, width, true)
 }

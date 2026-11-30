@@ -222,3 +222,21 @@ fn palette_recovery_preserves_edited_recall_and_stash_and_new_runs() {
     b.input.apply(EditorAction::HistoryPrevious).unwrap();
     assert_eq!(b.input.text(), "draft");
 }
+
+#[test]
+fn leftover_clearing_recalled_input_ends_history_navigation_and_preserves_draft() {
+    let mut a = app();
+    a.input.seed_history(&["old one".into(), "old two".into()]);
+    text(&mut a, "unsent draft");
+    key(&mut a, KeyCode::Up, M::NONE);
+    assert!(a.input.history_position().is_some());
+    key(&mut a, KeyCode::Char('u'), M::CONTROL);
+    assert_eq!(a.input.text(), "");
+    a.handle(Event::Paste("replacement".into()), Duration::ZERO);
+    assert_eq!(a.input.text(), "replacement");
+    assert_eq!(a.input.history_position(), None);
+    // The former stashed draft is still recoverable from Up history.
+    key(&mut a, KeyCode::Home, M::NONE);
+    key(&mut a, KeyCode::Up, M::NONE);
+    assert_eq!(a.input.text(), "unsent draft");
+}

@@ -424,7 +424,9 @@ async fn serve(
         );
     }
     // `fail-once-*` delays only the replies that succeed, so a retry can be caught in flight.
-    if scenario == "slow" || (scenario.starts_with("fail-once") && reply.status == 200) {
+    if (scenario == "slow" && path == "/api/v1/chat/completions")
+        || (scenario.starts_with("fail-once") && reply.status == 200)
+    {
         tokio::time::sleep(Duration::from_millis(delay_ms)).await;
     }
     tokio::time::sleep(reply.delay).await;

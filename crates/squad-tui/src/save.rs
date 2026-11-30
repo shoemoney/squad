@@ -405,7 +405,7 @@ fn run_meta(
     }
 }
 
-fn create_new(path: &Path) -> std::io::Result<std::fs::File> {
+pub(crate) fn create_new(path: &Path) -> std::io::Result<std::fs::File> {
     let mut options = std::fs::OpenOptions::new();
     options.write(true).create_new(true);
     #[cfg(unix)]

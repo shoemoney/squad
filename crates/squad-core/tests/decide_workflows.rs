@@ -97,7 +97,10 @@ impl Fixture {
         assert!(spent >= 0 && reserved >= 0);
     }
     async fn wait(&self, check: impl Fn() -> bool) {
-        tokio::time::timeout(Duration::from_secs(15), async {
+        // A six-member decision with private output repairs makes 20 provider
+        // requests plus durable SQLite transitions. Under concurrent CI load the
+        // work can exceed 15s; retain a finite deadline and ledger/stall diagnostics.
+        tokio::time::timeout(Duration::from_secs(90), async {
             while !check() {
                 self.assert_ledger();
                 tokio::time::sleep(Duration::from_millis(20)).await;

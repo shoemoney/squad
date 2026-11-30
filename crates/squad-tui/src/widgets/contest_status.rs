@@ -436,6 +436,39 @@ pub fn result_action(session: &crate::session::Session, state: &ContestState) ->
         export_action(session, state)
     }
 }
+/// Modes whose renderer has a distinct expanded evidence view.
+pub fn has_details(state: &ContestState) -> bool {
+    matches!(
+        identity(state).2,
+        ContestKind::Debate
+            | ContestKind::Tournament
+            | ContestKind::Grill
+            | ContestKind::Census
+            | ContestKind::Survey
+            | ContestKind::Probe
+            | ContestKind::Forge
+            | ContestKind::Decide
+            | ContestKind::BlowItUp
+            | ContestKind::Readback
+            | ContestKind::Debugging
+            | ContestKind::Trace
+            | ContestKind::Rank
+    )
+}
+pub fn any_details(session: &crate::session::Session) -> bool {
+    // Typed setup events can publish a live widget before its first state event.
+    !session.debates.is_empty()
+        || !session.grills.is_empty()
+        || !session.tournaments.is_empty()
+        || !session.census.is_empty()
+        || !session.probes.is_empty()
+        || session.contests.values().any(|c| c.survey.is_some())
+        || session
+            .contests
+            .values()
+            .filter_map(|c| c.state.as_ref())
+            .any(has_details)
+}
 pub fn action_row(session: &crate::session::Session, state: &ContestState) -> String {
     let action = result_action(session, state);
     let export = export_action(session, state);
@@ -445,7 +478,11 @@ pub fn action_row(session: &crate::session::Session, state: &ContestState) -> St
         action
     };
     let details = crate::help::bindings::key(crate::help::bindings::Action::Detail);
-    format!("{result} · {details} details")
+    if has_details(state) {
+        format!("{result} · {details} details")
+    } else {
+        result
+    }
 }
 
 pub fn latest_contest(session: &crate::session::Session) -> Option<ContestId> {
@@ -790,7 +827,13 @@ pub fn result_summary(session: &crate::session::Session, state: &ContestState) -
             .contests
             .get(&id)
             .and_then(|c| c.verdict.as_ref())
-            .map(|v| format!("Winner: @{}", v.verdict.verdict.winner));
+            .map(|v| {
+                if super::verdict::score_tied(&v.verdict) {
+                    format!("Tie on score · judge picked @{}", v.verdict.verdict.winner)
+                } else {
+                    format!("Winner: @{}", v.verdict.verdict.winner)
+                }
+            });
     } else if kind == ContestKind::Tournament {
         summary = session
             .tournaments

@@ -18,7 +18,7 @@ pub fn run(
 ) -> Result<(), squad_core::room::RoomError> {
     let markdown = squad_core::room::export_offline(data_dir, "main", args.scope.clone(), args.id)?;
     if let Some(path) = &args.output {
-        std::fs::write(path, markdown).map_err(|_| {
+        write_private(path, markdown.as_bytes()).map_err(|_| {
             squad_core::room::RoomError::new(
                 squad_protocol::ErrorCode::DATA_DIR_NOT_WRITABLE,
                 format!("Could not write export: {}.", path.display()),
@@ -34,4 +34,24 @@ pub fn run(
             "Could not write export output.",
         )
     })
+}
+
+fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    // mode() applies only on creation; tighten existing files without adding permissions.
+    let mut file = options.open(path)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = file.metadata()?.permissions().mode() & 0o600;
+        file.set_permissions(std::fs::Permissions::from_mode(mode))?;
+    }
+    file.write_all(bytes)?;
+    file.flush()
 }

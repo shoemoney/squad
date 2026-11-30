@@ -439,10 +439,32 @@ impl Composed {
                     },
                 );
                 models.push(model);
-                if let Some(value) = session.contests.get(id).and_then(|c| c.verdict.as_ref())
-                    && let Ok(mut verdict) =
-                        widgets::verdict::VerdictView::from_debate(value, &view.state.debaters)
-                {
+                if let Some(value) = session.contests.get(id).and_then(|c| c.verdict.as_ref()) {
+                    let mut verdict = match widgets::verdict::VerdictView::from_debate(
+                        value,
+                        &view.state.debaters,
+                    ) {
+                        Ok(verdict) => verdict,
+                        Err(_) => {
+                            let mut model = TranscriptMessage::new(
+                                value.completed.generation.message_id,
+                                "JUDGE",
+                                "Verdict could not be verified.\nUse /export debate to inspect the evidence, then start a new $debate.",
+                            );
+                            model.presentation.revision = revision;
+                            models.push(model);
+                            continue;
+                        }
+                    };
+                    verdict.substitution_warning =
+                        session.snapshot.events.iter().rev().find_map(|event| {
+                            match &event.content {
+                                EnvelopePayload::DebatePreflight(p) if p.debate_id == *id => {
+                                    p.warning.as_ref().map(ToString::to_string)
+                                }
+                                _ => None,
+                            }
+                        });
                     verdict.show_criterion_reasons = self.verdict_expanded;
                     verdict.prepare_banner(body_width.saturating_sub(2), &mut self.banners);
                     verdict.round_scores = session.contests[id].scores.values().cloned().collect();
@@ -499,6 +521,13 @@ impl Composed {
                 {
                     setup.topic_text = topic;
                 }
+                view.debate_status = view
+                    .opened
+                    .debate_id
+                    .or(view.opened.contest_id)
+                    .and_then(|id| session.contests.get(&id))
+                    .and_then(|c| c.debate.as_ref())
+                    .map(|s| s.state.clone());
                 let view = &view;
                 let mut scratch = Buffer::empty(Rect::new(0, 0, body_width, 512));
                 let rect = scratch.area;
@@ -881,9 +910,8 @@ impl Composed {
                         report.artifacts.retain(|_, artifact| {
                             artifact.artifact_kind.as_str() == "negotiate.report"
                         });
-                        widgets::negotiate::render_width(&report, usize::from(body_width))
+                        widgets::negotiate::terminal_report(&report, usize::from(body_width))
                             .into_iter()
-                            .skip(3)
                             .map(Line::from)
                             .collect()
                     }
@@ -992,6 +1020,15 @@ impl Composed {
                 if let Some(view) = session.tournaments.get(id) {
                     if let Some(champion) = &view.champion {
                         lines.push(format!("Champion: @{champion}"));
+                    }
+                    if !view.placements.is_empty() {
+                        lines.push("Final placements".into());
+                        lines.extend(
+                            view.placements
+                                .iter()
+                                .enumerate()
+                                .map(|(i, nick)| format!("{}. @{nick}", i + 1)),
+                        );
                     }
                     for round in view.rounds.iter().filter(|_| expanded) {
                         for entry in &round.entries {

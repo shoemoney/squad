@@ -661,3 +661,244 @@ async fn typed_legacy_reports_do_not_require_optional_kind_metadata() {
     let text = bar("rank", "COMPLETE", Some(a)).await;
     assert!(text.contains("Top choice: Repair data loss"), "{text}");
 }
+
+#[tokio::test]
+async fn leftover_f7_admission_and_hints_match_capabilities_for_all_eighteen_modes() {
+    use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+    use squad_tui::{app::App, fx::TerminalCaps};
+    for mode in MODES {
+        let room = FakeRoom::new();
+        room.commit(
+            Actor::System,
+            EnvelopePayload::ContestState(state(mode, ContestId::new(), "COMPLETE", 2)),
+        );
+        let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+        app.session.restore(room.state().await);
+        app.handle(
+            Event::Key(KeyEvent::new(KeyCode::F(7), KeyModifiers::NONE)),
+            std::time::Duration::ZERO,
+        );
+        let expected = !matches!(
+            mode,
+            "forecast" | "crosscheck" | "tune" | "bass_ackwards_prd" | "negotiate"
+        );
+        assert_eq!(
+            app.composed.verdict_expanded, expected,
+            "{mode}: {:?}",
+            app.notice
+        );
+        let state = app
+            .session
+            .contests
+            .values()
+            .next()
+            .unwrap()
+            .state
+            .as_ref()
+            .unwrap();
+        assert_eq!(
+            squad_tui::widgets::contest_status::action_row(&app.session, state)
+                .contains("F7 details"),
+            expected,
+            "{mode}"
+        );
+        assert_eq!(
+            squad_tui::help::task_context(&app)
+                .unwrap()
+                .1
+                .contains("F7 details"),
+            expected,
+            "{mode} help"
+        );
+    }
+}
+
+#[tokio::test]
+async fn leftover_terminal_tournament_keeps_champion_and_placements_in_card_and_export() {
+    let room = FakeRoom::new();
+    let id = ContestId::new();
+    room.commit(
+        Actor::System,
+        EnvelopePayload::TournamentChampion(TournamentChampion {
+            contest_id: id,
+            champion: "a".parse().unwrap(),
+            trophies: 3,
+            placements: vec![
+                TournamentPlacement {
+                    nick: "a".parse().unwrap(),
+                    placement: 1,
+                },
+                TournamentPlacement {
+                    nick: "b".parse().unwrap(),
+                    placement: 2,
+                },
+            ],
+        }),
+    );
+    room.commit(
+        Actor::System,
+        EnvelopePayload::ContestState(state("tournament", id, "COMPLETE", 2)),
+    );
+    let mut session = Session::default();
+    session.restore(room.state().await);
+    let mut composed = Composed::default();
+    composed.prepare(&session, 80, &Palette::new(ColorTier::NoColor));
+    let card = composed
+        .transcript
+        .message(id.to_string().parse().unwrap())
+        .unwrap();
+    let text = format!(
+        "{}\n{}",
+        card.source,
+        card.widget_rows
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join("\n")
+    );
+    assert!(text.contains("Champion: @a"), "{text}");
+    assert!(text.contains("Final placements"), "{text}");
+    assert!(text.contains("1. @a") && text.contains("2. @b"), "{text}");
+    let export = squad_core::export::render(
+        &squad_core::export::ExportSnapshot {
+            events: session.snapshot.events.clone(),
+            ..Default::default()
+        },
+        ExportScope::Tournament,
+        Some(id),
+    )
+    .unwrap();
+    assert!(export.contains("Champion: a"), "{export}");
+    assert!(
+        export.contains("1. a") && export.contains("2. b"),
+        "{export}"
+    );
+}
+
+#[tokio::test]
+async fn leftover_invalid_verdict_is_visible_and_known_substitution_reaches_card() {
+    let room = FakeRoom::new();
+    let id = ContestId::new();
+    let nicks: [MemberNick; 2] = ["a".parse().unwrap(), "b".parse().unwrap()];
+    let judge = JudgeVerdict {
+        winner: nicks[0].clone(),
+        scores: nicks
+            .iter()
+            .map(|nick| JudgeScore {
+                nick: nick.clone(),
+                criteria: [
+                    CriterionId::Fit,
+                    CriterionId::Feasibility,
+                    CriterionId::Originality,
+                    CriterionId::SurvivedAttacks,
+                ]
+                .into_iter()
+                .map(|criterion_id| CriterionScore {
+                    criterion_id,
+                    score: 8,
+                    reasoning: "Reason".into(),
+                })
+                .collect(),
+            })
+            .collect(),
+        reasoning: "Reason".into(),
+        what_to_steal_from_loser: vec![],
+        tally_override_reason: None,
+    };
+    let verdict = verdict::assemble_verdict(
+        judge,
+        &nicks,
+        &[(nicks[0].clone(), 0), (nicks[1].clone(), 0)].into(),
+    )
+    .unwrap();
+    let completed = CompletedGeneration {
+        generation: GenerationIdentity {
+            message_id: MessageId::new(),
+            work_id: WorkId::new(),
+            trigger_event_id: EventId::new(),
+            attempt: 1,
+        },
+        model: "fixture/replacement".parse().unwrap(),
+        finish_reason: FinishReason::Stop,
+        usage: None,
+    };
+    room.commit(
+        Actor::System,
+        EnvelopePayload::DebatePreflight(DebatePreflight {
+            judge_only: false,
+            debate_id: id,
+            plan_id: PlanId::new(),
+            expires_at: "2026-11-29T00:00:00Z".parse().unwrap(),
+            estimate: DebateEstimate {
+                estimated_usd: 0.,
+                reserved_usd: 0.,
+                remaining_usd: 1.,
+                model_calls: 0,
+            },
+            judge_model: Some("fixture/replacement".into()),
+            warning: Some(Text::new("Judge model changed because @a is debating.").unwrap()),
+            confirmation_required: false,
+            debaters: nicks.clone(),
+            rounds: 2,
+            judge_requested: true,
+            opening_round_required: false,
+        }),
+    );
+    room.commit(
+        Actor::System,
+        EnvelopePayload::ContestState(state("debate", id, "COMPLETE", 2)),
+    );
+    let mut session = Session::default();
+    session.restore(room.state().await);
+    let value = DebateVerdict {
+        debate_id: id,
+        case_id: CaseId::new(),
+        judge_invocation_id: EventId::new(),
+        rubric_version: Text::new("v1").unwrap(),
+        completed,
+        verdict,
+    };
+    session.contests.get_mut(&id).unwrap().verdict = Some(value.clone());
+    let summary = squad_tui::widgets::contest_status::result_summary(
+        &session,
+        &state("debate", id, "COMPLETE", 2),
+    );
+    assert!(
+        summary.contains("Tie on score · judge picked @a"),
+        "{summary}"
+    );
+    let mut composed = Composed::default();
+    composed.prepare(&session, 80, &Palette::new(ColorTier::NoColor));
+    let card = composed
+        .transcript
+        .message(value.completed.generation.message_id)
+        .unwrap();
+    assert!(
+        card.widget_rows
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join("\n")
+            .contains("Judge model changed because @a is debating.")
+    );
+    session
+        .contests
+        .get_mut(&id)
+        .unwrap()
+        .verdict
+        .as_mut()
+        .unwrap()
+        .verdict
+        .weighted_totals[0]
+        .total += 1.;
+    // Force the same revalidation the restored committed history receives.
+    let mut composed = Composed::default();
+    composed.prepare(&session, 80, &Palette::new(ColorTier::NoColor));
+    let card = composed
+        .transcript
+        .message(value.completed.generation.message_id)
+        .expect("invalid verdict remains visible");
+    assert!(card.source.contains("Verdict could not be verified"));
+    assert!(card.source.contains("/export debate"));
+    assert!(card.source.contains("$debate"));
+}

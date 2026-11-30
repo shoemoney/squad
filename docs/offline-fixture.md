@@ -44,7 +44,7 @@ TERM=xterm-16color scripts/offline-room.sh --scenario happy
 | Scenario | Behavior |
 | --- | --- |
 | happy | Valid deterministic mode contracts and synthetic accounting |
-| slow | Happy responses, initial delay plus progressive SSE writes; `--delay-ms` defaults to 1000 |
+| slow | Happy responses; only chat completions get an initial delay plus progressive SSE writes (catalog and accounting stay immediate); `--delay-ms` defaults to 1000 |
 | auth-401 | Completion HTTP 401 |
 | rate-429 | Completion HTTP 429 with Retry-After: 0 |
 | server-500 | Completion HTTP 500 |

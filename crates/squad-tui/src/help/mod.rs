@@ -499,8 +499,13 @@ pub fn task_context(app: &crate::app::App) -> Option<(HelpContext, String)> {
     };
     let notice = if outcome == RunOutcome::Running {
         format!(
-            "Now running: {} · {phase}\n{explanation}\nF7 details",
-            topic(mode).title
+            "Now running: {} · {phase}\n{explanation}{}",
+            topic(mode).title,
+            if contest_status::has_details(state) {
+                "\nF7 details"
+            } else {
+                ""
+            }
         )
     } else {
         let judge =

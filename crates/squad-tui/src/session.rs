@@ -2150,10 +2150,7 @@ impl Session {
                     .or_default()
                     .reports
                     .push(r.clone());
-                cue = Some(FxCue::CensusEstimateReady {
-                    contest_id: r.contest_id.to_string().parse().expect("UUID"),
-                    pass: u32::from(r.pass),
-                });
+                // The report widget owns the accepted estimate; no overlay is needed.
             }
             EnvelopePayload::DebatePreflight(p) => self
                 .snapshot

@@ -166,3 +166,31 @@ fn failed_empty_case_is_retained_when_owner_ends() {
     let text: String = buf.content.iter().map(|c| c.symbol()).collect();
     assert!(text.contains("Judging failed") && !text.contains("awaiting ruling"));
 }
+
+#[test]
+fn leftover_debate_case_describes_committed_phase() {
+    for (status, expected) in [
+        (
+            DebateStatus::RoundRunning,
+            "Debate in progress; judging has not started",
+        ),
+        (DebateStatus::Judging, "awaiting ruling"),
+        (
+            DebateStatus::CompleteUnjudged,
+            "Arguments finished without a ruling",
+        ),
+        (DebateStatus::Stopped, "Debate stopped without a ruling"),
+        (DebateStatus::Failed, "Debate failed without a ruling"),
+    ] {
+        let mut view = CaseView::from(&opened());
+        view.debate_status = Some(status.clone());
+        let mut b = Buffer::empty(Rect::new(0, 0, 80, 24));
+        render(&view, b.area, &mut b, &Palette::new(ColorTier::NoColor));
+        let text = screen(&b);
+        assert!(text.contains(expected), "{status:?}: {text}");
+        assert_eq!(
+            text.contains("awaiting ruling"),
+            status == DebateStatus::Judging
+        );
+    }
+}

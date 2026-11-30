@@ -67,6 +67,7 @@ pub fn render(view: &View) -> Vec<String> {
         out.extend(
             squad_core::export::decide::report_text(&r)
                 .lines()
+                .filter(|line| *line != "DECIDE")
                 .map(str::to_owned),
         );
     } else if let Some(m) = artifacts

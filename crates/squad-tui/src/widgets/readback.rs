@@ -2,25 +2,18 @@
 use squad_protocol::readback::*;
 use squad_protocol::*;
 pub fn lines(s: &ReadbackState) -> Vec<String> {
-    vec![
-        "READBACK".into(),
-        format!(
-            "ROUND {} · {}",
-            s.round,
-            squad_protocol::human::label(&s.state)
-        ),
-        s.terminal_reason.as_ref().map_or_else(
-            || match s.state {
-                ReadbackStatus::Interpreting => "READINGS".into(),
-                ReadbackStatus::AwaitingHuman => {
-                    "READ IT BACK · answer pending · 1b 2a ... or /answer 3: your reading".into()
-                }
-                ReadbackStatus::Rewriting => "Rewriting".into(),
-                _ => String::new(),
-            },
-            ToString::to_string,
-        ),
-    ]
+    let phase = match s.state {
+        ReadbackStatus::Interpreting => "READINGS".into(),
+        ReadbackStatus::AwaitingHuman => {
+            "READ IT BACK · answer pending · 1b 2a ... or /answer 3: your reading".into()
+        }
+        _ => squad_protocol::human::label(&s.state),
+    };
+    let mut rows = vec!["READBACK".into(), format!("ROUND {} · {phase}", s.round)];
+    if let Some(reason) = &s.terminal_reason {
+        rows.push(reason.to_string());
+    }
+    rows
 }
 #[derive(Debug, Clone, Default)]
 pub struct View {
@@ -79,6 +72,7 @@ pub fn render(view: &View) -> Vec<String> {
                         out.extend(
                             squad_core::export::readback::report_text(&r, false)
                                 .lines()
+                                .filter(|line| *line != "# READBACK")
                                 .map(str::to_owned),
                         );
                     }
