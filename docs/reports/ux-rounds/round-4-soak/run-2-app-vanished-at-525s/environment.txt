@@ -1,0 +1,30 @@
+date_utc=2026-11-30T02:56:14Z
+date_local=2026-11-29T20:56:14-0600
+host=dev2 kernel=7.0.0-43-generic cpus=32
+cpu=AMD Ryzen 9 8945HX with Radeon Graphics
+mem_total_kib=31507144
+rustc=rustc 1.99.1 (58cf8f9c3 2026-10-13)
+git_head=19e0f1bf297b1fb77f6f260f80729dea26af9ae7 dirty=2
+squad_sha256=66aa45aafef7d2bc8a634c720368d5958a1aa87bd79f175a4ff7708f2f270a93
+tmux=tmux 3.6 pidstat=sysstat version 12.7.7
+args: minutes=30 members=12 interval=20s size=140x42 fx=on
+load_at_start=1.07 2.20 8.12 2/2509 707169
+--- busiest processes at start
+%CPU   RSS COMMAND
+ 200  4760 ps -eo pcpu,rss,args --sort=-pcpu
+ 8.2 16476 /home/shoemoney/.t3/tools/chrome-headless-shell/linux64/158.0.8127.88/chrome-headless-shell --type=gpu-process --gpu-recent-crash-count=0 -
+ 8.0 71780 /tmp/claude-1000/after-bin/squad --env-file /dev/null --data-dir /tmp/tmp.tmJ1v6ChKL/data
+ 6.0 585212 /home/shoemoney/.t3/runtime/versions/0.1.14-nightly.20261128.5413/t3 serve
+ 2.4 333888 /home/shoemoney/.local/bin/claude --output-format stream-json --verbose --input-format stream-json --thinking=adaptive --thinking-display=
+ 2.1 96508 /usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
+ 1.7 248412 /home/shoemoney/.local/bin/claude --output-format stream-json --verbose --input-format stream-json --thinking=adaptive --thinking-display=
+load_at_end=2.44 2.33 5.53 1/2502 768324
+--- busiest processes at end
+%CPU   RSS COMMAND
+59.6 67424 /home/runner/target/squad/debug/deps/census_workflows-ca115a46b3537b37 --exact revised_plan_preflight_idempotency_and_persisted_variable_pr
+ 8.1 16460 /home/shoemoney/.t3/tools/chrome-headless-shell/linux64/158.0.8127.88/chrome-headless-shell --type=gpu-process --gpu-recent-crash-count=0 -
+ 6.0 590324 /home/shoemoney/.t3/runtime/versions/0.1.14-nightly.20261128.5413/t3 serve
+ 3.6 74868 /home/shoemoney/.t3/worktrees/Squad/ux-r4-e-terminal-0e65d65315aea61e/target/r4e-bin/squad --env-file /dev/null --data-dir /tmp/tmp.fS3VCvW
+ 2.3 315872 /home/shoemoney/.local/bin/claude --output-format stream-json --verbose --input-format stream-json --thinking=adaptive --thinking-display=
+ 2.1 96348 /usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
+ 1.6 245728 /home/shoemoney/.local/bin/claude --output-format stream-json --verbose --input-format stream-json --thinking=adaptive --thinking-display=

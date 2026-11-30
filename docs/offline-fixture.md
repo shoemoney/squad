@@ -54,9 +54,25 @@ TERM=xterm-16color scripts/offline-room.sh --scenario happy
 | accounting-timeout | Usage omits cost and the generation lookup hangs for an hour (client deadlines still apply) |
 | one-member-offline | Only member0 completions return HTTP 503 |
 | human-steps | Happy contracts, including normal engine pauses for human input |
+| fail-once-429 | Stateful. The first two completion requests for `member0` get HTTP 429 with Retry-After: 0; every later request, and every other member, succeeds. `--delay-ms` (default 1000) holds each successful reply back, so a retry can be caught in flight |
+| fail-once-500 | Same, with HTTP 500 |
+| soak | Happy contracts, but an ordinary reply is a 2.9 KB Markdown answer with unique `SOAK-<n>-<p>` markers (heading, bold, list, quote, code fence). Pair it with `--members 12` |
 
-Scenarios affect every applicable request, including retries. To compare a failure
-with success, start a fresh isolated launcher. Failure runs need not reach COMPLETE.
+Most scenarios affect every applicable request, including retries, so a retry fails
+again. The two `fail-once-*` scenarios are the exception and keep a request counter
+per server: one ordinary reply makes two provider attempts (`REPLY_ATTEMPTS`), so
+rejecting exactly two requests leaves one visible failed reply, and the user's retry
+(`t`) is the third request and succeeds. Counters live in the fixture process, so a
+resumed session (`squad -r`) against the same provider keeps its progress; a fresh
+launcher resets it. `--members N` (1 to 12, default 6) publishes `member0` through
+`member<N-1>` and the matching catalogue:
+
+```bash
+scripts/offline-room.sh --scenario fail-once-429 --tmux 80x24
+scripts/offline-room.sh --scenario soak --members 12
+```
+
+To compare a failure with success, start a fresh isolated launcher. Failure runs need not reach COMPLETE.
 The fixture is a workflow exerciser, not a language model: its fixed content is
 intended for the examples below. Arbitrary prose may not satisfy quote-matching
 contracts in Trace, Readback or Blow It Up.
@@ -168,6 +184,17 @@ It supplies real picks, human answers and Census continuation requests where
 needed. The suite also checks every failure scenario, streaming delay, scenario
 inventory and unknown names. `cargo test -p squad-cli --example mock_openrouter`
 checks `--list` argument parsing and the exact list printed by main.
+
+`cargo test -p squad-cli --test ux_r4_recovery` proves recovery in one session through
+the real room: a failed reply, one explicit retry and exactly one successful
+replacement (429 and 500); the failed source and the replacement are then ineligible;
+two concurrent or back-to-back retries send one request; stop during a retry and
+stop-then-resume (`squad -r`) keep the right state; the successful sibling is never
+restarted. It counts requests at the provider, not in the UI. Setting
+`FAIL_ONCE_REQUESTS` to 1 (so the client's own second attempt absorbs the failure) makes all
+seven recovery tests fail, which is the mutation check for the fixture.
+`scripts/ux-soak.sh` drives the real optimized TUI against the `soak` scenario; see
+[performance](performance.md).
 
 `cargo test -p squad-cli --test offline_launcher` checks cleared environment,
 fixture credentials, explicit env-file/data arguments, provider shutdown,
