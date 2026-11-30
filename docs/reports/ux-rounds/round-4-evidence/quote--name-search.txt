@@ -1,0 +1,30 @@
+
+
+
+
+
+  ┌Commands──────────────────────────────────────────────────────────────────────────────────────┐
+  │Filter: repaint                                                                               │
+  │> Clear and repaint the screen                                                    runs Ctrl+L │
+  │  Focus composer or transcript; select clicked reply (SQUAD_MOUSE=off disable runs Left click │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │Clear and repaint the screen                                                                  │
+  │Up / Down move · PgUp / PgDn page                                                             │
+  │Enter run / insert · Esc close · 1 of 2                                                       │
+  │                                                                                              │
+  └──────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+
+
+

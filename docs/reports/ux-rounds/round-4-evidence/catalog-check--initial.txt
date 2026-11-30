@@ -1,0 +1,30 @@
+This is usually temporary. Squad starts from a saved model list less than a day old when one exists;
+ none was usable this time.
+Fix: run `squad --env-file /dev/null --data-dir /tmp/tmp.hmDXAOmDk5/data` again in a minute. `squad
+doctor --online` checks your connection and key.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Pane is dead (status 1, Sun Nov 29 19:14:46 2026)

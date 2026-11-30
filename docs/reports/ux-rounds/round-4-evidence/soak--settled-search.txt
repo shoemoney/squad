@@ -1,0 +1,30 @@
+ SQUAD   /   01a22a05-5e9e-70ac-813b-d5c98b7c2842
+$0.01 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.98
+member0 · 0      │  Long session marker 024
+idle W0 L0
+member1 · 1      │member0 · complete
+idle W0 L0       │  SOURCE_fixture/member0
+member2 · 2
+idle W0 L0       │member1 · complete
+member3 · 3      │  SOURCE_fixture/member1
+idle W0 L0
+member4 · 4      │member2 · complete
+idle W0 L0       │  SOURCE_fixture/member2
+member5 · 5
+idle W0 L0       │member3 · complete
+                 │  SOURCE_fixture/member3
+
+                 │member4 · complete
+                 │  SOURCE_fixture/member4
+
+                 │member5 · complete
+                 │  SOURCE_fixture/member5
+
+                 │me · complete
+Find: marker 024 · 1/1 · Enter/Down Next · Up/Shift+Enter Prev · Esc Close
+
+
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+End: back to live · INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

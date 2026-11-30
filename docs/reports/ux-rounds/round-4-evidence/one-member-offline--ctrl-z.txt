@@ -1,0 +1,30 @@
+ SQUAD   /   01a22a04-2924-7586-b28a-3be9afd85ac0
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0      │member1 · complete
+idle W0 L0       │  SOURCE_fixture/member1
+member1 · 1
+idle W0 L0       │member2 · complete
+member2 · 2      │  SOURCE_fixture/member2
+idle W0 L0
+member3 · 3      │member3 · complete
+idle W0 L0       │  SOURCE_fixture/member3
+member4 · 4
+idle W0 L0       │member4 · complete
+member5 · 5      │  SOURCE_fixture/member4
+idle W0 L0
+                 │member5 · complete
+                 │  SOURCE_fixture/member5
+
+                 │member0 · incomplete · failed
+                 │  Error: PROVIDER_ERROR (HTTP 503): Synthetic fixture failure
+                 │  Temporary provider problem. F6, then ↑/↓ to this reply, then t to retry, or
+                 │  ask another @member.
+                 │  — Output stopped: this reply did not finish.
+
+Suspend is unavailable · use Ctrl+C to quit
+Next: Temporary provider problem. F6, then ↑/↓ to this reply, then t to retry, or ask another
+@member.
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+TRANSCRIPT · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands

@@ -1,0 +1,30 @@
+[2m SQUAD   /   01a22a07-5ac2-7543-b6ff-baf39ff431ed
+[0m$0.00 [38;2;255;210;63m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.00 · remaining $200.00
+[1m[38;2;224;130;90mmember0 · 0     [0m ┌Start here───────────────────────────────────────────────────────────────────────┐
+[2midle W0 L0[0m       │Ask everyone: @all <question>                                                    │
+[1m[38;2;167;139;250mmember1 · 1     [0m │Ask one: @member0 …                                                              │
+[2midle W0 L0[0m       │Run a contest: type $ to see 18 modes                                            │
+[1m[38;2;25;195;154mmember2 · 2     [0m │Ctrl+P commands · F1 help · Ctrl+C quit                                          │
+[2midle W0 L0[0m       │TIP: @all what's the most underrated Unix command?                               │
+[1m[38;2;91;155;255mmember3 · 3     [0m │                                                                                 │
+[2midle W0 L0[0m       │                                                                                 │
+[1m[38;2;230;233;239mmember4 · 4     [0m │                                                                                 │
+[2midle W0 L0[0m       │                                                                                 │
+[1m[38;2;255;79;163mmember5 · 5     [0m │                                                                                 │
+[2midle W0 L0[0m       │                                                                                 │
+                 │                                                                                 │
+                 │                                                                                 │
+                 │                                                                                 │
+                 │                                                                                 │
+                 │                                                                                 │
+                 │                                                                                 │
+                 │                                                                                 │
+                 │                                                                                 │
+                 └─────────────────────────────────────────────────────────────────────────────────┘
+Next: Write @all and a question, then press Enter.
+
+
+[38;2;255;210;63m
+[1m─ Input · To squad · quotes 0 [0;2m──────────────────────────────────────────────────────────────────────
+[0m> [2m@all your question…  ·  F1 help[0m
+[2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -1,0 +1,24 @@
+
+
+  ┌Commands──────────────────────────────────────────────────────────────────┐
+  │Filter:                                                                   │
+  │[7m> Clear and repaint the screen                                runs Ctrl+L[0m │
+  │  Suspend unavailable: notice explains Ctrl+C to quit         runs Ctrl+Z │
+  │  Help                                                            runs F1 │
+  │[2m  help                                                             runs ?[0m │
+  │[2m  Close / stop / dismiss outcome                                 runs Esc[0m │
+  │  Focus                                                           runs F6 │
+  │[2m  Models                                                          runs F8[0m │
+  │[2m  Details                                                         runs F7[0m │
+  │[2m  Grid                                                            runs F5[0m │
+  │[2m  Trace claim                                                     runs F9[0m │
+  │[2m  Debug                                                          runs F12[0m │
+  │  Page up                                                       runs PgUp │
+  │  Page down                                                     runs PgDn │
+  │Clear and repaint the screen                                              │
+  │Up / Down move · PgUp / PgDn page                                         │
+  │Enter run / insert · Esc close · 1 of 145                                 │
+  │                                                                          │
+  └──────────────────────────────────────────────────────────────────────────┘
+
+

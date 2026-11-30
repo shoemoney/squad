@@ -1,0 +1,30 @@
+ SQUAD   /   01a22a03-d8d6-7605-b662-f182aed21594
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00
+member0 · 0      │member4 · incomplete · failed
+idle W0 L0       │  Error: PROVIDER_ERROR (HTTP 429): Synthetic fixture failure; retry-after: 0
+member1 · 1      │  seconds
+idle W0 L0       │  Rate limited. Wait for the provider retry-after time, then F6, then ↑/↓ to
+member2 · 2      │  this reply, then t to retry.
+idle W0 L0       │  — Output stopped: this reply did not finish.
+member3 · 3
+idle W0 L0       │member5 · incomplete · failed
+member4 · 4      │  Error: PROVIDER_ERROR (HTTP 429): Synthetic fixture failure; retry-after: 0
+idle W0 L0       │  seconds
+member5 · 5      │  Rate limited. Wait for the provider retry-after time, then F6, then ↑/↓ to
+idle W0 L0       │  this reply, then t to retry.
+                 │  — Output stopped: this reply did not finish.
+
+                 │member2 · incomplete · failed
+                 │  Error: PROVIDER_ERROR (HTTP 429): Synthetic fixture failure; retry-after: 0
+                 │  seconds
+                 │  Rate limited. Wait for the provider retry-after time, then F6, then ↑/↓ to
+                 │  this reply, then t to retry.
+                 │  — Output stopped: this reply did not finish.
+
+[ ] me · Why test software? · ↑/↓ Move · Space Select · Enter Actions
+Next: Rate limited. Wait for the provider retry-after time, then F6, then ↑/↓ to this reply, then t
+to retry.
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+TRANSCRIPT · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands
