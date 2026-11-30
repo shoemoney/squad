@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- Check storage before selecting sessions, retain damaged stores with paths and recovery steps, create first-use headless sessions, and roll back failed interactive starts without leaving empty sessions.
+
 - Preserve export error codes, distinguish usage/configuration/storage/unavailable exit categories, and provide key-refusal and MCP transport recovery instructions.
 
 - Reject placeholder and malformed credentials offline, identify working-directory environment files, normalize provider URL paths, and distinguish offline doctor success from key verification.

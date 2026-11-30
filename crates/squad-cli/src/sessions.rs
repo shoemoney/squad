@@ -6,11 +6,21 @@ use squad_core::room::RoomError;
 use squad_protocol::ErrorCode;
 use squad_store::room_lock::RoomLock;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Session {
     pub id: String,
     pub data_dir: PathBuf,
     pub notices: Vec<String>,
+}
+
+fn data_error(path: &Path, error: impl std::fmt::Display) -> RoomError {
+    RoomError::new(
+        ErrorCode::DATA_DIR_NOT_WRITABLE,
+        format!(
+            "Data directory is not writable: {}. Cause: {error}\nFix: use squad --data-dir <writable-directory>, or fix this path's owner and permissions.",
+            path.display()
+        ),
+    )
 }
 
 fn unavailable(error: impl std::fmt::Display) -> RoomError {
@@ -25,11 +35,38 @@ fn private_dir(path: &Path) -> Result<(), RoomError> {
         use std::os::unix::fs::DirBuilderExt;
         builder.mode(0o700);
     }
-    builder.create(path).map_err(unavailable)?;
+    builder
+        .create(path)
+        .map_err(|error| data_error(path, error))?;
     if !path.is_dir() {
         return Err(unavailable("application path must be a directory"));
     }
     Ok(())
+}
+
+/// Create on first headless use, while explicit resume always requires a match.
+pub fn select_or_create(root: &Path, resume: Option<&str>) -> Result<Session, RoomError> {
+    match select(root, resume, false) {
+        Err(error)
+            if resume.is_none()
+                && error.code == ErrorCode::SESSION_NOT_FOUND
+                && session_folders(root)?.is_empty() =>
+        {
+            select(root, None, true)
+        }
+        result => result,
+    }
+}
+
+fn damaged(session: &Session, cause: impl std::fmt::Display) -> RoomError {
+    RoomError::new(
+        ErrorCode::SESSION_NOT_FOUND,
+        format!(
+            "Session {} store is damaged or missing: {}. Cause: {cause}\nFix: restore this store from backup, or run a bare squad to start a new session.",
+            session.id,
+            session.data_dir.join("squad.db").display()
+        ),
+    )
 }
 
 /// `None` creates only for an interactive launch. `Some("")` means newest.
@@ -47,6 +84,7 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
             crate::onboarding::NO_SESSIONS,
         ));
     }
+    squad_core::room::check_data_dir(root)?;
     private_dir(root)?;
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
     let _index_lock = loop {
@@ -61,7 +99,7 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
             Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
                 return Err(unavailable("session index is busy; retry shortly"));
             }
-            Err(error) => return Err(unavailable(error)),
+            Err(error) => return Err(data_error(root, error)),
         }
     };
     let mut notices = Vec::new();
@@ -76,7 +114,8 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
         .collect::<rusqlite::Result<std::collections::BTreeSet<_>>>()
         .map_err(unavailable)?;
     if !notices.is_empty() || folders != indexed {
-        rebuild(root, &index, &folders, &mut notices)?;
+        let known = folders.union(&indexed).cloned().collect();
+        rebuild(root, &index, &known, &mut notices)?;
     }
     let tx = index.transaction().map_err(unavailable)?;
     let mut recent = tx
@@ -120,7 +159,7 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
                 ));
             }
             let mut message = String::from(
-                "SESSION_NOT_FOUND: Unknown or ambiguous session (a prefix needs at least 8 characters and must match one session).\nFix: run squad sessions to list them all, or use one of the newest:",
+                "Unknown or ambiguous session (a prefix needs at least 8 characters and must match one session).\nFix: run squad sessions to list them all, or use one of the newest:",
             );
             for (id, opened) in sessions.iter().take(5) {
                 let date = chrono::DateTime::from_timestamp_millis(*opened)
@@ -141,11 +180,24 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
         }
     };
     if !session.data_dir.join("squad.db").is_file() {
-        return Err(RoomError::new(
-            ErrorCode::SESSION_NOT_FOUND,
-            "Session folder or database is missing; restore it from backup.",
-        ));
+        return Err(damaged(&session, "database file not found"));
     }
+    squad_core::room::check_data_dir(&session.data_dir)?;
+    std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(session.data_dir.join("squad.db"))
+        .map_err(|error| data_error(&session.data_dir, error))?;
+    crate::export::open_readonly(&session.data_dir)
+        .and_then(|db| db.query_row("PRAGMA quick_check", [], |r| r.get::<_, String>(0)))
+        .and_then(|result| {
+            if result == "ok" {
+                Ok(())
+            } else {
+                Err(rusqlite::Error::InvalidQuery)
+            }
+        })
+        .map_err(|error| damaged(&session, error))?;
     if interactive {
         let opened = chrono::Utc::now()
             .timestamp_millis()
@@ -166,6 +218,13 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
 // Session databases are authoritative; the index is a disposable cache.
 fn open_index(root: &Path, notices: &mut Vec<String>) -> Result<Connection, RoomError> {
     let path = root.join("sessions.db");
+    if path.exists() {
+        std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(&path)
+            .map_err(|error| data_error(root, error))?;
+    }
     if !path.exists() && root.join("sessions").exists() {
         notices.push("Session index: missing; rebuilding from session stores.".into());
     }
@@ -224,7 +283,8 @@ fn marker(root: &Path, value: &str) -> Result<(), RoomError> {
     sync(root)
 }
 fn metadata(session: &Session, opened: i64) -> Result<(), RoomError> {
-    let db = squad_store::open(session.data_dir.join("squad.db")).map_err(unavailable)?;
+    let db = squad_store::open(session.data_dir.join("squad.db"))
+        .map_err(|error| damaged(session, error))?;
     db.execute_batch("CREATE TABLE IF NOT EXISTS session_meta(id TEXT PRIMARY KEY, created INTEGER NOT NULL, opened INTEGER NOT NULL);").map_err(unavailable)?;
     db.execute("INSERT INTO session_meta VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET opened=excluded.opened", rusqlite::params![session.id, opened, opened]).map_err(unavailable)?;
     Ok(())
@@ -387,10 +447,10 @@ fn rebuild(
             Ok(opened) => opened,
             Err(error) => {
                 notices.push(format!(
-                    "Session index: skipping {} ({error})",
-                    dir.display()
+                    "Session {id} store is damaged or missing: {} ({error}). Fix: restore it from backup, or run a bare squad to start a new session.",
+                    dir.join("squad.db").display()
                 ));
-                continue;
+                0
             }
         };
         #[cfg(test)]
@@ -436,6 +496,8 @@ pub struct Summary {
     pub opened_millis: i64,
     pub messages: u64,
     pub first_prompt: String,
+    pub damaged: bool,
+    pub store_path: PathBuf,
 }
 
 /// Shortest prefix of at least 8 characters that no other id shares, so that
@@ -452,8 +514,15 @@ pub fn short_id(id: &str, all: &[String]) -> String {
 /// migration and index repair as every other command.
 pub fn list(root: &Path) -> Result<Vec<Summary>, RoomError> {
     match select(root, Some(""), false) {
-        Ok(_) => {}
+        Ok(session) => {
+            for notice in session.notices {
+                eprintln!("{notice}");
+            }
+        }
         Err(error) if error.code == ErrorCode::SESSION_NOT_FOUND => {
+            if root.join("sessions.db").exists() {
+                eprintln!("{}", error.message);
+            }
             if !root.join("sessions.db").exists() {
                 return Ok(Vec::new());
             }
@@ -477,12 +546,35 @@ pub fn list(root: &Path) -> Result<Vec<Summary>, RoomError> {
         .into_iter()
         .map(|(id, opened)| {
             let dir = root.join("sessions").join(&id);
+            let damaged = crate::export::open_readonly(&dir)
+                .and_then(|db| {
+                    db.query_row("SELECT opened FROM session_meta LIMIT 1", [], |r| {
+                        r.get::<_, i64>(0)
+                    })
+                })
+                .is_err();
+            if damaged {
+                eprintln!(
+                    "{}",
+                    self::damaged(
+                        &Session {
+                            id: id.clone(),
+                            data_dir: dir.clone(),
+                            notices: Vec::new()
+                        },
+                        "store could not be read"
+                    )
+                    .message
+                );
+            }
             Summary {
                 short_id: short_id(&id, &ids),
                 last_opened: chrono::DateTime::from_timestamp_millis(opened)
                     .map(|d| d.to_rfc3339_opts(chrono::SecondsFormat::Secs, true))
                     .unwrap_or_default(),
                 opened_millis: opened,
+                damaged,
+                store_path: dir.join("squad.db"),
                 messages: message_count(&dir),
                 first_prompt: first_prompt(&dir).unwrap_or_else(|_| "(prompt unavailable)".into()),
                 id,
@@ -526,7 +618,11 @@ pub fn render(sessions: &[Summary]) -> String {
         } else {
             "messages"
         };
-        let prompt: String = session.first_prompt.chars().take(60).collect();
+        let prompt: String = if session.damaged {
+            "DAMAGED — restore squad.db from backup or start a new session with squad".into()
+        } else {
+            session.first_prompt.chars().take(60).collect()
+        };
         let ellipsis = if session.first_prompt.chars().count() > 60 {
             "…"
         } else {
@@ -693,5 +789,54 @@ mod tests {
         assert_eq!(session.id, id);
         assert!(!root.path().join("squad.db").exists());
         assert_eq!(select(root.path(), Some(""), false).unwrap().id, id);
+    }
+}
+
+/// Roll back a newly allocated interactive session when startup fails before any messages.
+pub fn discard_failed_start(root: &Path, session: &Session) {
+    let Ok(_index_lock) = RoomLock::acquire(&root.join("sessions.lock")) else {
+        return;
+    };
+    let Ok(_room_lock) = RoomLock::acquire(&session.data_dir.join("main.lock")) else {
+        return;
+    };
+    let empty = crate::export::open_readonly(&session.data_dir)
+        .and_then(|db| db.query_row("SELECT COUNT(*) FROM events", [], |r| r.get::<_, i64>(0)))
+        == Ok(0);
+    if !empty {
+        return;
+    }
+    // Keep the index entry if deletion fails: discovery must retain damaged stores.
+    if std::fs::remove_dir_all(&session.data_dir).is_ok()
+        && let Ok(index) = Connection::open(root.join("sessions.db"))
+    {
+        let _ = index.execute("DELETE FROM sessions WHERE id=?", [&session.id]);
+    }
+}
+
+/// Own a new allocation until interactive startup and shutdown succeed.
+/// Every early return (logging, terminal or runtime failure) rolls it back.
+pub struct StartupAllocation {
+    root: PathBuf,
+    session: Session,
+    preserve: bool,
+}
+impl StartupAllocation {
+    pub fn new(root: &Path, session: &Session) -> Self {
+        Self {
+            root: root.into(),
+            session: session.clone(),
+            preserve: false,
+        }
+    }
+    pub fn preserve(&mut self) {
+        self.preserve = true;
+    }
+}
+impl Drop for StartupAllocation {
+    fn drop(&mut self) {
+        if !self.preserve {
+            discard_failed_start(&self.root, &self.session);
+        }
     }
 }

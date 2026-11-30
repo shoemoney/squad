@@ -8,7 +8,7 @@ use squad_protocol::{ContestId, ExportScope};
     name = "squad",
     version,
     about = "Start a new session and run the TUI",
-    after_help = "Examples:\n  squad                     Start a new interactive session\n  squad -r                  Resume the newest session\n  squad -r <session-id>     Resume a selected session\n  squad sessions            List sessions and their ids\n  squad send '@all hello'   Send to the newest session\n  squad doctor              Check setup without opening a room",
+    after_help = "Examples:\n  squad                     Start a new interactive session\n  squad -r                  Resume the newest session\n  squad -r <session-id>     Resume a selected session\n  squad sessions            List sessions and their ids\n  squad send '@all hello'   Send to the newest session\n  squad doctor              Check setup without opening a room\n\nExit codes: 0 success; 1 operation failed; 2 usage; 3 configuration/credentials; 4 storage/session; 5 unavailable/provider; 130 interrupted",
     propagate_version = true
 )]
 pub struct Cli {
@@ -71,8 +71,8 @@ impl Parser for Cli {
             if arg == "-r" || arg == "--resume" {
                 let id = args.peek().and_then(|s| s.to_str()).filter(|s| {
                     !command.get_subcommands().any(|c| c.get_name() == *s)
-                        && s.len() >= 8
-                        && s.bytes().all(|c| c.is_ascii_hexdigit() || c == b'-')
+                        && !s.starts_with(['-', '@', '$', '/'])
+                        && !s.chars().any(char::is_whitespace)
                 });
                 let value = format!("--resume={}", id.unwrap_or(""));
                 if id.is_some() {
@@ -91,14 +91,16 @@ impl Parser for Cli {
 #[derive(Debug, Subcommand)]
 pub enum Command {
     /// Serve Squad tools over MCP (stdio by default, authenticated HTTP optionally)
-    #[command(after_help = "Examples:\n  squad mcp\n  squad -r <session-id> mcp")]
+    #[command(
+        after_help = "Examples:\n  squad mcp\n  squad -r <session-id> mcp\n  squad mcp --http 127.0.0.1:8790 --token-file /private/token\n  squad mcp --http 127.0.0.1:8790 --public-url https://squad.example/mcp --oauth-issuer https://issuer.example --oauth-audience squad --oauth-subject owner"
+    )]
     Mcp(Box<Mcp>),
     /// Open the room headless and submit one message through RoomHandle
     #[command(
         after_help = "Examples:\n  squad send '@all hello'\n  squad -r <session-id> send '@all hello' --json"
     )]
     Send(Send),
-    /// Read SQLite without opening the room runtime
+    /// Export saved conversation or contest results without starting model calls
     #[command(
         after_help = "Examples:\n  squad export room\n  squad -r <session-id> export room -o transcript.md"
     )]
@@ -165,7 +167,7 @@ pub struct Send {
     /// Preconfirm the contest plan derived from this submission
     #[arg(long)]
     pub yes: bool,
-    /// Write the JSON lines records defined below
+    /// Write JSON lines (ack, event, preflight, usage.total, error); never prompt
     #[arg(long)]
     pub json: bool,
     /// Print raw accounting updates instead of coalesced call summaries
@@ -231,7 +233,11 @@ impl Args for Export {
         );
         for (scope, name) in Self::scopes() {
             let mut subcommand = clap::Command::new(name.clone())
-                .about(format!("Export {name}"))
+                .about(if scope == ExportScope::Room {
+                    "Save the session transcript as Markdown".to_owned()
+                } else {
+                    format!("Save a {name} result by contest ID as Markdown")
+                })
                 .after_help(format!(
                     "Examples:\n  squad export {name}{}",
                     if scope == ExportScope::Room {
@@ -285,28 +291,43 @@ impl FromArgMatches for Export {
 }
 
 impl Cli {
+    fn exit_argument_error(error: clap::Error) -> ! {
+        let usage = error.use_stderr();
+        let json = usage && std::env::args().any(|arg| arg == "--json");
+        if json {
+            let _ = crate::output::Output {
+                json: true,
+                stdout: &mut std::io::stdout(),
+                stderr: &mut std::io::stderr(),
+            }
+            .error(
+                None,
+                squad_protocol::ErrorCode::INVALID_COMMAND,
+                "Invalid command arguments. Fix: run squad <command> --help.",
+                false,
+            );
+        } else {
+            let _ = error.print();
+        }
+        if usage && !json {
+            eprintln!("Fix: run squad --help, or squad <command> --help for one command.");
+        }
+        std::process::exit(error.exit_code());
+    }
+
     pub fn validated() -> Self {
         use clap::CommandFactory;
         let cli = match Self::try_parse() {
             Ok(cli) => cli,
-            Err(error) => {
-                let usage = error.use_stderr();
-                let _ = error.print();
-                if usage {
-                    eprintln!("Fix: run squad --help, or squad <command> --help for one command.");
-                }
-                std::process::exit(error.exit_code());
-            }
+            Err(error) => Self::exit_argument_error(error),
         };
         if let Some(Command::Send(send)) = &cli.command
             && send.quote.len() > 12
         {
-            Self::command()
-                .error(
-                    clap::error::ErrorKind::TooManyValues,
-                    "--quote accepts at most 12 sequences",
-                )
-                .exit();
+            Self::exit_argument_error(Self::command().error(
+                clap::error::ErrorKind::TooManyValues,
+                "--quote accepts at most 12 sequences",
+            ));
         }
         cli
     }

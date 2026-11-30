@@ -35,7 +35,8 @@ impl CliFailure {
 
 fn main() -> ExitCode {
     let cli = Cli::validated();
-    let json = matches!(&cli.command, Some(Command::Send(args)) if args.json);
+    let json = matches!(&cli.command, Some(Command::Send(args)) if args.json)
+        || matches!(&cli.command, Some(Command::Sessions { json: true }));
     match run(cli) {
         Ok(code) => ExitCode::from(code),
         Err(error) => {
@@ -100,6 +101,15 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
             errors, &options,
         )));
     }
+    if cli.command.is_none()
+        && cli.resume.is_none()
+        && !(std::io::stdin().is_terminal() && std::io::stdout().is_terminal())
+    {
+        return Err(CliFailure {
+            code: ErrorCode::INVALID_COMMAND,
+            message: squad_cli::onboarding::TERMINAL_HELP.into(),
+        });
+    }
     let root = effective.data_dir(&options);
     let log_dir = root.as_ref().ok().cloned();
     if let Some(Command::Sessions { json }) = &cli.command {
@@ -125,12 +135,25 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
                         && !root.join("squad.db").exists()
                         && !root.join("sessions").exists()
                 })));
+    if !matches!(cli.command, Some(Command::Doctor { .. }))
+        && let Ok(root) = &root
+    {
+        squad_core::room::check_data_dir(root).map_err(|error| CliFailure {
+            code: error.code,
+            message: error.message,
+        })?;
+    }
     let mut selection_problem = None;
     let session = if skip_selection {
         None
     } else {
         let root = root.map_err(|error| error.to_string())?;
-        match squad_cli::sessions::select(&root, cli.resume.as_deref(), cli.command.is_none()) {
+        let selected = if matches!(cli.command, Some(Command::Send(_) | Command::Mcp(_))) {
+            squad_cli::sessions::select_or_create(&root, cli.resume.as_deref())
+        } else {
+            squad_cli::sessions::select(&root, cli.resume.as_deref(), cli.command.is_none())
+        };
+        match selected {
             Ok(session) => Some(session),
             Err(error)
                 if diagnostic
@@ -151,6 +174,14 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
             }
         }
     };
+    let mut startup_allocation = if cli.command.is_none() && cli.resume.is_none() {
+        log_dir
+            .as_ref()
+            .zip(session.as_ref())
+            .map(|(root, session)| squad_cli::sessions::StartupAllocation::new(root, session))
+    } else {
+        None
+    };
     if let Some(session) = &session {
         for notice in &session.notices {
             eprintln!("{notice}");
@@ -164,8 +195,11 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
         let data_dir = effective
             .data_dir(&options)
             .map_err(|error| error.to_string())?;
-        squad_cli::export::run(&data_dir, export, &mut std::io::stdout()).map_err(|error| CliFailure {
-            code: error.code, message: error.message,
+        squad_cli::export::run(&data_dir, export, &mut std::io::stdout()).map_err(|error| {
+            CliFailure {
+                code: error.code,
+                message: error.message,
+            }
         })?;
         return Ok(0);
     }
@@ -248,6 +282,8 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
                 } else {
                     "Overall: FAIL\n"
                 });
+            } else {
+                report.text.push_str("Online checks: SKIPPED - fix invalid configuration first, then run squad doctor --online.\n");
             }
         }
         report
@@ -267,13 +303,8 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
                 "--bus-log is not supported in MCP mode".into(),
             ));
         }
-        let config = config.map_err(|errors| {
-            errors
-                .iter()
-                .map(ToString::to_string)
-                .collect::<Vec<_>>()
-                .join("\n")
-        });
+        let config =
+            config.map_err(|errors| squad_cli::onboarding::config_errors(&errors, &options));
         let stdio = args.http.is_none();
         let runtime = tokio::runtime::Runtime::new().map_err(|_| "Cannot start async runtime.")?;
         let result = runtime.block_on(squad_cli::mcp::run(config, *args));
@@ -314,7 +345,10 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
     tracing::info!("CLI initialized");
     if cli.command.is_none() && !(std::io::stdin().is_terminal() && std::io::stdout().is_terminal())
     {
-        return Err(squad_cli::onboarding::TERMINAL_HELP.into());
+        return Err(CliFailure {
+            code: ErrorCode::INVALID_COMMAND,
+            message: squad_cli::onboarding::TERMINAL_HELP.into(),
+        });
     }
     let startup = if cli.command.is_none() {
         Some(
@@ -353,7 +387,7 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
                         stderr: &mut stderr,
                     };
                     squad_cli::lifecycle::send(&runtime, config, &args, &mut output, || {
-                        if !std::io::stdin().is_terminal() {
+                        if args.json || !std::io::stdin().is_terminal() {
                             return None;
                         }
                         use std::io::Write;
@@ -375,7 +409,12 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
                 message: e.message,
             })
         });
-    if interactive && result.is_ok() {
+    if matches!(&result, Ok(0))
+        && let Some(allocation) = &mut startup_allocation
+    {
+        allocation.preserve();
+    }
+    if interactive && matches!(&result, Ok(0)) {
         let id = session.expect("interactive session").id;
         let short = log_dir
             .as_deref()

@@ -26,6 +26,38 @@ fn text(out: &Output) -> String {
     )
 }
 #[test]
+fn failed_terminal_start_leaves_no_session() {
+    let tmp = tempfile::tempdir().unwrap();
+    let out = invoke(tmp.path(), &[], "offline-fixture-key");
+    assert!(text(&out).contains("terminal"));
+    assert!(!tmp.path().join("data/sessions").exists());
+}
+#[test]
+fn data_path_error_precedes_session_storage_error() {
+    let tmp = tempfile::tempdir().unwrap();
+    std::fs::write(tmp.path().join("data"), "file").unwrap();
+    let out = invoke(
+        tmp.path(),
+        &["send", "@all hello", "--json"],
+        "offline-fixture-key",
+    );
+    let record: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(record["error"]["code"], "DATA_DIR_NOT_WRITABLE");
+    assert_eq!(out.status.code(), Some(4));
+}
+#[test]
+fn invalid_resume_words_are_values() {
+    for id in ["abc", "not-a-session"] {
+        assert_eq!(
+            Cli::try_parse_from(["squad", "-r", id])
+                .unwrap()
+                .resume
+                .as_deref(),
+            Some(id)
+        );
+    }
+}
+#[test]
 fn bad_keys_fail_offline_without_echoing_them() {
     let tmp = tempfile::tempdir().unwrap();
     for key in [
@@ -47,6 +79,22 @@ fn offline_doctor_does_not_claim_key_works() {
     assert!(!text.contains("You're ready"));
     assert!(text.contains("squad doctor --online"));
     assert!(text.contains("sk-or-"));
+}
+#[test]
+fn damaged_sessions_remain_discoverable_and_actionable() {
+    let tmp = tempfile::tempdir().unwrap();
+    let session = sessions::select(tmp.path(), None, true).unwrap();
+    std::fs::write(session.data_dir.join("squad.db"), "not sqlite").unwrap();
+    let error = sessions::select(tmp.path(), Some(&session.id), true).unwrap_err();
+    assert!(error.message.contains("damaged"), "{}", error.message);
+    assert!(error.message.contains(&session.id));
+    assert!(error.message.contains("squad.db"));
+    assert!(error.message.contains("restore"));
+    std::fs::remove_file(tmp.path().join("sessions.db")).unwrap();
+    let rows = sessions::list(tmp.path()).unwrap();
+    let row = serde_json::to_value(&rows[0]).unwrap();
+    assert_eq!(row["id"], session.id);
+    assert_eq!(row["damaged"], true);
 }
 #[test]
 fn catalog_auth_refusal_has_key_fix() {
@@ -76,6 +124,17 @@ fn base_url_directory_is_normalized() {
         .validate(&options)
         .unwrap();
     assert!(cfg.openrouter_base_url.ends_with('/'));
+}
+#[test]
+fn fresh_send_allocates_a_session_before_provider_resolution() {
+    let tmp = tempfile::tempdir().unwrap();
+    let out = invoke(
+        tmp.path(),
+        &["send", "@all hello", "--json"],
+        "offline-fixture-key",
+    );
+    assert!(!text(&out).contains("SESSION_NOT_FOUND"), "{}", text(&out));
+    assert_eq!(sessions::list(&tmp.path().join("data")).unwrap().len(), 1);
 }
 #[test]
 fn mcp_startup_errors_have_specific_remedies() {
@@ -112,6 +171,48 @@ fn cwd_dotenv_failure_explains_override() {
     assert!(text.contains("--env-file overrides"));
 }
 #[test]
+fn json_usage_errors_are_records() {
+    let tmp = tempfile::tempdir().unwrap();
+    for args in [
+        &["send", "--json"][..],
+        &["sessions", "--json", "--bad"][..],
+        &[
+            "send",
+            "@all hi",
+            "--json",
+            "--quote",
+            "1,2,3,4,5,6,7,8,9,10,11,12,13",
+        ][..],
+    ] {
+        let out = invoke(tmp.path(), args, "offline-fixture-key");
+        let value: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(value["type"], "error");
+        assert_eq!(out.status.code(), Some(2));
+    }
+}
+
+#[test]
+fn help_and_env_reference_cover_operational_choices() {
+    use clap::CommandFactory;
+    let mut cmd = Cli::command();
+    assert!(cmd.render_long_help().to_string().contains("Exit codes:"));
+    let mcp = cmd
+        .find_subcommand_mut("mcp")
+        .unwrap()
+        .render_long_help()
+        .to_string();
+    assert!(mcp.contains("https://squad.example/mcp"));
+    let docs = include_str!("../src/env-help.md");
+    for setting in [
+        "SQUAD_CENSUS_PASSES",
+        "SQUAD_ALIAS_CACHE_TTL_SECONDS",
+        "SQUAD_THEME",
+        "SQUAD_MOUSE",
+    ] {
+        assert!(docs.contains(setting), "{setting}");
+    }
+}
+#[test]
 fn export_keeps_domain_error_remedy() {
     let temp = tempfile::tempdir().unwrap();
     sessions::select(&temp.path().join("data"), None, true).unwrap();
@@ -128,3 +229,164 @@ fn export_keeps_domain_error_remedy() {
     assert!(!out.status.success());
     assert!(!text.contains("rerun the command"), "{text}");
 }
+#[cfg(unix)]
+#[test]
+fn permission_failures_name_data_path_and_setting() {
+    use std::os::unix::fs::PermissionsExt;
+    if Command::new("id").arg("-u").output().unwrap().stdout == b"0\n" {
+        return;
+    }
+    for target in ["root", "index-lock", "index-db", "store"] {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("data");
+        let session = sessions::select(&root, None, true).unwrap();
+        let path = match target {
+            "root" => root.clone(),
+            "index-lock" => root.join("sessions.lock"),
+            "index-db" => root.join("sessions.db"),
+            _ => session.data_dir.join("squad.db"),
+        };
+        std::fs::set_permissions(
+            &path,
+            std::fs::Permissions::from_mode(if path.is_dir() { 0o500 } else { 0o400 }),
+        )
+        .unwrap();
+        let out = invoke(
+            tmp.path(),
+            &["send", "@all hello", "--json"],
+            "offline-fixture-key",
+        );
+        std::fs::set_permissions(
+            &path,
+            std::fs::Permissions::from_mode(if path.is_dir() { 0o700 } else { 0o600 }),
+        )
+        .unwrap();
+        let record: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(
+            record["error"]["code"], "DATA_DIR_NOT_WRITABLE",
+            "{target}: {record}"
+        );
+        assert!(
+            record["error"]["message"]
+                .as_str()
+                .unwrap()
+                .contains("--data-dir")
+        );
+    }
+}
+#[test]
+fn missing_store_is_listed_with_id_path_and_recovery() {
+    let tmp = tempfile::tempdir().unwrap();
+    let session = sessions::select(&tmp.path().join("data"), None, true).unwrap();
+    std::fs::remove_file(session.data_dir.join("squad.db")).unwrap();
+    let out = invoke(tmp.path(), &["sessions", "--json"], "offline-fixture-key");
+    assert!(out.status.success(), "{}", text(&out));
+    let value: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(value[0]["id"], session.id);
+    assert_eq!(value[0]["damaged"], true);
+    let diagnostic = String::from_utf8_lossy(&out.stderr);
+    assert!(diagnostic.contains(&session.id));
+    assert!(diagnostic.contains(session.data_dir.join("squad.db").to_str().unwrap()));
+    assert!(diagnostic.contains("Fix: restore"));
+}
+#[tokio::test]
+async fn fresh_mcp_completes_handshake_without_provider_io() {
+    use std::process::Stdio;
+    use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+    let tmp = tempfile::tempdir().unwrap();
+    let mut child = tokio::process::Command::new(env!("CARGO_BIN_EXE_squad"))
+        .env_clear()
+        .env("HOME", tmp.path())
+        .env("OPENROUTER_API_KEY", "offline-fixture-key")
+        .env("OPENROUTER_BASE_URL", "http://127.0.0.1:1/api/v1/")
+        .current_dir(tmp.path())
+        .args(["--env-file", "/dev/null", "--data-dir", "data", "mcp"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .kill_on_drop(true)
+        .spawn()
+        .unwrap();
+    let mut stdin = child.stdin.take().unwrap();
+    let mut stdout = BufReader::new(child.stdout.take().unwrap()).lines();
+    stdin.write_all(b"{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-11-25\",\"capabilities\":{},\"clientInfo\":{\"name\":\"fixture\",\"version\":\"1\"}}}\n").await.unwrap();
+    let line = tokio::time::timeout(std::time::Duration::from_secs(10), stdout.next_line())
+        .await
+        .unwrap()
+        .unwrap()
+        .expect("initialize response");
+    let response: serde_json::Value = serde_json::from_str(&line).unwrap();
+    assert_eq!(response["result"]["serverInfo"]["name"], "squad");
+    drop(stdin);
+    tokio::time::timeout(std::time::Duration::from_secs(10), child.wait())
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(sessions::list(&tmp.path().join("data")).unwrap().len(), 1);
+}
+
+#[cfg(unix)]
+#[test]
+fn provider_start_failure_in_real_terminal_leaves_no_session() {
+    use portable_pty::{CommandBuilder, PtySize, native_pty_system};
+    use std::{
+        io::Read,
+        time::{Duration, Instant},
+    };
+    let tmp = tempfile::tempdir().unwrap();
+    let pair = native_pty_system()
+        .openpty(PtySize {
+            rows: 24,
+            cols: 100,
+            pixel_width: 0,
+            pixel_height: 0,
+        })
+        .unwrap();
+    let mut command = CommandBuilder::new(env!("CARGO_BIN_EXE_squad"));
+    command.env_clear();
+    command.cwd(tmp.path());
+    command.env("HOME", tmp.path());
+    command.env("TERM", "xterm-256color");
+    command.env("OPENROUTER_API_KEY", "offline-fixture-key");
+    command.env("OPENROUTER_BASE_URL", "http://127.0.0.1:1/api/v1/");
+    command.args(["--env-file", "/dev/null", "--data-dir", "data"]);
+    let mut child = pair.slave.spawn_command(command).unwrap();
+    drop(pair.slave);
+    let mut reader = pair.master.try_clone_reader().unwrap();
+    let draining = std::thread::spawn(move || {
+        let mut bytes = Vec::new();
+        let _ = reader.read_to_end(&mut bytes);
+        bytes
+    });
+    let deadline = Instant::now() + Duration::from_secs(15);
+    let status = loop {
+        if let Some(status) = child.try_wait().unwrap() {
+            break status;
+        }
+        if Instant::now() >= deadline {
+            child.kill().unwrap();
+            child.wait().unwrap();
+            panic!("failed startup did not exit");
+        }
+        std::thread::sleep(Duration::from_millis(15));
+    };
+    drop(pair.master);
+    let bytes = draining.join().unwrap();
+    let text = String::from_utf8_lossy(&bytes);
+    assert!(!status.success(), "{text}");
+    assert!(text.contains("model list"), "{text}");
+    assert!(
+        sessions::list(&tmp.path().join("data")).unwrap().is_empty(),
+        "{text}"
+    );
+}
+#[test]
+fn doctor_summary_does_not_point_below_itself() {
+    let tmp = tempfile::tempdir().unwrap();
+    let out = invoke(tmp.path(), &["doctor", "--online"], "");
+    let text = text(&out);
+    let last = text.lines().last().unwrap();
+    assert!(!last.contains("below"), "{last}");
+    assert!(text.contains("Online checks: SKIPPED"), "{text}");
+}
+

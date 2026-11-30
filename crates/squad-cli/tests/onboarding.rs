@@ -136,7 +136,7 @@ fn doctor_failures_have_adjacent_fixes() {
 #[test]
 fn resume_errors_offer_commands_or_create_session() {
     let root = tempfile::tempdir().unwrap();
-    for args in [vec!["send", "@all hi"], vec!["mcp"], vec!["-r"]] {
+    for args in [vec!["export", "room"], vec!["-r"]] {
         let output = invoke(root.path(), &args, true);
         let text = String::from_utf8_lossy(&output.stderr);
         assert!(text.contains("No sessions yet"), "{text}");

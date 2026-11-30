@@ -1,7 +1,11 @@
 | Environment variable | Default | Meaning and validation |
 |---|---|---|
-| `OPENROUTER_BASE_URL` | `https://openrouter.ai/api/v1/` | Provider API base URL, including trailing slash; loopback fixtures in tests |
+| `OPENROUTER_BASE_URL` | `https://openrouter.ai/api/v1/` | Provider API base URL, trailing slash added if missing; loopback fixtures in tests |
 | `OPENROUTER_API_KEY` | None | Required nonempty credential for generation and online model checks |
+| `SQUAD_CENSUS_PASSES` | `2` | Integer 1–5; seeds the number of census passes |
+| `SQUAD_ALIAS_CACHE_TTL_SECONDS` | `86400` | Nonnegative alias-cache lifetime in seconds |
+| `SQUAD_THEME` | `auto` | `auto`, `dark`, `light`, or `mono` |
+| `SQUAD_MOUSE` | `on` | `off` disables mouse capture for native terminal selection |
 | `SQUAD_ROUNDS` | `10` | Integer from 1 through 20; seeds `ROUNDS` only when no room value is stored |
 | `SQUAD_MODEL_<NICK>` | Six defaults below when none are set | One member per variable; valid unique nick and nonempty OpenRouter slug |
 | `SQUAD_MODEL_CLAUDE` | `~anthropic/claude-opus-latest` | Default `claude` selection |
