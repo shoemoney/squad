@@ -85,7 +85,10 @@ three cases; no test deadlines or product code were changed in response. See the
 [initial gate record](round-5-fixes-evidence/gate-attempt-1.txt).
 
 The final head is committed before running this uninterrupted gate, with
-`CARGO_BUILD_JOBS=8` and `RUST_TEST_THREADS=1` to limit test contention:
+`CARGO_BUILD_JOBS=8` and `RUST_TEST_THREADS=1` to limit test contention.
+Final validation uses a separate clone of the pushed head on dev2, which had
+20 GiB available memory, load around 5 and no Cargo/rustc processes before
+starting. The repository pins Rust 1.99.1 on both machines:
 
 ```bash
 env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'
