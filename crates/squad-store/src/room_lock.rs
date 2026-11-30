@@ -6,6 +6,13 @@ use std::{
 };
 /// The descriptor owns the advisory lock; dropping it releases the room.
 pub struct RoomLock(File);
+impl Drop for RoomLock {
+    fn drop(&mut self) {
+        // A concurrent fork can retain a duplicate until exec. Ownership ends here,
+        // rather than when that last descriptor happens to close.
+        let _ = FileExt::unlock(&self.0);
+    }
+}
 impl RoomLock {
     pub fn acquire(path: &Path) -> std::io::Result<Self> {
         let mut options = OpenOptions::new();

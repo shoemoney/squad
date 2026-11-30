@@ -38,6 +38,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Startup locks release immediately when their owner exits, even if a concurrent
+  subprocess briefly inherited a duplicate descriptor.
 - Zero-dollar budgets allow zero-price calls while continuing to refuse paid
   reservations. Free preflight and zero-budget displays say “Free” rather than
   showing a zero-of-zero dollar meter.
