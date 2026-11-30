@@ -30,21 +30,6 @@ struct Pty {
     raw: Arc<Mutex<Vec<u8>>>,
 }
 
-/// A test that ends with the room still running (Ctrl+C sent, nothing awaited) must not leave
-/// `squad` behind: once its terminal is gone, nothing tells it to quit. Kill and reap it here.
-impl Drop for Pty {
-    fn drop(&mut self) {
-        if matches!(self.child.try_wait(), Ok(None)) {
-            if let Some(pid) = self.child.process_id() {
-                let _ = std::process::Command::new("kill")
-                    .args(["-KILL", &pid.to_string()])
-                    .status();
-            }
-            let _ = self.child.wait();
-        }
-    }
-}
-
 /// What the emulated terminal answers to startup probes. A real emulator answers
 /// device attributes, and most also report their background colour.
 #[derive(Clone, Copy)]
@@ -286,15 +271,16 @@ impl Pty {
     /// Exit status can arrive before the terminal reader processes the final
     /// restoration bytes. Wait for EOF, not a quiet interval on a busy machine.
     fn drain(&self) {
-        let deadline = Instant::now() + WAIT;
+        let deadline = squad_test_support::Deadline::new(WAIT, "pty.rs reader EOF");
         while self
             .reader
             .as_ref()
             .is_some_and(|reader| !reader.is_finished())
         {
             assert!(
-                Instant::now() < deadline,
-                "PTY output reader did not reach EOF"
+                !deadline.expired(),
+                "{}; PTY output reader did not reach EOF",
+                deadline.error()
             );
             std::thread::sleep(POLL);
         }
@@ -325,6 +311,9 @@ impl Pty {
     }
 }
 
+/// A test must end with its child gone: dropping the helper kills and reaps a child that is still
+/// running (so a failed test never leaves `squad` spinning) and then fails the test, because a
+/// terminal that closed or hung up has to make `squad` exit by itself.
 impl Drop for Pty {
     fn drop(&mut self) {
         let leaked = self.child.try_wait().unwrap().is_none();
@@ -473,9 +462,16 @@ async fn signals_during_stream_leave_work_resumable() {
         let mut pty = Pty::spawn(root.path(), Some(&server), &[]);
         pty.wait_for("room", ready_screen);
         pty.send(b"@all interrupted work\r");
-        let deadline = Instant::now() + WAIT;
+        let deadline = squad_test_support::Deadline::new(
+            WAIT,
+            "pty.rs::signals_during_stream_leave_work_resumable requests reaching the fixture",
+        );
         while server.captured_bodies().await.len() < 2 {
-            assert!(Instant::now() < deadline, "requests never reached fixture");
+            assert!(
+                !deadline.expired(),
+                "{}; requests never reached fixture",
+                deadline.error()
+            );
             std::thread::sleep(POLL);
         }
         pty.signal(signal);
@@ -732,7 +728,7 @@ async fn hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recov
     eprintln!("hangup exit status: {status:?}");
     // On a busy host the process status/PTY EOF can race final descriptor
     // teardown. Resume only once the old room lease is actually available.
-    let deadline = Instant::now() + WAIT;
+    let deadline = squad_test_support::Deadline::new(WAIT, "pty.rs room lease release");
     loop {
         match squad_store::room_lock::RoomLock::acquire(&session_dir(root.path()).join("main.lock"))
         {
@@ -742,8 +738,9 @@ async fn hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recov
             }
             Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
                 assert!(
-                    Instant::now() < deadline,
-                    "room lease survived child exit: {error}"
+                    !deadline.expired(),
+                    "{}; room lease survived child exit: {error}",
+                    deadline.error()
                 );
                 std::thread::sleep(POLL);
             }
@@ -1718,7 +1715,7 @@ async fn foreground_browser_opener_does_not_block_wizard_quit() {
     });
     pty.send(b"?");
     pty.wait_for("responsive help", |s| s.contains("Paste privately"));
-    tokio::time::timeout(Duration::from_secs(5), async {
+    squad_test_support::timeout(Duration::from_secs(5), "pty.rs::opener_pidfile", async {
         while !pidfile.exists() {
             tokio::time::sleep(Duration::from_millis(10)).await;
         }

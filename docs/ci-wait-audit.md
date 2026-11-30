@@ -265,3 +265,10 @@ still running. With its terminal gone and no hangup delivered, the child kept sp
 0.6.0 issue in CHANGELOG.md). `Pty` now kills and reaps a child that is still alive when it is
 dropped; tests that already wait for the exit are unaffected. Before the fix a run of the `pty`
 binary left three such processes; after it, none.
+
+On v0.7.0 the root cause is fixed in the product: `squad` exits promptly when its terminal closes,
+hangs up or a terminating signal arrives, and the test above waits for that exit. The v0.7.0 `Pty`
+helper therefore keeps its stricter drop: it kills and reaps a child that is still alive (so a
+failing test never leaves a spinning process) and then fails the test with "PTY test left a running
+child", which is the check that the product exits by itself. It replaces the more forgiving
+kill-and-reap helper from release/v0.6.0, which only existed because 0.6.0 had the leak.
