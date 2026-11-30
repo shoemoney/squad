@@ -396,3 +396,31 @@ fn export_succeeds_without_credentials_or_models_so_it_can_never_call_the_provid
             .contains("Keep the answer.")
     );
 }
+
+#[cfg(unix)]
+#[test]
+fn leftover_export_is_private_and_never_loosens_existing_mode() {
+    use std::os::unix::fs::PermissionsExt;
+    let temp = tempfile::tempdir().unwrap();
+    let _db = database(temp.path(), vec![reply(1, "Answer")]);
+    let path = temp.path().join("private.md");
+    let options = Export {
+        scope: ExportScope::Room,
+        id: None,
+        output: Some(path.clone()),
+    };
+    squad_cli::export::run(temp.path(), &options, &mut Vec::new()).unwrap();
+    assert_eq!(
+        std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+        0o600
+    );
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+    squad_cli::export::run(temp.path(), &options, &mut Vec::new()).unwrap();
+    assert_eq!(std::fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o600);
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o400)).unwrap();
+    let _ = squad_cli::export::run(temp.path(), &options, &mut Vec::new());
+    assert_eq!(
+        std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+        0o400
+    );
+}

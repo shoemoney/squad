@@ -19,6 +19,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Create TUI and CLI exports privately (0600), preserving or tightening existing destination permissions.
+
 - Bare contest exports resolve the latest contest of the requested mode, including failed and resumed contests, before opening the destination editor; missing targets explain what is absent.
 - Palette search recognizes displayed keys and Ctrl aliases, ranks exact keys first, offers an empty-search hint and clears with Ctrl+U. Composer Enter explicitly shows unavailable.
 - Repeated palette edits retain one recovery checkpoint, preserve edited recalls and stashed drafts, and keep refusal reasons visible when saving text.

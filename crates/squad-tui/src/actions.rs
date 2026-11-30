@@ -226,10 +226,7 @@ pub struct ExportJob {
 pub async fn export_file(room: &dyn crate::session::RoomPort, job: ExportJob) -> RequestResult {
     let result = match room.export(job.scope, job.id).await {
         Ok(markdown) => tokio::task::spawn_blocking(move || {
-            let mut file = std::fs::OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .open(&job.path)?;
+            let mut file = crate::save::create_new(&job.path)?;
             save_export(&mut file, &markdown)?;
             Ok::<_, std::io::Error>(format!("Exported to {}", job.path.display()))
         })

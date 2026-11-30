@@ -592,3 +592,25 @@ fn ctrl_u_clears_to_start_of_current_line_and_is_in_help() {
             .any(|(k, _)| *k == "Ctrl+U")
     );
 }
+
+#[cfg(unix)]
+#[tokio::test]
+async fn leftover_export_file_is_private() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("private.md");
+    squad_tui::actions::export_file(
+        &Stub("markdown".into()),
+        squad_tui::actions::ExportJob {
+            request_id: squad_protocol::EventId::new(),
+            scope: ExportScope::Room,
+            id: None,
+            path: path.clone(),
+        },
+    )
+    .await;
+    assert_eq!(
+        std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+        0o600
+    );
+}
