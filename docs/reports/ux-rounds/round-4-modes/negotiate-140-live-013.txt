@@ -1,0 +1,42 @@
+ SQUAD   /   01a22a54-6b12-72ec-83ad-760dcbc13296
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $2.06 · remaining $197.92
+member0 · 0          │/save · /export survey · F7 details
+idle W1 L0
+28 tok · $0.000      │member0 · complete
+member1 · 1          │  SOURCE_fixture/member0
+idle W0 L1
+28 tok · $0.000      │member1 · complete
+member2 · 2          │  SOURCE_fixture/member1
+think W0 L0
+28 tok · $0.000      │member2 · complete
+member3 · 3          │  SOURCE_fixture/member2
+think W0 L0
+28 tok · $0.000      │member3 · complete
+member4 · 4          │  SOURCE_fixture/member3
+idle W0 L0
+28 tok · $0.000      │member4 · complete
+member5 · 5          │  SOURCE_fixture/member4
+think W0 L0
+28 tok · $0.000      │member5 · complete
+                     │  SOURCE_fixture/member5
+
+                     │CONTEST
+                     │  NEGOTIATE
+                     │  rehearsing
+                     │  PREP
+                     │  TABLE 1: @member2 negotiator / @member1 counterpart
+                     │  TABLE 2: @member5 negotiator / @member0 counterpart
+                     │  TABLE 3: @member3 negotiator / @member4 counterpart
+                     │  TABLE 1
+                     │  R1 negotiator: TABLE_1_ONLY round 1
+                     │  R1 counterpart: Discuss delivery
+                     │  TABLE 2
+                     │  R1 negotiator: TABLE_2_ONLY round 1
+                     │  R1 counterpart: Discuss delivery
+                     │  TABLE 3
+                     │  R1 negotiator: TABLE_3_ONLY round 1
+                     │  R1 counterpart: Discuss delivery
+
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -1,0 +1,42 @@
+ SQUAD   /   01a22a54-6b12-72ec-83ad-760dcbc13296
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $4.42 · remaining $195.57 · 1 unknown
+member0 · 0          ││F7 Expand scores & reasons · Follow up with @judge                                                                  │
+idle W1 L0           │╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+28 tok · $0.000
+member1 · 1          │me · complete
+think W0 L1          │  Build a database service
+28 tok · $0.000
+member2 · 2          │member0 · complete
+idle W0 L0           │  SOURCE_fixture/member0
+28 tok · $0.000
+member3 · 3          │member1 · complete
+idle W0 L0           │  SOURCE_fixture/member1
+28 tok · $0.000
+member4 · 4          │member2 · complete
+idle W0 L0           │  SOURCE_fixture/member2
+28 tok · $0.000
+member5 · 5          │member3 · complete
+idle W0 L0           │  SOURCE_fixture/member3
+28 tok · $0.000
+                     │member4 · complete
+                     │  SOURCE_fixture/member4
+
+                     │member5 · complete
+                     │  SOURCE_fixture/member5
+
+                     │▾ GRILL · questioning
+                     │Leader @member0 · grillers member1, member2, member3, member4, member5
+                     │Build a database service
+                     │Shared floor: leader and grillers receive committed plans, questions and answers. Non-participants receive nothing.
+                     │Rounds 2 · round 1 · turn member1 · plan v1
+                     │questions asked 0 · passed 0
+                     │▾ PLAN v1 · latest
+                     │SOURCE_fixture/member0
+
+Next: Cost unknown: pending is a held reserve, unknown counts calls without a final cost. Accounting settles later; Esc dismisses this
+notice.
+
+
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -1,0 +1,42 @@
+ SQUAD   /   01a22a54-6b12-72ec-83ad-760dcbc13296
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.32 · remaining $199.67 · 2 unknown
+member0 · 0          member0 vs member1 · Round 1 of 1
+think W0 L0
+28 tok · $0.000      │▾ Debate 1 · member0 vs member1 · Round 1 of 1
+member1 · 1          │Compare designs @judge
+think W0 L0          │@member0 solution: CURRENT_TURN_fixture/member0
+28 tok · $0.000      │@member1 solution: CURRENT_TURN_fixture/member1
+member2 · 2          │Instruction: Compare designs @judge
+idle W0 L0           │                                        ___  ____  _____ _   _ ___ _   _  ____
+n/a tok · n/a        │                                       / _ \|  _ \| ____| \ | |_ _| \ | |/ ___|
+member3 · 3          │                                      | | | | |_) |  _| |  \| || ||  \| | |  _
+idle W0 L0           │                                      | |_| |  __/| |___| |\  || || |\  | |_| |
+n/a tok · n/a        │                                       \___/|_|   |_____|_| \_|___|_| \_|\____|
+member4 · 4          │▌  @member0 · complete
+idle W0 L0           │▌  CURRENT_TURN_fixture/member0
+n/a tok · n/a        │
+member5 · 5          │▌  @member1 · complete
+idle W0 L0           │▌  CURRENT_TURN_fixture/member1
+n/a tok · n/a        │
+                     │                            _____ ___ _   _    _    _       ____   ___  _   _ _   _ ____
+                     │                           |  ___|_ _| \ | |  / \  | |     |  _ \ / _ \| | | | \ | |  _ \
+                     │                           | |_   | ||  \| | / _ \ | |     | |_) | | | | | | |  \| | | | |
+                     │                           |  _|  | || |\  |/ ___ \| |___  |  _ <| |_| | |_| | |\  | |_| |
+                     │                           |_|   |___|_| \_/_/   \_\_____| |_| \_\\___/ \___/|_| \_|____/
+                     │▌  @member0 · waiting
+                     │
+                     │▌  @member1 · waiting
+                     │
+                     │Round score: unscored
+
+                     │▾ Judging · @judge · fixture/judge
+                     │Debate · Compare designs @judge
+                     │@judge · awaiting ruling
+
+Next: Cost unknown: pending is a held reserve, unknown counts calls without a final cost. Accounting settles later; Esc dismisses this
+notice.
+
+
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
