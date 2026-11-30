@@ -416,7 +416,10 @@ fn leftover_export_is_private_and_never_loosens_existing_mode() {
     );
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
     squad_cli::export::run(temp.path(), &options, &mut Vec::new()).unwrap();
-    assert_eq!(std::fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o600);
+    assert_eq!(
+        std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+        0o600
+    );
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o400)).unwrap();
     let _ = squad_cli::export::run(temp.path(), &options, &mut Vec::new());
     assert_eq!(
