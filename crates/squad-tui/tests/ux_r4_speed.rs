@@ -260,7 +260,8 @@ fn legacy_wrap_lines(lines: &[Line<'_>], width: usize, prose: bool) -> Vec<Line<
                     cells = 0;
                     soft_wrap = true;
                 }
-                if prose && soft_wrap && row.is_empty() && squad_tui::text::is_wrap_delimiter(part) {
+                if prose && soft_wrap && row.is_empty() && squad_tui::text::is_wrap_delimiter(part)
+                {
                     continue;
                 }
                 row.push(Span::styled(part.to_owned(), style));
