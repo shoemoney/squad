@@ -338,9 +338,10 @@ impl Palette {
             .iter()
             .enumerate()
             .filter_map(|(i, e)| {
-                let key = normalize_key(&self.query);
-                let key_match =
-                    !key.is_empty() && e.key.split('/').any(|k| normalize_key(k) == key);
+                let key_match = !self.query.trim().is_empty()
+                    && e.key
+                        .split('/')
+                        .any(|k| crate::help::bindings::key_alias_matches(k, &self.query));
                 if key_match {
                     Some((0, i))
                 } else {
@@ -364,17 +365,6 @@ impl Palette {
         self.selected = 0;
         self.notice = None;
     }
-}
-/// Canonical spelling for the displayed keyboard aliases.
-fn normalize_key(text: &str) -> String {
-    let text = text.to_lowercase().replace("control", "ctrl");
-    let text = text.trim();
-    let text = text
-        .strip_prefix("c-")
-        .map_or_else(|| text.to_owned(), |rest| format!("ctrl{rest}"));
-    text.chars()
-        .filter(|c| !c.is_whitespace() && *c != '+' && *c != '-')
-        .collect()
 }
 /// Prefix, word start, then case-insensitive subsequence; stable inventory ties.
 pub fn rank(query: &str, text: &str) -> Option<u8> {

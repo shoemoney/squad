@@ -14,10 +14,13 @@ No key yet and just want to look around? Skip to [Try it with no key](#try-it-wi
 
 ## 1. Install
 
-Run the one-line installer from the [README](../README.md#-install-in-two-minutes).
+Run the one-line installer from the [README](../README.md#-install-in-one-line).
 
-> **TODO (integration):** paste the exact installer command here once the README install section
-> is final. Do not copy an older multi-step block into this file.
+```bash
+curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
+```
+
+No `curl`? `wget -qO- https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash` does the same.
 
 Then open a **new terminal window** and check:
 
