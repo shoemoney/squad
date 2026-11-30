@@ -2,7 +2,7 @@
 
 **Status:** draft v0.4 (fixes from two independent reviews applied; this version not yet re-verified) · **Date:** 2026-11-24 · **Repo:** https://github.com/shoemoney/squad · **Licence:** Apache-2.0
 
-Squad is a terminal app that puts six frontier models in one chat room. It is a single self-contained
+Squad is a terminal app that puts seven frontier models in one chat room. It is a single self-contained
 Rust binary: no server to run, no database to install. Every model call goes through OpenRouter in
 parallel. You address models with `@nick` or `@all`, and a model only ever sees what was addressed to
 it. When you like two answers, `$debate` makes those two models argue for `$ROUNDS` rounds, and a
@@ -23,7 +23,7 @@ Four of those seven were proposed by the room's own models in blind test runs.
 ## The canonical flow
 
 1. `@all $debate Come up with a good use case for redis pub and sub that will go viral on github.`
-   Six models answer in parallel. None of them sees another's answer.
+   Seven models answer in parallel. None of them sees another's answer.
 2. The banner **`CHOOSE YOUR DEBATE BROS`** appears. You type `@grok @gemini`.
 3. Grok and Gemini each get the other's idea with an adversarial brief and argue for `$ROUNDS` rounds
    (10 by default). A big ASCII banner opens each round, a fresh Fable instance scores each round as
@@ -56,7 +56,7 @@ time @judge decides which is better` skips the picking step.
 | Isolation | Each model has its own mailbox and its own private history, and is never handed the room feed | A model cannot leak what was never delivered to it; enforced by crate boundaries (agents cannot name the store) and by a test suite |
 | Debate turns | Both debaters write simultaneously each round | Symmetric, and half the wall-clock time |
 | Judge | A fresh Fable instance with empty context; swaps model if `fable` is debating | No memory of the room, no stake in it, never grades its own work |
-| Routing | Only the human routes messages; `quote` is the one way to show a model another's words | Six models cannot ping each other in a loop |
+| Routing | Only the human routes messages; `quote` is the one way to show a model another's words | Seven models cannot ping each other in a loop |
 | Config | One `.env` file: OpenRouter key, rounds, one line per model | Nothing else to learn; adding a model is adding a line |
 | Round scoring | The judge scores both debaters after every round; debaters see scores only with the verdict | A live scorecard for the human without debaters playing to the judge |
 | Flair | Heavy visual effects with a frame-budget governor and `SQUAD_FX=full\|lite\|off` | The debate should feel like an event, and never at the cost of smoothness or readable text |

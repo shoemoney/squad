@@ -63,7 +63,7 @@ bash install.sh
 Pin a release, or choose the directory:
 
 ```bash
-bash install.sh --version v0.5.0
+bash install.sh --version v0.6.0
 bash install.sh --dir ~/bin
 ```
 
@@ -71,14 +71,14 @@ Piped, pass options after `bash -s --`:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh \
-  | bash -s -- --version v0.5.0
+  | bash -s -- --version v0.6.0
 ```
 
 `--dry-run` prints what it would do and changes nothing. `bash install.sh --uninstall` removes the binary and leaves your key, config and sessions alone. `bash install.sh --help` lists every option.
 
 </details>
 
-> 🚧 **Honest status:** Squad is an **early beta** (**v0.5.0 is out**; see the banner at the top). All **eighteen** contest modes, the seven originals and the [eleven added in v0.2.0](#-new-modes-in-v020), run end to end against OpenRouter. You need your own [OpenRouter key](https://openrouter.ai/keys) with credit on it. Every cost is measured and sourced in [docs/costs.md](docs/costs.md).
+> 🚧 **Honest status:** Squad is an **early beta** (**v0.6.0 is out**; see the banner at the top). All **eighteen** contest modes, the seven originals and the [eleven added in v0.2.0](#-new-modes-in-v020), run end to end against OpenRouter. You need your own [OpenRouter key](https://openrouter.ai/keys) with credit on it. Every cost is measured and sourced in [docs/costs.md](docs/costs.md).
 
 **Jump to:** [Install](#-quick-start) · [Contest modes](#-the-arena-eighteen-contest-modes) · [New modes](#-new-modes-in-v020) · [The room](#-the-room) · [Costs](#-costs-and-the-safety-net) · [MCP](#-mcp-server) · [CLI](#-cli-one-shot-use) · [Config](#-configuration) · [Architecture](#-architecture) · [Manual](#-reference-manual) · [Troubleshooting](#-troubleshooting) · [Known limitations](#-known-limitations-beta) · [Roadmap](#-roadmap)
 
@@ -2465,6 +2465,7 @@ Reviewed against v0.5.0 on 2026-11-29. The first three are the ones most likely 
 | ✅ | **v0.3.0** | Context help (`F1`, `?`, `/help`), **breaking:** a bare `squad` starts a new session and `squad -r` resumes, per-session stores, offline fixture | 2026-11-29 |
 | ✅ | **v0.4.0** | Retryable failed-reply cards, pinned outcome bar, `squad sessions`, readline keys, typed recovery text, paste to the focused field | 2026-11-29 |
 | ✅ | **v0.5.0** | `Ctrl+P` command palette, help that answers first, `SQUAD_THEME` (auto, dark, light, mono) with colour-depth and `NO_COLOR` handling, a composer that grows with its draft, one lifecycle per contest, answer-first `/save` files for all eighteen modes | 2026-11-29 |
+| ✅ | **v0.6.0** | `@perplexity` as the seventh default member with search-aware budgets and cited sources, one panel frame for every screen, retry and recovery fixes, versioned CLI JSON records, private exports | 2026-11-30 |
 
 The full history is in [CHANGELOG.md](CHANGELOG.md).
 
@@ -2515,7 +2516,7 @@ Squad embeds two FIGlet fonts, **Standard** and **Small**, for its banners. They
 
 <img src="docs/media/divider.svg" alt="" width="100%">
 
-**Six minds, one room, zero consensus anxiety.** 🎙️🔥
+**Many minds, one room, zero consensus anxiety.** 🎙️🔥
 
 <sub>Built with Rust, Ratatui and a healthy fear of surprise invoices. Star the repo if a judge ever ruled in your favour. ⭐</sub>
 
