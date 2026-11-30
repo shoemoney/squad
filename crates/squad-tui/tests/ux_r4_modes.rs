@@ -598,3 +598,35 @@ fn negotiate_empty_messages_and_wide_words_remain_readable() {
                 .all(|word| !word.starts_with("abc") || word == "abcdefghij")))
     );
 }
+#[test]
+fn forecast_bar_handles_reversed_and_nonfinite_ranges() {
+    let mut a = squad_protocol::forecast::ForecastAggregate {
+        probabilities_pct: vec![40],
+        sorted_log_odds: vec![],
+        k: 0,
+        trimmed_log_odds: vec![],
+        l: 0.,
+        p: 0.4,
+        s: 0.,
+        low: 1.2,
+        high: -0.3,
+        minimum_pct: 40,
+        maximum_pct: 40,
+        split: None,
+    };
+    assert!(forecast::bar(&a).contains('█'));
+    a.low = f64::NAN;
+    a.high = f64::INFINITY;
+    assert!(!forecast::bar(&a).contains('░'));
+}
+#[test]
+fn forecast_heading_and_actor_are_evidence_based() {
+    let s: ForecastState = serde_json::from_value(state_json("AGGREGATING")).unwrap();
+    let mut v = forecast::View {
+        state: Some(s.clone()),
+        ..Default::default()
+    };
+    v.artifacts.insert(EventId::new(),artifact(s.contest_id,"forecast.estimate",json!({"probabilityPct":40,"rationale":"reason","baseRate":{"referenceClass":"rate","ratePct":null},"factors":[{"direction":"up","text":"one"},{"direction":"down","text":"two"},{"direction":"up","text":"three"}]})));
+    assert!(!forecast::render(&v).contains(&"POOLED".into()));
+    assert!(forecast::render(&v).contains(&"Estimate: 40%".into()));
+}
