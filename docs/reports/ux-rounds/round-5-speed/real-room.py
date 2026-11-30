@@ -38,6 +38,23 @@ try:
         subprocess.run(['pidstat', '-u', '-p', str(squad), '1', '30'], check=True)
         tmux('pipe-pane', '-t', 'room')
         print('idle_terminal_bytes=', output.stat().st_size, flush=True)
+    elif mode == 'typing':
+        samples = []
+        for n in range(100):
+            marker = f'key{n:03}'
+            started = time.monotonic()
+            send('-l', marker)
+            while marker not in tmux('capture-pane', '-p', '-t', 'room', capture_output=True, text=True).stdout:
+                if time.monotonic() - started > 2: raise RuntimeError('typing not visible')
+                time.sleep(.001)
+            samples.append((time.monotonic() - started) * 1000)
+            send(*(['BSpace'] * len(marker)))
+            # Wait for the preparation edit, so edits cannot coalesce with the measured key.
+            while marker in tmux('capture-pane', '-p', '-t', 'room', capture_output=True, text=True).stdout:
+                if time.monotonic() - started > 2: raise RuntimeError('erase not visible')
+                time.sleep(.001)
+        samples.sort()
+        print(f'typing samples=100 p99_upper_bound_ms={samples[98]:.3f} max_ms={samples[-1]:.3f}', flush=True)
     elif mode == 'profile':
         perf = subprocess.Popen(['sudo', '-n', 'perf', 'record', '-F', '499', '--call-graph', 'dwarf,8192', '-p', str(squad), '-o', str(root/'real.data'), '--', 'sleep', '20'])
         for n in range(80):
