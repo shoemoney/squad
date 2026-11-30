@@ -34,6 +34,7 @@ try:
     if mode == 'seed':
         send('-l', '@all Write an answer with evidence.'); send('Enter'); time.sleep(3)
     elif mode == 'idle':
+        time.sleep(float(os.environ.get('UX_SPEED_SETTLE_SECONDS', '0')))
         # Terminal output bytes provide a direct check for idle repaints.
         output = root / f'idle-{width}.bytes'
         tmux('pipe-pane', '-t', 'room', 'cat > '+shlex.quote(str(output)))
@@ -41,6 +42,13 @@ try:
         tmux('pipe-pane', '-t', 'room')
         print('idle_terminal_bytes=', output.stat().st_size, flush=True)
     elif mode == 'typing':
+        ready_started = time.monotonic()
+        while True:
+            frame = tmux('capture-pane', '-p', '-t', 'room', capture_output=True, text=True).stdout
+            if 'Historical message' in frame and 'INPUT ·' in frame: break
+            if time.monotonic() - ready_started > 10: raise RuntimeError('editor not ready: ' + frame)
+            time.sleep(.001)
+        print(f'editor_ready_wait_ms={(time.monotonic()-ready_started)*1000:.3f}', flush=True)
         samples = []
         for n in range(100):
             marker = f'key{n:03}'
