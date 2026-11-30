@@ -1,5 +1,6 @@
 //! Static tournament presentation. M5 adapters supply committed values; no local ranking.
 pub(crate) mod paint;
+pub(crate) mod progress;
 pub(crate) mod votes;
 use crate::fx::Palette;
 use paint::{Painter, heading};
@@ -38,6 +39,10 @@ pub struct Round {
     pub entries: Vec<Entry>,
     /// Accepted best-first order. Never sorted by the widget.
     pub ranking: Vec<Ranking>,
+    pub peer_summary: Option<String>,
+    pub peer_progress: Option<String>,
+    pub vote_details: Vec<String>,
+    pub elimination: Option<String>,
 }
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TournamentView {
@@ -87,6 +92,23 @@ pub struct TournamentRects {
     pub eliminations: Vec<(String, Rect)>,
     pub champion: Rect,
 }
+impl TournamentView {
+    pub fn peer_verdict(&self) -> Option<String> {
+        if self.judge_model != "peers" {
+            return None;
+        }
+        let winner = self.champion.as_ref()?;
+        let round = self.rounds.iter().rev().find(|r| !r.ranking.is_empty())?;
+        let winning = round.ranking.iter().find(|r| &r.nick == winner)?;
+        let opponent = round.ranking.iter().find(|r| &r.nick != winner)?;
+        Some(format!(
+            "Champion: @{winner} {} over @{} {} · entrants voted",
+            winning.peer_score.as_deref().unwrap_or("—"),
+            opponent.nick,
+            opponent.peer_score.as_deref().unwrap_or("forfeit")
+        ))
+    }
+}
 /// Renders a complete effects-off view and returns only visible effect anchors.
 pub fn render(
     view: &TournamentView,
@@ -100,7 +122,11 @@ pub fn render(
             &format!(
                 "{} TOURNAMENT · {}",
                 if view.expanded { "▾" } else { "▸" },
-                view.state
+                if view.judge_model == "peers" && view.state == "JUDGING" {
+                    "PEER VOTING"
+                } else {
+                    &view.state
+                }
             ),
             heading(palette),
         ),
@@ -113,7 +139,11 @@ pub fn render(
     p.text(&view.prompt, Style::default());
     let mut facts = vec![];
     if !view.judge_model.is_empty() {
-        facts.push(format!("Judge {}", view.judge_model));
+        facts.push(if view.judge_model == "peers" {
+            "Peer voting · entrants score each other blind".into()
+        } else {
+            format!("Judge {}", view.judge_model)
+        });
     }
     if view.current_round > 0 {
         facts.push(format!("round {}", view.current_round));
@@ -124,7 +154,12 @@ pub fn render(
     if !facts.is_empty() {
         p.text(&facts.join(" · "), Style::default());
     }
-    for (i, entrant) in view.entrants.iter().enumerate() {
+    for (i, entrant) in view
+        .entrants
+        .iter()
+        .enumerate()
+        .filter(|_| view.judge_model != "peers")
+    {
         let r = p.text(
             &format!(
                 "@{}{}{}",
@@ -159,11 +194,67 @@ pub fn render(
         if !r.is_empty() {
             rects.rounds.push((round.number, r));
         }
-        if !round.expanded {
+        if !round.expanded && view.judge_model != "peers" {
             continue;
         }
         if let Some(replay) = &round.replay {
             p.text(&format!("ROUND REPLAY · {replay}"), Style::default());
+        }
+        if let Some(progress) = &round.peer_progress {
+            p.text(progress, heading(palette));
+            if round.expanded {
+                for detail in &round.vote_details {
+                    p.text(detail, Style::default());
+                }
+            }
+        }
+        if let Some(summary) = &round.peer_summary {
+            p.text(summary, Style::default());
+        }
+        if view.judge_model == "peers" {
+            for (i, rank) in round.ranking.iter().enumerate() {
+                if round.expanded {
+                    p.text("", Style::default());
+                }
+                let r = p.text(
+                    &format!(
+                        "Round {} · @{} · {}{}",
+                        round.number,
+                        rank.nick,
+                        votes::score(rank).unwrap_or_else(|| "forfeit".into()),
+                        if rank.eliminated {
+                            " · ELIMINATED"
+                        } else {
+                            ""
+                        }
+                    ),
+                    heading(palette),
+                );
+                if !r.is_empty() {
+                    rects.rankings.push((round.number, rank.nick.clone(), r));
+                    if rank.eliminated {
+                        rects.eliminations.push((rank.nick.clone(), r));
+                    }
+                }
+                if round.expanded {
+                    if let Some(entry) = round.entries.iter().find(|e| e.nick == rank.nick) {
+                        p.text(
+                            &entry.text,
+                            Style::default().fg(palette.member(&rank.nick, i)),
+                        );
+                    }
+                    p.text(&rank.critique, Style::default());
+                }
+            }
+            if let Some(elimination) = &round.elimination {
+                p.text(elimination, heading(palette));
+            }
+            if !round.ranking.is_empty() {
+                continue;
+            }
+        }
+        if view.judge_model == "peers" && !round.expanded && round.peer_progress.is_some() {
+            continue;
         }
         for (i, entry) in round.entries.iter().enumerate() {
             let r = p.text(
@@ -173,7 +264,9 @@ pub fn render(
             if !r.is_empty() {
                 rects.entries.push((round.number, entry.nick.clone(), r));
             }
-            p.text(&entry.text, Style::default());
+            if view.judge_model != "peers" || round.expanded {
+                p.text(&entry.text, Style::default());
+            }
         }
         for (i, rank) in round.ranking.iter().enumerate() {
             let r = p.text(
@@ -204,17 +297,17 @@ pub fn render(
     }
     if let Some(champion) = &view.champion {
         rects.champion = p.text(
-            &format!(
-                "CHAMPION · @{champion}{}",
-                view.jury_rule
-                    .as_ref()
-                    .map_or_else(String::new, |r| format!(
-                        " · peers · {}",
-                        votes::decision(r)
-                    ))
-            ),
+            &view
+                .peer_verdict()
+                .unwrap_or_else(|| format!("CHAMPION · @{champion}")),
             heading(palette),
         );
+    }
+    if let Some(rule) = &view.jury_rule
+        && rule != "mean"
+        && rule != "median"
+    {
+        p.text(&format!("Decision: {rule}"), heading(palette));
     }
     if !view.placements.is_empty() {
         p.text("FINAL PLACEMENTS", heading(palette));

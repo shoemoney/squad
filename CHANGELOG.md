@@ -10,6 +10,14 @@ All notable changes to Squad will be documented in this file, following
 
 - A recording of the peer-voted tournament (`docs/media/full/tournament-peers.gif`, `.mp4` and a README cut `docs/media/tournament-peers.gif`), its tape and re-record script under `docs/demo/`, and a `peer-showcase` offline fixture scenario with distinct entries, critiques and scores for it.
 
+### Fixed
+
+- Peer tournaments now show one ballot-progress block per round instead of a stack of `@judge` cards. It counts received ballots against all original entrants, names the anonymous voter being waited for, and keeps ballot status behind F7. Eliminated entrants still appear as voters.
+- Round results group each entry with one score and its peer critiques. Scores normally use one decimal, with extra digits only when rounding would hide a difference. Participation is explained once per round, including why a five-voter round usually gives each entry four scores. Eliminations state the lowest-mean/median or tie-break decision; the final verdict names the winner, runner-up and both scores, and says the entrants voted.
+- Peer `/save` results and `/export tournament` use the same score and participation wording. Exports group attributed critiques under the scored entry, retain blind labels and individual ballot scores for audit, and omit duplicate ballot tables once the round ranking is accepted. Saved results identify peer voting rather than inventing a judge.
+- Long recovery notices reserve enough wrapped rows at narrow terminal sizes, so the accounting explanation is readable. Offline peer-showcase accounting was checked: all 34 tournament calls settle, including 20 ballots, with no fallback-judge call or unreleased reservation. Its tiny synthetic charges round to `$0.00` in the header.
+- Re-recorded the peer tournament GIFs and MP4 with the compact progress, grouped results and full final verdict. Single-judge tournament snapshots are unchanged.
+
 ## [0.7.0] - 2026-11-30 (candidate; unreleased)
 
 - Integrate guided setup, parallel model checks, free pricing labels, public model catalog and optional peer-voted tournaments.

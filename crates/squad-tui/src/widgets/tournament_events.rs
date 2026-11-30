@@ -26,6 +26,7 @@ impl TournamentView {
                     })
                     .collect(),
                 ranking: vec![],
+                ..Default::default()
             });
         }
         self.rounds
@@ -94,13 +95,28 @@ impl TournamentView {
                             .peer
                             .as_ref()
                             .and_then(|p| p.scores.iter().find(|s| s.entrant == row.nick))
-                            .map(|s| format!("{:.3}/10 · {} ballots", s.score, s.ballots)),
+                            .and_then(|_| {
+                                r.peer.as_ref().and_then(|p| {
+                                    squad_core::export::tournament_votes::score(p, &row.nick)
+                                })
+                            }),
                         nick: row.nick.to_string(),
                         score: row.score.map_or(0, i64::from),
-                        critique: votes::critique(r.peer.as_ref(), row, row.rank == 1),
+                        critique: votes::critique(r.peer.as_ref(), row),
                         eliminated: row.rank == r.ranking.len() as u32,
                     })
                     .collect();
+                if let Some(peer) = &r.peer {
+                    round.peer_summary =
+                        Some(squad_core::export::tournament_votes::participation(peer));
+                    round.elimination = r.ranking.last().map(|last| {
+                        format!(
+                            "Eliminated: @{} · {}",
+                            last.nick,
+                            squad_core::export::tournament_votes::elimination(peer)
+                        )
+                    });
+                }
                 return Some(FxCue::TournamentRankingReady {
                     contest_id: r.contest_id.to_string().parse().unwrap(),
                     round: r.round,

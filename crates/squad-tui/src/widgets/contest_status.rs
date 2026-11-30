@@ -840,18 +840,9 @@ pub fn result_summary(session: &crate::session::Session, state: &ContestState) -
     } else if kind == ContestKind::Tournament {
         summary = session.tournaments.get(&id).and_then(|v| {
             v.champion.as_ref().map(|winner| {
-                let jury = if v.judge_model == "peers" {
-                    format!(
-                        " · peers{}",
-                        v.jury_rule.as_ref().map_or_else(String::new, |r| format!(
-                            " · {}",
-                            super::tournament::votes::decision(r)
-                        ))
-                    )
-                } else {
-                    String::new()
-                };
-                format!("Champion: @{winner}{jury}")
+                v.peer_verdict()
+                    .map(|s| s.replace("/10", ""))
+                    .unwrap_or_else(|| format!("Champion: @{winner}"))
             })
         });
     }

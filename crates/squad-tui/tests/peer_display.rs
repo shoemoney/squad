@@ -1,0 +1,282 @@
+//! Presentation regression: committed peer events take a separate, compact path.
+use ratatui::{buffer::Buffer, layout::Rect};
+use serde_json::json;
+use squad_core::export::{
+    self, ExportSnapshot,
+    result::{self, ResultMeta},
+};
+use squad_protocol::*;
+use squad_tui::{
+    composed::Composed,
+    fx::{ColorTier, Palette},
+    session::Session,
+};
+
+fn nick(s: &str) -> MemberNick {
+    s.parse().unwrap()
+}
+fn event(payload: EnvelopePayload, seq: i64) -> CommittedEnvelope {
+    CommittedEnvelope {
+        base: EnvelopeBase {
+            version: 1,
+            id: EventId::new(),
+            room_id: MainRoom::Main,
+            correlation_id: EventId::new(),
+            causation_id: None,
+            sender: Actor::System,
+            recipients: vec![Recipient::Me],
+            created_at: std::time::SystemTime::now().into(),
+        },
+        content: payload,
+        commit: CommitFields {
+            seq: Cursor::new(seq).unwrap(),
+            accepted_at: std::time::SystemTime::now().into(),
+            commit_index: 0,
+            commit_size: 1,
+        },
+    }
+}
+fn peer() -> TournamentPeerRound {
+    let ballot = |voter: &str, target: &str, score, critique: &str| TournamentBallot {
+        voter: nick(voter),
+        labels: vec![("A".into(), nick(target))],
+        response: Some(
+            serde_json::from_value(
+                json!({"ranking":[{"label":"A", "score":score, "critique":critique}]}),
+            )
+            .unwrap(),
+        ),
+        failure: None,
+    };
+    TournamentPeerRound {
+        ballots: vec![
+            ballot("alpha", "beta", 7, "Needs a rollback."),
+            ballot("beta", "alpha", 9, "Clear recovery steps."),
+        ],
+        scores: vec![
+            TournamentPeerScore {
+                entrant: nick("alpha"),
+                score: 9.0,
+                median: Some(9.0),
+                ballots: 1,
+                last_place_votes: 0,
+            },
+            TournamentPeerScore {
+                entrant: nick("beta"),
+                score: 7.0,
+                median: Some(7.0),
+                ballots: 1,
+                last_place_votes: 1,
+            },
+        ],
+        rule: "median".into(),
+        actual_voters: 2,
+    }
+}
+#[test]
+fn score_precision_only_expands_to_distinguish_close_scores() {
+    let mut p = peer();
+    assert_eq!(
+        export::tournament_votes::score(&p, &nick("alpha")).as_deref(),
+        Some("9.0/10")
+    );
+    p.scores[0].score = 7.51;
+    p.scores[1].score = 7.52;
+    assert_eq!(
+        export::tournament_votes::score(&p, &nick("alpha")).as_deref(),
+        Some("7.51/10")
+    );
+    assert_eq!(
+        export::tournament_votes::score(&p, &nick("beta")).as_deref(),
+        Some("7.52/10")
+    );
+}
+#[test]
+fn peer_round_progress_and_grouped_verdict_use_committed_ballots() {
+    let id = ContestId::new();
+    let opened = CaseOpened {
+        case_id: CaseId::new(),
+        judge_invocation_id: EventId::new(),
+        work_id: None,
+        judge_model: Text::new("fixture/same-model").unwrap(),
+        material: CaseMaterial::Tournament {
+            material: TournamentCaseMaterial {
+                prompt: "Plan recovery".into(),
+                round: 1,
+                entries: vec![],
+            },
+        },
+        debate_id: None,
+        contest_id: Some(id),
+    };
+    let setup = EnvelopePayload::TournamentSetup(TournamentSetup {
+        contest_id: id,
+        prompt_message_id: MessageId::new(),
+        prompt: "Plan recovery".into(),
+        entrants: vec![nick("alpha"), nick("beta")],
+        judge_model: "fixture/judge".into(),
+        total_rounds: 1,
+        jury: TournamentJury::Peers,
+    });
+    let mut view = squad_tui::widgets::tournament::TournamentView::default();
+    view.apply_payload(&setup);
+    let state = EnvelopePayload::TournamentState(TournamentState {
+        contest_id: id,
+        state: TournamentStatus::Answering,
+        state_version: 1,
+        round: 1,
+        replay: 0,
+        survivors: vec![nick("alpha"), nick("beta")],
+        eliminated: vec![],
+        terminal_reason: None,
+    });
+    view.apply_payload(&state);
+    let p = peer();
+    let ballot = EnvelopePayload::ContestReport(ContestReport {
+        contest_id: id,
+        step_id: StepId::new(),
+        artifact_event_ids: vec![],
+        skipped_work_ids: vec![],
+        data: json!({"round":1,"peerBallot":p.ballots[0]}),
+    });
+    let mut s = Session::default();
+    s.cases.insert(opened.case_id, (&opened).into());
+    s.tournaments.insert(id, view);
+    s.snapshot.events = vec![
+        event(setup, 1),
+        event(state, 2),
+        event(EnvelopePayload::CaseOpened(opened), 3),
+        event(ballot, 4),
+    ];
+    let mut composed = Composed::default();
+    composed.prepare(&s, 120, &Palette::new(ColorTier::NoColor));
+    // The same case with a different owner is not mistaken for a peer ballot.
+    let rendered = composed
+        .transcript
+        .message(id.to_string().parse().unwrap())
+        .unwrap()
+        .widget_rows
+        .iter()
+        .map(|l| l.to_string())
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(rendered.contains("1/2 ballots received"), "{rendered}");
+    assert!(rendered.contains("Voter 2"), "{rendered}");
+    assert!(!rendered.contains("@judge"), "{rendered}");
+    assert_eq!(rendered.matches("Peer vote ·").count(), 1);
+    let ranking = TournamentRanking {
+        peer: Some(p.clone()),
+        contest_id: id,
+        case_id: CaseId::new(),
+        round: 1,
+        replay: 0,
+        ranking: vec![
+            TournamentRank {
+                nick: nick("alpha"),
+                rank: 1,
+                score: Some(9),
+                critique: Some("median; score 9.000/10; 1 ballots.\nVoter 1: duplicate".into()),
+                forfeited: false,
+            },
+            TournamentRank {
+                nick: nick("beta"),
+                rank: 2,
+                score: Some(7),
+                critique: None,
+                forfeited: false,
+            },
+        ],
+    };
+    let view = s.tournaments.get_mut(&id).unwrap();
+    view.apply_payload(&EnvelopePayload::TournamentRanking(ranking.clone()));
+    view.champion = Some("alpha".into());
+    assert_eq!(
+        view.peer_verdict().as_deref(),
+        Some("Champion: @alpha 9.0/10 over @beta 7.0/10 · entrants voted")
+    );
+    let mut buf = Buffer::empty(Rect::new(0, 0, 80, 80));
+    squad_tui::widgets::tournament::render(
+        view,
+        buf.area,
+        &mut buf,
+        &Palette::new(ColorTier::NoColor),
+    );
+    let rendered = buf.content.iter().map(|c| c.symbol()).collect::<String>();
+    assert!(!rendered.contains("9.000"));
+    assert!(rendered.contains("Voter 2: Clear recovery steps."));
+    assert!(rendered.contains("Eliminated: @beta · lowest median"));
+    let snap = ExportSnapshot {
+        events: vec![
+            s.snapshot.events[0].clone(),
+            event(EnvelopePayload::TournamentRanking(ranking), 5),
+            event(
+                EnvelopePayload::TournamentChampion(TournamentChampion {
+                    contest_id: id,
+                    champion: nick("alpha"),
+                    trophies: 1,
+                    placements: vec![
+                        TournamentPlacement {
+                            nick: nick("alpha"),
+                            placement: 1,
+                        },
+                        TournamentPlacement {
+                            nick: nick("beta"),
+                            placement: 2,
+                        },
+                    ],
+                }),
+                6,
+            ),
+        ],
+        ..Default::default()
+    };
+    let exported = export::render(&snap, ExportScope::Tournament, Some(id)).unwrap();
+    assert_eq!(
+        exported.matches("Clear recovery steps.").count(),
+        1,
+        "{exported}"
+    );
+    assert!(!exported.contains("judge peers"));
+    assert!(!exported.contains("9.000"));
+    assert!(
+        exported.contains("Final: alpha 9.0/10 over beta 7.0/10 · entrants voted."),
+        "{exported}"
+    );
+    let saved = result::render(
+        &exported,
+        ContestKind::Tournament,
+        &ResultMeta {
+            label: "Tournament".into(),
+            scope: "tournament".into(),
+            ..Default::default()
+        },
+    );
+    assert!(saved.contains("entrants voted"), "{saved}");
+    assert!(!saved.contains("9.000"));
+}
+
+#[test]
+fn failed_ballots_and_judge_tie_critique_are_explicit() {
+    let mut p = peer();
+    p.ballots[0].response = None;
+    p.ballots[0].failure = Some("voter unavailable".into());
+    p.actual_voters = 1;
+    p.rule = "judge fallback: below per-entry quorum".into();
+    let rank = TournamentRank {
+        nick: nick("beta"),
+        rank: 2,
+        score: None,
+        critique: Some(
+            "judge fallback; score 7.000/10; 0 ballots.\nJudge (fallback): 7/10 · Needs recovery."
+                .into(),
+        ),
+        forfeited: false,
+    };
+    assert_eq!(
+        export::tournament_votes::judge_critique(&rank),
+        Some("Judge (fallback): 7/10 · Needs recovery.")
+    );
+    assert!(export::tournament_votes::elimination(&p).contains("quorum"));
+    assert!(export::tournament_votes::participation(&p).contains("1 valid ballot."));
+    assert!(export::tournament_votes::critiques(&p, &nick("beta")).is_empty());
+}

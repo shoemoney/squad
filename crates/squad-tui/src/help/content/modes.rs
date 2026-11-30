@@ -82,7 +82,8 @@ pub static Tournament: HelpTopic = HelpTopic {
     ],
     tips: &[
         "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
-        "Availability and participant requirements are checked before admission.",
+        "With @peers, the round block counts received ballots. F7 toggles ballot progress, entries and critiques. Voter numbers follow the original entrant order, including eliminated entrants.",
+        "Entrants vote blind on other entries, never their own. Five or more valid voters use the mean; fewer use the median. The round result explains any tie or judge fallback.",
     ],
     see_also: &[HelpContext::Composer],
 };
