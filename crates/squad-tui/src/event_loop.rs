@@ -1,6 +1,7 @@
 //! The one scheduler for input, bounded feed work, acknowledgements and frames.
 use crate::{
     app::App,
+    clipboard::CopyRequest,
     fx::FrameSample,
     session::{FeedDelivery, RoomError, RoomFeed, RoomPort, RoomSnapshot},
     terminal, ui,
@@ -40,20 +41,133 @@ async fn wait_frame(deadline: Option<Instant>) {
     }
 }
 
+/// The result of a local clipboard tool, ready to be told to the user.
+#[derive(Debug)]
+pub struct CopyOutcome {
+    result: Result<(), String>,
+    sequence: String,
+    chars: usize,
+    tool: &'static str,
+}
+
 /// Write a pending copy request (OSC 52) to the terminal. The app only *requests* a copy; until
 /// this runs nothing reaches the host clipboard. A failed write says so instead of pretending.
 pub fn deliver_copy(app: &mut App, terminal_out: &mut impl io::Write) {
-    let Some(request) = app.take_copy() else {
-        return;
-    };
+    let _ = deliver_copy_via(app, terminal_out, None);
+}
+
+/// Deliver a pending copy: through the local clipboard tool when there is one (run off the UI
+/// thread, reported by [`finish_copy`]), otherwise as OSC 52 written to the terminal.
+pub fn deliver_copy_via(
+    app: &mut App,
+    terminal_out: &mut impl io::Write,
+    tool: Option<&crate::clipboard::LocalTool>,
+) -> Option<tokio::task::JoinHandle<CopyOutcome>> {
+    let request = app.take_copy()?;
+    app.dirty = true;
+    if let Some(tool) = tool.cloned() {
+        app.notice = Some(format!("Copying to the clipboard with {}…", tool.name));
+        let CopyRequest { sequence, text, .. } = request;
+        return Some(tokio::task::spawn_blocking(move || CopyOutcome {
+            result: crate::clipboard::copy_with(&tool, &text, crate::clipboard::TOOL_TIMEOUT),
+            chars: text.chars().count(),
+            sequence,
+            tool: tool.name,
+        }));
+    }
+    write_osc52(app, terminal_out, &request.sequence);
+    None
+}
+
+fn write_osc52(app: &mut App, terminal_out: &mut impl io::Write, sequence: &str) {
     let written = terminal_out
-        .write_all(request.sequence.as_bytes())
+        .write_all(sequence.as_bytes())
         .and_then(|()| terminal_out.flush());
     if written.is_err() {
         app.notice = Some(crate::clipboard::CopyError::Unavailable.feedback().into());
     }
-    app.dirty = true;
 }
+
+/// Say what happened to a local-tool copy. "Copied" only when the tool exited 0; on any failure the
+/// request goes to the terminal as OSC 52 instead, and the notice says so.
+pub fn finish_copy(app: &mut App, terminal_out: &mut impl io::Write, outcome: CopyOutcome) {
+    app.dirty = true;
+    match outcome.result {
+        Ok(()) => {
+            app.notice = Some(format!(
+                "Copied {} characters to the clipboard ({}).",
+                outcome.chars, outcome.tool
+            ));
+        }
+        Err(error) => {
+            write_osc52(app, terminal_out, &outcome.sequence);
+            if app.notice.is_none() || app.notice.as_deref().is_some_and(|n| n.starts_with("Copying")) {
+                app.notice = Some(format!(
+                    "{error}; copy requested through the terminal instead, delivery not confirmed. Use /export if blocked."
+                ));
+            }
+        }
+    }
+}
+
+/// SIGTERM, SIGHUP, SIGQUIT and SIGINT, registered up front so none can arrive unhandled.
+/// A terminal window closing sends SIGHUP; `pkill` and service managers send SIGTERM. Without a
+/// handler the process dies with the screen, mouse tracking and raw mode still switched on.
+pub struct ExitSignals {
+    #[cfg(unix)]
+    streams: Vec<(i32, tokio::signal::unix::Signal)>,
+}
+impl ExitSignals {
+    /// Must be called inside a tokio runtime. A signal that cannot be registered is skipped.
+    pub fn install() -> Self {
+        #[cfg(unix)]
+        {
+            use tokio::signal::unix::{SignalKind, signal};
+            let streams = [
+                (1, SignalKind::hangup()),
+                (2, SignalKind::interrupt()),
+                (3, SignalKind::quit()),
+                (15, SignalKind::terminate()),
+            ]
+            .into_iter()
+            .filter_map(|(number, kind)| signal(kind).ok().map(|stream| (number, stream)))
+            .collect();
+            Self { streams }
+        }
+        #[cfg(not(unix))]
+        Self {}
+    }
+    /// Resolves with the number of the first signal to arrive; pending forever where there are none.
+    pub async fn wait(&mut self) -> i32 {
+        #[cfg(unix)]
+        {
+            let waits = self.streams.iter_mut().map(|(number, stream)| {
+                Box::pin(async move {
+                    stream.recv().await;
+                    *number
+                })
+            });
+            let mut waits: Vec<_> = waits.collect();
+            if waits.is_empty() {
+                return pending().await;
+            }
+            std::future::poll_fn(move |cx| {
+                for wait in &mut waits {
+                    if let std::task::Poll::Ready(number) = wait.as_mut().poll(cx) {
+                        return std::task::Poll::Ready(number);
+                    }
+                }
+                std::task::Poll::Pending
+            })
+            .await
+        }
+        #[cfg(not(unix))]
+        pending().await
+    }
+}
+
+/// Set by the event loop while it owns signal handling; the terminal guard's own fallback stands down.
+pub static LOOP_OWNS_SIGNALS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 pub async fn run<B: Backend>(
     app: &mut App,
@@ -64,10 +178,22 @@ pub async fn run<B: Backend>(
 where
     B::Error: std::error::Error + 'static,
 {
-    run_with_clipboard(app, room, terminal, input, &mut io::stdout()).await
+    let tool = crate::clipboard::select_local_tool(&|key| std::env::var(key).ok(), std::env::consts::OS);
+    let mut signals = ExitSignals::install();
+    LOOP_OWNS_SIGNALS.store(true, std::sync::atomic::Ordering::SeqCst);
+    let signalled = run_with(app, room, terminal, input, &mut io::stdout(), tool.as_ref(), signals.wait()).await;
+    LOOP_OWNS_SIGNALS.store(false, std::sync::atomic::Ordering::SeqCst);
+    if let Some(signal) = signalled? {
+        // The room has shut down through the ordinary quit path; now put the terminal back and
+        // leave with the conventional status for a process ended by that signal.
+        let _ = terminal::restore_now();
+        std::process::exit(128 + signal);
+    }
+    Ok(())
 }
 
-/// `run`, with the writer that carries copy requests to the terminal made explicit.
+/// `run`, with the writer that carries copy requests to the terminal made explicit. Copies always
+/// go out as OSC 52 here, and no signal ends the loop.
 pub async fn run_with_clipboard<B: Backend, W: io::Write>(
     app: &mut App,
     room: Arc<dyn RoomPort>,
@@ -78,6 +204,28 @@ pub async fn run_with_clipboard<B: Backend, W: io::Write>(
 where
     B::Error: std::error::Error + 'static,
 {
+    run_with(app, room, terminal, input, clipboard, None, pending::<i32>())
+        .await
+        .map(|_| ())
+}
+
+/// The whole loop. `exit_signal` resolving ends it through the normal quit path (the room shuts
+/// down, in-flight work is aborted) and returns the signal number.
+pub async fn run_with<B: Backend, W: io::Write>(
+    app: &mut App,
+    room: Arc<dyn RoomPort>,
+    terminal: &mut Terminal<B>,
+    input: &mut mpsc::Receiver<io::Result<Event>>,
+    clipboard: &mut W,
+    tool: Option<&crate::clipboard::LocalTool>,
+    exit_signal: impl std::future::Future<Output = i32>,
+) -> Result<Option<i32>, Box<dyn std::error::Error>>
+where
+    B::Error: std::error::Error + 'static,
+{
+    tokio::pin!(exit_signal);
+    let mut signalled: Option<i32> = None;
+    let mut copy_job: Option<tokio::task::JoinHandle<CopyOutcome>> = None;
     // Subscribe first. Events committed during state() queue in the receiver;
     // canonical identity reconciliation removes duplicates after restoration.
     let mut feed = match room.subscribe(None) {
@@ -115,7 +263,7 @@ where
             let deadline = frame_deadline(now, last_draw, app.dirty, app.ui_deadline(), app.fx.next_wake()).map(|at| epoch + at);
             tokio::select! {
                 biased;
-                event = input.recv() => match event { Some(Ok(event)) => { app.handle(event, app.now()); deliver_copy(app, clipboard); }, Some(Err(e)) => return Err(Box::new(e) as Box<dyn std::error::Error>), None => { app.quit = true; } },
+                event = input.recv() => match event { Some(Ok(event)) => { app.handle(event, app.now()); if let Some(job) = deliver_copy_via(app, clipboard, tool) { copy_job = Some(job); } }, Some(Err(e)) => return Err(Box::new(e) as Box<dyn std::error::Error>), None => { app.quit = true; } },
                 _ = wait_frame(deadline) => {
                     let started = std::time::Instant::now();
                     let now = app.now(); app.expire(now);
@@ -125,6 +273,15 @@ where
                     terminal.draw(|frame| ui::render(app, frame, now))?;
                     app.draws += 1; app.dirty = false; last_draw = Some(app.now());
                     app.fx.observe_frame(FrameSample { draw_and_flush: started.elapsed(), bytes_per_second: 0, input_wait: Duration::ZERO });
+                },
+                signal = &mut exit_signal, if signalled.is_none() => { signalled = Some(signal); app.quit = true; },
+                done = async { match copy_job.as_mut() { Some(job) => job.await, None => pending().await } } => {
+                    copy_job = None;
+                    match done {
+                        Ok(outcome) => finish_copy(app, clipboard, outcome),
+                        Err(_) => app.notice = Some(crate::clipboard::CopyError::Unavailable.feedback().into()),
+                    }
+                    app.dirty = true;
                 },
                 _ = async { if theme_hint { tokio::time::sleep_until(theme_hint_at).await } else { pending().await } } => {
                     theme_hint = false;
@@ -174,9 +331,13 @@ where
         let _ = task.await;
     }
     let shutdown = room.shutdown().await;
+    if let Some(job) = copy_job {
+        // A copy still running when the room closes is let go; the tool finishes on its own.
+        drop(job);
+    }
     result?;
     shutdown?;
-    Ok(())
+    Ok(signalled)
 }
 fn reduce(app: &mut App, delivery: FeedDelivery) {
     let now = app.now();

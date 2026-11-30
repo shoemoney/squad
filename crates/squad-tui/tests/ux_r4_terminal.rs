@@ -120,7 +120,7 @@ fn a_failed_write_says_the_copy_did_not_happen() {
         }
     }
     let mut app = app(&[], (100, 30));
-    app.pending_copy = Some(squad_tui::clipboard::CopyRequest { sequence: "x".into(), feedback: "f" });
+    app.pending_copy = Some(squad_tui::clipboard::CopyRequest { sequence: "x".into(), feedback: "f", text: "x".into() });
     event_loop::deliver_copy(&mut app, &mut Broken);
     assert!(app.notice.as_deref().unwrap().contains("not confirmed"));
 }
@@ -327,4 +327,337 @@ fn a_split_background_reply_leaves_the_composer_empty() {
     press(&mut app, KeyCode::Char('o'), KeyModifiers::NONE);
     press(&mut app, KeyCode::Char('k'), KeyModifiers::NONE);
     assert_eq!(app.input.text(), "ok");
+}
+
+mod local_clipboard {
+    use squad_tui::clipboard::{LocalTool, copy_with, select_local_tool};
+    use std::{os::unix::fs::PermissionsExt, path::Path, time::Duration};
+
+    /// An executable named `name` in `dir`, whose body is the shell script `body`.
+    fn fake(dir: &Path, name: &str, body: &str) {
+        let path = dir.join(name);
+        std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+    fn env<'a>(path: &'a Path, extra: &'a [(&'a str, &'a str)]) -> impl Fn(&str) -> Option<String> + 'a {
+        move |key| {
+            if key == "PATH" {
+                return Some(path.display().to_string());
+            }
+            extra.iter().find(|(k, _)| *k == key).map(|(_, v)| (*v).to_owned())
+        }
+    }
+    fn picked(dir: &Path, os: &str, extra: &[(&str, &str)]) -> Option<String> {
+        select_local_tool(&env(dir, extra), os).map(|tool| tool.name.to_owned())
+    }
+
+    #[test]
+    fn macos_uses_pbcopy() {
+        let dir = tempfile::tempdir().unwrap();
+        fake(dir.path(), "pbcopy", "cat >/dev/null");
+        assert_eq!(picked(dir.path(), "macos", &[]).as_deref(), Some("pbcopy"));
+        let empty = tempfile::tempdir().unwrap();
+        assert_eq!(picked(empty.path(), "macos", &[]), None, "no pbcopy: OSC 52");
+    }
+
+    #[test]
+    fn linux_prefers_wayland_then_xclip_then_xsel() {
+        let dir = tempfile::tempdir().unwrap();
+        for name in ["wl-copy", "xclip", "xsel"] {
+            fake(dir.path(), name, "cat >/dev/null");
+        }
+        assert_eq!(picked(dir.path(), "linux", &[("WAYLAND_DISPLAY", "wayland-0"), ("DISPLAY", ":0")]).as_deref(), Some("wl-copy"));
+        assert_eq!(picked(dir.path(), "linux", &[("DISPLAY", ":0")]).as_deref(), Some("xclip"));
+        std::fs::remove_file(dir.path().join("xclip")).unwrap();
+        assert_eq!(picked(dir.path(), "linux", &[("DISPLAY", ":0")]).as_deref(), Some("xsel"));
+        assert_eq!(picked(dir.path(), "linux", &[]), None, "no display: nothing to talk to");
+        // Wayland without wl-copy still has XWayland's DISPLAY.
+        std::fs::remove_file(dir.path().join("wl-copy")).unwrap();
+        assert_eq!(picked(dir.path(), "linux", &[("WAYLAND_DISPLAY", "wayland-0"), ("DISPLAY", ":0")]).as_deref(), Some("xsel"));
+    }
+
+    #[test]
+    fn over_ssh_the_clipboard_is_the_other_machines_so_osc52_is_used() {
+        let dir = tempfile::tempdir().unwrap();
+        fake(dir.path(), "pbcopy", "cat >/dev/null");
+        fake(dir.path(), "xclip", "cat >/dev/null");
+        for var in ["SSH_TTY", "SSH_CONNECTION"] {
+            assert_eq!(picked(dir.path(), "macos", &[(var, "/dev/pts/3")]), None, "{var}");
+            assert_eq!(picked(dir.path(), "linux", &[("DISPLAY", ":0"), (var, "x")]), None, "{var}");
+        }
+        assert!(picked(dir.path(), "macos", &[("SSH_TTY", "")]).is_some(), "an empty value is not a session");
+        assert_eq!(picked(dir.path(), "windows", &[]), None);
+    }
+
+    #[test]
+    fn the_text_reaches_the_tool_on_stdin_and_success_means_exit_zero() {
+        let dir = tempfile::tempdir().unwrap();
+        let out = dir.path().join("captured");
+        fake(dir.path(), "xclip", &format!("cat > '{}'", out.display()));
+        let tool = select_local_tool(&env(dir.path(), &[("DISPLAY", ":0")]), "linux").unwrap();
+        copy_with(&tool, "synthetic sentinel\nsecond line", Duration::from_secs(5)).unwrap();
+        assert_eq!(std::fs::read_to_string(out).unwrap(), "synthetic sentinel\nsecond line");
+    }
+
+    #[test]
+    fn a_failing_or_missing_tool_is_reported_not_called_copied() {
+        let dir = tempfile::tempdir().unwrap();
+        fake(dir.path(), "xclip", "cat >/dev/null; exit 3");
+        let tool = select_local_tool(&env(dir.path(), &[("DISPLAY", ":0")]), "linux").unwrap();
+        assert_eq!(copy_with(&tool, "x", Duration::from_secs(5)).unwrap_err(), "xclip exited with 3");
+        let gone = LocalTool { name: "xclip", program: dir.path().join("nope"), args: &[] };
+        assert!(copy_with(&gone, "x", Duration::from_secs(5)).unwrap_err().contains("did not start"));
+    }
+
+    #[test]
+    fn a_tool_that_hangs_is_given_up_on_and_never_blocks_for_long() {
+        let dir = tempfile::tempdir().unwrap();
+        fake(dir.path(), "xclip", "sleep 30");
+        let tool = select_local_tool(&env(dir.path(), &[("DISPLAY", ":0")]), "linux").unwrap();
+        let started = std::time::Instant::now();
+        let error = copy_with(&tool, "x", Duration::from_millis(200)).unwrap_err();
+        assert_eq!(error, "xclip timed out");
+        assert!(started.elapsed() < Duration::from_secs(3));
+    }
+}
+
+mod copy_through_the_loop {
+    use super::*;
+    use squad_tui::clipboard::LocalTool;
+    use std::os::unix::fs::PermissionsExt;
+
+    fn tool_script(dir: &std::path::Path, body: &str) -> LocalTool {
+        let path = dir.join("xclip");
+        std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        LocalTool { name: "xclip", program: path, args: &[] }
+    }
+    async fn copy_a_reply(tool: Option<LocalTool>) -> (App, Vec<u8>) {
+        let room = Arc::new(FakeRoom::new());
+        let demo = room.start_demo();
+        while room.state().await.context.records.is_empty() {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        demo.abort();
+        let mut app = app(&[("SQUAD_FX", "off")], (100, 30));
+        let (tx, mut rx) = mpsc::channel(8);
+        for event in [
+            key(KeyCode::F(6), KeyModifiers::NONE),
+            key(KeyCode::Down, KeyModifiers::NONE),
+            key(KeyCode::Char('y'), KeyModifiers::CONTROL),
+        ] {
+            tx.send(Ok(event)).await.unwrap();
+        }
+        // Keep the channel open until the copy has been reported, then quit.
+        tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_millis(600)).await;
+            let _ = tx.send(Ok(key(KeyCode::Char('c'), KeyModifiers::CONTROL))).await;
+        });
+        let mut terminal = Terminal::new(TestBackend::new(100, 30)).unwrap();
+        let mut out = Vec::new();
+        event_loop::run_with(&mut app, room, &mut terminal, &mut rx, &mut out, tool.as_ref(), std::future::pending())
+            .await
+            .unwrap();
+        (app, out)
+    }
+
+    /// Terminal.app ignores OSC 52 (a macOS test: Ctrl+Y never changed the clipboard). With a local
+    /// tool the text goes to it, "Copied" is said only after exit 0, and no OSC 52 is written.
+    #[tokio::test]
+    async fn a_working_tool_gets_the_text_and_the_notice_says_copied() {
+        let dir = tempfile::tempdir().unwrap();
+        let captured = dir.path().join("captured");
+        let tool = tool_script(dir.path(), &format!("cat > '{}'", captured.display()));
+        let (app, out) = copy_a_reply(Some(tool)).await;
+        let notice = app.notice.clone().unwrap_or_default();
+        assert!(notice.starts_with("Copied ") && notice.contains("(xclip)"), "{notice}");
+        assert!(!std::fs::read_to_string(&captured).unwrap().is_empty());
+        assert!(out.is_empty(), "no OSC 52 when the tool did the job: {out:?}");
+    }
+
+    #[tokio::test]
+    async fn a_failing_tool_falls_back_to_osc52_and_says_so() {
+        let dir = tempfile::tempdir().unwrap();
+        let tool = tool_script(dir.path(), "cat >/dev/null; exit 1");
+        let (app, out) = copy_a_reply(Some(tool)).await;
+        let notice = app.notice.clone().unwrap_or_default();
+        assert!(notice.contains("xclip exited with 1") && notice.contains("not confirmed"), "{notice}");
+        assert!(!notice.starts_with("Copied"), "{notice}");
+        assert!(String::from_utf8_lossy(&out).starts_with("\x1b]52;c;"), "{out:?}");
+    }
+}
+
+/// A signal ends the loop through the ordinary quit (the room shuts down, work in flight is
+/// aborted) and reports which one, so the caller can leave with 128 + signal.
+#[tokio::test]
+async fn a_signal_ends_the_loop_through_the_normal_quit_and_is_reported() {
+    let mut app = app(&[("SQUAD_FX", "off")], (100, 30));
+    app.composed.started = true;
+    let (_tx, mut rx) = mpsc::channel::<std::io::Result<Event>>(8);
+    let mut terminal = Terminal::new(TestBackend::new(100, 30)).unwrap();
+    let mut out = Vec::new();
+    let signalled = event_loop::run_with(
+        &mut app,
+        Arc::new(FakeRoom::new()),
+        &mut terminal,
+        &mut rx,
+        &mut out,
+        None,
+        async {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+            15
+        },
+    )
+    .await
+    .unwrap();
+    assert_eq!(signalled, Some(15));
+    assert!(app.quit, "left through the quit path");
+}
+
+#[cfg(unix)]
+mod terminal_restoration {
+    use std::{io, sync::{Arc, atomic::{AtomicBool, Ordering}}, time::Duration};
+    use tokio::sync::mpsc;
+
+    /// Run `child` (an ignored test in this binary) on a real PTY, optionally send it a signal once
+    /// it says it is ready, and check what the terminal was left with.
+    const DRIVER: &str = r#"
+import errno, fcntl, os, pty, select, signal, struct, subprocess, sys, termios, time
+exe, child_name, signame, expect_status, expect_text = sys.argv[1:6]
+master, slave = pty.openpty()
+fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 30, 100, 0, 0))
+before = termios.tcgetattr(slave)
+def setup():
+    os.setsid()
+    fcntl.ioctl(0, termios.TIOCSCTTY, 0)
+child = subprocess.Popen([exe, "--ignored", "--exact", child_name, "--nocapture"],
+    stdin=slave, stdout=slave, stderr=slave,
+    env=dict(os.environ, TERM="xterm-256color", NO_COLOR="", COLORTERM=""), preexec_fn=setup)
+out = bytearray()
+os.set_blocking(master, False)
+def pump(t):
+    if not select.select([master], [], [], t)[0]:
+        return
+    try:
+        out.extend(os.read(master, 65536))
+    except (BlockingIOError, OSError) as e:
+        if isinstance(e, OSError) and e.errno not in (errno.EIO, errno.ENXIO):
+            raise
+deadline = time.monotonic() + 40
+try:
+    while b"PTY_READY" not in out:
+        assert time.monotonic() < deadline and child.poll() is None, ("never ready", bytes(out[-2000:]))
+        pump(0.1)
+    if signame != "none":
+        os.kill(child.pid, getattr(signal, signame))
+    while child.poll() is None and time.monotonic() < deadline:
+        pump(0.05)
+    for _ in range(20):
+        pump(0.05)
+    assert child.poll() is not None, ("child did not exit", bytes(out[-2000:]))
+    assert child.returncode == int(expect_status), ("exit status", child.returncode, bytes(out[-1500:]))
+    for seq in [b"\x1b[?1049l", b"\x1b[?2004l", b"\x1b[?1006l", b"\x1b[?25h"]:
+        assert seq in out, ("terminal not restored: missing", seq, bytes(out[-1500:]))
+    assert termios.tcgetattr(master) == before, "raw mode was left on"
+    if expect_text != "-":
+        assert out.rindex(expect_text.encode()) > out.rindex(b"\x1b[?1049l"), "message printed on the alternate screen"
+finally:
+    os.close(master); os.close(slave)
+    if child.poll() is None:
+        try: os.killpg(child.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError): pass
+        child.wait(timeout=2)
+"#;
+
+    fn drive(child: &str, signal: &str, status: i32, text: &str) {
+        let result = std::process::Command::new("python3")
+            .arg("-c")
+            .arg(DRIVER)
+            .arg(std::env::current_exe().unwrap())
+            .args([child, signal, &status.to_string(), text])
+            .output()
+            .unwrap();
+        assert!(
+            result.status.success(),
+            "{signal}: {}\n{}",
+            String::from_utf8_lossy(&result.stdout),
+            String::from_utf8_lossy(&result.stderr)
+        );
+    }
+
+    #[test]
+    fn sigterm_restores_the_terminal_and_exits_143() {
+        drive("terminal_restoration::pty_room_child", "SIGTERM", 143, "-");
+    }
+    #[test]
+    fn sighup_restores_the_terminal_and_exits_129() {
+        drive("terminal_restoration::pty_room_child", "SIGHUP", 129, "-");
+    }
+    #[test]
+    fn sigquit_restores_the_terminal_and_exits_131() {
+        drive("terminal_restoration::pty_room_child", "SIGQUIT", 131, "-");
+    }
+    #[test]
+    fn sigint_restores_the_terminal_and_exits_130() {
+        drive("terminal_restoration::pty_room_child", "SIGINT", 130, "-");
+    }
+    #[test]
+    fn a_signal_before_the_event_loop_starts_still_restores_the_terminal() {
+        drive("terminal_restoration::pty_startup_child", "SIGTERM", 143, "-");
+    }
+    #[test]
+    fn a_panic_restores_the_terminal_before_its_message_is_printed() {
+        drive("terminal_restoration::pty_panic_child", "none", 101, "PTY_PANIC_MESSAGE");
+    }
+
+    fn announce_ready_soon() {
+        std::thread::spawn(|| {
+            std::thread::sleep(Duration::from_millis(500));
+            println!("PTY_READY");
+        });
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    #[ignore = "PTY child, driven by the terminal_restoration tests"]
+    async fn pty_room_child() {
+        use squad_tui::{app::App, event_loop, fx::TerminalCaps, session::FakeRoom, terminal::TerminalGuard};
+        let guard = TerminalGuard::enter().unwrap();
+        let mut app = App::new(TerminalCaps::detect(false).unwrap());
+        let mut terminal = ratatui::Terminal::new(ratatui::backend::CrosstermBackend::new(io::stdout())).unwrap();
+        let (tx, mut input) = mpsc::channel(16);
+        let stop = Arc::new(AtomicBool::new(false));
+        let reader_stop = stop.clone();
+        std::thread::spawn(move || {
+            while !reader_stop.load(Ordering::Relaxed) {
+                if let Ok(true) = crossterm::event::poll(Duration::from_millis(30))
+                    && tx.blocking_send(crossterm::event::read()).is_err()
+                {
+                    break;
+                }
+            }
+        });
+        announce_ready_soon();
+        let result = event_loop::run(&mut app, Arc::new(FakeRoom::new()), &mut terminal, &mut input).await;
+        stop.store(true, Ordering::Relaxed);
+        drop(terminal);
+        guard.restore().unwrap();
+        result.unwrap();
+    }
+
+    /// The startup screen holds the terminal before any event loop exists.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    #[ignore = "PTY child, driven by the terminal_restoration tests"]
+    async fn pty_startup_child() {
+        let _guard = squad_tui::terminal::TerminalGuard::enter().unwrap();
+        announce_ready_soon();
+        tokio::time::sleep(Duration::from_secs(30)).await;
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    #[ignore = "PTY child, driven by the terminal_restoration tests"]
+    async fn pty_panic_child() {
+        let _guard = squad_tui::terminal::TerminalGuard::enter().unwrap();
+        println!("PTY_READY");
+        panic!("PTY_PANIC_MESSAGE");
+    }
 }

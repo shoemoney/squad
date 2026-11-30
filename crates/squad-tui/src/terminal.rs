@@ -106,6 +106,12 @@ pub fn query_synchronized_output<W: Write>(
     false
 }
 
+/// Put the terminal back now, whoever owns it: modes, screen and raw mode. Idempotent, and a
+/// later `TerminalGuard` drop finds nothing left to do. For paths that end the process.
+pub fn restore_now() -> io::Result<()> {
+    cleanup(None)
+}
+
 const OWNED: u64 = 1;
 const RAW: u64 = 2;
 const MODES: u64 = 4;
@@ -229,12 +235,30 @@ impl TerminalGuard {
         if mouse_capture_enabled(std::env::var("SQUAD_MOUSE").ok().as_deref()) {
             execute!(output, EnableMouseCapture)?;
         }
+        guard.stand_by_for_signals();
         guard.capabilities.synchronized_output =
             receive.is_some_and(|receive| query_synchronized_output(&mut output, receive));
         if probe_keyboard {
             guard.negotiate_keyboard()?;
         }
         Ok(guard)
+    }
+
+    /// Before the event loop owns signal handling (the startup screen), a terminating signal
+    /// still puts the terminal back before the process leaves with the conventional status.
+    /// The loop takes over, and this stands down, as soon as it starts.
+    fn stand_by_for_signals(&self) {
+        let Ok(handle) = tokio::runtime::Handle::try_current() else {
+            return;
+        };
+        let mut signals = crate::event_loop::ExitSignals::install();
+        handle.spawn(async move {
+            let signal = signals.wait().await;
+            if !crate::event_loop::LOOP_OWNS_SIGNALS.load(Ordering::SeqCst) {
+                let _ = cleanup(None);
+                std::process::exit(128 + signal);
+            }
+        });
     }
 
     /// Ask once when auto theme can use the answer. The event reader filters
