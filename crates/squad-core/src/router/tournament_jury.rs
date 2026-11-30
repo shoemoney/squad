@@ -112,7 +112,7 @@ pub fn tally(p: &mut TournamentPeerRound, entrants: &[MemberNick], roster: &[Mem
                 } else {
                     values.iter().map(|v| f64::from(*v)).sum::<f64>() / values.len().max(1) as f64
                 },
-                median: med,
+                median: (!values.is_empty()).then_some(med),
                 ballots: values.len(),
                 last_place_votes: last,
             }
@@ -121,7 +121,7 @@ pub fn tally(p: &mut TournamentPeerRound, entrants: &[MemberNick], roster: &[Mem
     p.scores.sort_by(|a, b| {
         b.score
             .total_cmp(&a.score)
-            .then(b.median.total_cmp(&a.median))
+            .then(b.median.unwrap_or(0.0).total_cmp(&a.median.unwrap_or(0.0)))
             .then(a.last_place_votes.cmp(&b.last_place_votes))
     });
     if p.scores.len() > 1 {

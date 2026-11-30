@@ -14,8 +14,12 @@ pub(super) fn render(out: &mut String, p: &TournamentPeerRound) {
     for s in &p.scores {
         let _ = writeln!(
             out,
-            "| {} | {:.3} | {} | {:.3} | {} |",
-            s.entrant, s.score, s.ballots, s.median, s.last_place_votes
+            "| {} | {:.3} | {} | {} | {} |",
+            s.entrant,
+            s.score,
+            s.ballots,
+            s.median.map_or_else(|| "—".into(), |v| format!("{v:.3}")),
+            s.last_place_votes
         );
     }
     out.push_str("\n| Voter | Entry | Blind label | Score | Critique |\n|---|---|---|---:|---|\n");

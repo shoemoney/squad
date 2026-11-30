@@ -291,7 +291,7 @@ pub struct TournamentBallot {
 pub struct TournamentPeerScore {
     pub entrant: MemberNick,
     pub score: f64,
-    pub median: f64,
+    pub median: Option<f64>,
     pub ballots: usize,
     pub last_place_votes: usize,
 }

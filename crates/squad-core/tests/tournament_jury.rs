@@ -178,3 +178,14 @@ fn blind_text_removes_author_nicks_even_inside_identifiers() {
     assert!(!text.to_lowercase().contains("member0"));
     assert!(text.contains("feasible plan"));
 }
+
+#[test]
+fn no_ballots_has_no_median() {
+    let mut p = poll(4, 0);
+    assert!(!tally(&mut p, &roster(4), &roster(4)));
+    assert!(
+        p.scores
+            .iter()
+            .all(|s| s.ballots == 0 && s.median.is_none())
+    );
+}
