@@ -94,6 +94,21 @@ fn store_failure(session: &Session, error: rusqlite::Error) -> RoomError {
     damaged(session, error)
 }
 
+// Session metadata locks must be released at scope exit, even if a concurrent
+// fork temporarily inherited their file description before exec. Closing just
+// our descriptor leaves flock held by that child. Match core's RoomLease.
+struct SessionLease(RoomLock);
+impl SessionLease {
+    fn acquire(path: &Path) -> std::io::Result<Self> {
+        RoomLock::acquire(path).map(Self)
+    }
+}
+impl Drop for SessionLease {
+    fn drop(&mut self) {
+        let _ = self.0.file().unlock();
+    }
+}
+
 /// `None` creates only for an interactive launch. `Some("")` means newest.
 /// One-shot commands always select an existing session. Index writes serialize
 /// selection/migration; the runtime retains its own per-session room lock.
@@ -111,6 +126,22 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
     }
     squad_core::room::check_data_dir(root)?;
     private_dir(root)?;
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    let _index_lock = loop {
+        match SessionLease::acquire(&root.join("sessions.lock")) {
+            Ok(lock) => break lock,
+            Err(error)
+                if error.kind() == std::io::ErrorKind::WouldBlock
+                    && std::time::Instant::now() < deadline =>
+            {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                return Err(unavailable("session index is busy; retry shortly"));
+            }
+            Err(error) => return Err(data_error(root, error)),
+        }
+    };
     // Retry abandoned starts, including a discard interrupted between folder
     // removal and index removal. The receipt lives outside the removed folder.
     let mut abandoned = std::collections::BTreeSet::new();
@@ -137,7 +168,7 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
     }
     for id in abandoned {
         let data_dir = root.join("sessions").join(&id);
-        discard_failed_start(
+        discard_failed_start_locked(
             root,
             &Session {
                 id,
@@ -146,22 +177,6 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
             },
         );
     }
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
-    let _index_lock = loop {
-        match RoomLock::acquire(&root.join("sessions.lock")) {
-            Ok(lock) => break lock,
-            Err(error)
-                if error.kind() == std::io::ErrorKind::WouldBlock
-                    && std::time::Instant::now() < deadline =>
-            {
-                std::thread::sleep(std::time::Duration::from_millis(10));
-            }
-            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
-                return Err(unavailable("session index is busy; retry shortly"));
-            }
-            Err(error) => return Err(data_error(root, error)),
-        }
-    };
     let mut notices = Vec::new();
     let mut index = open_index(root, &mut notices)?;
     migrate(root, &mut notices)?;
@@ -370,7 +385,7 @@ fn migrate(root: &Path, notices: &mut Vec<String>) -> Result<(), RoomError> {
     if !state.exists() && !root.join("squad.db").exists() {
         return Ok(());
     }
-    let _lock = RoomLock::acquire(&root.join("main.lock")).map_err(unavailable)?;
+    let _lock = SessionLease::acquire(&root.join("main.lock")).map_err(unavailable)?;
     if !state.exists() {
         marker(root, &uuid::Uuid::now_v7().to_string())?;
     }
@@ -744,15 +759,21 @@ fn finish_startup_discard(root: &Path, session: &Session, receipt: &Path) {
 
 /// Roll back a new interactive allocation only when it contains no events, attempts or budget records.
 pub fn discard_failed_start(root: &Path, session: &Session) {
-    let Ok(_index_lock) = RoomLock::acquire(&root.join("sessions.lock")) else {
+    let Ok(_index_lock) = SessionLease::acquire(&root.join("sessions.lock")) else {
         return;
     };
+    discard_failed_start_locked(root, session);
+}
+
+// Caller holds sessions.lock, including discovery after it has waited for a
+// concurrent index update. Never skip cleanup merely because that update raced it.
+fn discard_failed_start_locked(root: &Path, session: &Session) {
     let receipt = root.join(format!(".startup-discard-{}", session.id));
     if receipt.is_file() && !session.data_dir.exists() {
         finish_startup_discard(root, session, &receipt);
         return;
     }
-    let Ok(_room_lock) = RoomLock::acquire(&session.data_dir.join("main.lock")) else {
+    let Ok(_room_lock) = SessionLease::acquire(&session.data_dir.join("main.lock")) else {
         return;
     };
     if receipt.is_file() && !session.data_dir.join("squad.db").exists() {
@@ -820,6 +841,24 @@ impl Drop for StartupAllocation {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
+    #[test]
+    fn session_lease_unlocks_while_an_inherited_descriptor_is_still_open() {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("sessions.lock");
+        let lock = SessionLease::acquire(&path).unwrap();
+        // dup and fork both retain the same open file description. CLOEXEC
+        // does not release a forked child's descriptor until that child execs.
+        let inherited = lock.0.file().try_clone().unwrap();
+        drop(lock);
+        let replacement = SessionLease::acquire(&path);
+        assert!(
+            replacement.is_ok(),
+            "scope exit must release the lease even before the inherited descriptor closes"
+        );
+        drop(inherited);
+    }
+
     #[test]
     fn startup_discard_receipt_finishes_index_cleanup_after_folder_removal() {
         let root = tempfile::tempdir().unwrap();
