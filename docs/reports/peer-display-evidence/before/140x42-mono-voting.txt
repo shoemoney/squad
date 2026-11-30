@@ -1,0 +1,42 @@
+ SQUAD   /   01a22e99-997a-735b-9bcb-7c9af58fe573
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.83 · remaining $199.15 · 1 unknown
+claude · 0
+idle W0 L0           │▾ Judging · @judge · fixture/member1
+n/a tok · n/a        │Tournament · round 1 · Pitch a tool that ends "works on my machine". Two sentences.
+fable · 1            │@judge · awaiting ruling
+idle W0 L0
+n/a tok · n/a        │▾ Judging · @judge · fixture/member2
+gemini · 2           │Tournament · round 1 · Pitch a tool that ends "works on my machine". Two sentences.
+idle W0 L0           │@judge · awaiting ruling
+n/a tok · n/a
+grok · 3             │▾ Judging · @judge · fixture/member3
+idle W0 L0           │Tournament · round 1 · Pitch a tool that ends "works on my machine". Two sentences.
+n/a tok · n/a        │@judge · awaiting ruling
+muse · 4
+idle W0 L0 out       │▾ Judging · @judge · fixture/member4
+n/a tok · n/a        │Tournament · round 1 · Pitch a tool that ends "works on my machine". Two sentences.
+                     │@judge · awaiting ruling
+
+                     │▾ Judging · @judge · fixture/member0
+                     │Tournament · round 2 · Pitch a tool that ends "works on my machine". Two sentences.
+                     │@judge · awaiting ruling
+
+                     │▾ Judging · @judge · fixture/member1
+                     │Tournament · round 2 · Pitch a tool that ends "works on my machine". Two sentences.
+                     │@judge · awaiting ruling
+
+                     │▾ Judging · @judge · fixture/member2
+                     │Tournament · round 2 · Pitch a tool that ends "works on my machine". Two sentences.
+                     │@judge · awaiting ruling
+
+                     │▾ Judging · @judge · fixture/member3
+                     │Tournament · round 2 · Pitch a tool that ends "works on my machine". Two sentences.
+                     │@judge · awaiting ruling
+
+Provider work: 0s elapsed (includes queue). /stop cancels.
+First token ≤90s; idle ≤30s. Reply calls ≤300s including 2 tries; contest calls ≤300s/try, up to 3 tries.
+Next: Wait for accounting to settle, or press Esc to dismiss this notice. Cost unknown: pending is a held reserve, unknown counts calls
+… F1 for details ·
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

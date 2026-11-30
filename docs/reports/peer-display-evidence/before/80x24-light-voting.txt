@@ -1,0 +1,24 @@
+ SQUAD   /   01a22e99-997a-7390-b1a1-52b40a53d054
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.89 · remaining $199.10 · 1 unknown
+claude · 0       │▾ Judging · @judge · fixture/member4
+idle W0 L0       │Tournament · round 1 · Pitch a tool that ends "works on my
+fable · 1        │machine". Two sentences.
+idle W0 L0       │@judge · awaiting ruling
+gemini · 2
+idle W0 L0       │▾ Judging · @judge · fixture/member0
+grok · 3         │Tournament · round 2 · Pitch a tool that ends "works on my
+idle W0 L0       │machine". Two sentences.
+muse · 4         │@judge · awaiting ruling
+idle W0 L0 out
+                 │▾ Judging · @judge · fixture/member1
+                 │Tournament · round 2 · Pitch a tool that ends "works on my
+                 │machine". Two sentences.
+                 │@judge · awaiting ruling
+
+Provider work: 1s elapsed (includes queue). /stop cancels.
+First token ≤90s; idle ≤30s. Reply calls ≤300s including 2 tries; contest calls
+≤300s/try, up to 3 tries.
+… F1 for details ·
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
