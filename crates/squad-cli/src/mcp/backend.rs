@@ -383,6 +383,16 @@ fn tournament_command(args: &StartArgs) -> Result<String, BackendError> {
         }
         raw.push(ch);
     }
+    match args.jury.as_deref().unwrap_or("judge") {
+        "judge" => {}
+        "peers" => raw.push_str(" @peers"),
+        _ => {
+            return Err(BackendError::new(
+                ErrorCode::INVALID_COMMAND,
+                "jury must be judge or peers",
+            ));
+        }
+    }
     Ok(raw)
 }
 
@@ -574,7 +584,7 @@ impl<'a> Run<'a> {
     }
 
     fn summary(&self, activity: &ContestActivity) -> Value {
-        json!({
+        let mut summary = json!({
             "runId": self.id,
             "contestId": self.state.contest_id,
             "status": self.status(),
@@ -588,7 +598,15 @@ impl<'a> Run<'a> {
             "work": activity.work,
             "usage": activity.usage,
             "errors": self.errors,
-        })
+        });
+        if let Some(p) = self.preflight
+            && p.settings["jury"] == "peers"
+        {
+            summary["jury"] = "peers".into();
+            summary["votingCalls"] = p.settings["votingCalls"].clone();
+            summary["modelCalls"] = p.estimate.model_calls.into();
+        }
+        summary
     }
 }
 

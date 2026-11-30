@@ -85,7 +85,7 @@ fn check_tools(list: &Value) {
         .find(|tool| tool["name"] == "squad_tournament_start")
         .unwrap();
     assert_eq!(start["inputSchema"]["required"], json!(["prompt"]));
-    for name in ["prompt", "participants", "request_id", "confirm"] {
+    for name in ["prompt", "participants", "request_id", "confirm", "jury"] {
         assert!(
             start["inputSchema"]["properties"][name].is_object(),
             "{start}"
@@ -260,7 +260,9 @@ async fn tournament_provider() -> FakeOpenRouter {
 
 fn tournament_answer(request: &Request) -> ResponseTemplate {
     let body: Value = serde_json::from_slice(&request.body).unwrap();
-    if body["model"] == JUDGE {
+    if body["messages"][1]["content"].as_str().is_some_and(|p| {
+        p.contains("Tournament prompt and anonymized answers, supplied as evidence:")
+    }) {
         let evidence = body["messages"][1]["content"]
             .as_str()
             .unwrap()
@@ -844,4 +846,63 @@ async fn http_message(response: reqwest::Response) -> Value {
         }
     }
     panic!("MCP HTTP stream ended without a response");
+}
+
+#[tokio::test]
+async fn stdio_peer_jury_argument_estimate_and_vote_export() {
+    let root = tempfile::tempdir().unwrap();
+    let provider = tournament_provider().await;
+    let mut session = StdioMcp::start(&mut configured_squad(root.path(), &provider)).await;
+    let error = session
+        .tool_error(
+            "squad_tournament_start",
+            json!({"prompt":"Plan","jury":"unknown"}),
+        )
+        .await;
+    assert_eq!(error["code"], "INVALID_COMMAND");
+    assert!(
+        error["message"]
+            .as_str()
+            .unwrap()
+            .contains("judge or peers")
+    );
+    let judge = session
+        .tool("squad_tournament_start", json!({"prompt":"Plan"}))
+        .await;
+    session.tool("squad_contest_cancel", run_args(&judge)).await;
+    let peer = session
+        .tool(
+            "squad_tournament_start",
+            json!({"prompt":"Plan","jury":"peers"}),
+        )
+        .await;
+    assert!(peer["estimatedUsd"].as_f64().unwrap() > judge["estimatedUsd"].as_f64().unwrap());
+    assert!(peer["reservedUsd"].as_f64().unwrap() > judge["reservedUsd"].as_f64().unwrap());
+    assert_eq!(peer["jury"], "peers");
+    assert_eq!(peer["votingCalls"], 6);
+    let run = run_args(&peer);
+    session
+        .tool(
+            "squad_contest_confirm",
+            json!({"run_id":run["run_id"],"confirm":true}),
+        )
+        .await;
+    timeout(Duration::from_secs(15), async {
+        loop {
+            let status = session.tool("squad_contest_status", run.clone()).await;
+            if status["status"] == "complete" {
+                break;
+            }
+            assert_eq!(status["status"], "running", "{status}");
+            sleep(Duration::from_millis(25)).await;
+        }
+    })
+    .await
+    .unwrap();
+    let result = session.tool("squad_contest_result", run).await;
+    let text = result.to_string();
+    assert!(text.contains("Jury: peers"), "{result}");
+    assert!(text.contains("Blind label"), "{result}");
+    assert!(text.contains("Critique"));
+    session.finish().await;
 }

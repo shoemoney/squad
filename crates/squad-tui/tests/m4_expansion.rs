@@ -65,6 +65,7 @@ fn tournament_rankings_expand_through_the_presentation_cache() {
             status: "complete".into(),
         }],
         ranking: vec![Ranking {
+            peer_score: None,
             nick: "claude".into(),
             score: 9,
             critique: "Sharp and well argued".into(),
@@ -696,4 +697,34 @@ fn large_ledger_grid_map_tree_and_matrix_reports_navigate_and_render_visible_row
             }
         }
     }
+}
+
+#[test]
+fn peer_fractional_score_survives_the_presentation_cache() {
+    let mut app = app();
+    let id = ContestId::new();
+    let mut view = TournamentView::new("Peer plan", vec![]);
+    view.state = "COMPLETE".into();
+    view.judge_model = "peers".into();
+    view.rounds = vec![Round {
+        number: 1,
+        remaining: 3,
+        expanded: false,
+        replay: None,
+        entries: vec![],
+        ranking: vec![Ranking {
+            peer_score: Some("7.500/10 · 2 ballots".into()),
+            nick: "claude".into(),
+            score: 0,
+            critique: "Voter 1: add evidence".into(),
+            eliminated: false,
+        }],
+    }];
+    app.session.tournaments.insert(id, view);
+    draw(&mut app);
+    f7(&mut app);
+    let expanded = draw(&mut app);
+    assert!(expanded.contains("7.500/10"), "{expanded}");
+    assert!(expanded.contains("2 ballots"), "{expanded}");
+    assert!(!expanded.contains("@claude · 0"));
 }

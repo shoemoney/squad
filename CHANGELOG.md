@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Added
 
+- Optional tournament peer jury (`@peers`, MCP `jury: "peers"`), durable blind ballots, anonymised revision feedback, quorum fallback, and transparent vote exports.
+
 - `docs/terminal-support.md` (which terminals are verified and which are guesses), `docs/onboarding-checklist.md`, and demos re-recorded on the v0.5.0 offline fixture.
 - Performance measurement harness (`ux_r4_speed`, long-session and startup sampling) and the round-4 speed report.
 

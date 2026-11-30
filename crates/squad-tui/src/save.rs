@@ -1,6 +1,8 @@
 //! `/save`: write a shareable result of the newest finished contest (or the last
 //! assistant message) as Markdown next to where squad was launched. The result is
 //! answer-first; `/export` stays the complete transcript and evidence.
+#[path = "save_peer.rs"]
+mod peer;
 use crate::actions::scope_for;
 use crate::session::{RoomPort, Session, contest_active};
 use squad_core::export::result::{self, ResultMeta};
@@ -379,6 +381,9 @@ fn run_meta(
             *cost.get_or_insert(0.0) += c;
         }
         date = Some(event.base.created_at.format("%Y-%m-%d").to_string());
+    }
+    if session.snapshot.events.iter().any(|e|matches!(&e.content,EnvelopePayload::TournamentSetup(s) if s.contest_id==id && s.jury==TournamentJury::Peers)) {
+        cost=peer::cost(&session.snapshot.events,id);
     }
     let label = {
         let label = squad_protocol::human::label(&kind);

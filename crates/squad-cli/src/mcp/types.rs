@@ -4,6 +4,8 @@ use serde::Deserialize;
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct StartArgs {
+    /// Jury: judge (default) or peers (all original entrants vote every round).
+    pub jury: Option<String>,
     /// The brief each entrant should answer.
     pub prompt: String,
     /// Member nicknames. Omit this field to use the full roster.

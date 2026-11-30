@@ -61,7 +61,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Start a multi-model elimination tournament for a brief, such as selecting the best comprehensive product/build plan. Omit participants for @all. Returns a runId immediately; poll status and retrieve result separately. Paid work starts automatically when estimated cost is at or below SQUAD_DEBATE_CONFIRM_USD (default $2); larger estimates require human approval unless --allow-self-confirm allows the client to confirm=true. SQUAD_DAILY_MAX_USD (default $150 per day) always applies; there is no per-run hard cap. Returns estimatedUsd and reservedUsd even for automatic starts. Supply a stable request_id UUID when retrying to avoid duplicate runs.",
+        description = "Start a multi-model elimination tournament. jury is judge (default) or peers (every original entrant votes each round). For a brief, such as selecting the best comprehensive product/build plan. Omit participants for @all. Returns a runId immediately; poll status and retrieve result separately. Paid work starts automatically when estimated cost is at or below SQUAD_DEBATE_CONFIRM_USD (default $2); larger estimates require human approval unless --allow-self-confirm allows the client to confirm=true. SQUAD_DAILY_MAX_USD (default $150 per day) always applies; there is no per-run hard cap. Returns estimatedUsd and reservedUsd even for automatic starts. Supply a stable request_id UUID when retrying to avoid duplicate runs.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,

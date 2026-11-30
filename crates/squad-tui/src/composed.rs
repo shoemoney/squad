@@ -1002,7 +1002,10 @@ impl Composed {
                         for rank in &round.ranking {
                             lines.push(format!(
                                 "@{} · {} · {}",
-                                rank.nick, rank.score, rank.critique
+                                rank.nick,
+                                widgets::tournament::votes::score(rank)
+                                    .unwrap_or_else(|| rank.score.to_string()),
+                                rank.critique
                             ));
                         }
                     }

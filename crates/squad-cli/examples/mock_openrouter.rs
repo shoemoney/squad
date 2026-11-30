@@ -46,7 +46,8 @@ fn list_cli_names_every_scenario() {
             "catalog-down",
             "accounting-timeout",
             "one-member-offline",
-            "human-steps"
+            "human-steps",
+            "peer-jury"
         ]
     );
 }

@@ -796,7 +796,20 @@ pub fn result_summary(session: &crate::session::Session, state: &ContestState) -
             .tournaments
             .get(&id)
             .and_then(|v| v.champion.as_ref())
-            .map(|winner| format!("Champion: @{winner}"));
+            .map(|winner| {
+                format!(
+                    "Champion: @{winner}{}",
+                    if session
+                        .tournaments
+                        .get(&id)
+                        .is_some_and(|v| v.judge_model == "peers")
+                    {
+                        " · peers"
+                    } else {
+                        ""
+                    }
+                )
+            });
     }
     match summary.filter(|s| !s.trim().is_empty()) {
         Some(summary) => {

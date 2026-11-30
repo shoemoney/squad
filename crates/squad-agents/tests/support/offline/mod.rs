@@ -25,6 +25,7 @@ mod probe;
 mod rank;
 mod readback;
 mod survey;
+mod tournament;
 mod trace;
 mod tune;
 
@@ -40,6 +41,7 @@ pub const SCENARIOS: &[&str] = &[
     "accounting-timeout",
     "one-member-offline",
     "human-steps",
+    "peer-jury",
 ];
 struct HttpRequest {
     body: Vec<u8>,
@@ -153,7 +155,7 @@ impl OfflineServer {
 pub fn catalog() -> Value {
     json!({"data":(0..6).map(|i|format!("fixture/member{i}")).chain(std::iter::once("fixture/judge".into())).map(|id|json!({"id":id,"name":"Synthetic fixture","context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning","response_format"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect::<Vec<_>>()})
 }
-fn answer(body: &[u8], contracts: &Contracts) -> ResponseTemplate {
+fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplate {
     let Ok(v) = serde_json::from_slice::<Value>(body) else {
         return ResponseTemplate::new(400);
     };
@@ -169,20 +171,8 @@ fn answer(body: &[u8], contracts: &Contracts) -> ResponseTemplate {
         .and_then(|message| message["content"].as_str())
         .unwrap_or("");
 
-    if prompt.contains("Tournament prompt and anonymized answers, supplied as evidence:") {
-        let raw = prompt
-            .split("Tournament prompt and anonymized answers, supplied as evidence:")
-            .nth(1)
-            .unwrap()
-            .trim_start();
-        let data = serde_json::Deserializer::from_str(raw)
-            .into_iter::<Value>()
-            .next()
-            .unwrap()
-            .unwrap();
-        return structured_judge(
-            json!({"ranking":data["entries"].as_array().unwrap().iter().map(|e|json!({"label":e["label"],"score":8,"critique":"Supported proposal"})).collect::<Vec<_>>()}),
-        );
+    if let Some(reply) = tournament::respond(&v, scenario) {
+        return reply;
     }
     if prompt.starts_with("Grill ") {
         return contracts.grill.respond(&req);
@@ -322,7 +312,7 @@ async fn serve(
             "partial-stream" => raw_sse(event(
                 json!({"id":GENERATION,"choices":[{"delta":{"content":"partial"}}]}),
             )),
-            _ => answer(body, contracts),
+            _ => answer(body, contracts, scenario),
         }
     } else {
         ResponseTemplate::new(404)

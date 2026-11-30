@@ -78,6 +78,9 @@ pub fn describe(token: &str, models: &[Model]) -> String {
         return crate::help::topic(*context).title.into();
     }
     if let Some(nick) = token.strip_prefix('@') {
+        if nick == "peers" {
+            return "Tournament peer jury: all original entrants vote".into();
+        }
         if nick == "all" {
             return "Every room member".into();
         }
@@ -104,6 +107,7 @@ pub fn examples(ctx: &ParseContext) -> Vec<String> {
     let mut examples = vec![
         "@all what's the most underrated Unix command?".into(),
         "@all $tournament plan a falling-block puzzle game".into(),
+        "@all $tournament plan a falling-block puzzle game @peers".into(),
         "/set ROUNDS 3".into(),
         "/who".into(),
         "/help".into(),

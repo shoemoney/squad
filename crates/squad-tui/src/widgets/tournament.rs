@@ -1,5 +1,6 @@
 //! Static tournament presentation. M5 adapters supply committed values; no local ranking.
 pub(crate) mod paint;
+pub(crate) mod votes;
 use crate::fx::Palette;
 use paint::{Painter, heading};
 use ratatui::{buffer::Buffer, layout::Rect, style::Style};
@@ -21,6 +22,7 @@ pub struct Entry {
 }
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Ranking {
+    pub peer_score: Option<String>,
     pub nick: String,
     pub score: i64,
     pub critique: String,
@@ -170,7 +172,9 @@ pub fn render(
                     "{}. @{} · {}{}",
                     i + 1,
                     rank.nick,
-                    if rank.score == 0 {
+                    if let Some(score) = votes::score(rank) {
+                        score
+                    } else if rank.score == 0 {
                         "forfeit".into()
                     } else {
                         format!("score {}", rank.score)

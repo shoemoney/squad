@@ -1,0 +1,67 @@
+//! Peer saves count attempt identities, not repeated accounting snapshots.
+use squad_protocol::*;
+pub(super) fn cost(events: &[CommittedEnvelope], id: ContestId) -> Option<f64> {
+    let mut costs = std::collections::BTreeMap::new();
+    for event in events {
+        if let EnvelopePayload::UsageRecord(u) = &event.content
+            && u.contest_id == Some(id)
+            && let Some(cost) = u
+                .usage
+                .as_ref()
+                .and_then(|u| u.cost_usd)
+                .or(u.estimated_cost_usd)
+        {
+            costs.insert((u.work_id, u.attempt), cost);
+        }
+    }
+    (!costs.is_empty()).then(|| costs.values().sum())
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn updates_to_one_attempt_are_counted_once() {
+        let id = ContestId::new();
+        let work = WorkId::new();
+        let make = |cost: f64| {
+            let payload = EnvelopePayload::UsageRecord(UsageRecord {
+                work_id: work,
+                attempt: 1,
+                target: Target::Judge,
+                context_id: ContextId("judge:test".into()),
+                provider_request_id: None,
+                model: Text::new("fixture/voter").unwrap(),
+                started_at: std::time::SystemTime::now().into(),
+                ended_at: None,
+                outcome: UsageOutcome::Completed,
+                usage: None,
+                estimated_cost_usd: Some(cost),
+                debate_id: None,
+                case_id: None,
+                contest_id: Some(id),
+                response_model: None,
+                day: "2026-11-29".into(),
+            });
+            CommittedEnvelope {
+                base: EnvelopeBase {
+                    version: 1,
+                    id: EventId::new(),
+                    room_id: MainRoom::Main,
+                    correlation_id: EventId::new(),
+                    causation_id: None,
+                    sender: Actor::System,
+                    recipients: vec![Recipient::Me],
+                    created_at: std::time::SystemTime::now().into(),
+                },
+                content: payload,
+                commit: CommitFields {
+                    seq: Cursor::new(1).unwrap(),
+                    accepted_at: std::time::SystemTime::now().into(),
+                    commit_index: 0,
+                    commit_size: 1,
+                },
+            }
+        };
+        assert_eq!(cost(&[make(0.2), make(0.1), make(0.1)], id), Some(0.1));
+    }
+}

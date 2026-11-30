@@ -270,7 +270,7 @@ fn tips_parse_rotate_hide_and_respect_narrow_and_no_colour() {
     let examples = typeahead::examples(&context());
     assert_eq!(
         examples.len(),
-        6 + typeahead::MODES.len()
+        7 + typeahead::MODES.len()
             - 7
             - usize::from(squad_protocol::negotiate::ENABLED && context().roster.len() < 4),
         "every authored example must parse with this roster"
@@ -279,6 +279,11 @@ fn tips_parse_rotate_hide_and_respect_narrow_and_no_colour() {
         examples
             .iter()
             .any(|s| s.contains("@grok @deepseek $debate"))
+    );
+    assert!(examples.iter().any(|s| s.ends_with("@peers")));
+    assert_eq!(
+        typeahead::describe("@peers", &[]),
+        "Tournament peer jury: all original entrants vote"
     );
     assert_ne!(typeahead::tip(&context(), 0), typeahead::tip(&context(), 8));
     for width in [80, 50] {
