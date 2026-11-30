@@ -19,7 +19,19 @@ impl Respond for Answers {
         let body: Value = serde_json::from_slice(&r.body).unwrap();
         let text = body["messages"][1]["content"].as_str().unwrap();
         let d = extract_data(text);
-        let schema = &body["response_format"]["json_schema"]["schema"]["properties"];
+        let inline_schema = text
+            .split_once("Schema: ")
+            .and_then(|(_, tail)| {
+                serde_json::Deserializer::from_str(tail)
+                    .into_iter::<Value>()
+                    .next()?
+                    .ok()
+            })
+            .unwrap_or(Value::Null);
+        let schema = body["response_format"]["json_schema"]
+            .get("schema")
+            .unwrap_or(&inline_schema);
+        let schema = &schema["properties"];
         let mut output = if schema.get("items").is_some() {
             json!({"items":[{"localId":"a","test":"Public page is reachable","verifiedBy":"HTTP request"},{"localId":"b","test":"Outage alerts reach operators","verifiedBy":"Simulated outage"},{"localId":"c","test":"History persists after restart","verifiedBy":"Restart test"}]})
         } else if schema.get("groups").is_some() {

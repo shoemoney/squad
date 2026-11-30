@@ -1,0 +1,24 @@
+ SQUAD   /   01a22bbe-0e6f-74d1-a741-d2563ce5e6e8
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0      │  Serves: D2
+idle W0 L0       │  Phase M2.P1 — Notify
+member1 · 1      │  • [ ] M2.P1.L1 — Deliver outage alerts (owner: Operator;
+idle W0 L0       │  needs: Page available; after: M1.P1.L1; done: D2; risk:
+member2 · 2      │  Delivery failure)
+idle W0 L0       │  Appendix
+member3 · 3      │  Checks
+idle W0 L0       │  • Every line maps to DoD: true
+member4 · 4      │  • Every DoD item served: false
+idle W0 L0       │  • No missing dependency: true
+member5 · 5      │  • No dependency cycle: true
+idle W0 L0       │  • Uncovered DoD: D3
+perplexity · son │  PRD saved to /var/tmp/ux5-recover-td4ncxta/data/sessions/
+idle W0 L0       │  01a22bbe-0e6f-74d1-a741-d2563ce5e6e8/exports/prd-status-
+                 │  page-01a22bbe-169d-77a8-ae55-29527aceac8b.md
+                 │  /save · /export bass_ackwards_prd
+
+bass_ackwards_prd · Complete · Saved spec available
+/save · /export bass_ackwards_prd · Esc dismiss
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

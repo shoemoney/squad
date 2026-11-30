@@ -498,6 +498,13 @@ impl RoomHandle {
             observations: Mutex::new((receiver, offline)),
         })
     }
+    pub fn storage_errors(&self) -> Option<std::sync::Arc<std::sync::Mutex<Option<String>>>> {
+        self.resources
+            .lock()
+            .expect("room resources")
+            .as_ref()
+            .map(|resources| resources.store.errors())
+    }
     pub async fn submit(&self, request: Request) -> RequestResult {
         self.submit_scheduled(request, true).await
     }

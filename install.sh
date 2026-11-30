@@ -53,8 +53,8 @@ Squad installer
 
 Usage: install.sh [options]
 
-  --version <tag>   Install a specific release, for example v0.6.0
-                    (same as SQUAD_VERSION=v0.6.0). Default: the latest release.
+  --version <tag>   Install a specific release, for example v0.5.0
+                    (same as SQUAD_VERSION=v0.5.0). Default: the latest release.
   --dir <path>      Install into this directory
                     (same as SQUAD_INSTALL_DIR). Default: ~/.local/bin
   --dry-run         Print what would happen. Downloads and changes nothing.
@@ -75,7 +75,7 @@ newer. Anywhere else, build from source:
   https://github.com/shoemoney/squad#other-ways-to-install
 
 Piped, with arguments:
-  curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash -s -- --version v0.6.0
+  curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash -s -- --version v0.5.0
 EOF
 }
 
@@ -87,7 +87,7 @@ parse_args() {
         exit 0
         ;;
       --version)
-        [ $# -ge 2 ] || die "--version needs a tag, for example --version v0.6.0"
+        [ $# -ge 2 ] || die "--version needs a tag, for example --version v0.5.0"
         VERSION="$2"
         shift
         ;;
@@ -226,7 +226,7 @@ resolve_latest() {
   esac
   case "$tag" in
     v[0-9]*) echo "$tag" ;;
-    *) die "could not work out the latest release. Pin one with SQUAD_VERSION=v0.6.0 or --version v0.6.0." ;;
+    *) die "could not work out the latest release. Pin one with SQUAD_VERSION=v0.5.0 or --version v0.5.0." ;;
   esac
 }
 
@@ -342,6 +342,7 @@ main() {
     tag="(mirror)"
   else
     tag=$(resolve_latest)
+    say "Latest published stable release: $tag (development README features may be newer)."
   fi
 
   if [ -n "$BASE_URL" ]; then
@@ -398,6 +399,7 @@ main() {
   STAGED=""
 
   ok "Installed $("$dest" --version 2>/dev/null || echo squad) to $dest"
+  say "Run squad --version and squad --help for this version; read documentation at its release tag."
 
   if ! on_path "$dir"; then
     path_advice "$dir"

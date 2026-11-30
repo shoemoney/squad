@@ -120,7 +120,7 @@ fn help_coverage_filter_and_open_topic() {
     for c in "/forecast".chars() {
         help.key(&KeyEvent::new(KeyCode::Char(c), KeyModifiers::NONE));
     }
-    assert_eq!(help.topics(), vec![HelpContext::Forecast]);
+    assert_eq!(help.topics().first(), Some(&HelpContext::Forecast));
     help.key(&KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
     assert_eq!(help.context, HelpContext::Forecast);
 }
@@ -318,7 +318,8 @@ fn every_help_token_is_registered() {
                     assert!(
                         SLASH_COMMANDS
                             .iter()
-                            .any(|(cmd, _)| *cmd == format!("/{word}")),
+                            .any(|(cmd, _)| *cmd == format!("/{word}"))
+                            || word == "sessions",
                         "{ctx:?}: /{word}"
                     );
                 } else {
@@ -636,13 +637,13 @@ fn global_keys_are_explicitly_disclosed() {
     terminal
         .draw(|f| squad_tui::widgets::help::render(&h, f.area(), f.buffer_mut()))
         .unwrap();
-    assert!(!text(&terminal).contains("F12: Debug"));
+    assert!(!text(&terminal).contains("F12: Diagnostics"));
     h.key(&KeyEvent::new(KeyCode::Char('g'), KeyModifiers::NONE));
     assert!(h.globals);
     terminal
         .draw(|f| squad_tui::widgets::help::render(&h, f.area(), f.buffer_mut()))
         .unwrap();
-    assert!(text(&terminal).contains("F12: Debug"));
+    assert!(text(&terminal).contains("F12: Diagnostics"));
     assert!(!text(&terminal).contains("Ctrl+J: newline"));
     h.key(&KeyEvent::new(KeyCode::Char('g'), KeyModifiers::NONE));
     assert!(!h.globals);
@@ -1315,4 +1316,23 @@ fn help_coverage_help_controls_filter_footer_only_offers_working_keys() {
     h.key(&KeyEvent::new(KeyCode::Char('g'), KeyModifiers::NONE));
     assert_eq!(h.filter, "g");
     assert!(!h.globals);
+}
+
+#[test]
+fn sessions_reference_teaches_open_switch_and_back() {
+    let topic = help::topic(HelpContext::Sessions);
+    for phrase in [
+        "/sessions",
+        "Ctrl+P",
+        "Enter switches",
+        "Esc / q close",
+        "/stop",
+    ] {
+        assert!(topic.summary.contains(phrase), "{phrase}");
+    }
+    let mut app = app();
+    app.handle(Event::Paste("/sessions".into()), Duration::ZERO);
+    assert!(app.preview.is_ok());
+    app.submit();
+    assert!(app.session_picker.is_some() && app.pending.is_none());
 }

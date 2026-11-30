@@ -1,0 +1,24 @@
+[2m SQUAD   /   01a22bbd-7706-761b-aa8a-373f3f9bfee7
+[0m~$0.00 [38;5;221m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.25 · remaining $199.74 · 2 unknown
+[1m[38;5;173mmember0 · 0     [0m [1m[38;5;221mmember0 vs member1 · Round 1 of 1
+[38;5;173mthink [0;2mW0 L0[0m      [38;5;173m│[39m@member1 solution: SOURCE_fixture/member1
+[1m[38;5;141mmember1 · 1     [0m [38;5;173m│[39mInstruction: Compare designs @judge
+[1m[38;5;141mthink [0;2mW0 L0[0m      [38;5;173m│── Opening ──[39m
+[1m[38;5;36mmember2 · 2     [0m [38;5;173m│▌[39m  [38;5;173m@member0 · waiting[39m
+[2midle W0 L0[0m       [38;5;173m│[38;5;141m▌[39m  [38;5;141m@member1 · waiting[39m
+[1m[38;5;69mmember3 · 3     [0m [38;5;173m│[38;5;141m── Round 1 / 1 · Closing ──[39m
+[2midle W0 L0[0m       [38;5;173m│▌[39m  [38;5;173m@member0 · waiting[39m
+[1m[38;5;189mmember4 · 4     [0m [38;5;173m│[38;5;141m▌[39m  [38;5;141m@member1 · waiting[39m
+[2midle W0 L0[0m       [38;5;173m│[39mRound score: unscored
+[1m[38;5;205mmember5 · 5     [0m [38;5;173m [39m
+[2midle W0 L0[0m       [38;5;173m│[1m[38;5;221m▾ Debate in progress · @judge · fixture/judge[0m
+[1m[38;5;149mperplexity · son[0m [38;5;173m│[39mDebate · Compare designs @judge
+[2midle W0 L0[0m       [38;5;173m│[39mDebate in progress; judging has not started
+                 [38;5;173m [39m
+Provider work: 0s elapsed (includes queue). /stop cancels.
+First token ≤90s; idle ≤30s. Reply calls ≤300s including 2 tries; contest calls
+≤300s/try, up to 3 tries.
+[38;5;221m… F1 for details ·
+[1m─ Input · To squad · quotes 0 [0;2m──────────────────────────────────────────────────
+[0m> [2m@all your question…  ·  F1 help[0m
+[2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

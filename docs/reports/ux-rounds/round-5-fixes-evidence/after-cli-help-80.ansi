@@ -1,0 +1,24 @@
+[1;4mOptions:[0m
+  [1m-r[0m, [1m--resume[0m [<session-id>]  Resume the newest session, or use -r <id> / --res
+ume <id> for a UUID or unique prefix
+      [1m--env-file[0m <path>        Select the environment file explicitly
+      [1m--data-dir[0m <path>        Override the effective data directory
+      [1m--bus-log[0m <file>         Write request, commit, and mailbox wake-up diagno
+stics as JSON lines
+      [1m--bus-log-bodies[0m         Include human-visible message bodies in bus diagn
+ostics; requires --bus-log
+  [1m-h[0m, [1m--help[0m                   Print help
+  [1m-V[0m, [1m--version[0m                Print version
+
+Examples:
+  squad                     Start a new interactive session
+  squad -r                  Resume the newest session
+  squad -r <session-id>     Resume a selected session
+  squad sessions            List sessions and their ids
+  squad send '@all hello'   Send to the newest session
+  squad doctor              Check setup without opening a room
+
+Exit codes: 0 success; 1 operation failed; 2 usage; 3 configuration/credentials;
+ 4 storage/session; 5 unavailable/provider; 130 interrupted
+EXIT 0
+

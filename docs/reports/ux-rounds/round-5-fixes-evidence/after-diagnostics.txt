@@ -1,0 +1,24 @@
+ SQUAD   /   01a22bbd-71de-7008-8c6c-4b7dcfc40b0d
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00
+member0 · 0      ╭ Diagnostics ────────────────────────────────────────────────╮
+idle W0 L0       │ Diagnostics · Esc / q / F12 close · draws 16 · feed 0       │
+member1 · 1      │ draws = frames · feed = events · max_feed_batch = peak      │
+idle W0 L0       │ events per tick                                             │
+member2 · 2      │ draws 16                                                    │
+idle W0 L0       │ feed_items 0                                                │
+member3 · 3      │ max_feed_batch 0                                            │
+idle W0 L0       │                                                             │
+member4 · 4      │                                                             │
+idle W0 L0       │                                                             │
+member5 · 5      │                                                             │
+idle W0 L0       │                                                             │
+perplexity · son │                                                             │
+idle W0 L0       │                                                             │
+                 ╰─────────────────────────────────────────────────────────────╯
+Next: Write @all and a question, then press Enter.
+
+
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+TRANSCRIPT · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands

@@ -1,0 +1,24 @@
+ SQUAD   /   01a22ba2-880b-73cd-b429-d849f40cdc77
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.25 · remaining $199.74
+member0 · 0      member0 vs member1 · Round 1 of 1
+idle W0 L0       │@member1 solution: SOURCE_fixture/member1
+member1 · 1      │Instruction: Compare designs @judge
+idle W0 L0       │── Opening ──
+member2 · 2      │▌  @member0 · waiting
+idle W0 L0       │▌  @member1 · waiting
+member3 · 3      │── Round 1 / 1 · Closing ──
+idle W0 L0       │▌  @member0 · waiting
+member4 · 4      │▌  @member1 · waiting
+idle W0 L0       │Round score: unscored
+member5 · 5
+idle W0 L0       │▾ Debate in progress · @judge · fixture/judge
+perplexity · son │Debate · Compare designs @judge
+idle W0 L0       │Debate in progress; judging has not started
+
+Your terminal did not report its background colour, so the dark theme is in use.
+If text is hard to read, restart with SQUAD_THEME=light (or SQUAD_THEME=mono).
+
+
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -72,9 +72,16 @@ fn palette_inventory_covers_commands_modes_settings_and_context_bindings() {
             .any(|e| e.title == "Set ROUNDS (now 3, 1–20)")
     );
     for b in bindings::BINDINGS.iter().filter(|b| {
-        b.action != Action::Palette && b.context.is_none_or(|c| c == app.help_context())
+        b.action != Action::Palette
+            && b.code != KeyCode::Null
+            && b.context.is_none_or(|c| c == app.help_context())
     }) {
-        assert!(palette.entries.iter().any(|e| e.key == b.key));
+        assert!(
+            palette
+                .entries
+                .iter()
+                .any(|e| e.key == b.key || e.key.split('/').any(|key| key.trim() == b.key))
+        );
     }
 }
 #[test]

@@ -68,6 +68,9 @@ pub fn rank(candidate: &str, query: &str) -> Option<u8> {
 }
 
 pub fn describe(token: &str, models: &[Model]) -> String {
+    if token == "/sessions" {
+        return "List and switch sessions".into();
+    }
     if token == "/help" {
         return crate::help::command_hint(token);
     }

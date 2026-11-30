@@ -291,3 +291,31 @@ fn dead_end_accounting_is_dismissible_and_current_error_wins() {
     app.session.snapshot.daily_spend.unknown_calls = 2;
     assert_eq!(help::dead_end(&app), Some(DeadEnd::Accounting));
 }
+
+#[test]
+fn session_picker_empty_and_listing_failure_keep_a_way_back() {
+    use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
+    app.open_sessions();
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
+        .unwrap();
+    let text: String = terminal
+        .backend()
+        .buffer()
+        .content
+        .iter()
+        .map(|c| c.symbol())
+        .collect();
+    assert!(
+        text.contains("Esc / q close")
+            && text.contains("No saved sessions")
+            && text.contains("Ctrl+C exit")
+    );
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert!(app.session_picker.is_none() && !app.quit);
+}

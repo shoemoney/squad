@@ -7,7 +7,10 @@ pub struct DebugView {
     pub feed_items: u64,
 }
 pub fn render(view: &DebugView, area: Rect, buffer: &mut Buffer) {
-    let tag = view.tag.as_deref().unwrap_or("Debug · Esc Close");
+    let tag = view
+        .tag
+        .as_deref()
+        .unwrap_or("Diagnostics · Esc / q / F12 close");
     buffer.set_stringn(
         area.x,
         area.y,

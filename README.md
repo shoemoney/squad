@@ -35,6 +35,8 @@
 curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
 ```
 
+The one-line installer installs the latest **published stable release**, which may be older than this development README. Run `squad --version` and `squad --help` to see your installed version and its supported features. For that version’s documentation, select its tag in GitHub; candidate features arrive only after publication.
+
 No `curl`? Use `wget`:
 
 ```bash
@@ -63,7 +65,7 @@ bash install.sh
 Pin a release, or choose the directory:
 
 ```bash
-bash install.sh --version v0.6.0
+bash install.sh --version v0.5.0
 bash install.sh --dir ~/bin
 ```
 
@@ -71,14 +73,14 @@ Piped, pass options after `bash -s --`:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh \
-  | bash -s -- --version v0.6.0
+  | bash -s -- --version v0.5.0
 ```
 
 `--dry-run` prints what it would do and changes nothing. `bash install.sh --uninstall` removes the binary and leaves your key, config and sessions alone. `bash install.sh --help` lists every option.
 
 </details>
 
-> 🚧 **Honest status:** Squad is an **early beta** (**v0.6.0 is out**; see the banner at the top). All **eighteen** contest modes, the seven originals and the [eleven added in v0.2.0](#-new-modes-in-v020), run end to end against OpenRouter. You need your own [OpenRouter key](https://openrouter.ai/keys) with credit on it. Every cost is measured and sourced in [docs/costs.md](docs/costs.md).
+> 🚧 **Honest status:** Squad is an **early beta** (**this checkout describes the v0.7.0 development candidate**; see the banner at the top). All **eighteen** contest modes, the seven originals and the [eleven added in v0.2.0](#-new-modes-in-v020), run end to end against OpenRouter. You need your own [OpenRouter key](https://openrouter.ai/keys) with credit on it. Every cost is measured and sourced in [docs/costs.md](docs/costs.md).
 
 **Jump to:** [Install](#-quick-start) · [Contest modes](#-the-arena-eighteen-contest-modes) · [New modes](#-new-modes-in-v020) · [The room](#-the-room) · [Costs](#-costs-and-the-safety-net) · [MCP](#-mcp-server) · [CLI](#-cli-one-shot-use) · [Config](#-configuration) · [Architecture](#-architecture) · [Manual](#-reference-manual) · [Troubleshooting](#-troubleshooting) · [Known limitations](#-known-limitations-beta) · [Roadmap](#-roadmap)
 
@@ -1887,6 +1889,40 @@ Every failing command prints what happened in one sentence, then a `Fix:` line w
 </details>
 
 <p align="center"><img src="docs/media/divider.svg" alt="" width="100%"></p>
+
+### Session switching and recovery in the development candidate
+
+Use `/sessions`, or Ctrl+P → Sessions, to list rooms by short ID, last opened time,
+message count and first prompt. Up/Down selects, PgUp/PgDn pages, Enter switches,
+and Esc or q returns to your room. Finish or `/stop` running work and cancel any
+pending plan before switching. Each room keeps its unsent draft while this app
+stays open. A locked or unavailable destination leaves your current room open.
+The exit hint names the session you actually left.
+
+F1 help lists every `/export` scope in Commands and says when participant
+selection is waiting for your `@names`. Help, Models and Diagnostics teach Esc
+and q to close; each panel also accepts its displayed toggle. Inside help's
+search field, q remains search text. The palette groups the F1 / ? aliases and
+lists keyboard actions; mouse gestures remain documented in composer help.
+
+While provider work is outstanding, the room shows elapsed time including queue
+time, first-token and idle limits, retry bounds and `/stop`. These are timeout
+limits, not an estimated completion time. Ordinary replies have a five-minute
+total budget including their automatic retry; contest calls have separate
+bounded attempts. Unknown costs are held reserves, not final bills; use
+`/help participants` to read the budget terms.
+
+Storage failures explain full disks, read-only storage and permission problems.
+Repair the indicated directory, then press Enter again on a rejected draft. If
+storage interrupted work already in progress, free space or restore permissions
+and reopen with `squad -r`; the durable room recovers on open. Contextual help
+retains the full store path. `squad help --help` also works without a configured
+provider.
+
+For local review, the [offline fixture](docs/offline-fixture.md) runs every mode's
+shipped help example, answers `squad doctor --online`, and provides a deterministic
+first-token stream barrier and an owned `--state-dir` for interruption and restart tests.
+
 
 ## 🔩 Configuration
 

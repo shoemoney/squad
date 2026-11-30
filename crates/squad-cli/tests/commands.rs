@@ -755,3 +755,22 @@ async fn doctor_online_uses_only_free_get_endpoints_and_checks_key() {
         assert_eq!(server.server.received_requests().await.unwrap().len(), 2);
     }
 }
+
+#[test]
+fn help_help_flag_is_successful_without_configuration() {
+    let root = tempfile::tempdir().unwrap();
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_squad"))
+        .args(["--env-file", "/dev/null", "help", "--help"])
+        .env_clear()
+        .env("HOME", root.path())
+        .env("PATH", "/usr/bin:/bin")
+        .current_dir(root.path())
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(String::from_utf8_lossy(&output.stdout).contains("Usage:"));
+}

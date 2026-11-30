@@ -1,0 +1,24 @@
+error: unrecognized subcommand '--help'
+
+Usage: r5-before-squad [OPTIONS] [COMMAND]
+
+For more information, try '--help'.
+Fix: run squad --help, or squad <command> --help for one command.
+EXIT 2
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

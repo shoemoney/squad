@@ -554,14 +554,19 @@ pub fn short_id(id: &str, all: &[String]) -> String {
 /// Newest first. Opens no room and creates no session, but applies the same
 /// migration and index repair as every other command.
 pub fn list(root: &Path) -> Result<Vec<Summary>, RoomError> {
+    list_impl(root, true)
+}
+fn list_impl(root: &Path, diagnostics: bool) -> Result<Vec<Summary>, RoomError> {
     match select(root, Some(""), false) {
         Ok(session) => {
             for notice in session.notices {
-                eprintln!("{notice}");
+                if diagnostics {
+                    eprintln!("{notice}");
+                }
             }
         }
         Err(error) if error.code == ErrorCode::SESSION_NOT_FOUND => {
-            if root.join("sessions.db").exists() {
+            if diagnostics && root.join("sessions.db").exists() {
                 eprintln!("{}", error.message);
             }
             if !root.join("sessions.db").exists() {
@@ -594,7 +599,7 @@ pub fn list(root: &Path) -> Result<Vec<Summary>, RoomError> {
                     })
                 })
                 .is_err();
-            if damaged {
+            if damaged && diagnostics {
                 eprintln!(
                     "{}",
                     self::damaged(
@@ -754,6 +759,62 @@ impl Drop for StartupAllocation {
         if !self.preserve {
             discard_failed_start(&self.root, &self.session);
         }
+    }
+}
+
+/// In-room navigation shares CLI selection and the recoverable session index.
+pub struct Navigation {
+    pub config: squad_protocol::SquadConfig,
+    pub root: PathBuf,
+}
+impl squad_tui::session_picker::SessionNavigation for Navigation {
+    fn list(&self) -> Result<Vec<squad_tui::session_picker::SessionEntry>, String> {
+        list_impl(&self.root, false)
+            .map(|rows| {
+                rows.into_iter()
+                    .map(|row| squad_tui::session_picker::SessionEntry {
+                        id: row.id,
+                        label: format!(
+                            "{} · {} · {} msgs · {}",
+                            row.short_id,
+                            row.last_opened,
+                            row.messages,
+                            row.first_prompt
+                                .chars()
+                                .filter(|c| !c.is_control())
+                                .collect::<String>()
+                        ),
+                        unavailable: row.damaged,
+                    })
+                    .collect()
+            })
+            .map_err(|e| e.message)
+    }
+    fn open(
+        &self,
+        id: &str,
+    ) -> squad_tui::session::RoomFuture<'_, squad_tui::session_picker::OpenSession> {
+        let id = id.to_owned();
+        Box::pin(async move {
+            let session = select(&self.root, Some(&id), false).map_err(|e| e.message)?;
+            let mut config = self.config.clone();
+            config.data_dir = session.data_dir;
+            let room = squad_core::room::RoomHandle::open(
+                config.clone(),
+                "main",
+                squad_protocol::OpenMode::Interactive,
+            )
+            .await
+            .map_err(|e| e.message)?;
+            if let Err(error) = select(&self.root, Some(&id), true) {
+                let _ = room.shutdown().await;
+                return Err(error.message);
+            }
+            Ok((
+                config,
+                std::sync::Arc::new(room) as std::sync::Arc<dyn squad_tui::session::RoomPort>,
+            ))
+        })
     }
 }
 

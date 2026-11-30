@@ -6,12 +6,14 @@ pub enum StoreError {
     Json(serde_json::Error),
     Domain(ErrorCode, &'static str),
     Unavailable,
+    AtPath(std::path::PathBuf, Box<StoreError>),
 }
 impl std::fmt::Display for StoreError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Domain(_, message) => f.write_str(message),
-            Self::Sql(_) => f.write_str("Storage operation failed"),
+            Self::Sql(error) => write!(f, "Storage operation failed: {}", sql_remedy(error)),
+            Self::AtPath(path, error) => write!(f, "{} [store: {}]", error, path.display()),
             Self::Json(_) => f.write_str("Invalid stored contract"),
             Self::Unavailable => f.write_str("Store unavailable"),
         }
@@ -37,4 +39,42 @@ pub(crate) fn encode<T: serde::Serialize>(value: &T) -> Result<String> {
 }
 pub(crate) fn decode<T: serde::de::DeserializeOwned>(value: String) -> Result<T> {
     Ok(serde_json::from_str(&value)?)
+}
+
+impl StoreError {
+    pub fn at_path(self, path: &std::path::Path) -> Self {
+        match self {
+            Self::Sql(_) => Self::AtPath(path.to_owned(), Box::new(self)),
+            _ => self,
+        }
+    }
+}
+// Never expose SQL, bound values or provider text in a storage diagnostic.
+fn sql_remedy(error: &rusqlite::Error) -> &'static str {
+    use rusqlite::ErrorCode as E;
+    match error.sqlite_error_code() {
+        Some(E::DiskFull) => "disk is full. Free space on the data drive, then retry.",
+        Some(E::ReadOnly) => "storage is read-only. Make the data directory writable, then retry.",
+        Some(E::PermissionDenied | E::AuthorizationForStatementDenied) => {
+            "permission denied. Restore your write permission on the data directory, then retry."
+        }
+        Some(E::CannotOpen) => {
+            "cannot open the data file. Check that its directory exists and you can write to it, then retry."
+        }
+        Some(E::SystemIoFailure) => {
+            "the data drive could not read or write. Check free space, write permissions and drive availability, then retry."
+        }
+        Some(E::DatabaseBusy | E::DatabaseLocked) => {
+            "the database is busy. Wait for the other storage operation to finish, then retry."
+        }
+        Some(E::DatabaseCorrupt | E::NotADatabase) => {
+            "the database is damaged. Restore this session from backup, or start a new session."
+        }
+        Some(E::ConstraintViolation) => {
+            "the database rejected inconsistent data. Keep your draft, reopen the session and retry; report this error if it repeats."
+        }
+        _ => {
+            "the database could not complete the operation. Keep your draft, check the data directory and reopen the session to retry."
+        }
+    }
 }

@@ -498,7 +498,7 @@ impl Runtime {
         config: SquadConfig,
         startup: squad_tui::startup::StartupSession,
         session_id: Option<String>,
-    ) -> Result<u8, RoomError> {
+    ) -> Result<(u8, Option<String>), RoomError> {
         let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
         let progress = |seat: &squad_agents::resolver::PinnedModel| {
             let _ = tx.send(squad_tui::startup::SeatProgress {
@@ -531,7 +531,7 @@ impl Runtime {
                 retryable: false,
             })?
         else {
-            return Ok(130);
+            return Ok((130, session_id));
         };
         let room = match room {
             Ok(room) => Arc::new(room),
@@ -541,11 +541,23 @@ impl Runtime {
                 return Err(error(e));
             }
         };
+        let navigation = config
+            .data_dir
+            .parent()
+            .filter(|parent| parent.file_name().is_some_and(|name| name == "sessions"))
+            .and_then(std::path::Path::parent)
+            .map(|root| {
+                std::sync::Arc::new(crate::sessions::Navigation {
+                    config: config.clone(),
+                    root: root.to_owned(),
+                })
+                    as std::sync::Arc<dyn squad_tui::session_picker::SessionNavigation>
+            });
         let result = tokio::select! {
-            result = squad_tui::room_adapter::run_started(config, room.clone(), guard, terminal, session_id) =>
-                result.map(|()| 0).map_err(|_| RoomError { code: ErrorCode::INTERNAL_ERROR,
+            result = squad_tui::room_adapter::run_started_navigable(config, room.clone(), guard, terminal, session_id.clone(), navigation) =>
+                result.map(|id| (0, id)).map_err(|_| RoomError { code: ErrorCode::INTERNAL_ERROR,
                     message: "Terminal application failed.".into(), retryable: false }),
-            signal = tokio::signal::ctrl_c() => signal.map(|()| 130).map_err(|_| RoomError {
+            signal = tokio::signal::ctrl_c() => signal.map(|()| (130, session_id)).map_err(|_| RoomError {
                 code: ErrorCode::NOT_READY, message: "Could not install interrupt handler.".into(), retryable: false,
             }),
         };
@@ -571,7 +583,9 @@ impl crate::lifecycle::Runtime for Runtime {
                 message: "Terminal application failed.".into(),
                 retryable: false,
             })?;
-        self.interactive_started(config, startup, None).await
+        self.interactive_started(config, startup, None)
+            .await
+            .map(|(code, _)| code)
     }
     async fn open(&self, config: SquadConfig, policy: OpenPolicy) -> Result<Self::Room, RoomError> {
         RoomHandle::open(config, "main", policy.mode)

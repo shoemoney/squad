@@ -1,0 +1,24 @@
+ SQUAD   /   01a22bbd-89d9-7651-a984-5446d52787d7
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.95 · remaining $199.04 · 1 unknown
+member0 · 0      │me · complete
+idle W0 L0       │  Why test software?
+member1 · 1
+idle W0 L0       │member0 · complete
+member2 · 2      │  SOURCE_fixture/member0
+idle W0 L0
+member3 · 3
+idle W0 L0
+member4 · 4
+idle W0 L0
+member5 · 5
+idle W0 L0
+perplexity · son
+idle W0 L0
+
+Next: Wait for accounting to settle, or press Esc to dismiss this notice. Cost
+unknown: pending is a held reserve, unknown counts calls without a final cost.
+Use /help participants for the budget terms before another run.
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

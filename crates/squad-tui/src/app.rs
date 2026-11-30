@@ -54,6 +54,11 @@ pub struct App {
     pub(crate) palette_edit_tail: Option<String>,
     pub viewport_size: ratatui::layout::Size,
     pub palette: Option<crate::palette::Palette>,
+    pub session_picker: Option<crate::session_picker::SessionPicker>,
+    pub session_navigation: Option<std::sync::Arc<dyn crate::session_picker::SessionNavigation>>,
+    pub switch_session: Option<String>,
+    pub session_switching: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    pub storage_errors: Option<std::sync::Arc<std::sync::Mutex<Option<String>>>>,
     pub help: Option<crate::widgets::help::HelpState>,
     pub session_id: Option<String>,
     pub composed: crate::composed::Composed,
@@ -140,6 +145,9 @@ impl App {
     }
     pub fn help_context(&self) -> crate::help::HelpContext {
         use crate::help::HelpContext as H;
+        if self.session_picker.is_some() {
+            return H::Sessions;
+        }
         if self.debug_open {
             return H::Debug;
         }
@@ -234,6 +242,11 @@ impl App {
             palette_edit_tail: None,
             viewport_size: caps.size,
             palette: None,
+            session_picker: None,
+            session_navigation: None,
+            switch_session: None,
+            session_switching: Default::default(),
+            storage_errors: None,
             help: None,
             session: Session::default(),
             session_id: None,
@@ -352,6 +365,11 @@ impl App {
             self.help = Some(help);
             self.clear_submitted_input();
             self.dirty = true;
+            return;
+        }
+        if self.input.text().trim() == "/sessions" {
+            self.clear_submitted_input();
+            self.open_sessions();
             return;
         }
         let meta = self.quotes.metadata();
@@ -1049,6 +1067,14 @@ impl App {
         self.dirty = true;
     }
     pub fn expire(&mut self, now: Duration) {
+        let storage_error = self
+            .storage_errors
+            .as_ref()
+            .and_then(|errors| errors.lock().ok()?.take());
+        if let Some(error) = storage_error {
+            self.session.last_error = Some(error);
+            self.dirty = true;
+        }
         for event in self.terminal_replies.expire() {
             self.handle_filtered(event, now);
         }
@@ -1090,6 +1116,12 @@ impl App {
     pub fn ui_deadline(&self) -> Option<Duration> {
         [
             self.stop_confirmation,
+            self.storage_errors
+                .as_ref()
+                .map(|_| Duration::from_secs(self.now().as_secs() + 1)),
+            self.session
+                .provider_wait_hint(squad_protocol::DateTime::from(std::time::SystemTime::now()))
+                .map(|_| Duration::from_secs(self.now().as_secs() + 1)),
             self.session.transcript.batch_deadline,
             self.tips_enabled
                 .then(|| Duration::from_secs((self.tip_epoch + 1) * 8)),
@@ -1165,7 +1197,8 @@ impl App {
         }
     }
     pub fn read_only_surface(&self) -> bool {
-        self.debug_open
+        self.session_picker.is_some()
+            || self.debug_open
             || self.participant_details
             || self.transient.is_some()
             || self.action_menu
@@ -1232,6 +1265,10 @@ impl App {
             if !self.palette_fits() {
                 self.palette = None;
             }
+        }
+        if self.session_picker.is_some() && self.help.is_none() {
+            self.session_picker_event(event);
+            return;
         }
         if self.palette.is_some() {
             self.palette_event(event, now);
@@ -1780,7 +1817,7 @@ impl App {
     }
     pub fn refresh_preview(&mut self) {
         let raw = self.input.text();
-        let source = if crate::help::command_query(raw).is_some() {
+        let source = if crate::help::command_query(raw).is_some() || raw.trim() == "/sessions" {
             "/help"
         } else {
             raw

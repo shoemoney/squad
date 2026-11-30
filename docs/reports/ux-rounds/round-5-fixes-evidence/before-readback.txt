@@ -1,0 +1,24 @@
+ SQUAD   /   01a22b9a-aacd-7114-afcc-787ce6fc1a30
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0      │  Failed
+idle W0 L0       │  judge attempts exhausted
+member1 · 1      │  Run it again: edit and resubmit the contest command.
+idle W0 L0       │  Result: judge_attempts_exhausted
+member2 · 2      │  Final spec
+idle W0 L0       │  The service retains records.
+member3 · 3      │  Convergence
+idle W0 L0       │  Round │ Version │ Readings │ Entries │ Resolved │ Open │
+member4 · 4      │  Cut
+idle W0 L0       │  1 │ 1 │ 6 │ 0 │ 0 │ 0 │ 0
+member5 · 5      │  Round 1
+idle W0 L0       │  /save · /export readback · F7 details
++1 more · scroll
+readback · Failed · Partial: Final spec available; no ambiguity ledger
+/save · /export readback · F7 details · Esc dismiss
+Your terminal did not report its background colour, so the dark theme is in use.
+If text is hard to read, restart with SQUAD_THEME=light (or SQUAD_THEME=mono).
+Next: Rerun the contest.
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

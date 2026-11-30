@@ -221,3 +221,17 @@ fn no_palette_entry_sends_paid_work_or_loses_a_draft_in_any_context() {
         failures.join("\n")
     );
 }
+
+#[test]
+fn session_navigation_without_a_host_is_unavailable_and_keeps_draft() {
+    let mut app = base(false, DRAFT);
+    let entry = Palette::from_app(&app)
+        .entries
+        .into_iter()
+        .find(|entry| entry.title == "Sessions")
+        .unwrap();
+    assert!(entry.unavailable.is_some());
+    assert!(app.run_palette_entry(&entry, Duration::ZERO).is_err());
+    assert_eq!(app.input.text(), DRAFT);
+    assert!(app.pending.is_none());
+}

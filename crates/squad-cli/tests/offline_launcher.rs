@@ -96,10 +96,11 @@ fn launcher_passes_detached_tmux_geometry() {
         .unwrap();
     assert!(result.status.success());
     let output = String::from_utf8(result.stdout).unwrap();
-    assert!(output.starts_with("new-session\n-d\n-s\nsquad-offline-"));
+    assert!(output.contains("new-session\n-d\n-s\nsquad-offline-"));
+    assert!(output.starts_with("-L\nsquad-fixture-"));
     assert!(output.contains("\n-x\n80\n-y\n24\n"));
     assert!(output.contains("--run --scenario slow"));
-    assert!(output.contains("tmux attach -t squad-offline-"));
+    assert!(output.contains(" attach -t squad-offline-"));
 }
 
 fn launcher_repo(squad: &str) -> (tempfile::TempDir, std::path::PathBuf) {
@@ -189,5 +190,63 @@ fn launcher_hands_presentation_variables_to_the_tmux_session_by_name() {
     assert!(
         text.find("-e\nSQUAD_THEME").unwrap() < flags_end,
         "flags precede the command"
+    );
+}
+
+#[test]
+fn persistent_fixture_state_survives_exit_resumes_and_refuses_unrelated_directories() {
+    let (repo, script) = launcher_repo("#!/usr/bin/env bash\nprintf '%s\\n' \"$HOME\" \"$@\"\n");
+    let state = repo.path().join("owned state");
+    let run = || {
+        bash()
+            .arg(&script)
+            .args(["--run", "--state-dir"])
+            .arg(&state)
+            .output()
+            .unwrap()
+    };
+    let first = run();
+    assert!(
+        first.status.success(),
+        "{}",
+        String::from_utf8_lossy(&first.stderr)
+    );
+    assert!(state.join(".squad-fixture").is_file() && state.join("environment").is_file());
+    assert!(
+        !String::from_utf8_lossy(&first.stdout)
+            .lines()
+            .any(|line| line == "-r")
+    );
+    fs::create_dir_all(state.join("data/sessions/retained")).unwrap();
+    fs::write(
+        state.join("data/sessions/retained/squad.db"),
+        "fixture stub",
+    )
+    .unwrap();
+    fs::write(state.join("data/sentinel"), "keep me").unwrap();
+    let second = run();
+    assert!(second.status.success());
+    assert!(
+        String::from_utf8_lossy(&second.stdout)
+            .lines()
+            .any(|line| line == "-r")
+    );
+    assert_eq!(
+        fs::read_to_string(state.join("data/sentinel")).unwrap(),
+        "keep me"
+    );
+    let unrelated = repo.path().join("unrelated");
+    fs::create_dir(&unrelated).unwrap();
+    fs::write(unrelated.join("sentinel"), "untouched").unwrap();
+    let refused = bash()
+        .arg(script)
+        .args(["--run", "--state-dir"])
+        .arg(&unrelated)
+        .output()
+        .unwrap();
+    assert!(!refused.status.success());
+    assert_eq!(
+        fs::read_to_string(unrelated.join("sentinel")).unwrap(),
+        "untouched"
     );
 }

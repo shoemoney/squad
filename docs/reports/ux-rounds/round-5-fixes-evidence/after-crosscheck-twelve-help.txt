@@ -1,0 +1,24 @@
+ SQUAD   /   01a22baf-c67f-7526-b720-5d474174001a
+┌ Help · Esc / q / ? / F1 close ───────────────────────────────────────────────┐
+│Room composer                                                                 │
+│Latest result: crosscheck · Complete                                          │
+│The contest finished; review or save the result.                              │
+│/save · /export crosscheck                                                    │
+│/help crosscheck: mode reference                                              │
+│See also: /help participants · budget and pending reserves                    │
+│/help: Open contextual help                                                   │
+│Address members with @nick or @all, then write your message. Tab offers       │
+│recipients, modes and commands.                                               │
+│Tip: Esc dismisses the outcome bar after overlays and active stop actions.    │
+│Local keys                                                                    │
+│Ctrl+U: Clear to line start                                                   │
+│F6: Focus                                                                     │
+│Tab: Complete                                                                 │
+│Enter: Open / submit                                                          │
+│F1: Help                                                                      │
+│Ctrl+J newline · Enter send                                                   │
+│Ctrl+J: newline                                                               │
+│Topics: Room composer · / search · Tab index                                  │
+│1-18 of 49 · PgDn more                                                        │
+└ PgUp/PgDn scroll · Tab index · / search · g globals ─────────────────────────┘
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -21,9 +21,7 @@ impl Respond for Answers {
     fn respond(&self, r: &HttpRequest) -> ResponseTemplate {
         let body: serde_json::Value = serde_json::from_slice(&r.body).unwrap();
         let text = body["messages"][1]["content"].as_str().unwrap();
-        if body["response_format"]["json_schema"]["name"] != "decide_response" {
-            return streaming("ordinary response", "stop");
-        }
+
         let d = data(text);
         let title = if text.starts_with("Propose exactly") {
             "DecideOptionProposal"

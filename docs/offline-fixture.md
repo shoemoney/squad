@@ -1,7 +1,7 @@
 # Offline room fixture
 
 The development example runs a loopback-only OpenRouter replacement. It serves
-`/api/v1/models`, SSE `/api/v1/chat/completions`, and `/api/v1/generation`.
+`/api/v1/models`, `/api/v1/key`, SSE `/api/v1/chat/completions`, and `/api/v1/generation`.
 All answers, prices and dollar figures are **synthetic**. No paid provider is used.
 The fixture lives in test support and is imported by path into the example and
 integration tests; it is never linked into the release `squad` binary.
@@ -26,7 +26,7 @@ scripts/offline-room.sh --scenario slow --tmux 80x24
 The launcher builds in this worktree's target directory, clears the child's
 environment, supplies a fixture key, creates temporary HOME/data directories,
 and passes `--env-file /dev/null`. Quit the TUI to remove its files and stop its
-provider. Detached tmux prints an attach command; killing that session also
+provider. Detached tmux uses a private named server, disables its status row for exact capture geometry, and prints an attach command; killing that session also
 terminates its launcher and provider. Captures must be saved outside temporary HOME.
 
 Only three caller variables cross that boundary, because they decide how the room is
@@ -49,6 +49,7 @@ TERM=xterm-16color scripts/offline-room.sh --scenario happy
 | rate-429 | Completion HTTP 429 with Retry-After: 0 |
 | server-500 | Completion HTTP 500 |
 | malformed | Members return invalid JSON in a normally terminated SSE response |
+| stream-barrier | An ordinary reply sends `FIRST_TOKEN`, then holds all remaining content, finish, usage and DONE until the loopback `/fixture/release` endpoint is called |
 | partial-stream | Connection ends mid-response, without a finish or DONE event |
 | catalog-down | Catalog HTTP 503 |
 | accounting-timeout | Usage omits cost and the generation lookup hangs for an hour (client deadlines still apply) |
@@ -242,3 +243,53 @@ The launcher now seats seven members: `member0`–`member5` and `perplexity`. Pe
 Use `scripts/offline-room.sh --confirm-usd 0` to hold contest preflights for
 inspection and manual confirmation. The default remains 100 synthetic dollars.
 This flag also works with `--tmux` and `--run`.
+
+## Deterministic first-token interruption
+
+`stream-barrier` is for ordinary addressed replies. It deliberately returns a
+short synthetic reply rather than mode-specific JSON. Run:
+
+```bash
+scripts/offline-room.sh --scenario stream-barrier --tmux 80x24
+```
+
+Send `@member0 test recovery`. The launcher prints the private loopback release
+URL to its terminal. `FIRST_TOKEN` is visible while the reply is still incomplete.
+The sibling `/fixture/barrier` endpoint returns a `reached` count after the first
+content delta was flushed. It does not claim the app has rendered or persisted
+that token: wait for `FIRST_TOKEN` in the pane before sending a signal to your
+owned app process. Calling `/fixture/release` releases all held and future calls
+in that fixture process. Until then no finish, usage or DONE is sent. Release
+within the app's 30-second idle limit for a clean completion; exceeding it tests
+the real idle-timeout recovery instead.
+
+The ordinary launcher removes its temporary data when the app exits. For crash
+and reopen tests, give it an owned persistent state directory:
+
+```bash
+state=$(mktemp -d)
+scripts/offline-room.sh --run --scenario stream-barrier --state-dir "$state" --tmux 80x24
+# After FIRST_TOKEN is visible, kill only your owned app process.
+# Rerun the same launcher command to resume that room with a fresh fixture.
+# After reopening, read only the local URL and release the stream:
+base=$(sed -n "s/^export OPENROUTER_BASE_URL='\(.*\)api\/v1\/'/\1/p" "$state/environment")
+curl -fsS "${base}fixture/release"
+```
+
+`--state-dir` accepts an empty owned directory or a directory previously marked
+by this launcher. It preserves HOME/data on exit, stops its provider, and resumes
+the newest retained session on the next run. Its environment file always holds
+the current fixture's loopback URL. Detached launches preserve this argument.
+Remove only that owned state directory when finished. You can also run a separate
+`mock_openrouter` process with owned persistent HOME/data, as the retained
+round-5 driver does. No real credential file is needed.
+
+The actual shipped help examples are tested through real rooms using all seven
+default fixture seats. PRD no longer relies on the wire schema being present;
+Tune accepts its arbitrary help prompt; quote-sensitive Readback and Trace use
+only supplied text. Census and unstructured Perplexity member calls use the same
+contracts as the other members. No fixture request reaches a provider.
+
+`doctor --online` can now validate `/api/v1/key`: happy returns synthetic key
+metadata, while `auth-401` rejects it. This tests the CLI path and its feedback,
+not real credential validity or billing.

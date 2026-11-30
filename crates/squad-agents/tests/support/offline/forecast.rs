@@ -9,9 +9,7 @@ pub struct Answers;
 impl Respond for Answers {
     fn respond(&self, r: &HttpRequest) -> ResponseTemplate {
         let body: serde_json::Value = serde_json::from_slice(&r.body).unwrap();
-        if body["response_format"]["json_schema"]["name"] != "forecast_response" {
-            return streaming("ordinary response", "stop");
-        }
+
         let text = body["messages"][1]["content"].as_str().unwrap();
         let data = extract_data(text);
         let model = body["model"].as_str().unwrap();
@@ -40,7 +38,11 @@ impl Respond for Answers {
             serde_json::json!({"question":data["question"],"resolutionCriteria":"Public production release","resolutionDate":"2027-12-31","resolutionSource":"Official release notes","voidRule":"Void if project ceases","forecastable":!text.contains("NOT_FORECASTABLE"),"reason":"Dated observable event"})
         } else if text.contains("Independently forecast") {
             let model = body["model"].as_str().unwrap();
-            let i = model.chars().last().unwrap().to_digit(10).unwrap();
+            let i = model
+                .chars()
+                .last()
+                .and_then(|c| c.to_digit(10))
+                .unwrap_or(6);
             serde_json::json!({"probabilityPct":20+i*10,"baseRate":{"referenceClass":"Comparable launches: 25 percent, 0.25, 1 in 4, 1 to 3, 1:3; member0 wrote this","ratePct":25},"factors":[{"direction":"up","text":"Team staffed"},{"direction":"down","text":"No external validation"},{"direction":"up","text":"Working prototype"}],"rationale":"Evidence is mixed"})
         } else if text.contains("Revise your own") {
             serde_json::json!({"probabilityPct":55,"changeReason":"Peer reasons persuaded me","citedLabels":data["labels"].as_array().unwrap().iter().take(1).cloned().collect::<Vec<_>>()})

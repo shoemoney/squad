@@ -1,0 +1,24 @@
+ SQUAD   /   01a22bbd-71de-7008-8c6c-4b7dcfc40b0d
+┌ Help · Esc / q / ? / F1 close ───────────────────────────────────────────────┐
+│Commands                                                                      │
+│Supported room commands and their syntax                                      │
+│Local keys                                                                    │
+│F1: Help                                                                      │
+│Ctrl+C: Exit                                                                  │
+│/set [NAME VALUE] (omit to list settings)                                     │
+│/answer <literal text>                                                        │
+│/stop [@nick]                                                                 │
+│/judge [debateId]                                                             │
+│/regen [messageId]                                                            │
+│/clear                                                                        │
+│/who                                                                          │
+│/help [topic] · Open context help                                             │
+│/export <scope> [contestId] (see scopes below)                                │
+│/save [path]                                                                  │
+│/continue ["<plan>"]                                                          │
+│/accept <cellId…> -- <reason>                                                 │
+│/sessions: List and switch sessions                                           │
+│Topics: Commands · / search · Tab index                                       │
+│1-18 of 24 · PgDn more                                                        │
+└ PgUp/PgDn scroll · Tab index · / search · g globals ─────────────────────────┘
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

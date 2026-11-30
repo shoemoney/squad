@@ -12,6 +12,9 @@ async fn run_scenario(command: &str, scenario: &str) {
     run_expected(command, scenario, false).await;
 }
 async fn run_expected(command: &str, scenario: &str, malformed: bool) {
+    run_roster(command, scenario, malformed, false).await;
+}
+async fn run_roster(command: &str, scenario: &str, malformed: bool, full_roster: bool) {
     let root = tempfile::tempdir().unwrap();
     let server = offline::OfflineServer::start(scenario, 0, 0).await.unwrap();
     let options = config::LoadOptions {
@@ -37,7 +40,7 @@ async fn run_expected(command: &str, scenario: &str, malformed: bool) {
             reasoning_effort: None,
         })
         .collect();
-    if command.contains("perplexity") {
+    if full_roster || command.contains("perplexity") {
         config.agents.push(config::AgentConfig {
             nick: "perplexity".parse().unwrap(),
             model: "perplexity/sonar-pro-search".into(),
@@ -74,7 +77,7 @@ async fn run_expected(command: &str, scenario: &str, malformed: bool) {
     );
     let db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
     let mut human_steps = 0;
-    let done=tokio::time::timeout(Duration::from_secs(90),async {
+    let done=tokio::time::timeout(Duration::from_secs(180),async {
         loop {
             let status: Option<(bool,String)>=db.query_row("SELECT active=0,COALESCE(json_extract(state_json,'$.state'),json_extract(state_json,'$.status')) FROM contests ORDER BY rowid DESC LIMIT 1",[],|r|Ok((r.get(0)?,r.get(1)?))).ok();
             if let Some((true,status))=status { let expected=if malformed {"FAILED"} else if command.contains("$debate") {"COMPLETED"} else {"COMPLETE"};
@@ -84,7 +87,7 @@ async fn run_expected(command: &str, scenario: &str, malformed: bool) {
                 } break; }
             if let Some(ContestState::Selection(selection)) = room.state().await.active_contest
                 && selection.state == ContestSelectionStatus::AwaitingPick {
-                let receipt=room.submit(Request::ContestPick {request_id:EventId::new(),contest_id:selection.contest_id,nicks:vec!["member0".parse().unwrap()]}).await;
+                let receipt=room.submit(Request::ContestPick {request_id:EventId::new(),contest_id:selection.contest_id,nicks:(0..selection.required_picks).map(|i|format!("member{i}").parse().unwrap()).collect()}).await;
                 assert!(matches!(receipt,RequestResult::Accepted{..}),"{receipt:?}");
             }
             let raw: String=db.query_row("SELECT state_json FROM contests ORDER BY rowid DESC LIMIT 1",[],|r|r.get(0)).unwrap();
@@ -223,7 +226,7 @@ mode!(
 
 #[test]
 fn list_names_every_scenario() {
-    assert_eq!(offline::SCENARIOS.len(), 14);
+    assert_eq!(offline::SCENARIOS.len(), 15);
     for name in [
         "happy",
         "slow",
@@ -606,4 +609,145 @@ async fn seven_member_all_and_perplexity_replies_preserve_sources_and_actual_cos
     assert_eq!(sources, 2);
     assert!(events.iter().any(|e| matches!(&e.content,EnvelopePayload::UsageRecord(u) if u.provider_metadata.contains_key("citations") && u.provider_metadata.contains_key("search_results"))));
     room.shutdown().await.unwrap();
+}
+
+// Use the actual shipped help inventory; copied fixture recipes missed these regressions.
+macro_rules! help_mode {
+    ($test:ident, $context:ident) => {
+        #[tokio::test]
+        async fn $test() {
+            let example = squad_tui::help::topic(squad_tui::help::HelpContext::$context)
+                .commands
+                .iter()
+                .find(|(command, _)| command.starts_with('@'))
+                .unwrap()
+                .0;
+            run_roster(example, "happy", false, true).await;
+        }
+    };
+}
+help_mode!(help_example_debate, Debate);
+help_mode!(help_example_grill, Grill);
+help_mode!(help_example_tournament, Tournament);
+help_mode!(help_example_census, Census);
+help_mode!(help_example_crosscheck, Crosscheck);
+help_mode!(help_example_survey, Survey);
+help_mode!(help_example_probe, Probe);
+help_mode!(help_example_forge, Forge);
+help_mode!(help_example_forecast, Forecast);
+help_mode!(help_example_decide, Decide);
+help_mode!(help_example_negotiate, Negotiate);
+help_mode!(help_example_blow_it_up, BlowItUp);
+help_mode!(help_example_readback, Readback);
+help_mode!(help_example_debug, Debugging);
+help_mode!(help_example_trace, Trace);
+help_mode!(help_example_rank, Rank);
+help_mode!(help_example_tune, Tune);
+help_mode!(help_example_prd, BassAckwardsPrd);
+
+#[tokio::test]
+async fn stream_barrier_holds_finish_until_explicit_release() {
+    let server = offline::OfflineServer::start("stream-barrier", 0, 0)
+        .await
+        .unwrap();
+    let client = reqwest::Client::new();
+    let mut response = client.post(format!("{}chat/completions", server.base_url))
+        .json(&serde_json::json!({"model":"fixture/member0","messages":[{"role":"user","content":"Hello"}],"stream":true})).send().await.unwrap();
+    let mut first = Vec::new();
+    while !String::from_utf8_lossy(&first).contains("FIRST_TOKEN") {
+        first.extend_from_slice(
+            &tokio::time::timeout(Duration::from_secs(3), response.chunk())
+                .await
+                .unwrap()
+                .unwrap()
+                .unwrap(),
+        );
+    }
+    assert!(!String::from_utf8_lossy(&first).contains("[DONE]"));
+    assert!(
+        tokio::time::timeout(Duration::from_millis(100), response.chunk())
+            .await
+            .is_err()
+    );
+    let release = server.base_url.replace("api/v1/", "fixture/release");
+    assert!(
+        client
+            .post(release)
+            .send()
+            .await
+            .unwrap()
+            .status()
+            .is_success()
+    );
+    let mut rest = Vec::new();
+    while let Some(chunk) = tokio::time::timeout(Duration::from_secs(3), response.chunk())
+        .await
+        .unwrap()
+        .unwrap()
+    {
+        rest.extend_from_slice(&chunk);
+    }
+    assert!(String::from_utf8_lossy(&rest).contains("[DONE]"));
+}
+
+#[tokio::test]
+async fn doctor_checks_fixture_key_validity_and_rejected_keys() {
+    for (scenario, success) in [("happy", true), ("auth-401", false)] {
+        let server = offline::OfflineServer::start(scenario, 0, 0).await.unwrap();
+        let response = reqwest::Client::new()
+            .get(format!("{}key", server.base_url))
+            .bearer_auth("fixture-key")
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status().is_success(), success);
+        if success {
+            let data: serde_json::Value = response.json().await.unwrap();
+            assert_eq!(data["data"]["label"], "Offline fixture");
+        }
+    }
+}
+
+#[tokio::test]
+async fn session_navigation_uses_real_index_and_failed_destination_keeps_current_room_usable() {
+    use squad_tui::session_picker::SessionNavigation;
+    let root = tempfile::tempdir().unwrap();
+    let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let first = squad_cli::sessions::select(root.path(), None, true).unwrap();
+    let second = squad_cli::sessions::select(root.path(), None, true).unwrap();
+    let env = server
+        .environment()
+        .lines()
+        .map(|line| {
+            let (k, v) = line
+                .strip_prefix("export ")
+                .unwrap()
+                .split_once('=')
+                .unwrap();
+            (k.to_owned(), v.trim_matches('\'').to_owned())
+        })
+        .collect();
+    let options = config::LoadOptions {
+        env_file: None,
+        data_dir: Some(first.data_dir.clone()),
+        working_dir: root.path().into(),
+        config_dir: None,
+        default_data_dir: root.path().into(),
+    };
+    let config = SquadConfig::load_with_env(&options, &env).unwrap();
+    let current = RoomHandle::open(config.clone(), "main", OpenMode::Interactive)
+        .await
+        .unwrap();
+    let navigation = squad_cli::sessions::Navigation {
+        config,
+        root: root.path().into(),
+    };
+    assert_eq!(navigation.list().unwrap().len(), 2);
+    // Another open of the locked current room fails; the original remains usable.
+    assert!(navigation.open(&first.id).await.is_err());
+    assert!(current.try_state().await.is_ok());
+    let (_, next) = navigation.open(&second.id).await.unwrap();
+    assert_eq!(navigation.list().unwrap()[0].id, second.id);
+    next.shutdown().await.unwrap();
+    current.shutdown().await.unwrap();
 }

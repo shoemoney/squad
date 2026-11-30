@@ -364,19 +364,22 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
         config: config.clone(),
     };
     let interactive = cli.command.is_none();
+    let mut exit_session = session.as_ref().map(|s| s.id.clone());
     let result = tokio::runtime::Runtime::new()
         .map_err(|_| "Cannot start async runtime.")?
         .block_on(async {
             let result = match cli.command {
-                None => {
-                    runtime
-                        .interactive_started(
-                            config,
-                            startup.expect("interactive startup"),
-                            session.as_ref().map(|s| s.id.clone()),
-                        )
-                        .await
-                }
+                None => runtime
+                    .interactive_started(
+                        config,
+                        startup.expect("interactive startup"),
+                        session.as_ref().map(|s| s.id.clone()),
+                    )
+                    .await
+                    .map(|(code, id)| {
+                        exit_session = id;
+                        code
+                    }),
                 Some(Command::Send(args)) => {
                     if !args.json && std::io::stderr().is_terminal() {
                         eprintln!("Resolving {} models…", config.agents.len() + 1);
@@ -417,7 +420,7 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
         allocation.preserve();
     }
     if interactive && matches!(&result, Ok(0)) {
-        let id = session.expect("interactive session").id;
+        let id = exit_session.expect("interactive session");
         let short = log_dir
             .as_deref()
             .and_then(|root| squad_cli::sessions::list(root).ok())
