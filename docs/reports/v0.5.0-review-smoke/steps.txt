@@ -1,0 +1,21 @@
+Offline review smoke, 2026-11-29, dev3.
+Private tmux server: tmux -L squad-review-571aa.
+Started scripts/offline-room.sh --run --scenario happy in 80x24 windows.
+Only the disposable loopback fixture was used; no live provider calls.
+
+01: palette fills one surface with blank margins, no underlying text visible.
+05-09: send @all old submission, type real draft to preserve, Up, Ctrl+P,
+       Start $debate, Enter; Up recalls real draft to preserve.
+12-14: type help example real draft, Up, open Help: Debate via palette,
+       Enter the example, Up; recalls help example real draft.
+15-16: palette queries Clear and repaint / newline show working actions,
+       with descriptions rather than unavailable reasons. ANSI captures show
+       reverse selection without DIM (Ctrl+L, Ctrl+J, Alt+Enter, Shift+Enter).
+17-19: while newline palette is open, resize to 79x23; Ctrl+P does not open it;
+       resize back to 80x24, no hidden palette remains.
+20: inject before + ESC ] 11 ; rgb:ffff/ffff/ffff BEL + after through tmux
+    send-keys -l after startup. Composer contains only beforeafter.
+21-22: Ctrl+C with the palette open exits successfully (pane_dead_status=0).
+
+Snapshots: help F1 row count changes 45 -> 44 after stale/duplicate rows are
+removed. The new palette_80x24 snapshot records the cleared full background.

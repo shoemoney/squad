@@ -6,6 +6,7 @@
 pub mod census;
 mod crosscheck;
 mod probe;
+pub mod result;
 pub mod survey;
 mod tournament;
 use crate::banner::{Banner, render_default};
@@ -103,7 +104,8 @@ pub fn export(
     id: Option<ContestId>,
 ) -> Result<String, ExportError> {
     check_scope(&scope, id)?;
-    render(&source.snapshot()?, scope, id)
+    let body = render(&source.snapshot()?, scope, id)?;
+    Ok(result::export_note() + &body)
 }
 /// Read-only adapter entry point; no model, runtime, credential, or terminal access.
 /// The store integration constructs the source from its data directory and room.

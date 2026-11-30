@@ -1,0 +1,79 @@
+Squad v0.5.0 code-review repair verification, 2026-11-29, dev3
+
+All eleven findings were verified against the original code and fixed.
+Source repair head: 7033b28 (the final report/evidence commit follows it).
+
+One workspace gate attempt:
+  cargo fmt --all --check &&
+  cargo clippy --workspace --all-targets -- -D warnings &&
+  cargo test --workspace --no-fail-fast
+CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_BUILD_JOBS=8
+Format and workspace Clippy passed. The test process ended with SIGTERM (143)
+during the TUI suite. Its completed summaries recorded 1802 passes and two
+launcher failures. Both failures came from inherited NO_COLOR=1 / empty
+COLORTERM in tests whose 'unset' cases assume those variables are absent.
+The cause of SIGTERM was not established. No full workspace gate was repeated.
+
+Completion checks, sequential:
+- Format check and Clippy -p squad-tui --all-targets, warnings denied: passed.
+- cargo test -p squad-tui --tests --no-fail-fast: 630 passed, 2 ignored.
+- cargo test -p squad-cli --test offline_launcher with NO_COLOR, COLORTERM,
+  SQUAD_THEME and COLORFGBG unset: 4 passed.
+- cargo test --workspace --doc: passed (no doctests defined).
+- Rebuilt squad-cli squad binary and mock_openrouter fixture: passed.
+The final TUI recheck includes the follow-up fix omitting the DA marker from the
+asynchronous OSC request, avoiding premature keyboard-probe termination.
+
+Reconciled totals, without counting repeated suites twice:
+- Completed non-TUI suites in the workspace attempt: 1469 passed, 2 failed,
+  2 ignored. Replace their launcher result (2 passed / 2 failed) with 4 passed.
+- Final TUI suite: 630 passed, 2 ignored.
+- Total: 2101 raw passes, 0 unresolved failures, 4 ignored.
+  This includes one nested WAL child pass: 2100 distinct parent-suite tests.
+This is completed coverage across scoped runs, not a successful single-command
+workspace gate. The original command was interrupted and had environment failures.
+
+Every regression below was observed failing before the relevant correction.
+The DA-marker test was also mutation-checked: restoring the old DA marker failed
+its assertion (exit 101), then the corrected full TUI suite passed.
+
+Finding | Fix commit(s) | Regression test
+1 | d9f0346 | palette::palette_preserves_quit_and_respects_small_viewports
+2 | 7bdab5e | palette::binding_inventory_has_unique_context_keys_and_no_stale_build_claims;
+              palette::working_redraw_and_composer_bindings_are_available
+3 | 8527a5e | palette::palette_and_help_save_real_draft_after_history_recall
+              (Insert, Local /who, and help-example paths)
+4 | 14e2fe8 | export::result::regression_tests::empty_or_reversed_section_spans_are_empty
+5 | 14e2fe8 | save_result::topic_title_shortens_uuids
+6 | b7d24da | palette::pending_plan_or_ack_blocks_every_palette_insert_and_local_without_touching_draft
+7 | 7bdab5e | palette::confirm_help_labels_q_as_cancel_and_q_cancels_plan
+8 | 5785c01, 7033b28 | theme_detection::late_background_replies_never_become_composer_text_and_real_keys_survive;
+                       theme_detection::async_background_probe_cannot_end_keyboard_negotiation_early
+9 | 14e2fe8 | save_result::saved_debate_has_no_empty_verdict_heading
+10 | febc473 | failed_work::rate_limit_card_teaches_retry_once
+11 | d9f0346 | palette::palette_clears_background_and_snapshot
+
+Test files:
+crates/squad-tui/tests/palette.rs
+crates/squad-tui/tests/theme_detection.rs
+crates/squad-tui/tests/failed_work.rs
+crates/squad-core/tests/save_result.rs
+crates/squad-core/src/export/result.rs (unit test)
+
+Snapshot explanation:
+help_coverage__help_f1_80x24.snap: row count 45 -> 44 after binding cleanup.
+palette__palette_80x24.snap: new full-screen snapshot proves blank margins and
+one palette surface; the sentinel-cell assertion fails if only its box clears.
+
+Terminal choice: send OSC 11 asynchronously, without a DA fence. The normal
+Crossterm event path filters complete BEL/ST replies, retaining nonmatching input.
+Filter state survives startup-to-composer handoff; late answers update auto theme.
+There is no raw stdin probe to discard keystrokes or race the event reader.
+The injectable bounded raw helper remains for transport tests only.
+
+Smoke: steps.txt and capture-pane files verify findings 1, 2, 3 and 11 in a private
+80x24 tmux server. Files 23-25 repeat late-reply filtering and palette exit using
+the final rebuilt binary, with color enabled. The composer retained beforeafter
+and Ctrl+C exited from the palette with status zero.
+Only Linux/tmux was exercised; no physical-terminal or macOS/Windows matrix was run.
+No live OpenRouter calls; no .env or actual API keys read or committed.

@@ -110,17 +110,24 @@ async fn forge_winner_is_saved_alone_with_default_name_and_0600() {
     finished_forge(&mut app);
     let job = job(&app, None, dir.path().into());
     let text = saved(save::save_file(&Stub(FORGE_EXPORT.into()), job).await);
+    let path = dir.path().join("write-a-launch-plan-1.md");
+    let body = std::fs::read_to_string(&path).unwrap();
     assert_eq!(
         text,
         format!(
-            "Saved Forge result → {} · forge: Write a launch plan for Squad!",
-            dir.path().join("write-a-launch-plan-1.md").display()
+            "Saved Forge result ({} lines) → {}",
+            body.lines().count(),
+            path.display()
         )
     );
-    let path = dir.path().join("write-a-launch-plan-1.md");
-    let body = std::fs::read_to_string(&path).unwrap();
-    assert_eq!(body, "The winning artifact body.\nSecond line.\n");
-    assert!(!body.contains("@alpha") && !body.contains("hidden-provider"));
+    let (main, appendix) = body
+        .split_once("## Appendix: evidence and provenance")
+        .unwrap();
+    assert!(main.starts_with("<!-- Squad /save"));
+    assert!(main.contains("# Forge: Write a launch plan for Squad!"));
+    assert!(main.contains("## Full result\n\nThe winning artifact body.\nSecond line.\n"));
+    assert!(main.contains("Fusion by @alpha beat the best draft."));
+    assert!(!main.contains("hidden-provider") && appendix.contains("hidden-provider"));
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
@@ -140,13 +147,13 @@ async fn saving_twice_never_overwrites() {
         "Saved write-a-launch-plan-3.md",
     ] {
         let text = saved(save::save_file(&room, job(&app, None, dir.path().into())).await);
+        let path = dir.path().join(expected.strip_prefix("Saved ").unwrap());
         assert_eq!(
             text,
             format!(
-                "Saved Forge result → {} · forge: Write a launch plan for Squad!",
-                dir.path()
-                    .join(expected.strip_prefix("Saved ").unwrap())
-                    .display()
+                "Saved Forge result ({} lines) → {}",
+                std::fs::read_to_string(&path).unwrap().lines().count(),
+                path.display()
             )
         );
     }
@@ -161,11 +168,13 @@ async fn explicit_path_is_relative_to_cwd_and_refuses_existing_files() {
     let room = Stub(FORGE_EXPORT.into());
     let first =
         saved(save::save_file(&room, job(&app, Some("out/plan.md"), dir.path().into())).await);
+    let plan = dir.path().join("out/plan.md");
     assert_eq!(
         first,
         format!(
-            "Saved Forge result → {} · forge: Write a launch plan for Squad!",
-            dir.path().join("out/plan.md").display()
+            "Saved Forge result ({} lines) → {}",
+            std::fs::read_to_string(&plan).unwrap().lines().count(),
+            plan.display()
         )
     );
     let second = save::save_file(&room, job(&app, Some("out/plan.md"), dir.path().into())).await;
@@ -177,9 +186,10 @@ async fn explicit_path_is_relative_to_cwd_and_refuses_existing_files() {
         "{}",
         error.text
     );
-    assert_eq!(
-        std::fs::read_to_string(dir.path().join("out/plan.md")).unwrap(),
-        "The winning artifact body.\nSecond line.\n"
+    assert!(
+        std::fs::read_to_string(dir.path().join("out/plan.md"))
+            .unwrap()
+            .contains("The winning artifact body.\nSecond line.\n")
     );
     let missing = save::save_file(&room, job(&app, Some("nope/x.md"), dir.path().into())).await;
     assert!(matches!(missing, RequestResult::Rejected { .. }));
@@ -259,103 +269,6 @@ fn newest_terminal_contest_keeps_failed_subject_over_older_success() {
     assert!(error.contains("No partial forge") && error.contains("/export forge"));
 }
 
-// Export-shaped fixtures mirror the human report sections in squad-core/src/export.
-// Embedded Markdown headings belong to the artifact, not to the exporter.
-macro_rules! deliverable_test {
-    ($name:ident, $kind:ident, $md:expr, $expected:expr) => {
-        #[test]
-        fn $name() {
-            assert_eq!(save::headline($md, ContestKind::$kind), $expected);
-        }
-    };
-}
-deliverable_test!(
-    headline_forge,
-    Forge,
-    "# FORGE\n\nFusion by @alpha beat the best draft.\n\n## Launch plan\n\nShip the CLI.\n\n## Rollout\n\nCanary first.\n\n## Borda\n\nScores\n\n## Provenance\n\nDraft A\n",
-    "## Launch plan\n\nShip the CLI.\n\n## Rollout\n\nCanary first.\n"
-);
-deliverable_test!(
-    headline_tune,
-    Tune,
-    "# TUNE\n\nPromoted\n\nReason: `better`\n\n## Winning prompt\n\n## Instructions\nBe brief.\n```markdown\n## Diff\nkeep this literal\n```\n\n## Diff\n\n+Be brief\n\n## Lineage\nold\n",
-    "## Instructions\nBe brief.\n```markdown\n## Diff\nkeep this literal\n```\n"
-);
-deliverable_test!(
-    headline_readback,
-    Readback,
-    "# READBACK\n\nResult: converged\n\n## Final spec\n\n## API\nReturn 201.\n\n## Errors\nReturn 409 on conflict.\n\n## Convergence\n\nRound 2\n",
-    "## API\nReturn 201.\n\n## Errors\nReturn 409 on conflict.\n"
-);
-deliverable_test!(
-    headline_tournament,
-    Tournament,
-    "## Tournament 1\n\nPrompt\n\n## Accepted ranking · round 2 · replay 0\n\n1. alpha\n\n## Champion: alpha · trophies 1\n\n1. alpha\n\n2. beta\n",
-    "## Champion: alpha · trophies 1\n\n1. alpha\n\n2. beta\n"
-);
-macro_rules! complete_report_test {
-    ($name:ident, $kind:ident, $md:expr) => {
-        deliverable_test!($name, $kind, $md, $md);
-    };
-}
-complete_report_test!(
-    headline_picks_the_deliverable_per_mode_debug,
-    Debugging,
-    "# DEBUG\n\nResult: resolved\n\n## Brief\n\nZero is treated as missing.\n\nLimits: fixture only\n\n## DIFFERENTIAL\n\n| ID | Cause | Status | Consistent results | Failed prediction |\n| --- | --- | --- | --- | --- |\n| H1 | false default | live | 3 | |\n\n## ROUND 1\n\nRUN THE TEST: submit zero\n\nRESULT: O1\n\n[110.0]\n\n## Report\n\nThe truthiness check replaces valid zero values.\n\nNext test: None proposed\n\n## Suggested patch\n\n```diff\n- value = input || fallback\n+ value = input ?? fallback\n```\n\nUse null checks to preserve zero.\n- Risk: audit other callers\n"
-);
-complete_report_test!(
-    headline_bass_ackwards_prd,
-    BassAckwardsPrd,
-    "# Launch PRD\n\n**End result:** Shipped CLI\n**Starting point:** prototype\n\n## Overview\nDeliver a stable CLI.\n\n## Definition of done\n- Offline tests pass\n\n## Dependency order\n**Critical path:** M1.P1.L1\n\n## Milestones\n### M1 — Release\n#### Phase M1.P1 — Validate\n- L1 Run tests\n\n## Open questions\nNone\n\n## Appendix\n### Checks\n- No dependency cycle: true\n"
-);
-
-complete_report_test!(
-    headline_blow_it_up,
-    BlowItUp,
-    "BLOW IT UP\n\nWHAT SURVIVED\n\n### High / Likely · Missing auth · score 9\n\nAnonymous callers can delete records.\n\nBlast radius: all records\n\nMitigation: require ownership\n\nRebuttal: survived. Residual: cross-tenant risk\n\n## Target snapshot\n\nDELETE /records\n\nScope: API\n"
-);
-complete_report_test!(
-    headline_census,
-    Census,
-    "## Census 1\n\nCENSUS · pass 2 · plan version 1\n\n3 gaps found.\n\n- Must fix: no rollback — outage cannot be reversed\n  Finders (2): alpha, beta · lens: operations\n\nDiscovery curve\nPass 1: 2; pass 2: 1\n"
-);
-complete_report_test!(
-    headline_forecast,
-    Forecast,
-    "# FORECAST\n\nWill launch ship?\n\nResolution: 2026-12-01 — released tag\nSource: repository\nVoid rule: cancelled release\n\nMedian: 70%\n\n| Member | First | Final | Revision |\n|---|---:|---:|---|\n| alpha | 60 | 70 | pilot passed |\n\n## Cruxes\n\nBuild stability\n\n## Update if you see\n\nCI fails twice.\n\n## Shared assumptions\n\nModels share training data and blind spots.\n"
-);
-complete_report_test!(
-    headline_rank,
-    Rank,
-    "# RANK\n\nCriterion: reliability\n\nResult: complete\n\n## ORDER\n\n1. I2 — SQLite (score 0.9; 3–0)\n\n### Why the top items\n\n- I2: transactional\n\nCaveats: small sample\n\n## CYCLES\n\n0 total\n"
-);
-complete_report_test!(
-    headline_trace,
-    Trace,
-    "# TRACE\n\nRelease audit\n\nResult: complete\n\n## BRIEF\n\n### Status\n\nThe release passed tests [S1].\n\n## Disputed claims\n\nPerformance remains disputed.\n\n## Evidence gaps\n\nNo macOS benchmark.\n\n## Claim-to-source ledger\n\n### [C1] Tests passed\n\nS1: test log\n"
-);
-complete_report_test!(
-    headline_negotiate,
-    Negotiate,
-    "# NEGOTIATE\n\n## Strategy sheet\n\nCap spend at 100.\n\n## Public scenario\n\nVendor renewal\n\n## TABLE 1 — settled\n\nPrice 90.\n\n## PLAYBOOK\n\n### Opening\n\nOffer 80.\n\n### Walk-away line\n\nAbove 100.\n"
-);
-
-complete_report_test!(
-    headline_probe,
-    Probe,
-    "## Probe 1\n\n## Diagnostic brief\n\nIntermittent timeout\n\n## Prediction matrix\n\n## Explanation E1\n\nC1: high predicts O1\n\n## Decision tree\n\nStart at N1\n\n## Node N1\n\nInspect active connections; O1 points to E1.\n"
-);
-complete_report_test!(
-    headline_survey,
-    Survey,
-    "## SURVEY 1\n\nCompare caches\n\nSource: room\n\n## Survey claim map\n\n### Consensus\n\n### C1\n\nBound cache growth.\n\nFirst: AGREE 2 · DISAGREE 0 · UNSURE 0 · MISSING 0\n"
-);
-complete_report_test!(
-    headline_crosscheck,
-    Crosscheck,
-    "## CROSSCHECK · 1\n\nPlan version 2\n\nRelease checklist\n\n### Extracted goal\n\nShip safely.\n\n### Ruling\n\nClose rollback gap.\n\n### Coverage ledger\n\nC1: covered by canary.\n"
-);
-
 // Render committed fixtures through the core exporter, so these tests exercise
 // its actual headings rather than invented report shapes.
 fn export_event(n: u32, kind: &str, payload: serde_json::Value) -> CommittedEnvelope {
@@ -367,221 +280,6 @@ fn export_event(n: u32, kind: &str, payload: serde_json::Value) -> CommittedEnve
         "commitIndex": 0, "commitSize": 1, "kind": kind, "payload": payload
     }))
     .unwrap()
-}
-
-#[test]
-fn headline_debate() {
-    // Checked-in output of the real exporter, including completed rounds,
-    // adjudication and the terminal state following the verdict.
-    let snapshot = include_str!("../../squad-core/tests/snapshots/export__debate.snap");
-    let md = snapshot.split_once("\n---\n").unwrap().1;
-    assert!(md.contains("Index the pages.") && md.contains("round 1 score"));
-    let result = save::headline(md, ContestKind::Debate);
-    assert!(result.contains("Winner: alpha"));
-    assert!(result.contains("The design fits the brief."));
-    assert!(result.contains("Borrow the index."));
-    for evidence in [
-        "Index the pages.",
-        "round 1 score",
-        "Original solution",
-        "Timed out",
-    ] {
-        assert!(
-            !result.contains(evidence),
-            "retained debate evidence: {evidence}"
-        );
-    }
-}
-
-#[test]
-fn headline_debate_ignores_verdict_heading_inside_a_turn() {
-    let snapshot = include_str!("../../squad-core/tests/snapshots/export__debate.snap");
-    let md = snapshot.split_once("\n---\n").unwrap().1;
-    let md = md.replacen(
-        "Index the pages.",
-        "Index the pages.\n\n## Verdict · something\n\nThis is a debate argument.",
-        1,
-    );
-    let verdict = md.find("## Verdict · debate ").unwrap();
-    assert_eq!(
-        save::headline(&md, ContestKind::Debate),
-        md[verdict..].trim().to_owned() + "\n",
-        "the saved headline must contain only the real verdict"
-    );
-}
-
-#[test]
-fn headline_grill() {
-    use serde_json::json;
-    let id = ContestId::new();
-    let plan = export_event(
-        2,
-        "grill.plan",
-        json!({
-            "contestId": id, "leader": "alpha", "round": 1, "version": 2,
-            "text": "## Launch\nCanary first.\n\n## Rollback\nRestore previous binary.\n\n```markdown\n## Complete attributed question-and-answer appendix\nPlan example\n```"
-        }),
-    );
-    let snapshot = squad_core::export::ExportSnapshot {
-        events: vec![
-            export_event(
-                1,
-                "grill.plan",
-                json!({
-                    "contestId": id, "leader": "alpha", "round": 0, "version": 1,
-                    "text": "Original plan before review"
-                }),
-            ),
-            plan.clone(),
-            export_event(
-                3,
-                "grill.complete",
-                json!({
-                    "contestId": id, "finalPlanEventId": plan.base.id, "finalPlanVersion": 2,
-                    "appendix": [{"questionEventId": EventId::new(), "questionIndex": 0,
-                        "griller": "beta", "question": "Who pays?", "answer": "Users pay",
-                        "planChanges": "Add pricing"}]
-                }),
-            ),
-        ],
-        ..Default::default()
-    };
-    let md = squad_core::export::render(&snapshot, ExportScope::Grill, Some(id)).unwrap();
-    assert!(md.contains("Who pays?") && md.contains("Users pay"));
-    let result = save::headline(&md, ContestKind::Grill);
-    assert!(result.contains("## Launch\nCanary first."));
-    assert!(result.contains("## Rollback\nRestore previous binary."));
-    assert!(result.contains("Plan example"));
-    assert_eq!(
-        result
-            .matches("Complete attributed question-and-answer appendix")
-            .count(),
-        1,
-        "only the fenced example belongs in the saved plan"
-    );
-    for evidence in [
-        "Original plan before review",
-        "Who pays?",
-        "Users pay",
-        "Add pricing",
-        "@beta",
-    ] {
-        assert!(
-            !result.contains(evidence),
-            "retained grill evidence: {evidence}"
-        );
-    }
-}
-
-#[test]
-fn headline_decide() {
-    use serde_json::json;
-    let id = ContestId::new();
-    let report = json!({
-        "proposers": {},
-        "options": [{"optionId": "B", "name": "SQLite", "description": "embedded database"}],
-        "rubric": {"kept": [], "dropped": []},
-        "matrix": {"cells": [], "ranking": [{"optionId": "B", "total": 8.0}],
-            "margin": 1.0, "winner": "B", "leaveOneOut": [], "flips": [],
-            "robust": true, "memberSupport": 2},
-        "explanation": {"flipConditions": [], "dissents": [], "evidenceGaps": ["Unmeasured latency."]},
-        "skipped": []
-    });
-    let artifact = |n, kind, body| {
-        export_event(
-            n,
-            "contest.artifact",
-            json!({
-                "contestId": id, "kind": "decide", "stepId": StepId::new(),
-                "artifactKind": kind, "audience": {"kind": "human"}, "sourceRefs": [], "data": {}, "body": body
-            }),
-        )
-    };
-    let snapshot = squad_core::export::ExportSnapshot {
-        events: vec![
-            export_event(
-                1,
-                "decide.setup",
-                json!({
-                    "contestId": id, "kind": "decide", "scriptVersion": "v1",
-                    "participants": ["alpha", "beta"], "sourceEventIds": [], "settings": {}
-                }),
-            ),
-            artifact(2, "decide.report", report),
-            artifact(
-                3,
-                "decide.ballot",
-                json!({"ballotEvidence": "raw score sheet"}),
-            ),
-        ],
-        ..Default::default()
-    };
-    let md = squad_core::export::render(&snapshot, ExportScope::Decide, Some(id)).unwrap();
-    assert!(md.contains("## Committed proposals and tally inputs"));
-    assert!(md.contains("ballotEvidence"));
-    let result = save::headline(&md, ContestKind::Decide);
-    for answer in [
-        "B: SQLite — embedded database",
-        "Winner: B",
-        "WHAT FLIPS IT",
-        "Unmeasured latency.",
-    ] {
-        assert!(
-            result.contains(answer),
-            "missing decision content: {answer}"
-        );
-    }
-    for evidence in [
-        "Committed proposals and tally inputs",
-        "decide.ballot",
-        "ballotEvidence",
-        "```json",
-    ] {
-        assert!(
-            !result.contains(evidence),
-            "retained decide evidence: {evidence}"
-        );
-    }
-}
-
-#[test]
-fn ambiguous_exporter_headings_preserve_the_complete_artifact() {
-    for (kind, md) in [
-        (
-            ContestKind::Debate,
-            "## Verdict · debate example inside a round\nKeep this argument.\n\n## Verdict · debate 1 · judge fixture\nWinner: alpha\n",
-        ),
-        (
-            ContestKind::Grill,
-            "## FINAL PLAN v2 · 1\n## Complete attributed question-and-answer appendix\nA section inside the plan.\n## Complete attributed question-and-answer appendix\nEvidence\n",
-        ),
-        (
-            ContestKind::Decide,
-            "# Decide 1\n## Committed proposals and tally inputs\nA section inside the answer.\n## Committed proposals and tally inputs\nEvidence\n",
-        ),
-        (
-            ContestKind::Forge,
-            "# FORGE\n\nFusion by @alpha beat the best draft.\n\n## Borda\nExplain how ballots are counted.\n\n## Implementation\nKeep this winning implementation.\n\n## Borda\n\n| Author | Mean score |\n| alpha | 9 |\n",
-        ),
-        (
-            ContestKind::Tune,
-            "# TUNE\n\nPromoted\n\n## Winning prompt\n\n## Diff\nExplain the user's diff.\n\n## Response\nPreserve this response template.\n\n## Diff\n\n```diff\n+prompt\n```\n",
-        ),
-        (
-            ContestKind::Readback,
-            "# READBACK\n\nResult: converged\n\n## Final spec\n\n## Convergence\nStop after three matching readings.\n\n## Failure handling\nPreserve this recovery procedure.\n\n## Convergence\n\n| Round | Version |\n| 1 | 1 |\n",
-        ),
-        (
-            ContestKind::Tournament,
-            "## Proposal\n\n## Champion: a heading inside the proposal\n\nProposed design.\n\n## Champion: alpha · trophies 1\n\n1. alpha\n\n2. beta\n",
-        ),
-    ] {
-        assert_eq!(
-            save::headline(md, kind),
-            md,
-            "{kind:?}: ambiguous exporter headings must not discard content"
-        );
-    }
 }
 
 #[test]
@@ -652,11 +350,13 @@ async fn rank_uses_own_setup_after_unrelated_failed_prompt() {
         )
         .await,
     );
+    let impact = dir.path().join("impact-1.md");
     assert_eq!(
         result,
         format!(
-            "Saved Rank result → {} · rank: impact",
-            dir.path().join("impact-1.md").display()
+            "Saved Rank result ({} lines) → {}",
+            std::fs::read_to_string(&impact).unwrap().lines().count(),
+            impact.display()
         )
     );
     assert!(dir.path().join("impact-1.md").exists());
@@ -886,10 +586,17 @@ async fn stopped_contest_save_keeps_subject_and_labels_partial() {
     let j = job(&a, None, dir.path().into());
     assert!(matches!(j.source, save::SaveSource::Partial { id: subject, .. } if subject == id));
     let ack = saved(save::save_file(&Stub("A partial draft".into()), j).await);
-    assert!(ack.contains("partial") && ack.contains("Write a launch plan"));
+    assert!(
+        ack.starts_with("Saved partial Forge result (")
+            && ack.contains("write-a-launch-plan-partial-1.md")
+    );
     let file = dir.path().join("write-a-launch-plan-partial-1.md");
     let body = std::fs::read_to_string(file).unwrap();
-    assert!(body.contains("# Partial forge result") && body.contains("A partial draft"));
+    assert!(
+        body.contains("# Forge: Write a launch plan for Squad!")
+            && body.contains("> **PARTIAL — stopped before completion.**")
+            && body.contains("A partial draft")
+    );
     let result = save::save_file(&Stub(String::new()), job(&a, None, dir.path().into())).await;
     let RequestResult::Rejected { error, .. } = result else {
         panic!()
@@ -932,7 +639,10 @@ async fn stopped_pick_saves_only_its_collected_answers_or_reports_none() {
             assert!(matches!(job.source, save::SaveSource::PartialText(_)));
             assert_eq!(job.prompt, "Which migration is safer?");
             let ack = saved(save::save_file(&Stub(FORGE_EXPORT.into()), job).await);
-            assert!(ack.contains("partial") && ack.contains("Which migration"));
+            assert!(
+                ack.starts_with("Saved partial Debate result (")
+                    && ack.contains("which-migration-is-s")
+            );
             let path = std::fs::read_dir(dir.path())
                 .unwrap()
                 .next()
@@ -947,7 +657,8 @@ async fn stopped_pick_saves_only_its_collected_answers_or_reports_none() {
             );
             let body = std::fs::read_to_string(path).unwrap();
             assert!(
-                body.contains("# Partial debate result")
+                body.contains("> **PARTIAL — stopped before completion.**")
+                    && body.contains("# Debate: Which migration is safer?")
                     && body.contains("This contest answer only")
                     && !body.contains("winning artifact")
             );

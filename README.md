@@ -7,7 +7,7 @@
 [![Rust](https://img.shields.io/badge/Rust-Ratatui%20TUI-e57f84?style=flat-square&logo=rust&logoColor=white&labelColor=1e1e2e)](rust-toolchain.toml)
 ![Modes](https://img.shields.io/badge/contest%20modes-18%20shipping-4fae82?style=flat-square&labelColor=1e1e2e)
 ![Models](https://img.shields.io/badge/models-1%20to%2012-8b9cf0?style=flat-square&labelColor=1e1e2e)
-![Status](https://img.shields.io/badge/status-early%20beta%200.4.x-e0916f?style=flat-square&labelColor=1e1e2e)
+![Status](https://img.shields.io/badge/status-early%20beta%200.5.x-e0916f?style=flat-square&labelColor=1e1e2e)
 
 </div>
 
@@ -136,7 +136,7 @@ Homebrew puts `squad` on your `PATH` already, so nothing else to persist. A new 
 
 <sub>More install routes, the from-source setup script and troubleshooting: [Install](#-quick-start).</sub>
 
-> 🚧 **Honest status:** Squad is an **early beta** (**v0.4.0 is out**; see the banner at the top). All **eighteen** contest modes, the seven originals and the [eleven added in v0.2.0](#-new-modes-in-v020), run end to end against OpenRouter. You need your own [OpenRouter key](https://openrouter.ai/keys) with credit on it. Every cost is measured and sourced in [docs/costs.md](docs/costs.md).
+> 🚧 **Honest status:** Squad is an **early beta** (**v0.5.0 is out**; see the banner at the top). All **eighteen** contest modes, the seven originals and the [eleven added in v0.2.0](#-new-modes-in-v020), run end to end against OpenRouter. You need your own [OpenRouter key](https://openrouter.ai/keys) with credit on it. Every cost is measured and sourced in [docs/costs.md](docs/costs.md).
 
 **Jump to:** [Install](#-quick-start) · [Contest modes](#-the-arena-eighteen-contest-modes) · [New modes](#-new-modes-in-v020) · [The room](#-the-room) · [Costs](#-costs-and-the-safety-net) · [MCP](#-mcp-server) · [CLI](#-cli-one-shot-use) · [Config](#-configuration) · [Architecture](#-architecture) · [Manual](#-reference-manual) · [Troubleshooting](#-troubleshooting) · [Known limitations](#-known-limitations-beta) · [Roadmap](#-roadmap)
 
@@ -1457,6 +1457,32 @@ Squad's effects (banners, the verdict reveal, motion in the room) scale down wit
 - **Esc order:** it closes panels first; `Esc Esc` stops a running contest.
 - **Try it with no key.** From a checkout, `scripts/offline-room.sh` runs the real TUI against a loopback fake provider with synthetic answers and no spend. See [docs/offline-fixture.md](docs/offline-fixture.md).
 
+### 🎨 Themes and colours
+
+Squad reads your terminal instead of assuming a black one. `SQUAD_THEME=auto` (the default) asks the terminal for its background colour (OSC 11, with a short timeout, so a terminal that does not answer costs a moment and nothing more), then falls back to `COLORFGBG`, then to dark. Set `SQUAD_THEME=dark` or `light` to choose yourself. The light palette keeps every label at 4.5:1 contrast against white and every rule and glyph at 3:1, and the dark palette is held to the same bar against black. A unit test computes the contrast of every palette entry, so a new colour cannot slip below it.
+
+| You set | You get |
+|---|---|
+| `COLORTERM=truecolor` or `24bit` | 24-bit colour |
+| a `TERM` with 256 colours (or an unfamiliar one) | the 256-colour palette; RGB is never sent |
+| `TERM=xterm-16color`, `linux`, `vt100`, `screen`… | the ANSI-16 mapping, which uses only hues that stay legible on your background |
+| `NO_COLOR=1` (any non-empty value) or `SQUAD_THEME=mono` | no colour at all |
+
+With no colour, nothing relies on hue: the focused input label is reversed, quiet text is dim, the headline of a result is bold, links stay underlined, inline code stays bold, and every member is named in text beside its rail.
+
+<table>
+<tr>
+<td><img src="docs/media/themes/kitty-dark.png" alt="Kitty, dark theme, true colour: a finished survey with its pinned outcome bar above the input." width="440"><br><sub>kitty, dark, true colour</sub></td>
+<td><img src="docs/media/themes/xterm-light.png" alt="A default white xterm, light theme: darker member labels, an amber accent and a grey input rule." width="440"><br><sub>xterm, light (auto-detected)</sub></td>
+</tr>
+<tr>
+<td><img src="docs/media/themes/no-color.png" alt="The same room with NO_COLOR=1: bold and reverse carry focus and the result headline." width="440"><br><sub><code>NO_COLOR=1</code> (screenshot converted to grey to hide font anti-aliasing)</sub></td>
+<td><img src="docs/media/themes/ansi16.png" alt="The same room with TERM=xterm-16color on a white xterm: red, blue and magenta member labels." width="440"><br><sub><code>TERM=xterm-16color</code></sub></td>
+</tr>
+</table>
+
+Try any of them without touching your own environment: `SQUAD_THEME=light scripts/offline-room.sh` (see [the offline fixture](docs/offline-fixture.md)).
+
 <details>
 <summary><b>📖 Room manual: addressing, commands, question-first debates and every key</b></summary>
 
@@ -1510,8 +1536,8 @@ Commands start with `$` (contests) or `/` (room controls). `$` commands are only
 | `/judge [debateId]` | Reruns only the judge on a finished debate. |
 | `/regen [messageId]` | Regenerates a reply; see [Regeneration](#-regeneration). |
 | `/accept <cellId…> -- <reason>` | Accepts residual crosscheck risks on purpose. |
-| `/export <scope> [id]` | Writes a Markdown export. Scopes: `room`, `debate`, `grill`, `tournament`, `census`, `crosscheck`, `survey`, `probe`, `forge`, `forecast`, `decide`, `negotiate`, `blow_it_up`, `readback`, `debug`, `trace`, `rank`, `tune`, `bass_ackwards_prd`. |
-| `/save [path]` | Saves the headline result of the newest finished contest (the winning artifact, plan or report, not the evidence) as Markdown in the folder squad was launched from. With no contest it saves the last reply, or the focused message. Default name is the first 20 characters of your prompt (mentions and `$mode` dropped) as a slug plus a number, e.g. `write-a-full-plan-fo-1.md`; the number is one past the highest already there. Never overwrites, and an existing explicit path is refused with the next free name suggested; file mode `0600`. |
+| `/export <scope> [id]` | Writes the complete transcript and evidence as Markdown; its first line says so and points at `/save` for the shareable result. Scopes: `room`, `debate`, `grill`, `tournament`, `census`, `crosscheck`, `survey`, `probe`, `forge`, `forecast`, `decide`, `negotiate`, `blow_it_up`, `readback`, `debug`, `trace`, `rank`, `tune`, `bass_ackwards_prd`. |
+| `/save [path]` | Saves the headline result of the newest finished contest, not the evidence, as a shareable Markdown file in the folder squad was launched from. Every one of the eighteen modes uses the same layout: a title (the mode and your topic), a one-paragraph result, the full deliverable, a *How this was produced* section (members, judge, rounds, cost, date, session), then an appendix with the evidence and IDs. No raw JSON appears in the body, structured data is rendered as tables and lists, and no ID appears before the appendix. A contest that stopped, failed or was cancelled is saved with `PARTIAL — stopped before completion` at the top and what exists rendered in plain terms. The first line of the file says it is the `/save` result and how to get the complete `/export`. With no contest it saves the last reply, or the focused message. The name is the first 20 characters of the contest's own topic (mentions and `$mode` dropped) as a slug plus a number, e.g. `write-a-full-plan-fo-1.md`, with `-partial` added for a partial; the number is one past the highest already there. The acknowledgement says what was saved: `Saved Survey result (38 lines) → /abs/path`. Never overwrites, and an existing explicit path is refused with the next free name suggested; file mode `0600`. |
 | `/clear` | **Wipes the stored room.** It is not a display-only action. |
 
 Each mode has its own rules and cost preview. Those are covered in the mode sections of this README.
@@ -2134,7 +2160,8 @@ Every variable below is optional, except `OPENROUTER_API_KEY`. Run `squad doctor
 | `SQUAD_PROMPTS_DIR` | Unset (built-in prompts) | Directory of prompt templates to use instead of the built-in ones. The built-in pack lives in `crates/squad-core/prompts` and ships inside the `squad-core` package. |
 | `SQUAD_DATA_DIR` | Linux: `~/.local/share/squad` (or `$XDG_DATA_HOME/squad`). macOS: `~/Library/Application Support/squad` | Where the database, cache and logs live. `--data-dir` overrides it. |
 | `SQUAD_LOG_LEVEL` | `info` | `trace`, `debug`, `info`, `warn`, `error` or `off`. |
-| `NO_COLOR` | Unset | Any non-empty value turns colour off. |
+| `NO_COLOR` | Unset | Any non-empty value turns colour off. An empty value is ignored. |
+| `SQUAD_THEME` | `auto` | `auto`, `dark`, `light` or `mono`. `auto` asks the terminal for its background colour and falls back to `COLORFGBG`, then to dark. `mono` is the same as `NO_COLOR`. See [Themes and colours](#-themes-and-colours). |
 | `SQUAD_BANNERS` | `on` | `on`, `compact` or `off` for contest banners. |
 | `SQUAD_TIPS` | `on` | `on` or `off`; rotate parser-checked composer examples and keyboard tips every 8 seconds while the draft is empty. |
 | `SQUAD_FX` | `full` | Animation level: `full`, `lite` or `off`. `lite` is picked automatically only when this is unset. |
@@ -2145,7 +2172,7 @@ These are read from the environment, but they are not Squad settings:
 | Variable | Used for |
 |---|---|
 | `HOME`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `APPDATA`, `LOCALAPPDATA` | Locating the config and data directories. |
-| `TERM`, `COLORTERM`, `SSH_TTY`, `TMUX` | Choosing colour and animation behaviour in the TUI. |
+| `TERM`, `COLORTERM`, `COLORFGBG`, `SSH_TTY`, `TMUX` | Choosing colour depth, theme and animation behaviour in the TUI. |
 
 Benchmark-only variables, read by `cargo bench` and not used by the app:
 
@@ -2502,8 +2529,8 @@ Terminal requirements:
 
 - At least **80 columns by 24 rows**. Smaller windows show `Terminal too small` until you resize.
 - `TERM` must be set and must not be `dumb`.
-- Colour follows `NO_COLOR`, `COLORTERM` and `TERM`. `squad doctor` reports the colour level and the terminal size.
-- With `NO_COLOR` set, the room draws no foreground or background colours.
+- Colour follows `NO_COLOR`, `SQUAD_THEME`, `COLORTERM` and `TERM`. `squad doctor` reports the colour level and the terminal size.
+- With `NO_COLOR` set (or `SQUAD_THEME=mono`), the room draws no foreground or background colours.
 - Ctrl+C inside the room quits and exits `0`. A SIGINT sent to the process exits `130`. Both leave the alternate screen, show the cursor and turn raw mode off.
 - A terminal that closes mid-reply sends SIGHUP, which ends the process without a clean room shutdown. The unfinished replies stay queued in the database, and the next start runs them again.
 
@@ -2561,6 +2588,7 @@ Logs are written to `<data directory>/logs/squad.jsonl`. The file is created wit
 | ✅ | **v0.2.2** | `/save`, a working indicator, composer clears on send, daily-cap and stuck "awaiting ruling" fixes | 2026-11-29 |
 | ✅ | **v0.3.0** | Context help (`F1`, `?`, `/help`), **breaking:** a bare `squad` starts a new session and `squad -r` resumes, per-session stores, offline fixture | 2026-11-29 |
 | ✅ | **v0.4.0** | Retryable failed-reply cards, pinned outcome bar, `squad sessions`, readline keys, typed recovery text, paste to the focused field | 2026-11-29 |
+| ✅ | **v0.5.0** | `Ctrl+P` command palette, help that answers first, `SQUAD_THEME` (auto, dark, light, mono) with colour-depth and `NO_COLOR` handling, a composer that grows with its draft, one lifecycle per contest, answer-first `/save` files for all eighteen modes | 2026-11-29 |
 
 The full history is in [CHANGELOG.md](CHANGELOG.md).
 

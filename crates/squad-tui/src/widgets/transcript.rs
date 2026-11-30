@@ -489,11 +489,9 @@ pub fn render(
             } else if row < body_end {
                 let mut line = body.lines[row - visible_body_start].clone();
                 if palette.tier == ColorTier::NoColor {
-                    line.style.fg = None;
-                    line.style.bg = None;
+                    line.style = palette.mono_style(line.style);
                     for span in &mut line.spans {
-                        span.style.fg = None;
-                        span.style.bg = None;
+                        span.style = palette.mono_style(span.style);
                     }
                 }
                 line.render(content, buf);

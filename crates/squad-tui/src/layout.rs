@@ -29,7 +29,9 @@ pub fn layout(area: Rect) -> ViewportLayout {
     with_input_rows(area, 4)
 }
 
-/// Input growth takes space only from the transcript and participant rail.
+/// `input_rows` includes the composer's title row, so 2 is a one-line draft.
+/// Input growth takes space only from the transcript and participant rail,
+/// and stops at a third of the screen (never fewer than three editor rows).
 /// At undersized dimensions all interactive regions are empty; callers render
 /// the too-small screen and retain their existing interaction state.
 pub fn with_input_rows(area: Rect, input_rows: u16) -> ViewportLayout {
@@ -54,7 +56,7 @@ pub fn with_input_rows(area: Rect, input_rows: u16) -> ViewportLayout {
     } else {
         Viewport::Narrow
     };
-    let input_rows = input_rows.clamp(4, 8);
+    let input_rows = input_rows.clamp(2, crate::widgets::input::max_input_rows(area.height));
     let body_height = area.height - 3 - input_rows;
     result.participants = Rect::new(area.x, area.y + 2, rail, body_height);
     result.divider = Rect::new(area.x + rail, area.y + 2, 1, body_height);

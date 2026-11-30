@@ -11,6 +11,8 @@ use std::ops::Range;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum EditorAction {
     Insert(String),
+    /// A bracketed paste: inserted like `Insert`, and a multi-line block leaves a receipt.
+    Paste(String),
     Left(bool),
     Right(bool),
     Up(bool),
@@ -52,6 +54,26 @@ pub fn validate_input(text: &str) -> Result<(), InputError> {
     }
 }
 
+/// What [`InputState::save_for_replacement`] put into history.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SavedText {
+    Nothing,
+    Draft,
+    Edited,
+    Both,
+}
+
+impl SavedText {
+    pub fn notice(self) -> Option<&'static str> {
+        match self {
+            Self::Nothing => None,
+            Self::Draft => Some("Draft saved to history · Up recalls it."),
+            Self::Edited => Some("Edited entry saved to history · Up recalls it."),
+            Self::Both => Some("Draft and edited entry saved to history · Up recalls them."),
+        }
+    }
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct InputState {
     text: String,
@@ -62,6 +84,36 @@ pub struct InputState {
     draft: Option<(String, usize, Option<usize>)>,
     scroll: usize,
     width: usize,
+    /// Lines of the last multi-line paste, shown until the next edit.
+    paste_receipt: Option<usize>,
+}
+
+/// Columns the editor keeps for the `> ` gutter and the soft-wrap marker.
+const GUTTER: u16 = 2;
+const MARKER: u16 = 1;
+
+/// Total composer rows (title plus editor) the layout may give a draft: a third
+/// of the screen, never fewer than three editor rows.
+pub fn max_input_rows(screen_height: u16) -> u16 {
+    (screen_height / 3).max(4)
+}
+
+fn text_width(area_width: u16) -> usize {
+    usize::from(area_width.saturating_sub(GUTTER + MARKER)).max(1)
+}
+
+/// Byte where the caret sits when it is moved to the end of visual row `index`.
+/// A soft-wrapped row ends before its last grapheme, because the byte after it
+/// is the start of the next row and would draw the caret there.
+fn row_end(rows: &[crate::text::VisualRow], index: usize) -> usize {
+    let row = &rows[index];
+    let soft = rows
+        .get(index + 1)
+        .is_some_and(|next| next.source_start == row.source_end);
+    match (soft, row.cells.last()) {
+        (true, Some(cell)) => cell.source.start,
+        _ => row.source_end,
+    }
 }
 
 impl InputState {
@@ -79,10 +131,110 @@ impl InputState {
             .filter(|&a| a != self.cursor)
             .map(|a| a.min(self.cursor)..a.max(self.cursor))
     }
-    pub fn desired_height(&self, width: u16) -> u16 {
-        wrap(&self.text, usize::from(width.saturating_sub(2)).max(1))
-            .len()
-            .clamp(4, 8) as u16
+    /// Rows the composer wants including its title row: one editor row for a
+    /// single line, growing with the draft up to [`max_input_rows`].
+    pub fn desired_height(&self, width: u16, screen_height: u16) -> u16 {
+        let rows = wrap(&self.text, text_width(width)).len();
+        let editor = rows.clamp(1, usize::from(max_input_rows(screen_height) - 1));
+        editor as u16 + 1
+    }
+    /// `(position, total)` of the recalled history entry on screen, if any.
+    pub fn history_position(&self) -> Option<(usize, usize)> {
+        self.history_index.map(|i| (i + 1, self.history.len()))
+    }
+    /// Esc while a recalled entry is shown: put the stashed draft back.
+    pub fn restore_draft(&mut self) -> bool {
+        if self.history_index.take().is_none() {
+            return false;
+        }
+        if let Some((text, cursor, anchor)) = self.draft.take() {
+            self.text = text;
+            self.cursor = cursor;
+            self.anchor = anchor;
+        }
+        true
+    }
+    /// Clear the composer to make room for template text, saving everything the
+    /// user typed to history first: the edited text of a recalled entry (when it
+    /// differs from the entry) and the draft that was stashed behind it.
+    pub fn save_for_replacement(&mut self) -> SavedText {
+        let recalled = self
+            .history_index
+            .and_then(|i| self.history.get(i))
+            .is_some_and(|entry| *entry != self.text);
+        let edited = (recalled && !self.text.is_empty()).then(|| self.text.clone());
+        self.restore_draft();
+        let edited = edited.inspect(|text| self.history.push(text.clone()));
+        let draft = !self.text.is_empty();
+        self.accept_submission();
+        match (edited.is_some(), draft) {
+            (false, false) => SavedText::Nothing,
+            (false, true) => SavedText::Draft,
+            (true, false) => SavedText::Edited,
+            (true, true) => SavedText::Both,
+        }
+    }
+    /// Whether applying `action` would change anything. Only history recall
+    /// depends on state; every other edit is always applicable.
+    pub fn can_apply(&self, action: &EditorAction) -> bool {
+        match action {
+            EditorAction::HistoryPrevious => {
+                !self.history.is_empty() && self.history_index != Some(0)
+            }
+            EditorAction::HistoryNext => self.history_index.is_some(),
+            _ => true,
+        }
+    }
+    /// A key replayed on the user's behalf must never be the end of their
+    /// text: when `text` is no longer in the composer (nor stashed behind a
+    /// recalled entry, nor already in history), put it in history. Returns
+    /// whether it had to.
+    pub fn keep_in_history(&mut self, text: &str) -> bool {
+        let stashed = self.history_index.is_some()
+            && self
+                .draft
+                .as_ref()
+                .is_some_and(|(draft, _, _)| draft == text);
+        if text.is_empty()
+            || self.text.contains(text)
+            || stashed
+            || self.history.iter().any(|entry| entry == text)
+        {
+            return false;
+        }
+        self.history.push(text.to_owned());
+        true
+    }
+    /// Receipt for the last multi-line paste, until the next edit.
+    pub fn paste_receipt(&self) -> Option<String> {
+        self.paste_receipt
+            .map(|lines| format!("pasted {lines} lines"))
+    }
+    /// `line 4/9` for a multi-line draft (logical lines), or `row 3/9` when a
+    /// single long line has wrapped past the editor.
+    pub fn position_label(&self, visible_rows: u16) -> Option<String> {
+        let lines = self.text.matches('\n').count() + 1;
+        if lines > 1 {
+            let line = self.text[..self.cursor].matches('\n').count() + 1;
+            return Some(format!("line {line}/{lines}"));
+        }
+        let rows = self.visual_rows();
+        (rows.len() > usize::from(visible_rows)).then(|| {
+            let (row, _) = cursor_position(&rows, self.cursor);
+            format!("row {}/{}", row + 1, rows.len())
+        })
+    }
+    /// Visual rows at the width of the last render. Before the first render
+    /// there is no width, so lines are logical lines.
+    fn visual_rows(&self) -> Vec<crate::text::VisualRow> {
+        wrap(
+            &self.text,
+            if self.width == 0 {
+                usize::MAX / 4
+            } else {
+                self.width
+            },
+        )
     }
     fn move_to(&mut self, byte: usize, select: bool) {
         if select {
@@ -120,9 +272,17 @@ impl InputState {
             .copied()
             .find(|&b| b > self.cursor)
             .unwrap_or(self.text.len());
+        if !matches!(action, EditorAction::Paste(_)) {
+            self.paste_receipt = None;
+        }
         match action {
             EditorAction::Insert(value) => {
                 self.replace(self.selection().unwrap_or(self.cursor..self.cursor), &value)?
+            }
+            EditorAction::Paste(value) => {
+                self.replace(self.selection().unwrap_or(self.cursor..self.cursor), &value)?;
+                let lines = normalize_newlines(&value).matches('\n').count() + 1;
+                self.paste_receipt = (lines > 1).then_some(lines);
             }
             EditorAction::ClearToStart => {
                 let start = self.text[..self.cursor].rfind('\n').map_or(0, |i| i + 1);
@@ -168,18 +328,18 @@ impl InputState {
                 select,
             ),
             EditorAction::Home(select) => {
-                let p = self.text[..self.cursor].rfind('\n').map_or(0, |i| i + 1);
-                self.move_to(p, select);
+                let rows = self.visual_rows();
+                let (row, _) = cursor_position(&rows, self.cursor);
+                self.move_to(rows[row].source_start, select);
             }
             EditorAction::End(select) => {
-                let p = self.text[self.cursor..]
-                    .find('\n')
-                    .map_or(self.text.len(), |i| self.cursor + i);
-                self.move_to(p, select);
+                let rows = self.visual_rows();
+                let (row, _) = cursor_position(&rows, self.cursor);
+                self.move_to(row_end(&rows, row), select);
             }
             EditorAction::Up(select) | EditorAction::Down(select) => {
                 let down = matches!(action, EditorAction::Down(_));
-                let rows = wrap(&self.text, self.width.max(1));
+                let rows = self.visual_rows();
                 let (row, column) = cursor_position(&rows, self.cursor);
                 // Shell and chat convention: Up on the first row recalls the
                 // previous input, Down on the last row steps forward again.
@@ -194,7 +354,13 @@ impl InputState {
                 } else {
                     row.saturating_sub(1)
                 };
-                self.move_to(byte_at_column(&rows[target], column), select);
+                let byte = byte_at_column(&rows[target], column);
+                let byte = if byte == rows[target].source_end {
+                    row_end(&rows, target)
+                } else {
+                    byte
+                };
+                self.move_to(byte, select);
             }
             EditorAction::SelectAll => {
                 self.anchor = Some(0);
@@ -260,6 +426,7 @@ impl InputState {
         self.history_index = None;
         self.draft = None;
         self.scroll = 0;
+        self.paste_receipt = None;
     }
     /// Undo `accept_submission` for a rejected draft: drop its history entry
     /// and put the text back with the cursor at the end.
@@ -273,25 +440,26 @@ impl InputState {
         self.history_index = None;
         self.draft = None;
         self.scroll = 0;
+        self.paste_receipt = None;
     }
+    /// Fit the viewport to `area`, keep the caret row visible, and return the
+    /// screen position of the caret.
     pub fn cursor_in(&mut self, area: Rect) -> Option<(u16, u16)> {
-        if area.width <= 2 || area.height == 0 {
+        if area.width <= GUTTER + MARKER || area.height == 0 {
             return None;
         }
-        self.width = usize::from(area.width - 2);
+        self.width = text_width(area.width);
         let rows = wrap(&self.text, self.width);
         let (row, column) = cursor_position(&rows, self.cursor);
-        let height = usize::from(area.height.min(8));
-        let labels = rows.len() > height && height >= 3;
-        let height = if labels { height - 2 } else { height };
+        let height = usize::from(area.height);
         self.scroll = self.scroll.min(row);
         if row >= self.scroll + height {
             self.scroll = row + 1 - height;
         }
         self.scroll = self.scroll.min(rows.len().saturating_sub(height));
         Some((
-            area.x + 2 + column.min(self.width - 1) as u16,
-            area.y + u16::from(labels) + (row - self.scroll) as u16,
+            area.x + GUTTER + column.min(self.width) as u16,
+            area.y + (row - self.scroll) as u16,
         ))
     }
 }
@@ -307,76 +475,77 @@ impl StatefulWidget for InputWidget {
         ratatui::widgets::Clear.render(area, buf);
         let rows = wrap(&state.text, state.width);
         let selection = state.selection();
-        let height = usize::from(area.height.min(8));
-        let labels = rows.len() > height && height >= 3;
-        let content_height = if labels { height - 2 } else { height };
-        for (visible, row) in rows
-            .iter()
-            .skip(state.scroll)
-            .take(content_height)
-            .enumerate()
-        {
-            let y = area.y + u16::from(labels) + visible as u16;
-            buf.set_stringn(
-                area.x,
-                y,
-                if state.scroll + visible == 0 {
-                    "> "
-                } else {
-                    "  "
-                },
-                2,
-                Style::default(),
-            );
+        let height = usize::from(area.height);
+        let dim = Style::default().add_modifier(Modifier::DIM);
+        let selected = Style::default().add_modifier(Modifier::REVERSED);
+        let marker_x = area.x + GUTTER + state.width as u16;
+        for (visible, row) in rows.iter().enumerate().skip(state.scroll).take(height) {
+            let y = area.y + (visible - state.scroll) as u16;
+            let gutter = if visible == 0 { "> " } else { "  " };
+            buf.set_stringn(area.x, y, gutter, usize::from(GUTTER), Style::default());
+            let mut end_column = 0;
             for cell in &row.cells {
                 let style = if selection
                     .as_ref()
                     .is_some_and(|s| s.start < cell.source.end && cell.source.start < s.end)
                 {
-                    Style::default().add_modifier(Modifier::REVERSED)
+                    selected
                 } else {
                     Style::default()
                 };
+                end_column = cell.column + cell.width;
                 if cell.column + cell.width <= state.width {
                     buf.set_stringn(
-                        area.x + 2 + cell.column as u16,
+                        area.x + GUTTER + cell.column as u16,
                         y,
                         &cell.display,
                         cell.width,
                         style,
                     );
+                } else {
+                    // A grapheme wider than the editor is never dropped silently.
+                    buf.set_string(area.x + GUTTER + cell.column as u16, y, "…", style);
                 }
             }
+            // A selected line break is drawn as a highlighted blank at the row end.
+            let newline_selected = rows.get(visible + 1).is_some_and(|next| {
+                next.source_start > row.source_end
+                    && selection
+                        .as_ref()
+                        .is_some_and(|s| s.start <= row.source_end && row.source_end < s.end)
+            });
+            if newline_selected && end_column < state.width {
+                buf.set_string(area.x + GUTTER + end_column as u16, y, " ", selected);
+            }
+            let soft = rows
+                .get(visible + 1)
+                .is_some_and(|next| next.source_start == row.source_end);
+            let first = visible == state.scroll;
+            let last = visible + 1 == state.scroll + height;
+            let (mark, style) = if first && state.scroll > 0 {
+                ("▲", dim)
+            } else if last && visible + 1 < rows.len() {
+                ("▼", dim)
+            } else if soft {
+                ("↩", dim)
+            } else {
+                ("", dim)
+            };
+            if !mark.is_empty() {
+                buf.set_string(marker_x, y, mark, style);
+            }
         }
-        if state.text.is_empty() && area.width > 2 {
+        if state.text.is_empty() && area.width > GUTTER {
             buf.set_stringn(
-                area.x + 2,
+                area.x + GUTTER,
                 area.y,
                 format!(
                     "@all your question…  ·  {} help",
                     crate::help::bindings::key(crate::help::bindings::Action::Help)
                 ),
-                usize::from(area.width - 2),
-                Style::default().add_modifier(Modifier::DIM),
+                usize::from(area.width - GUTTER),
+                dim,
             );
-        }
-        // Overflow labels occupy reserved rows and never cover text or the caret.
-        for (show, label, y) in [
-            (labels && state.scroll > 0, "more above", area.y),
-            (
-                labels && state.scroll + content_height < rows.len(),
-                "more below",
-                area.y + height as u16 - 1,
-            ),
-        ] {
-            if show && area.width >= label.len() as u16 {
-                buf.set_string(
-                    area.right() - label.len() as u16,
-                    y,
-                    label,
-                    Style::default().add_modifier(Modifier::DIM),
-                );
-            }
         }
     }
 }

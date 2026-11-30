@@ -4,18 +4,20 @@ expression: output
 ---
  SQUAD   /   main   ·   six minds, one room
 $0.42 ▰▒▱▱▱▱▱▱ $2.00 · pending $0.16 · remaining $1.42
-claude · claude- │  history at every interruption point. A reliable room makes
+claude · claude- │  acknowledgement. Give each operation an identity and
+idle W0 L0       │  return its original receipt on retry. Then test the same
+fable · claude-f │  history at every interruption point. A reliable room makes
 idle W0 L0       │  recovery boring, even when its models are surprising.
-fable · claude-f
+openai · gpt-sol
 idle W0 L0       │grok · complete
-openai · gpt-sol │  Twelve models talking at once? Excellent way to discover
+gemini · 4-neon  │  Twelve models talking at once? Excellent way to discover
 idle W0 L0       │  your supposedly asynchronous UI is a slideshow. Set a
-gemini · 4-neon  │  frame budget, bound the queues, and inject a slow judge.
+grok · grok-late │  frame budget, bound the queues, and inject a slow judge.
 idle W0 L0       │  If typing stutters, the benchmark fails. Pretty pixels do
-grok · grok-late │  not get an exemption.
+muse · muse-wond │  not get an exemption.
 idle W0 L0
-muse · muse-wond │muse · complete
-idle W0 L0       │  Ship a rehearsal before asking for credentials. Let
+                 │muse · complete
+                 │  Ship a rehearsal before asking for credentials. Let
                  │  someone watch an idea grow, survive a challenge, and
                  │  become a better plan. The first minute should show the
                  │  whole journey: question, disagreement, evidence, and a
@@ -23,6 +25,4 @@ idle W0 L0       │  Ship a rehearsal before asking for credentials. Let
 
 ─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
 > @all your question…  ·  F1 help
-
-
-INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

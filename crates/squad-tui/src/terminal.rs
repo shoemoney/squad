@@ -1,4 +1,5 @@
 //! Terminal ownership and failure-safe restoration.
+use crate::fx::{Background, TerminalCaps};
 use crossterm::{
     cursor::{Hide, Show},
     event::{
@@ -20,13 +21,51 @@ use std::{
     time::{Duration, Instant},
 };
 
+pub const SUSPEND_NOTICE: &str = "Suspend is unavailable · use Ctrl+C to quit";
+pub fn mouse_capture_enabled(value: Option<&str>) -> bool {
+    value != Some("off")
+}
+
 pub const CAPABILITY_TIMEOUT: Duration = Duration::from_millis(100);
 pub const SYNC_QUERY: &[u8] = b"\x1b[?2026$p";
+/// The asynchronous probe needs no DA fence; an extra DA could terminate the
+/// keyboard-enhancement probe before its own reply has arrived.
+pub fn request_background(writer: &mut impl Write) -> io::Result<()> {
+    writer.write_all(b"\x1b]11;?\x07")?;
+    writer.flush()
+}
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct TerminalCapabilities {
     pub keyboard_enhancement: bool,
     pub synchronized_output: bool,
+    /// `None`: the terminal did not say (or the probe was skipped).
+    pub background: Option<Background>,
+}
+
+/// Parse an OSC 11 reply (`ESC ] 11 ; rgb:RRRR/GGGG/BBBB` ending in BEL or ST) out of raw input.
+pub fn parse_background_reply(input: &[u8]) -> Option<Background> {
+    let start = input.windows(5).position(|w| w == b"\x1b]11;")? + 5;
+    let rest = &input[start..];
+    let end = rest
+        .iter()
+        .position(|b| *b == 0x07 || *b == 0x1b)
+        .unwrap_or(rest.len());
+    let body = std::str::from_utf8(&rest[..end]).ok()?;
+    let channels = body
+        .strip_prefix("rgb:")
+        .or_else(|| body.strip_prefix("rgba:"))?;
+    let mut values = channels.split('/').map(|digits| {
+        let digits = digits.get(..digits.len().min(4))?;
+        let value = u32::from_str_radix(digits, 16).ok()?;
+        let max = 16u32.checked_pow(digits.len() as u32)? - 1;
+        Some((value * 255 / max.max(1)) as u8)
+    });
+    Some(Background::from_rgb((
+        values.next()??,
+        values.next()??,
+        values.next()??,
+    )))
 }
 
 /// Query DEC mode 2026 through an input owner that can return raw control
@@ -123,6 +162,8 @@ pub struct TerminalGuard {
     session: u64,
     capabilities: TerminalCapabilities,
     keyboard_probed: bool,
+    background_probed: bool,
+    replies: BackgroundReplies,
 }
 
 impl TerminalGuard {
@@ -178,23 +219,40 @@ impl TerminalGuard {
             session,
             capabilities: TerminalCapabilities::default(),
             keyboard_probed: false,
+            background_probed: false,
+            replies: BackgroundReplies::default(),
         };
         terminal::enable_raw_mode()?;
         STATE.fetch_or(RAW | MODES, Ordering::SeqCst);
         let mut output = io::stdout();
-        execute!(
-            output,
-            EnterAlternateScreen,
-            EnableBracketedPaste,
-            EnableMouseCapture,
-            Hide
-        )?;
+        execute!(output, EnterAlternateScreen, EnableBracketedPaste, Hide)?;
+        if mouse_capture_enabled(std::env::var("SQUAD_MOUSE").ok().as_deref()) {
+            execute!(output, EnableMouseCapture)?;
+        }
         guard.capabilities.synchronized_output =
             receive.is_some_and(|receive| query_synchronized_output(&mut output, receive));
         if probe_keyboard {
             guard.negotiate_keyboard()?;
         }
         Ok(guard)
+    }
+
+    /// Ask once when auto theme can use the answer. The event reader filters
+    /// replies asynchronously, so silence and delayed replies never block startup.
+    pub fn detect_background(&mut self) {
+        if self.background_probed {
+            return;
+        }
+        self.background_probed = true;
+        let Ok(caps) = TerminalCaps::detect(false) else {
+            return;
+        };
+        if !caps.wants_background_query() {
+            return;
+        }
+        // The normal event reader owns all input, including delayed replies. Never
+        // race it with a raw stdin read or discard keystrokes during startup.
+        let _ = request_background(&mut io::stdout());
     }
 
     /// Deferred until a frame is visible; run before the event reader starts.
@@ -219,7 +277,19 @@ impl TerminalGuard {
     }
 
     pub fn capabilities(&self) -> TerminalCapabilities {
-        self.capabilities
+        TerminalCapabilities {
+            background: self.replies.background,
+            ..self.capabilities
+        }
+    }
+    pub(crate) fn filter_event(
+        &mut self,
+        event: crossterm::event::Event,
+    ) -> Vec<crossterm::event::Event> {
+        self.replies.push(event)
+    }
+    pub(crate) fn take_replies(&mut self) -> BackgroundReplies {
+        std::mem::take(&mut self.replies)
     }
 
     /// Report cleanup failures when explicitly leaving; Drop remains a fallback.
@@ -272,5 +342,120 @@ pub fn synchronized_output<W: Write, T>(
     match result {
         Err(error) => Err(error),
         Ok(value) => end.map(|()| value),
+    }
+}
+
+/// How long a possible reply may sit unfinished before it is given up on.
+const HOLD: Duration = Duration::from_millis(250);
+const REPLY_PREFIX: &[u8] = b"\x1b]11;";
+
+/// Crossterm exposes OSC bytes as keys (ESC ] becomes Alt+]). Retain only a
+/// possible OSC 11 sequence, consume complete BEL/ST replies however late they
+/// arrive, and replay what turns out to be the user's own keys in order. Once the
+/// held bytes have matched the `ESC ] 11 ;` prefix they are a terminal reply, so
+/// an abandoned or timed-out one is dropped, never replayed into the composer.
+/// This state follows terminal ownership from startup into the composer; it never
+/// reads stdin itself.
+#[derive(Default, Debug)]
+pub struct BackgroundReplies {
+    pending: Vec<crossterm::event::Event>,
+    bytes: Vec<u8>,
+    since: Option<Instant>,
+    pub background: Option<Background>,
+}
+impl BackgroundReplies {
+    /// Give up on the held sequence: its keys are replayed unless they already
+    /// matched the reply prefix, in which case they were never the user's.
+    fn abandon(&mut self) -> Vec<crossterm::event::Event> {
+        let reply = self.bytes.starts_with(REPLY_PREFIX);
+        self.bytes.clear();
+        self.since = None;
+        let held = std::mem::take(&mut self.pending);
+        if reply { Vec::new() } else { held }
+    }
+    /// When the held sequence must be resolved, if one is held.
+    pub fn deadline(&self) -> Option<Instant> {
+        self.since.map(|since| since + HOLD)
+    }
+    /// Resolve a held sequence whose terminator did not arrive in time.
+    pub fn expire(&mut self) -> Vec<crossterm::event::Event> {
+        self.expire_at(Instant::now())
+    }
+    pub fn expire_at(&mut self, now: Instant) -> Vec<crossterm::event::Event> {
+        match self.deadline() {
+            Some(deadline) if now >= deadline => self.abandon(),
+            _ => Vec::new(),
+        }
+    }
+    pub fn push(&mut self, event: crossterm::event::Event) -> Vec<crossterm::event::Event> {
+        use crossterm::event::{Event, KeyCode, KeyEventKind, KeyModifiers as M};
+        let mut out = self.expire_at(Instant::now());
+        let Event::Key(key) = &event else {
+            // A reply being assembled is not the user's input and can finish
+            // after this event; held user keys must not be overtaken by it.
+            if !self.bytes.starts_with(REPLY_PREFIX) {
+                out.extend(self.abandon());
+            }
+            out.push(event);
+            return out;
+        };
+        if key.kind == KeyEventKind::Release {
+            out.push(event);
+            return out;
+        }
+        let mut bytes = Vec::new();
+        match (key.code, key.modifiers) {
+            (KeyCode::Esc, M::NONE) => bytes.push(27),
+            (KeyCode::Char('g'), M::CONTROL) => bytes.push(7),
+            (KeyCode::Char(c), mods)
+                if c.is_ascii() && (mods.is_empty() || mods == M::ALT || mods == M::SHIFT) =>
+            {
+                if mods == M::ALT {
+                    bytes.push(27);
+                }
+                bytes.push(c as u8);
+            }
+            _ => {
+                out.extend(self.abandon());
+                out.push(event);
+                return out;
+            }
+        }
+        if self.pending.is_empty() && (bytes.first() != Some(&27) || bytes == [27]) {
+            out.push(event);
+            return out;
+        }
+        let was_reply = self.bytes.starts_with(REPLY_PREFIX);
+        self.bytes.extend(bytes);
+        self.pending.push(event);
+        self.since.get_or_insert_with(Instant::now);
+        if REPLY_PREFIX.starts_with(&self.bytes) {
+            return out;
+        }
+        if self.bytes.starts_with(REPLY_PREFIX) && self.bytes.len() <= 128 {
+            if self.bytes.ends_with(b"\x07") || self.bytes.ends_with(b"\x1b\\") {
+                self.background = parse_background_reply(&self.bytes).or(self.background);
+                self.bytes.clear();
+                self.pending.clear();
+                self.since = None;
+                return out;
+            }
+            if self.bytes[REPLY_PREFIX.len()..]
+                .iter()
+                .all(|b| b.is_ascii_hexdigit() || b"rgb:/\x1b".contains(b))
+            {
+                return out;
+            }
+        }
+        // The sequence ended without a terminator. When what came before was a
+        // reply, only the event that ended it can be the user's.
+        self.bytes.clear();
+        self.since = None;
+        let mut held = std::mem::take(&mut self.pending);
+        if was_reply {
+            held.drain(..held.len() - 1);
+        }
+        out.extend(held);
+        out
     }
 }

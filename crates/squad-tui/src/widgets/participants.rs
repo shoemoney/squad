@@ -168,10 +168,7 @@ impl ParticipantView {
                         .fg(palette.member(&self.nick, self.slot))
                         .add_modifier(Modifier::BOLD),
                     PresenceStatus::Error => Style::default()
-                        .fg(crate::fx::palette::map_color(
-                            ratatui::style::Color::Red,
-                            palette.tier,
-                        ))
+                        .fg(palette.role(crate::fx::Role::Error))
                         .add_modifier(Modifier::BOLD),
                 },
             ),

@@ -3,6 +3,9 @@ use super::HelpContext;
 use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
+    Palette,
+    Redraw,
+    Suspend,
     Help,
     Escape,
     Focus,
@@ -60,6 +63,27 @@ macro_rules! b {
 }
 use KeyModifiers as M;
 pub const BINDINGS: &[Binding] = &[
+    b!(
+        "Ctrl+P",
+        KeyCode::Char('p'),
+        M::CONTROL,
+        Palette,
+        "commands"
+    ),
+    b!(
+        "Ctrl+L",
+        KeyCode::Char('l'),
+        M::CONTROL,
+        Redraw,
+        "Clear and repaint the screen"
+    ),
+    b!(
+        "Ctrl+Z",
+        KeyCode::Char('z'),
+        M::CONTROL,
+        Suspend,
+        "Suspend unavailable: notice explains Ctrl+C to quit"
+    ),
     b!("F1", KeyCode::F(1), M::NONE, Help, "Help"),
     b!("?", KeyCode::Char('?'), M::NONE, Help, "help"),
     b!(
@@ -173,6 +197,14 @@ pub const BINDINGS: &[Binding] = &[
     },
     Binding {
         context: Some(HelpContext::Composer),
+        key: "Esc",
+        code: KeyCode::Esc,
+        modifiers: M::NONE,
+        action: Action::Editor,
+        description: "Put your draft back after recalling history",
+    },
+    Binding {
+        context: Some(HelpContext::Composer),
         key: "Ctrl+A",
         code: KeyCode::Char('a'),
         modifiers: M::CONTROL,
@@ -244,6 +276,22 @@ pub const BINDINGS: &[Binding] = &[
         description: "Scroll transcript or roster under pointer",
     },
     Binding {
+        context: Some(HelpContext::Composer),
+        key: "Left click",
+        code: KeyCode::Null,
+        modifiers: M::NONE,
+        action: Action::Editor,
+        description: "Focus composer or transcript; select clicked reply (SQUAD_MOUSE=off disables capture for native selection)",
+    },
+    Binding {
+        context: Some(HelpContext::Composer),
+        key: "Ctrl+R",
+        code: KeyCode::Char('r'),
+        modifiers: M::CONTROL,
+        action: Action::Editor,
+        description: "Insert last recipients and focus composer",
+    },
+    Binding {
         context: Some(HelpContext::Commands),
         key: "g",
         code: KeyCode::Char('g'),
@@ -252,12 +300,100 @@ pub const BINDINGS: &[Binding] = &[
         description: "Global keys in help",
     },
     Binding {
+        context: Some(HelpContext::Participants),
+        key: "q",
+        code: KeyCode::Char('q'),
+        modifiers: M::NONE,
+        action: Action::Escape,
+        description: "Close panel",
+    },
+    Binding {
+        context: Some(HelpContext::Debug),
+        key: "q",
+        code: KeyCode::Char('q'),
+        modifiers: M::NONE,
+        action: Action::Escape,
+        description: "Close panel",
+    },
+    Binding {
+        context: Some(HelpContext::Settings),
+        key: "q",
+        code: KeyCode::Char('q'),
+        modifiers: M::NONE,
+        action: Action::Escape,
+        description: "Close panel",
+    },
+    Binding {
+        context: Some(HelpContext::Actions),
+        key: "q",
+        code: KeyCode::Char('q'),
+        modifiers: M::NONE,
+        action: Action::Escape,
+        description: "Close panel",
+    },
+    Binding {
+        context: Some(HelpContext::Confirm),
+        key: "q",
+        code: KeyCode::Char('q'),
+        modifiers: M::NONE,
+        action: Action::Cancel,
+        description: "Cancel plan",
+    },
+    Binding {
         context: Some(HelpContext::Transcript),
         key: "q",
         code: KeyCode::Char('q'),
         modifiers: M::NONE,
         action: Action::Quit,
         description: "Quit from transcript",
+    },
+    Binding {
+        context: Some(HelpContext::Commands),
+        key: "Tab",
+        code: KeyCode::Tab,
+        modifiers: M::NONE,
+        action: Action::Editor,
+        description: "Toggle the topic index in help",
+    },
+    Binding {
+        context: Some(HelpContext::Composer),
+        key: "Left",
+        code: KeyCode::Left,
+        modifiers: M::NONE,
+        action: Action::Editor,
+        description: "Move cursor left",
+    },
+    Binding {
+        context: Some(HelpContext::Composer),
+        key: "Right",
+        code: KeyCode::Right,
+        modifiers: M::NONE,
+        action: Action::Editor,
+        description: "Move cursor right",
+    },
+    Binding {
+        context: Some(HelpContext::Composer),
+        key: "Home",
+        code: KeyCode::Home,
+        modifiers: M::NONE,
+        action: Action::Editor,
+        description: "Go to line start",
+    },
+    Binding {
+        context: Some(HelpContext::Composer),
+        key: "Backspace",
+        code: KeyCode::Backspace,
+        modifiers: M::NONE,
+        action: Action::Editor,
+        description: "Delete previous character; edit the filter inside help",
+    },
+    Binding {
+        context: Some(HelpContext::Composer),
+        key: "Delete",
+        code: KeyCode::Delete,
+        modifiers: M::NONE,
+        action: Action::Editor,
+        description: "Delete next character",
     },
 ];
 pub fn key(action: Action) -> &'static str {

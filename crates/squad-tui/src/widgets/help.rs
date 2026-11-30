@@ -29,6 +29,7 @@ pub struct HelpState {
     pub filter: String,
     pub filtering: bool,
     pub globals: bool,
+    pub index_open: bool,
     pub selected: usize,
     pub scroll: u16,
     pub notice: Option<String>,
@@ -42,6 +43,7 @@ impl HelpState {
             filter: String::new(),
             filtering: false,
             globals: false,
+            index_open: false,
             selected: HelpContext::ALL
                 .iter()
                 .position(|c| *c == context)
@@ -65,61 +67,84 @@ impl HelpState {
         if context == HelpContext::Settings {
             help.notice = app.transient.clone();
         }
-        if context == HelpContext::Composer {
-            let state = app
-                .session
-                .snapshot
-                .context
-                .active_contest
-                .as_ref()
-                .or_else(|| {
-                    app.session
-                        .contests
-                        .values()
-                        .next_back()
-                        .and_then(|c| c.state.as_ref())
-                });
-            if let Some(state) = state {
-                let mode = help::contest_context(state);
-                help.mode = Some(mode);
-                let value = serde_json::to_value(state).unwrap_or_default();
-                let phase = value["state"]["state"]
-                    .as_str()
-                    .or_else(|| value["state"]["status"].as_str())
-                    .unwrap_or("current phase");
-                let topic = help::topic(mode);
-                help.notice = Some(format!(
-                    "Now running: {} · {}\n{}\n/stop stops work · /save saves a result\n/help {}: mode reference",
-                    topic.title,
-                    phase,
-                    topic
-                        .keys
-                        .iter()
-                        .map(|(k, d)| format!("{k}: {d}"))
-                        .collect::<Vec<_>>()
-                        .join(" · "),
-                    topic.id
-                ));
-            }
+        if let Some((mode, notice)) = help::task_context(app)
+            && (context == HelpContext::Composer || context == mode)
+        {
+            help.mode = Some(mode);
+            help.notice = Some(notice);
         }
         if context == HelpContext::HumanStep
-            && let Some(pending) = &app.session.snapshot.context.pending_human
+            && let Some(pending) = help::pending_human(app)
         {
             help.notice = Some(Self::human_prompt(pending));
         }
+        if context == HelpContext::Error
+            && let Some(dead_end) = help::dead_end(app)
+        {
+            let fix = help::recovery_message(app, dead_end);
+            help.notice = Some(match help.notice.take() {
+                Some(diagnostic) => format!("{fix}\n{diagnostic}"),
+                None => fix,
+            });
+        }
         help
+    }
+    /// Refresh dynamic context only; browsing, filters and scroll remain owned by the reader.
+    pub fn refresh(&mut self, app: &crate::app::App, context: HelpContext) -> bool {
+        if !matches!(self.context, HelpContext::Composer | HelpContext::HumanStep)
+            && self.mode != Some(self.context)
+            && !help::task_context(app).is_some_and(|(mode, _)| mode == self.context)
+        {
+            return false;
+        }
+        let next_context =
+            if self.context == HelpContext::HumanStep && context != HelpContext::HumanStep {
+                context
+            } else {
+                self.context
+            };
+        let fresh = Self::from_app(app, next_context);
+        let changed = self.context != next_context || self.notice != fresh.notice;
+        self.context = next_context;
+        self.notice = fresh.notice;
+        self.mode = fresh.mode;
+        self.vars = fresh.vars;
+        changed
     }
     pub fn human_prompt(p: &squad_protocol::parser::PendingHuman) -> String {
         use squad_protocol::ContestKind as K;
-        let mut lines = vec![
-            format!(
-                "{} · step {} · version {}",
-                p.kind.as_str(),
-                p.step_id,
-                p.state_version
+        let mut lines = vec![p.prompt.lines().next().unwrap_or("Human review").to_owned()];
+        let answer = match p.kind {
+            K::Readback => format!(
+                "{}: your own reading",
+                (1..=p.items.len() as u32)
+                    .find(|n| !p.answers.contains_key(n))
+                    .unwrap_or(1)
             ),
-            p.prompt.clone(),
-        ];
+            K::Debugging => format!(
+                "{} the test returned no output",
+                p.outcome_labels
+                    .first()
+                    .map(String::as_str)
+                    .unwrap_or("other")
+            ),
+            _ => "Keep the existing constraints".into(),
+        };
+        lines.push(format!("/answer {answer}"));
+        lines.push("Example above: replace the text with your own observation or decision.".into());
+        lines.push(match p.kind {
+            K::Readback => "/continue leaves unanswered entries OPEN and proceeds with the review.",
+            K::Debugging => "/continue records an unknown test result and advances the investigation.",
+            K::BassAckwardsPrd => "/continue advances this review; at final review it saves the PRD. /answer adds your constraints first.",
+            _ => "/continue resumes the pending step.",
+        }.into());
+        lines.push(format!(
+            "/stop stops this contest · {} exits the room",
+            bindings::key(Action::Quit)
+        ));
+        if p.prompt.contains('\n') {
+            lines.push(p.prompt.clone());
+        }
         for (i, item) in p.items.iter().enumerate() {
             lines.push(format!("{}. {}", i + 1, item));
             if let Some(choices) = p.choices.get(i) {
@@ -131,32 +156,11 @@ impl HelpState {
         if !p.outcome_labels.is_empty() {
             lines.push(format!("Outcomes: {}", p.outcome_labels.join(", ")));
         }
-        let answer = match p.kind {
-            K::Readback => format!(
-                "{}: your own reading",
-                (1..=p.items.len() as u32)
-                    .find(|n| !p.answers.contains_key(n))
-                    .unwrap_or(1)
-            ),
-            K::Debugging => format!(
-                "{} <what you saw>",
-                p.outcome_labels
-                    .first()
-                    .map(String::as_str)
-                    .unwrap_or("other")
-            ),
-            _ => "<your note>".into(),
-        };
-        lines.push(format!("/answer {answer}"));
-        lines.push(match p.kind {
-            K::Readback => "/continue leaves unanswered entries OPEN and proceeds with the review.",
-            K::Debugging => "/continue records an unknown test result and advances the investigation.",
-            K::BassAckwardsPrd => "/continue advances this review; at final review it saves the PRD. /answer adds your constraints first.",
-            _ => "/continue resumes the pending step.",
-        }.into());
         lines.push(format!(
-            "/stop stops this contest · {} exits the room",
-            bindings::key(Action::Quit)
+            "{} · step {} · version {}",
+            p.kind.as_str(),
+            p.step_id,
+            p.state_version
         ));
         lines.join("\n")
     }
@@ -168,7 +172,8 @@ impl HelpState {
             .map(|(c, _)| *c)
     }
     pub fn topics(&self) -> Vec<HelpContext> {
-        HelpContext::ALL
+        let query = self.filter.trim().to_lowercase();
+        let mut topics: Vec<_> = HelpContext::ALL
             .iter()
             .copied()
             .filter(|c| {
@@ -191,17 +196,51 @@ impl HelpState {
                         String::new()
                     }
                 );
+                if *c == HelpContext::Composer {
+                    body.push_str(&help::keyboard_reference());
+                }
                 if t.commands.iter().any(|(c, _)| c.contains('\n')) {
                     body.push_str(&bindings::newline_hint());
                 }
-                body.to_lowercase().contains(&self.filter.to_lowercase())
+                body.to_lowercase().contains(&query)
             })
-            .collect()
+            .collect();
+        if !query.is_empty() {
+            topics.sort_by_key(|c| {
+                let t = help::topic(*c);
+                if t.id.eq_ignore_ascii_case(&query) {
+                    return 0;
+                }
+                let exact = |s: &str| s.eq_ignore_ascii_case(&query);
+                if bindings::BINDINGS
+                    .iter()
+                    .any(|b| b.context == Some(*c) && exact(b.key))
+                    || t.keys.iter().any(|(key, _)| exact(key))
+                    || (*c == HelpContext::Composer
+                        && bindings::composer_rows().any(|b| exact(b.key)))
+                {
+                    return 1;
+                }
+                if t.commands.iter().any(|(command, _)| {
+                    command
+                        .split_whitespace()
+                        .any(|token| exact(token) || exact(token.trim_start_matches(['/', '$'])))
+                }) {
+                    return 2;
+                }
+                if t.title.eq_ignore_ascii_case(&query) {
+                    return 3;
+                }
+                4
+            });
+        }
+        topics
     }
     /// Literal bracketed paste belongs to this widget, never the room composer.
     /// Newlines become spaces and other control characters are dropped.
     pub fn paste(&mut self, text: &str) {
         self.filtering = true;
+        self.index_open = true;
         self.filter.extend(
             super::input::single_line(text)
                 .chars()
@@ -226,13 +265,17 @@ impl HelpState {
         match key.code {
             _ if bindings::matches(key, Action::Filter) && !self.filtering => {
                 self.filtering = true;
+                self.index_open = true;
+                self.selected = 0;
                 self.scroll = 0;
             }
             _ if bindings::matches(key, Action::Up) => {
+                self.index_open = true;
                 self.selected = self.selected.saturating_sub(1);
                 self.scroll = 0;
             }
             _ if bindings::matches(key, Action::Down) => {
+                self.index_open = true;
                 self.selected = (self.selected + 1).min(self.topics().len().saturating_sub(1));
                 self.scroll = 0;
             }
@@ -242,14 +285,27 @@ impl HelpState {
             _ if bindings::matches(key, Action::PageDown) => {
                 self.scroll = self.scroll.saturating_add(10)
             }
-            _ if bindings::matches(key, Action::Enter) => {
+            KeyCode::Tab => {
+                self.index_open = !self.index_open;
+                self.filtering = false;
+            }
+            _ if bindings::matches(key, Action::Enter) && (self.index_open || self.filtering) => {
                 if let Some(ctx) = self.topics().get(self.selected) {
+                    if self.context != *ctx {
+                        self.notice = None;
+                        self.mode = None;
+                    }
                     self.context = *ctx;
                 }
                 self.scroll = 0;
                 self.filtering = false;
+                self.index_open = false;
+                self.globals = false;
             }
-            KeyCode::Backspace if self.filtering => {
+            KeyCode::Backspace
+                if self.filtering || (self.index_open && !self.filter.is_empty()) =>
+            {
+                self.filtering = true;
                 self.filter.pop();
                 self.selected = 0;
                 self.scroll = 0;
@@ -275,13 +331,28 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
         area.height - 2,
     );
     Clear.render(modal, buf);
+    let has_topics = !state.topics().is_empty();
     let block = Block::bordered()
         .title(if state.filtering {
             " Help · Esc / F1 close "
         } else {
             " Help · Esc / ? / F1 close "
         })
-        .title_bottom(" / filter · Up/Down select · PgUp/PgDn scroll · Enter open · g globals ");
+        .title_bottom(if state.filtering && !has_topics {
+            " Type to search · Backspace edit · Tab reader "
+        } else if state.filtering {
+            " Type to search · Backspace edit · Enter open topic · Tab reader "
+        } else if state.index_open && !has_topics {
+            " Backspace edit · / search · Tab reader · g globals "
+        } else if state.index_open {
+            " / search · Up/Down select · Enter open topic · Tab reader · g globals "
+        } else if state.globals {
+            " PgUp/PgDn scroll · Tab index · / search · g topic "
+        } else if state.example().is_some() {
+            " Enter insert example · PgUp/PgDn scroll · Tab index · g globals "
+        } else {
+            " PgUp/PgDn scroll · Tab index · / search · g globals "
+        });
     let inner = block.inner(modal);
     block.render(modal, buf);
     let t = if state.context == HelpContext::Confirm
@@ -294,47 +365,58 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
     } else {
         help::topic(state.context)
     };
-    let mut lines = vec![
-        Line::raw(t.title),
-        Line::raw(t.summary),
-        Line::raw(""),
-        Line::raw("Local keys"),
-    ];
+    let mut lines = vec![Line::raw(t.title)];
+    let mut details = Vec::new();
+    if let Some(notice) = &state.notice {
+        let mut notice_lines = notice.lines().peekable();
+        while let Some(line) = notice_lines.next() {
+            if state.context == HelpContext::HumanStep
+                && notice_lines.peek().is_none()
+                && line.contains(" · step ")
+            {
+                details.push(Line::raw(line.to_owned()));
+            } else {
+                lines.push(Line::raw(line.to_owned()));
+            }
+        }
+    }
+    for (command, description) in t.commands {
+        let answer = format!("{command}: {description}");
+        lines.extend(answer.lines().map(|line| Line::raw(line.to_owned())));
+    }
+    lines.push(Line::raw(t.summary));
+    for tip in t.tips {
+        lines.push(Line::raw(format!("Tip: {tip}")));
+    }
+    lines.push(Line::raw("Local keys"));
     for (k, d) in t.keys {
         lines.push(Line::raw(format!("{k}: {d}")));
     }
-    if let Some(notice) = &state.notice {
-        lines.extend(notice.lines().map(|line| Line::raw(line.to_owned())));
-    }
     if state.context == HelpContext::Composer {
         lines.push(Line::raw(bindings::newline_hint()));
-        for b in bindings::composer_rows() {
+        for b in bindings::composer_rows()
+            .filter(|b| !matches!(b.key, "Ctrl+L" | "Ctrl+Z" | "Left click" | "Tab"))
+        {
             lines.push(Line::raw(format!("{}: {}", b.key, b.description)));
         }
+        lines.extend(
+            help::keyboard_reference()
+                .lines()
+                .map(|s| Line::raw(s.to_owned())),
+        );
     }
-    if state.example().is_some() {
+    if state.example().is_some() && !state.index_open && !state.filtering {
         lines.push(Line::raw(format!(
             "{} inserts this example as a draft; review before sending.",
             bindings::key(Action::Enter)
         )));
-    }
-    lines.push(Line::raw("Commands"));
-    for (k, d) in t.commands {
-        // Ratatui Line removes embedded newlines; preserve command separators.
-        if k.contains('\n') {
-            lines.push(Line::raw(bindings::newline_hint()));
-        }
-        let display = format!("{k}: {d}");
-        lines.extend(display.lines().map(|line| Line::raw(line.to_owned())));
-    }
-    for tip in t.tips {
-        lines.push(Line::raw(format!("Tip: {tip}")));
     }
     lines.extend(
         help::reference(state.context, &state.vars)
             .lines()
             .map(|line| Line::raw(line.to_owned())),
     );
+    lines.extend(details);
     lines.push(Line::raw(format!(
         "{}: Global keys",
         bindings::key(Action::Globals)
@@ -364,19 +446,42 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
             lines.push(Line::raw(format!("{}: {}", b.key, b.description)));
         }
     }
-    let index_height = inner.height.min(6);
-    let content_area = Rect {
-        height: inner.height.saturating_sub(index_height),
+    let index_height = if state.index_open || state.filtering {
+        inner.height.min(6)
+    } else {
+        1
+    };
+    // One row for the wrapped content position, independent of the topic index.
+    let reader = Rect {
+        height: inner.height.saturating_sub(1),
         ..inner
+    };
+
+    let content_area = Rect {
+        height: reader.height.saturating_sub(index_height),
+        ..reader
     };
     let index_area = Rect::new(inner.x, content_area.bottom(), inner.width, index_height);
     let paragraph = Paragraph::new(lines).wrap(Wrap { trim: false });
-    let max = paragraph
-        .line_count(content_area.width)
-        .saturating_sub(usize::from(content_area.height));
+    let total = paragraph.line_count(content_area.width);
+    let max = total.saturating_sub(usize::from(content_area.height));
+    let offset = usize::from(state.scroll).min(max);
     paragraph
-        .scroll((state.scroll.min(max.min(u16::MAX as usize) as u16), 0))
+        .scroll((offset.min(u16::MAX as usize) as u16, 0))
         .render(content_area, buf);
+    Paragraph::new(format!(
+        "{}-{} of {} · {}",
+        offset + 1,
+        (offset + usize::from(content_area.height)).min(total),
+        total,
+        if offset < max { "PgDn more" } else { "end" }
+    ))
+    .render(Rect::new(inner.x, inner.bottom() - 1, inner.width, 1), buf);
+    if !state.index_open && !state.filtering {
+        Paragraph::new(format!("Topics: {} · / search · Tab index", t.title))
+            .render(index_area, buf);
+        return;
+    }
     let mut index = vec![Line::raw(format!(
         "All topics · {}/{} · / filter: {}",
         if state.topics().is_empty() {
@@ -398,7 +503,7 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
         )));
     }
     if topics.is_empty() {
-        index.push(Line::raw("No topics match. Backspace edits the filter."));
+        index.push(Line::raw("no matches · Backspace to edit"));
     }
     Paragraph::new(index).render(index_area, buf);
 }

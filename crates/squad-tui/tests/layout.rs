@@ -26,7 +26,10 @@ fn growth_offsets_and_footer() {
             let area = Rect::new(7, 9, width, 40);
             let l = layout::with_input_rows(area, requested);
             assert_ne!(l.viewport, Viewport::TooSmall);
-            assert_eq!(l.input.height, requested.clamp(4, 8));
+            assert_eq!(
+                l.input.height,
+                requested.clamp(2, squad_tui::widgets::input::max_input_rows(40))
+            );
             assert_eq!(l.transcript.bottom(), l.input.y);
             assert_eq!(l.participants.right(), l.divider.x);
             assert_eq!(l.divider.right(), l.transcript.x);

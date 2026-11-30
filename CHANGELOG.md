@@ -6,6 +6,102 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-29
+
+### Added
+
+- Ctrl+P opens an inventory-backed command palette from any focus: fuzzy search, descriptions, safe run/insert labels, unavailable reasons and drafts preserved in history.
+- The composer grows with its draft: one editor row for a single line, up to a third of the screen (never fewer than three editor rows at 80x24), then it scrolls with the caret line visible, `▲`/`▼` edge marks and a `line 4/9` indicator in the title. The transcript gives up the rows and takes them back when the draft is sent or cleared.
+- Long lines wrap with a `↩` marker, and a grapheme too wide for the editor shows `…` instead of vanishing. Home, End and Ctrl+E now follow the visual row, like Up and Down.
+- While a recalled history entry is shown, the composer title reads `history 3/12 · Down newer · Esc restore draft`, and Esc puts the stashed draft back.
+- A pasted multi-line block shows `pasted 14 lines` in the composer title until the next edit.
+- `SQUAD_THEME=auto|dark|light|mono` (default `auto`). Auto asks the terminal for its background with OSC 11, then falls back to `COLORFGBG`, then to dark. The probe is asynchronous: the normal input reader filters its OSC reply, including late replies, and retains ordinary keystrokes. Silence never delays startup.
+- A light palette whose member colours, accent and status colours all reach 4.5:1 against white (3:1 for rules and glyphs), and a test that computes the WCAG contrast of every palette entry for both themes, in true colour and the 256-colour palette. Colours produced elsewhere (markdown, syntax highlighting, effects) are pulled onto the palette as the frame is finished.
+- `scripts/offline-room.sh` passes `NO_COLOR`, `COLORTERM` and `SQUAD_THEME` into the sanitised room (and into `--tmux` sessions); everything else stays cleared.
+
+### Changed
+
+- A selected line break is drawn as a reverse-video block, so a multi-line selection is visible with and without colour.
+- A paste over the size limit says `Paste refused`, names the limit and that nothing was inserted.
+- Colour depth: `COLORTERM=truecolor|24bit` selects true colour, a TERM with 16 or fewer colours (`xterm-16color`, `linux`, `vt100`, `screen`…) selects the ANSI-16 mapping, and any other TERM gets the 256-colour palette. RGB is never emitted below true colour.
+- `NO_COLOR` with an empty value no longer disables colour (only a non-empty value does, as documented). `SQUAD_THEME=mono` is the same as `NO_COLOR`; focus, severity and identity then rely on bold, reverse, dim and the nick text.
+- Calmer bottom of the screen: the input rule is dim and only its label carries the accent, the outcome bar has one bold row, and the notice hint no longer shouts. No layout or wording changed.
+- `/save` writes an answer-first artifact for all eighteen modes: a title (mode and topic), a one-paragraph result, the full deliverable, how it was produced (members, judge, rounds, cost, date, session) and an appendix with the evidence and IDs. JSON is rendered as tables and lists, nothing before the appendix carries a UUID, and a stopped or failed contest is labelled `PARTIAL — stopped before completion` at the top. A saved Survey is about 80 lines of result instead of a transcript.
+- Saved files are named from the contest's own topic in every mode (Debate, Crosscheck and PRD used to fall back to the mode name), and the acknowledgement says what was saved: `Saved Survey result (38 lines) → /abs/path`.
+- The first line of `/export` and of `/save` output says which one it is and how to get the other. `/export` is still the complete transcript and evidence.
+
+### Fixed
+
+- Filter background replies through the normal event reader across startup and composer handoff, preserving typed keys and applying late auto-theme answers without a raw stdin race or a competing keyboard-probe terminator.
+
+- Show provider failure retry guidance only once on each reply card.
+
+- Make empty/reversed result section spans safe, shorten UUIDs in saved titles, and omit the empty trailing debate verdict heading.
+
+- Disable palette insert/local commands while a plan or acknowledgement is pending, and recheck before touching the draft.
+
+- Restore a stashed draft before saving it to history when a palette command or help example replaces recalled input.
+
+- Never lose an edited recalled history entry when a palette command or help example replaces the composer: the edit and the stashed draft both go to history, and the notice says which were saved.
+
+- Every retryable failed reply shows `F6, then ↑/↓ to this reply, then t` exactly once, whatever the error class, and an ordinary reply is never told to rerun a contest.
+
+- The palette marks a key unavailable exactly where pressing it does nothing, using the same key translation and read-only gate as the input handler: composer editing keys outside the composer, history keys with nothing to recall, Tab in the export path without a suggested name, `/` outside help (it filters topics inside help), keys a read-only panel swallows, and mouse-only entries. Ctrl+U now clears the export path field.
+
+- A palette entry can never send paid work or submit the draft. "Previous search match; newline in the composer" is unavailable in the composer without the kitty keyboard protocol (use Ctrl+J), because there Shift+Enter is a plain Enter. Whatever key an entry replays, requests that cost money and draft submission are refused while it runs, and text a replayed key would delete (Ctrl+U, Ctrl+W, Backspace) is saved to history first.
+
+- The budget snapshot the router publishes names the local accounting day, like every other spend record, instead of the UTC date. Between local evening and UTC midnight it used to publish an extra rollover snapshot for a day nothing was spent on.
+
+- The OSC 11 reply filter keeps held keys in order around paste, mouse and resize events, drops an unterminated or timed-out reply instead of typing it into the composer, and the unused synchronous background probe is removed.
+
+- Remove contradictory and duplicate help bindings, keep working composer and redraw commands available, and label q as cancelling a pending plan.
+
+- Keep Ctrl+C active in the command palette, prevent hidden palettes below 80×24, and clear the full background behind the overlay.
+
+- Reconcile contest outcomes with terminal state after human answers, continuation and stopping; keep the pinned result through lifecycle commands, replay and resume.
+
+- Expose a lifecycle context accessor with “Latest result” and terminal save/export actions for contextual help consumers.
+
+- Give outcome summaries mode-specific labels, rounded numbers and word-aware Unicode cell clipping across the available terminal width.
+
+- Pin the real pending human prompt with an answer command derived from its current outcome label or unanswered Readback item.
+
+- Clear pending retry requests on session restoration/resync so stale acknowledgements cannot suppress retry eligibility.
+
+- Scope pinned-outcome dismissal to a state version, so queuing a human answer or stop cannot hide the later terminal outcome; flatten multiline pending prompts and use the full room width.
+
+- Quote transfers focus to the composer and teaches the next step; recipient recall also focuses its draft.
+
+- Models, Debug, Settings, Actions and confirmation panels consume their own keys and paste; q closes the visible panel.
+
+- Focused reply hints and Actions share retry/regenerate/stop eligibility; unavailable menu actions explain why, and failed cards teach the exact F6 route.
+
+- Ctrl+L clears and repaints; Ctrl+Z explains the portable suspend no-op. Click focuses the composer or selects a reply; SQUAD_MOUSE=off enables native selection. All controls are in the binding inventory.
+
+- Provider/rate-limit notices offer reply retry only when the error identifies eligible failed work.
+
+- Context help distinguishes healthy in-flight accounting from unsettled costs, labels completed results accurately, and refreshes the task block while open.
+
+- Help leads with the current answer and commands, collapses the topic index while reading, labels both Enter actions, and shows wrapped scroll position. Human step identifiers follow the response guidance.
+
+- Composer help and search teach last-recipient insertion, wheel scrolling, click focus, help search/global keys and the registered redraw/suspend behavior. Error help places the applicable fix before diagnostics.
+
+- Lifecycle help distinguishes running, human review, completed, open-item, failed, stopped, cancelled and unjudged results, with supported next actions and protection against stale human prompts.
+
+- Help search ranks exact topics, keys and commands before incidental text, includes a dedicated retry guide, and explains how to edit an empty search.
+
+- Current validation errors retain help priority, human-answer examples are concrete and parser-checked, and Enter in the reader always uses the visible example after leaving search. Provider recovery only offers retry for an eligible target.
+
+- Healthy provider work remains the help context while its committed state is Queued; completed calls with missing final costs still select accounting recovery during other work.
+
+- Help queries entered through `/help <text>` immediately own filter editing, so Backspace works on the advertised no-match instruction.
+
+- Help filters advertise only editing controls, and global-key browsing cannot insert a hidden mode example. Opening an indexed topic restores its topic view.
+
+- Human question text containing a step label stays in the answer block; only the generated trailing step metadata moves behind the reference.
+
+- On a light terminal the member labels, the gold input divider and the budget glyphs were nearly invisible.
+
 ## [0.4.0] - 2026-11-29
 
 ### Added

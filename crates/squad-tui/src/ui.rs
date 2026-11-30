@@ -14,15 +14,20 @@ use crate::{
 use ratatui::{
     Frame,
     layout::Rect,
+    text::{Line, Span},
     widgets::{Block, Borders, Clear, Paragraph, Widget, Wrap},
 };
 use std::time::Duration;
 
 pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     let area = frame.area();
-    let mut geometry = layout::with_input_rows(area, app.input.desired_height(area.width));
+    app.viewport_size = area.as_size();
+    let mut geometry =
+        layout::with_input_rows(area, app.input.desired_height(area.width, area.height));
+    app.input_area = geometry.input;
     let theme = app.theme.clone();
     if geometry.viewport == layout::Viewport::TooSmall {
+        app.palette = None;
         crate::screens::terminal_too_small(
             area,
             frame.buffer_mut(),
@@ -66,6 +71,7 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     geometry.participants.height = geometry.participants.height.saturating_sub(rows);
     geometry.divider.height = geometry.divider.height.saturating_sub(rows);
     let notice_area = Rect::new(area.x, geometry.input.y - rows, area.width, rows);
+    app.composed.set_outcome_width(area.width);
     app.composed
         .prepare(&app.session, geometry.transcript.width, &theme.palette);
     let outcome_rows = app.composed.outcome_bar.len().min(2) as u16;
@@ -105,9 +111,25 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     };
     let buffer = frame.buffer_mut();
     Clear.render(area, buffer);
-    Paragraph::new(app.composed.outcome_bar.join("\n"))
-        .style(theme.event_accent())
-        .render(outcome_area, buffer);
+    // One bold element per row: the headline leads, its actions follow at normal weight.
+    Paragraph::new(
+        app.composed
+            .outcome_bar
+            .iter()
+            .enumerate()
+            .map(|(row, text)| {
+                Line::styled(
+                    text.as_str(),
+                    if row == 0 {
+                        theme.event_accent()
+                    } else {
+                        theme.accent()
+                    },
+                )
+            })
+            .collect::<Vec<_>>(),
+    )
+    .render(outcome_area, buffer);
     Paragraph::new(app.session_id.as_ref().map_or_else(
         || " SQUAD   /   main   ·   six minds, one room".to_owned(),
         |id| format!(" SQUAD   /   {id}"),
@@ -215,7 +237,8 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
             .map(ToString::to_string)
             .unwrap_or_else(|| "all".into());
         let mut guide = format!(
-            "Ask everyone: @all <question>\nAsk one: @{first} …\nRun a contest: type $ to see 18 modes\n{}",
+            "Ask everyone: @all <question>\nAsk one: @{first} …\nRun a contest: type $ to see 18 modes\n{} commands · {}",
+            bindings::key(bindings::Action::Palette),
             bindings::help_quit_hint()
         );
         if app.tips_enabled
@@ -300,14 +323,24 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         .ok()
         .filter(|v| !v.recipients.is_empty())
         .map_or("squad".into(), |v| v.recipients.join(" "));
-    let chrome = if app.focus_input {
-        theme.chrome()
+    let label_style = if app.focus_input {
+        theme.focus_label()
     } else {
         theme.quiet_chrome()
     };
     let mut input_status = String::new();
-    if let Some(pick) = &app.session.snapshot.context.pending_pick {
+    if let Some((at, total)) = app.input.history_position() {
         input_status.push_str(&format!(
+            " · history {at}/{total} · Down newer · {} restore draft",
+            crate::help::bindings::key(crate::help::bindings::Action::Escape),
+        ));
+    }
+    if let Some(receipt) = app.input.paste_receipt() {
+        input_status.push_str(&format!(" · {receipt}"));
+    }
+    let mut to_status = String::new();
+    if let Some(pick) = &app.session.snapshot.context.pending_pick {
+        to_status.push_str(&format!(
             " · Pick: {}",
             pick.eligible
                 .iter()
@@ -318,18 +351,31 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     }
     for update in &app.pending_updates {
         let name = update.name.as_str();
-        input_status.push_str(&format!(" · {name}={} pending", update.value));
+        to_status.push_str(&format!(" · {name}={} pending", update.value));
     }
-    Paragraph::new(format!(
-        "─ Input · To {recipients}{input_status} · quotes {} {}",
-        app.quotes.ids.len(),
-        "─".repeat(usize::from(geometry.input.width))
-    ))
-    .style(chrome)
-    .render(
-        Rect::new(geometry.input.x, geometry.input.y, geometry.input.width, 1),
-        frame.buffer_mut(),
-    );
+    // The label carries focus; the rule behind it stays dim so it never competes with the text.
+    let title = Rect::new(geometry.input.x, geometry.input.y, geometry.input.width, 1);
+    Paragraph::new(Line::from(vec![
+        Span::styled(
+            format!(
+                "─ Input{input_status} · To {recipients}{to_status} · quotes {} ",
+                app.quotes.ids.len()
+            ),
+            label_style,
+        ),
+        Span::styled("─".repeat(usize::from(geometry.input.width)), theme.rule()),
+    ]))
+    .render(title, frame.buffer_mut());
+    app.input.cursor_in(editor);
+    if let Some(position) = app.input.position_label(editor.height) {
+        let label = format!(" {position} ─");
+        let width = label.chars().count() as u16;
+        if title.width > width + 2 {
+            frame
+                .buffer_mut()
+                .set_string(title.right() - width, title.y, label, label_style);
+        }
+    }
     frame.render_stateful_widget(InputWidget, editor, &mut app.input);
     if app.focus_input
         && let Some((x, y)) = app.input.cursor_in(editor)
@@ -355,13 +401,19 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         } else {
             hint.into()
         })
-        .style(theme.event_accent())
+        .style(theme.accent())
         .render(
             Rect::new(notice_area.x, details.bottom(), notice_area.width, 1),
             frame.buffer_mut(),
         );
     }
     let footer = crate::help::bindings::key_strip(app.text_entry_focused());
+    let commands = format!(" · {} commands", bindings::key(bindings::Action::Palette));
+    let footer = if footer.chars().count() + commands.len() <= usize::from(geometry.help.width) {
+        format!("{footer}{commands}")
+    } else {
+        footer
+    };
     let footer = if app.session.transcript.follow {
         footer
     } else {
@@ -488,7 +540,7 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
                 status: Rect::default(),
                 hue,
                 text: ratatui::style::Color::Reset,
-                error: ratatui::style::Color::Red,
+                error: theme.palette.role(crate::fx::Role::Error),
                 level: app.fx.caps().level,
                 no_color: theme.palette.tier == crate::fx::ColorTier::NoColor,
                 moment: crate::fx::bubble::Moment::Streaming,
@@ -568,6 +620,10 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     if let Some(help) = &app.help {
         crate::widgets::help::render(help, area, frame.buffer_mut());
     }
+    if let Some(palette) = &app.palette {
+        crate::widgets::palette::render(palette, area, frame.buffer_mut());
+    }
+    theme.palette.finish_buffer(frame.buffer_mut());
 }
 
 fn subtract_graphics(row: Rect, graphics: &[Rect]) -> Vec<Rect> {

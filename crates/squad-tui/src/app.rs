@@ -27,6 +27,7 @@ pub enum EscapeAction {
     Actions,
     Search,
     Completion,
+    History,
     Quotes,
     Notice,
     Stop,
@@ -39,12 +40,19 @@ impl EscapeAction {
     pub fn hint(self) -> &'static str {
         match self {
             Self::Stop => "Esc stop",
+            Self::History => "Esc restore draft",
             Self::Arm | Self::Wait => "",
             _ => "Esc close",
         }
     }
 }
 pub struct App {
+    pub(crate) terminal_replies: crate::terminal::BackgroundReplies,
+    /// True while a palette entry replays a key: nothing it triggers may send
+    /// paid work, whatever the key does elsewhere.
+    pub(crate) palette_replay: bool,
+    pub viewport_size: ratatui::layout::Size,
+    pub palette: Option<crate::palette::Palette>,
     pub help: Option<crate::widgets::help::HelpState>,
     pub session_id: Option<String>,
     pub composed: crate::composed::Composed,
@@ -65,6 +73,8 @@ pub struct App {
     pub participant_details: bool,
     pub quit: bool,
     pub dirty: bool,
+    pub redraw: bool,
+    pub input_area: ratatui::layout::Rect,
     pub pending: Option<Request>,
     pub export_path: Option<InputState>,
     pub export_error: Option<String>,
@@ -153,7 +163,7 @@ impl App {
         if self.action_menu {
             return H::Actions;
         }
-        if self.session.snapshot.context.pending_human.is_some() {
+        if crate::help::pending_human(self).is_some() {
             return H::HumanStep;
         }
         if self.session.pick.is_some() {
@@ -200,7 +210,15 @@ impl App {
             }
             return H::Transcript;
         }
-        if self.notice.is_some() || self.session.last_error.is_some() || self.accounting_visible() {
+        if self.session.last_error.is_some()
+            || self
+                .preview
+                .as_ref()
+                .err()
+                .is_some_and(|error| self.notice.as_deref() == Some(error.message.as_str()))
+            || self.session.error_payload.is_some()
+            || crate::help::accounting_uncertain(self)
+        {
             return H::Error;
         }
         H::Composer
@@ -208,8 +226,12 @@ impl App {
 
     pub fn new(caps: TerminalCaps) -> Self {
         let clock = SystemClock::default();
-        let theme = crate::theme::Theme::new(caps.color);
+        let theme = crate::theme::Theme::with_mode(caps.color, caps.theme);
         Self {
+            terminal_replies: Default::default(),
+            palette_replay: false,
+            viewport_size: caps.size,
+            palette: None,
             help: None,
             session: Session::default(),
             session_id: None,
@@ -229,6 +251,8 @@ impl App {
             participant_details: false,
             quit: false,
             dirty: true,
+            redraw: false,
+            input_area: Default::default(),
             pending: None,
             export_path: None,
             export_error: None,
@@ -267,6 +291,19 @@ impl App {
         self.clock.now()
     }
     pub fn queue(&mut self, request: Request) {
+        if self.palette_replay
+            && !matches!(
+                request,
+                Request::Stop { .. }
+                    | Request::DebateCancel { .. }
+                    | Request::ContestCancel { .. }
+                    | Request::ContestStop { .. }
+                    | Request::ContestExpire { .. }
+            )
+        {
+            self.refuse_palette_spend();
+            return;
+        }
         if !self.awaiting_ack {
             self.composed
                 .dismiss_outcome(crate::widgets::contest_status::latest_contest(
@@ -278,7 +315,16 @@ impl App {
             self.dirty = true;
         }
     }
+    fn refuse_palette_spend(&mut self) {
+        self.notice =
+            Some("A palette entry never sends paid work · use the original control".into());
+        self.dirty = true;
+    }
     pub fn submit(&mut self) {
+        if self.palette_replay {
+            self.refuse_palette_spend();
+            return;
+        }
         if self.awaiting_ack {
             return;
         }
@@ -296,6 +342,8 @@ impl App {
             let mut help = crate::widgets::help::HelpState::from_app(self, context);
             if !query.is_empty() && crate::help::topic(context).id != query {
                 help.filter = query;
+                help.index_open = true;
+                help.filtering = true;
                 help.selected = 0;
             }
             self.add_recovery_help(&mut help);
@@ -330,7 +378,8 @@ impl App {
                                 EventId::new(),
                                 std::env::current_dir().unwrap_or_default(),
                             ) {
-                                Ok(job) => {
+                                Ok(mut job) => {
+                                    job.meta.session_id = self.session_id.clone();
                                     self.pending_save = Some(job);
                                     self.export_inflight = true;
                                     self.awaiting_ack = true;
@@ -480,15 +529,57 @@ impl App {
         records.sort_by_key(|r| r.seq);
         records.into_iter().map(|r| r.event_id).collect()
     }
+    fn reply_action_hints(&self, reasons: bool) -> String {
+        let message = self
+            .msg_focus
+            .and_then(|id| self.session.snapshot.context.record(id))
+            .and_then(|r| r.message_id);
+        let work = message
+            .and_then(|id| self.session.transcript.cards.get(&id))
+            .and_then(|c| c.work_id);
+        let mut hints = Vec::new();
+        for (action, label, eligible, reason) in [
+            (
+                Action::Regenerate,
+                "Regen",
+                message.is_some_and(|id| self.session.can_regenerate(id)),
+                "Regenerate — only for completed ordinary replies",
+            ),
+            (
+                Action::Retry,
+                "Retry",
+                work.is_some_and(|id| self.session.can_retry(id)),
+                "Retry — only for failed replies",
+            ),
+            (
+                Action::Stop,
+                "Stop",
+                message.is_some_and(|id| self.session.can_stop(id)),
+                "Stop — only for running replies",
+            ),
+        ] {
+            if eligible {
+                hints.push(format!("{} {label}", bindings::key(action)));
+            } else if reasons {
+                hints.push(reason.into());
+            }
+        }
+        if hints.is_empty() {
+            String::new()
+        } else {
+            format!(" · {}", hints.join(" · "))
+        }
+    }
     fn message_notice(&mut self) {
         let context = &self.session.snapshot.context;
         let focus = self.msg_focus.and_then(|id| context.record(id));
         self.notice = Some(match (self.action_menu, focus) {
             (true, _) => format!(
-                "Actions · Enter Quote ({} selected) · Esc Close",
+                "Actions · Enter Quote ({} selected) · Esc Close{}",
                 self.msg_selected
                     .len()
-                    .max(usize::from(self.msg_focus.is_some()))
+                    .max(usize::from(self.msg_focus.is_some())),
+                self.reply_action_hints(true)
             ),
             (false, Some(r)) => format!(
                 "{} {} · {} · ↑/↓ Move · Space Select · Enter Actions{}",
@@ -502,11 +593,7 @@ impl App {
                     .chars()
                     .take(60)
                     .collect::<String>(),
-                if matches!(r.author, Actor::Member(_)) {
-                    " · r Regen · t Retry · x Stop"
-                } else {
-                    ""
-                }
+                self.reply_action_hints(false)
             ),
             (false, None) => "No quotable message".into(),
         });
@@ -548,7 +635,10 @@ impl App {
     pub fn regenerate_focused(&mut self) {
         if self.msg_focus.is_none() {
             self.queue(actions::regenerate(None));
-        } else if let Some((id, _, _)) = self.focused_reply() {
+        } else if let Some((id, _, _)) = self
+            .focused_reply()
+            .filter(|(id, _, _)| self.session.can_regenerate(*id))
+        {
             self.queue(actions::regenerate(Some(id)));
         } else {
             self.notice = Some("Focus a member reply to regenerate it".into());
@@ -575,11 +665,11 @@ impl App {
                         .into(),
                 );
             }
-            Some((_, nick, _)) => {
+            Some((id, nick, _)) if self.session.can_stop(id) => {
                 self.notice = Some(format!("Stopping @{nick}…"));
                 self.queue(actions::stop_target(Some(nick)));
             }
-            None => self.notice = Some("Focus a member reply to stop it".into()),
+            _ => self.notice = Some("Stop — only for running replies".into()),
         }
         self.dirty = true;
     }
@@ -609,17 +699,23 @@ impl App {
         };
         let order = self.selectable_records();
         ids.sort_by_key(|id| order.iter().position(|o| o == id));
-        let before = self.quotes.ids.len();
         for id in ids {
             if !self.quotes.ids.contains(&id) {
                 self.quotes.toggle(id);
             }
         }
-        let added = self.quotes.ids.len() - before;
+        self.focus_input = true;
+        let _ = self.input.apply(EditorAction::End(false));
         self.action_menu = false;
         self.notice = Some(format!(
-            "Quoted {added} message(s) · {} attached · Esc removes",
-            self.quotes.ids.len()
+            "Quoted {} · type your follow-up",
+            self.msg_focus
+                .and_then(|id| self.session.snapshot.context.record(id))
+                .map(|r| match &r.author {
+                    Actor::Member(nick) => format!("@{nick}"),
+                    author => author.to_string(),
+                })
+                .unwrap_or_else(|| "selection".into())
         ));
         self.dirty = true;
     }
@@ -839,6 +935,8 @@ impl App {
             Search
         } else if self.completion_open {
             Completion
+        } else if self.input.history_position().is_some() {
+            History
         } else if !self.quotes.ids.is_empty() {
             Quotes
         } else if self.awaiting_ack {
@@ -892,6 +990,11 @@ impl App {
             }
             Search => self.close_search(),
             Completion => self.completion_open = false,
+            History => {
+                self.input.restore_draft();
+                self.completion_open = false;
+                self.refresh_preview();
+            }
             Quotes => self.quotes.clear(),
             Notice => {
                 self.notice = None;
@@ -933,6 +1036,29 @@ impl App {
         self.dirty = true;
     }
     pub fn expire(&mut self, now: Duration) {
+        for event in self.terminal_replies.expire() {
+            self.handle_filtered(event, now);
+        }
+        if !self.focus_input
+            && self.msg_focus.is_some()
+            && self.notice.as_deref().is_some_and(|n| {
+                n.starts_with("[ ]") || n.starts_with("[x]") || n.starts_with("Actions ·")
+            })
+        {
+            let previous = self.notice.clone();
+            let dirty = self.dirty;
+            self.message_notice();
+            self.dirty = dirty || self.notice != previous;
+        }
+
+        // Refresh the live task block without resetting the reader's topic or scroll.
+        if let Some(mut help) = self.help.take() {
+            let context = self.help_context();
+            if help.refresh(self, context) {
+                self.dirty = true;
+            }
+            self.help = Some(help);
+        }
         if self.tips_enabled && self.tip_epoch != now.as_secs() / 8 {
             self.tip_epoch = now.as_secs() / 8;
             self.dirty = true;
@@ -954,6 +1080,9 @@ impl App {
             self.session.transcript.batch_deadline,
             self.tips_enabled
                 .then(|| Duration::from_secs((self.tip_epoch + 1) * 8)),
+            self.terminal_replies
+                .deadline()
+                .map(|at| self.now() + at.saturating_duration_since(std::time::Instant::now())),
         ]
         .into_iter()
         .flatten()
@@ -1001,6 +1130,42 @@ impl App {
             self.dirty = true;
         }
     }
+    /// Keys a visible read-only surface lets through. `handle` and the palette
+    /// both ask this, so the palette cannot offer a key `handle` swallows.
+    pub(crate) fn read_only_allows(&self, key: &crossterm::event::KeyEvent) -> bool {
+        if self.debug_open {
+            bindings::matches(key, Action::Debug)
+        } else if self.transient.is_some() {
+            false
+        } else if self.participant_details {
+            bindings::matches(key, Action::Participants)
+                || matches!(key.code, KeyCode::Up | KeyCode::Down)
+        } else if !self.session.snapshot.preflights.is_empty() {
+            bindings::matches(key, Action::Confirm) || bindings::matches(key, Action::Cancel)
+        } else {
+            !key.modifiers
+                .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
+                && matches!(
+                    key.code,
+                    bindings::ENTER | bindings::RETRY | bindings::REGENERATE | bindings::STOP
+                )
+        }
+    }
+    pub fn read_only_surface(&self) -> bool {
+        self.debug_open
+            || self.participant_details
+            || self.transient.is_some()
+            || self.action_menu
+            || !self.session.snapshot.preflights.is_empty()
+    }
+    /// The composer is the surface that receives editing keys right now.
+    pub fn composer_active(&self) -> bool {
+        self.focus_input
+            && !self.search_open
+            && self.export_path.is_none()
+            && self.help.is_none()
+            && !self.read_only_surface()
+    }
     pub fn text_entry_focused(&self) -> bool {
         self.search_open
             || self.export_path.is_some()
@@ -1024,6 +1189,7 @@ impl App {
                 .push_str(&crate::widgets::input::single_line(text));
             self.refresh_search();
         } else if self.focus_input
+            && !self.read_only_surface()
             && let Some(action) = self.input_events.translate(Event::Paste(text.into()))
         {
             self.edit(action);
@@ -1031,7 +1197,42 @@ impl App {
         }
         self.dirty = true;
     }
+    pub(crate) fn palette_fits(&self) -> bool {
+        self.viewport_size.width >= crate::layout::MIN_WIDTH
+            && self.viewport_size.height >= crate::layout::MIN_HEIGHT
+    }
     pub fn handle(&mut self, event: Event, now: Duration) {
+        let events = self.terminal_replies.push(event);
+        let mut caps = self.fx.caps().clone();
+        caps.apply_background(self.terminal_replies.background);
+        if caps.theme != self.theme.mode() {
+            self.theme = crate::theme::Theme::with_mode(caps.color, caps.theme);
+            self.dirty = true;
+        }
+        for event in events {
+            self.handle_filtered(event, now);
+        }
+    }
+    fn handle_filtered(&mut self, event: Event, now: Duration) {
+        if let Event::Resize(width, height) = event {
+            self.viewport_size = (width, height).into();
+            if !self.palette_fits() {
+                self.palette = None;
+            }
+        }
+        if self.palette.is_some() {
+            self.palette_event(event, now);
+            return;
+        }
+        if let Event::Key(key) = &event
+            && key.kind == KeyEventKind::Press
+            && bindings::matches(key, Action::Palette)
+            && self.palette_fits()
+        {
+            self.palette = Some(crate::palette::Palette::from_app(self));
+            self.dirty = true;
+            return;
+        }
         self.input.seed_history(&self.session.sent_inputs);
         if let Event::Paste(text) = &event {
             self.paste(text);
@@ -1046,11 +1247,42 @@ impl App {
             return;
         }
         if let Event::Mouse(mouse) = &event {
+            if mouse.kind
+                == crossterm::event::MouseEventKind::Down(crossterm::event::MouseButton::Left)
+                && !self.read_only_surface()
+                && self.export_path.is_none()
+                && !self.search_open
+            {
+                let point = (mouse.column, mouse.row).into();
+                if self.input_area.contains(point) {
+                    self.focus_input = true;
+                } else if self.composed.viewport.contains(point) {
+                    self.focus_input = false;
+                    let row = self.composed.top + usize::from(mouse.row - self.composed.viewport.y);
+                    self.msg_focus = self.composed.transcript.anchor_at(row).and_then(|anchor| {
+                        self.session
+                            .snapshot
+                            .context
+                            .records
+                            .iter()
+                            .find(|r| {
+                                r.message_id == Some(anchor.id) && r.eligible && !r.superseded
+                            })
+                            .map(|r| r.event_id)
+                    });
+                    self.message_notice();
+                }
+                self.dirty = true;
+                return;
+            }
             let delta = match mouse.kind {
                 crossterm::event::MouseEventKind::ScrollUp => -3,
                 crossterm::event::MouseEventKind::ScrollDown => 3,
                 _ => 0,
             };
+            if self.read_only_surface() || self.export_path.is_some() || self.search_open {
+                return;
+            }
             if delta != 0 {
                 self.fx.settle();
                 if self
@@ -1079,15 +1311,25 @@ impl App {
             if key.kind == KeyEventKind::Release {
                 return;
             }
+            if bindings::matches(key, Action::Redraw) {
+                self.redraw = true;
+                self.dirty = true;
+                return;
+            }
+            if bindings::matches(key, Action::Suspend) {
+                self.notice = Some(crate::terminal::SUSPEND_NOTICE.into());
+                self.dirty = true;
+                return;
+            }
             if let Some(help) = &self.help
                 && !help.filtering
+                && !help.index_open
+                && !help.globals
                 && bindings::matches(key, Action::Enter)
-                && help.topics().get(help.selected) == Some(&help.context)
                 && let Some(example) = help.example()
             {
-                if !self.input.text().is_empty() {
-                    self.input.accept_submission();
-                    self.notice = Some("Draft saved to history · Up recalls it.".into());
+                if let Some(notice) = self.input.save_for_replacement().notice() {
+                    self.notice = Some(notice.into());
                 }
                 let _ = self.input.apply(EditorAction::Insert(example.into()));
                 self.help = None;
@@ -1126,6 +1368,17 @@ impl App {
             if key.kind == KeyEventKind::Press && bindings::matches(key, Action::Escape) {
                 self.escape(now);
                 return;
+            }
+            // Visible read-only surfaces own all keys, including otherwise-global actions.
+            if self.export_path.is_none() && self.read_only_surface() {
+                if key.code == KeyCode::Char('q') && key.modifiers.is_empty() {
+                    self.escape(now);
+                    return;
+                }
+                let allowed = self.read_only_allows(key);
+                if !allowed {
+                    return;
+                }
             }
             if key.kind == KeyEventKind::Press && self.export_path.is_none() {
                 if crate::help::bindings::matches(key, crate::help::bindings::Action::Search) {
@@ -1409,6 +1662,7 @@ impl App {
                         if key.modifiers.contains(KeyModifiers::CONTROL) =>
                     {
                         let text = format!("{} ", self.last_recipients.join(" "));
+                        self.focus_input = true;
                         self.edit(EditorAction::Insert(text));
                         return;
                     }
@@ -1530,11 +1784,16 @@ impl App {
         );
     }
     fn edit(&mut self, action: EditorAction) {
+        let pasted = matches!(action, EditorAction::Paste(_));
         if let Err(e) = self.input.apply(action) {
-            self.notice = Some(format!(
-                "Input is {} bytes; maximum is {}.",
-                e.bytes, e.max_bytes
-            ));
+            self.notice = Some(if pasted {
+                format!(
+                    "Paste refused: the draft would be {} bytes and the limit is {}. Nothing was inserted.",
+                    e.bytes, e.max_bytes
+                )
+            } else {
+                format!("Input is {} bytes; maximum is {}.", e.bytes, e.max_bytes)
+            });
         }
         self.refresh_preview();
         let starters = self.completion_open && self.completion_starters;

@@ -13,7 +13,7 @@ pub static Composer: HelpTopic = HelpTopic {
     ],
     commands: &[("/help", "Open contextual help")],
     tips: &["Esc dismisses the outcome bar after overlays and active stop actions."],
-    see_also: &[HelpContext::Composer],
+    see_also: &[HelpContext::Composer, HelpContext::Palette],
 };
 #[allow(non_upper_case_globals)]
 pub static Transcript: HelpTopic = HelpTopic {
@@ -111,7 +111,17 @@ pub static HumanStep: HelpTopic = HelpTopic {
     keys: &[super::super::bindings::hint(
         super::super::bindings::Action::Help,
     )],
-    commands: &[("/help", "Open contextual help")],
+    commands: &[
+        (
+            "/answer <your observation or decision>",
+            "Respond to the pending step using its example above",
+        ),
+        (
+            "/continue",
+            "Advance the pending step; read its consequence above",
+        ),
+        ("/help", "Open contextual help"),
+    ],
     tips: &[],
     see_also: &[HelpContext::Composer],
 };

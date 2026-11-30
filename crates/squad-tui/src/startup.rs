@@ -113,12 +113,14 @@ pub struct StartupSession {
 }
 impl StartupSession {
     pub fn begin(config: &SquadConfig) -> io::Result<Self> {
-        let guard = TerminalGuard::enter_startup()?;
+        let mut guard = TerminalGuard::enter_startup()?;
         let mut terminal = Terminal::new(CrosstermBackend::new(io::stdout()))?;
         let screen = StartupScreen::new(config);
         let started = Instant::now();
         terminal
             .draw(|frame| screen.render(frame.area(), frame.buffer_mut(), started.elapsed()))?;
+        // After the first frame: a silent terminal costs a short wait, not a blank screen.
+        guard.detect_background();
         Ok(Self {
             guard,
             terminal,
@@ -137,7 +139,7 @@ pub async fn wait<T>(
     mut progress: UnboundedReceiver<SeatProgress>,
 ) -> io::Result<Option<(T, TerminalGuard, StartupTerminal)>> {
     let StartupSession {
-        guard,
+        mut guard,
         mut terminal,
         mut screen,
         started,
@@ -152,10 +154,12 @@ pub async fn wait<T>(
             _ = tick.tick() => {
                 for _ in 0..32 {
                     if !event::poll(Duration::ZERO)? { break; }
-                    if let Event::Key(key) = event::read()? && key.kind != KeyEventKind::Release {
+                    for event in guard.filter_event(event::read()?) {
+                    if let Event::Key(key) = event && key.kind != KeyEventKind::Release {
                         if key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL) { return Ok(None); }
                         if let Some(state) = &mut help { if state.key(&key) { help = None; } }
                         else if crate::help::bindings::matches(&key, crate::help::bindings::Action::Help) { help = Some(crate::widgets::help::HelpState::new(crate::help::HelpContext::Startup)); }
+                    }
                     }
                 }
                 terminal.draw(|frame| {
