@@ -65,10 +65,11 @@ done
 root=$(mktemp -d)
 sock=ux-soak-$$
 mock_pid=
-# shellcheck disable=SC2329
+# Invoked by the EXIT trap; older shellcheck reports that as unreachable (SC2317), newer as unused (SC2329).
+# shellcheck disable=SC2317,SC2329
 cleanup() {
     tmux -L "$sock" kill-server 2>/dev/null || true
-    [[ -f $root/pids ]] && xargs -r kill < "$root/pids" 2>/dev/null || true
+    if [[ -f $root/pids ]]; then xargs -r kill < "$root/pids" 2>/dev/null || true; fi
     if [[ -n $mock_pid ]]; then kill "$mock_pid" 2>/dev/null || true; wait "$mock_pid" 2>/dev/null || true; fi
     rm -rf -- "$root"
 }

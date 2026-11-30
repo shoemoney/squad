@@ -6,144 +6,21 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
-## [0.7.0] - 2026-11-30 (candidate; unreleased)
-
-- Integrate guided setup, parallel model checks, free pricing labels, public model catalog and optional peer-voted tournaments.
-- Connect catalog candidates and judge suggestions to the picker; show catalog status before startup checks. Preserve accepted v0.6 fixes and bounded shutdown.
-- Qualification pending: the final integrated head has not run a remote workspace gate. The original failed v0.6 soak remains unresolved.
-
-
-### Changed
-
-- Headings inside a contest (Opening, Round 2, Final round, Verdict, and the Survey, Probe and Census headings) are one line of weighted text with a quiet rule to the edge, instead of block letters that took a third of the screen. The block letters stay on the startup screen only. The verdict card no longer repeats the winner's name in block letters; the winner's line carries it.
-- The command palette, help and every dialog (Preflight, Export, the transient pane) now own the screen: everything behind them is dimmed, and they get a heavy accent border and a highlighted title, so it is plain where the keys are. In light themes the backdrop is flattened to the quiet grey, because a light terminal has no faint.
-- Panel titles in the mono and 16-colour themes are bold text again; reverse video is kept for the one focused element (the composer's label and the selected row).
-- The Preflight dialog is an aligned table (Members, Mode, Cost, Search, Breakdown) that fits at 80 columns and breaks only between phrases, so a figure is never cut in half. It is as tall as its content and centred, with the room dimmed behind it.
-- When several members fail the same way, the transcript shows one card with a count and the other members' names ("Failed the same way: member1, member2 · F7 shows each"). F7 opens every card again, so each can still be retried.
-- The too-small screen is one centred sentence: the size needed, the size you have, and the way out. A one-row window still shows the spend.
-- In the 16-colour light theme, quiet text (labels, token counts, footers) is a real grey, so text, secondary text and headings are three distinct levels.
-
-### Fixed
-
-- Survey, Probe, Census and Crosscheck reports, and command output shown in the pane, are drawn as Markdown. The literal `###` and `**` are gone.
-### Added
-
-- An in-room session picker through `/sessions` and Ctrl+P → Sessions. It shows IDs, opening times, message counts and prompt previews, supports paging and help, and keeps a draft with each room while the app is open. Active work must finish or stop first. A failed destination open keeps the current room alive; the exit hint identifies the final room.
-- Provider-wait feedback with elapsed queue/work time, first-token and idle timeout limits, bounded reply/contest retries, and the visible `/stop` route.
-- An offline `stream-barrier` scenario that sends `FIRST_TOKEN`, holds completion until `/fixture/release`, and exposes `/fixture/barrier` for deterministic kill/restart tests. Detached fixture launches now use their own named tmux server at the requested pane size; `--state-dir` preserves an owned room across kills and resumes it on the next launch.
-- Regression coverage that submits all 18 actual help examples to the seven-member offline room, continues required human steps, and rejects hidden work failures. The fixture now serves the key-validity endpoint used by `squad doctor --online`.
-
-### Fixed
-
-- Full-disk, read-only, permission and other SQLite failures now retain their cause, store path and repair advice without exposing SQL or bound values. The diagnostic also reaches the room when a background write cannot persist an error event. Rejected drafts remain editable, failed transactions roll back, and the store can reopen after repair.
-- Commands help now supplies the promised complete export-scope list and separates `/help [topic]` syntax from its description. Participant selection says “Waiting for you” and gives the required number of names.
-- Accounting guidance points to `/help participants` for budget terms instead of incorrectly promising room budget details on F8.
-- The palette groups Help's alternate bindings, calls F12 Diagnostics, labels unavailable actions consistently and removes mouse-only gestures from runnable entries. Help, Models and Diagnostics teach a common Escape/q close route; help's filter still accepts q literally.
-- README installation guidance describes the latest published stable release independently of the development checkout. Installer messages identify the resolved version and explain how to find matching version help/documentation.
-- `squad help --help` displays help successfully, including with global options and no configured key.
-- Offline PRD responses read the prompt schema when wire schemas are omitted; Tune recognizes the supplied prompt instead of requiring a fixture magic prefix. Readback filters quotes to its actual spec; Census, Forecast and Trace handle the shipped Perplexity seat and unstructured member calls without hidden failures.
-### Added
-
-- `squad_ask` asks one question to selected room members or everyone, without a tournament or judge. It returns each member’s reply and failure status, shares the existing MCP confirmation/status/result/cancel/list tools, remembers pending approvals and request retries across restarts, and cancels only that question’s work. Normal reply billing and the daily cap apply before provider calls.
-- Offline MCP coverage for a completely empty data directory, four- and seven-member tournaments under a $1 synthetic cap, calibration from prior calls, and full answers and critiques after restoring saved events with F7 details. Accounting coverage checks failed reservation top-ups, lowered caps, day rollover, unknown charges, clear, and duplicate settlement.
-
-### Fixed
-
-- Tournament cost previews now forecast a normal first pass across the actual roster instead of charging every slot at the most expensive member’s maximum token use. Recent successful calls for the same model and work kind calibrate expected tokens at current prices. History sizes use UTF-8 bytes, including non-ASCII text. The all-retry and replay upper bound is separately labelled `worstCaseUsd`.
-- Forward assembled prompt estimates through the runtime wrappers so admission can reserve the actual bounded request instead of falling back to a full context window. Tournament judging keeps its fixed high reasoning allowance even when the configured judge binding is lower.
-- Tournament admission reserves a buffered forecast with at least one full bounded attempt. The ledger grows that pool only after checking the daily limit, atomically before each provider start. A large hypothetical retry budget no longer blocks an otherwise affordable run; work stops before a later call if it cannot fit. Started calls with unknown charges keep their reservations.
-- MCP daily-budget refusals preserve the daily-max/spend diagnostic and add the expected cost, reservation, limit and practical next steps. Document automatic session creation and the existing F7/scroll/export controls for finished contests after resume; both paths already work on the v0.6.0 base.
-- Make the retry feed test wait for durable publication instead of sleeping 100 ms. Keep the PRD recovery checks and allow their longer 28–29-call sweeps 180 seconds; observed runs were still progressing at the former 90-second deadline. These changes do not alter provider timeouts or budget enforcement.
-- Paint typing, paging and search edits as soon as input arrives, without waiting for the next animation tick. Reuse search text preparation while searching loaded history.
-### Added
-
-- Check every member and the judge before opening a room, with parallel, bounded
-  requests, per-model latency, plain-language failures and recorded answers.
-  Retry, explicitly continue without failed members, or quit; a working judge
-  and at least one member are required. Rate limits are shown as temporary.
-- Reuse successful checks across sessions for 15 minutes. Configure the window
-  and timeout, skip with `--no-ping`, or force fresh checks with `--ping`.
-  `squad doctor` and `/ping` share the same check and paid-call ledger.
-- A ready-to-copy `.env.example.free`, with seven free members and a free judge,
-  request-limit guidance, friendly model notes, and a zero-dollar paid budget.
-- Identify free models from resolved prices, show a friendly startup notice,
-  mark free members and the judge persistently, and include flags in doctor
-  and MCP roster output.
-- Guided first-run setup when a key is missing or malformed: masked paste,
-  key validation, optional browser opening with an SSH fallback, and a model
-  checklist showing price tier, reachability and short notes. Free-tier keys
-  start with working free models selected; scanning paid candidates requires
-  an explicit choice. `squad setup` and `/models` reopen the picker later.
-- Offline provider scenarios for failed, busy, slow and successful pings,
-  free and mixed rosters, and free-tier, paid-tier and rejected setup keys.
-
-### Changed
-
-- Doctor performs model reachability checks by default; use `--no-ping` for
-  local-only diagnostics, or `--online --no-ping` for credential GET checks.
-- Setup saves the key and roster together, privately and atomically, preserving
-  unrelated settings. Quitting leaves configuration untouched. A paid scan's
-  durable accounting stays available even if setup is cancelled.
-
-### Fixed
-
-- Signal exits wait for any concurrent terminal cleanup to finish, so startup
-  and room signal handlers cannot leave the alternate screen half-restored.
-- Startup locks release immediately when their owner exits, even if a concurrent
-  subprocess briefly inherited a duplicate descriptor.
-- Zero-dollar budgets allow zero-price calls while continuing to refuse paid
-  reservations. Free preflight and zero-budget displays say “Free” rather than
-  showing a zero-of-zero dollar meter.
-- Headless startup failures return model details as structured data and never
-  ask interactive recovery questions.
-### Added
-
-- Discover free tool-capable models from OpenRouter's public endpoint, merged with
-  versioned repo notes, display order, judge recommendations and hides. Newly
-  eligible models appear without waiting for a catalog edit; vanished and paid
-  models are excluded. Repo metadata cannot set prices, rebind IDs, edit rosters
-  or budgets. Hostile-input regressions cover unknown fields, future schemas,
-  terminal escape stripping, size caps and nonzero price underflow.
-- Add `squad catalog` and `--refresh`, local catalog status in `squad doctor`,
-  and a startup integration API exposing ordered candidates and update/delta/
-  fallback status. Concurrent three-second public GETs send no credentials or
-  user data. Independent one-day caches fall back to last-good then built-in
-  snapshots; cache failures do not block startup.
-- Add `SQUAD_CATALOG=off` in config/environment and global
-  `--no-catalog-update`; disabling wins over refresh and makes zero catalog
-  requests. Doctor remains a local inspection unless explicitly checking the
-  existing credential/reachability endpoints with `--online`.
-- Add a daily/manual catalog workflow that proposes new models with empty notes
-  and hides vanished models through a PR on a dedicated branch. Offline fixture
-  tests, duplicate suppression, no-change behavior and a saved live dry-run diff
-  accompany the workflow. Startup screen/picker wiring belongs to integration.
-
 ## [0.6.0] - 2026-11-30
 
 ### Upgrade note
 
 - With no explicit model lines, the room now includes `@perplexity` in every `@all`. Its listed fee is $0.018 per request, including internal searches, plus $3/M input and $15/M output tokens. A one-time notice explains this change and how to keep the previous six-member roster: explicitly list those members and omit `SQUAD_MODEL_PERPLEXITY`. Explicit rosters keep their membership.
 
-### Fixed
-
-- Refuse search fees without a documented bound. Sonar Pro Search's fee is per request, including its internal searches; estimates explain the fee rule.
-- Prune deleted sessions, keep obstructing paths visible, recover recency when an unreadable store heals, and move full store checks from selection to doctor. Explain database and WAL access failures accurately.
-- Refuse export symlinks and preserve existing file permissions; new exports remain private.
-- Trim surrounding spaces, tabs and carriage returns from credentials while still rejecting embedded whitespace and invalid header characters.
-- Wait for durable replies in recovery tests and verify signal interruption does not duplicate settlement.
-- Keep stream accounting bounded per reply: routing fields no longer create stored events on every chunk. Preserve citations and Sources, and avoid unchanged settlement writes.
-
 ### Added
 
 - Perplexity Sonar Pro Search as the seventh default room member (`@perplexity`, `SQUAD_MODEL_PERPLEXITY`); preserve streamed provider citations and show ordinary-reply sources.
-
-- Optional tournament peer jury (`@peers`, MCP `jury: "peers"`), durable blind ballots, anonymised revision feedback, quorum fallback, and transparent vote exports.
-
 - `docs/terminal-support.md` (which terminals are verified and which are guesses), `docs/onboarding-checklist.md`, and demos re-recorded on the v0.5.0 offline fixture.
 - Performance measurement harness (`ux_r4_speed`, long-session and startup sampling) and the round-4 speed report.
 - Offline fixture: stateful `fail-once-429` and `fail-once-500` scenarios (the first reply fails on every provider attempt, the retry succeeds), a `soak` scenario with 2.9 KB Markdown replies, and `--members N` (up to 12) on `mock_openrouter` and `scripts/offline-room.sh`.
 - `ux_r4_recovery` integration tests: failed reply, one retry, exactly one replacement, stale source and replacement ineligible, rapid double retry sends one request, stop and resume keep the right state.
 - `scripts/ux-soak.sh`: repeatable optimized 12-member soak with paging, search, resize and resume, input-to-echo latency probes and per-process CPU/RSS sampling; v0.5.0 numbers in `docs/performance.md`.
+- One-line installer: `install.sh` (run with `curl` or `wget`) downloads the release binary for your platform, verifies its checksum and installs it. It takes `--version`, `--dir`, `--dry-run` and `--uninstall` (which leaves your key, config and sessions alone). `scripts/test-install.sh` checks it on a Docker matrix of Linux distributions.
 
 ### Changed
 
@@ -158,23 +35,32 @@ All notable changes to Squad will be documented in this file, following
 - The pane that holds the keys is marked: while the transcript is focused a heavy bar runs down the gutter beside it, bold so it shows without colour.
 - The too-small screen leads with a bold verdict and a quiet way out.
 - Theme gains the remaining roles (`success`, `warning`, `error`, `border`, `selected`, `panel`), so screens draw from one set.
+- Headings inside a contest (Opening, Round 2, Final round, Verdict, and the Survey, Probe and Census headings) are one line of weighted text with a quiet rule to the edge, instead of block letters that took a third of the screen. The block letters stay on the startup screen only. The verdict card no longer repeats the winner's name in block letters; the winner's line carries it.
+- The command palette, help and every dialog (Preflight, Export, the transient pane) now own the screen: everything behind them is dimmed, and they get a heavy accent border and a highlighted title, so it is plain where the keys are. In light themes the backdrop is flattened to the quiet grey, because a light terminal has no faint.
+- Panel titles in the mono and 16-colour themes are bold text again; reverse video is kept for the one focused element (the composer's label and the selected row).
+- The Preflight dialog is an aligned table (Members, Mode, Cost, Search, Breakdown) that fits at 80 columns and breaks only between phrases, so a figure is never cut in half. It is as tall as its content and centred, with the room dimmed behind it.
+- When several members fail the same way, the transcript shows one card with a count and the other members' names ("Failed the same way: member1, member2 · F7 shows each"). F7 opens every card again, so each can still be retried.
+- The too-small screen is one centred sentence: the size needed, the size you have, and the way out. A one-row window still shows the spend.
+- In the 16-colour light theme, quiet text (labels, token counts, footers) is a real grey, so text, secondary text and headings are three distinct levels.
+- The tests wait through one shared helper (`squad-test-support`, a private development-only crate and the workspace's seventh package). `SQUAD_TEST_TIMEOUT_MULTIPLIER` scales every completion deadline; it defaults to 1 and the CI workflow sets 10 only on the shared Linux runner. No assertion, product timeout or performance limit changed. CI now builds and runs the tests once through nextest (one worker, no retries, a 20-minute outer limit per test) plus a separate doctest step; see `docs/ci.md` and `docs/ci-wait-audit.md`.
+- Forecast and Bass-Ackwards PRD build their redaction patterns once per transaction instead of once per string, so those workflows spend less CPU while committing.
 
 ### Fixed
 
-- Exit promptly when a terminal closes or a terminating signal arrives, including during a stalled shutdown; preserve unfinished replies for recovery and prevent invisible processes from burning CPU. Discard empty new sessions when startup is interrupted.
+- Keep missing-key source installs successful using a stable doctor status instead of parsing diagnostic prose; exercise the real doctor in installer CI and retain failures for broken data directories.
 
+- Refuse search fees without a documented bound. Sonar Pro Search's fee is per request, including its internal searches; estimates explain the fee rule.
+- Prune deleted sessions, keep obstructing paths visible, recover recency when an unreadable store heals, and move full store checks from selection to doctor. Explain database and WAL access failures accurately.
+- Refuse export symlinks and preserve existing file permissions; new exports remain private.
+- Trim surrounding spaces, tabs and carriage returns from credentials while still rejecting embedded whitespace and invalid header characters.
+- Wait for durable replies in recovery tests and verify signal interruption does not duplicate settlement.
+- Keep stream accounting bounded per reply: routing fields no longer create stored events on every chunk. Preserve citations and Sources, and avoid unchanged settlement writes.
 - Match F7 admission and hints to real expanded views, explain active debate cases and tied or unverifiable verdicts, retain tournament placements, and leave history navigation when a recalled draft is cleared.
-
 - Present unjudged Forge ballot fallbacks honestly, remove redundant Census estimate effects and static severity colours, and keep mode reports, human-answer progress and tournament fields accurate.
-
 - Keep slow-fixture delays on chat completions, wait for rendered settings acknowledgements in PTY audits, and allow finite CI headroom for six-member decision repairs.
-
 - Create TUI and CLI exports privately (0600), preserving or tightening existing destination permissions.
-
 - Give `@perplexity` its own palette colour so widgets and the roster agree, and keep the "End: back to live" footer from clipping its last command at 80 columns.
-
 - Include catalog request and search fees in estimates, reservations and confirmation thresholds, assuming one search per reply; reject unknown search pricing and use prompt-only structured-output repair for Perplexity.
-
 - Bare contest exports resolve the latest contest of the requested mode, including failed and resumed contests, before opening the destination editor; missing targets explain what is absent.
 - Palette search recognizes displayed keys and Ctrl aliases, ranks exact keys first, offers an empty-search hint and clears with Ctrl+U. Composer Enter explicitly shows unavailable.
 - Repeated palette edits retain one recovery checkpoint, preserve edited recalls and stashed drafts, and keep refusal reasons visible when saving text.
@@ -215,6 +101,13 @@ All notable changes to Squad will be documented in this file, following
 - A background-colour reply that arrives in two parts more than 250 ms apart no longer leaks its tail into the composer: after a held `ESC ] 11 ;` reply times out, hex digits, `/`, `:` and `rgb` are still discarded until its BEL or ST terminator, any other key, or 2 s. A user's own Alt+] followed by typing is still replayed intact and in order.
 - Clearing a recalled history entry ends the recall: the composer title stops saying `history 2/2 · Down newer · Esc restore draft`, and Down no longer swaps the fresh text for the stashed draft.
 - A terminal that never answers the background query on a light background got the dark palette with no explanation; after two seconds the room now says so once, with `SQUAD_THEME=light` as the way out.
+- Survey, Probe, Census and Crosscheck reports, and command output shown in the pane, are drawn as Markdown. The literal `###` and `**` are gone.
+- When a signal ends Squad while another path is already restoring the terminal, the process now waits for every restore command to be written before it exits, so the terminal is never left half restored.
+- The offline room launcher (`scripts/offline-room.sh`) runs on the stock bash 3.2 that macOS ships.
+
+### Known issues
+
+- **A terminal that disappears without telling Squad to quit can leave Squad running at full speed.** If the terminal goes away (window closed, SSH dropped) and Squad is not sent a hangup signal, for example because it was started without a controlling terminal, the process stays alive and keeps one CPU core at 100% until it is killed. When the hangup signal does arrive, which is the usual case for a closed window, Squad restores the terminal and exits with status 129. Workaround: quit with `Ctrl+C` before you close the terminal, and if a `squad` is left behind, stop it with `pkill squad`. This is fixed in the next version.
 
 ## [0.5.0] - 2026-11-29
 

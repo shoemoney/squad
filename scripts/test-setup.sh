@@ -13,7 +13,7 @@ trap 'rm -rf -- "$fixture"' EXIT
 cp setup.sh rust-toolchain.toml .env.example "$fixture/"
 mkdir "$fixture/bin" "$fixture/cargo-home"
 # A closed PATH prevents installed host tools from masking missing prerequisites.
-for tool in bash sh env cat chmod dirname mktemp rm sed awk find mkdir ln; do
+for tool in bash sh env cat chmod dirname mktemp rm sed awk find mkdir ln grep; do
     ln -s "$(command -v "$tool")" "$fixture/bin/$tool"
 done
 cat > "$fixture/bin/mock" <<'MOCK'
@@ -71,12 +71,12 @@ INSTALL
         if [[ $1 == --help ]]; then
             printf "Commands: doctor\n"
         elif [[ ${TEST_DOCTOR_FAILURE:-false} == true ]]; then
-            printf "Data directory: FAIL - fixture write failure\n" >&2
+            printf "Data directory: FAIL - fixture write failure\nSQUAD_DOCTOR_STATUS=failed\n" >&2
             exit 1
         elif [[ -n ${OPENROUTER_API_KEY:-} ]]; then
-            printf "Doctor PASS\n"
+            printf "Doctor PASS\nSQUAD_DOCTOR_STATUS=ready\n"
         else
-            printf "Configuration: FAIL - OPENROUTER_API_KEY is required.\nCredential presence: missing\nOverall: FAIL\n" >&2
+            printf "Credential presence: missing\nOverall: FAIL\nSQUAD_DOCTOR_STATUS=missing_api_key\n" >&2
             exit 1
         fi ;;
     cc|make|pkg-config|git|brew|xcode-select) : ;;
@@ -187,6 +187,8 @@ if grep -q "sk-fixture" output; then exit 1; fi
 OPENROUTER_API_KEY='' run_setup --yes
 grep -q "OPENROUTER_API_KEY is required" output
 grep -q "Install complete: set your key, then run squad doctor" output
+TEST_DOCTOR_FAILURE=true OPENROUTER_API_KEY='' reject_setup --yes
+grep -q "squad doctor failed (exit 1)" output
 TEST_DOCTOR_FAILURE=true OPENROUTER_API_KEY=sk-fixture reject_setup --yes
 grep -q "squad doctor failed (exit 1)" output
 TEST_ARCH=aarch64 reject_setup --yes --no-build

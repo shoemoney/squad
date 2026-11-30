@@ -118,7 +118,7 @@ impl Rig {
         mut done: impl FnMut(&rusqlite::Connection) -> Option<T>,
     ) -> T {
         let db = self.db();
-        tokio::time::timeout(Duration::from_secs(30), async {
+        squad_test_support::timeout(Duration::from_secs(30), what, async {
             loop {
                 if let Some(found) = done(&db) {
                     return found;
@@ -127,7 +127,7 @@ impl Rig {
             }
         })
         .await
-        .unwrap_or_else(|_| panic!("timed out waiting for {what}: {:?}", self.snapshot()))
+        .unwrap_or_else(|timed_out| panic!("{timed_out}: {:?}", self.snapshot()))
     }
     fn snapshot(&self) -> Vec<(String, String, String, bool)> {
         let db = self.db();

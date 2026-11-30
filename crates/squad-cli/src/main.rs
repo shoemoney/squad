@@ -339,6 +339,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
     if let Some(Command::Doctor {
         env: show_env,
         online,
+        setup_status,
     }) = cli.command
     {
         let mut report = doctor::run(
@@ -355,6 +356,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                 .text
                 .push_str(&format!("Session selection: FAIL - {problem}\nFix: run squad to create a session, or squad -r <id> with a listed session.\n"));
             report.code = 1;
+            report.missing_key_only = false;
             report.text = report.text.replace("Overall: PASS", "Overall: FAIL");
         }
         if let Some(session) = &session {
@@ -424,6 +426,16 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             .text
             .push_str(&doctor::summary(&report.text, report.code));
         print!("{}", report.text);
+        if setup_status {
+            let status = if report.code == 0 {
+                "ready"
+            } else if report.missing_key_only {
+                "missing_api_key"
+            } else {
+                "failed"
+            };
+            println!("SQUAD_DOCTOR_STATUS={status}");
+        }
         // Doctor never opens the room, so there are no bus events to record; the
         // log is still created (owner-only) so the flag is honored consistently.
         if let Some(path) = &cli.bus_log {

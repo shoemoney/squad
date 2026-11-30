@@ -96,6 +96,27 @@ Additional guards: inline OAuth `JWKS refresh entered` (2s), TUI
 900ms observation loop), and `room_feed` replacement final delivery (15s,
 replacing the 100ms sleep). The latter two now wait for the actual condition.
 
+### Added after the original audit (release/v0.6.0)
+
+Tests that landed after the table above was written now use the shared helper too:
+
+| Location | Waiting helper/test | Base budget | Change |
+|---|---|---|---|
+| `squad-agents/tests/agents_integration.rs` | `accounting_rejection_after_dispatch_never_retries_a_paid_call` | 3s | Shared async timeout (was a raw `tokio::time::timeout`). |
+| `squad-cli/tests/offline_fixture.rs` | `seven_member_all_and_perplexity_replies_preserve_sources_and_actual_cost` | 30s | Shared async timeout. |
+| `squad-cli/tests/ux_r4_cli.rs` | `fresh_mcp_completes_handshake_without_provider_io` (initialize reply, exit after stdin close) | 10s each | Shared async timeout. |
+| `squad-cli/tests/ux_r4_cli.rs` | `provider_start_failure_in_real_terminal_leaves_no_session` | 15s | Shared `Deadline`; the owned child is still killed and reaped, and the panic now carries the multiplier. |
+| `squad-cli/tests/ux_r4_recovery.rs` | `until` | 30s | Shared async timeout; the failure message still dumps the work table. |
+| `squad-tui/tests/ux_r4_terminal.rs` | `a_copy_request_is_written_to_the_terminal`, `copy_a_reply` | 15s each | The unbounded wait for demo records is now bounded by the shared timeout. |
+| `squad-tui/tests/ux_r4_terminal.rs` | signal PTY driver (Python) | 40s | The driver's deadline is multiplied by `SQUAD_TEST_TIMEOUT_MULTIPLIER`. |
+| `squad-tui/src/terminal.rs` | `process_exit_waits_for_the_competing_restoration_to_finish` | 1s (x2) | Completion waits scale with the multiplier; the 20ms "must still be waiting" window is unchanged. |
+
+Retained on purpose: `leftover_slow_catalog_has_no_completion_delay` (5s) asserts the catalog
+does not inherit a 10s delay, so scaling it would loosen the assertion; the `ux_r4_speed`
+`Instant` timings are measurements, not waits; the `ux_r4_terminal` 300ms held-key sleep,
+600ms and 50ms stimuli, the clipboard-tool 200ms/3s limits and the fake-clock timestamps are
+product timing contracts or scheduled stimuli.
+
 ## Synchronous guards and supervisors
 
 | Location/helper | Base budget | Treatment |
@@ -165,16 +186,18 @@ Measured on dev2, 2026-11-30, with `SQUAD_TEST_TIMEOUT_MULTIPLIER=10`,
 `RUST_TEST_THREADS=1` and `OPENROUTER_API_KEY` empty. Two waves launched 30
 processes each: ten complete copies of each binary per wave. Each copy used
 `--test-threads=1`; no case was filtered and no run was retried. Other services
-and the four-job workspace build remained active on the same host.
+remained active; the doctest gate and four-job final Clippy check ran near the
+start of the measurement. The binary metadata and context record identify code
+commit `fd99720dc55bace59159e8110446742ccf39836f`.
 
 | Binary | Failures / runs | Binary wall time range |
 |---|---|---|
-| `offline_fixture` | **0/20** | 99.22–104.61s |
-| `tune_workflows` | **0/20** | 94.24–102.97s |
-| `decide_workflows` | **0/20** | 20.14–37.14s |
+| `offline_fixture` | **0/20** | 82.53–85.23s |
+| `tune_workflows` | **0/20** | 73.22–77.46s |
+| `decide_workflows` | **0/20** | 17.61–21.65s |
 
-The measurement lasted 208s. Sampled one-minute load peaked at 59.56
-on 32 logical CPUs; minimum available RAM was 16.30 GiB. Swap was already
+The measurement lasted 170s. Sampled one-minute load peaked at 34.06
+on 32 logical CPUs; minimum available RAM was 19.18 GiB. Swap was already
 full before testing. No OOM was deliberately induced. The preliminary smoke
 used `stress-ng --cpu 32 --vm 1 --vm-bytes 1G --vm-keep --timeout 180s`;
 its 180s pressure process and test processes were tracked by PID. That smoke
@@ -216,4 +239,29 @@ The proof now uses the same Tokio test convention as the other workflow tests,
 so it remains registered in its own binary and is an ordinary fixture function
 in the include sites. No test was newly ignored or flaky-retried.
 
-Workspace validation results are recorded below when complete.
+Final Linux validation on the implementation commit:
+
+- `cargo nextest run --workspace --offline --locked --profile ci`: **2,116 passed**,
+  zero failures/retries, four pre-existing skipped entries, two slow reports;
+  test execution took 1,540.543s. The corrected proof was registered once and passed.
+- `cargo test --workspace --doc --offline --locked`: passed across seven crates
+  (there are currently zero runnable doctest cases).
+- `cargo clippy --workspace --all-targets --offline --locked -- -D warnings`: passed.
+- `cargo fmt --all -- --check` and `git diff --check`: passed.
+- Focused final HTTP/PTY checks passed: MCP 7, CLI PTY 12, TUI PTY/supervisor 3.
+  Its existing ignored subprocess entry is exercised through the parent test.
+
+All Cargo commands used four build jobs; nested Cargo validation inherited
+`CARGO_NET_OFFLINE=true`. Only Linux was rerun here. `cargo clean` is the final
+workspace cleanup; logs and the measurement driver stay outside the target tree.
+
+## Leftover `squad` processes from PTY tests (release/v0.6.0)
+
+A strict gate run on release/v0.6.0 left three orphaned `squad` processes using a full core
+each. Cause: the `Pty` helper in `squad-cli/tests/pty.rs` had no cleanup, and tests that send
+Ctrl+C and return without awaiting the exit (for example
+`an_explicit_theme_or_no_color_never_asks_the_terminal_anything`) dropped it while the child was
+still running. With its terminal gone and no hangup delivered, the child kept spinning (the known
+0.6.0 issue in CHANGELOG.md). `Pty` now kills and reaps a child that is still alive when it is
+dropped; tests that already wait for the exit are unaffected. Before the fix a run of the `pty`
+binary left three such processes; after it, none.

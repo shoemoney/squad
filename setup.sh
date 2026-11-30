@@ -214,16 +214,12 @@ else
         selected_env=$env_file
         [[ $selected_env == /* ]] || selected_env="$root/$selected_env"
         doctor_report=$(mktemp)
-        if "$binary" --env-file "$selected_env" doctor > "$doctor_report" 2>&1; then
+        if "$binary" --env-file "$selected_env" doctor --setup-status > "$doctor_report" 2>&1; then
             printf 'squad doctor succeeded (exit 0).\n'
         else
             status=$?
-            # Only the missing-key configuration failure may be deferred.
-            if ! "$key_present" && awk '
-                /Configuration: FAIL - OPENROUTER_API_KEY is required\./ {missing=1; next}
-                /: FAIL/ && !/^Overall:/ {other=1}
-                END {exit !(missing && !other)}
-            ' "$doctor_report"; then
+            # Stable status is derived from typed checks, never diagnostic prose.
+            if [[ $status == 1 ]] && grep -qx 'SQUAD_DOCTOR_STATUS=missing_api_key' "$doctor_report"; then
                 status=0
                 printf 'Install complete: set your key, then run squad doctor.\n'
             else

@@ -2136,7 +2136,7 @@ Benchmark-only variables, read by `cargo bench` and not used by the app:
 
 ## 🧱 Architecture
 
-Squad is a Cargo workspace of six crates. Each crate has one job, and the table shows the `[dependencies]` edges from each crate's `Cargo.toml`. Dev-only links are left out.
+Squad is a Cargo workspace of six crates, plus a private test-support crate. Each crate has one job, and the table shows the `[dependencies]` edges from each crate's `Cargo.toml`. Dev-only links are left out; the seventh package, `squad-test-support` (shared test deadlines, a development dependency only), never ships in the binary.
 
 | Crate | What it does | Depends on |
 |---|---|---|
@@ -2512,14 +2512,12 @@ Logs are written to `<data directory>/logs/squad.jsonl`. The file is created wit
 
 ## 🧪 Known limitations (beta)
 
-Reviewed against v0.5.0 on 2026-11-29. The first three are the ones most likely to surprise you.
+Reviewed against v0.6.0 on 2026-11-30. The first three are the ones most likely to surprise you.
 
 - **Terminals:** builds exist for macOS arm64 and Linux x64 only. Real-terminal checks cover kitty and xterm on Linux and tmux on Linux; everything else (macOS Terminal.app and iTerm2, other Linux terminals, Windows, SSH, screen readers) is **unverified**. The per-feature matrix, with how and when each cell was checked, is in [docs/terminal-support.md](docs/terminal-support.md). Key bindings follow the table in [Keyboard](#-keyboard-tui) and may differ in terminals that do not pass Ctrl, Alt or function keys through.
 - **Clipboard is not confirmed:** `Ctrl+Y` sends an OSC 52 copy request and says so; whether text reaches your clipboard depends on your terminal. `/save` and `/export` write files instead. No host clipboard delivery has been tested in any terminal.
 - **Shift+Enter** inserts a newline only in terminals with the kitty keyboard protocol. Elsewhere it sends the message; use `Ctrl+J` or `Alt+Enter`.
-- **`/export <mode>` needs the contest ID** in v0.5.0 (`/export debate <contest-id>`), but the pinned result bar and some hints still print `/export debate` without it, which then fails with `contest export requires an ID`. `/export room` always works, and so does `squad export <mode> <contest-id>`. `/save` is unaffected.
-- **Palette search matches names, not key names:** type `repaint`, not `Ctrl+L`.
-- **A failed `$rank` can show a "Top choice" line** in the pinned bar that is not a ranking; the body of the result says what really happened.
+- **A vanished terminal can leave Squad spinning:** if the terminal goes away (window closed, SSH dropped) and Squad is not sent a hangup signal, for example because it has no controlling terminal, the process stays alive and uses one full CPU core until it is killed. The normal closed-window hangup exits cleanly. Quit with `Ctrl+C` before closing the terminal, and run `pkill squad` if one is left behind. Fixed in the next version.
 - **`/set NAME value` leaves its notice open** and it swallows typing until you press `Esc` once.
 - **Recordings:** the hero, debate, tournament, palette, help and light-theme clips are v0.5.0 **offline-fixture** output (synthetic answers, dated 2026-11-29). The other mode clips are live recordings on v0.1.x and v0.2.x (each caption names its version) and the scripted-rehearsal clips predate v0.3.0, so the screens differ from the current UI. Index: [docs/demo.md](docs/demo.md).
 - **Costs are estimates until the provider reports usage.** The reserve is an upper bound, and a call whose cost never arrives stays reserved and is marked unknown (`~`); see [Unknown costs](#-unknown-costs).

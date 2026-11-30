@@ -87,6 +87,11 @@ fn storage_reports_used_of_capacity_and_warns_near_and_at_the_ceiling() {
 use std::process::Command;
 
 fn doctor(root: &std::path::Path, extra: &[(&str, &str)], args: &[&str]) -> (bool, String) {
+    let (code, text) = doctor_exit(root, extra, args);
+    (code == 0, text)
+}
+
+fn doctor_exit(root: &std::path::Path, extra: &[(&str, &str)], args: &[&str]) -> (i32, String) {
     let mut command = Command::new(env!("CARGO_BIN_EXE_squad"));
     command
         .env_clear()
@@ -108,7 +113,7 @@ fn doctor(root: &std::path::Path, extra: &[(&str, &str)], args: &[&str]) -> (boo
         String::from_utf8_lossy(&output.stdout),
         String::from_utf8_lossy(&output.stderr)
     );
-    (output.status.success(), text)
+    (output.status.code().expect("doctor exited normally"), text)
 }
 
 fn line<'a>(text: &'a str, name: &str) -> &'a str {
@@ -367,4 +372,58 @@ async fn contest_diagnostics_keep_trace_identities_and_exclude_private_context()
         ) & 0o777,
         0o600
     );
+}
+
+#[test]
+fn setup_status_contract_uses_real_doctor_and_never_defers_other_failures() {
+    let temp = tempfile::tempdir().unwrap();
+    for (extra, expected, success) in [
+        (vec![], "ready", true),
+        (vec![("OPENROUTER_API_KEY", "")], "missing_api_key", false),
+        (
+            vec![("OPENROUTER_API_KEY", ""), ("SQUAD_ROUNDS", "invalid")],
+            "failed",
+            false,
+        ),
+        (
+            vec![("OPENROUTER_API_KEY", "your-key-here")],
+            "failed",
+            false,
+        ),
+    ] {
+        let (code, text) = doctor_exit(temp.path(), &extra, &["--setup-status"]);
+        assert_eq!(code, if success { 0 } else { 1 }, "{text}");
+        assert_eq!(
+            text.lines()
+                .filter(|line| line.starts_with("SQUAD_DOCTOR_STATUS="))
+                .collect::<Vec<_>>(),
+            vec![format!("SQUAD_DOCTOR_STATUS={expected}")],
+            "{text}"
+        );
+        if expected == "missing_api_key" {
+            assert!(
+                text.contains("Get a key: https://openrouter.ai/keys"),
+                "{text}"
+            );
+        }
+    }
+    let blocked = temp.path().join("blocked");
+    std::fs::write(&blocked, "obstructed").unwrap();
+    let data = blocked.join("data");
+    for key in ["", "DOCTOR-SENTINEL-KEY"] {
+        let (code, text) = doctor_exit(
+            temp.path(),
+            &[
+                ("OPENROUTER_API_KEY", key),
+                ("SQUAD_DATA_DIR", data.to_str().unwrap()),
+            ],
+            &["--setup-status"],
+        );
+        assert_eq!(code, 1, "{text}");
+        assert!(
+            text.lines()
+                .any(|line| line == "SQUAD_DOCTOR_STATUS=failed"),
+            "{text}"
+        );
+    }
 }

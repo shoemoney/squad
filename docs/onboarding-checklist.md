@@ -32,6 +32,10 @@ Expected: `squad 0.5.0` (or newer). `command not found` means the install direct
 `PATH` in this shell; open a new window or add it to the file your shell reads (`~/.bashrc`,
 `~/.zshrc`).
 
+Source installs (`./setup.sh`) also complete successfully without a key (exit 0), printing
+`Install complete: set your key, then run squad doctor.` and instructions for adding it.
+Other doctor failures still fail setup. Standalone `squad doctor` continues to exit 1 until the key is configured.
+
 ## 2. Configure a key
 
 Squad reads one env file: `--env-file <path>`, else `.env` in the current directory, else the config
@@ -175,3 +179,14 @@ in [offline-fixture.md](offline-fixture.md). The recordings in the README were m
   `catalog-down`), the 60×18 resize in tmux, and a run with no key in a clean `HOME`. Real
   OpenRouter 401/429 wording may differ from the synthetic one.
 - Not walked: macOS, Windows, a human following this cold. See [terminal-support.md](terminal-support.md).
+
+## Installer status contract
+
+`squad doctor --setup-status` appends exactly one stable line to its usual offline report:
+`SQUAD_DOCTOR_STATUS=ready`, `SQUAD_DOCTOR_STATUS=missing_api_key`, or
+`SQUAD_DOCTOR_STATUS=failed`. The middle value means the only failure is the typed missing-key
+configuration error; storage, session, logging and other configuration failures produce `failed`.
+Doctor's exit codes remain 0 for ready and 1 for either failure status. This flag cannot be combined
+with `--online`. `setup.sh` defers only exit 1 with `missing_api_key`; it never parses diagnostic prose.
+`crates/squad-cli/tests/doctor.rs` checks the real binary's codes, and
+`scripts/test-setup-doctor.sh` checks the complete setup path in CI on both host platforms and both containers.
