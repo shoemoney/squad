@@ -34,7 +34,7 @@ with tempfile.TemporaryDirectory(prefix="squad-speed-") as root:
                 subprocess.run(["tmux", "-L", "r4h", "new-session", "-d", "-s", "speed", "-x", "140", "-y", "42", shlex.join(command)], check=True)
                 while True:
                     capture = subprocess.run(["tmux", "-L", "r4h", "capture-pane", "-p", "-t", "speed"], capture_output=True, text=True)
-                    if "Resolving" in capture.stdout:
+                    if "Resolving" in capture.stdout and "Ctrl+C to quit" in capture.stdout:
                         print(f"first_frame_upper_bound_ms={(time.monotonic()-start)*1000:.3f}", flush=True)
                         break
                     if time.monotonic()-start > 5:
