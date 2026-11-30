@@ -18,6 +18,8 @@ pub enum TournamentStatus {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct TournamentSetup {
+    #[serde(default, skip_serializing_if = "TournamentJury::is_judge")]
+    pub jury: TournamentJury,
     pub contest_id: ContestId,
     pub prompt_message_id: MessageId,
     pub prompt: String,
@@ -82,6 +84,8 @@ pub struct TournamentRank {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct TournamentRanking {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub peer: Option<TournamentPeerRound>,
     pub contest_id: ContestId,
     pub case_id: CaseId,
     pub round: u32,
@@ -259,4 +263,43 @@ impl TournamentStatus {
             Self::Failed => "FAILED",
         }
     }
+}
+
+/// The default is omitted on the wire to preserve historical judge events.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum TournamentJury {
+    #[default]
+    Judge,
+    Peers,
+}
+impl TournamentJury {
+    pub fn is_judge(&self) -> bool {
+        *self == Self::Judge
+    }
+}
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct TournamentBallot {
+    pub voter: MemberNick,
+    pub labels: Vec<(String, MemberNick)>,
+    pub response: Option<TournamentJudgeResponse>,
+    pub failure: Option<String>,
+}
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct TournamentPeerScore {
+    pub entrant: MemberNick,
+    pub score: f64,
+    pub median: Option<f64>,
+    pub ballots: usize,
+    pub last_place_votes: usize,
+}
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct TournamentPeerRound {
+    pub ballots: Vec<TournamentBallot>,
+    pub scores: Vec<TournamentPeerScore>,
+    pub rule: String,
+    pub actual_voters: usize,
 }

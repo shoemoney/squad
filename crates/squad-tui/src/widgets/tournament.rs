@@ -1,5 +1,6 @@
 //! Static tournament presentation. M5 adapters supply committed values; no local ranking.
 pub(crate) mod paint;
+pub(crate) mod votes;
 use crate::fx::Palette;
 use paint::{Painter, heading};
 use ratatui::{buffer::Buffer, layout::Rect, style::Style};
@@ -21,6 +22,7 @@ pub struct Entry {
 }
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Ranking {
+    pub peer_score: Option<String>,
     pub nick: String,
     pub score: i64,
     pub critique: String,
@@ -44,6 +46,7 @@ pub struct TournamentView {
     pub state: String,
     pub reason: Option<String>,
     pub judge_model: String,
+    pub jury_rule: Option<String>,
     pub entrants: Vec<Entrant>,
     pub survivors: Vec<String>,
     pub current_round: u32,
@@ -178,7 +181,9 @@ pub fn render(
                     "{}. @{} · {}{}",
                     i + 1,
                     rank.nick,
-                    if rank.score == 0 {
+                    if let Some(score) = votes::score(rank) {
+                        score
+                    } else if rank.score == 0 {
                         "forfeit".into()
                     } else {
                         format!("score {}", rank.score)
@@ -198,7 +203,18 @@ pub fn render(
         }
     }
     if let Some(champion) = &view.champion {
-        rects.champion = p.text(&format!("CHAMPION · @{champion}"), heading(palette));
+        rects.champion = p.text(
+            &format!(
+                "CHAMPION · @{champion}{}",
+                view.jury_rule
+                    .as_ref()
+                    .map_or_else(String::new, |r| format!(
+                        " · peers · {}",
+                        votes::decision(r)
+                    ))
+            ),
+            heading(palette),
+        );
     }
     if !view.placements.is_empty() {
         p.text("FINAL PLACEMENTS", heading(palette));

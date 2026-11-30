@@ -134,6 +134,7 @@ impl CompletionState {
             }
             if judge_allowed {
                 candidates.push("@judge".into());
+                candidates.push("@peers".into());
             }
         } else if prefix.starts_with('-') {
             let before = &raw[..start];
@@ -210,6 +211,7 @@ impl CompletionState {
             );
             if judge_allowed {
                 candidates.push("@judge".into());
+                candidates.push("@peers".into());
             }
             if !has_mode && !slash_line {
                 candidates.extend(

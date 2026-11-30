@@ -1,0 +1,129 @@
+Squad peer-jury implementation report
+
+Branch: feat/peer-vote-tournament
+Head: reported in the final handoff; this evidence is committed with the branch.
+Gate: PASS — exit 0 on source head f06d1f702f10a5b3dae71efa8bf01f0c194a6f87.
+2234 unique tests passed, 0 failed, 7 ignored. Raw summaries total 2235
+passes because the WAL lifecycle test also prints its child-process success.
+Formatting and workspace all-target Clippy passed with warnings denied.
+See gate-summary.txt and gate.log for the uninterrupted command and evidence.
+
+Feedback before this change
+The single judge already delivered critique text, score, rank and survival status
+through each entrant's private tournament.result history projection. The peer
+path uses that same channel and supplies every critique of that entrant's entry,
+anonymised as dense Voter 1...n labels, shuffled separately from roster order.
+Voter nicks are removed from the critiques. The private JSON score contains the
+computed fractional score, rather than the legacy nullable integer score.
+
+Final rules
+- Judge remains the omitted default. Room/send syntax uses @peers; MCP accepts
+  jury=judge or peers and rejects unknown values with the permitted values.
+- Every original entrant votes every round, including eliminated entrants.
+  The voter sees no own entry. SHA-256 ordering of contest/round/voter/entrant
+  assigns reproducible blind labels. Nicks are removed even inside identifiers.
+- Ballots use the existing strict tournament ranking JSON validation, repair,
+  paid work, accounting, retry, fencing and cancellation paths. Array order is
+  ignored in the peer tally; the score of each supplied label is authoritative.
+  Failed/invalid voters are recorded as no ballot with their failure code.
+- An entry requires ceil(eligible voters / 2), minimum two, valid ballots.
+  Below quorum invokes a labelled single-judge fallback for that round.
+- At least five actual valid voters use the mean; fewer use the median. Every
+  valid score counts, with no trimming. Last-place ties use lower median,
+  then more last-place votes, then a judge call. Equal minimum scores each count
+  as a last-place vote. An unavailable tie judge uses previous-round score,
+  then later roster order, with the deciding rule recorded.
+- If both peer quorum and the fallback judge fail, the tournament fails without
+  inventing an elimination. This is the explicit handling of an unspecified
+  double-failure case in the design.
+- Votes run sequentially in separate ordinary judge cases. Ballots, label maps,
+  frozen prompts and the current work pointer are durable and commit together.
+  A completed ballot is never called again on restart; interrupted attempts may
+  require retry and remain subject to ordinary accounting.
+- The preview includes all voting calls and possible judge calls. Reservations
+  cover two attempts per entry and three per voter/possible judge, with no
+  full-round peer replay. Feedback bounds include only the preceding result. Daily cap and confirmation threshold defaults are unchanged.
+- Fractional scores, ballot counts, actual voters, failure rows and deciding
+  rules appear in results, saves and exports. The outcome bar names peers and the final deciding rule. The saved champion
+  summary and MCP result also identify how the final round was decided.
+  Peer /save metadata counts each attempt once across repeated usage updates.
+
+Cost comparison
+Fresh-room MCP smoke (synthetic prices):
+                         peers          judge
+Preview calls            24             12
+Voting calls             12              0
+Observed attempts        26             12
+Estimated USD             1.820371       0.408931
+Reserved USD             6.280218       3.323484
+Actual USD                0.001035       0.000540
+Final unknown calls       0              0
+
+The peer scenario includes an invalid voter in round 1, a failed voter in round
+2, and a final-round judge tie-break. Valid voter counts are 3, 3 and 4.
+No ballots are trimmed. Failed HTTP requests in this fixture incur no synthetic
+charge; paid invalid-output attempts do. The 26 attempts settle to 1035 micros,
+zero reserved micros and zero unknown calls in SQLite.
+The same four fixture members and brief are run in separate fresh rooms.
+All prices are synthetic, all calls go to loopback, and no real key is used.
+Ordinary logical peer work is 9 answers + 12 votes = 21 calls. The preview also
+includes up to 3 optional tie/quorum judge calls, for 24. A single judge uses
+9 answers + 3 judge calls = 12. Invalid ballots may use repair attempts.
+
+Smoke checks
+PASS — TUI 80x24 and 140x42: real private tmux server r5j; champion, peer
+       label, fractional score and failed voter shown. Captures are included.
+PASS — MCP over stdio: four entrants, three rounds, invalid ballot, failed voter,
+       full vote table, and champion. JSON results and exports are included.
+PASS — /save and /export tournament: read as recipient artifacts, all rounds,
+       critiques, failed ballots and deciding rules retained. Saved cost matches
+       the durable ledger after deduplication (tui-ledger.txt).
+PASS — Legacy schema-20 stored tournament reload: exact event/export comparison.
+PASS — Stop/restart: no repeated completed ballots; unused reservations released.
+PASS — Pending peer cancellation: three- and four-model plans cancel with no
+       provider attempts and zero reserved micros (peer-cancel.json).
+PASS — Estimate/round scaling: 3 models, 2 rounds = 6 voting calls; 4 models,
+       3 rounds = 12. Estimates and reservations both increase.
+PASS — Full formatting, all-target Clippy and workspace test gate: exit 0.
+
+Additional send smoke: @peers is accepted and a champion is emitted. Because the
+fixture deliberately fails a voter, the existing headless policy exits 1 and
+emits PROVIDER_ERROR. The CLI usage.total summary counts three attempts without a provider-reported
+cost; the durable ledger and MCP report zero unresolved charges. These fields
+have different meanings (missing cost reports versus unresolved ledger charges),
+and the exact known charge agrees ($0.001035).
+
+Compatibility and snapshots
+The legacy test creates a completed default judge tournament, restores the
+v0.5.0 schema version and work index, reopens the store, and compares every
+tournament event payload and the full Markdown export byte for byte. Old
+omitted jury/peer fields also round-trip unchanged. Existing default judge
+workflow tests pass. An initial full-gate compilation was stopped before tests started to correct an
+undefined-median edge case and restart with debug symbols disabled. Empty peer
+score sets now have a null median and render an em dash, rather than inventing
+a median of zero. The following gate exposed a stale fixture-inventory count (11 instead of 12);
+the assertion was updated and explicitly includes peer-jury. The final
+exact-command gate completed uninterrupted. A later gate found the new prompt was
+missing from the canonical prompt manifest. It is now registered in both the
+manifest and embedded inventory (97 templates), with the exact file-set and
+placeholder assertions preserved. The intentional interruption terminated that
+run before its exit; no passing result is claimed for it.
+
+The only changed snapshot is palette__palette_80x24.snap:
+its item count changes from 145 to 146 for the added peer insertion action.
+The authored tip count grows by one and remains parser-checked.
+
+Existing files changed
+See existing-files.txt for every existing file and its reason. New implementation
+files hold jury execution/tally logic, vote export rendering, voter prompt,
+fixture responses, scoring tests, migration 0021, TUI vote formatting and saved
+cost deduplication. The prohibited TUI files were not changed.
+
+Seven existing ignored tests remain ignored: the manual performance, RSS,
+memory, navigation, search and paired wrapping measurements, plus the PTY
+subprocess entry point exercised by its passing parent test.
+
+Unverified
+No live provider run or real model-quality/bias claim is made. All verification
+is offline. No claim is made that peer voting eliminates strategic voting or
+all provider-family bias; it implements the specified scoring mechanism.

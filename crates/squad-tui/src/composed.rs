@@ -1056,6 +1056,9 @@ impl Composed {
                                 .map(|(i, nick)| format!("{}. @{nick}", i + 1)),
                         );
                     }
+                    if let Some(rule) = &view.jury_rule {
+                        lines.push(format!("Last accepted round · peers · {rule}"));
+                    }
                     for round in view.rounds.iter().filter(|_| expanded) {
                         for entry in &round.entries {
                             if !entry.text.is_empty() {
@@ -1065,7 +1068,10 @@ impl Composed {
                         for rank in &round.ranking {
                             lines.push(format!(
                                 "@{} · {} · {}",
-                                rank.nick, rank.score, rank.critique
+                                rank.nick,
+                                widgets::tournament::votes::score(rank)
+                                    .unwrap_or_else(|| rank.score.to_string()),
+                                rank.critique
                             ));
                         }
                     }

@@ -395,6 +395,11 @@ impl Backend {
             .map_err(|error| BackendError::new(error.code, "Could not export the tournament."))?;
         let mut result = summarize(room, run).await?;
         result["champion"] = json!(run.champion.map(|c| &c.champion));
+        if run.champion.is_some()
+            && let Some(peer) = run.rankings.last().and_then(|r| r.peer.as_ref())
+        {
+            result["juryRule"] = json!(peer.rule);
+        }
         result["winnerPlan"] = json!(winner_plan);
         result["rankings"] = json!(run.rankings);
         result["placements"] = json!(run.champion.map(|c| &c.placements));
@@ -505,6 +510,16 @@ fn room_command(
             raw.push('\\');
         }
         raw.push(ch);
+    }
+    match args.jury.as_deref().unwrap_or("judge") {
+        "judge" => {}
+        "peers" => raw.push_str(" @peers"),
+        _ => {
+            return Err(BackendError::new(
+                ErrorCode::INVALID_COMMAND,
+                "jury must be judge or peers",
+            ));
+        }
     }
     Ok(raw)
 }
@@ -697,7 +712,7 @@ impl<'a> Run<'a> {
     }
 
     fn summary(&self, activity: &ContestActivity) -> Value {
-        json!({
+        let mut summary = json!({
             "runId": self.id,
             "contestId": self.state.contest_id,
             "status": self.status(),
@@ -713,7 +728,15 @@ impl<'a> Run<'a> {
             "work": activity.work,
             "usage": activity.usage,
             "errors": self.errors,
-        })
+        });
+        if let Some(p) = self.preflight
+            && p.settings["jury"] == "peers"
+        {
+            summary["jury"] = "peers".into();
+            summary["votingCalls"] = p.settings["votingCalls"].clone();
+            summary["modelCalls"] = p.estimate.model_calls.into();
+        }
+        summary
     }
 }
 

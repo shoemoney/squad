@@ -49,12 +49,14 @@ fn fixture() -> TournamentView {
             ],
             ranking: vec![
                 Ranking {
+                    peer_score: None,
                     nick: "gemini".into(),
                     score: 91,
                     critique: "Clear rollback and verification.".into(),
                     eliminated: false,
                 },
                 Ranking {
+                    peer_score: None,
                     nick: "grok".into(),
                     score: 42,
                     critique: "Missing rollback evidence.".into(),

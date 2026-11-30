@@ -55,7 +55,8 @@ fn list_cli_names_every_scenario() {
             "human-steps",
             "fail-once-429",
             "fail-once-500",
-            "soak"
+            "soak",
+            "peer-jury"
         ]
     );
 }

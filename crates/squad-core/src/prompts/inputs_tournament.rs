@@ -26,6 +26,13 @@ impl PromptPack {
     pub fn tournament_result(&self, result: &TournamentResult) -> Result<String, PromptError> {
         self.render_template("tournament.result", &Inputs::from([("contest_id".into(),json!(result.contest_id)),("round".into(),json!(result.round)),("tournament_result_json".into(),json!({"rank":result.rank,"remainingBefore":result.remaining_before,"score":result.score,"critique":result.critique,"survived":result.survived}))]))
     }
+    pub fn tournament_peer_result(
+        &self,
+        result: &TournamentResult,
+        score: f64,
+    ) -> Result<String, PromptError> {
+        self.render_template("tournament.result", &Inputs::from([("contest_id".into(),json!(result.contest_id)),("round".into(),json!(result.round)),("tournament_result_json".into(),json!({"rank":result.rank,"remainingBefore":result.remaining_before,"score":score,"critique":result.critique,"survived":result.survived}))]))
+    }
     pub fn tournament_final(&self, champion: &TournamentChampion) -> Result<String, PromptError> {
         self.render_template(
             "tournament.final",

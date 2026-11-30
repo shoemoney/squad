@@ -20,6 +20,7 @@ pub mod regen;
 pub mod retry;
 pub mod stop;
 pub mod survey;
+pub mod tournament_jury;
 pub mod tournaments;
 pub mod variables;
 pub mod verdict;

@@ -66,6 +66,7 @@ pub fn command_help() -> String {
             v.description
         ));
     }
+    text.push_str("\nTournament jury: @all $tournament <brief> @peers — all original entrants vote; omit @peers for one judge.\n");
     text.push_str("\nModes\n");
     for mode in export_scopes().into_iter().filter(|m| *m != "room") {
         text.push_str(&format!("@all ${mode} <prompt>\n"));

@@ -95,6 +95,13 @@ impl PreflightView {
                 match p.kind {
                     ContestKind::Tournament => {
                         let answers: u32 = (2..=n).sum();
+                        if p.settings["jury"] == "peers" {
+                            return format!(
+                                "jury peers · {n} voters · {answers} answer calls · {} voting calls · up to {} fallback/tie judge calls",
+                                p.settings["votingCalls"],
+                                n.saturating_sub(1)
+                            );
+                        }
                         format!(
                             "{n} entrants · {answers} answer calls · {} judge calls",
                             n.saturating_sub(1)

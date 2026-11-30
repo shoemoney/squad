@@ -149,6 +149,20 @@ pub(crate) fn parse_snapshot(raw: &str, ctx: &ParserSnapshot) -> ParseResult {
             updates,
         });
     }
+    if tokens
+        .iter()
+        .any(|t| matches!(&t.kind, TokenKind::Mention(n) if n == "peers"))
+        && (command != Some(Verb::Tournament)
+            || tokens
+                .iter()
+                .any(|t| matches!(&t.kind, TokenKind::Mention(n) if n == "judge")))
+    {
+        return Err(ParseError {
+            code: crate::ErrorCode::INVALID_COMMAND,
+            span: whole(raw),
+            message: "Use @peers with $tournament, in place of @judge.".into(),
+        });
+    }
     let has_all = tokens
         .iter()
         .any(|t| matches!(&t.kind, TokenKind::Mention(n) if n == "all"));
@@ -160,6 +174,7 @@ pub(crate) fn parse_snapshot(raw: &str, ctx: &ParserSnapshot) -> ParseResult {
         if let TokenKind::Mention(n) = &t.kind
             && n != "all"
             && n != "judge"
+            && n != "peers"
             && !explicit.contains(n)
         {
             explicit.push(n.clone());
@@ -219,7 +234,8 @@ pub(crate) fn parse_snapshot(raw: &str, ctx: &ParserSnapshot) -> ParseResult {
         && ctx.metadata.quote.is_empty()
         && ctx.metadata.reply_to.is_empty()
         && tokens.iter().all(|t| {
-            matches!(&t.kind, TokenKind::Mention(n) if n != "all" && n != "judge" && n != "me")
+            matches!(&t.kind, TokenKind::Mention(n) if n != "all" && n != "judge"
+            && n != "peers" && n != "me")
                 || matches!(t.kind, TokenKind::Text)
                     && raw[t.span.start..t.span.end].trim().is_empty()
         });
@@ -512,7 +528,7 @@ pub fn resolve_recipients(
     let mut all_span = None;
     for t in tokens {
         match &t.kind {
-            TokenKind::Mention(name) if name == "judge" => {}
+            TokenKind::Mention(name) if name == "judge" || name == "peers" => {}
             TokenKind::Mention(name) if name == "me" => {
                 return Err(Rule::Me.error(t.span.clone(), &[]));
             }
@@ -924,6 +940,7 @@ pub const HELP_EXAMPLES: &[&str] = &[
     "@grok @gemini $debate Compare these @judge",
     "@all $debate Design a backup plan",
     "@all $tournament Design a useful CLI",
+    "@all $tournament Design a useful CLI @peers",
     "@grok $grill",
     "@all $grill Design a backup plan",
     "@all $census Plan text",

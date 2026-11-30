@@ -305,6 +305,13 @@ impl Palette {
                     .then(|| "Reserved mode; not implemented".into()),
             });
         }
+        entries.push(Entry {
+            title: "Start $tournament with @peers …".into(),
+            description: "All original entrants vote every round; excludes self votes".into(),
+            key: "",
+            effect: Effect::Insert("@all $tournament <brief> @peers".into()),
+            unavailable: None,
+        });
         for spec in VARIABLE_INVENTORY {
             let name = spec.name.as_str();
             entries.push(Entry {

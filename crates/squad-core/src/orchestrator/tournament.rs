@@ -74,7 +74,7 @@ pub(crate) fn step(
     squad_store::contest_steps::insert(tx, &step, e.commit.seq)?;
     Ok(step.step_id)
 }
-fn work(
+pub(crate) fn work(
     state: &TournamentState,
     setup: &TournamentSetup,
     trigger: EventId,
@@ -213,6 +213,11 @@ impl Router {
                             }
                             let old=s.state_version;s.state_version+=1;s.state=TournamentStatus::Judging;gate::save(tx,group,id,&s,Some(old))?;
                             step(tx,group,id,&s,ContestMove::Judge)?;
+                            if setup.jury == TournamentJury::Peers {
+                                crate::router::tournament_jury::advance(tx,group,id,&s,&setup,&pack,&bindings,None)?;
+                                return Ok(group.accepted(id));
+                            }
+
                             let mut shuffled=s.survivors.iter().map(|n|Ok((squad_store::commit::digest(&EventId::new())?,n.clone()))).collect::<Result<Vec<_>>>()?;shuffled.sort_by(|a,b|a.0.cmp(&b.0));
                             let entries=squad_store::tournaments::entries(tx,contest,s.round,s.replay)?;
                             let raw:String=tx.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='tournament.identities'",[contest.to_string()],|r|r.get(0))?;
@@ -235,6 +240,11 @@ impl Router {
                             tx.execute("UPDATE tournament_rounds SET judge_work_id=? WHERE contest_id=? AND round=? AND replay=?",params![w.work_id.to_string(),contest.to_string(),s.round,s.replay])?;
                         }
                     }else if s.state==TournamentStatus::Judging {
+                        if setup.jury == TournamentJury::Peers {
+                            crate::router::tournament_jury::exhausted(tx,group,id,&s,&setup,&pack,&bindings)?;
+                            return Ok(group.accepted(id));
+                        }
+
                         let old=s.state_version;s.state_version+=1;
                         if s.replay==0{s.replay=1;s.state=TournamentStatus::Answering;}else{s.state=TournamentStatus::Failed;s.terminal_reason=Some("JUDGE_INVALID_VERDICT".into());let mut error=crate::router::error(ErrorCode::JUDGE_INVALID_VERDICT,"Tournament judging failed after replay");error.contest_id=Some(contest);gate::emit(tx,group,id,contest,EnvelopePayload::Error(error))?;}
                         // Fence all abandoned work before creating the replay.

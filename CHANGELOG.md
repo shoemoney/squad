@@ -68,6 +68,8 @@ All notable changes to Squad will be documented in this file, following
 
 - Perplexity Sonar Pro Search as the seventh default room member (`@perplexity`, `SQUAD_MODEL_PERPLEXITY`); preserve streamed provider citations and show ordinary-reply sources.
 
+- Optional tournament peer jury (`@peers`, MCP `jury: "peers"`), durable blind ballots, anonymised revision feedback, quorum fallback, and transparent vote exports.
+
 - `docs/terminal-support.md` (which terminals are verified and which are guesses), `docs/onboarding-checklist.md`, and demos re-recorded on the v0.5.0 offline fixture.
 - Performance measurement harness (`ux_r4_speed`, long-session and startup sampling) and the round-4 speed report.
 - Offline fixture: stateful `fail-once-429` and `fail-once-500` scenarios (the first reply fails on every provider attempt, the retry succeeds), a `soak` scenario with 2.9 KB Markdown replies, and `--members N` (up to 12) on `mock_openrouter` and `scripts/offline-room.sh`.

@@ -65,6 +65,7 @@ fn committed_states_snapshot_and_replay_cues() {
     apply(
         &mut session,
         EnvelopePayload::TournamentSetup(TournamentSetup {
+            jury: TournamentJury::Judge,
             contest_id: id,
             prompt_message_id: MessageId::new(),
             prompt: "Design a reliable release process.".into(),
@@ -114,6 +115,7 @@ fn committed_states_snapshot_and_replay_cues() {
         );
     }
     let ranking = TournamentRanking {
+        peer: None,
         contest_id: id,
         case_id: CaseId::new(),
         round: 1,

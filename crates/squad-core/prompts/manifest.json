@@ -725,6 +725,11 @@
       ]
     },
     {
+      "id": "tournament.voter",
+      "file": "tournament.voter.md",
+      "placeholders": []
+    },
+    {
       "id": "trace.assemble",
       "file": "trace.assemble.md",
       "placeholders": [

@@ -118,6 +118,7 @@ pub fn decode(
         r.rank = i as u32 + 1;
     }
     Ok(TournamentRanking {
+        peer: None,
         contest_id: state.contest_id,
         case_id: work.case_id.ok_or(StoreError::Unavailable)?,
         round: state.round,

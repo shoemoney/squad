@@ -1,0 +1,90 @@
+CHANGELOG.md
+  Unreleased feature note.
+README.md
+  Contest documentation for peer jury.
+crates/squad-agents/tests/support/offline/mod.rs
+  Route tournament responses to the new deterministic fixture and register peer-jury scenario.
+crates/squad-cli/examples/mock_openrouter.rs
+  List the peer-jury scenario.
+crates/squad-cli/src/mcp/backend.rs
+  Validate jury argument, emit @peers, and expose voting calls in previews.
+crates/squad-cli/src/mcp/mod.rs
+  Document jury in the MCP tool description.
+crates/squad-cli/src/mcp/types.rs
+  Optional jury input.
+crates/squad-cli/tests/mcp.rs
+  Stdio peer run, unknown jury rejection, estimates and vote export.
+crates/squad-cli/tests/offline_fixture.rs
+  Assert the twelve scenarios, including the new peer-jury fixture.
+crates/squad-cli/tests/ux_r4_cli.rs
+  Default jury field in an existing Rust argument literal.
+crates/squad-core/prompts/manifest.json
+  Register the voter template with its exact empty placeholder declaration.
+crates/squad-core/src/export/mod.rs
+  Register peer vote rendering.
+crates/squad-core/src/export/result.rs
+  State the final peer deciding rule beside the saved champion and in the result summary.
+crates/squad-core/src/export/tournament.rs
+  Render peer scores, ballots and partial ballot evidence.
+crates/squad-core/src/orchestrator/tournament.rs
+  Small routing hooks for peer execution and exhausted voters; expose existing work builder.
+crates/squad-core/src/prompts/embedded.rs
+  Embed the registered voter prompt in the canonical prompt pack.
+crates/squad-core/src/prompts/inputs_tournament.rs
+  Deliver the fractional peer score as a number in the entrant feedback JSON.
+crates/squad-core/src/prompts/tests.rs
+  Keep the exact inventory assertion, updated from 96 to 97 templates.
+crates/squad-core/src/router/mod.rs
+  Register tournament_jury module.
+crates/squad-core/src/router/tournaments.rs
+  Jury admission, frozen voter prompt, estimates and shared accepted-round finalization.
+crates/squad-core/tests/tournament_export.rs
+  Default fields preserving existing judge fixture serialization.
+crates/squad-core/tests/tournament_workflows.rs
+  Peer lifecycle, quorum, failures, feedback, restart, stop and legacy migration regressions.
+crates/squad-protocol/src/envelopes.rs
+  Require zero full-round replays for peer preflights while preserving the judge replay contract.
+crates/squad-protocol/src/parser/parser.rs
+  Recognize @peers only for tournaments; include a help example.
+crates/squad-protocol/src/parser/teaching.rs
+  Teach optional jury syntax in command inventory.
+crates/squad-protocol/src/tournament.rs
+  Backward-compatible jury and typed peer round evidence.
+crates/squad-store/src/schema.rs
+  Register migration 0021.
+crates/squad-store/src/tournaments.rs
+  Initialize omitted peer evidence on the default judge ranking.
+crates/squad-store/tests/mode_migrations.rs
+  Assert schema version 21.
+crates/squad-tui/src/composed.rs
+  Use the fractional peer score in expanded generic contest cards.
+crates/squad-tui/src/help/content/modes.rs
+  Tournament peer example.
+crates/squad-tui/src/palette.rs
+  Peer tournament insertion action.
+crates/squad-tui/src/save.rs
+  Deduplicate peer attempt cost snapshots for saved result metadata.
+crates/squad-tui/src/typeahead.rs
+  Peer annotation and parser-checked tip example.
+crates/squad-tui/src/widgets/completion.rs
+  Offer @peers in mention completion.
+crates/squad-tui/src/widgets/contest_status.rs
+  Name peers in the champion outcome bar.
+crates/squad-tui/src/widgets/preflight.rs
+  Show jury, voting calls and optional fallback calls.
+crates/squad-tui/src/widgets/tournament.rs
+  Use peer score text without changing integer judge scores.
+crates/squad-tui/src/widgets/tournament_events.rs
+  Project peer scores, actual voters and failed ballots into the view.
+crates/squad-tui/tests/m4_expansion.rs
+  Default peer_score fields and fractional-score presentation-cache regression.
+crates/squad-tui/tests/snapshots/palette__palette_80x24.snap
+  Only difference: palette item count 145 -> 146.
+crates/squad-tui/tests/tournament.rs
+  Default fields in existing typed protocol fixtures.
+crates/squad-tui/tests/typeahead.rs
+  One additional tip example; assert the peer example and annotation.
+crates/squad-tui/tests/widget_tournament.rs
+  Default peer_score fields in existing view fixtures.
+docs/mcp.md
+  Document jury values, scoring, fallback and output.

@@ -9,6 +9,7 @@ fn typed_tournament_export_has_public_rankings_failures_and_placements_only() {
     let case: CaseId = id.to_string().parse().unwrap();
     let entrants = vec![nick("fable"), nick("grok"), nick("gemini")];
     let setup = TournamentSetup {
+        jury: TournamentJury::Judge,
         contest_id: id,
         prompt_message_id: id.to_string().parse().unwrap(),
         prompt: "Design a bridge.".into(),
@@ -17,6 +18,7 @@ fn typed_tournament_export_has_public_rankings_failures_and_placements_only() {
         total_rounds: 2,
     };
     let ranking = TournamentRanking {
+        peer: None,
         contest_id: id,
         case_id: case,
         round: 1,

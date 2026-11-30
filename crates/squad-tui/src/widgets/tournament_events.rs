@@ -38,7 +38,11 @@ impl TournamentView {
             EnvelopePayload::TournamentSetup(s) => {
                 self.id = Some(s.contest_id);
                 self.prompt = s.prompt.clone();
-                self.judge_model = s.judge_model.clone();
+                self.judge_model = if s.jury == TournamentJury::Peers {
+                    "peers".into()
+                } else {
+                    s.judge_model.clone()
+                };
                 self.entrants = s
                     .entrants
                     .iter()
@@ -80,14 +84,20 @@ impl TournamentView {
                 }
             }
             EnvelopePayload::TournamentRanking(r) => {
+                self.jury_rule = r.peer.as_ref().map(|p| p.rule.clone());
                 let round = self.round_mut(r.round, r.replay);
                 round.ranking = r
                     .ranking
                     .iter()
                     .map(|row| Ranking {
+                        peer_score: r
+                            .peer
+                            .as_ref()
+                            .and_then(|p| p.scores.iter().find(|s| s.entrant == row.nick))
+                            .map(|s| format!("{:.3}/10 · {} ballots", s.score, s.ballots)),
                         nick: row.nick.to_string(),
                         score: row.score.map_or(0, i64::from),
-                        critique: row.critique.clone().unwrap_or_else(|| "forfeit".into()),
+                        critique: votes::critique(r.peer.as_ref(), row, row.rank == 1),
                         eliminated: row.rank == r.ranking.len() as u32,
                     })
                     .collect();

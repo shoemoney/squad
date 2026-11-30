@@ -488,6 +488,22 @@ A knockout. Entrants answer, a blind judge ranks them, and the lowest-ranked ent
 - At least **three** entrants, and a prompt is required.
 - There is **no pick step**.
 
+#### Peer jury
+
+Use `@all $tournament <brief> @peers` to have every original entrant vote in
+every round, including eliminated entrants. Each voter sees shuffled blind
+entries excluding its own. Valid ballots score each entry 1–10 and provide
+critiques; survivors receive all critiques anonymously before revising.
+
+The round uses the mean with at least five actual voters, otherwise the median.
+Each entry needs half its eligible voters (rounded up, minimum two). Missing
+quorum invokes the single judge for that round. Last-place ties use lower
+median, then more last-place votes, then the judge; if the judge fails, previous
+round score and finally later roster order decide. Exports identify these rules
+and retain every ballot and failure. Peer voting costs one call per original
+entrant per round; the preview reserves retries and possible judge calls.
+Omit `@peers` to keep the existing single-judge behavior.
+
 <details>
 <summary><b>🏆 Tournament in full: steps, who sees what, calls, cost, failures, export</b></summary>
 

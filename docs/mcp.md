@@ -205,3 +205,24 @@ Use this as the `prompt` for `squad_tournament_start`. Leave `confirm` unset so 
 Review the completed response's `winnerPlan` and rankings. The brief asks the entrants to draft a plan for review.
 
 `send` and `mcp` require an existing session. On a fresh install, run `squad` once first; use `-r <session-id>` to select it explicitly.
+
+### Tournament peer jury
+
+`squad_tournament_start` accepts optional `jury`: `"judge"` (default) or
+`"peers"`. Unknown values return `INVALID_COMMAND` with the allowed values.
+For example: `{"prompt":"Design a bridge","jury":"peers"}`.
+Every original entrant votes each round, including eliminated models, on blind
+entries excluding its own. Mean scoring becomes median with fewer than five
+actual voters. Per-entry quorum failure invokes a clearly labelled judge
+fallback. Ties use median, last-place vote count, then the judge; unavailable
+judges use previous score and roster order. `squad_contest_result` includes the
+full ballot table and critiques in its Markdown export. Peer preflights include
+jury and voting call counts and reserve all paid voting work before approval.
+
+Structured peer round evidence lives in `rankings[].peer`: `scores` contains the
+fractional scores and ballot counts, `ballots` contains voter mappings, critiques
+and failures, and `rule` identifies the decision. The legacy integer
+`ranking[].score` remains null for peer rankings; read the fractional value from
+`peer.scores`. `juryRule` identifies the final deciding rule beside the champion.
+Previews expose `jury`, planned `votingCalls`, and `modelCalls` including possible
+judge calls.

@@ -325,4 +325,8 @@ pub(super) const TEMPLATES: &[(&str, &str)] = &[
         "tournament.result",
         include_str!("../../prompts/tournament.result.md"),
     ),
+    (
+        "tournament.voter",
+        include_str!("../../prompts/tournament.voter.md"),
+    ),
 ];
