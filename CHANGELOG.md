@@ -6,6 +6,10 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Changed
+
+- Paint typing, paging and search edits as soon as input arrives, without waiting for the next animation tick. Reuse search text preparation while searching loaded history.
+
 ## [0.6.0] - 2026-11-30
 
 ### Added
