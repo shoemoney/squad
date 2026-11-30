@@ -12,7 +12,7 @@
 </div>
 
 > 🧪 **EARLY BETA.** Squad works end to end, and it changes fast: several releases landed in the last few days. Expect rough edges and breaking changes before 1.0 (v0.3.0 already changed what a bare `squad` does).
-> 🖥️ **Tested on macOS arm64 and Linux x64 only.** Native macOS and Windows terminal key handling and screen-reader use have not been verified.
+> 🖥️ **Builds exist for macOS arm64 and Linux x64 only.** Which terminals are verified, and which are guesses, is in the [terminal support matrix](docs/terminal-support.md). Native macOS and Windows terminals and screen readers have not been verified.
 > 💸 **It spends real money on your own OpenRouter key,** guarded by a daily cap (default `$150`) and a cost preview before anything runs.
 > 🐛 **Found a bug?** [Open an issue](https://github.com/shoemoney/Squad/issues). More in [Known limitations](#-known-limitations-beta).
 
@@ -20,14 +20,14 @@
 
 😖 **Pain:** one model, one confident answer, and no way to tell if it is the best one.<br>
 ✨ **Potential:** what if up to twelve models shared one terminal room, debated head to head, and a judge named the answer that survives, with blind steps in the modes that need them?<br>
-✅ **Proof:** this is the real binary running a judged debate. The measured mean for a full ten-round judged debate is about **$2.81**. ⬇️
+✅ **Proof:** this is the real v0.5.0 binary, run end to end: ask, a judged debate, save, export, quit, resume. The measured live mean for a full ten-round judged debate is about **$2.81**. ⬇️
 
-![Squad live: six models streaming side by side, then a judged debate and its verdict card.](docs/media/squad-demo.gif)
+![Squad v0.5.0 on the offline fixture: six members answer an @all question, a judged debate runs, then /save, /export room, quit and squad -r resume the same session.](docs/media/squad-demo.gif)
 
-<p align="center"><sub><i>Recorded on 2026-11-26 with the real v0.1.2 release binary against OpenRouter (not re-recorded for v0.2.0). Idle startup trimmed and played at 1.5x; long model waits were already cut and labelled on screen. Full recording: <a href="docs/demo/squad-raw.mp4"><code>squad-raw.mp4</code></a>.</i></sub></p>
+<p align="center"><sub><i>Recorded on 2026-11-29 from the <b>v0.5.0</b> build (commit <code>2529c89</code>, debug binary, so it starts a little slower than a release build) against the <b>offline fixture</b>: a loopback fake provider with <b>synthetic answers, no network, no key and no spend</b>. The members' replies read <code>SOURCE_fixture/member0</code> because the fixture is a workflow exerciser, not a language model. Nothing is sped up or cut. Tape: <a href="docs/demo/squad.tape"><code>docs/demo/squad.tape</code></a>. All recordings and their provenance: <a href="docs/demo.md">docs/demo.md</a>.</i></sub></p>
 
-> 🏁 **The result, in text** (the terminal in the clip is small on a phone): a one-round, two-member debate on the most underrated Unix command. Both members picked `comm`. **`Winner: @grok`**, weighted score **grok 6.70 to gemini 6.30**, round tally 8 to 7, judged by `anthropic/claude-fable-5.2`.
-> 🔍 [View the clip full size](docs/media/squad-demo.gif) · 🎞️ [raw recording (mp4)](docs/demo/squad-raw.mp4)
+> 🏁 **What the clip shows, in text** (the terminal is small on a phone): `squad --version` and `squad doctor` pass; `@all` gets six replies; `@member0 @member1 $debate Compare designs @judge` finishes with a verdict card (the fixture scores it 5.00 to 5.00, a tie-break win for `member0`, which is synthetic, not a model's opinion); `/save` writes `Saved Debate result (79 lines) → …`; `/export room` writes `squad-export.md`; quitting prints `Resume this session: squad -r <id>`; `squad -r` brings the room back with the result bar restored.
+> 🔍 [View the clip full size](docs/media/squad-demo.gif) · 📋 [Onboarding checklist](docs/onboarding-checklist.md) · 🖥️ [Terminal support](docs/terminal-support.md)
 
 ### 🛫 Install in one line
 
@@ -99,7 +99,7 @@ Squad is a terminal chat room for several LLMs at once, through [OpenRouter](htt
 | 💬 **Plain `@all` question** | about **$0.09** measured |
 | ⚖️ **Judged 10-round debate** | about **$2.81** measured |
 | 🧢 **Daily cap** | **$150** default, checked before every call |
-| 📐 **Terminal** | 80×24 minimum, macOS arm64 or Linux x64 |
+| 📐 **Terminal** | 80×24 minimum, macOS arm64 or Linux x64 builds; per-terminal status in the [support matrix](docs/terminal-support.md) |
 
 <details>
 <summary><b>🆚 Why a squad instead of a single chat?</b></summary>
@@ -410,13 +410,11 @@ The reference matrix is split into four short tables so each fits a phone screen
 💸 **~$2.81** measured (10 rounds, judged) · 👥 exactly 2 debaters · 🧱 no blind steps
 
 #### 🎯 What it's for
-![A debate between two members over three rounds: each round the debaters answer, the judge scores, and a tug bar tracks the running tally.](docs/media/debate-rounds.gif)
+![Squad v0.5.0 on the offline fixture: /set ROUNDS 3, then a judged debate runs three rounds and ends on the verdict card.](docs/media/debate.gif)
 
-![The judge's verdict card: a FIGlet winner banner, weighted scores, the decision and what to steal from the loser.](docs/media/verdict.gif)
+_Recorded 2026-11-29 on **v0.5.0** against the **offline fixture**: synthetic answers and canned judge scores, no network, no key, no spend, real time with no cuts ([`docs/demo/debate.tape`](docs/demo/debate.tape))._
 
-_Both clips are the scripted rehearsal that ships with the repository._
-
-> 🏁 **Result, in text:** after three rounds the tally reads **claude 24, openai 21** (8 to 7 in each round). The verdict card shows the winner banner, weighted scores, the decision and what to steal from the loser. 🔍 [Rounds, full size](docs/media/debate-rounds.gif) · [Verdict card, full size](docs/media/verdict.gif)
+> 🏁 **Result, in text:** `/set ROUNDS 3`, then `@member0 @member1 $debate Compare designs @judge`. Three rounds, tally **7 to 7** each round (**21 to 21**), weighted score **5.00 to 5.00**, so the fixture's tie-break names `@member0` the winner. The verdict card shows the winner banner, weighted scores, the decision and what to steal from the loser. These numbers are fixture output, not a model's judgement; real measured results are in [docs/costs.md](docs/costs.md). 🔍 [Clip, full size](docs/media/debate.gif)
 
 Two members argue a question in turns. Add `@judge` to score each round and get a final verdict.
 
@@ -472,11 +470,11 @@ The report has the setup, every turn (including forfeits), the per-round scores,
 💸 **~$1.75** measured · 👥 3 or more entrants · 🧱 blind judge
 
 #### 🎯 What it's for
-![Tournament: three entrants answer, a blind judge ranks them, one is eliminated each round, and the champion and final placings are shown.](docs/media/tournament.gif)
+![Squad v0.5.0 on the offline fixture: six entrants answer, a blind judge eliminates one each round, and the pinned bar names the champion.](docs/media/tournament.gif)
 
-_Time cuts: model waits are sped up and each cut is labelled on screen. Recorded on 2026-11-25 with the v0.1.0 release binary on low-cost models (not re-recorded for v0.2.0); the complete recordings are described in [docs/demo.md](docs/demo.md)._
+_Recorded 2026-11-29 on **v0.5.0** against the **offline fixture**: six entrants (`member0` to `member5`), synthetic answers and canned judge scores, no network, no key, no spend, real time with no cuts ([`docs/demo/tournament.tape`](docs/demo/tournament.tape)). The earlier live v0.1.0 recording was replaced; [docs/demo.md](docs/demo.md) indexes every recording._
 
-> 🏁 **Result, in text:** **Champion `@mini`.** Final placings: 1. `@mini`, 2. `@nano`, 3. `@luna` (eliminated first). In round 2 `@mini` scored 9 and `@nano` 8. 🔍 [View the clip full size](docs/media/tournament.gif)
+> 🏁 **Result, in text:** blind judging eliminates one entrant per round, and the fixture ends with **Champion `@member4`** in this take. The pinned bar reads `tournament · Complete · Champion: @member4` with `/save`, `/export` and `F7` actions. The champion is fixture output (it can differ between takes), not a model ranking. 🔍 [View the clip full size](docs/media/tournament.gif)
 
 A knockout. Entrants answer, a blind judge ranks them, and the lowest-ranked entrant goes out each round until one champion remains.
 
@@ -1055,7 +1053,7 @@ Census, crosscheck, survey and probe set their own judge effort. Every judge cal
 
 > 📱 **On a phone?** Wide commands and tables scroll sideways in this part: swipe → to read the whole line.
 
-> ✅ **Shipped in v0.2.0** (2026-11-27). Together with the seven modes above, Squad has **eighteen** contest modes. Every clip was recorded live with the default six-model roster on the v0.2.0 or v0.2.1 release binary (each caption says which); costs are the measured per-run figures in [docs/costs.md](docs/costs.md). Each mode has its own guide in [docs/modes](docs/modes/).
+> ✅ **Shipped in v0.2.0** (2026-11-27). Together with the seven modes above, Squad has **eighteen** contest modes. Every clip was recorded live with the default six-model roster on the v0.2.0 or v0.2.1 release binary (both released 2026-11-27; each caption says which). They are **not** fixture output and were not re-recorded for v0.5.0, so the screens differ from the current UI; costs are the measured per-run figures in [docs/costs.md](docs/costs.md). Each mode has its own guide in [docs/modes](docs/modes/).
 
 Each mode has one GIF (25 s or less, 1.5 MB or less, every sped-up wait labelled `TIME CUT`), one starter command and its measured cost. All eleven clips are finished runs. `$tune` and `$blow_it_up` end with a labelled offline export, because the live room stays on "awaiting ruling" after those contests are already complete. Every clip except the first sits in a collapsible so the page loads lighter: open the ones you want.
 
@@ -1255,13 +1253,13 @@ A participants list on the left, the conversation on the right. Everything below
 
 <p align="center"><img src="docs/media/room-streaming.gif" alt="The Squad room: a fable reply, then a debate between claude and openai streaming round by round while the judge scores." width="900"></p>
 
-<p align="center"><sub><i>Scripted rehearsal that ships with the repository (<a href="docs/demo/free/room.tape"><code>docs/demo/free/room.tape</code></a>); it makes no API calls.</i></sub></p>
+<p align="center"><sub><i>Scripted rehearsal that ships with the repository (<a href="docs/demo/free/room.tape"><code>docs/demo/free/room.tape</code></a>); it makes no API calls. <b>Recorded 2026-11-25 from the scripted demo example, not from the v0.5.0 room</b>, so the chrome is older than the clips further down.</i></sub></p>
 
 ### ⌨️ Typeahead on `@`, `$` and `/`
 
 <p align="center"><img src="docs/media/typeahead.gif" alt="Typing @ opens a member list, $ opens the contest modes and / opens the supported slash commands; Tab picks the highlighted entry." width="900"></p>
 
-<p align="center"><sub><i>Scripted rehearsal (<a href="docs/demo/typeahead.tape"><code>docs/demo/typeahead.tape</code></a>); no API calls.</i></sub></p>
+<p align="center"><sub><i>Scripted rehearsal (<a href="docs/demo/typeahead.tape"><code>docs/demo/typeahead.tape</code></a>); no API calls. Recorded before v0.3.0 (2026-11-26 or earlier); the live room now also has the <code>Ctrl+P</code> palette below.</i></sub></p>
 
 - **Opens automatically** after `@` (live roster), `$` (18 contest modes), or `/` at the start (supported slash commands).
 - **`Tab` always opens suggestions**, including a starter menu in an empty draft, or matches for an unmarked word (`gro` → `@grok`, `deb` → `$debate`).
@@ -1271,23 +1269,35 @@ A participants list on the left, the conversation on the right. Everything below
 - **Still works:** `F6` switches message/composer focus, `Up`/`Down` (or `Alt+Up`/`Alt+Down`) recalls history, and `Ctrl+J` / `Alt+Enter` (or `Shift+Enter` with enhanced keyboards) inserts a newline.
 - **Tips:** `SQUAD_TIPS=off` disables the idle TIP line; tips hide while typing or completing.
 
+### 🧭 Command palette (`Ctrl+P`) and help search
+
+<p align="center"><img src="docs/media/palette.gif" alt="Ctrl+P opens a command palette; typing save, export or repaint narrows it, each entry says whether it runs or inserts and which key it replays." width="900"></p>
+
+<p align="center"><sub><i>Recorded 2026-11-29 on <b>v0.5.0</b> against the <b>offline fixture</b> (synthetic, no network, no key). <a href="docs/demo/palette.tape"><code>docs/demo/palette.tape</code></a>. Typing a key name such as <code>Ctrl+L</code> does not find its entry in v0.5.0; search by what it does (<code>repaint</code>).</i></sub></p>
+
+<p align="center"><img src="docs/media/help-search.gif" alt="/help opens searchable help; pressing / and typing Ctrl+J, then export, filters the topics." width="900"></p>
+
+<p align="center"><sub><i>Recorded 2026-11-29 on <b>v0.5.0</b> against the <b>offline fixture</b>. <a href="docs/demo/help-search.tape"><code>docs/demo/help-search.tape</code></a>. <code>F1</code> opens the same help from anywhere; the tape types <code>/help</code> because VHS cannot send function keys.</i></sub></p>
+
+`Ctrl+P` opens a searchable list of every command and key, from any focus. Each entry says whether Enter **runs** it or **inserts** it as a draft, and an entry that would do nothing right now is greyed with its reason (in the clip, `/save` while the room is empty). The palette never submits your draft or starts paid work.
+
 ### 🪟 Scores, reasons and the participants panel
 
 <p align="center"><img src="docs/media/panels-f7-f8.gif" alt="The Squad room after a debate: F7 expands the judge's scores and reasons, then F8 opens a model's details in the participants panel." width="900"></p>
 
-`F7` opens scores and reasons on a verdict, and `F8` opens the participants panel.
+`F7` opens scores and reasons on a verdict, and `F8` opens the participants panel. *(Clip: scripted rehearsal, recorded 2026-11-25, older UI.)*
 
 ### 📐 Fits an 80×24 terminal
 
 <p align="center"><img src="docs/media/narrow-80x24.gif" alt="The Squad room in an 80 by 24 terminal while a debate runs: the participants list and the debate share the narrow layout." width="760"></p>
 
-The room runs in as little as 80x24 (its minimum). The layout narrows, and the key hints stay at the bottom.
+The room runs in as little as 80x24 (its minimum). The layout narrows, and the key hints stay at the bottom. Below 80x24 it shows `Terminal too small` and keeps your draft until you resize. *(Clip: scripted rehearsal, recorded 2026-11-25, older UI.)*
 
 ### ✨ Effects that scale down
 
 <p align="center"><img src="docs/media/effects-reel.gif" alt="The Squad effects reel: a multicolour OPENING FIGlet banner, two debaters trading lines and a tug bar that swings between them." width="900"></p>
 
-Squad's effects (banners, the verdict reveal, motion in the room) scale down with your terminal and `NO_COLOR`. Pick the level with `SQUAD_FX` (`full`, `lite`, `off`) and the banner size with `SQUAD_BANNERS`. This is the effects reel from the repository, recorded in a full-colour terminal.
+Squad's effects (banners, the verdict reveal, motion in the room) scale down with your terminal and `NO_COLOR`. Pick the level with `SQUAD_FX` (`full`, `lite`, `off`) and the banner size with `SQUAD_BANNERS`. This is the effects reel from the repository (`examples/fx_reel`, recorded 2026-11-25 in a full-colour terminal; not the v0.5.0 room).
 
 ### 🆘 Help, failed replies and the outcome bar
 
@@ -1322,7 +1332,11 @@ With no colour, nothing relies on hue: the focused input label is reversed, quie
 </tr>
 </table>
 
-Try any of them without touching your own environment: `SQUAD_THEME=light scripts/offline-room.sh` (see [the offline fixture](docs/offline-fixture.md)).
+<p align="center"><img src="docs/media/light-theme.gif" alt="SQUAD_THEME=light on a light terminal: a survey finishes and /save writes its result." width="900"></p>
+
+<p align="center"><sub><i>Recorded 2026-11-29 on <b>v0.5.0</b> with <code>SQUAD_THEME=light</code> in a light terminal theme, against the <b>offline fixture</b>. <a href="docs/demo/light-theme.tape"><code>docs/demo/light-theme.tape</code></a>. The still screenshots above are older captures of the same themes.</i></sub></p>
+
+Try any of them without touching your own environment: `SQUAD_THEME=light scripts/offline-room.sh` (see [the offline fixture](docs/offline-fixture.md)). Which terminals have actually been tried is in [docs/terminal-support.md](docs/terminal-support.md).
 
 <details>
 <summary><b>📖 Room manual: addressing, commands, question-first debates and every key</b></summary>
@@ -1445,6 +1459,9 @@ The bottom bar shows the most useful keys for your terminal width.
 | `Shift+Tab` | Opens completion or selects the previous suggestion. |
 | `Up` / `Down` | Moves through open completion. With focus on the room, moves between messages. |
 | `Space` | With focus on the room, selects or deselects the focused message for quoting. |
+| `Ctrl+P` | Opens the command palette from any focus. Type to filter, Enter runs or inserts, `Esc` closes. |
+| `Ctrl+L` | Clears and repaints the screen. |
+| `Ctrl+Z` | Does nothing on purpose: Squad cannot be suspended. Quit with `Ctrl+C` and come back with `squad -r`. |
 | `Ctrl+R` | Inserts the last recipients. |
 | `Up` / `Down` | In the composer, on the first or last line of the draft, recalls the previous or next submitted input. |
 | `Alt+Up` / `Alt+Down` | Moves through input history from any line. |
@@ -1472,7 +1489,7 @@ The bottom bar shows the most useful keys for your terminal width.
 | `q` | Quits, when focus is not in the input. |
 | `F1` | Context help from anywhere, including while typing. Esc closes; `/` filters topics; `g` shows the global keys. |
 | `?` | Context help when focus is not in a text field. In the composer, help filter, export path and search it types a literal `?`. |
-| Mouse wheel | Scrolls the transcript or the roster under the pointer. |
+| Mouse wheel, left click | The wheel scrolls the transcript or the roster under the pointer; a click focuses the composer or the transcript and selects the clicked reply. `SQUAD_MOUSE=off` turns mouse capture off so your terminal's own selection works. |
 | `Ctrl+C` | Quits. |
 
 </details>
@@ -2007,6 +2024,7 @@ Every variable below is optional, except `OPENROUTER_API_KEY`. Run `squad doctor
 | `SQUAD_TIPS` | `on` | `on` or `off`; rotate parser-checked composer examples and keyboard tips every 8 seconds while the draft is empty. |
 | `SQUAD_FX` | `full` | Animation level: `full`, `lite` or `off`. `lite` is picked automatically only when this is unset. |
 | `SQUAD_FX_DEBUG` | Unset | Set to `1` to show the effects-grade tag. |
+| `SQUAD_MOUSE` | `on` | `off` stops Squad capturing the mouse, so the terminal's native selection and scrolling work. Read at startup. |
 
 These are read from the environment, but they are not Squad settings:
 
@@ -2361,14 +2379,14 @@ Unknown costs are never treated as zero. When a cost shows up later, the reserva
 | macOS arm64 | Homebrew. Xcode Command Line Tools are required. |
 | Linux x64 | `apt-get` or `dnf`. |
 
-`./setup.sh` stops with a clear message on any other platform.
+`./setup.sh` stops with a clear message on any other platform. For what has been checked in which terminal (kitty, xterm and tmux on Linux; nothing yet on macOS terminals or Windows), see [docs/terminal-support.md](docs/terminal-support.md).
 
 <details>
 <summary><b>Terminal requirements</b></summary>
 
 Terminal requirements:
 
-- At least **80 columns by 24 rows**. Smaller windows show `Terminal too small` until you resize.
+- At least **80 columns by 24 rows**. Smaller windows show `Terminal too small` until you resize; your draft is kept.
 - `TERM` must be set and must not be `dumb`.
 - Colour follows `NO_COLOR`, `SQUAD_THEME`, `COLORTERM` and `TERM`. `squad doctor` reports the colour level and the terminal size.
 - With `NO_COLOR` set (or `SQUAD_THEME=mono`), the room draws no foreground or background colours.
@@ -2396,7 +2414,7 @@ Terminal requirements:
 | `Cannot read environment file: <path>.` | Check the file exists and is readable. |
 | `Terminal too small: WxH. Required: 80×24.` | Resize the terminal window. |
 
-Run `squad doctor` first. It checks most of these in one place.
+Run `squad doctor` first. It checks most of these in one place. For rate limits, a bad key, a catalog outage and a too-small terminal, step by step, see the [onboarding checklist](docs/onboarding-checklist.md#when-something-goes-wrong).
 
 Logs are written to `<data directory>/logs/squad.jsonl`. The file is created with mode `0600`. Use `SQUAD_LOG_LEVEL=debug` for more detail.
 
@@ -2406,9 +2424,16 @@ Logs are written to `<data directory>/logs/squad.jsonl`. The file is created wit
 
 ## 🧪 Known limitations (beta)
 
-- **Platforms tested:** macOS arm64 and Linux x64 (see [Supported platforms](#-supported-platforms-and-terminals)). Nothing else is built or tested.
-- **Unverified:** native macOS and Windows terminal key handling, and screen-reader use. Key bindings follow the table in [Keyboard](#-keyboard-tui) and may differ in terminals that do not pass Ctrl, Alt or function keys through.
-- **Older recordings:** the GIFs were recorded on earlier releases (each caption names its version) and may look slightly different from the current UI.
+Reviewed against v0.5.0 on 2026-11-29. The first three are the ones most likely to surprise you.
+
+- **Terminals:** builds exist for macOS arm64 and Linux x64 only. Real-terminal checks cover kitty and xterm on Linux and tmux on Linux; everything else (macOS Terminal.app and iTerm2, other Linux terminals, Windows, SSH, screen readers) is **unverified**. The per-feature matrix, with how and when each cell was checked, is in [docs/terminal-support.md](docs/terminal-support.md). Key bindings follow the table in [Keyboard](#-keyboard-tui) and may differ in terminals that do not pass Ctrl, Alt or function keys through.
+- **Clipboard is not confirmed:** `Ctrl+Y` sends an OSC 52 copy request and says so; whether text reaches your clipboard depends on your terminal. `/save` and `/export` write files instead. No host clipboard delivery has been tested in any terminal.
+- **Shift+Enter** inserts a newline only in terminals with the kitty keyboard protocol. Elsewhere it sends the message; use `Ctrl+J` or `Alt+Enter`.
+- **`/export <mode>` needs the contest ID** in v0.5.0 (`/export debate <contest-id>`), but the pinned result bar and some hints still print `/export debate` without it, which then fails with `contest export requires an ID`. `/export room` always works, and so does `squad export <mode> <contest-id>`. `/save` is unaffected.
+- **Palette search matches names, not key names:** type `repaint`, not `Ctrl+L`.
+- **A failed `$rank` can show a "Top choice" line** in the pinned bar that is not a ranking; the body of the result says what really happened.
+- **`/set NAME value` leaves its notice open** and it swallows typing until you press `Esc` once.
+- **Recordings:** the hero, debate, tournament, palette, help and light-theme clips are v0.5.0 **offline-fixture** output (synthetic answers, dated 2026-11-29). The other mode clips are live recordings on v0.1.x and v0.2.x (each caption names its version) and the scripted-rehearsal clips predate v0.3.0, so the screens differ from the current UI. Index: [docs/demo.md](docs/demo.md).
 - **Costs are estimates until the provider reports usage.** The reserve is an upper bound, and a call whose cost never arrives stays reserved and is marked unknown (`~`); see [Unknown costs](#-unknown-costs).
 - **One self-contained SQLite store per session** under `sessions/<session-id>/`. An older Squad binary cannot see sessions created by 0.3.0 or later, and the store is capped at 1 GiB; see [Storage](#-storage).
 - **Breaking changes can land before 1.0.** Read [CHANGELOG.md](CHANGELOG.md) when you upgrade.
@@ -2439,7 +2464,7 @@ Squad is public. The repository is `github.com/shoemoney/squad`, and it has been
 
 Release binaries are published from tagged releases on [GitHub Releases](https://github.com/shoemoney/squad/releases) and through Homebrew; see [Quick start](#-quick-start). You can always build from source.
 
-Development follows D63: independent coding units use separate worktrees, most go to the fast coding worker, overflow goes to the other workers, and each milestone receives one review pass before integration. D71 fixes the shared-engine script build order: debate, grill, census, crosscheck, tournament, survey, then probe. The [Contests contract](docs/prd/08-contests-debate-tournament-grill-census-crosscheck-survey-probe.md) owns the moves and scripts; [M5](docs/prd/milestones/M5-contests-seven-modes.md) tracks their phases.
+D71 fixes the shared-engine script build order: debate, grill, census, crosscheck, tournament, survey, then probe. The [Contests contract](docs/prd/08-contests-debate-tournament-grill-census-crosscheck-survey-probe.md) owns the moves and scripts; [M5](docs/prd/milestones/M5-contests-seven-modes.md) tracks their phases.
 
 ## 🧪 Development checks
 
