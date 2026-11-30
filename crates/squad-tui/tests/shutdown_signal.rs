@@ -9,7 +9,7 @@ fn term_during_blocked_shutdown_restores_and_exits() {
     if pty_deadline::run_test("term_during_blocked_shutdown_restores_and_exits") {
         return;
     }
-    for send_term in [true, false] {
+    for (send_term, asynchronous) in [(true, false), (false, false), (false, true)] {
         let output = std::process::Command::new("python3").arg("-c").arg(r#"
 import os, pty, select, signal, subprocess, sys, termios, time
 master, slave = pty.openpty()
@@ -27,7 +27,7 @@ try:
     if os.environ["SQUAD_SEND_TERM"] == "true":
         child.send_signal(signal.SIGTERM)
     read_until(lambda: child.poll() is not None)
-    expected = 143 if os.environ["SQUAD_SEND_TERM"] == "true" else 1
+    expected = 143 if os.environ["SQUAD_SEND_TERM"] == "true" else (0 if os.environ["SQUAD_ASYNC_SHUTDOWN"] == "true" else 1)
     assert child.returncode == expected, (child.returncode, raw)
     # Drain any restoration bytes that raced the final status poll.
     while select.select([master], [], [], 0)[0]:
@@ -41,7 +41,7 @@ finally:
     child.wait(timeout=5)
     os.close(master)
     os.close(slave)
-"#).env("SQUAD_SEND_TERM", send_term.to_string()).arg(std::env::current_exe().unwrap()).output().unwrap();
+"#).env("SQUAD_SEND_TERM", send_term.to_string()).env("SQUAD_ASYNC_SHUTDOWN", asynchronous.to_string()).arg(std::env::current_exe().unwrap()).output().unwrap();
         assert!(
             output.status.success(),
             "{}",
@@ -85,6 +85,9 @@ async fn blocked_shutdown_child() {
                 use std::io::Write;
                 println!("SHUTDOWN_BLOCKED");
                 std::io::stdout().flush().unwrap();
+                if std::env::var("SQUAD_ASYNC_SHUTDOWN").as_deref() == Ok("true") {
+                    std::future::pending::<()>().await;
+                }
                 // Block the executor itself, so an async timeout cannot save it.
                 loop {
                     std::thread::park();

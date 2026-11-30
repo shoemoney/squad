@@ -224,6 +224,28 @@ fn cleanup(owner: Option<u64>) -> io::Result<()> {
     error.map_or(Ok(()), Err)
 }
 
+pub(crate) fn terminal_owned() -> bool {
+    STATE.load(Ordering::SeqCst) != 0
+}
+
+/// Only terminal-loss errors request involuntary departure. Other I/O errors
+/// must reach the caller and its diagnostic path.
+pub(crate) fn disconnection_error(error: &io::Error) -> bool {
+    matches!(
+        error.kind(),
+        io::ErrorKind::BrokenPipe | io::ErrorKind::NotConnected | io::ErrorKind::UnexpectedEof
+    ) || vanished_terminal_io(error)
+}
+
+#[cfg(unix)]
+fn vanished_terminal_io(error: &io::Error) -> bool {
+    error.raw_os_error() == Some(rustix::io::Errno::IO.raw_os_error()) && input_disconnected()
+}
+#[cfg(not(unix))]
+fn vanished_terminal_io(_: &io::Error) -> bool {
+    false
+}
+
 /// Inspect hangup independently of Crossterm: its Unix reader can retry EOF
 /// forever inside a single poll call. Polling no requested events still reports
 /// HUP/ERR/NVAL and does not consume input or wake for ordinary keystrokes.

@@ -303,3 +303,35 @@ async fn working_indicator_observes_replies_through_the_real_event_loop() {
         );
     }
 }
+
+#[test]
+fn ordinary_input_error_is_reported_by_run() {
+    let status = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--ignored",
+            "--exact",
+            "ordinary_input_error_child",
+            "--nocapture",
+        ])
+        .status()
+        .unwrap();
+    assert!(
+        status.success(),
+        "ordinary error was turned into process exit: {status}"
+    );
+}
+
+#[tokio::test]
+#[ignore = "subprocess for ordinary_input_error_is_reported_by_run"]
+async fn ordinary_input_error_child() {
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+    let (tx, mut rx) = mpsc::channel(8);
+    tx.send(Err(std::io::Error::other("fixture input failure")))
+        .await
+        .unwrap();
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    let error = event_loop::run(&mut app, Arc::new(FakeRoom::new()), &mut terminal, &mut rx)
+        .await
+        .unwrap_err();
+    assert_eq!(error.to_string(), "fixture input failure");
+}

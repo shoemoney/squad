@@ -25,6 +25,9 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Room errors now return their diagnostic instead of silently exiting as a terminal hangup. Only disconnected terminal I/O takes the involuntary exit path. A slow ordinary quit or model-picker switch leaves unfinished work recoverable and succeeds after the shutdown deadline.
+- Startup and model-ping reservations now carry their attempt identity. Failed calls without a generation ID and cancelled scans release their holds; unknown receipts with a generation ID retain budget protection and settle once when the receipt becomes available.
+
 - Survey, Probe, Census and Crosscheck reports, and command output shown in the pane, are drawn as Markdown. The literal `###` and `**` are gone.
 ### Added
 

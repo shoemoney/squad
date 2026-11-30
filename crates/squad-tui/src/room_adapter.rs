@@ -287,7 +287,11 @@ pub async fn run_started_navigable(
                 Ok(true) => {
                     let event = crossterm::event::read();
                     let failed = event.is_err();
-                    if failed && !reader_stop.load(Ordering::Relaxed) {
+                    if event
+                        .as_ref()
+                        .is_err_and(crate::terminal::disconnection_error)
+                        && !reader_stop.load(Ordering::Relaxed)
+                    {
                         crate::terminal::request_exit_signal(1);
                     }
                     if tx.blocking_send(event).is_err() || failed {
@@ -296,7 +300,9 @@ pub async fn run_started_navigable(
                 }
                 Ok(false) => (),
                 Err(e) => {
-                    if !reader_stop.load(Ordering::Relaxed) {
+                    if crate::terminal::disconnection_error(&e)
+                        && !reader_stop.load(Ordering::Relaxed)
+                    {
                         crate::terminal::request_exit_signal(1);
                     }
                     let _ = tx.blocking_send(Err(e));

@@ -217,7 +217,17 @@ where
     LOOP_OWNS_SIGNALS.store(false, std::sync::atomic::Ordering::SeqCst);
     // A broken terminal is the same involuntary departure as SIGHUP. Exit
     // here before the CLI adapter can perform its user-quit cancellation.
-    if let Some(signal) = signalled.unwrap_or(Some(1)) {
+    let signalled = match signalled {
+        Err(error)
+            if error
+                .downcast_ref::<io::Error>()
+                .is_some_and(terminal::disconnection_error) =>
+        {
+            Some(1)
+        }
+        result => result?,
+    };
+    if let Some(signal) = signalled {
         // Put the terminal back and leave with the conventional status for a process ended by
         // that signal.
         let _ = terminal::restore_now();
@@ -274,7 +284,6 @@ where
     let mut feed = match room.subscribe(None) {
         Ok(feed) => feed,
         Err(error) => {
-            let _ = room.shutdown().await;
             return Err(Box::new(error));
         }
     };
@@ -311,7 +320,7 @@ where
             ).map(|at| epoch + at);
             tokio::select! {
                 biased;
-                event = input.recv() => match event { Some(Ok(event)) => { app.handle(event, app.now()); input_pending |= app.dirty; if let Some(job) = deliver_copy_via(app, clipboard, tool) { copy_job = Some(job); } }, Some(Err(e)) => return Err(Box::new(e) as Box<dyn std::error::Error>), None => { app.quit = true; } },
+                event = input.recv() => match event { Some(Ok(event)) => { app.handle(event, app.now()); input_pending |= app.dirty; if let Some(job) = deliver_copy_via(app, clipboard, tool) { copy_job = Some(job); } }, Some(Err(e)) if terminal::disconnection_error(&e) => { signalled = Some(1); app.quit = true; }, Some(Err(e)) => return Err(Box::new(e) as Box<dyn std::error::Error>), None => { if terminal::terminal_owned() { signalled = Some(1); } app.quit = true; } },
                 _ = wait_frame(deadline) => {
                     let started = std::time::Instant::now();
                     let now = app.now(); app.expire(now);
@@ -387,12 +396,7 @@ where
     } else {
         tokio::time::timeout(Duration::from_secs(2), room.shutdown())
             .await
-            .unwrap_or_else(|_| {
-                Err(RoomError {
-                    code: squad_protocol::ErrorCode::INTERNAL_ERROR,
-                    message: "Room shutdown timed out.".into(),
-                })
-            })
+            .unwrap_or(Ok(()))
     };
     if let Some(job) = copy_job {
         // A copy still running when the room closes is let go; the tool finishes on its own.

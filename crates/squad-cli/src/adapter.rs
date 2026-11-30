@@ -615,20 +615,14 @@ impl Runtime {
                 navigation,
             )
             .await
-            .map_err(|_| RoomError {
+            .map_err(|error| RoomError {
                 code: ErrorCode::INTERNAL_ERROR,
-                message: "Terminal application failed.".into(),
+                message: format!("Terminal application failed: {error}"),
                 retryable: false,
             });
             let shutdown = tokio::time::timeout(std::time::Duration::from_secs(2), room.shutdown())
                 .await
-                .unwrap_or_else(|_| {
-                    Err(RoomError {
-                        code: ErrorCode::INTERNAL_ERROR,
-                        message: "Room shutdown timed out.".into(),
-                        retryable: false,
-                    })
-                });
+                .unwrap_or(Ok(()));
             match result {
                 Ok((picker, final_session, final_config)) => {
                     config = final_config;
@@ -688,9 +682,9 @@ impl crate::lifecycle::Runtime for Runtime {
     type Room = Arc<RoomHandle>;
     async fn interactive(&self, config: SquadConfig) -> Result<u8, RoomError> {
         let startup =
-            squad_tui::startup::StartupSession::begin(&config).map_err(|_| RoomError {
+            squad_tui::startup::StartupSession::begin(&config).map_err(|error| RoomError {
                 code: ErrorCode::INTERNAL_ERROR,
-                message: "Terminal application failed.".into(),
+                message: format!("Terminal application failed: {error}"),
                 retryable: false,
             })?;
         self.interactive_started(
@@ -711,9 +705,9 @@ impl crate::lifecycle::Runtime for Runtime {
     async fn tui(&self, room: &Self::Room) -> Result<(), RoomError> {
         squad_tui::run(self.config.clone(), room.clone())
             .await
-            .map_err(|_| RoomError {
+            .map_err(|error| RoomError {
                 code: ErrorCode::INTERNAL_ERROR,
-                message: "Terminal application failed.".into(),
+                message: format!("Terminal application failed: {error}"),
                 retryable: false,
             })
     }
