@@ -105,6 +105,9 @@ pub async fn history(
     }
 }
 impl RoomPort for RoomHandle {
+    fn storage_errors(&self) -> Option<Arc<std::sync::Mutex<Option<String>>>> {
+        self.storage_errors()
+    }
     fn submit(&self, request: Request) -> RoomFuture<'_, RequestResult> {
         Box::pin(self.submit(request))
     }
@@ -171,6 +174,9 @@ impl RoomPort for RoomHandle {
     }
 }
 impl<T: RoomPort + ?Sized> RoomPort for Arc<T> {
+    fn storage_errors(&self) -> Option<Arc<std::sync::Mutex<Option<String>>>> {
+        (**self).storage_errors()
+    }
     fn submit(&self, request: Request) -> RoomFuture<'_, RequestResult> {
         (**self).submit(request)
     }
@@ -216,10 +222,23 @@ pub async fn run(
 pub async fn run_started(
     config: SquadConfig,
     room: impl RoomPort + 'static,
+    guard: crate::terminal::TerminalGuard,
+    terminal: crate::startup::StartupTerminal,
+    session_id: Option<String>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    run_started_navigable(config, Arc::new(room), guard, terminal, session_id, None)
+        .await
+        .map(|_| ())
+}
+
+pub async fn run_started_navigable(
+    config: SquadConfig,
+    mut room: Arc<dyn RoomPort>,
     mut guard: crate::terminal::TerminalGuard,
     mut terminal: crate::startup::StartupTerminal,
     session_id: Option<String>,
-) -> Result<(), Box<dyn std::error::Error>> {
+    navigation: Option<Arc<dyn crate::session_picker::SessionNavigation>>,
+) -> Result<Option<String>, Box<dyn std::error::Error>> {
     guard.detect_background();
     guard.negotiate_keyboard()?;
     let mut caps = crate::fx::TerminalCaps::detect(guard.capabilities().synchronized_output)?;
@@ -236,7 +255,8 @@ pub async fn run_started(
         caps.color = crate::fx::ColorTier::NoColor;
         caps.theme = crate::fx::ThemeMode::Mono;
     }
-    let mut app = crate::app::App::new(caps);
+    let mut app = crate::app::App::new(caps.clone());
+    app.session_navigation = navigation.clone();
     app.terminal_replies = guard.take_replies();
     app.session_id = session_id;
     app.tips_enabled = config.tips;
@@ -285,7 +305,69 @@ pub async fn run_started(
             }
         }
     });
-    let result = crate::event_loop::run(&mut app, Arc::new(room), &mut terminal, &mut input).await;
+    let mut saved = std::collections::BTreeMap::new();
+    let result = loop {
+        app.storage_errors = room.storage_errors();
+        let port = Arc::new(SwitchableRoom {
+            inner: room.clone(),
+            switching: app.session_switching.clone(),
+        });
+        if let Err(error) = crate::event_loop::run(&mut app, port, &mut terminal, &mut input).await
+        {
+            break Err(error);
+        }
+        let Some(target) = app.switch_session.take() else {
+            break Ok(app.session_id.clone());
+        };
+        let Some(navigation) = &navigation else {
+            break Ok(app.session_id.clone());
+        };
+        let current = app.session_id.clone().unwrap_or_default();
+        match navigation.open(&target).await {
+            Ok((_, next_room)) => {
+                let shutdown_error = room.shutdown().await.err();
+                app.session_switching.store(false, Ordering::Release);
+                room = next_room;
+                app.quit = false;
+                let mut next = crate::app::App::new(caps.clone());
+                if let Some((input, quotes)) = saved.remove(&target) {
+                    next.input = input;
+                    next.quotes = quotes;
+                }
+                next.session_id = Some(target);
+                next.session_navigation = Some(navigation.clone());
+                next.session_picker = None;
+                if let Some(error) = shutdown_error {
+                    next.notice = Some(format!(
+                        "Previous session could not finish closing: {error}. Its draft is kept; repair storage before reopening it."
+                    ));
+                }
+                next.quit = false;
+                next.dirty = true;
+                next.tips_enabled = config.tips;
+                next.input_events = app.input_events;
+                saved.insert(
+                    current,
+                    (
+                        std::mem::take(&mut app.input),
+                        std::mem::take(&mut app.quotes),
+                    ),
+                );
+                app = next;
+            }
+            Err(message) => {
+                // The old room stays open until the new one opens successfully.
+                app.session_switching.store(false, Ordering::Release);
+                app.quit = false;
+                app.session_picker = None;
+                app.notice = Some(format!(
+                    "Could not switch sessions: {message}. Current room and draft kept. /sessions tries another; Esc closes."
+                ));
+                app.dirty = true;
+            }
+        }
+        terminal.clear()?;
+    };
     stop.store(true, Ordering::Relaxed);
     drop(input);
     // Crossterm can remain inside poll after EOF. Closing the receiver releases
@@ -294,4 +376,46 @@ pub async fn run_started(
     drop(terminal);
     guard.restore()?;
     result
+}
+
+/// Keep the current room alive on a navigation exit until the destination opens.
+/// Ordinary quit still uses the event loop's normal shutdown path.
+struct SwitchableRoom {
+    inner: Arc<dyn RoomPort>,
+    switching: Arc<AtomicBool>,
+}
+impl RoomPort for SwitchableRoom {
+    fn storage_errors(&self) -> Option<Arc<std::sync::Mutex<Option<String>>>> {
+        self.inner.storage_errors()
+    }
+    fn submit(&self, request: Request) -> RoomFuture<'_, RequestResult> {
+        self.inner.submit(request)
+    }
+    fn subscribe(&self, after: Option<Cursor>) -> Result<RoomFeed, RoomError> {
+        self.inner.subscribe(after)
+    }
+    fn page_events(
+        &self,
+        before: Option<Cursor>,
+        limit: usize,
+    ) -> RoomFuture<'_, Result<Vec<CommittedEnvelope>, RoomError>> {
+        self.inner.page_events(before, limit)
+    }
+    fn state(&self) -> RoomFuture<'_, RoomSnapshot> {
+        self.inner.state()
+    }
+    fn export(
+        &self,
+        scope: ExportScope,
+        id: Option<ContestId>,
+    ) -> RoomFuture<'_, Result<String, RoomError>> {
+        self.inner.export(scope, id)
+    }
+    fn shutdown(&self) -> RoomFuture<'_, Result<(), RoomError>> {
+        if self.switching.load(Ordering::Acquire) {
+            Box::pin(async { Ok(()) })
+        } else {
+            self.inner.shutdown()
+        }
+    }
 }

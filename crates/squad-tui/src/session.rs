@@ -122,6 +122,10 @@ pub fn rejection_text(result: &RequestResult) -> Option<&str> {
     }
 }
 pub trait RoomPort: Send + Sync {
+    fn storage_errors(&self) -> Option<Arc<Mutex<Option<String>>>> {
+        None
+    }
+
     fn submit(&self, request: Request) -> RoomFuture<'_, RequestResult>;
     fn subscribe(&self, after: Option<Cursor>) -> Result<RoomFeed, RoomError>;
     fn page_events(
@@ -282,6 +286,7 @@ pub struct Session {
     pub transcript: Transcript,
     failed_replies: BTreeMap<WorkId, MessageId>,
     work_states: BTreeMap<WorkId, (EventId, WorkStateEvent)>,
+    work_started: BTreeMap<WorkId, DateTime>,
     retried: BTreeSet<WorkId>,
     pending_retries: BTreeMap<EventId, WorkId>,
     pub contests: BTreeMap<ContestId, ContestView>,
@@ -367,6 +372,7 @@ impl Session {
         self.transcript.clear();
         self.failed_replies.clear();
         self.work_states.clear();
+        self.work_started.clear();
         self.retried.clear();
         self.pending_retries.clear();
         // Reduce history, then restore the newer authoritative room snapshot.
@@ -977,6 +983,13 @@ impl Session {
         if committed.is_some()
             && let EnvelopePayload::WorkState(w) = content
         {
+            if matches!(w.status, WorkStatus::Queued | WorkStatus::Running) {
+                self.work_started
+                    .entry(w.work_id)
+                    .or_insert(base.created_at);
+            } else {
+                self.work_started.remove(&w.work_id);
+            }
             self.work_states.insert(w.work_id, (base.id, w.clone()));
         }
         if let EnvelopePayload::WorkState(w) = content
@@ -1363,6 +1376,7 @@ impl Session {
                 );
             }
             EnvelopePayload::MessageFinal(m) | EnvelopePayload::AgentReply(m) => {
+                self.work_started.remove(&m.completed.generation.work_id);
                 self.replace_failed_identity(
                     m.completed.generation.work_id,
                     m.completed.generation.message_id,
@@ -1490,6 +1504,22 @@ impl Session {
                 }
             }
             EnvelopePayload::Presence(p) => {
+                if matches!(
+                    p.status,
+                    PresenceStatus::Thinking | PresenceStatus::Streaming
+                ) {
+                    if let Some(work) = p.work_id {
+                        self.work_started.entry(work).or_insert(p.observed_at);
+                    }
+                } else if let Some(work) = self
+                    .snapshot
+                    .participants
+                    .iter()
+                    .find(|old| old.nick == p.nick)
+                    .and_then(|old| old.work_id)
+                {
+                    self.work_started.remove(&work);
+                }
                 self.snapshot.participants.retain(|old| old.nick != p.nick);
                 self.snapshot.participants.push(p.clone());
             }
@@ -2218,6 +2248,7 @@ impl Session {
                 self.transcript.clear();
                 self.failed_replies.clear();
                 self.work_states.clear();
+                self.work_started.clear();
                 self.retried.clear();
                 self.pending_retries.clear();
                 self.contests.clear();
@@ -3208,5 +3239,42 @@ impl RoomPort for FakeRoom {
             self.stop.send_replace(true);
             Ok(())
         })
+    }
+}
+
+impl Session {
+    pub fn provider_wait_hint(&self, now: DateTime) -> Option<String> {
+        use squad_protocol::constants as limits;
+        // Only active starts are retained, so a frame never scans historical work.
+        let since = self
+            .work_started
+            .values()
+            .chain(
+                self.snapshot
+                    .participants
+                    .iter()
+                    .filter(|presence| {
+                        matches!(
+                            presence.status,
+                            PresenceStatus::Thinking | PresenceStatus::Streaming
+                        )
+                    })
+                    .filter_map(|presence| {
+                        presence
+                            .work_id
+                            .map(|id| self.work_started.get(&id).unwrap_or(&presence.observed_at))
+                    }),
+            )
+            .min()?;
+        let elapsed = now.signed_duration_since(*since).num_seconds().max(0);
+        Some(format!(
+            "Provider work: {elapsed}s elapsed (includes queue). /stop cancels.\nFirst token ≤{}s; idle ≤{}s. Reply calls ≤{}s including {} tries; contest calls ≤{}s/try, up to {} tries.",
+            limits::FIRST_TOKEN_TIMEOUT_MS / 1000,
+            limits::IDLE_TIMEOUT_MS / 1000,
+            limits::TOTAL_TIMEOUT_MS / 1000,
+            limits::REPLY_ATTEMPTS,
+            limits::FINAL_JUDGE_DEADLINE_MS / 1000,
+            limits::FINAL_JUDGE_ATTEMPTS
+        ))
     }
 }

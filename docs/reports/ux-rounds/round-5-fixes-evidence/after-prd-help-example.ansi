@@ -1,0 +1,24 @@
+[2m SQUAD   /   01a22bbe-0e6f-74d1-a741-d2563ce5e6e8
+[0m$0.00 [38;5;221m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.00 · remaining $199.99
+[1m[38;5;173mmember0 · 0     [0m [38;5;173m│[39m  [1mServes:[0m D2
+[2midle W0 L0[0m       [38;5;173m│[39m  [1mPhase M2.P1 — Notify[0m
+[1m[38;5;141mmember1 · 1     [0m [38;5;173m│[39m  • [ ] M2.P1.L1 — Deliver outage alerts (owner: Operator;
+[2midle W0 L0[0m       [38;5;173m│[39m  needs: Page available; after: M1.P1.L1; done: D2; risk:
+[1m[38;5;36mmember2 · 2     [0m [38;5;173m│[39m  Delivery failure)
+[2midle W0 L0[0m       [38;5;173m│[39m  [1mAppendix[0m
+[1m[38;5;69mmember3 · 3     [0m [38;5;173m│[39m  [1mChecks[0m
+[2midle W0 L0[0m       [38;5;173m│[39m  • Every line maps to DoD: true
+[1m[38;5;189mmember4 · 4     [0m [38;5;173m│[39m  • Every DoD item served: false
+[2midle W0 L0[0m       [38;5;173m│[39m  • No missing dependency: true
+[1m[38;5;205mmember5 · 5     [0m [38;5;173m│[39m  • No dependency cycle: true
+[2midle W0 L0[0m       [38;5;173m│[39m  • Uncovered DoD: D3
+[1m[38;5;149mperplexity · son[0m [38;5;173m│[39m  PRD saved to /var/tmp/ux5-recover-td4ncxta/data/sessions/
+[2midle W0 L0[0m       [38;5;173m│[39m  01a22bbe-0e6f-74d1-a741-d2563ce5e6e8/exports/prd-status-
+                 [38;5;173m│[39m  page-01a22bbe-169d-77a8-ae55-29527aceac8b.md
+                 [38;5;173m│[39m  /save · /export bass_ackwards_prd
+                 [38;5;173m [39m
+[1m[38;5;221mbass_ackwards_prd · Complete · Saved spec available[0m
+[38;5;221m/save · /export bass_ackwards_prd · Esc dismiss[39m
+[1m[38;5;221m─ Input · To squad · quotes 0 [0;2m──────────────────────────────────────────────────
+[0m> [2m@all your question…  ·  F1 help[0m
+[2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

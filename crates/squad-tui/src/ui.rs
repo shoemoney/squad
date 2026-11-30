@@ -44,6 +44,10 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     if let Some(state) = crate::help::dead_end(app) {
         let next = crate::help::recovery_message(app, state);
         notice = Some(match notice {
+            Some(text) if text.starts_with("Storage operation failed:") => format!(
+                "{}\nNext: {next}",
+                text.split(" [store:").next().unwrap_or(&text)
+            ),
             Some(text) => format!("{text}\nNext: {next}"),
             None => format!("Next: {next}"),
         });
@@ -69,6 +73,15 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         notice = app.working.clone().or_else(|| {
             app.awaiting_ack
                 .then(|| "Waiting for acknowledgement…".into())
+        });
+    }
+    if let Some(wait) = app
+        .session
+        .provider_wait_hint(squad_protocol::DateTime::from(std::time::SystemTime::now()))
+    {
+        notice = Some(match notice {
+            Some(text) => format!("{wait}\n{text}"),
+            None => wait,
         });
     }
     if app.search_open {
@@ -471,7 +484,7 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         );
         Clear.render(details, frame.buffer_mut());
         let mut lines = vec![ratatui::text::Line::styled(
-            "Participant · ↑/↓ Choose · F8 Close",
+            format!("↑/↓ choose · {}", bindings::close_hint("F8")),
             theme.quiet_chrome(),
         )];
         lines.extend(member.lines(&theme.palette));
@@ -547,7 +560,7 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
             usize::from(geometry.transcript.width.saturating_sub(4)),
         ))
         .wrap(Wrap { trim: false })
-        .block(theme.overlay("Esc Close"))
+        .block(theme.overlay("Esc / q close"))
         .render(geometry.transcript, frame.buffer_mut());
     }
     if let Some(path) = &mut app.export_path {

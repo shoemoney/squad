@@ -48,6 +48,7 @@ fn list_cli_names_every_scenario() {
             "server-500",
             "malformed",
             "partial-stream",
+            "stream-barrier",
             "catalog-down",
             "accounting-timeout",
             "one-member-offline",

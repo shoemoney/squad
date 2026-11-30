@@ -124,6 +124,14 @@ impl Parser for Cli {
                 normalized.push(arg);
             }
         }
+        // Clap's generated `help` treats --help as a topic. Match every other
+        // subcommand's help flag without changing `help <topic>` routing.
+        if normalized.len() >= 3
+            && normalized[normalized.len() - 2] == "help"
+            && normalized[normalized.len() - 1] == "--help"
+        {
+            normalized.remove(normalized.len() - 2);
+        }
         let matches = Self::command().try_get_matches_from(normalized)?;
         Self::from_arg_matches(&matches)
     }

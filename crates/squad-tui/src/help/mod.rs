@@ -38,6 +38,7 @@ TooSmall => startup,
 Composer => room,
 Commands => room,
 Settings => room,
+Sessions => room,
 Transcript => room,
 Search => room,
 Typeahead => room,
@@ -102,7 +103,7 @@ pub fn next_action(state: DeadEnd) -> NextAction {
             "The contest output was malformed. Rerun the contest command; reply retry cannot restart it."
         }
         DeadEnd::Accounting => {
-            "Wait for accounting to settle, or press Esc to dismiss this notice. Cost unknown: pending is a held reserve, unknown counts calls without a final cost. Open F8 for budget details before another run."
+            "Wait for accounting to settle, or press Esc to dismiss this notice. Cost unknown: pending is a held reserve, unknown counts calls without a final cost. Use /help participants for the budget terms before another run."
         }
         DeadEnd::Error => "Read the error details; use /help for available actions.",
         DeadEnd::Recipient => "Add @all or a member name, then press Enter.",
@@ -140,6 +141,14 @@ pub fn recovery_message(app: &crate::app::App, dead_end: DeadEnd) -> String {
             "Review results with {} or start a new contest.",
             crate::widgets::contest_status::result_action(&app.session, state)
         );
+    }
+    if app
+        .session
+        .last_error
+        .as_deref()
+        .is_some_and(|message| message.contains("Storage operation failed:"))
+    {
+        return "Your draft is kept. Repair storage, then press Enter again. If active work was interrupted, reopen with squad -r.".into();
     }
     next_action(dead_end).message
 }
@@ -350,11 +359,19 @@ pub fn reference(
     vars: &std::collections::BTreeMap<squad_protocol::parser::VariableName, u8>,
 ) -> String {
     match ctx {
-        HelpContext::Commands => squad_protocol::parser::SLASH_COMMANDS
-            .iter()
-            .map(|(name, _)| format!("{name} {}", command_hint(name)))
-            .collect::<Vec<_>>()
-            .join("\n"),
+        HelpContext::Commands => {
+            let mut lines = squad_protocol::parser::SLASH_COMMANDS
+                .iter()
+                .map(|(name, _)| format!("{name} {}", command_hint(name)))
+                .collect::<Vec<_>>();
+            lines.push("/sessions: List and switch sessions".into());
+            lines.push(format!(
+                "Export scopes: {}",
+                squad_protocol::parser::export_scopes().join(", ")
+            ));
+            lines.push("room exports the transcript. A mode exports its latest contest; an optional contestId selects an exact result in this room.".into());
+            lines.join("\n")
+        }
         HelpContext::Settings => squad_protocol::parser::VARIABLE_INVENTORY
             .iter()
             .map(|v| {
@@ -379,7 +396,7 @@ pub fn command_hint(name: &str) -> String {
         .find(|(n, _)| *n == name)
         .map_or("", |(_, s)| *s);
     if name == "/help" && hint.is_empty() {
-        "Open context help [topic]".into()
+        "[topic] · Open context help".into()
     } else {
         hint.into()
     }
@@ -497,7 +514,14 @@ pub fn task_context(app: &crate::app::App) -> Option<(HelpContext, String)> {
             "The contest was cancelled; review retained evidence or start again.",
         ),
     };
-    let notice = if outcome == RunOutcome::Running {
+    let notice = if let squad_protocol::ContestState::Selection(selection) = state
+        && selection.state == squad_protocol::ContestSelectionStatus::AwaitingPick
+    {
+        let count = selection.required_picks;
+        format!(
+            "Waiting for you: Participant selection · {phase}\nChoose {count} eligible @names, names only, then Enter. /stop cancels selection."
+        )
+    } else if outcome == RunOutcome::Running {
         format!(
             "Now running: {} · {phase}\n{explanation}{}",
             topic(mode).title,

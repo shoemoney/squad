@@ -29,6 +29,7 @@ pub struct Answers {
     scenario: Scenario,
     calls: std::sync::Arc<std::sync::atomic::AtomicUsize>,
     executions: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+    prompts: Mutex<std::collections::BTreeSet<String>>,
 }
 
 fn input_from(body: &serde_json::Value) -> Option<serde_json::Value> {
@@ -49,12 +50,7 @@ impl Respond for Answers {
         use serde_json::json;
         let body: serde_json::Value = serde_json::from_slice(&r.body).unwrap();
         let Some(input) = input_from(&body) else {
-            if body["messages"].as_array().unwrap().len() == 2
-                && body["messages"][0]["content"]
-                    .as_str()
-                    .unwrap_or("")
-                    .starts_with("PROMPT")
-            {
+            if body["messages"].as_array().unwrap().len() == 2 && self.is_execution(&body) {
                 let execution = self
                     .executions
                     .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
@@ -95,6 +91,9 @@ impl Respond for Answers {
                 response
             };
         };
+        if let Some(prompt) = input["prompt"].as_str() {
+            self.prompts.lock().unwrap().insert(prompt.to_owned());
+        }
         let stage = input["step"].as_str().unwrap();
         let answer = match stage {
             "cases" => {
@@ -169,6 +168,14 @@ impl Default for Answers {
             scenario: Scenario::Happy,
             calls: Default::default(),
             executions: Default::default(),
+            prompts: Default::default(),
         }
+    }
+}
+
+impl Answers {
+    pub fn is_execution(&self, body: &Value) -> bool {
+        let prompt = body["messages"][0]["content"].as_str().unwrap_or("");
+        prompt.starts_with("PROMPT") || self.prompts.lock().unwrap().contains(prompt)
     }
 }

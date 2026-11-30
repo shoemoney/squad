@@ -33,3 +33,5 @@ pub mod typeahead;
 pub mod help;
 
 pub mod palette;
+
+pub mod session_picker;

@@ -1,0 +1,581 @@
+{"time": 1796027859.007994, "start": "happy", "session": "r2474686", "root": "/var/tmp/ux5-recover-k3rguut1", "provider": 2474686, "size": [80, 24]}
+{"time": 1796027859.0219758, "session": "r2474686", "capture": "before-empty"}
+{"time": 1796027859.025375, "session": "r2474686", "text": "/help commands"}
+{"time": 1796027859.0282772, "session": "r2474686", "keys": ["Enter"]}
+{"time": 1796027859.3348906, "session": "r2474686", "capture": "before-commands"}
+{"time": 1796027859.3375797, "session": "r2474686", "keys": ["PageDown"]}
+{"time": 1796027859.5441349, "session": "r2474686", "capture": "before-commands-bottom"}
+{"time": 1796027859.546963, "session": "r2474686", "keys": ["Escape"]}
+{"time": 1796027859.5506773, "session": "r2474686", "keys": ["C-p"]}
+{"time": 1796027859.7569897, "session": "r2474686", "capture": "before-palette"}
+{"time": 1796027859.7594001, "session": "r2474686", "text": "session"}
+{"time": 1796027859.9740043, "session": "r2474686", "capture": "before-sessions"}
+{"time": 1796027859.9792168, "session": "r2474686", "keys": ["Enter"]}
+{"time": 1796027860.2015328, "session": "r2474686", "capture": "before-mouse-action"}
+{"time": 1796027860.2114232, "session": "r2474686", "keys": ["Escape"]}
+{"time": 1796027860.219899, "start": "happy", "session": "r2474839", "root": "/var/tmp/ux5-recover-wz3t1nax", "provider": 2474839, "size": [80, 24]}
+{"time": 1796027860.2254322, "session": "r2474686", "keys": ["F8"]}
+{"time": 1796027860.2299352, "session": "r2474839", "keys": ["C-c"]}
+{"time": 1796027860.4345422, "session": "r2474686", "capture": "before-models"}
+{"time": 1796027860.4378436, "session": "r2474686", "keys": ["Escape"]}
+{"time": 1796027860.442093, "session": "r2474686", "keys": ["F12"]}
+{"time": 1796027860.6522484, "session": "r2474686", "capture": "before-diagnostics"}
+{"time": 1796027860.6565285, "session": "r2474686", "keys": ["Escape"]}
+{"time": 1796027860.6606786, "session": "r2474686", "text": "@all $debate Tabs or spaces?"}
+{"time": 1796027860.6662698, "session": "r2474686", "keys": ["Enter"]}
+{"time": 1796027864.2861717, "session": "r2474839", "text": "@member0 before full disk"}
+{"time": 1796027864.2911422, "session": "r2474839", "keys": ["Enter"]}
+{"time": 1796027865.6706316, "session": "r2474686", "keys": ["F1"]}
+{"time": 1796027865.8788323, "session": "r2474686", "capture": "before-pick-help"}
+{"time": 1796027865.882518, "session": "r2474686", "keys": ["Escape"]}
+{"time": 1796027867.9817514, "start": "happy", "session": "r2477826", "root": "/var/tmp/ux5-recover-a8aowu51", "provider": 2477826, "size": [80, 24]}
+{"time": 1796027867.9959354, "session": "r2477826", "keys": ["Enter"]}
+{"time": 1796027868.2982872, "session": "r2474839", "capture": "before-disk--before"}
+{"time": 1796027868.313294, "full_disk": "[Errno 28] No space left on device"}
+{"time": 1796027868.3152199, "df": "Filesystem      Size  Used Avail Use% Mounted on\ntmpfs            32M   32M     0 100% /var/tmp/ux5-recover-wz3t1nax/data\n"}
+{"time": 1796027868.3187575, "session": "r2474839", "text": "@member0 after full disk"}
+{"time": 1796027868.321782, "session": "r2474839", "keys": ["Enter"]}
+{"time": 1796027872.333995, "session": "r2474839", "capture": "before-disk--full"}
+{"time": 1796027872.3379033, "session": "r2474839", "keys": ["F1"]}
+{"time": 1796027872.6490946, "session": "r2474839", "capture": "before-disk--help"}
+{"time": 1796027872.6529813, "session": "r2474839", "keys": ["Escape"]}
+{"time": 1796027872.659564, "disk": "filler removed"}
+{"time": 1796027872.6675706, "session": "r2474839", "keys": ["Enter"]}
+{"time": 1796027876.0172598, "session": "r2477826", "capture": "before-prd"}
+{"time": 1796027877.6794562, "session": "r2474839", "capture": "before-disk--freed"}
+{"time": 1796027877.6822972, "session": "r2474839", "keys": ["C-c"]}
+{"time": 1796027878.1231856, "start": "happy", "session": "r2480391", "root": "/var/tmp/ux5-recover-9phyhe3_", "provider": 2480391, "size": [80, 24]}
+{"time": 1796027878.1414592, "session": "r2480391", "keys": ["Enter"]}
+{"time": 1796027881.703506, "session": "r2474839", "capture": "before-disk--restart"}
+{"time": 1796027886.155482, "session": "r2480391", "capture": "before-tune"}
+{"time": 1796027888.2368863, "start": "happy", "session": "r2482418", "root": "/var/tmp/ux5-recover-t6ux5oy7", "provider": 2482418, "size": [80, 24]}
+{"time": 1796027888.253492, "session": "r2482418", "keys": ["Enter"]}
+{"time": 1796027896.2615547, "session": "r2482418", "capture": "before-readback"}
+{"time": 1796027898.3293068, "start": "happy", "session": "r2485550", "root": "/var/tmp/ux5-recover-4sycqw8g", "provider": 2485550, "size": [80, 24]}
+{"time": 1796027898.3450253, "session": "r2485550", "keys": ["Enter"]}
+{"time": 1796027906.351041, "session": "r2485550", "capture": "before-crosscheck"}
+{"time": 1796027908.414923, "start": "slow", "session": "r2487501", "root": "/var/tmp/ux5-recover-4y4ctfry", "provider": 2487501, "size": [80, 24]}
+{"time": 1796027908.4182856, "session": "r2487501", "text": "@member0 Why test?"}
+{"time": 1796027908.4209223, "session": "r2487501", "keys": ["Enter"]}
+{"time": 1796027910.4285245, "session": "r2487501", "capture": "before-wait"}
+{"time": 1796027912.4959385, "start": "accounting-timeout", "session": "r2487827", "root": "/var/tmp/ux5-recover-qgqo93cc", "provider": 2487827, "size": [80, 24]}
+{"time": 1796027912.4992907, "session": "r2487827", "text": "@member0 Why test?"}
+{"time": 1796027912.5027018, "session": "r2487827", "keys": ["Enter"]}
+{"time": 1796027929.50945, "session": "r2487827", "capture": "before-accounting"}
+{"time": 1796028403.6418922, "start": "slow", "session": "r2617415", "root": "/var/tmp/ux5-recover-73c_5fzw", "provider": 2617415, "size": [80, 24]}
+{"time": 1796028403.6517098, "session": "r2617415", "text": "@all $debate Compare designs @judge"}
+{"time": 1796028403.655379, "session": "r2617415", "keys": ["Enter"]}
+{"time": 1796028407.6637137, "session": "r2617415", "text": "@member0 @member1"}
+{"time": 1796028407.67722, "session": "r2617415", "keys": ["Enter"]}
+{"time": 1796028408.2134008, "session": "r2617415", "capture": "before-network--before"}
+{"time": 1796028408.2368987, "network": "private loopback down"}
+{"time": 1796028420.2407634, "session": "r2617415", "keys": ["Escape"]}
+{"time": 1796028420.4473686, "session": "r2617415", "capture": "before-network--down"}
+{"time": 1796028420.4572763, "network": "private loopback restored"}
+{"time": 1796028445.463945, "session": "r2617415", "capture": "before-network--restored"}
+{"time": 1796028445.466706, "session": "r2617415", "text": "/stop"}
+{"time": 1796028445.4691145, "session": "r2617415", "keys": ["Enter"]}
+{"time": 1796028447.492881, "session": "r2617415", "capture": "before-network--stop"}
+{"time": 1796028447.5007095, "session": "r2617415", "text": "@member0 after network restored"}
+{"time": 1796028447.5082965, "session": "r2617415", "keys": ["Enter"]}
+{"time": 1796028453.5171793, "session": "r2617415", "capture": "before-network--next"}
+{"time": 1796029071.4411087, "start": "happy", "session": "r2862327", "root": "/var/tmp/ux5-recover-w13gvo4x", "provider": 2862327, "size": [80, 24]}
+{"time": 1796029071.506219, "session": "r2862327", "text": "@all $census Launch one region first"}
+{"time": 1796029071.5139387, "session": "r2862327", "keys": ["Enter"]}
+{"time": 1796029086.5609775, "session": "r2862327", "capture": "before-census-outside"}
+{"time": 1796029166.8386, "start": "happy", "session": "r2894381", "root": "/var/tmp/ux5-recover-o26ix32_", "provider": 2894381, "size": [80, 24]}
+{"time": 1796029166.8472502, "geometry": "80x24", "label": "after-empty"}
+{"time": 1796029166.8615577, "session": "r2894381", "capture": "after-empty"}
+{"time": 1796029166.8671389, "session": "r2894381", "text": "/help commands"}
+{"time": 1796029166.8961654, "session": "r2894381", "keys": ["Enter"]}
+{"time": 1796029167.2034404, "geometry": "80x24", "label": "after-commands"}
+{"time": 1796029167.2190506, "session": "r2894381", "capture": "after-commands"}
+{"time": 1796029167.2264435, "session": "r2894381", "keys": ["PageDown"]}
+{"time": 1796029167.4614263, "geometry": "80x24", "label": "after-commands-scopes"}
+{"time": 1796029167.4766598, "session": "r2894381", "capture": "after-commands-scopes"}
+{"time": 1796029167.4829416, "session": "r2894381", "keys": ["Escape"]}
+{"time": 1796029167.4911084, "session": "r2894381", "keys": ["C-p"]}
+{"time": 1796029167.5988262, "session": "r2894381", "text": ""}
+{"time": 1796029167.7661624, "geometry": "80x24", "label": "after-palette"}
+{"time": 1796029167.7952645, "session": "r2894381", "capture": "after-palette"}
+{"time": 1796029167.824415, "session": "r2894381", "keys": ["Escape"]}
+{"time": 1796029167.8381581, "session": "r2894381", "keys": ["C-p"]}
+{"time": 1796029167.9623234, "session": "r2894381", "text": "session"}
+{"time": 1796029168.1205814, "geometry": "80x24", "label": "after-session-palette"}
+{"time": 1796029168.165272, "session": "r2894381", "capture": "after-session-palette"}
+{"time": 1796029168.1771586, "session": "r2894381", "keys": ["Enter"]}
+{"time": 1796029168.2080405, "start": "happy", "session": "r2895228", "root": "/var/tmp/ux5-recover-odldndi5", "provider": 2895228, "size": [80, 24]}
+{"time": 1796029168.2116804, "session": "r2895228", "keys": ["C-c"]}
+{"time": 1796029168.4856253, "geometry": "80x24", "label": "after-session-picker-one"}
+{"time": 1796029168.499937, "session": "r2894381", "capture": "after-session-picker-one"}
+{"time": 1796029168.5057619, "session": "r2894381", "keys": ["Escape"]}
+{"time": 1796029168.5171247, "session": "r2894381", "keys": ["F8"]}
+{"time": 1796029168.72719, "geometry": "80x24", "label": "after-models"}
+{"time": 1796029168.7422178, "session": "r2894381", "capture": "after-models"}
+{"time": 1796029168.7477334, "session": "r2894381", "keys": ["q"]}
+{"time": 1796029168.7551532, "session": "r2894381", "keys": ["F12"]}
+{"time": 1796029168.9627473, "geometry": "80x24", "label": "after-diagnostics"}
+{"time": 1796029168.974524, "session": "r2894381", "capture": "after-diagnostics"}
+{"time": 1796029168.9838166, "session": "r2894381", "keys": ["q"]}
+{"time": 1796029168.9950433, "session": "r2894381", "keys": ["F1"]}
+{"time": 1796029169.2260082, "geometry": "80x24", "label": "after-help-close"}
+{"time": 1796029169.2401392, "session": "r2894381", "capture": "after-help-close"}
+{"time": 1796029169.2436464, "session": "r2894381", "keys": ["q"]}
+{"time": 1796029169.2468154, "session": "r2894381", "text": "@all $debate tabs or spaces"}
+{"time": 1796029169.259945, "session": "r2894381", "keys": ["Enter"]}
+{"time": 1796029169.7837684, "session": "r2894381", "keys": ["F1"]}
+{"time": 1796029169.9869719, "geometry": "80x24", "label": "after-pick-help"}
+{"time": 1796029169.9914198, "session": "r2894381", "capture": "after-pick-help"}
+{"time": 1796029169.994233, "session": "r2894381", "keys": ["Escape"]}
+{"time": 1796029172.1664135, "start": "accounting-timeout", "session": "r2897614", "root": "/var/tmp/ux5-recover-1acn2mzq", "provider": 2897614, "size": [80, 24]}
+{"time": 1796029172.1733353, "session": "r2897614", "text": "@member0 Why test software?"}
+{"time": 1796029172.1806684, "session": "r2897614", "keys": ["Enter"]}
+{"time": 1796029172.3131475, "session": "r2895228", "text": "@member0 before full disk"}
+{"time": 1796029172.3200672, "session": "r2895228", "keys": ["Enter"]}
+{"time": 1796029175.5915067, "start": "slow", "session": "r2898831", "root": "/var/tmp/ux5-recover-071_88qz", "provider": 2898831, "size": [80, 24]}
+{"time": 1796029175.599817, "session": "r2898831", "text": "@all $debate Compare designs @judge"}
+{"time": 1796029175.60854, "session": "r2898831", "keys": ["Enter"]}
+{"time": 1796029176.3289137, "geometry": "80x24", "label": "after-disk--before"}
+{"time": 1796029176.3484674, "session": "r2895228", "capture": "after-disk--before"}
+{"time": 1796029176.374695, "full_disk": "[Errno 28] No space left on device"}
+{"time": 1796029176.3794122, "df": "Filesystem      Size  Used Avail Use% Mounted on\ntmpfs            32M   32M     0 100% /var/tmp/ux5-recover-odldndi5/data\n"}
+{"time": 1796029176.387683, "session": "r2895228", "text": "@member0 after full disk"}
+{"time": 1796029176.3937638, "session": "r2895228", "keys": ["Enter"]}
+{"time": 1796029179.6206381, "session": "r2898831", "text": "@member0 @member1"}
+{"time": 1796029179.6271048, "session": "r2898831", "keys": ["Enter"]}
+{"time": 1796029180.136796, "geometry": "80x24", "label": "after-network--before"}
+{"time": 1796029180.1511827, "session": "r2898831", "capture": "after-network--before"}
+{"time": 1796029180.17193, "network": "private loopback down"}
+{"time": 1796029180.4019058, "geometry": "80x24", "label": "after-disk--full"}
+{"time": 1796029180.4191897, "session": "r2895228", "capture": "after-disk--full"}
+{"time": 1796029180.4262722, "session": "r2895228", "keys": ["F1"]}
+{"time": 1796029180.7340963, "geometry": "80x24", "label": "after-disk--help"}
+{"time": 1796029180.748551, "session": "r2895228", "capture": "after-disk--help"}
+{"time": 1796029180.7538142, "session": "r2895228", "keys": ["Escape"]}
+{"time": 1796029180.761979, "disk": "filler removed"}
+{"time": 1796029180.7684772, "session": "r2895228", "keys": ["Enter"]}
+{"time": 1796029185.7762575, "geometry": "80x24", "label": "after-disk--freed"}
+{"time": 1796029185.7871757, "session": "r2895228", "capture": "after-disk--freed"}
+{"time": 1796029185.794117, "session": "r2895228", "keys": ["C-c"]}
+{"time": 1796029189.1903527, "geometry": "80x24", "label": "after-accounting"}
+{"time": 1796029189.2132533, "session": "r2897614", "capture": "after-accounting"}
+{"time": 1796029189.219073, "session": "r2897614", "text": "/help participants"}
+{"time": 1796029189.2249525, "session": "r2897614", "keys": ["Enter"]}
+{"time": 1796029189.5311608, "geometry": "80x24", "label": "after-budget-help"}
+{"time": 1796029189.5522327, "session": "r2897614", "capture": "after-budget-help"}
+{"time": 1796029189.850116, "geometry": "80x24", "label": "after-disk--restart"}
+{"time": 1796029189.8682127, "session": "r2895228", "capture": "after-disk--restart"}
+{"time": 1796029191.8571575, "start": "happy", "session": "r2905641", "root": "/var/tmp/ux5-recover-g80luvba", "provider": 2905641, "size": [80, 24]}
+{"time": 1796029191.8642328, "session": "r2905641", "text": "@member0 FIRST session marker"}
+{"time": 1796029191.8691344, "session": "r2905641", "keys": ["Enter"]}
+{"time": 1796029192.2181714, "session": "r2898831", "keys": ["Escape"]}
+{"time": 1796029192.325126, "session": "r2905641", "keys": ["C-c"]}
+{"time": 1796029192.4256613, "geometry": "80x24", "label": "after-network--down"}
+{"time": 1796029192.4441934, "session": "r2898831", "capture": "after-network--down"}
+{"time": 1796029192.4682243, "network": "private loopback restored"}
+{"time": 1796029195.5102024, "session": "r2905641", "text": "@member0 SECOND session marker"}
+{"time": 1796029195.52321, "session": "r2905641", "keys": ["Enter"]}
+{"time": 1796029195.7081966, "session": "r2905641", "text": "draft belongs to SECOND"}
+{"time": 1796029195.8075044, "session": "r2905641", "keys": ["C-p"]}
+{"time": 1796029195.9462347, "session": "r2905641", "text": "sessions"}
+{"time": 1796029196.1120458, "session": "r2905641", "keys": ["Enter"]}
+{"time": 1796029196.435237, "geometry": "80x24", "label": "after-sessions-list"}
+{"time": 1796029196.4556885, "session": "r2905641", "capture": "after-sessions-list"}
+{"time": 1796029196.488443, "session": "r2905641", "keys": ["Down"]}
+{"time": 1796029196.6022887, "session": "r2905641", "keys": ["Enter"]}
+{"time": 1796029196.8425908, "geometry": "80x24", "label": "after-session-locked"}
+{"time": 1796029196.871907, "session": "r2905641", "capture": "after-session-locked"}
+{"time": 1796029196.8928208, "session": "r2905641", "keys": ["Escape"]}
+{"time": 1796029196.9235513, "session": "r2905641", "keys": ["C-p"]}
+{"time": 1796029197.0302234, "session": "r2905641", "text": "sessions"}
+{"time": 1796029197.2164974, "session": "r2905641", "keys": ["Enter"]}
+{"time": 1796029197.4402165, "session": "r2905641", "keys": ["Down", "Enter"]}
+{"time": 1796029197.6516674, "geometry": "80x24", "label": "after-switched-first"}
+{"time": 1796029197.6904898, "session": "r2905641", "capture": "after-switched-first"}
+{"time": 1796029197.6946654, "session": "r2905641", "keys": ["C-p"]}
+{"time": 1796029197.8042614, "session": "r2905641", "text": "sessions"}
+{"time": 1796029197.976861, "session": "r2905641", "keys": ["Enter"]}
+{"time": 1796029198.186266, "session": "r2905641", "keys": ["Down", "Enter"]}
+{"time": 1796029198.4122114, "geometry": "80x24", "label": "after-switch-restored-draft"}
+{"time": 1796029198.4322047, "session": "r2905641", "capture": "after-switch-restored-draft"}
+{"time": 1796029198.4432395, "session": "r2905641", "keys": ["C-c"]}
+{"time": 1796029199.458355, "session_round_trip": {"first": "01a22bae-8eec-7335-b358-6fea160601d2", "second": "01a22bae-9ce8-7240-9ff0-55e2dfeace42", "draft_retained": true}}
+{"time": 1796029201.6292496, "start": "stream-barrier", "session": "r2909443", "root": "/var/tmp/ux5-recover-_0018pfp", "provider": 2909443, "size": [80, 24]}
+{"time": 1796029201.6402383, "session": "r2909443", "text": "@member0 test recovery"}
+{"time": 1796029201.6515763, "session": "r2909443", "keys": ["Enter"]}
+{"time": 1796029201.8299568, "geometry": "80x24", "label": "after-first-token-barrier"}
+{"time": 1796029201.8480644, "session": "r2909443", "capture": "after-first-token-barrier"}
+{"time": 1796029202.2378595, "geometry": "80x24", "label": "after-first-token-killed"}
+{"time": 1796029202.2648628, "session": "r2909443", "capture": "after-first-token-killed"}
+{"time": 1796029204.365107, "geometry": "80x24", "label": "after-first-token-resumed"}
+{"time": 1796029204.38175, "session": "r2909443", "capture": "after-first-token-resumed"}
+{"time": 1796029204.602531, "geometry": "80x24", "label": "after-first-token-released"}
+{"time": 1796029204.614597, "session": "r2909443", "capture": "after-first-token-released"}
+{"time": 1796029204.622523, "barrier_work": [["completed", 1]]}
+{"time": 1796029206.738254, "start": "happy", "session": "r2912830", "root": "/var/tmp/ux5-recover-0z4xaxp2", "provider": 2912830, "size": [80, 24]}
+{"time": 1796029206.785092, "session": "r2912830", "keys": ["Enter"]}
+{"time": 1796029217.4727974, "geometry": "80x24", "label": "after-network--restored"}
+{"time": 1796029217.524796, "session": "r2898831", "capture": "after-network--restored"}
+{"time": 1796029217.5313773, "session": "r2898831", "text": "/stop"}
+{"time": 1796029217.5471313, "session": "r2898831", "keys": ["Enter"]}
+{"time": 1796029219.5563471, "geometry": "80x24", "label": "after-network--stop"}
+{"time": 1796029219.571545, "session": "r2898831", "capture": "after-network--stop"}
+{"time": 1796029219.5962098, "session": "r2898831", "text": "@member0 after network restored"}
+{"time": 1796029219.6041157, "session": "r2898831", "keys": ["Enter"]}
+{"time": 1796029225.6212268, "geometry": "80x24", "label": "after-network--next"}
+{"time": 1796029225.6472342, "session": "r2898831", "capture": "after-network--next"}
+{"time": 1796029254.0281868, "start": "happy", "session": "r2937578", "root": "/var/tmp/ux5-recover-25dn9ipp", "provider": 2937578, "size": [80, 24]}
+{"time": 1796029254.0371423, "session": "r2937578", "keys": ["C-c"]}
+{"time": 1796029257.1795516, "session": "r2937578", "keys": ["Enter"]}
+{"time": 1796029269.2026534, "geometry": "80x24", "label": "before-crosscheck-twelve"}
+{"time": 1796029269.2211204, "session": "r2937578", "capture": "before-crosscheck-twelve"}
+{"time": 1796029269.2326424, "session": "r2937578", "keys": ["F1"]}
+{"time": 1796029269.4408906, "geometry": "80x24", "label": "before-crosscheck-twelve-help"}
+{"time": 1796029269.460217, "session": "r2937578", "capture": "before-crosscheck-twelve-help"}
+{"time": 1796029271.5964587, "start": "happy", "session": "r2946457", "root": "/var/tmp/ux5-recover-a8lvuopi", "provider": 2946457, "size": [80, 24]}
+{"time": 1796029271.6336665, "session": "r2946457", "keys": ["Enter"]}
+{"time": 1796029274.526043, "geometry": "80x24", "label": "after-prd-help-example"}
+{"time": 1796029274.5411472, "session": "r2912830", "capture": "after-prd-help-example"}
+{"time": 1796029274.5413294, "help_example": "prd", "failures": [], "final_state": {"contestId": "01a22bae-d102-7614-bfeb-9095c90fc63f", "stateVersion": 21, "state": "COMPLETE", "stepId": "01a22baf-d984-709c-a47a-ce7dd37fcf2e", "round": 0, "artifactEventIds": ["01a22bae-d1ad-70f9-9b44-71df1508908b", "01a22bae-d234-712a-aa10-584280a81b6e", "01a22bae-d2b4-7658-a566-6b90790b81cc", "01a22bae-d33e-7431-9369-5e789b37ce06", "01a22bae-d3c1-7746-b468-af634f86eb5b", "01a22bae-d442-70e8-afee-08cdb3b36023", "01a22bae-d4c2-7313-a886-ec6f78e26a2a", "01a22bae-edfc-7409-9ced-c0d80a9416fb", "01a22bae-f25d-7011-b38a-eade0af28673", "01a22bae-f624-7499-812f-3c56594535fc", "01a22bae-f9e7-70cb-ac34-9a7dbb523a2e", "01a22bae-fd9c-70ba-8389-a3e5b9020b8f", "01a22baf-014e-774b-8a0b-1ed4c422c57d", "01a22baf-04e1-70cc-a221-1a167d82541f", "01a22baf-0895-75bd-921e-c7d554a5008a", "01a22baf-43b8-750c-a94a-1280335e6be6", "01a22baf-4932-7209-89ea-36f23d75fbaf", "01a22baf-4efc-74ba-a3bc-91c3b458d5b7", "01a22baf-53ae-7182-bce6-66e4ed7c2c90", "01a22baf-5979-732f-aa47-401fb5f12fb9", "01a22baf-5e32-736a-b0cd-650431be6de2", "01a22baf-6301-74e1-abe0-66f61494e9b7", "01a22baf-67d2-72d4-925e-21d1dcbfe357", "01a22baf-851d-7729-8116-41adb2983e8f", "01a22baf-8c8e-7574-83f7-60612694df57", "01a22baf-9356-7097-8c00-ecd19599d928", "01a22baf-9a2e-7114-9861-d3158b5d1e3b", "01a22baf-a11d-75ac-bbe3-31e199b19732", "01a22baf-a7f9-721e-a5b7-35387c62cbc8", "01a22baf-aeec-7251-b96b-9076859791db", "01a22baf-b59b-721f-99f3-5b48d0725e4b", "01a22baf-d8d8-7387-a74e-ec8d3cf4f789"], "terminalReason": "saved_with_findings"}}
+{"time": 1796029276.653869, "start": "happy", "session": "r2948770", "root": "/var/tmp/ux5-recover-a_via0t7", "provider": 2948770, "size": [80, 24]}
+{"time": 1796029276.6818128, "session": "r2948770", "keys": ["Enter"]}
+{"time": 1796029279.6684566, "geometry": "80x24", "label": "before-cli-help-80"}
+{"time": 1796029279.6844118, "session": "before-cli-help-80", "capture": "before-cli-help-80"}
+{"time": 1796029280.3508112, "geometry": "80x24", "label": "after-tune-help-example"}
+{"time": 1796029280.363164, "session": "r2948770", "capture": "after-tune-help-example"}
+{"time": 1796029280.3633213, "help_example": "tune", "failures": [], "final_state": {"contestId": "01a22baf-e219-7382-a0ec-f4687e0cda22", "stateVersion": 26, "state": "COMPLETE", "stepId": null, "round": 1, "artifactEventIds": ["01a22baf-e234-700f-9924-96865c7b8bd2", "01a22baf-e234-700f-9924-9688f77338d5", "01a22baf-e235-767c-935e-70956e21ff85", "01a22baf-e236-7635-bc41-839293e84e7f", "01a22baf-e235-767c-935e-7097f9006c11", "01a22baf-e233-765b-b036-83b390fecf58", "01a22baf-e236-7635-bc41-8394a046274d", "01a22baf-e50f-72b1-b0c9-ab8c6e09f340", "01a22baf-e57c-73f8-bb22-2f081fd81448", "01a22baf-e57f-7517-aa1d-4a5c8cb4b922", "01a22baf-e5f0-75a0-b721-6acc172a3f21", "01a22baf-e64b-70ba-a4d1-4e4ec7a70ac4", "01a22baf-e6b0-705f-86cc-e1efee64a2ae", "01a22baf-e715-7290-a1c5-ee704034d450", "01a22baf-e71d-752b-be8d-2c1911c028b5", "01a22baf-e71b-70d7-a3ec-daa399a4f203", "01a22baf-e719-7498-adcd-92ceaafae397", "01a22baf-e807-72fc-a2de-745e24800127", "01a22baf-e809-71ae-a9d9-bc166117576d", "01a22baf-e80a-7219-9ea3-e20850fb2f95", "01a22baf-e80c-74d0-9ea5-60d759194d50", "01a22baf-e873-77fd-94f9-771ced0b86f5", "01a22baf-e8d9-74bc-82c6-9b3a800d1dcf", "01a22baf-e945-76ca-9575-b5638fd4ee19", "01a22baf-e9b5-71fb-8a30-2d3831df490a", "01a22baf-ea57-75d5-be00-9c5ef43dcecb", "01a22baf-eab6-70dc-b736-be61a6041dc7", "01a22baf-eb1a-7493-b6bb-17fae7b94cdd", "01a22baf-eb7b-721a-abe1-be6b66343069", "01a22baf-ebf0-767d-9ff5-fcae16a2a654", "01a22baf-ec7e-7398-bc22-945b22114fe2", "01a22baf-ec80-72c9-a069-02b9272ee5fa", "01a22baf-ec82-77bf-8f06-15451726feb0", "01a22baf-ece2-72d3-8206-a44fc8926d8b", "01a22baf-ed43-7776-a311-98dc7ae4a04b", "01a22baf-eda4-7789-a6e8-b16ea7398ab2", "01a22baf-ee19-755f-bfd8-88fe6df19fd4", "01a22baf-ee93-76b5-8c0a-fc8bb925c096", "01a22baf-ef28-771a-92c0-3e692b8d62b4", "01a22baf-efa0-753c-ba16-cd22e168be19", "01a22baf-efa2-7554-b87b-88eb2d2db2d3"], "terminalReason": "tuned"}}
+{"time": 1796029281.7704666, "geometry": "80x24", "label": "after-cli-help-80"}
+{"time": 1796029281.7876153, "session": "after-cli-help-80", "capture": "after-cli-help-80"}
+{"time": 1796029282.479174, "start": "happy", "session": "r2951898", "root": "/var/tmp/ux5-recover-y9eovhi5", "provider": 2951898, "size": [80, 24]}
+{"time": 1796029282.5084796, "session": "r2951898", "keys": ["Enter"]}
+{"time": 1796029283.6608233, "geometry": "80x24", "label": "after-crosscheck-twelve"}
+{"time": 1796029283.6879346, "session": "r2946457", "capture": "after-crosscheck-twelve"}
+{"time": 1796029283.6959286, "session": "r2946457", "keys": ["F1"]}
+{"time": 1796029283.8981757, "geometry": "80x24", "label": "before-install-80"}
+{"time": 1796029283.9067535, "geometry": "80x24", "label": "after-crosscheck-twelve-help"}
+{"time": 1796029283.9228802, "session": "before-install-80", "capture": "before-install-80"}
+{"time": 1796029283.933295, "session": "r2946457", "capture": "after-crosscheck-twelve-help"}
+{"time": 1796029286.0123816, "geometry": "80x24", "label": "after-install-80"}
+{"time": 1796029286.0307288, "session": "after-install-80", "capture": "after-install-80"}
+{"time": 1796029288.1029046, "geometry": "80x24", "label": "before-fixture-list-80"}
+{"time": 1796029288.1221368, "session": "before-fixture-list-80", "capture": "before-fixture-list-80"}
+{"time": 1796029290.2108562, "geometry": "80x24", "label": "after-fixture-list-80"}
+{"time": 1796029290.2298968, "session": "after-fixture-list-80", "capture": "after-fixture-list-80"}
+{"time": 1796029302.410153, "start": "stream-barrier", "session": "r2964390", "root": "/var/tmp/ux5-recover-vz50u3nq", "provider": 2964390, "size": [80, 24]}
+{"time": 1796029302.4197547, "session": "r2964390", "keys": ["C-c"]}
+{"time": 1796029305.570927, "session": "r2964390", "text": "@member0 background write interruption"}
+{"time": 1796029305.5806744, "session": "r2964390", "keys": ["Enter"]}
+{"time": 1796029305.8250573, "geometry": "80x24", "label": "after-background-disk-before-full"}
+{"time": 1796029305.845608, "session": "r2964390", "capture": "after-background-disk-before-full"}
+{"time": 1796029305.8716154, "background_full_disk": "[Errno 28] No space left on device"}
+{"time": 1796029308.8985343, "geometry": "80x24", "label": "after-background-disk-full"}
+{"time": 1796029308.9149356, "session": "r2964390", "capture": "after-background-disk-full"}
+{"time": 1796029308.9231443, "session": "r2964390", "keys": ["F1"]}
+{"time": 1796029309.217275, "geometry": "80x24", "label": "after-background-disk-help"}
+{"time": 1796029309.237381, "session": "r2964390", "capture": "after-background-disk-help"}
+{"time": 1796029309.2431421, "session": "r2964390", "keys": ["Escape"]}
+{"time": 1796029309.2641358, "session": "r2964390", "keys": ["C-c"]}
+{"time": 1796029317.3441648, "geometry": "80x24", "label": "after-background-disk-reopened"}
+{"time": 1796029317.3608694, "session": "r2964390", "capture": "after-background-disk-reopened"}
+{"time": 1796029317.406177, "session": "r2964390", "text": "@member0 after repaired background write"}
+{"time": 1796029317.4161665, "session": "r2964390", "keys": ["Enter"]}
+{"time": 1796029320.4271502, "geometry": "80x24", "label": "after-background-disk-next"}
+{"time": 1796029320.4530952, "session": "r2964390", "capture": "after-background-disk-next"}
+{"time": 1796029364.8426814, "geometry": "80x24", "label": "after-readback-help-example"}
+{"time": 1796029364.9113574, "session": "r2951898", "capture": "after-readback-help-example"}
+{"time": 1796029364.9373918, "help_example": "readback", "failures": [], "final_state": {"contestId": "01a22baf-f8cc-73c4-a79c-2340d422e61b", "stateVersion": 10, "state": "COMPLETE", "stepId": null, "round": 1, "artifactEventIds": ["01a22baf-f8dc-76a5-9a94-08da72bead5a", "01a22baf-f8dd-7430-b05d-156fd14b7ad9", "01a22baf-f8dd-7430-b05d-1571d06df6dc", "01a22baf-f8dd-7430-b05d-157330fce408", "01a22baf-f8de-734d-a410-6a8a17390900", "01a22baf-f8de-734d-a410-6a8c6d41d80b", "01a22baf-f8de-734d-a410-6a8e740da014", "01a22baf-fc6f-7232-873b-9a279eca3b79", "01a22bb1-39f1-7617-89c3-e72b952ff197"], "terminalReason": "no_readings_chosen"}}
+{"time": 1796029367.1137245, "start": "happy", "session": "r3000722", "root": "/var/tmp/ux5-recover-6yq4izvi", "provider": 3000722, "size": [80, 24]}
+{"time": 1796029367.142138, "session": "r3000722", "keys": ["Enter"]}
+{"time": 1796029373.0728366, "session": "r3000722", "text": "/continue"}
+{"time": 1796029373.0931375, "session": "r3000722", "keys": ["Enter"]}
+{"time": 1796029376.1602657, "geometry": "80x24", "label": "after-census-help-example"}
+{"time": 1796029376.225324, "session": "r3000722", "capture": "after-census-help-example"}
+{"time": 1796029376.2255442, "help_example": "census", "failures": [], "final_state": {"contestId": "01a22bb1-4364-75f3-8d62-713fe2db490d", "stateVersion": 22, "status": "COMPLETE", "pass": 2, "planVersion": 1, "stepId": null, "artifactEventIds": ["01a22bb1-4541-71a5-a15c-a6bf48a99e33", "01a22bb1-4550-739e-85ba-4c157cbe7d3b", "01a22bb1-455f-7065-a34b-1dd2fa7ce05d", "01a22bb1-456e-76f4-9954-99cead26ac00", "01a22bb1-457d-70d8-99b2-7a2d205e584e", "01a22bb1-458c-7766-bca6-9fb2ba820fd4", "01a22bb1-459a-73b7-b22e-7c2ad4ea057e", "01a22bb1-497c-770a-9fc3-a6192dd4736c", "01a22bb1-4a5b-7096-838b-0d9b09724fba", "01a22bb1-4a89-7609-9b8b-8efab9b42c56", "01a22bb1-4ab7-738d-b2fb-1b91e1938e43", "01a22bb1-4ae5-7566-84ee-3da065aa0075", "01a22bb1-4b16-7757-9e03-cf11f42983a1", "01a22bb1-4b45-702d-bdc7-36c3dd07ee44", "01a22bb1-4b74-77ce-bb28-6fae798cadc2", "01a22bb1-5912-756c-8d13-41370d212eca", "01a22bb1-5abd-76f1-ba14-718f13040445", "01a22bb1-5ad1-75dc-ba87-a2d6d11f46aa", "01a22bb1-5ae0-7315-a32c-556db885c803", "01a22bb1-5af2-720f-a036-2e0ebb55cd21", "01a22bb1-5b04-756e-9e0c-5eba20342541", "01a22bb1-5b15-723b-b770-a41084655219", "01a22bb1-5b27-7261-91d3-6c74ed05fee1", "01a22bb1-5f08-737a-b357-545011eb0163", "01a22bb1-5fd7-7100-b03a-6a00b520b2f7", "01a22bb1-600f-7369-9d20-7fa7d878e9fb", "01a22bb1-6047-7407-8326-0b5c6bb9067b", "01a22bb1-6080-755b-9832-9838d1c2744a", "01a22bb1-60bc-70c9-b72d-69ff0120dff5", "01a22bb1-60f8-77b0-b950-3fa4f276edd5", "01a22bb1-613c-702d-9f74-5cf7077b019f", "01a22bb1-6494-70e5-9996-a0c8195ff271"], "unfinishedWorkIds": [], "terminalReason": "Pass limit reached"}}
+{"time": 1796029693.0715985, "start": "happy", "session": "r3147383", "root": "/var/tmp/ux5-recover-qguxwppu", "provider": 3147383, "size": [80, 24]}
+{"time": 1796029693.0755239, "geometry": "80x24", "label": "after-empty"}
+{"time": 1796029693.0824833, "session": "r3147383", "capture": "after-empty"}
+{"time": 1796029693.0851972, "session": "r3147383", "text": "/help commands"}
+{"time": 1796029693.0931652, "session": "r3147383", "keys": ["Enter"]}
+{"time": 1796029693.3997643, "geometry": "80x24", "label": "after-commands"}
+{"time": 1796029693.4068375, "session": "r3147383", "capture": "after-commands"}
+{"time": 1796029693.4095807, "session": "r3147383", "keys": ["PageDown"]}
+{"time": 1796029693.6423056, "geometry": "80x24", "label": "after-commands-scopes"}
+{"time": 1796029693.6853132, "session": "r3147383", "capture": "after-commands-scopes"}
+{"time": 1796029693.6947653, "session": "r3147383", "keys": ["Escape"]}
+{"time": 1796029693.700833, "session": "r3147383", "keys": ["C-p"]}
+{"time": 1796029693.8151515, "session": "r3147383", "text": ""}
+{"time": 1796029693.9932423, "geometry": "80x24", "label": "after-palette"}
+{"time": 1796029694.007603, "session": "r3147383", "capture": "after-palette"}
+{"time": 1796029694.0158882, "session": "r3147383", "keys": ["Escape"]}
+{"time": 1796029694.0263867, "session": "r3147383", "keys": ["C-p"]}
+{"time": 1796029694.133962, "session": "r3147383", "text": "session"}
+{"time": 1796029694.2777326, "start": "slow", "session": "r3148015", "root": "/var/tmp/ux5-recover-bm2dxivq", "provider": 3148015, "size": [80, 24]}
+{"time": 1796029694.2910302, "geometry": "80x24", "label": "after-session-palette"}
+{"time": 1796029694.2963383, "session": "r3148015", "text": "@all $debate Compare designs @judge"}
+{"time": 1796029694.3031762, "session": "r3148015", "keys": ["Enter"]}
+{"time": 1796029694.3043222, "session": "r3147383", "capture": "after-session-palette"}
+{"time": 1796029694.3071735, "session": "r3147383", "keys": ["Enter"]}
+{"time": 1796029694.6178467, "geometry": "80x24", "label": "after-session-picker-one"}
+{"time": 1796029694.634906, "session": "r3147383", "capture": "after-session-picker-one"}
+{"time": 1796029694.6421292, "session": "r3147383", "keys": ["Escape"]}
+{"time": 1796029694.6508994, "session": "r3147383", "keys": ["F8"]}
+{"time": 1796029694.861746, "geometry": "80x24", "label": "after-models"}
+{"time": 1796029694.8787858, "session": "r3147383", "capture": "after-models"}
+{"time": 1796029694.8863838, "session": "r3147383", "keys": ["q"]}
+{"time": 1796029694.895738, "session": "r3147383", "keys": ["F12"]}
+{"time": 1796029695.1057777, "geometry": "80x24", "label": "after-diagnostics"}
+{"time": 1796029695.1180809, "session": "r3147383", "capture": "after-diagnostics"}
+{"time": 1796029695.1239283, "session": "r3147383", "keys": ["q"]}
+{"time": 1796029695.1342518, "session": "r3147383", "keys": ["F1"]}
+{"time": 1796029695.3421204, "geometry": "80x24", "label": "after-help-close"}
+{"time": 1796029695.3559496, "session": "r3147383", "capture": "after-help-close"}
+{"time": 1796029695.3638594, "session": "r3147383", "keys": ["q"]}
+{"time": 1796029695.3731155, "session": "r3147383", "text": "@all $debate tabs or spaces"}
+{"time": 1796029695.3816535, "session": "r3147383", "keys": ["Enter"]}
+{"time": 1796029695.865278, "session": "r3147383", "keys": ["F1"]}
+{"time": 1796029696.0779033, "geometry": "80x24", "label": "after-pick-help"}
+{"time": 1796029696.0912569, "session": "r3147383", "capture": "after-pick-help"}
+{"time": 1796029696.0947506, "session": "r3147383", "keys": ["Escape"]}
+{"time": 1796029698.2593012, "start": "accounting-timeout", "session": "r3149913", "root": "/var/tmp/ux5-recover-_pbi0vf3", "provider": 3149913, "size": [80, 24]}
+{"time": 1796029698.2665863, "session": "r3149913", "text": "@member0 Why test software?"}
+{"time": 1796029698.2732613, "session": "r3149913", "keys": ["Enter"]}
+{"time": 1796029698.3105361, "session": "r3148015", "text": "@member0 @member1"}
+{"time": 1796029698.317135, "session": "r3148015", "keys": ["Enter"]}
+{"time": 1796029698.8267126, "geometry": "80x24", "label": "after-network--before"}
+{"time": 1796029698.8421836, "session": "r3148015", "capture": "after-network--before"}
+{"time": 1796029698.860983, "network": "private loopback down"}
+{"time": 1796029710.879185, "session": "r3148015", "keys": ["Escape"]}
+{"time": 1796029711.1082518, "geometry": "80x24", "label": "after-network--down"}
+{"time": 1796029711.1864805, "session": "r3148015", "capture": "after-network--down"}
+{"time": 1796029711.213031, "network": "private loopback restored"}
+{"time": 1796029715.2776635, "geometry": "80x24", "label": "after-accounting"}
+{"time": 1796029715.3466706, "session": "r3149913", "capture": "after-accounting"}
+{"time": 1796029715.3551214, "session": "r3149913", "text": "/help participants"}
+{"time": 1796029715.3617334, "session": "r3149913", "keys": ["Enter"]}
+{"time": 1796029715.6706603, "geometry": "80x24", "label": "after-budget-help"}
+{"time": 1796029715.6889868, "session": "r3149913", "capture": "after-budget-help"}
+{"time": 1796029717.8329964, "start": "happy", "session": "r3156733", "root": "/var/tmp/ux5-recover-xopmee_0", "provider": 3156733, "size": [80, 24]}
+{"time": 1796029717.8485842, "session": "r3156733", "text": "@member0 FIRST session marker"}
+{"time": 1796029717.8606243, "session": "r3156733", "keys": ["Enter"]}
+{"time": 1796029718.1841884, "session": "r3156733", "keys": ["C-c"]}
+{"time": 1796029721.3004413, "session": "r3156733", "text": "@member0 SECOND session marker"}
+{"time": 1796029721.312278, "session": "r3156733", "keys": ["Enter"]}
+{"time": 1796029721.6522272, "session": "r3156733", "text": "draft belongs to SECOND"}
+{"time": 1796029721.7003186, "session": "r3156733", "keys": ["C-p"]}
+{"time": 1796029721.8099732, "session": "r3156733", "text": "sessions"}
+{"time": 1796029721.9697301, "session": "r3156733", "keys": ["Enter"]}
+{"time": 1796029722.4750772, "geometry": "80x24", "label": "after-sessions-list"}
+{"time": 1796029722.500856, "session": "r3156733", "capture": "after-sessions-list"}
+{"time": 1796029722.5125067, "session": "r3156733", "keys": ["Down"]}
+{"time": 1796029722.5241792, "session": "r3156733", "keys": ["Enter"]}
+{"time": 1796029722.8248327, "geometry": "80x24", "label": "after-session-locked"}
+{"time": 1796029722.8619766, "session": "r3156733", "capture": "after-session-locked"}
+{"time": 1796029722.8748322, "session": "r3156733", "keys": ["Escape"]}
+{"time": 1796029722.8849647, "session": "r3156733", "keys": ["C-p"]}
+{"time": 1796029722.9935884, "session": "r3156733", "text": "sessions"}
+{"time": 1796029723.1484795, "session": "r3156733", "keys": ["Enter"]}
+{"time": 1796029723.4735065, "session": "r3156733", "keys": ["Down", "Enter"]}
+{"time": 1796029723.7162848, "geometry": "80x24", "label": "after-switched-first"}
+{"time": 1796029723.7451856, "session": "r3156733", "capture": "after-switched-first"}
+{"time": 1796029723.7552006, "session": "r3156733", "keys": ["C-p"]}
+{"time": 1796029723.868294, "session": "r3156733", "text": "sessions"}
+{"time": 1796029724.026817, "session": "r3156733", "keys": ["Enter"]}
+{"time": 1796029724.2381706, "session": "r3156733", "keys": ["Down", "Enter"]}
+{"time": 1796029724.4750094, "geometry": "80x24", "label": "after-switch-restored-draft"}
+{"time": 1796029724.4900796, "session": "r3156733", "capture": "after-switch-restored-draft"}
+{"time": 1796029724.5001664, "session": "r3156733", "keys": ["C-c"]}
+{"time": 1796029725.5085354, "geometry": "80x24", "label": "after-session-exit"}
+{"time": 1796029725.5238426, "session": "r3156733", "capture": "after-session-exit"}
+{"time": 1796029725.5325422, "session_round_trip": {"first": "01a22bb6-959f-7663-8d5d-873f80a573f5", "second": "01a22bb6-a2d7-762c-bdb7-0a28556f7077", "draft_retained": true}}
+{"time": 1796029727.7812057, "start": "stream-barrier", "session": "r3160612", "root": "/var/tmp/ux5-recover-_utvhjd3", "provider": 3160612, "size": [80, 24]}
+{"time": 1796029727.8132987, "session": "r3160612", "text": "@member0 test recovery"}
+{"time": 1796029727.8240528, "session": "r3160612", "keys": ["Enter"]}
+{"time": 1796029728.0072238, "geometry": "80x24", "label": "after-first-token-barrier"}
+{"time": 1796029728.0234127, "session": "r3160612", "capture": "after-first-token-barrier"}
+{"time": 1796029728.4240258, "geometry": "80x24", "label": "after-first-token-killed"}
+{"time": 1796029728.4453604, "session": "r3160612", "capture": "after-first-token-killed"}
+{"time": 1796029730.5173151, "geometry": "80x24", "label": "after-first-token-resumed"}
+{"time": 1796029730.5362523, "session": "r3160612", "capture": "after-first-token-resumed"}
+{"time": 1796029730.8012216, "geometry": "80x24", "label": "after-first-token-released"}
+{"time": 1796029730.8242795, "session": "r3160612", "capture": "after-first-token-released"}
+{"time": 1796029730.8269198, "barrier_work": [["completed", 1]]}
+{"time": 1796029732.9683697, "start": "happy", "session": "r3162581", "root": "/var/tmp/ux5-recover-o6r88sli", "provider": 3162581, "size": [80, 24]}
+{"time": 1796029733.1872602, "session": "r3162581", "keys": ["Enter"]}
+{"time": 1796029736.3712664, "geometry": "80x24", "label": "after-network--restored"}
+{"time": 1796029736.4685078, "session": "r3148015", "capture": "after-network--restored"}
+{"time": 1796029736.475273, "session": "r3148015", "text": "/stop"}
+{"time": 1796029736.4848177, "session": "r3148015", "keys": ["Enter"]}
+{"time": 1796029738.4981565, "geometry": "80x24", "label": "after-network--stop"}
+{"time": 1796029738.5214245, "session": "r3148015", "capture": "after-network--stop"}
+{"time": 1796029738.5330799, "session": "r3148015", "text": "@member0 after network restored"}
+{"time": 1796029738.5635035, "session": "r3148015", "keys": ["Enter"]}
+{"time": 1796029744.6250107, "geometry": "80x24", "label": "after-network--next"}
+{"time": 1796029744.6578047, "session": "r3148015", "capture": "after-network--next"}
+{"time": 1796029806.7591739, "geometry": "80x24", "label": "after-prd-help-example"}
+{"time": 1796029806.8122082, "session": "r3162581", "capture": "after-prd-help-example"}
+{"time": 1796029806.813469, "help_example": "prd", "failures": [], "final_state": {"contestId": "01a22bb6-d8d1-7161-b156-03c469d32f9e", "stateVersion": 21, "state": "COMPLETE", "stepId": "01a22bb7-f6e6-7299-a8b7-6901e8bae440", "round": 0, "artifactEventIds": ["01a22bb6-d9a4-76f9-8ff3-fc57be4a7dee", "01a22bb6-da1d-7099-a116-869293b9cd1d", "01a22bb6-daa0-77c5-9ac3-df2b176e1ed2", "01a22bb6-db2a-76ee-86b6-5e6cda3dcec1", "01a22bb6-dbaf-727e-974f-9c41367f9cee", "01a22bb6-dc33-70a1-bca0-147a898392ce", "01a22bb6-dcb3-7248-9d4c-2e276c70f78b", "01a22bb6-f68c-7712-8f4c-3a47b18b7583", "01a22bb6-fac8-7280-b3fa-b0756c629240", "01a22bb6-fe62-7141-879a-3cb0ae5521b8", "01a22bb7-0205-763b-8cbf-b13836450947", "01a22bb7-05b1-750d-9e56-e6985a1e34e3", "01a22bb7-0960-7140-a42f-4f9d9606c9d2", "01a22bb7-0d36-769d-92b9-5bd58db28e67", "01a22bb7-10fe-714d-8a99-621b1e447b54", "01a22bb7-4e9c-714a-ae9b-dda22df3c1e4", "01a22bb7-5434-7363-8a55-481d18f350a3", "01a22bb7-58da-739c-995c-33b924bcfe13", "01a22bb7-5d66-7790-81de-8250c766d57f", "01a22bb7-6315-7373-af8f-3dcecf9904b6", "01a22bb7-6807-7766-accc-a805951efca1", "01a22bb7-6cc0-724e-902e-1b7327eeb23a", "01a22bb7-7283-7196-b20c-c9bc45faf97f", "01a22bb7-9025-7110-a13b-db33c5c5852b", "01a22bb7-a1bb-772a-af2f-8943da369530", "01a22bb7-a8ca-7764-84a5-1da750e196dc", "01a22bb7-af9c-734f-b691-182baca3b4ae", "01a22bb7-b653-77bb-832a-c30c1631a076", "01a22bb7-bd2d-7399-9fdb-59d5621d8bb6", "01a22bb7-c414-746f-bd98-31000fb13ff4", "01a22bb7-cadc-7452-88ab-2b4a6376ab5d", "01a22bb7-eec3-737d-9639-64023a1ace97"], "terminalReason": "saved_with_findings"}}
+{"time": 1796029808.9862936, "start": "happy", "session": "r3180931", "root": "/var/tmp/ux5-recover-ukxzwdi8", "provider": 3180931, "size": [80, 24]}
+{"time": 1796029809.0421767, "session": "r3180931", "keys": ["Enter"]}
+{"time": 1796029927.528255, "geometry": "80x24", "label": "before-doctor-80"}
+{"time": 1796029927.5571349, "session": "before-doctor-80", "capture": "before-doctor-80"}
+{"time": 1796029928.0269015, "geometry": "80x24", "label": "after-doctor-80"}
+{"time": 1796029928.0475318, "session": "after-doctor-80", "capture": "after-doctor-80"}
+{"time": 1796029929.1703122, "geometry": "80x24", "label": "before-barrier-unavailable-80"}
+{"time": 1796029929.2449894, "session": "before-barrier-unavailable-80", "capture": "before-barrier-unavailable-80"}
+{"time": 1796030167.4474292, "start": "happy", "session": "r3342911", "root": "/var/tmp/ux5-recover-j68j7241", "provider": 3342911, "size": [80, 24]}
+{"time": 1796030167.4722166, "geometry": "80x24", "label": "after-empty"}
+{"time": 1796030167.5282888, "session": "r3342911", "capture": "after-empty"}
+{"time": 1796030167.5531752, "session": "r3342911", "text": "/help commands"}
+{"time": 1796030167.5651832, "session": "r3342911", "keys": ["Enter"]}
+{"time": 1796030167.9044268, "geometry": "80x24", "label": "after-commands"}
+{"time": 1796030167.9248247, "session": "r3342911", "capture": "after-commands"}
+{"time": 1796030167.9662082, "session": "r3342911", "keys": ["PageDown"]}
+{"time": 1796030168.1831157, "geometry": "80x24", "label": "after-commands-scopes"}
+{"time": 1796030168.206461, "session": "r3342911", "capture": "after-commands-scopes"}
+{"time": 1796030168.21512, "session": "r3342911", "keys": ["Escape"]}
+{"time": 1796030168.2265463, "session": "r3342911", "keys": ["C-p"]}
+{"time": 1796030168.3361547, "session": "r3342911", "text": ""}
+{"time": 1796030168.4975061, "geometry": "80x24", "label": "after-palette"}
+{"time": 1796030168.5181031, "session": "r3342911", "capture": "after-palette"}
+{"time": 1796030168.5311825, "session": "r3342911", "keys": ["Escape"]}
+{"time": 1796030168.5422113, "session": "r3342911", "keys": ["C-p"]}
+{"time": 1796030168.6556435, "session": "r3342911", "text": "session"}
+{"time": 1796030168.730119, "start": "slow", "session": "r3343193", "root": "/var/tmp/ux5-recover-oiv6wttd", "provider": 3343193, "size": [80, 24]}
+{"time": 1796030168.776188, "session": "r3343193", "text": "@all $debate Compare designs @judge"}
+{"time": 1796030168.7861793, "session": "r3343193", "keys": ["Enter"]}
+{"time": 1796030168.8146703, "geometry": "80x24", "label": "after-session-palette"}
+{"time": 1796030168.8321698, "session": "r3342911", "capture": "after-session-palette"}
+{"time": 1796030168.8458776, "session": "r3342911", "keys": ["Enter"]}
+{"time": 1796030169.154059, "geometry": "80x24", "label": "after-session-picker-one"}
+{"time": 1796030169.2184594, "session": "r3342911", "capture": "after-session-picker-one"}
+{"time": 1796030169.2263536, "session": "r3342911", "keys": ["Escape"]}
+{"time": 1796030169.2331326, "session": "r3342911", "keys": ["F8"]}
+{"time": 1796030169.4611428, "geometry": "80x24", "label": "after-models"}
+{"time": 1796030169.480421, "session": "r3342911", "capture": "after-models"}
+{"time": 1796030169.531025, "session": "r3342911", "keys": ["q"]}
+{"time": 1796030169.5491862, "session": "r3342911", "keys": ["F12"]}
+{"time": 1796030169.7652879, "geometry": "80x24", "label": "after-diagnostics"}
+{"time": 1796030169.7842731, "session": "r3342911", "capture": "after-diagnostics"}
+{"time": 1796030169.8103063, "session": "r3342911", "keys": ["q"]}
+{"time": 1796030169.8220541, "session": "r3342911", "keys": ["F1"]}
+{"time": 1796030170.0297863, "geometry": "80x24", "label": "after-help-close"}
+{"time": 1796030170.054777, "session": "r3342911", "capture": "after-help-close"}
+{"time": 1796030170.079825, "session": "r3342911", "keys": ["q"]}
+{"time": 1796030170.0988042, "session": "r3342911", "text": "@all $debate tabs or spaces"}
+{"time": 1796030170.1610856, "session": "r3342911", "keys": ["Enter"]}
+{"time": 1796030170.843332, "session": "r3342911", "keys": ["F1"]}
+{"time": 1796030171.1022027, "geometry": "80x24", "label": "after-pick-help"}
+{"time": 1796030171.1985688, "session": "r3342911", "capture": "after-pick-help"}
+{"time": 1796030171.2352617, "session": "r3342911", "keys": ["Escape"]}
+{"time": 1796030172.8021977, "session": "r3343193", "text": "@member0 @member1"}
+{"time": 1796030172.8148286, "session": "r3343193", "keys": ["Enter"]}
+{"time": 1796030173.3239663, "geometry": "80x24", "label": "after-network--before"}
+{"time": 1796030173.3417468, "session": "r3343193", "capture": "after-network--before"}
+{"time": 1796030173.3950748, "network": "private loopback down"}
+{"time": 1796030173.5907958, "start": "accounting-timeout", "session": "r3344568", "root": "/var/tmp/ux5-recover-c5_gg081", "provider": 3344568, "size": [80, 24]}
+{"time": 1796030173.5982163, "session": "r3344568", "text": "@member0 Why test software?"}
+{"time": 1796030173.605471, "session": "r3344568", "keys": ["Enter"]}
+{"time": 1796030185.4041672, "session": "r3343193", "keys": ["Escape"]}
+{"time": 1796030185.612824, "geometry": "80x24", "label": "after-network--down"}
+{"time": 1796030185.6503367, "session": "r3343193", "capture": "after-network--down"}
+{"time": 1796030185.6733353, "network": "private loopback restored"}
+{"time": 1796030190.6137323, "geometry": "80x24", "label": "after-accounting"}
+{"time": 1796030190.6272593, "session": "r3344568", "capture": "after-accounting"}
+{"time": 1796030190.634153, "session": "r3344568", "text": "/help participants"}
+{"time": 1796030190.654298, "session": "r3344568", "keys": ["Enter"]}
+{"time": 1796030190.9621222, "geometry": "80x24", "label": "after-budget-help"}
+{"time": 1796030190.9765522, "session": "r3344568", "capture": "after-budget-help"}
+{"time": 1796030193.0892084, "start": "happy", "session": "r3349863", "root": "/var/tmp/ux5-recover-lcebxow5", "provider": 3349863, "size": [80, 24]}
+{"time": 1796030193.0975304, "session": "r3349863", "text": "@member0 FIRST session marker"}
+{"time": 1796030193.1098647, "session": "r3349863", "keys": ["Enter"]}
+{"time": 1796030193.3292286, "session": "r3349863", "keys": ["C-c"]}
+{"time": 1796030196.473271, "session": "r3349863", "text": "@member0 SECOND session marker"}
+{"time": 1796030196.4815104, "session": "r3349863", "keys": ["Enter"]}
+{"time": 1796030196.6564536, "session": "r3349863", "text": "draft belongs to SECOND"}
+{"time": 1796030196.6619503, "session": "r3349863", "keys": ["C-p"]}
+{"time": 1796030196.7953944, "session": "r3349863", "text": "sessions"}
+{"time": 1796030196.9776301, "session": "r3349863", "keys": ["Enter"]}
+{"time": 1796030197.284749, "geometry": "80x24", "label": "after-sessions-list"}
+{"time": 1796030197.2981677, "session": "r3349863", "capture": "after-sessions-list"}
+{"time": 1796030197.3076756, "session": "r3349863", "keys": ["Down"]}
+{"time": 1796030197.3161652, "session": "r3349863", "keys": ["Enter"]}
+{"time": 1796030197.497171, "geometry": "80x24", "label": "after-session-locked"}
+{"time": 1796030197.5122871, "session": "r3349863", "capture": "after-session-locked"}
+{"time": 1796030197.5451593, "session": "r3349863", "keys": ["Escape"]}
+{"time": 1796030197.5551593, "session": "r3349863", "keys": ["C-p"]}
+{"time": 1796030197.671149, "session": "r3349863", "text": "sessions"}
+{"time": 1796030197.8852353, "session": "r3349863", "keys": ["Enter"]}
+{"time": 1796030198.093947, "session": "r3349863", "keys": ["Down", "Enter"]}
+{"time": 1796030198.4193888, "geometry": "80x24", "label": "after-switched-first"}
+{"time": 1796030198.4316368, "session": "r3349863", "capture": "after-switched-first"}
+{"time": 1796030198.441002, "session": "r3349863", "keys": ["C-p"]}
+{"time": 1796030198.548416, "session": "r3349863", "text": "sessions"}
+{"time": 1796030198.7096972, "session": "r3349863", "keys": ["Enter"]}
+{"time": 1796030198.9158397, "session": "r3349863", "keys": ["Down", "Enter"]}
+{"time": 1796030199.0881305, "geometry": "80x24", "label": "after-switch-restored-draft"}
+{"time": 1796030199.1062934, "session": "r3349863", "capture": "after-switch-restored-draft"}
+{"time": 1796030199.1174023, "session": "r3349863", "keys": ["C-c"]}
+{"time": 1796030200.1264257, "geometry": "80x24", "label": "after-session-exit"}
+{"time": 1796030200.142113, "session": "r3349863", "capture": "after-session-exit"}
+{"time": 1796030200.1508222, "session_round_trip": {"first": "01a22bbd-d5eb-7740-b61f-e031e3b73659", "second": "01a22bbd-e2fc-7708-ba1e-087e183ac2d8", "draft_retained": true}}
+{"time": 1796030202.2759488, "start": "stream-barrier", "session": "r3353357", "root": "/var/tmp/ux5-recover-hnd1xtr8", "provider": 3353357, "size": [80, 24]}
+{"time": 1796030202.2827625, "session": "r3353357", "text": "@member0 test recovery"}
+{"time": 1796030202.2898576, "session": "r3353357", "keys": ["Enter"]}
+{"time": 1796030202.4658432, "geometry": "80x24", "label": "after-first-token-barrier"}
+{"time": 1796030202.4798872, "session": "r3353357", "capture": "after-first-token-barrier"}
+{"time": 1796030202.876916, "geometry": "80x24", "label": "after-first-token-killed"}
+{"time": 1796030202.8988643, "session": "r3353357", "capture": "after-first-token-killed"}
+{"time": 1796030205.0375068, "geometry": "80x24", "label": "after-first-token-resumed"}
+{"time": 1796030205.0608006, "session": "r3353357", "capture": "after-first-token-resumed"}
+{"time": 1796030205.3161774, "geometry": "80x24", "label": "after-first-token-released"}
+{"time": 1796030205.3358545, "session": "r3353357", "capture": "after-first-token-released"}
+{"time": 1796030205.337569, "barrier_work": [["completed", 1]]}
+{"time": 1796030207.540236, "start": "happy", "session": "r3354602", "root": "/var/tmp/ux5-recover-td4ncxta", "provider": 3354602, "size": [80, 24]}
+{"time": 1796030207.643841, "session": "r3354602", "keys": ["Enter"]}
+{"time": 1796030210.686219, "geometry": "80x24", "label": "after-network--restored"}
+{"time": 1796030210.7063682, "session": "r3343193", "capture": "after-network--restored"}
+{"time": 1796030210.7148793, "session": "r3343193", "text": "/stop"}
+{"time": 1796030210.725206, "session": "r3343193", "keys": ["Enter"]}
+{"time": 1796030212.7821777, "geometry": "80x24", "label": "after-network--stop"}
+{"time": 1796030212.8192456, "session": "r3343193", "capture": "after-network--stop"}
+{"time": 1796030212.8753004, "session": "r3343193", "text": "@member0 after network restored"}
+{"time": 1796030212.8832726, "session": "r3343193", "keys": ["Enter"]}
+{"time": 1796030218.8969126, "geometry": "80x24", "label": "after-network--next"}
+{"time": 1796030218.9181123, "session": "r3343193", "capture": "after-network--next"}
+{"time": 1796030277.0005887, "geometry": "80x24", "label": "after-prd-help-example"}
+{"time": 1796030277.0184543, "session": "r3354602", "capture": "after-prd-help-example"}
+{"time": 1796030277.0186148, "help_example": "prd", "failures": [], "final_state": {"contestId": "01a22bbe-169d-77a8-ae55-29527aceac8b", "stateVersion": 21, "state": "COMPLETE", "stepId": "01a22bbf-24f4-7649-bbc1-85fc38675555", "round": 0, "artifactEventIds": ["01a22bbe-1757-77d1-8ee0-554fe8ad9d45", "01a22bbe-17db-71e7-b5eb-d29c2e7b9b3b", "01a22bbe-1862-7479-bf9c-24729672e5ac", "01a22bbe-18e6-7536-8a15-2dcd44376ffe", "01a22bbe-1969-7662-8c9f-f5be7d197c01", "01a22bbe-19ed-712c-8600-77e7ca0bc5bb", "01a22bbe-1a70-70bf-ba41-eba7a16cccd4", "01a22bbe-3442-773c-a34b-54b3793f9b6d", "01a22bbe-38b5-767f-9bf4-f38ca1c8f975", "01a22bbe-3c9d-709d-a563-f99541d5db87", "01a22bbe-40b2-723f-b6b2-86e5f1c4801b", "01a22bbe-443e-7324-a7ac-af96984bec10", "01a22bbe-47bf-7010-b106-eceede2f5616", "01a22bbe-4b4d-72e7-ad13-4b54484bcaaa", "01a22bbe-4f0f-7354-846c-b7545e8e2934", "01a22bbe-8edc-760b-9daf-b8349d45d35b", "01a22bbe-957e-74f3-9cb3-bf9f16bf54c8", "01a22bbe-9a5f-7579-a176-03be10afe566", "01a22bbe-9f3e-7234-92ca-881c025c4fa0", "01a22bbe-a50f-77e7-8110-a905d7148c67", "01a22bbe-a9ee-740d-a791-52f88e14b42f", "01a22bbe-aea9-73d7-8801-04ba4bbabf65", "01a22bbe-b35c-701f-9b5f-862598ff005d", "01a22bbe-cf9f-7139-a35c-640349d87116", "01a22bbe-d78f-77f6-b6d5-2b1425b46dcb", "01a22bbe-de6d-738a-8e1b-27a4fae3d6ec", "01a22bbe-e58f-72aa-9867-70ef99f62688", "01a22bbe-ec85-7582-84ec-c4a5ba0c6d19", "01a22bbe-f33a-70ff-abfd-c9e6e67ad85b", "01a22bbe-f9de-773c-a3eb-98df5b4df316", "01a22bbf-006b-735c-a9d2-8ed3f30b006f", "01a22bbf-2437-72d5-b76b-c9de10ff472d"], "terminalReason": "saved_with_findings"}}
+{"time": 1796030279.245477, "start": "happy", "session": "r3375497", "root": "/var/tmp/ux5-recover-wv2q6qce", "provider": 3375497, "size": [80, 24]}
+{"time": 1796030279.2911303, "session": "r3375497", "keys": ["Enter"]}
+{"time": 1796030282.665235, "geometry": "80x24", "label": "after-tune-help-example"}
+{"time": 1796030282.69337, "session": "r3375497", "capture": "after-tune-help-example"}
+{"time": 1796030282.6935391, "help_example": "tune", "failures": [], "final_state": {"contestId": "01a22bbf-2e85-7617-bed0-81b5b4630c19", "stateVersion": 26, "state": "COMPLETE", "stepId": null, "round": 1, "artifactEventIds": ["01a22bbf-2e9e-729e-bd54-09cde84bed89", "01a22bbf-2e9e-729e-bd54-09cfdcbdc13d", "01a22bbf-2e9d-7783-8fa2-07aaf57efe6f", "01a22bbf-2e9f-75b8-b827-085758af5f78", "01a22bbf-2e9f-75b8-b827-08591295de8a", "01a22bbf-2ea0-733b-a006-5bd6dfb681ee", "01a22bbf-2ea0-733b-a006-5bd825db32e9", "01a22bbf-30d2-7766-94a0-84c9e18911cd", "01a22bbf-3135-7040-8281-ea776955aa4c", "01a22bbf-3138-759c-a481-c91b54fda96d", "01a22bbf-31a0-7551-a0ae-9045c3336878", "01a22bbf-31f3-7402-be17-ab0d4eed8e6f", "01a22bbf-3251-7552-939d-38582740715d", "01a22bbf-32b3-70cf-a672-2f7637de3873", "01a22bbf-32bc-7220-b613-969b4b2e0eba", "01a22bbf-32b7-7330-b4e9-e32dc787ecd6", "01a22bbf-32b9-70f7-8c86-53e27d55dfac", "01a22bbf-33b5-71df-aea7-27af594a9686", "01a22bbf-33b7-716e-9fdb-3b6ae00f60f0", "01a22bbf-33b8-7136-b2c4-69d745d79710", "01a22bbf-33ba-72c2-913d-41f318527f32", "01a22bbf-3408-73da-b9ba-213d46c8dcb6", "01a22bbf-3466-7403-9158-af105a75ceed", "01a22bbf-34b1-7359-98fc-fb897febf580", "01a22bbf-351c-7703-91f4-d795f737d56c", "01a22bbf-357b-717c-8e12-3eb46c998bf8", "01a22bbf-35dc-7688-a7b2-9ffa181c7390", "01a22bbf-3626-7345-bc2b-39f9e7af343a", "01a22bbf-3688-7067-8d07-b6cadf2330e5", "01a22bbf-36ed-7352-9b4e-f3573bdeb352", "01a22bbf-3763-7260-9773-a1c5beb62141", "01a22bbf-3764-73ad-b9da-d4aeb83dc586", "01a22bbf-3766-731e-8da8-ca601cc8cfce", "01a22bbf-37c4-7079-a74a-18a7ae6930c5", "01a22bbf-381e-743f-a3c5-d7be5935c6ae", "01a22bbf-3884-700c-824f-a8d6691bf731", "01a22bbf-38e3-776d-8aad-ab24673011b9", "01a22bbf-39ba-72fa-b1ad-f640b5d130c4", "01a22bbf-3a1e-7485-96c7-12cbb97b2a4d", "01a22bbf-3a93-767f-8ff3-ec6aec536b87", "01a22bbf-3a95-72cf-9c8e-eb582a4362a7"], "terminalReason": "tuned"}}
+{"time": 1796030284.9150312, "start": "happy", "session": "r3376104", "root": "/var/tmp/ux5-recover-1b5_xteu", "provider": 3376104, "size": [80, 24]}
+{"time": 1796030284.9465146, "session": "r3376104", "keys": ["Enter"]}
+{"time": 1796030286.1942105, "session": "r3376104", "text": "/continue"}
+{"time": 1796030286.2026088, "session": "r3376104", "keys": ["Enter"]}
+{"time": 1796030286.5145178, "geometry": "80x24", "label": "after-readback-help-example"}
+{"time": 1796030286.527425, "session": "r3376104", "capture": "after-readback-help-example"}
+{"time": 1796030286.5275345, "help_example": "readback", "failures": [], "final_state": {"contestId": "01a22bbf-449f-7090-822d-05b19d4845d2", "stateVersion": 10, "state": "COMPLETE", "stepId": null, "round": 1, "artifactEventIds": ["01a22bbf-44ac-77e8-80a9-b521b20a09db", "01a22bbf-44ad-7750-8ffb-a4ab1d73282d", "01a22bbf-44ad-7750-8ffb-a4ad1b36e7c7", "01a22bbf-44ad-7750-8ffb-a4af9eadad3a", "01a22bbf-44ae-71ad-adb2-bff7f9fdbc42", "01a22bbf-44ae-71ad-adb2-bff960559eb4", "01a22bbf-44ae-71ad-adb2-bffb75905371", "01a22bbf-483e-74d3-9ad9-af103775c365", "01a22bbf-4981-7283-be9d-6625ac338db2"], "terminalReason": "no_readings_chosen"}}
+{"time": 1796030288.6781757, "start": "happy", "session": "r3377902", "root": "/var/tmp/ux5-recover-ra62zb0e", "provider": 3377902, "size": [80, 24]}
+{"time": 1796030288.713167, "session": "r3377902", "keys": ["Enter"]}
+{"time": 1796030291.52836, "session": "r3377902", "text": "/continue"}
+{"time": 1796030291.5431383, "session": "r3377902", "keys": ["Enter"]}
+{"time": 1796030294.6061683, "geometry": "80x24", "label": "after-census-help-example"}
+{"time": 1796030294.623254, "session": "r3377902", "capture": "after-census-help-example"}
+{"time": 1796030294.623425, "help_example": "census", "failures": [], "final_state": {"contestId": "01a22bbf-5346-74da-b56d-4e2d1b97d18a", "stateVersion": 22, "status": "COMPLETE", "pass": 2, "planVersion": 1, "stepId": null, "artifactEventIds": ["01a22bbf-5377-75cd-a6ca-ac11d4ff276a", "01a22bbf-5385-7551-b2ac-2e2b3f6bf3ed", "01a22bbf-5394-7583-ae83-7e79f0474db4", "01a22bbf-53a3-7498-9df2-4d7e80abddb0", "01a22bbf-53b1-72c1-81fc-bdd1a213ff8c", "01a22bbf-53c0-7490-9b36-0fe01071a9f0", "01a22bbf-53ce-77d9-902e-c390b2bbe78b", "01a22bbf-576a-74d7-ad7d-cbef8c5fce9c", "01a22bbf-5831-742f-966a-4a6a50379c30", "01a22bbf-5861-70ce-a085-fb050434cfd1", "01a22bbf-5890-7752-9f38-82b48f772a00", "01a22bbf-58bf-74af-988f-04a2a94f973a", "01a22bbf-58ee-7322-9f3a-e2ecebbe6f62", "01a22bbf-591d-734e-962c-bee035e97735", "01a22bbf-594f-70ed-a8cc-85c81ac3664f", "01a22bbf-5c90-71ff-8a5e-7f68a8f6d609", "01a22bbf-5eaf-76b2-b462-78723746eab3", "01a22bbf-5ebf-7563-9532-0a66017bc2f9", "01a22bbf-5ed1-76dd-9b2d-82c18ce68def", "01a22bbf-5ee0-75f5-a068-f861ce120185", "01a22bbf-5ef1-713e-b35d-8e3e04499515", "01a22bbf-5f08-74e7-ad08-dc18b7754970", "01a22bbf-5f1f-753e-8ef4-9a6f4e1090ff", "01a22bbf-6370-71c7-add7-d039acab47ae", "01a22bbf-646a-73f6-be80-4ee9cb0d34a8", "01a22bbf-64a7-7173-b9e8-fecfb7c4a534", "01a22bbf-64de-726a-801c-2339669078a3", "01a22bbf-6517-73f9-8442-c4b8abd46932", "01a22bbf-6550-7458-9d64-de27696e68fc", "01a22bbf-6587-77ab-afcc-0f41cf2b9b7d", "01a22bbf-65c0-70e1-9d8f-c66e1640824e", "01a22bbf-68c1-7194-bd78-7ae65db709c5"], "unfinishedWorkIds": [], "terminalReason": "Pass limit reached"}}
+{"time": 1796030422.579258, "geometry": "80x24", "label": "before-install-80"}
+{"time": 1796030422.6403039, "session": "before-install-80", "capture": "before-install-80"}
+{"time": 1796030422.6404653, "actual_install": "before", "root": "/tmp/r5-install-6xssdk1p"}
+{"time": 1796030424.7762525, "geometry": "80x24", "label": "after-install-80"}
+{"time": 1796030424.8009362, "session": "after-install-80", "capture": "after-install-80"}
+{"time": 1796030424.8012216, "actual_install": "after", "root": "/tmp/r5-install-et4b72mg"}
+{"time": 1796030548.6752057, "geometry": "80x24", "label": "before-install-80"}
+{"time": 1796030548.6914203, "session": "before-install-80", "capture": "before-install-80"}
+{"time": 1796030550.7994046, "geometry": "80x24", "label": "after-install-80"}
+{"time": 1796030550.8166964, "session": "after-install-80", "capture": "after-install-80"}
+{"time": 1796030753.421724, "launcher_capture": "after-launcher-first-token", "socket": "squad-fixture-3510359", "session": "squad-offline-3510359", "state_dir": "/var/tmp/r5-launcher-state-jp_l7mos", "geometry": "80x24"}
+{"time": 1796030816.2436206, "launcher_capture": "after-launcher-first-token", "socket": "squad-fixture-3526270", "session": "squad-offline-3526270", "state_dir": "/var/tmp/r5-launcher-state-q2zrzrqw", "geometry": "80x24"}
+{"time": 1796030817.9329007, "launcher_capture": "after-launcher-resumed", "socket": "squad-fixture-3527060", "session": "squad-offline-3527060", "state_dir": "/var/tmp/r5-launcher-state-q2zrzrqw", "geometry": "80x24"}
+{"time": 1796030818.0990925, "launcher_capture": "after-launcher-released", "socket": "squad-fixture-3527060", "session": "squad-offline-3527060", "state_dir": "/var/tmp/r5-launcher-state-q2zrzrqw", "geometry": "80x24"}
+{"time": 1796030818.1064801, "persistent_launcher_work": [["completed", 1]], "state_dir": "/var/tmp/r5-launcher-state-q2zrzrqw"}

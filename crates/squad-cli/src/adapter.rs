@@ -498,7 +498,7 @@ impl Runtime {
         config: SquadConfig,
         startup: squad_tui::startup::StartupSession,
         session_id: Option<String>,
-    ) -> Result<u8, RoomError> {
+    ) -> Result<(u8, Option<String>), RoomError> {
         let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
         let progress = |seat: &squad_agents::resolver::PinnedModel| {
             let _ = tx.send(squad_tui::startup::SeatProgress {
@@ -529,7 +529,7 @@ impl Runtime {
                 .get_ref()
                 .and_then(|error| error.downcast_ref::<squad_tui::startup::Interrupted>())
         {
-            return Ok((128 + signal.0) as u8);
+            return Ok(((128 + signal.0) as u8, session_id));
         }
         let Some((room, guard, terminal)) = started.map_err(|_| RoomError {
             code: ErrorCode::INTERNAL_ERROR,
@@ -537,7 +537,7 @@ impl Runtime {
             retryable: false,
         })?
         else {
-            return Ok(130);
+            return Ok((130, session_id));
         };
         squad_tui::terminal::set_startup_exit_cleanup(None);
         let room = match room {
@@ -551,13 +551,25 @@ impl Runtime {
                 return Err(error(e));
             }
         };
+        let navigation = config
+            .data_dir
+            .parent()
+            .filter(|parent| parent.file_name().is_some_and(|name| name == "sessions"))
+            .and_then(std::path::Path::parent)
+            .map(|root| {
+                std::sync::Arc::new(crate::sessions::Navigation {
+                    config: config.clone(),
+                    root: root.to_owned(),
+                })
+                    as std::sync::Arc<dyn squad_tui::session_picker::SessionNavigation>
+            });
         // The TUI owns all four terminating signals and preserves in-flight
         // work. Racing a second Ctrl+C receiver here could turn it into a
         // user-quit cancellation through the shutdown below.
         let result =
-            squad_tui::room_adapter::run_started(config, room.clone(), guard, terminal, session_id)
+            squad_tui::room_adapter::run_started_navigable(config, room.clone(), guard, terminal, session_id, navigation)
                 .await
-                .map(|()| 0)
+                .map(|id| (0, id))
                 .map_err(|_| RoomError {
                     code: ErrorCode::INTERNAL_ERROR,
                     message: "Terminal application failed.".into(),
@@ -593,7 +605,9 @@ impl crate::lifecycle::Runtime for Runtime {
                 message: "Terminal application failed.".into(),
                 retryable: false,
             })?;
-        self.interactive_started(config, startup, None).await
+        self.interactive_started(config, startup, None)
+            .await
+            .map(|(code, _)| code)
     }
     async fn open(&self, config: SquadConfig, policy: OpenPolicy) -> Result<Self::Room, RoomError> {
         RoomHandle::open(config, "main", policy.mode)

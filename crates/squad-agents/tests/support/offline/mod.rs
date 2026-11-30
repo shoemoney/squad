@@ -36,6 +36,7 @@ pub const SCENARIOS: &[&str] = &[
     "server-500",
     "malformed",
     "partial-stream",
+    "stream-barrier",
     "catalog-down",
     "accounting-timeout",
     "one-member-offline",
@@ -111,6 +112,8 @@ struct Contracts {
     tune: tune::Answers,
     negotiate: negotiate::Answers,
     blow_it_up: blow_it_up::Answers,
+    barrier_reached: std::sync::atomic::AtomicUsize,
+    barrier_released: std::sync::atomic::AtomicBool,
 }
 
 /// Completion traffic seen by the fixture: `(model, HTTP status served)` in arrival order.
@@ -266,11 +269,7 @@ fn answer(body: &[u8], contracts: &Contracts) -> ResponseTemplate {
     {
         return crosscheck::Answers.respond(&req);
     }
-    if v["messages"][0]["content"]
-        .as_str()
-        .unwrap_or("")
-        .starts_with("PROMPT")
-    {
+    if contracts.tune.is_execution(&v) {
         return contracts.tune.respond(&req);
     }
     let mode = match name {
@@ -295,6 +294,7 @@ fn answer(body: &[u8], contracts: &Contracts) -> ResponseTemplate {
 ("Propose exactly two distinct options for the decision. Return options with local","decide"),
 ("Propose one to six decision criteria with localId, name, definition and integer ","decide"),
 ("Score every option on every supplied criterion independently. Return exactly one","decide"),
+("Extract claims answering the question from the numbered packet only.","trace"),
 ("Review only your assigned claims, blind to their authors. Return {\"verdicts\":[{\"","trace"),
 ("Independently propose a differential diagnosis for the supplied failure. You run","debugging"),
 ("Independently propose tests the human can run. You run nothing.","debugging"),
@@ -409,7 +409,20 @@ async fn serve(
     let path = headers.split_whitespace().nth(1).unwrap_or("");
     let body = &received[end + 4..];
     let mut claimed = None;
-    let mut reply = if path.starts_with("/api/v1/models") {
+    let mut reply = if path == "/fixture/release" {
+        contracts
+            .barrier_released
+            .store(true, std::sync::atomic::Ordering::SeqCst);
+        ResponseTemplate::new(200).set_body_json(json!({"released":true}))
+    } else if path == "/fixture/barrier" {
+        ResponseTemplate::new(200).set_body_json(
+            json!({"reached":contracts.barrier_reached.load(std::sync::atomic::Ordering::SeqCst)}),
+        )
+    } else if path == "/api/v1/key" {
+        ResponseTemplate::new(if scenario == "auth-401" { 401 } else { 200 }).set_body_json(
+            json!({"data":{"label":"Offline fixture","is_free_tier":false,"limit":200,"usage":0}}),
+        )
+    } else if path.starts_with("/api/v1/models") {
         ResponseTemplate::new(if scenario == "catalog-down" { 503 } else { 200 })
             .set_body_json(catalog_for(members))
     } else if path.starts_with("/api/v1/generation") {
@@ -438,6 +451,11 @@ async fn serve(
             "server-500" => provider_error(500),
             "one-member-offline" if v["model"] == "fixture/member0" => provider_error(503),
             "malformed" => streaming("{invalid-json", "stop"),
+            "stream-barrier" => raw_sse(wire::stream_body_chunked(
+                "FIRST_TOKEN completion after release.",
+                "stop",
+                11,
+            )),
             "partial-stream" => raw_sse(event(
                 json!({"id":GENERATION,"choices":[{"delta":{"content":"partial"}}]}),
             )),
@@ -489,7 +507,30 @@ async fn serve(
             .to_string();
     }
     socket.write_all(format!("HTTP/1.1 {} Fixture\r\nContent-Type: {ct}\r\n{extra}Connection: close\r\nContent-Length: {}\r\n\r\n",reply.status,reply.body.len()+usize::from(scenario=="partial-stream" && reply.sse)*100).as_bytes()).await?;
-    if scenario == "slow" && reply.sse {
+    if scenario == "stream-barrier" && reply.sse {
+        // Include the first complete visible delta, then hold finish/usage/DONE.
+        let end = reply
+            .body
+            .find("\"content\"")
+            .and_then(|start| {
+                reply.body[start..]
+                    .find("\r\n\r\n")
+                    .map(|end| start + end + 4)
+            })
+            .unwrap_or(reply.body.len());
+        socket.write_all(&reply.body.as_bytes()[..end]).await?;
+        socket.flush().await?;
+        contracts
+            .barrier_reached
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        while !contracts
+            .barrier_released
+            .load(std::sync::atomic::Ordering::SeqCst)
+        {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        socket.write_all(&reply.body.as_bytes()[end..]).await?;
+    } else if scenario == "slow" && reply.sse {
         for chunk in reply.body.as_bytes().chunks(96) {
             socket.write_all(chunk).await?;
             tokio::time::sleep(Duration::from_millis(20)).await;

@@ -24,12 +24,13 @@ fn extract(text: &str) -> serde_json::Value {
 impl Respond for Answers {
     fn respond(&self, r: &HttpRequest) -> ResponseTemplate {
         let body: serde_json::Value = serde_json::from_slice(&r.body).unwrap();
-        if body["response_format"]["json_schema"]["name"] != "trace_response" {
-            return streaming("ordinary response", "stop");
-        }
+
         let text = body["messages"][1]["content"].as_str().unwrap();
         let data = extract(text);
         let q = data["question"].as_str().unwrap();
+        let quote = data["sources"][0]["text"]
+            .as_str()
+            .unwrap_or("Records are retained for thirty days.");
         let output = if text.contains("Extract claims answering") {
             if q.contains("Quorum") && body["model"] != "fixture/member0"
                 || q.contains("Skip") && body["model"] == "fixture/member5"
@@ -39,7 +40,7 @@ impl Respond for Answers {
             if q.contains("Repair") && !text.contains("failed validation") {
                 serde_json::json!({"wrong":true})
             } else {
-                serde_json::json!({"claims":[{"localId":"L1","claim":"Records retained thirty days","quotes":[{"sourceId":"S1","quote":if q.contains("Fabricated"){"Synthetic unsupported quote"}else{"Records are retained for thirty days."}}],"counterQuotes":[],"scopeNote":"Retention only"}]})
+                serde_json::json!({"claims":[{"localId":"L1","claim":quote,"quotes":[{"sourceId":"S1","quote":if q.contains("Fabricated"){"Synthetic unsupported quote"}else{quote}}],"counterQuotes":[],"scopeNote":"Retention only"}]})
             }
         } else if text.contains("Merge duplicate extracted") {
             if q.contains("Judge") {
@@ -47,7 +48,7 @@ impl Respond for Answers {
             } else if q.contains("Empty") {
                 serde_json::json!({"claims":[]})
             } else {
-                serde_json::json!({"claims":[{"claimId":"C1","text":"Records retained thirty days","sources":[{"memberLabel":"Reader 1","localId":"L1"},{"memberLabel":"Reader 2","localId":"L1"}],"sharedOrigin":[]}]})
+                serde_json::json!({"claims":[{"claimId":"C1","text":quote,"sources":[{"memberLabel":"Reader 1","localId":"L1"},{"memberLabel":"Reader 2","localId":"L1"}],"sharedOrigin":[]}]})
             }
         } else if text.contains("Review only your assigned") {
             serde_json::json!({"verdicts":data["claims"].as_array().unwrap().iter().map(|c|serde_json::json!({"claimId":c["claimId"],"entailment":"supported","scope":"ok","qualifierQuote":null,"note":"Exact scope retained"})).collect::<Vec<_>>()})
@@ -60,7 +61,7 @@ impl Respond for Answers {
                 .unwrap()
                 .iter()
                 .any(|c| c["status"] == "supported");
-            serde_json::json!({"sections":if supported{vec![serde_json::json!({"heading":"Retention","paragraphs":[{"text":"Records persist thirty days.","claimIds":["C1"]}]})]}else{vec![]},"disputed":[],"gaps":[]})
+            serde_json::json!({"sections":if supported{vec![serde_json::json!({"heading":"Source findings","paragraphs":[{"text":data["ledger"]["claims"][0]["text"],"claimIds":["C1"]}]})]}else{vec![]},"disputed":[],"gaps":[]})
         };
         streaming(&output.to_string(), "stop")
     }

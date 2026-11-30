@@ -1,0 +1,24 @@
+ SQUAD   /   01a22bbf-267e-76fc-8ead-0f79eb0ade91
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0      │  Summarize a support ticket
+idle W0 L0
+member1 · 1      │TUNE
+idle W0 L0       │  Complete
+member2 · 2      │  tuned
+idle W0 L0       │  Save the result: /save
+member3 · 3      │  Tuned: 0.50 to 1.00 on held-out cases.
+idle W0 L0       │  PROMPT improved and concise; handle uncertainty.
+member4 · 4      │  --- original
+idle W0 L0       │  +++ winner
+member5 · 5      │  @@ -1,1 +1,1 @@
+idle W0 L0       │  -Answer in one concise sentence
+perplexity · son │  \ No newline at end of file
+idle W0 L0       │  +PROMPT improved and concise; handle uncertainty.
+                 │  \ No newline at end of file
+                 │  /save · /export tune
+
+tune · Complete · Winning prompt: f06b8410-1b5d-40d7-94c3-8b4269366470
+/save · /export tune · Esc dismiss
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

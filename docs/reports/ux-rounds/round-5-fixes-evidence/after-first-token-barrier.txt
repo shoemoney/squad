@@ -1,0 +1,24 @@
+ SQUAD   /   01a22bbd-f9f5-76e0-940a-0b3557fb5428
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $1.91 · remaining $198.08 · 1 unknown
+member0 · 0      │me · complete
+live W0 L0       │  test recovery
+member1 · 1
+idle W0 L0       │member0 · streaming
+member2 · 2      ▌  FIRST_TOKEN
+idle W0 L0
+member3 · 3
+idle W0 L0
+member4 · 4
+idle W0 L0
+member5 · 5
+idle W0 L0
+perplexity · son
+idle W0 L0
+
+Provider work: 0s elapsed (includes queue). /stop cancels.
+First token ≤90s; idle ≤30s. Reply calls ≤300s including 2 tries; contest calls
+≤300s/try, up to 3 tries.
+… F1 for details · Esc stop
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

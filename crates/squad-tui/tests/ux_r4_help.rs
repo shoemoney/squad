@@ -104,8 +104,10 @@ fn mouse_and_composer_only_palette_contracts_are_preserved() {
     let mut a = app();
     let p = squad_tui::palette::Palette::from_app(&a);
     for key in ["Mouse wheel", "Left click"] {
-        let e = p.entries.iter().find(|e| e.key == key).unwrap();
-        assert_eq!(e.unavailable.as_deref(), Some("Mouse only"));
+        assert!(
+            !p.entries.iter().any(|e| e.key == key),
+            "{key} must stay in help, not runnable keyboard actions"
+        );
     }
     a.focus_input = false;
     let p = squad_tui::palette::Palette::from_app(&a);

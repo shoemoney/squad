@@ -1,0 +1,7 @@
+[dry run] platform:  x86_64-unknown-linux-gnu
+[dry run] release:   v0.5.0
+[dry run] download:  https://github.com/shoemoney/squad/releases/download/v0.5.0/squad-cli-x86_64-unknown-linux-gnu.tar.xz
+[dry run] verify:    https://github.com/shoemoney/squad/releases/download/v0.5.0/squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256 (SHA-256, refuses to install on mismatch)
+[dry run] install:   /home/shoemoney/.local/bin/squad (mode 755, replaces an existing file atomically)
+[dry run] PATH:       /home/shoemoney/.local/bin is already on PATH
+[dry run] nothing was downloaded or changed.

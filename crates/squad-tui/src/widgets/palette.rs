@@ -43,7 +43,7 @@ pub fn render_themed(
         let e = &state.entries[*index];
         let suffix = format!(
             "{} {}",
-            if e.key == "Enter" && e.unavailable.is_some() {
+            if e.unavailable.is_some() {
                 "unavailable"
             } else {
                 e.effect.label()

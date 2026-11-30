@@ -19,6 +19,22 @@ All notable changes to Squad will be documented in this file, following
 ### Fixed
 
 - Survey, Probe, Census and Crosscheck reports, and command output shown in the pane, are drawn as Markdown. The literal `###` and `**` are gone.
+### Added
+
+- An in-room session picker through `/sessions` and Ctrl+P → Sessions. It shows IDs, opening times, message counts and prompt previews, supports paging and help, and keeps a draft with each room while the app is open. Active work must finish or stop first. A failed destination open keeps the current room alive; the exit hint identifies the final room.
+- Provider-wait feedback with elapsed queue/work time, first-token and idle timeout limits, bounded reply/contest retries, and the visible `/stop` route.
+- An offline `stream-barrier` scenario that sends `FIRST_TOKEN`, holds completion until `/fixture/release`, and exposes `/fixture/barrier` for deterministic kill/restart tests. Detached fixture launches now use their own named tmux server at the requested pane size; `--state-dir` preserves an owned room across kills and resumes it on the next launch.
+- Regression coverage that submits all 18 actual help examples to the seven-member offline room, continues required human steps, and rejects hidden work failures. The fixture now serves the key-validity endpoint used by `squad doctor --online`.
+
+### Fixed
+
+- Full-disk, read-only, permission and other SQLite failures now retain their cause, store path and repair advice without exposing SQL or bound values. The diagnostic also reaches the room when a background write cannot persist an error event. Rejected drafts remain editable, failed transactions roll back, and the store can reopen after repair.
+- Commands help now supplies the promised complete export-scope list and separates `/help [topic]` syntax from its description. Participant selection says “Waiting for you” and gives the required number of names.
+- Accounting guidance points to `/help participants` for budget terms instead of incorrectly promising room budget details on F8.
+- The palette groups Help's alternate bindings, calls F12 Diagnostics, labels unavailable actions consistently and removes mouse-only gestures from runnable entries. Help, Models and Diagnostics teach a common Escape/q close route; help's filter still accepts q literally.
+- README installation guidance describes the latest published stable release independently of the development checkout. Installer messages identify the resolved version and explain how to find matching version help/documentation.
+- `squad help --help` displays help successfully, including with global options and no configured key.
+- Offline PRD responses read the prompt schema when wire schemas are omitted; Tune recognizes the supplied prompt instead of requiring a fixture magic prefix. Readback filters quotes to its actual spec; Census, Forecast and Trace handle the shipped Perplexity seat and unstructured member calls without hidden failures.
 
 ## [0.6.0] - 2026-11-30
 

@@ -13,9 +13,7 @@ fn ledger(spec: &str) -> serde_json::Value {
 impl Respond for Answers {
     fn respond(&self, r: &HttpRequest) -> ResponseTemplate {
         let body: serde_json::Value = serde_json::from_slice(&r.body).unwrap();
-        if body["response_format"]["json_schema"]["name"] != "readback_response" {
-            return streaming("ordinary response", "stop");
-        }
+
         let text = body["messages"][1]["content"].as_str().unwrap();
         let data = extract(text);
         let spec = data["spec"].as_str().unwrap();
@@ -35,6 +33,9 @@ impl Respond for Answers {
             }
         } else if text.contains("Compare the labelled") {
             let mut value = ledger(spec);
+            if let Some(entries) = value["entries"].as_array_mut() {
+                entries.retain(|entry| spec.contains(entry["passage"].as_str().unwrap_or("")));
+            }
             if spec.contains("CAP_LEDGER") {
                 value["entries"] = serde_json::Value::Array(
                     (0..12)

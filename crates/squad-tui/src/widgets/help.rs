@@ -290,6 +290,7 @@ impl HelpState {
     /// Returns true when the modal should close.
     pub fn key(&mut self, key: &KeyEvent) -> bool {
         if bindings::matches(key, Action::Escape)
+            || (!self.filtering && key.code == KeyCode::Char('q') && key.modifiers.is_empty())
             || (bindings::matches(key, Action::Help)
                 && (!self.filtering || key.code == KeyCode::F(1)))
         {
@@ -382,7 +383,7 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
         .overlay(if state.filtering {
             "Help · Esc / F1 close"
         } else {
-            "Help · Esc / ? / F1 close"
+            "Help · Esc / q / ? / F1 close"
         })
         .title_bottom(Span::styled(
             if state.filtering && !has_topics {

@@ -1,5 +1,6 @@
 ---
 source: crates/squad-tui/tests/palette.rs
+assertion_line: 802
 expression: screen
 ---
 XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX

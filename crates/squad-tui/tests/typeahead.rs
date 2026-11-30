@@ -93,7 +93,14 @@ fn automatic_open_and_each_bare_trigger_tab_and_reopen_list_everything() {
     for (trigger, expected) in [
         ("@", vec!["@grok", "@deepseek", "@deborah", "@all"]),
         ("$", typeahead::MODES.iter().map(|(n, _)| *n).collect()),
-        ("/", SLASH_COMMANDS.iter().map(|(n, _)| *n).collect()),
+        (
+            "/",
+            SLASH_COMMANDS
+                .iter()
+                .chain(std::iter::once(&("/sessions", "List and switch sessions")))
+                .map(|(n, _)| *n)
+                .collect(),
+        ),
     ] {
         let mut app = app();
         type_text(&mut app, trigger);
@@ -143,7 +150,7 @@ fn empty_partial_and_next_token_tab_menus() {
         if text.is_empty() {
             assert_eq!(
                 app.completion.items.len(),
-                4 + typeahead::MODES.len() + SLASH_COMMANDS.len()
+                4 + typeahead::MODES.len() + SLASH_COMMANDS.len() + 1
             );
             // Keep the released layout snapshot independent of optional modes;
             // the registry and parser checks use the full menu above.
@@ -323,7 +330,7 @@ fn descriptions_use_resolved_models_and_parser_command_hints() {
             }
         } else {
             let expected = if *name == "/help" {
-                "Open context help [topic]"
+                "[topic] · Open context help"
             } else {
                 hint
             };

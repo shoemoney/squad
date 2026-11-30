@@ -152,3 +152,14 @@ pub static Settings: HelpTopic = HelpTopic {
     tips: &[],
     see_also: &[HelpContext::Composer],
 };
+
+#[allow(non_upper_case_globals)]
+pub static Sessions: HelpTopic = HelpTopic {
+    id: "sessions",
+    title: "Sessions",
+    summary: "List saved sessions with /sessions or Ctrl+P then Sessions. Up/Down selects; Enter switches. Finish or /stop active work and cancel pending plans first. Drafts stay with their session while this app is open. Esc / q close without switching.",
+    keys: super::super::bindings::RECOVERY_KEYS,
+    commands: &[("/sessions", "List and switch sessions")],
+    tips: &[],
+    see_also: &[HelpContext::Composer],
+};

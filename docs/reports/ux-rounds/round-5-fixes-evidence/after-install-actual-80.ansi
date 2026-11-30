@@ -1,0 +1,24 @@
+
+/tmp/r5-install-et4b72mg/bin is not on your PATH. Add this line to /tmp/r5-insta
+ll-et4b72mg/home/.bashrc, then open a new terminal:
+
+  export PATH="/tmp/r5-install-et4b72mg/bin:$PATH"
+
+Or run the installer again with SQUAD_MODIFY_PATH=1 and it will add it for you.
+Note: another squad is on your PATH at /home/shoemoney/.local/bin/squad (squad 0
+.5.0).
+Typing 'squad' runs that one until /tmp/r5-install-et4b72mg/bin is on your PATH
+ahead of it.
+
+Next:
+  1. Put your OpenRouter key where Squad reads it (https://openrouter.ai/keys):
+OPENROUTER_API_KEY in
+     ~/.config/squad/.env on Linux or ~/Library/Application Support/squad/.env o
+n macOS.
+  2. Run: squad doctor     (it checks your setup and says what to fix)
+  3. Run: squad            (opens the room)
+
+To remove it later, run this installer again with --uninstall.
+squad 0.5.0
+INSTALL EXIT 0
+

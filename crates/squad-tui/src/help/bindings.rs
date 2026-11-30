@@ -85,7 +85,7 @@ pub const BINDINGS: &[Binding] = &[
         "Suspend unavailable: notice explains Ctrl+C to quit"
     ),
     b!("F1", KeyCode::F(1), M::NONE, Help, "Help"),
-    b!("?", KeyCode::Char('?'), M::NONE, Help, "help"),
+    b!("?", KeyCode::Char('?'), M::NONE, Help, "Help"),
     b!(
         "Esc",
         KeyCode::Esc,
@@ -98,7 +98,7 @@ pub const BINDINGS: &[Binding] = &[
     b!("F7", KeyCode::F(7), M::NONE, Detail, "Details"),
     b!("F5", KeyCode::F(5), M::NONE, Grid, "Grid"),
     b!("F9", KeyCode::F(9), M::NONE, Trace, "Trace claim"),
-    b!("F12", KeyCode::F(12), M::NONE, Debug, "Debug"),
+    b!("F12", KeyCode::F(12), M::NONE, Debug, "Diagnostics"),
     b!("PgUp", KeyCode::PageUp, M::NONE, PageUp, "Page up"),
     b!("PgDn", KeyCode::PageDown, M::NONE, PageDown, "Page down"),
     b!("End", KeyCode::End, M::NONE, End, "Return live"),
@@ -428,7 +428,7 @@ pub fn footer(ctx: HelpContext) -> String {
         .map(|(key, description)| format!("{key} {description}"))
         .collect();
     let help = parse("?").expect("help binding");
-    parts.push(format!("{} {}", help.key, help.description));
+    parts.push(format!("{} help", help.key));
     parts.join(" · ")
 }
 
@@ -554,4 +554,9 @@ pub fn normalize_key_alias(value: &str) -> String {
 /// Shared exact key lookup for discovery surfaces; does not change binding types.
 pub fn key_alias_matches(key: &str, query: &str) -> bool {
     normalize_key_alias(key) == normalize_key_alias(query)
+}
+
+/// Escape and q close read-only panels. The toggle is an additional route back.
+pub fn close_hint(toggle: &str) -> String {
+    format!("Esc / q / {toggle} close")
 }

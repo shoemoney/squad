@@ -11,6 +11,7 @@ use squad_protocol::parser::{SLASH_COMMANDS, VARIABLE_INVENTORY, Verb};
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Effect {
     Key(usize),
+    Sessions,
     Local(String),
     Insert(String),
     Topic(HelpContext),
@@ -45,6 +46,14 @@ impl Palette {
         let mut entries = Vec::new();
         for (i, binding) in BINDINGS.iter().enumerate() {
             if binding.context.is_some_and(|c| c != context) || binding.action == Action::Palette {
+                continue;
+            }
+            // Help aliases share a single destination; F1 works in every editor.
+            if binding.action == Action::Help && binding.key == "?" {
+                continue;
+            }
+            // Mouse gestures are documented in help, not runnable keyboard actions.
+            if binding.code == crossterm::event::KeyCode::Null {
                 continue;
             }
             // Aliases are real bindings; retain their key and contextual dispatch.
@@ -231,11 +240,25 @@ impl Palette {
                     _ => binding.description,
                 }
                 .into(),
-                key: binding.key,
+                key: if binding.action == Action::Help {
+                    "F1 / ?"
+                } else {
+                    binding.key
+                },
                 effect: Effect::Key(i),
                 unavailable,
             });
         }
+        entries.push(Entry {
+            title: "Sessions".into(),
+            description: "List and switch saved sessions; drafts stay with their room".into(),
+            key: "/sessions",
+            effect: Effect::Sessions,
+            unavailable: app
+                .session_navigation
+                .is_none()
+                .then(|| "Session navigation is unavailable here; use squad sessions".into()),
+        });
         for (name, usage) in SLASH_COMMANDS {
             entries.push(Entry {
                 title: (*name).into(),
@@ -492,6 +515,7 @@ impl App {
                 }
                 self.palette_edit_tail = Some(self.input.text().to_owned());
             }
+            Effect::Sessions => self.open_sessions(),
             Effect::Topic(context) => {
                 self.help = Some(crate::widgets::help::HelpState::new(*context));
             }

@@ -34,6 +34,8 @@ enum Message {
 pub struct Store {
     sender: Arc<mpsc::Sender<Message>>,
     vacuum_pending: Arc<AtomicBool>,
+    path: Arc<std::path::PathBuf>,
+    errors: Arc<std::sync::Mutex<Option<String>>>,
 }
 impl Store {
     pub fn open(path: impl AsRef<std::path::Path>) -> Result<Self> {
@@ -47,6 +49,9 @@ impl Store {
         Self::with_lock(&data_dir.join("squad.db"), Some(lock)).map_err(RoomOpenError::Store)
     }
     fn with_lock(path: &std::path::Path, lock: Option<crate::room_lock::RoomLock>) -> Result<Self> {
+        Self::connect(path, lock).map_err(|error| error.at_path(path))
+    }
+    fn connect(path: &std::path::Path, lock: Option<crate::room_lock::RoomLock>) -> Result<Self> {
         let mut connection = crate::open(path)?;
         crate::schema::migrate(&mut connection)?;
         connection.execute_batch("INSERT OR IGNORE INTO room_meta VALUES ('main',2,1,1,1,NULL); INSERT OR IGNORE INTO vars(name,value) VALUES ('ROUNDS',10),('GRILL_ROUNDS',2),('CENSUS_PASSES',2);")?;
@@ -85,7 +90,13 @@ impl Store {
         Ok(Self {
             sender: Arc::new(sender),
             vacuum_pending,
+            path: Arc::new(path.to_owned()),
+            errors: Arc::default(),
         })
+    }
+    /// Out-of-band diagnostic survives when the failed write cannot emit an event.
+    pub fn errors(&self) -> Arc<std::sync::Mutex<Option<String>>> {
+        self.errors.clone()
     }
     /// A failed cleanup remains queued for the next writer operation.
     pub fn vacuum_after_clear(&self) -> Result<()> {
@@ -117,6 +128,15 @@ impl Store {
                 let _ = sender.send(job(connection));
             })))
             .map_err(|_| StoreError::Unavailable)?;
-        receiver.recv().map_err(|_| StoreError::Unavailable)?
+        receiver
+            .recv()
+            .map_err(|_| StoreError::Unavailable)?
+            .map_err(|error| {
+                let error = error.at_path(&self.path);
+                if matches!(error, StoreError::AtPath(..)) {
+                    *self.errors.lock().expect("storage diagnostic") = Some(error.to_string());
+                }
+                error
+            })
     }
 }

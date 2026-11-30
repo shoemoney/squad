@@ -1,0 +1,24 @@
+ SQUAD   /   01a22bac-b918-7151-b919-60ead2cc7900
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $8.06 · remaining $191.93
+member0 · 0      │member2 · done
+idle W0 L0       │member3 · done
+member1 · 1      │member4 · done
+idle W0 L0       │member5 · done
+member2 · 2      │perplexity · failed · retry 1 · Invalid census response
+idle W0 L0       │judge · done
+member3 · 3      │member0 · done
+idle W0 L0       │member1 · done
+member4 · 4      │member2 · done
+idle W0 L0       │member3 · done
+member5 · 5      │member4 · done
+idle W0 L0       │member5 · done
+perplexity · son │perplexity · failed · retry 1 · Invalid census response
+idle W0 L0       │judge · done
+
+Your terminal did not report its background colour, so the dark theme is in use.
+If text is hard to read, restart with SQUAD_THEME=light (or SQUAD_THEME=mono).
+Next: Rerun the contest.
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
