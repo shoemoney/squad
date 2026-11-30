@@ -298,13 +298,23 @@ pub fn prepare(
         )?;
         history = history.max(len as u64);
     }
-    let priced = super::bounds::price(
-        tx,
-        bindings,
-        &steps(&pack, entrants, setup.prompt.as_str(), history)?,
-    )?;
-    let estimated = priced.estimated_usd;
-    let reserve = priced.reserved_usd();
+    let steps = steps(&pack, entrants, setup.prompt.as_str(), history)?;
+    let priced = super::bounds::price(tx, bindings, &steps)?;
+    let mut expected_steps = Vec::new();
+    let mut estimated = 0.;
+    for step in &steps {
+        let cost = super::expected_cost::expected(tx, bindings, std::slice::from_ref(step))?;
+        estimated += cost;
+        expected_steps
+            .push(serde_json::json!({"kind":step.kind,"calls":step.calls,"expectedUsd":cost}));
+    }
+    // Fund a buffered forecast, never less than the largest frozen attempt.
+    // Dispatch tops this pool up atomically before every bounded provider call.
+    let reserve_micros = squad_store::accounting::reservation_micros(estimated * 1.5)
+        .map_err(|_| invalid())?
+        .max(priced.shares.values().copied().max().unwrap_or(0))
+        .min(priced.reserved_micros);
+    let reserve = reserve_micros as f64 / 1e6;
     let day = chrono::Local::now().format("%Y-%m-%d").to_string();
     let used = squad_store::accounting::daily(tx, &day)?;
     let plan = TournamentPreflight {
@@ -324,9 +334,14 @@ pub fn prepare(
             },
             participants: entrants.to_vec(),
             confirmation_required: estimated > threshold,
-            warning: None,
+            warning: Some(Text::new("Expected cost is a forecast. Reservations grow before bounded calls; the tournament can stop at the daily cap.").expect("static warning")),
             settings: {
                 let mut settings = priced.settings();
+                settings["expectedSteps"] = expected_steps.into();
+                settings["worstCaseUsd"] = priced.reserved_usd().into();
+                settings["firstPassUpperBoundUsd"] = priced.estimated_usd.into();
+                settings["rollingReservation"] = true.into();
+                settings["estimateMethod"] = "roster-weighted first attempts; quarter-bound cold tokens; last 32 completed calls per model/kind with three prior observations".into();
                 settings["reservedCalls"] = reserved.into();
                 settings["replays"] = 1.into();
                 settings["entryAttempts"] = 2.into();
@@ -349,7 +364,15 @@ pub fn prepare(
     )?;
     // A request the daily cap cannot cover is refused outright: the error rolls
     // the whole admission back, so no FAILED contest card is ever created.
-    squad_store::accounting::admit(tx, &day, priced.reserved_micros, max)?;
+    if let Err(failure) = squad_store::accounting::admit(tx, &day, reserve_micros, max) {
+        return Err(match failure {
+            StoreError::Domain(ErrorCode::DAILY_MAX_REACHED, _) => StoreError::Domain(
+                ErrorCode::DAILY_MAX_REACHED,
+                squad_store::accounting::preview_refusal(estimated, reserve, max),
+            ),
+            other => other,
+        });
+    }
     if plan.base.confirmation_required && !preconfirmed {
         return Ok(RequestResult::PendingConfirmation {
             request_id: id,
@@ -452,6 +475,15 @@ fn resolve_preflight(
         ) {
             let StoreError::Domain(code, message) = failure else {
                 return Err(failure);
+            };
+            let message = if code == ErrorCode::DAILY_MAX_REACHED {
+                squad_store::accounting::preview_refusal(
+                    plan.base.estimate.estimated_usd,
+                    plan.base.estimate.reserved_usd,
+                    max,
+                )
+            } else {
+                message
             };
             let old = state.state_version;
             state.state_version += 1;

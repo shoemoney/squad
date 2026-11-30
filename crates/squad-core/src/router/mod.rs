@@ -24,6 +24,8 @@ pub mod tournaments;
 pub mod variables;
 pub mod verdict;
 use rusqlite::{OptionalExtension, params};
+pub(crate) mod expected_cost;
+pub(crate) mod questions;
 use squad_protocol::*;
 use squad_store::{Result, Store, StoreError, commit::CommitOutcome};
 use std::collections::BTreeMap;
@@ -442,6 +444,14 @@ impl Router {
                 return Ok(RequestResult::Rejected {request_id:id,error:error(code,text)});
             }
             match request {
+                Request::QuestionStart {input,parsed,preconfirmed} => {
+                    questions::prepare(tx,group,id,input,parsed,preconfirmed,&roster,&bindings,
+                        engine_config.as_ref().ok_or(StoreError::Unavailable)?,max,threshold)?;
+                }
+                Request::QuestionConfirm {run_id,confirm,..} => {
+                    questions::resolve(tx,group,id,run_id,confirm,&roster,&bindings)?;
+                }
+                Request::QuestionCancel {run_id,..} => questions::cancel(tx,group,id,run_id)?,
                 Request::HumanAnswer {request_id,contest_id,expected_state_version,text} => {
                     let pending=squad_store::contest_steps::pending_human(tx)?;
                     if pending.as_ref().is_none_or(|p|p.contest_id!=contest_id || p.state_version!=expected_state_version) {
@@ -495,40 +505,7 @@ impl Router {
                         if !squad_store::cases::followup(tx,group,id,input.clone(),question.clone(),quotes.clone(),binding)? {cases::standalone(tx,group,id,input,question.clone(),quotes,binding)?;}
                         return Ok(group.accepted(id));
                     }
-                    let ParsedInput::Message {input:conversation,recipients,body}=parsed else {return Err(StoreError::Domain(ErrorCode::COMMAND_NOT_IMPLEMENTED,"Contest admission is not implemented"));};
-                    if !meta.reply_to.is_empty() {return Err(StoreError::Domain(ErrorCode::INVALID_REFERENCE,"replyTo is only valid for debate"));}
-                    let recipients=authorization::recipients(&roster,&recipients)?;
-                    let quotes=references::quotes(tx,&meta.quote)?;
-                    variables::apply(tx,group,id,&conversation.variable_updates)?;
-                    let content=references::content(&body,&quotes);
-                    let event=ProducerEnvelope {base:EnvelopeBase {version:1,id,room_id:MainRoom::Main,correlation_id:id,causation_id:None,sender:Actor::Me,recipients:recipients.clone(),created_at:group.accepted_at},content:EnvelopePayload::UserMessage(UserMessage {input:input.clone(),body,resolved_quotes:quotes,debate_id:None,case_id:None,contest_id:None})};
-                    let seq=group.push(tx,event)?;
-                    let event=squad_store::events::at(tx,seq.get())?;
-                    for recipient in recipients {
-                        let Recipient::Member(nick)=recipient else {continue};
-                        if !bindings.contains_key(nick.as_str()) {
-                            let mut failure=error(ErrorCode::MODEL_UNAVAILABLE,format!("Model unavailable for @{nick}"));failure.related_event_id=Some(id);
-                            group.push(tx,envelope(id,Actor::System,vec![Recipient::Me],EnvelopePayload::Error(failure)))?;
-                            continue;
-                        }
-                        let pending:i64=tx.query_row("SELECT COUNT(*) FROM work WHERE target=? AND status IN ('queued','running')",[nick.as_str()],|r|r.get(0))?;
-                        if pending>=constants::AGENT_QUEUE_DEPTH as i64 {
-                            let mut failure=error(ErrorCode::AGENT_QUEUE_FULL,format!("Agent queue for @{nick} is full"));failure.related_event_id=Some(id);
-                            group.push(tx,envelope(id,Actor::System,vec![Recipient::Me],EnvelopePayload::Error(failure)))?;
-                            continue;
-                        }
-                        let held:Option<String>=tx.query_row("SELECT contest_id FROM contests WHERE active=1 AND json_extract(state_json,'$.state') IN ('WAITING_FOR_DEBATERS','ROUND_RUNNING','ROUND_COMMITTING','JUDGING','WAITING_FOR_ENTRANTS','ANSWERING','ELIMINATING') AND EXISTS(SELECT 1 FROM json_each(COALESCE(json_extract(state_json,'$.debaters'),json_extract(state_json,'$.survivors'))) WHERE value=?)",[nick.as_str()],|r|r.get(0)).optional()?;
-                        let held=if held.is_some(){held}else{tx.query_row("SELECT c.contest_id FROM contests c JOIN census_runs r ON r.contest_id=c.contest_id WHERE c.active=1 AND json_extract(c.state_json,'$.status') NOT IN ('PREFLIGHT','WAITING_FOR_PLAN') AND EXISTS(SELECT 1 FROM json_each(json_extract(r.setup_json,'$.participants')) WHERE value=?)",[nick.as_str()],|r|r.get(0)).optional()?};
-                        let held=if held.is_some(){held}else{tx.query_row("SELECT contest_id FROM contests WHERE active=1 AND kind='survey' AND json_extract(state_json,'$.state')<>'PREFLIGHT' AND EXISTS(SELECT 1 FROM survey_sources s,json_each(s.setup_json,'$.participants') p WHERE s.contest_id=contests.contest_id AND p.value=?)",[nick.as_str()],|r|r.get(0)).optional()?};
-                        let held=if held.is_some(){held}else{tx.query_row("SELECT contest_id FROM contests WHERE active=1 AND kind='probe' AND json_extract(state_json,'$.state')<>'PREFLIGHT' AND EXISTS(SELECT 1 FROM probe_roles WHERE probe_roles.contest_id=contests.contest_id AND nick=? AND role<>'sitting_out')",[nick.as_str()],|r|r.get(0)).optional()?};
-                        let held=if held.is_some(){held}else{tx.query_row("SELECT c.contest_id FROM contests c JOIN contest_private_maps p ON p.contest_id=c.contest_id AND p.scope_key='grill.settings' WHERE c.active=1 AND c.kind='grill' AND json_extract(c.state_json,'$.state')<>'PREFLIGHT' AND (json_extract(p.map_json,'$.setup.leader')=? OR EXISTS(SELECT 1 FROM json_each(p.map_json,'$.setup.grillers') WHERE value=?))",params![nick.as_str(),nick.as_str()],|r|r.get(0)).optional()?};
-                        let held=if held.is_some(){held}else{human::held_contest(tx,&nick)?.map(|id|id.to_string())};
-                        let held=held.map(|id|id.parse().map_err(|_|StoreError::Unavailable)).transpose()?;
-                        let projection=squad_store::history::attributed(&event,ContextId(nick.to_string()),"ordinary.input",HistoryRole::User,None,content.clone());
-                        if let Some(contest)=held {squad_store::history::defer(tx,contest,&projection)?;}else{squad_store::history::project(tx,&projection)?;}
-                        let work=Work {work_id:WorkId::new(),message_id:MessageId::new(),in_reply_to_message_id:Some(input.message_id),kind:WorkKind::Reply,target:Target::Member(nick.clone()),context_id:ContextId(nick.to_string()),trigger_event_id:id,history_through:HistoryPosition::new(1).expect("positive"),attempt:1,debate_id:None,round:None,replay:None,case_id:None,prompt_ref:None,max_output_tokens:None,contest_id:None,step_id:None};
-                        squad_store::work::insert(tx,&work,&bindings[nick.as_str()],held)?;
-                    }
+                    ordinary_message(tx,group,id,input,parsed,&roster,&bindings)?;
                 }
                 Request::ContestConfirm {contest_id,plan_id,..} if squad_store::schema::validate_contest_kind(tx,contest_id,ContestKind::Grill)? => return grill::resolve(tx,group,id,contest_id,plan_id,false,max),
                 Request::ContestCancel {contest_id,plan_id,..} if squad_store::schema::validate_contest_kind(tx,contest_id,ContestKind::Grill)? => return grill::resolve(tx,group,id,contest_id,plan_id,true,max),
@@ -1063,12 +1040,14 @@ fn trace_outcome(request_id: EventId, outcome: &CommitOutcome) {
 
 pub fn request_id(request: &Request) -> EventId {
     match request {
-        Request::UserMessage { input, .. } => input
+        Request::UserMessage { input, .. } | Request::QuestionStart { input, .. } => input
             .message_id
             .to_string()
             .parse()
             .expect("same UUID version"),
-        Request::Stop { request_id, .. }
+        Request::QuestionConfirm { request_id, .. }
+        | Request::QuestionCancel { request_id, .. }
+        | Request::Stop { request_id, .. }
         | Request::Regen { request_id, .. }
         | Request::DebateConfirm { request_id, .. }
         | Request::DebateCancel { request_id, .. }
@@ -1322,7 +1301,9 @@ fn admits_generation(request: &Request) -> bool {
             parsed,
             ParsedInput::Assignment { .. } | ParsedInput::Slash { .. }
         ),
-        Request::ContestConfirm { .. }
+        Request::QuestionStart { .. }
+        | Request::QuestionConfirm { confirm: true, .. }
+        | Request::ContestConfirm { .. }
         | Request::DebateConfirm { .. }
         | Request::ContestPick { .. }
         | Request::Judge { .. }
@@ -1515,3 +1496,169 @@ pub mod tune;
 pub mod bass_ackwards_prd;
 #[cfg(test)]
 mod observability_tests;
+
+/// Enqueue a plain question through the same path for CLI and MCP.
+fn ordinary_message(
+    tx: &rusqlite::Transaction<'_>,
+    group: &mut squad_store::commit::CommitGroup,
+    id: EventId,
+    input: UserMessageInput,
+    parsed: ParsedInput,
+    roster: &[MemberNick],
+    bindings: &BTreeMap<String, ExecutorBinding>,
+) -> Result<()> {
+    let meta = parser::SubmissionMeta {
+        quote: input.quote.clone().unwrap_or_default(),
+        reply_to: input.reply_to.clone().unwrap_or_default(),
+    };
+    let ParsedInput::Message {
+        input: conversation,
+        recipients,
+        body,
+    } = parsed
+    else {
+        return Err(StoreError::Domain(
+            ErrorCode::COMMAND_NOT_IMPLEMENTED,
+            "Contest admission is not implemented",
+        ));
+    };
+    if !meta.reply_to.is_empty() {
+        return Err(StoreError::Domain(
+            ErrorCode::INVALID_REFERENCE,
+            "replyTo is only valid for debate",
+        ));
+    }
+    let recipients = authorization::recipients(roster, &recipients)?;
+    let quotes = references::quotes(tx, &meta.quote)?;
+    variables::apply(tx, group, id, &conversation.variable_updates)?;
+    let content = references::content(&body, &quotes);
+    let event = ProducerEnvelope {
+        base: EnvelopeBase {
+            version: 1,
+            id,
+            room_id: MainRoom::Main,
+            correlation_id: id,
+            causation_id: None,
+            sender: Actor::Me,
+            recipients: recipients.clone(),
+            created_at: group.accepted_at,
+        },
+        content: EnvelopePayload::UserMessage(UserMessage {
+            input: input.clone(),
+            body,
+            resolved_quotes: quotes,
+            debate_id: None,
+            case_id: None,
+            contest_id: None,
+        }),
+    };
+    let seq = group.push(tx, event)?;
+    let event = squad_store::events::at(tx, seq.get())?;
+    for recipient in recipients {
+        let Recipient::Member(nick) = recipient else {
+            continue;
+        };
+        if !bindings.contains_key(nick.as_str()) {
+            let mut failure = error(
+                ErrorCode::MODEL_UNAVAILABLE,
+                format!("Model unavailable for @{nick}"),
+            );
+            failure.related_event_id = Some(id);
+            group.push(
+                tx,
+                envelope(
+                    id,
+                    Actor::System,
+                    vec![Recipient::Me],
+                    EnvelopePayload::Error(failure),
+                ),
+            )?;
+            continue;
+        }
+        let pending: i64 = tx.query_row(
+            "SELECT COUNT(*) FROM work WHERE target=? AND status IN ('queued','running')",
+            [nick.as_str()],
+            |r| r.get(0),
+        )?;
+        if pending >= constants::AGENT_QUEUE_DEPTH as i64 {
+            let mut failure = error(
+                ErrorCode::AGENT_QUEUE_FULL,
+                format!("Agent queue for @{nick} is full"),
+            );
+            failure.related_event_id = Some(id);
+            group.push(
+                tx,
+                envelope(
+                    id,
+                    Actor::System,
+                    vec![Recipient::Me],
+                    EnvelopePayload::Error(failure),
+                ),
+            )?;
+            continue;
+        }
+        let held:Option<String>=tx.query_row("SELECT contest_id FROM contests WHERE active=1 AND json_extract(state_json,'$.state') IN ('WAITING_FOR_DEBATERS','ROUND_RUNNING','ROUND_COMMITTING','JUDGING','WAITING_FOR_ENTRANTS','ANSWERING','ELIMINATING') AND EXISTS(SELECT 1 FROM json_each(COALESCE(json_extract(state_json,'$.debaters'),json_extract(state_json,'$.survivors'))) WHERE value=?)",[nick.as_str()],|r|r.get(0)).optional()?;
+        let held = if held.is_some() {
+            held
+        } else {
+            tx.query_row("SELECT c.contest_id FROM contests c JOIN census_runs r ON r.contest_id=c.contest_id WHERE c.active=1 AND json_extract(c.state_json,'$.status') NOT IN ('PREFLIGHT','WAITING_FOR_PLAN') AND EXISTS(SELECT 1 FROM json_each(json_extract(r.setup_json,'$.participants')) WHERE value=?)",[nick.as_str()],|r|r.get(0)).optional()?
+        };
+        let held = if held.is_some() {
+            held
+        } else {
+            tx.query_row("SELECT contest_id FROM contests WHERE active=1 AND kind='survey' AND json_extract(state_json,'$.state')<>'PREFLIGHT' AND EXISTS(SELECT 1 FROM survey_sources s,json_each(s.setup_json,'$.participants') p WHERE s.contest_id=contests.contest_id AND p.value=?)",[nick.as_str()],|r|r.get(0)).optional()?
+        };
+        let held = if held.is_some() {
+            held
+        } else {
+            tx.query_row("SELECT contest_id FROM contests WHERE active=1 AND kind='probe' AND json_extract(state_json,'$.state')<>'PREFLIGHT' AND EXISTS(SELECT 1 FROM probe_roles WHERE probe_roles.contest_id=contests.contest_id AND nick=? AND role<>'sitting_out')",[nick.as_str()],|r|r.get(0)).optional()?
+        };
+        let held = if held.is_some() {
+            held
+        } else {
+            tx.query_row("SELECT c.contest_id FROM contests c JOIN contest_private_maps p ON p.contest_id=c.contest_id AND p.scope_key='grill.settings' WHERE c.active=1 AND c.kind='grill' AND json_extract(c.state_json,'$.state')<>'PREFLIGHT' AND (json_extract(p.map_json,'$.setup.leader')=? OR EXISTS(SELECT 1 FROM json_each(p.map_json,'$.setup.grillers') WHERE value=?))",params![nick.as_str(),nick.as_str()],|r|r.get(0)).optional()?
+        };
+        let held = if held.is_some() {
+            held
+        } else {
+            human::held_contest(tx, &nick)?.map(|id| id.to_string())
+        };
+        let held = held
+            .map(|id| id.parse().map_err(|_| StoreError::Unavailable))
+            .transpose()?;
+        let projection = squad_store::history::attributed(
+            &event,
+            ContextId(nick.to_string()),
+            "ordinary.input",
+            HistoryRole::User,
+            None,
+            content.clone(),
+        );
+        if let Some(contest) = held {
+            squad_store::history::defer(tx, contest, &projection)?;
+        } else {
+            squad_store::history::project(tx, &projection)?;
+        }
+        let work = Work {
+            work_id: WorkId::new(),
+            message_id: MessageId::new(),
+            in_reply_to_message_id: Some(input.message_id),
+            kind: WorkKind::Reply,
+            target: Target::Member(nick.clone()),
+            context_id: ContextId(nick.to_string()),
+            trigger_event_id: id,
+            history_through: HistoryPosition::new(1).expect("positive"),
+            attempt: 1,
+            debate_id: None,
+            round: None,
+            replay: None,
+            case_id: None,
+            prompt_ref: None,
+            max_output_tokens: None,
+            contest_id: None,
+            step_id: None,
+        };
+        squad_store::work::insert(tx, &work, &bindings[nick.as_str()], held)?;
+    }
+    Ok(())
+}

@@ -2,7 +2,7 @@
 use rusqlite::{Connection, TransactionBehavior};
 pub const INITIAL: &str = include_str!("../migrations/0001_initial.sql");
 /// Newest schema version this build writes.
-const CURRENT_VERSION: i64 = 20;
+const CURRENT_VERSION: i64 = 21;
 /// How long a statement waits for another connection's write lock.
 const BUSY_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
 /// Apply the shared durability and integrity settings to one connection.
@@ -84,6 +84,9 @@ pub fn migrate(connection: &mut Connection) -> rusqlite::Result<()> {
         }
         if version < 20 {
             tx.execute_batch(include_str!("../migrations/0020_bass_ackwards_prd.sql"))?;
+        }
+        if version < 21 {
+            tx.execute_batch(include_str!("../migrations/0021_room_questions.sql"))?;
         }
         let invalid: bool = tx.query_row(
             "SELECT EXISTS(SELECT 1 FROM pragma_foreign_key_check)",

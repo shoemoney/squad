@@ -1,0 +1,466 @@
+{
+  "base": "a713411",
+  "prompt": "Propose a service",
+  "pricing": "synthetic offline fixture; no paid requests",
+  "dailyLimitUsd": 1,
+  "runs": [
+    {
+      "entrants": 4,
+      "before": {
+        "participants": [
+          "member0",
+          "member1",
+          "member2",
+          "member3"
+        ],
+        "estimatedUsd": 0.40890699999999996,
+        "reservedUsd": 3.323376,
+        "usage": {
+          "calls": 0,
+          "costUsd": 0.0,
+          "inputTokens": 0,
+          "outputTokens": 0,
+          "unknownCalls": 0
+        },
+        "work": {
+          "cancelled": 0,
+          "completed": 0,
+          "failed": 0,
+          "queued": 0,
+          "running": 4
+        }
+      },
+      "after": {
+        "participants": [
+          "member0",
+          "member1",
+          "member2",
+          "member3"
+        ],
+        "estimatedUsd": 0.102235,
+        "reservedUsd": 0.153353,
+        "worstCaseUsd": 3.323376,
+        "usage": {
+          "calls": 0,
+          "costUsd": 0.0,
+          "inputTokens": 0,
+          "outputTokens": 0,
+          "unknownCalls": 0
+        },
+        "work": {
+          "cancelled": 0,
+          "completed": 0,
+          "failed": 0,
+          "queued": 0,
+          "running": 4
+        }
+      },
+      "completed": {
+        "participants": [
+          "member0",
+          "member1",
+          "member2",
+          "member3"
+        ],
+        "estimatedUsd": 0.102235,
+        "reservedUsd": 0.153353,
+        "worstCaseUsd": 3.323376,
+        "usage": {
+          "calls": 12,
+          "costUsd": 0.00054,
+          "inputTokens": 132,
+          "outputTokens": 204,
+          "unknownCalls": 0
+        },
+        "work": {
+          "cancelled": 0,
+          "completed": 12,
+          "failed": 0,
+          "queued": 0,
+          "running": 0
+        }
+      },
+      "costSettings": {
+        "attemptShares": {
+          "judge.tournament": 90358,
+          "reply": 47137
+        },
+        "entryAttempts": 2,
+        "estimateMethod": "roster-weighted first attempts; quarter-bound cold tokens; last 32 completed calls per model/kind with three prior observations",
+        "expectedSteps": [
+          {
+            "calls": 4,
+            "expectedUsd": 0.0177,
+            "kind": "reply"
+          },
+          {
+            "calls": 1,
+            "expectedUsd": 0.017918,
+            "kind": "judge.tournament"
+          },
+          {
+            "calls": 3,
+            "expectedUsd": 0.020379,
+            "kind": "reply"
+          },
+          {
+            "calls": 1,
+            "expectedUsd": 0.015278,
+            "kind": "judge.tournament"
+          },
+          {
+            "calls": 2,
+            "expectedUsd": 0.018321999999999998,
+            "kind": "reply"
+          },
+          {
+            "calls": 1,
+            "expectedUsd": 0.012638,
+            "kind": "judge.tournament"
+          }
+        ],
+        "firstPassUpperBoundUsd": 0.40890699999999996,
+        "judgeAttempts": 3,
+        "replays": 1,
+        "reservedCalls": 54,
+        "rollingReservation": true,
+        "stepInputBounds": {
+          "judge.tournament": 47094,
+          "reply": 24353
+        },
+        "worstCaseUsd": 3.323376
+      }
+    },
+    {
+      "entrants": 7,
+      "before": {
+        "participants": [
+          "member0",
+          "member1",
+          "member2",
+          "member3",
+          "member4",
+          "member5",
+          "perplexity"
+        ],
+        "estimatedUsd": 5.294949,
+        "reservedUsd": 36.788508,
+        "usage": {
+          "calls": 0,
+          "costUsd": 0.0,
+          "inputTokens": 0,
+          "outputTokens": 0,
+          "unknownCalls": 0
+        },
+        "work": {
+          "cancelled": 0,
+          "completed": 0,
+          "failed": 0,
+          "queued": 3,
+          "running": 4
+        }
+      },
+      "after": {
+        "participants": [
+          "member0",
+          "member1",
+          "member2",
+          "member3",
+          "member4",
+          "member5",
+          "perplexity"
+        ],
+        "estimatedUsd": 0.544017,
+        "reservedUsd": 0.816026,
+        "worstCaseUsd": 36.788508,
+        "usage": {
+          "calls": 0,
+          "costUsd": 0.0,
+          "inputTokens": 0,
+          "outputTokens": 0,
+          "unknownCalls": 0
+        },
+        "work": {
+          "cancelled": 0,
+          "completed": 0,
+          "failed": 0,
+          "queued": 3,
+          "running": 4
+        }
+      },
+      "completed": {
+        "participants": [
+          "member0",
+          "member1",
+          "member2",
+          "member3",
+          "member4",
+          "member5",
+          "perplexity"
+        ],
+        "estimatedUsd": 0.544017,
+        "reservedUsd": 0.816026,
+        "worstCaseUsd": 36.788508,
+        "usage": {
+          "calls": 33,
+          "costUsd": 0.001485,
+          "inputTokens": 363,
+          "outputTokens": 561,
+          "unknownCalls": 0
+        },
+        "work": {
+          "cancelled": 0,
+          "completed": 33,
+          "failed": 0,
+          "queued": 0,
+          "running": 0
+        }
+      },
+      "costSettings": {
+        "attemptShares": {
+          "judge.tournament": 122038,
+          "reply": 299955
+        },
+        "entryAttempts": 2,
+        "estimateMethod": "roster-weighted first attempts; quarter-bound cold tokens; last 32 completed calls per model/kind with three prior observations",
+        "expectedSteps": [
+          {
+            "calls": 7,
+            "expectedUsd": 0.07164899999999999,
+            "kind": "reply"
+          },
+          {
+            "calls": 1,
+            "expectedUsd": 0.025838,
+            "kind": "judge.tournament"
+          },
+          {
+            "calls": 6,
+            "expectedUsd": 0.07968085714285714,
+            "kind": "reply"
+          },
+          {
+            "calls": 1,
+            "expectedUsd": 0.023198,
+            "kind": "judge.tournament"
+          },
+          {
+            "calls": 5,
+            "expectedUsd": 0.08162357142857142,
+            "kind": "reply"
+          },
+          {
+            "calls": 1,
+            "expectedUsd": 0.020558,
+            "kind": "judge.tournament"
+          },
+          {
+            "calls": 4,
+            "expectedUsd": 0.07747714285714286,
+            "kind": "reply"
+          },
+          {
+            "calls": 1,
+            "expectedUsd": 0.017918,
+            "kind": "judge.tournament"
+          },
+          {
+            "calls": 3,
+            "expectedUsd": 0.06724157142857143,
+            "kind": "reply"
+          },
+          {
+            "calls": 1,
+            "expectedUsd": 0.015278,
+            "kind": "judge.tournament"
+          },
+          {
+            "calls": 2,
+            "expectedUsd": 0.050916857142857146,
+            "kind": "reply"
+          },
+          {
+            "calls": 1,
+            "expectedUsd": 0.012638,
+            "kind": "judge.tournament"
+          }
+        ],
+        "firstPassUpperBoundUsd": 5.294949,
+        "judgeAttempts": 3,
+        "replays": 1,
+        "reservedCalls": 144,
+        "rollingReservation": true,
+        "stepInputBounds": {
+          "judge.tournament": 78774,
+          "reply": 52769
+        },
+        "worstCaseUsd": 36.788508
+      }
+    }
+  ],
+  "toolSchemas": {
+    "squad_ask": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "confirm": {
+          "default": false,
+          "description": "Bypass the usual cost confirmation threshold; requires server --allow-self-confirm.",
+          "type": "boolean"
+        },
+        "participants": {
+          "description": "Member nicknames. Omit this field to use the full roster.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "prompt": {
+          "description": "The brief each entrant should answer.",
+          "type": "string"
+        },
+        "request_id": {
+          "description": "Optional UUID used to retry the same start operation.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "prompt"
+      ],
+      "type": "object"
+    },
+    "squad_contest_cancel": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "run_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id"
+      ],
+      "type": "object"
+    },
+    "squad_contest_confirm": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "confirm": {
+          "description": "Approve the pending cost estimate with true, or decline with false.",
+          "type": "boolean"
+        },
+        "run_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "confirm"
+      ],
+      "type": "object"
+    },
+    "squad_contest_result": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "run_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id"
+      ],
+      "type": "object"
+    },
+    "squad_contest_status": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "run_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id"
+      ],
+      "type": "object"
+    },
+    "squad_contests_list": {
+      "properties": {},
+      "type": "object"
+    },
+    "squad_roster": {
+      "properties": {},
+      "type": "object"
+    },
+    "squad_tournament_start": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "confirm": {
+          "default": false,
+          "description": "Bypass the usual cost confirmation threshold; requires server --allow-self-confirm.",
+          "type": "boolean"
+        },
+        "participants": {
+          "description": "Member nicknames. Omit this field to use the full roster.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "prompt": {
+          "description": "The brief each entrant should answer.",
+          "type": "string"
+        },
+        "request_id": {
+          "description": "Optional UUID used to retry the same start operation.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "prompt"
+      ],
+      "type": "object"
+    }
+  },
+  "filesTouched": [
+    "CHANGELOG.md",
+    "crates/squad-cli/src/mcp/backend.rs",
+    "crates/squad-cli/src/mcp/mod.rs",
+    "crates/squad-cli/tests/mcp.rs",
+    "crates/squad-core/src/room.rs",
+    "crates/squad-core/src/router/bounds.rs",
+    "crates/squad-core/src/router/expected_cost.rs",
+    "crates/squad-core/src/router/mod.rs",
+    "crates/squad-core/src/router/questions.rs",
+    "crates/squad-core/src/router/stop.rs",
+    "crates/squad-core/src/router/tournaments.rs",
+    "crates/squad-core/src/runtime/judge.rs",
+    "crates/squad-core/src/runtime/member.rs",
+    "crates/squad-protocol/src/constants.rs",
+    "crates/squad-protocol/src/requests.rs",
+    "crates/squad-store/migrations/0021_room_questions.sql",
+    "crates/squad-store/src/accounting.rs",
+    "crates/squad-store/src/clear.rs",
+    "crates/squad-store/src/schema.rs",
+    "crates/squad-store/tests/daily_spend.rs",
+    "crates/squad-store/tests/mode_migrations.rs",
+    "docs/mcp.md",
+    "docs/reports/r5-mcp-estimates.md",
+    "docs/reports/r5-mcp-evidence.json"
+  ]
+}

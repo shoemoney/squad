@@ -173,6 +173,8 @@ pub fn price(
                 } else {
                     0
                 }
+            } else if step.kind == WorkKind::JudgeTournament {
+                reasoning_budget(constants::DEFAULT_FINAL_JUDGE_REASONING_EFFORT)
             } else if target == "judge" {
                 reasoning_budget(binding.effort)
                     .max(reasoning_budget(constants::NEW_MODE_JUDGE_REASONING_EFFORT))

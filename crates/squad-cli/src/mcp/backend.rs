@@ -42,13 +42,13 @@ impl BackendError {
     }
 
     fn not_found() -> Self {
-        Self::new(ErrorCode::CONTEST_NOT_FOUND, "Tournament run not found.")
+        Self::new(ErrorCode::CONTEST_NOT_FOUND, "Run not found.")
     }
 
     fn expired() -> Self {
         Self::new(
             ErrorCode::CONTEST_PLAN_EXPIRED,
-            "The tournament cost estimate has expired.",
+            "The cost estimate has expired.",
         )
     }
 
@@ -56,9 +56,9 @@ impl BackendError {
         use ErrorCode::*;
         let message = match error.code {
             IDEMPOTENCY_CONFLICT => return Self::conflict(),
-            DAILY_MAX_REACHED => "The tournament reservation exceeds the remaining daily budget.",
+            DAILY_MAX_REACHED => return Self::new(error.code, error.text.as_str()),
             CONTEST_BUSY => "A contest is already active in this room.",
-            CONTEST_PLAN_EXPIRED => "The tournament cost estimate has expired.",
+            CONTEST_PLAN_EXPIRED => "The cost estimate has expired.",
             MODEL_UNAVAILABLE => "A tournament entrant or the judge is unavailable.",
             INVALID_STATE_TRANSITION => "The tournament has changed state.",
             NOTHING_TO_STOP => "The tournament is no longer active.",
@@ -81,7 +81,7 @@ impl Backend {
         if confirm && !self.allow_self_confirm {
             return Err(BackendError::new(
                 ErrorCode::INVALID_COMMAND,
-                "MCP self-confirmation is disabled. A human must confirm in the TUI, or restart the server with --allow-self-confirm.",
+                "MCP self-confirmation is disabled. Restart with --allow-self-confirm only after operator authorization. A human can also confirm tournament previews in the TUI.",
             ));
         }
         Ok(())
@@ -146,7 +146,64 @@ impl Backend {
         for run in &runs {
             summaries.push(summarize(slot.handle(), run).await?);
         }
+        summaries.extend(
+            slot.handle()
+                .questions()
+                .await
+                .map_err(|e| BackendError::new(e.code, "Could not read questions."))?,
+        );
         Ok(json!({"runs": summaries}))
+    }
+
+    pub async fn ask(&self, args: StartArgs) -> Result<Value, BackendError> {
+        self.check_confirmation(args.confirm)?;
+        let raw = room_command(&args, false)?;
+        let id = match args.request_id.as_deref() {
+            Some(key) => {
+                let key = Uuid::parse_str(key).map_err(|_| {
+                    BackendError::new(ErrorCode::INVALID_COMMAND, "request_id must be a UUID.")
+                })?;
+                stable_request_id("squad:mcp:question:start", &key.to_string())?
+            }
+            None => EventId::new(),
+        };
+        let slot = self.room().await?;
+        let room = slot.handle();
+        let state = read_snapshot(room).await?;
+        let mut context = RoomHandle::parse_context(&state);
+        if let Some(previous) = question(room, id).await? {
+            context.roster = serde_json::from_value(previous["participants"].clone())
+                .map_err(|_| BackendError::conflict())?;
+        }
+        let meta = SubmissionMeta::default();
+        let parsed = parse(&raw, &meta, &context)
+            .map_err(|e| BackendError::new(e.code, "Invalid ordinary question or participant."))?;
+        if !matches!(parsed, ParsedInput::Message { .. }) {
+            return Err(BackendError::new(
+                ErrorCode::INVALID_COMMAND,
+                "An ordinary question is required.",
+            ));
+        }
+        let Request::UserMessage { input, parsed, .. } =
+            Request::from_parsed_with_context(id, parsed, &meta, &context, args.confirm)
+                .map_err(|e| BackendError::new(e.code, "Invalid ordinary question."))?
+        else {
+            return Err(BackendError::new(
+                ErrorCode::INVALID_COMMAND,
+                "Invalid ordinary question.",
+            ));
+        };
+        check_submission(
+            room.submit(Request::QuestionStart {
+                input,
+                parsed,
+                preconfirmed: args.confirm,
+            })
+            .await,
+        )?;
+        question(room, id)
+            .await?
+            .ok_or_else(BackendError::not_found)
     }
 
     pub async fn start_tournament(&self, args: StartArgs) -> Result<Value, BackendError> {
@@ -186,6 +243,24 @@ impl Backend {
         let id = run_id(&args.run_id)?;
         let slot = self.room().await?;
         let room = slot.handle();
+        if question(room, id).await?.is_some() {
+            let request_id = stable_request_id("squad:mcp:question:confirm", &id.to_string())?;
+            check_submission(
+                room.submit(Request::QuestionConfirm {
+                    request_id,
+                    run_id: id,
+                    confirm: args.confirm,
+                })
+                .await,
+            )?;
+            let summary = question(room, id)
+                .await?
+                .ok_or_else(BackendError::not_found)?;
+            if summary["status"] == "expired" {
+                return Err(BackendError::expired());
+            }
+            return Ok(summary);
+        }
         let state = expire_and_read_state(room).await?;
         let runs = project_runs(&state.events);
         let run = find_run(&runs, id)?;
@@ -205,6 +280,31 @@ impl Backend {
         let id = run_id(&args.run_id)?;
         let slot = self.room().await?;
         let room = slot.handle();
+        if let Some(previous) = question(room, id).await? {
+            if previous["status"] == "pending_confirmation" {
+                let request_id = stable_request_id("squad:mcp:question:confirm", &id.to_string())?;
+                check_submission(
+                    room.submit(Request::QuestionConfirm {
+                        request_id,
+                        run_id: id,
+                        confirm: false,
+                    })
+                    .await,
+                )?;
+            } else if previous["status"] == "running" {
+                let request_id = stable_request_id("squad:mcp:question:cancel", &id.to_string())?;
+                check_submission(
+                    room.submit(Request::QuestionCancel {
+                        request_id,
+                        run_id: id,
+                    })
+                    .await,
+                )?;
+            }
+            return question(room, id)
+                .await?
+                .ok_or_else(BackendError::not_found);
+        }
         let state = expire_and_read_state(room).await?;
         let runs = project_runs(&state.events);
         let run = find_run(&runs, id)?;
@@ -242,6 +342,9 @@ impl Backend {
     pub async fn status(&self, args: RunArgs) -> Result<Value, BackendError> {
         let id = run_id(&args.run_id)?;
         let slot = self.room().await?;
+        if let Some(summary) = question(slot.handle(), id).await? {
+            return Ok(summary);
+        }
         summary_for(slot.handle(), id).await
     }
 
@@ -249,6 +352,15 @@ impl Backend {
         let id = run_id(&args.run_id)?;
         let slot = self.room().await?;
         let room = slot.handle();
+        if let Some(summary) = question(room, id).await? {
+            if summary["status"] == "running" || summary["status"] == "pending_confirmation" {
+                return Err(BackendError::new(
+                    ErrorCode::NOT_READY,
+                    "The question is still in progress.",
+                ));
+            }
+            return Ok(summary);
+        }
         let state = read_snapshot(room).await?;
         let runs = project_runs(&state.events);
         let run = find_run(&runs, id)?;
@@ -340,6 +452,9 @@ fn run_id(raw: &str) -> Result<EventId, BackendError> {
 }
 
 fn tournament_command(args: &StartArgs) -> Result<String, BackendError> {
+    room_command(args, true)
+}
+fn room_command(args: &StartArgs, tournament: bool) -> Result<String, BackendError> {
     if args.prompt.trim().is_empty() {
         return Err(BackendError::new(
             ErrorCode::INVALID_COMMAND,
@@ -366,16 +481,20 @@ fn tournament_command(args: &StartArgs) -> Result<String, BackendError> {
                 }
                 mentions.push(format!("@{nick}"));
             }
-            if mentions.len() < 3 {
+            if mentions.len() < if tournament { 3 } else { 1 } {
                 return Err(BackendError::new(
-                    ErrorCode::TOURNAMENT_ENTRANTS_REQUIRED,
-                    "A tournament requires at least three entrants.",
+                    if tournament {
+                        ErrorCode::TOURNAMENT_ENTRANTS_REQUIRED
+                    } else {
+                        ErrorCode::INVALID_COMMAND
+                    },
+                    "Select at least three tournament entrants, or at least one question recipient.",
                 ));
             }
             mentions.join(" ")
         }
     };
-    raw.push_str(" $tournament ");
+    raw.push_str(if tournament { " $tournament " } else { " " });
     for ch in args.prompt.chars() {
         // Treat the brief as text even if it contains Squad control syntax.
         if matches!(ch, '@' | '$' | '\\' | '`') {
@@ -584,6 +703,8 @@ impl<'a> Run<'a> {
             "participants": self.preflight.map(|p| &p.participants),
             "estimatedUsd": self.preflight.map(|p| p.estimate.estimated_usd),
             "reservedUsd": self.preflight.map(|p| p.estimate.reserved_usd),
+            "worstCaseUsd": self.preflight.map(|p| p.settings.get("worstCaseUsd").cloned().unwrap_or_else(|| json!(p.estimate.reserved_usd))),
+            "reservationPolicy": self.preflight.and_then(|p| p.warning.as_ref()),
             "expiresAt": self.preflight.map(|p| p.expires_at),
             "work": activity.work,
             "usage": activity.usage,
@@ -640,4 +761,13 @@ fn project_runs(events: &[CommittedEnvelope]) -> BTreeMap<ContestId, Run<'_>> {
         }
     }
     runs
+}
+
+async fn question(room: &RoomHandle, id: EventId) -> Result<Option<Value>, BackendError> {
+    Ok(room
+        .questions()
+        .await
+        .map_err(|e| BackendError::new(e.code, "Could not read questions."))?
+        .into_iter()
+        .find(|q| q["runId"] == id.to_string()))
 }

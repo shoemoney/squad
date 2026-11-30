@@ -222,7 +222,7 @@ fn stop_tournament(
     super::tournaments::save(tx, group, id, state, Some(old))
 }
 
-fn cancel_work(
+pub(super) fn cancel_work(
     tx: &Transaction<'_>,
     group: &mut CommitGroup,
     id: EventId,

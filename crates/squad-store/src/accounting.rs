@@ -98,6 +98,13 @@ pub fn daily_max_text(max_micros: i64, spent_and_required: Option<(i64, i64)>) -
     }
     text
 }
+/// Preserve the complete preflight numbers through a rolled-back admission.
+pub fn preview_refusal(estimated: f64, reserved: f64, max: i64) -> &'static str {
+    interned(format!(
+        "Expected cost ${estimated:.6}; reservation ${reserved:.6}; daily limit ${:.6}. The reservation exceeds the remaining daily budget. Choose fewer or cheaper members, shorten the prompt/history, wait until tomorrow, or raise SQUAD_DAILY_MAX_USD.",
+        max as f64 / 1e6
+    ))
+}
 /// `StoreError::Domain` holds a `&'static str`; refusals repeat the same few
 /// texts, so each distinct one is kept once instead of being rebuilt per error.
 fn interned(text: String) -> &'static str {
@@ -180,7 +187,13 @@ pub fn transfer_unstarted(db: &Connection, work: WorkId, day: &str) -> Result<()
 }
 /// Assign a frozen per-call share of a canonical plan reservation. The started
 /// share survives release of the plan's unstarted remainder, including unknown costs.
-fn split_plan_reservation(db: &Connection, grant: &ExecutionGrant, day: &str) -> Result<()> {
+fn split_plan_reservation(
+    db: &Connection,
+    grant: &ExecutionGrant,
+    day: &str,
+    max: i64,
+    input_tokens: Option<u64>,
+) -> Result<()> {
     let meta: Option<String> = db
         .query_row(
             "SELECT scheduling_meta FROM work WHERE work_id=?",
@@ -192,7 +205,7 @@ fn split_plan_reservation(db: &Connection, grant: &ExecutionGrant, day: &str) ->
         return Ok(());
     };
     let meta: serde_json::Value = serde_json::from_str(&meta)?;
-    let (plan, amount) = match (meta.get("planId"), meta.get("attemptReservationMicros")) {
+    let (plan, mut amount) = match (meta.get("planId"), meta.get("attemptReservationMicros")) {
         (None, None) => return Ok(()),
         (Some(plan), Some(amount)) => (
             plan.as_str()
@@ -211,8 +224,45 @@ fn split_plan_reservation(db: &Connection, grant: &ExecutionGrant, day: &str) ->
         .ok_or_else(|| invalid("Plan reservation requires contest work"))?;
     let reservation = format!("plan:{plan}");
     let row: Option<(String,i64)> = db.query_row("SELECT day,amount_micros FROM reservations WHERE reservation_id=? AND plan_id=? AND contest_id=? AND attempt IS NULL AND unresolved=0", params![reservation,plan.to_string(),contest.to_string()], |r|Ok((r.get(0)?,r.get(1)?))).optional()?;
-    let (old_day, remaining) = row.ok_or_else(|| invalid("Missing canonical plan reservation"))?;
-    if amount > remaining {
+    let (mut old_day, mut remaining) =
+        row.ok_or_else(|| invalid("Missing canonical plan reservation"))?;
+    let rolling: bool = db.query_row(
+        "SELECT COALESCE(json_extract(plan_json,'$.base.settings.rollingReservation'),0) FROM contests WHERE contest_id=?",
+        [contest.to_string()], |r| r.get(0),
+    )?;
+    if rolling {
+        // The exact assembled prompt plus complete output/reasoning allowance
+        // protects the limit. Calibration never changes this hard reservation.
+        if input_tokens.is_some() {
+            amount = dispatch_unit(db, grant, input_tokens)?;
+        }
+        ensure_day(db, day)?;
+        if old_day != day {
+            admit(db, day, remaining, max)?;
+            db.execute(
+                "UPDATE spend_daily SET reserved_micros=reserved_micros-? WHERE day=?",
+                params![remaining, old_day],
+            )?;
+            db.execute(
+                "UPDATE spend_daily SET reserved_micros=reserved_micros+? WHERE day=?",
+                params![remaining, day],
+            )?;
+            db.execute(
+                "UPDATE reservations SET day=? WHERE reservation_id=?",
+                params![day, reservation],
+            )?;
+            old_day = day.into();
+        }
+        if amount > remaining {
+            let extra = amount - remaining;
+            admit(db, day, extra, max)?;
+            db.execute(
+                "UPDATE spend_daily SET reserved_micros=reserved_micros+? WHERE day=?",
+                params![extra, day],
+            )?;
+            remaining = amount;
+        }
+    } else if amount > remaining {
         return Err(invalid("Attempt exceeds remaining plan reservation"));
     }
     ensure_day(db, day)?;
@@ -269,7 +319,7 @@ pub fn start_priced(
         {
             reserve_dispatch(db, grant, day, input_tokens, max)?;
         }
-        start_inner(db, grant, now, day, max)
+        start_inner(db, grant, now, day, max, input_tokens)
     })();
     if result.is_err() {
         db.execute_batch("ROLLBACK TO priced_start")?;
@@ -403,7 +453,7 @@ pub fn start(
     // The router may commit a refusal event after a daily gate failure. Keep
     // reservation splitting/day transfer atomic even in that transaction.
     db.execute_batch("SAVEPOINT provider_start")?;
-    let result = start_inner(db, grant, now, day, max);
+    let result = start_inner(db, grant, now, day, max, None);
     if result.is_err() {
         db.execute_batch("ROLLBACK TO provider_start")?;
     }
@@ -416,6 +466,7 @@ fn start_inner(
     now: DateTime,
     day: &str,
     max: i64,
+    input_tokens: Option<u64>,
 ) -> Result<()> {
     if db.query_row(
         "SELECT EXISTS(SELECT 1 FROM attempts WHERE work_id=? AND attempt=?)",
@@ -424,7 +475,7 @@ fn start_inner(
     )? {
         return Ok(());
     }
-    split_plan_reservation(db, grant, day)?;
+    split_plan_reservation(db, grant, day, max, input_tokens)?;
     transfer_unstarted(db, grant.work.work_id, day)?;
     admit(db, day, 0, max)?;
     ensure_day(db, day)?;

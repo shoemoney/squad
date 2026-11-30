@@ -99,6 +99,29 @@ pub(super) struct Executor {
     pub prompt: squad_agents::context::MemberPrompt,
 }
 impl squad_agents::worker::WorkExecutor for Executor {
+    fn estimate_input<'a>(
+        &'a self,
+        context: &'a AgentContext,
+        grant: &'a ExecutionGrant,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = Option<u64>> + Send + 'a>> {
+        Box::pin(async move {
+            if !matches!(grant.work.kind, WorkKind::Reply | WorkKind::DebateTurn) {
+                return None;
+            }
+            let model = self.models.get(grant.binding.model.as_str())?;
+            let registry = squad_agents::registry::Registry::new(&self.config).ok()?;
+            let request = registry
+                .work_request(Some(&self.member), model, grant)
+                .ok()?;
+            let executor = squad_agents::agents::member::MemberExecutor {
+                client: self.client.clone(),
+                request,
+                prompt: self.prompt.clone(),
+                context_length: u64::from(model.context_length),
+            };
+            squad_agents::worker::WorkExecutor::estimate_input(&executor, context, grant).await
+        })
+    }
     fn execute<'a>(
         &'a self,
         context: &'a AgentContext,

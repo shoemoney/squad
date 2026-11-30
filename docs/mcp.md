@@ -1,6 +1,6 @@
 # Squad MCP server
 
-`squad mcp` gives an MCP client access to the tournament workflow in one persistent Squad room. The server uses the room's existing roster, judge, OpenRouter credentials, and daily budget. Clients can initialize and discover tools before the room opens or makes provider requests.
+`squad mcp` gives an MCP client access to ordinary questions and the tournament workflow in one persistent Squad room. The server uses the room's existing roster, judge, OpenRouter credentials, and daily budget. Clients can initialize and discover tools before the room opens or makes provider requests.
 
 By default, MCP clients cannot approve pending estimates: `confirm: true` on start or confirmation returns a fixed error. A human must confirm pending estimates in the TUI (stop the MCP server first to release the room lock), or restart `squad mcp` with `--allow-self-confirm`. This flag lets the calling model approve its own paid runs without human intervention; enable it only if that risk is acceptable. Paid work with an estimated cost at or below `SQUAD_DEBATE_CONFIRM_USD` (default **$2**) starts automatically, without a confirmation prompt. Larger estimates require approval; declines remain available. `SQUAD_DAILY_MAX_USD` (default **$150 per day**) always applies, including with `--allow-self-confirm` and `send --yes`. There is no per-run hard cap. Every start result includes `estimatedUsd` and `reservedUsd`, including automatic starts. The estimate is a forecast; the reservation is a conservative allowance for admission, not a separately configurable run limit.
 
@@ -22,7 +22,7 @@ codex mcp add squad -- \
   /path/to/squad --env-file /path/to/squad.env --data-dir /path/to/squad-room mcp
 ```
 
-Each registration starts a Squad subprocess. Keep a stdio server running while its tournament is in progress. To use the same live room from several clients, connect them to one HTTP server with the same data directory. Only one Squad process can hold the room lock at a time. Squad writes protocol messages to stdout and diagnostics to stderr.
+Each registration starts a Squad subprocess. Keep a stdio server running while its run is in progress. To use the same live room from several clients, connect them to one HTTP server with the same data directory. Only one Squad process can hold the room lock at a time. Squad writes protocol messages to stdout and diagnostics to stderr.
 
 ## Streamable HTTP and the OpenAI Responses API
 
@@ -78,23 +78,123 @@ squad --env-file /path/to/squad.env --data-dir /path/to/squad-room mcp \
 
 Configure the provider for the authorization-code flow with S256 PKCE, OAuth discovery metadata, and a ChatGPT-supported client registration method. Register the ChatGPT redirect URI if using a predefined client. Configure the provider to accept the MCP resource identifier and issue signed JWT access tokens with Squad's expected audience and owner subject. Route `/.well-known/oauth-protected-resource/mcp` and `/mcp` through the proxy and let the `WWW-Authenticate` challenge reach ChatGPT. Create the custom MCP connection using the HTTPS endpoint and OAuth authentication. Choose OAuth mode for this connection. See [ChatGPT MCP authentication](https://developers.openai.com/plugins/build/auth) and [ChatGPT connection setup](https://developers.openai.com/plugins/deploy/connect-chatgpt).
 
-## Tournament tools
+## Room tools
 
 | Tool | Arguments | Result |
 | --- | --- | --- |
 | `squad_roster` | `{}` | Configured roster to use when selecting entrants. |
+| `squad_ask` | `prompt`, optional `participants`, `request_id`, and `confirm` | Ask chosen members (at least one), or all members. No judging or elimination. Returns a durable `runId`. |
 | `squad_tournament_start` | `prompt`, optional `participants`, `request_id`, and `confirm` | Starts or prepares a tournament. Returns `runId`, `contestId`, status and cost estimates. |
 | `squad_contest_confirm` | `run_id`, `confirm` | Approves (`true`, requires `--allow-self-confirm`) or declines (`false`) a pending estimate. |
 | `squad_contest_status` | `run_id` | Current status, phase, work, and usage. |
-| `squad_contest_result` | `run_id` | Champion, winning plan, rankings, placements, and Markdown for a completed tournament. |
+| `squad_contest_result` | `run_id` | Each chosen member’s reply, status and error for an ordinary question; champion, winning plan, rankings, placements, and Markdown for a tournament. |
 | `squad_contest_cancel` | `run_id` | Cancels the specified run. Provider requests already started can still incur charges. |
 | `squad_contests_list` | `{}` | Run summaries in this room. |
 
 1. Start with a brief and optionally a list of roster nicknames. Omit `participants` to use the full roster. Supply a client-generated UUID as `request_id` and reuse it with the same arguments, including `confirm`, if the start response is lost. Conflicting retries return `IDEMPOTENCY_CONFLICT`. Repeating the same confirmation decision is safe after reconnecting or restarting the server.
-2. If the response status is `pending_confirmation`, show `estimatedUsd` and `reservedUsd` to the operator. With `--allow-self-confirm` enabled, send `squad_contest_confirm` with the returned `runId` as `run_id` and the operator's decision as `confirm`. Start with `confirm: true` only when the operator has already authorized the spend. Squad still applies the daily cap.
-3. When status is `running`, poll `squad_contest_status` every few seconds. The room advances the tournament while the server stays running. Stop polling at `complete`, `cancelled`, `expired`, or `failed`. For `complete`, call `squad_contest_result` with the same `run_id`.
+2. If the response status is `pending_confirmation`, show expected `estimatedUsd`, `reservedUsd`, and separately labelled `worstCaseUsd` to the operator. With `--allow-self-confirm` enabled, send `squad_contest_confirm` with the returned `runId` as `run_id` and the operator's decision as `confirm`. Start with `confirm: true` only when the operator has already authorized the spend. Squad still applies the daily cap.
+3. When status is `running`, poll `squad_contest_status` every few seconds. The room advances the run while the server stays running. Stop polling at `complete`, `cancelled`, `expired`, or `failed`. For `complete`, call `squad_contest_result` with the same `run_id`.
 
-Status reports work and provider attempts from durable rows, including in-flight calls with unresolved charges. `usage.costUsd` is the known ledger charge; `usage.unknownCalls` counts attempts whose charge is still unresolved. `reservedUsd` retains the original worst-case preflight estimate and is not the remaining reservation. An expired confirmation is released durably, so another tournament can start in the same server process.
+Status reports work and provider attempts from durable rows, including in-flight calls with unresolved charges. `usage.costUsd` is the known ledger charge; `usage.unknownCalls` counts attempts whose charge is still unresolved. For tournaments, `reservedUsd` retains the **initial** reservation; `worstCaseUsd` is the separate all-attempt upper bound. The remaining room hold is in `squad_roster.dailySpend.reservedUsd`. For ordinary questions, `reservedUsd` is the current hold for that question, initially zero: normal reply dispatch reserves the complete cost of each permitted attempt before calling a provider. An expired confirmation is released durably, so another tournament can start in the same server process.
+
+## Ask the room
+
+```json
+{
+  "name": "squad_ask",
+  "arguments": {
+    "prompt": "What are the tradeoffs of this database design?",
+    "participants": ["claude", "openai"],
+    "request_id": "019a0000-0000-7000-8000-000000000004"
+  }
+}
+```
+
+Omit `participants` for everyone. The prompt is literal text, including `@` and
+`$` characters. This creates one ordinary reply per member and no judge calls.
+Use the same `squad_contest_confirm`, `squad_contest_status`,
+`squad_contest_result`, `squad_contest_cancel`, and `squad_contests_list` tools as
+for tournaments. Results include `replies: [{member, status, reply, error}]`;
+failed or cancelled members retain a row with a nullable reply. Known charges,
+unknown calls, and work counts remain visible. Cancelling fences only this
+question’s work and keeps charges for calls already started. Previews, request
+receipts, replies and cancellation survive server restart. Clearing the room
+removes question history while preserving billing.
+
+The normal confirmation threshold applies. MCP approval requires
+`--allow-self-confirm`; enable it only when the operator authorizes the client
+to approve paid work. Question previews are approved through MCP, while their
+started replies appear in the ordinary room transcript. Other contest modes
+retain their CLI/TUI interfaces; this change does not add their distinct
+continuation or human-input contracts to MCP.
+
+The start schema is identical for `squad_ask` and `squad_tournament_start`:
+
+```json
+{
+  "type": "object",
+  "required": ["prompt"],
+  "additionalProperties": false,
+  "properties": {
+    "prompt": {"type": "string"},
+    "participants": {"type": ["array", "null"], "items": {"type": "string"}},
+    "request_id": {"type": ["string", "null"]},
+    "confirm": {"type": "boolean", "default": false}
+  }
+}
+```
+
+Shared confirmation accepts `{run_id: string, confirm: boolean}`; status,
+result and cancellation accept `{run_id: string}`; list and roster accept `{}`.
+All object schemas reject unknown fields. Omitted optional fields are accepted.
+Malformed UUIDs, unknown members, conflicts, unavailable pricing, and budget
+refusals use the existing structured `{code, message, fix}` error shape.
+
+## Cost forecasts and hard reservations
+
+The old tournament preview priced every entrant slot as the most expensive
+member, counted every input byte as a token, used full output/reasoning ceilings,
+and reserved every repair attempt and replay up front. Rounds already shrank
+correctly: four entrants make nine answers and three judge calls; seven entrants
+make 27 answers and six judge calls.
+
+`estimatedUsd` now forecasts a normal first pass across the actual roster.
+Before scores exist, each member has equal survival probability. Cold input
+forecasts use four bytes per token; cold output forecasts use one quarter of the
+visible and supported reasoning allowance. Up to 32 completed tournament first attempts
+for the same model and work kind in this session calibrate input/output tokens,
+with three cold prior observations. Observed tokens are repriced at the current
+catalog; request/search fees are included. This is a forecast, not a spending
+promise. The offline fixture reports deliberately tiny synthetic usage, so its
+absolute forecast-to-charge ratio does not predict real provider accuracy.
+
+The initial tournament reservation is the smaller of the all-attempt upper bound
+and the larger of 150% of expected cost or the largest frozen single-attempt
+share, rounded up to a micro-dollar. Before **every** provider start, the ledger
+assigns a reservation covering the assembled input and the complete allowed
+output/reasoning, including fixed fees. If the pool needs more funds, it grows in
+the same transaction as provider start. The current daily cap applies to spent
+money plus all outstanding reservations across the room. A refusal rolls back
+the top-up before any provider call. Retries and replays face the same gate.
+A run may therefore stop at the cap rather than being refused solely because
+its hypothetical all-retry worst case would not fit. Unknown started calls keep
+their holds across cancellation, restart, day rollover and room clear.
+
+`DAILY_MAX_REACHED` previews name the expected cost, proposed reservation, daily
+limit, and remedies: use fewer/cheaper members, shorten the prompt/history, wait
+until tomorrow, or change `SQUAD_DAILY_MAX_USD`. Confirmation cannot bypass it.
+
+## Fresh sessions and resumed results
+
+With a configured key and roster, `squad --data-dir /new/path mcp` selects or
+creates a session itself. No TUI visit is required. Discovery remains available
+without credentials; actual operations return structured configuration errors
+with a remedy. Use `squad --data-dir /same/path --resume` after stopping MCP to
+release the room lock. Finished tournament answers and judge critiques are
+available through **F7 details**; **PageUp/PageDown** scroll the transcript and
+**End** returns to live. `/export tournament` saves the latest full evidence;
+`/export tournament <contestId>` selects an exact run. These resume paths apply
+to CLI/TUI and MCP tournaments alike.
 
 ## Example brief for a Supabase tournament
 

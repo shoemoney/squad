@@ -697,6 +697,14 @@ impl RoomHandle {
         }
     }
     /// Snapshot durable work statuses and provider attempts attributed to this contest.
+    /// Ordinary question previews and durable work/usage projections for MCP.
+    pub async fn questions(&self) -> Result<Vec<serde_json::Value>, RoomError> {
+        let _guard = self.gate.read().await;
+        Ok(self.store()?.call(|db| {
+            let tx = db.transaction()?;
+            crate::router::questions::list(&tx)
+        })?)
+    }
     pub async fn contest_activity(
         &self,
         contest_id: ContestId,
