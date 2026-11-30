@@ -566,3 +566,35 @@ fn blow_it_up_latest_report_and_palette_roles() {
             .any(|l| l.to_string().contains("new"))
     );
 }
+#[test]
+fn negotiate_wraps_words_newlines_and_graphemes_in_both_layouts() {
+    let mut v = negotiate::View::default();
+    for table in 1..=2 {
+        v.artifacts.insert(EventId::new(),artifact(ContestId::new(),"negotiate.turn",json!({"table":table,"round":1,"counterpart":false,"actor":"alpha","body":{"message":"alpha bravo charlie\nnext 👩‍👩‍👧‍👦 family message with several ordinary words repeated repeatedly"}})));
+    }
+    for width in [80, 140] {
+        let rows = negotiate::render_width(&v, width);
+        assert!(!rows.contains(&"PREP".into()));
+        assert!(rows.iter().all(|s| !s.contains('\n')));
+        assert!(
+            rows.iter()
+                .all(|s| unicode_width::UnicodeWidthStr::width(s.as_str()) <= width)
+        );
+    }
+}
+#[test]
+fn negotiate_empty_messages_and_wide_words_remain_readable() {
+    let mut v = negotiate::View::default();
+    for table in 1..=2 {
+        v.artifacts.insert(EventId::new(),artifact(ContestId::new(),"negotiate.turn",json!({"table":table,"round":1,"actor":"alpha","counterpart":false,"body":{"message":if table==1 {"".into()} else {"abcdefghij ".repeat(30)}}})));
+    }
+    let rows = negotiate::render_width(&v, 140);
+    assert!(rows.iter().any(|s| s.contains("(no message)")));
+    assert!(
+        rows.iter()
+            .filter(|s| s.contains("│"))
+            .all(|s| s.split('│').all(|cell| cell
+                .split_whitespace()
+                .all(|word| !word.starts_with("abc") || word == "abcdefghij")))
+    );
+}

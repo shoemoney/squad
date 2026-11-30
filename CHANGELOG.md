@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Negotiate wraps multiline messages safely in both layouts, labels empty messages and omits empty preparation headings.
+
 - Blow It Up selects the latest report, strips its header by marker and colors severity with existing palette roles.
 
 - Survey places graphics after measured wrapped text, uses palette roles and caches banner configuration.
