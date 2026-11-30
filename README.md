@@ -414,7 +414,7 @@ The reference matrix is split into four short tables so each fits a phone screen
 
 _Recorded 2026-11-29 on **v0.5.0** against the **offline fixture**: synthetic answers and canned judge scores, no network, no key, no spend, real time with no cuts ([`docs/demo/debate.tape`](docs/demo/debate.tape))._
 
-> 🏁 **Result, in text:** `/set ROUNDS 3`, then `@member0 @member1 $debate Compare designs @judge`. Three rounds, tally **7 to 7** each round (**21 to 21**), weighted score **5.00 to 5.00**, so the fixture's tie-break names `@member0` the winner. The verdict card shows the winner banner, weighted scores, the decision and what to steal from the loser. These numbers are fixture output, not a model's judgement; real measured results are in [docs/costs.md](docs/costs.md). 🔍 [Clip, full size](docs/media/debate.gif)
+> 🏁 **Result, in text:** `/set ROUNDS 3`, then `@member0 @member1 $debate Compare designs @judge`. Three rounds, tally **7 to 7** each round (**21 to 21**), weighted score **5.00 to 5.00**, so the fixture's tie-break names `@member0` the winner. The verdict card shows the winner's line, weighted scores, the decision and what to steal from the loser. These numbers are fixture output, not a model's judgement; real measured results are in [docs/costs.md](docs/costs.md). 🔍 [Clip, full size](docs/media/debate.gif)
 
 Two members argue a question in turns. Add `@judge` to score each round and get a final verdict.
 
@@ -2030,7 +2030,7 @@ Every variable below is optional, except `OPENROUTER_API_KEY`. Run `squad doctor
 | `SQUAD_LOG_LEVEL` | `info` | `trace`, `debug`, `info`, `warn`, `error` or `off`. |
 | `NO_COLOR` | Unset | Any non-empty value turns colour off. An empty value is ignored. |
 | `SQUAD_THEME` | `auto` | `auto`, `dark`, `light` or `mono`. `auto` asks the terminal for its background colour and falls back to `COLORFGBG`, then to dark. `mono` is the same as `NO_COLOR`. See [Themes and colours](#-themes-and-colours). |
-| `SQUAD_BANNERS` | `on` | `on`, `compact` or `off` for contest banners. |
+| `SQUAD_BANNERS` | `on` | `on`, `compact` or `off` for the startup banner. Headings inside a contest (Opening, Round 2, Verdict) are one line of text with a quiet rule; `off` drops the rule and keeps the label. |
 | `SQUAD_TIPS` | `on` | `on` or `off`; rotate parser-checked composer examples and keyboard tips every 8 seconds while the draft is empty. |
 | `SQUAD_FX` | `full` | Animation level: `full`, `lite` or `off`. `lite` is picked automatically only when this is unset. |
 | `SQUAD_FX_DEBUG` | Unset | Set to `1` to show the effects-grade tag. |
