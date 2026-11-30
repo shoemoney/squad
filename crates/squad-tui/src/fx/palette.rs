@@ -461,13 +461,27 @@ impl Palette {
             }
             *cache.entry(color).or_insert_with(|| self.adapt(color))
         };
+        let light = self.mode == ThemeMode::Light;
+        let quiet = self.role(Role::Muted);
         for cell in &mut buffer.content {
             cell.fg = map(cell.fg);
-            cell.bg = if self.mode == ThemeMode::Light && self.tier != ColorTier::NoColor {
+            cell.bg = if light && self.tier != ColorTier::NoColor {
                 map_color(cell.bg, self.tier)
             } else {
                 map(cell.bg)
             };
+            if light && cell.modifier.contains(Modifier::DIM) {
+                // Faint is the terminal's own blend of the foreground into the background: dark
+                // text on white fades to about 1.6:1 in kitty. Quiet text gets a real grey instead.
+                cell.modifier.remove(Modifier::DIM);
+                if cell.fg == Color::Reset {
+                    cell.fg = quiet;
+                }
+            }
+            // xterm's blue (#0000ee) is 2.2:1 on black; the bright blue is the readable one.
+            if self.tier == ColorTier::Ansi16 && !light && cell.fg == Color::Blue {
+                cell.fg = Color::LightBlue;
+            }
         }
     }
     pub fn body(&self) -> Color {
