@@ -27,6 +27,21 @@ struct Pty {
     raw: Arc<Mutex<Vec<u8>>>,
 }
 
+/// A test that ends with the room still running (Ctrl+C sent, nothing awaited) must not leave
+/// `squad` behind: once its terminal is gone, nothing tells it to quit. Kill and reap it here.
+impl Drop for Pty {
+    fn drop(&mut self) {
+        if matches!(self.child.try_wait(), Ok(None)) {
+            if let Some(pid) = self.child.process_id() {
+                let _ = std::process::Command::new("kill")
+                    .args(["-KILL", &pid.to_string()])
+                    .status();
+            }
+            let _ = self.child.wait();
+        }
+    }
+}
+
 /// What the emulated terminal answers to startup probes. A real emulator answers
 /// device attributes, and most also report their background colour.
 #[derive(Clone, Copy)]

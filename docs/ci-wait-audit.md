@@ -255,3 +255,13 @@ All Cargo commands used four build jobs; nested Cargo validation inherited
 `CARGO_NET_OFFLINE=true`. Only Linux was rerun here. `cargo clean` is the final
 workspace cleanup; logs and the measurement driver stay outside the target tree.
 
+## Leftover `squad` processes from PTY tests (release/v0.6.0)
+
+A strict gate run on release/v0.6.0 left three orphaned `squad` processes using a full core
+each. Cause: the `Pty` helper in `squad-cli/tests/pty.rs` had no cleanup, and tests that send
+Ctrl+C and return without awaiting the exit (for example
+`an_explicit_theme_or_no_color_never_asks_the_terminal_anything`) dropped it while the child was
+still running. With its terminal gone and no hangup delivered, the child kept spinning (the known
+0.6.0 issue in CHANGELOG.md). `Pty` now kills and reaps a child that is still alive when it is
+dropped; tests that already wait for the exit are unaffected. Before the fix a run of the `pty`
+binary left three such processes; after it, none.
