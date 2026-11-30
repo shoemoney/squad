@@ -255,7 +255,7 @@ pub fn parse_catalog(bytes: &[u8]) -> Result<Catalog, &'static str> {
     let mut catalog: Catalog =
         serde_json::from_value(value).map_err(|_| "invalid catalog entries")?;
     if catalog.models.len() > MAX_ENTRIES {
-        return Err("too many entries");
+        return Err("catalog exceeds 512-entry limit");
     }
     catalog.models.retain(|id, _| valid_id(id));
     for hint in catalog.models.values_mut() {
@@ -322,6 +322,7 @@ pub fn merge(models: &[u8], catalog: &Catalog) -> Result<Vec<Candidate>, &'stati
         if !valid_id(&model.id)
             || !zero(model.pricing.get("prompt"))
             || !zero(model.pricing.get("completion"))
+            || !model.pricing.values().all(|v| zero(Some(v)))
             || !model.supported_parameters.iter().any(|p| p == "tools")
             || !seen.insert(model.id.clone())
         {

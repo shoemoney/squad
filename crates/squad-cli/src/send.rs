@@ -67,6 +67,20 @@ async fn execute<R: RoomApi>(
     confirm: &mut impl FnMut() -> Option<bool>,
 ) -> Result<u8, RoomError> {
     let mut feed = room.subscribe();
+    if let Some(checks) = room.startup_checks() {
+        let dropped = checks
+            .models
+            .iter()
+            .filter(|m| !m.ok && !m.detail.starts_with("rate limited"))
+            .collect::<Vec<_>>();
+        if output.json {
+            output.record(json!({"type":"startup.model_checks","models":checks.models,"droppedMembers":dropped})).map_err(io_error)?;
+        } else {
+            for model in checks.models.iter().filter(|m| !m.ok) {
+                writeln!(output.stderr, "{}", model.line()).map_err(io_error)?;
+            }
+        }
+    }
     let state = room.state().await;
     let context = R::parse_context(&state);
     let id = EventId::new();

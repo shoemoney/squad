@@ -264,7 +264,7 @@ fn rolling_plan_topups_fail_atomically_and_preserve_unknown_shares_across_days_a
         let unit=a::daily(&tx,"2026-11-24")?.reserved_micros;
         assert!(unit>1000 && unit<9000,"exact dispatch reserve: {unit}");
         let before=a::daily(&tx,"2026-11-24")?;
-        assert!(matches!(a::start_priced(&tx,&second,chrono::Utc::now(),"2026-11-24",Some(20),10000),Err(squad_store::StoreError::Domain(ErrorCode::DAILY_MAX_REACHED,_))));
+        assert!(matches!(a::start_priced(&tx,&second,chrono::Utc::now(),"2026-11-24",Some(20),10000),Err(squad_store::StoreError::DomainOwned(ErrorCode::DAILY_MAX_REACHED,_))));
         assert_eq!(a::daily(&tx,"2026-11-24")?,before,"failed topup leaked a hold");
         assert_eq!(tx.query_row("SELECT COUNT(*) FROM attempts",[],|r|r.get::<_,i64>(0))?,1);
         assert!(a::start_priced(&tx,&second,chrono::Utc::now(),"2026-11-25",Some(20),unit-1).is_err());

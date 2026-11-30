@@ -99,7 +99,16 @@ async fn blocked_shutdown_child() {
     let mut app = squad_tui::app::App::new(
         squad_tui::fx::TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap(),
     );
-    app.quit = true;
+    if std::env::var("SQUAD_ASYNC_SHUTDOWN").as_deref() == Ok("true") {
+        app.handle(
+            crossterm::event::Event::Paste("/models".into()),
+            std::time::Duration::ZERO,
+        );
+        app.submit();
+        assert!(app.picker_requested && app.quit);
+    } else {
+        app.quit = true;
+    }
     let mut terminal =
         ratatui::Terminal::new(ratatui::backend::CrosstermBackend::new(std::io::stdout())).unwrap();
     let (_sender, mut input) = tokio::sync::mpsc::channel(1);
@@ -111,4 +120,7 @@ async fn blocked_shutdown_child() {
     )
     .await
     .unwrap();
+    if std::env::var("SQUAD_ASYNC_SHUTDOWN").as_deref() == Ok("true") {
+        assert!(app.picker_requested);
+    }
 }

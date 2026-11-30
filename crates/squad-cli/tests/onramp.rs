@@ -70,7 +70,7 @@ async fn ping_is_parallel_cached_across_sessions_forced_and_billed() {
     assert_eq!(server.ping_requests().len(), first.models.len() * 2);
 }
 #[tokio::test]
-async fn failures_are_named_not_cached_and_headless_does_not_open_a_room() {
+async fn failures_are_named_not_cached_and_headless_keeps_available_models() {
     for (scenario, reason) in [
         ("ping-member-failed", "not found"),
         ("ping-rate-limited", "rate limited"),
@@ -88,11 +88,17 @@ async fn failures_are_named_not_cached_and_headless_does_not_open_a_room() {
             "{:?}",
             report.models[0]
         );
-        assert!(
+        let room =
             squad_core::RoomHandle::open(cfg.clone(), "main", squad_protocol::OpenMode::OneShot)
                 .await
-                .is_err()
+                .unwrap();
+        assert!(room.startup_checks().failed());
+        let state = room.try_state().await.unwrap();
+        assert_eq!(
+            state.models.iter().any(|m| m.nick.to_string() == "member0"),
+            scenario == "ping-rate-limited"
         );
+        room.shutdown().await.unwrap();
         assert_eq!(
             server
                 .ping_requests()
@@ -279,7 +285,7 @@ fn setup_saves_atomically_preserves_settings_and_is_private() {
 }
 
 #[tokio::test]
-async fn headless_failure_is_structured_and_doctor_runs_the_same_check() {
+async fn headless_rate_limit_is_structured_and_doctor_stays_offline() {
     let server = offline::OfflineServer::start("ping-rate-limited", 0, 0)
         .await
         .unwrap();
@@ -300,16 +306,29 @@ async fn headless_failure_is_structured_and_doctor_runs_the_same_check() {
         .output()
         .await
         .unwrap();
-    assert!(!output.status.success());
-    let line = String::from_utf8(output.stdout).unwrap();
-    let value: serde_json::Value = serde_json::from_str(line.trim()).unwrap();
     assert!(
-        value["error"]["models"]
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let text = String::from_utf8(output.stdout).unwrap();
+    let values = text
+        .lines()
+        .map(|line| serde_json::from_str::<serde_json::Value>(line).unwrap())
+        .collect::<Vec<_>>();
+    let checks = values
+        .iter()
+        .find(|v| v["type"] == "startup.model_checks")
+        .unwrap();
+    assert!(
+        checks["models"]
             .as_array()
             .unwrap()
             .iter()
             .any(|r| r["nick"] == "member0" && r["ok"] == false)
     );
+    assert_eq!(checks["droppedMembers"], serde_json::json!([]));
+    let before = server.ping_requests().len();
     let doctor = tokio::process::Command::new(env!("CARGO_BIN_EXE_squad"))
         .env_clear()
         .env("HOME", root.path())
@@ -320,9 +339,10 @@ async fn headless_failure_is_structured_and_doctor_runs_the_same_check() {
         .output()
         .await
         .unwrap();
-    assert!(!doctor.status.success());
+    assert!(doctor.status.success());
     let text = String::from_utf8(doctor.stdout).unwrap();
-    assert!(text.contains("Model ping: member0") && text.contains("rate limited"));
+    assert!(text.contains("Online checks not run"));
+    assert_eq!(server.ping_requests().len(), before);
 }
 
 #[tokio::test]
@@ -370,4 +390,96 @@ async fn commit_only_ping_and_headless_picker_are_refused_without_dispatch() {
     ));
     assert!(server.ping_requests().is_empty());
     room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn review_headless_keeps_answering_members_and_rate_limited_models() {
+    for scenario in ["ping-member-failed", "ping-rate-limited"] {
+        let server = offline::OfflineServer::start(scenario, 0, 0).await.unwrap();
+        let root = tempfile::tempdir().unwrap();
+        let cfg = config(root.path(), &server);
+        let room = squad_core::RoomHandle::open(cfg, "main", squad_protocol::OpenMode::OneShot)
+            .await
+            .unwrap();
+        assert!(room.startup_checks().failed());
+        room.shutdown().await.unwrap();
+    }
+}
+
+#[tokio::test]
+async fn review_cancelled_paid_scan_releases_inflight_holds() {
+    let server = offline::OfflineServer::start("ping-timeout", 0, 0)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let mut cfg = config(root.path(), &server);
+    cfg.ping.force = true;
+    let task = tokio::spawn(async move { diagnose(&cfg).await });
+    tokio::time::timeout(std::time::Duration::from_secs(5), async {
+        while !server
+            .ping_requests()
+            .iter()
+            .any(|m| m == "fixture/member0")
+        {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .unwrap();
+    let store = squad_store::Store::open(root.path().join("squad.db")).unwrap();
+    let before = store
+        .call(|db| {
+            Ok(
+                db.query_row("SELECT SUM(reserved_micros) FROM spend_daily", [], |r| {
+                    r.get::<_, i64>(0)
+                })?,
+            )
+        })
+        .unwrap();
+    assert!(before > 0);
+    task.abort();
+    assert!(task.await.unwrap_err().is_cancelled());
+    let after = store
+        .call(|db| {
+            Ok(db.query_row(
+                "SELECT SUM(reserved_micros),SUM(unknown_calls) FROM spend_daily",
+                [],
+                |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?)),
+            )?)
+        })
+        .unwrap();
+    assert_eq!(after, (0, 0));
+}
+
+#[tokio::test]
+async fn review_mcp_starts_with_survivors_and_rejects_named_unavailable_member() {
+    let server = offline::OfflineServer::start("ping-member-failed", 0, 0)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let backend = squad_cli::mcp::backend::Backend::new(Ok(config(root.path(), &server)), false);
+    let roster = backend.roster().await.unwrap();
+    assert!(
+        roster["models"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|m| m["nick"] != "member0")
+    );
+    let report = backend.startup_checks().await.unwrap();
+    assert!(
+        report
+            .models
+            .iter()
+            .any(|m| m.nick == "member0" && !m.ok && m.detail.contains("not found"))
+    );
+    let request = squad_cli::mcp::types::AskArgs {
+        prompt: "hello".into(),
+        participants: Some(vec!["member0".into()]),
+        request_id: None,
+        confirm: false,
+    };
+    assert!(backend.ask(request).await.is_err());
+    assert!(backend.list_runs().await.is_ok());
+    backend.shutdown().await.unwrap();
 }

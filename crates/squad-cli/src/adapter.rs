@@ -82,6 +82,10 @@ fn related(state: &State, request: EventId) -> BTreeSet<EventId> {
 }
 impl RoomApi for RoomHandle {
     type State = State;
+    fn startup_checks(&self) -> Option<squad_core::ping::PingReport> {
+        Some(RoomHandle::startup_checks(self).clone())
+    }
+
     async fn submit(&self, request: Request) -> RequestResult {
         self.submit(request).await
     }
@@ -454,6 +458,9 @@ impl RoomApi for RoomHandle {
 }
 impl<R: RoomApi> RoomApi for Arc<R> {
     type State = R::State;
+    fn startup_checks(&self) -> Option<squad_core::ping::PingReport> {
+        (**self).startup_checks()
+    }
     async fn submit(&self, request: Request) -> RequestResult {
         (**self).submit(request).await
     }

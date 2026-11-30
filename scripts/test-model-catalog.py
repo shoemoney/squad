@@ -18,6 +18,15 @@ SPEC.loader.exec_module(MODULE)
 
 
 class CatalogTests(unittest.TestCase):
+    def test_review_prunes_all_vanished_entries(self):
+        catalog = {"schema_version": 1, "models": {f"p/m{i}": {"hidden": True} for i in range(600)}}
+        updated, _, _ = MODULE.compare(catalog, {"data": []})
+        self.assertEqual(updated["models"], {})
+
+    def test_review_request_fee_is_not_free(self):
+        response = {"data": [{"id": "p/fee", "supported_parameters": ["tools"], "pricing": {"prompt":"0", "completion":"0", "request":"0.01"}}]}
+        self.assertEqual(MODULE.free_tool_ids(response), [])
+
     def test_saved_live_endpoint(self):
         response = json.loads((ROOT / "scripts/fixtures/catalog/live-2026-11-30.json").read_text())
         catalog = json.loads((ROOT / "scripts/fixtures/catalog/seed.json").read_text())
@@ -27,7 +36,7 @@ class CatalogTests(unittest.TestCase):
             "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
             "google/gemma-4-26b-a4b-it:free",
         ])
-        self.assertEqual(gone, [])
+        self.assertEqual(gone, ["google/lyria-3-pro-preview", "google/lyria-3-clip-preview"])
         self.assertEqual(MODULE.compare(updated, response)[1:], ([], []))
 
     def test_vanished_paid_non_tool_and_intentional_hides(self):

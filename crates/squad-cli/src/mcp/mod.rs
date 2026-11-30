@@ -58,12 +58,31 @@ impl SquadMcp {
         }
     }
 
+    async fn result(&self, value: Result<Value, BackendError>) -> CallToolResult {
+        let value = match value {
+            Ok(mut value) => {
+                if let Some(checks) = self.backend.startup_checks().await {
+                    value["droppedMembers"] = json!(
+                        checks
+                            .models
+                            .iter()
+                            .filter(|m| !m.ok && !m.detail.starts_with("rate limited"))
+                            .collect::<Vec<_>>()
+                    );
+                    value["modelChecks"] = json!(checks);
+                }
+                Ok(value)
+            }
+            error => error,
+        };
+        result(value)
+    }
     #[tool(
         description = "Read Squad's configured roster, resolved models and current daily budget. Uses the same configured room as Squad.",
         annotations(read_only_hint = true, idempotent_hint = true)
     )]
     async fn squad_roster(&self) -> CallToolResult {
-        result(self.backend.roster().await)
+        self.result(self.backend.roster().await).await
     }
 
     #[tool(
@@ -76,7 +95,7 @@ impl SquadMcp {
         )
     )]
     async fn squad_ask(&self, Parameters(args): Parameters<AskArgs>) -> CallToolResult {
-        result(self.backend.ask(args).await)
+        self.result(self.backend.ask(args).await).await
     }
 
     #[tool(
@@ -92,7 +111,7 @@ impl SquadMcp {
         &self,
         Parameters(args): Parameters<StartArgs>,
     ) -> CallToolResult {
-        result(self.backend.start_tournament(args).await)
+        self.result(self.backend.start_tournament(args).await).await
     }
 
     #[tool(
@@ -108,7 +127,7 @@ impl SquadMcp {
         &self,
         Parameters(args): Parameters<ConfirmArgs>,
     ) -> CallToolResult {
-        result(self.backend.confirm(args).await)
+        self.result(self.backend.confirm(args).await).await
     }
 
     #[tool(
@@ -116,7 +135,7 @@ impl SquadMcp {
         annotations(read_only_hint = true, idempotent_hint = true)
     )]
     async fn squad_contest_status(&self, Parameters(args): Parameters<RunArgs>) -> CallToolResult {
-        result(self.backend.status(args).await)
+        self.result(self.backend.status(args).await).await
     }
 
     #[tool(
@@ -124,7 +143,7 @@ impl SquadMcp {
         annotations(read_only_hint = true, idempotent_hint = true)
     )]
     async fn squad_contest_result(&self, Parameters(args): Parameters<RunArgs>) -> CallToolResult {
-        result(self.backend.result(args).await)
+        self.result(self.backend.result(args).await).await
     }
 
     #[tool(
@@ -136,7 +155,7 @@ impl SquadMcp {
         )
     )]
     async fn squad_contest_cancel(&self, Parameters(args): Parameters<RunArgs>) -> CallToolResult {
-        result(self.backend.cancel(args).await)
+        self.result(self.backend.cancel(args).await).await
     }
 
     #[tool(
@@ -144,7 +163,7 @@ impl SquadMcp {
         annotations(read_only_hint = true, idempotent_hint = true)
     )]
     async fn squad_contests_list(&self) -> CallToolResult {
-        result(self.backend.list_runs().await)
+        self.result(self.backend.list_runs().await).await
     }
 }
 

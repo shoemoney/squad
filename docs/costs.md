@@ -255,3 +255,23 @@ search prices on models advertising `web_search_options`, fail with
 `COST_UNKNOWN`. Absent optional fees on other models mean no listed fee.
 
 Sonar Pro Search reserves its listed $0.018 fee once per provider attempt, including internal searches, plus the token bound. Other models with nonzero search fees are refused with `COST_UNKNOWN` until a documented bound is implemented. Squad sends no web search server tools, so their `max_uses` option does not cap native Sonar searches. See [OpenRouter’s model pricing](https://openrouter.ai/perplexity/sonar-pro-search).
+
+## What confirmation means in v0.7.0
+
+The confirmation threshold uses the calibrated expected cost, including for MCP
+runs. It does not compare against the worst-case upper bound. A run whose expected
+cost is below the threshold can start without confirmation even if its upper bound
+is much higher. The preview still shows both figures.
+
+Confirmation permits starting at that forecast. It does not reserve enough money
+to guarantee completion of every retry and round. A tournament can be admitted
+when its worst case exceeds the remaining daily budget, then stop at the daily cap
+without finishing. Every provider attempt must still reserve its bounded cost
+before dispatch; confirmation never overrides the daily limit.
+
+Plain `squad doctor` stays offline. `squad doctor --online` fetches read-only
+catalog/key endpoints and never sends billed model probes. Use `/ping` in a room
+for model reachability checks; these may cost money, and free and cached checks
+are labelled in the result. Failed calls without a generation ID and cancelled
+scans release their probe reservation. Calls with an unknown receipt retain their
+hold until the provider receipt settles it.

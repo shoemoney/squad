@@ -95,9 +95,9 @@ pub fn admit(db: &Connection, day: &str, additional: i64, max: i64) -> Result<()
             .and_then(|v| v.checked_add(additional))
             .is_none_or(|v| v > max)
     {
-        return Err(StoreError::Domain(
+        return Err(StoreError::DomainOwned(
             ErrorCode::DAILY_MAX_REACHED,
-            interned(daily_max_text(max, Some((spend.spent_micros, additional)))),
+            daily_max_text(max, Some((spend.spent_micros, additional))),
         ));
     }
     Ok(())
@@ -119,27 +119,15 @@ pub fn daily_max_text(max_micros: i64, spent_and_required: Option<(i64, i64)>) -
     text
 }
 /// Preserve the complete preflight numbers through a rolled-back admission.
-pub fn preview_refusal(estimated: f64, reserved_micros: i64, max: i64, spent: i64) -> &'static str {
+pub fn preview_refusal(estimated: f64, reserved_micros: i64, max: i64, spent: i64) -> String {
     let common = daily_max_text(max, Some((spent, reserved_micros)));
     let reserved = reserved_micros as f64 / 1e6;
-    interned(format!(
+    format!(
         "{common} Expected cost ${estimated:.6}; reservation ${reserved:.6}; daily limit ${:.6}. The reservation exceeds the remaining daily budget. Choose fewer or cheaper members, shorten the prompt/history, wait until tomorrow, or raise SQUAD_DAILY_MAX_USD.",
         max as f64 / 1e6
-    ))
+    )
 }
 
-/// `StoreError::Domain` holds a `&'static str`; refusals repeat the same few
-/// texts, so each distinct one is kept once instead of being rebuilt per error.
-fn interned(text: String) -> &'static str {
-    static SEEN: std::sync::Mutex<Vec<&'static str>> = std::sync::Mutex::new(Vec::new());
-    let mut seen = SEEN.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some(known) = seen.iter().find(|known| **known == text) {
-        return known;
-    }
-    let leaked: &'static str = Box::leak(text.into_boxed_str());
-    seen.push(leaked);
-    leaked
-}
 pub fn reserve(
     db: &Connection,
     id: &str,
@@ -747,5 +735,18 @@ impl CatalogPrices {
     }
     pub fn cost(self, input: u64, output: u64) -> f64 {
         input as f64 * self.prompt + output as f64 * self.completion + self.fixed
+    }
+}
+
+#[cfg(test)]
+mod review_refusal_tests {
+    #[test]
+    fn review_refusal_memory_is_owned_by_the_error() {
+        fn owned<T>(_: &T) -> bool {
+            std::mem::needs_drop::<T>()
+        }
+        assert!(owned(&super::preview_refusal(
+            0.123456, 10000, 20000, 15000
+        )));
     }
 }

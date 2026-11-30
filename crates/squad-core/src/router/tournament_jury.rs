@@ -440,6 +440,9 @@ fn complete(
     p: &TournamentPeerRound,
     judge: Option<(&TournamentJudgeResponse, &[(String, MemberNick)])>,
 ) -> Result<()> {
+    let raw:String=tx.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='tournament.identities'",[s.contest_id.to_string()],|r|r.get(0))?;
+    let tokens: Vec<String> =
+        serde_json::from_value(serde_json::from_str::<serde_json::Value>(&raw)?["tokens"].clone())?;
     let mut p = p.clone();
     let mut order = p
         .scores
@@ -518,7 +521,7 @@ fn complete(
             .enumerate()
             .map(|(i, n)| {
                 let score = p.scores.iter().find(|v| &v.entrant == n);
-                let mut critiques = feedback(s.contest_id, s.round, n, &p);
+                let mut critiques = feedback(s.contest_id, s.round, n, &p, &tokens);
                 if let Some((response, map)) = judge
                     && let Some((label, _)) = map.iter().find(|(_, target)| target == n)
                     && let Some(row) = response.ranking.iter().find(|r| &r.label == label)
@@ -604,6 +607,7 @@ pub fn feedback(
     round: u32,
     entrant: &MemberNick,
     p: &TournamentPeerRound,
+    tokens: &[String],
 ) -> String {
     let mut critiques = p
         .ballots
@@ -615,7 +619,7 @@ pub fn feedback(
             Some((
                 squad_store::commit::digest(&("feedback", id, round, entrant, &b.voter))
                     .expect("digest"),
-                redact_author(&row.critique, &b.voter, &[]),
+                redact_author(&row.critique, &b.voter, tokens),
             ))
         })
         .collect::<Vec<_>>();

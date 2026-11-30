@@ -71,7 +71,8 @@ pub fn prepare(
     let day = chrono::Local::now().format("%Y-%m-%d").to_string();
     if let Err(failure) = squad_store::accounting::admit(tx, &day, minimum, max) {
         return Err(match failure {
-            StoreError::Domain(ErrorCode::DAILY_MAX_REACHED, _) => StoreError::Domain(
+            StoreError::Domain(ErrorCode::DAILY_MAX_REACHED, _)
+            | StoreError::DomainOwned(ErrorCode::DAILY_MAX_REACHED, _) => StoreError::DomainOwned(
                 ErrorCode::DAILY_MAX_REACHED,
                 squad_store::accounting::preview_refusal(
                     expected,
@@ -178,9 +179,22 @@ pub fn cancel(tx: &Transaction<'_>, g: &mut CommitGroup, id: EventId, run: Event
 }
 
 pub fn list(db: &Connection) -> Result<Vec<serde_json::Value>> {
-    let mut q = db.prepare("SELECT run_id,participants_json,estimated_usd,worst_case_usd,status,expires_at FROM room_questions ORDER BY rowid DESC")?;
+    selected(db, None)
+}
+pub fn get(db: &Connection, id: EventId) -> Result<Option<serde_json::Value>> {
+    Ok(selected(db, Some(id))?.pop())
+}
+fn selected(db: &Connection, run: Option<EventId>) -> Result<Vec<serde_json::Value>> {
+    let id = run.map(|id| id.to_string());
+    let filter = if id.is_some() {
+        "WHERE run_id=?1"
+    } else {
+        "WHERE ?1 IS NULL"
+    };
+    let cte = format!("WITH selected AS (SELECT run_id FROM room_questions {filter}) ");
+    let mut q = db.prepare(&format!("SELECT run_id,participants_json,estimated_usd,worst_case_usd,status,expires_at FROM room_questions {filter} ORDER BY rowid DESC"))?;
     let rows = q
-        .query_map([], |r| {
+        .query_map([&id], |r| {
             Ok((
                 r.get::<_, String>(0)?,
                 r.get::<_, String>(1)?,
@@ -191,10 +205,82 @@ pub fn list(db: &Connection) -> Result<Vec<serde_json::Value>> {
             ))
         })?
         .collect::<rusqlite::Result<Vec<_>>>()?;
-    let mut out = vec![];
+    let mut work = BTreeMap::<String, Vec<(String, String, Option<String>)>>::new();
+    let mut errors = BTreeMap::<String, std::collections::BTreeSet<String>>::new();
+    let mut q = db.prepare(&(cte.clone()+"SELECT w.trigger_event_id,w.target,w.status,json_extract(w.error_json,'$.code') FROM work w JOIN selected s ON s.run_id=w.trigger_event_id ORDER BY w.rowid DESC"))?;
+    for row in q.query_map([&id], |r| {
+        Ok((
+            r.get::<_, String>(0)?,
+            r.get::<_, String>(1)?,
+            r.get::<_, String>(2)?,
+            r.get::<_, Option<String>>(3)?,
+        ))
+    })? {
+        let (run, target, status, error) = row?;
+        if let Some(error) = &error {
+            errors.entry(run.clone()).or_default().insert(error.clone());
+        }
+        work.entry(run).or_default().push((target, status, error));
+    }
+    let mut usage = BTreeMap::new();
+    let mut q = db.prepare(&(cte.clone()+"SELECT w.trigger_event_id,COUNT(*),COALESCE(SUM(a.reported_cost_micros),0),SUM(a.unresolved) FROM attempts a JOIN work w ON w.work_id=a.work_id JOIN selected s ON s.run_id=w.trigger_event_id GROUP BY w.trigger_event_id"))?;
+    for row in q.query_map([&id], |r| {
+        Ok((
+            r.get::<_, String>(0)?,
+            (
+                r.get::<_, i64>(1)?,
+                r.get::<_, i64>(2)?,
+                r.get::<_, i64>(3)?,
+            ),
+        ))
+    })? {
+        let (run, amount) = row?;
+        usage.insert(run, amount);
+    }
+    let mut reservations = BTreeMap::new();
+    let mut q = db.prepare(&(cte.clone()+"SELECT w.trigger_event_id,SUM(r.amount_micros) FROM reservations r JOIN work w ON w.work_id=r.work_id JOIN selected s ON s.run_id=w.trigger_event_id GROUP BY w.trigger_event_id"))?;
+    for row in q.query_map([&id], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))? {
+        let (run, amount) = row?;
+        reservations.insert(run, amount);
+    }
+    let mut replies = BTreeMap::<String, BTreeMap<String, serde_json::Value>>::new();
+    let mut q = db.prepare(&(cte.clone()+"SELECT s.run_id,e.sender,e.payload FROM selected s JOIN events e ON json_extract(e.payload,'$.triggerEventId')=s.run_id WHERE e.kind='message.final' ORDER BY e.seq"))?;
+    for row in q.query_map([&id], |r| {
+        Ok((
+            r.get::<_, String>(0)?,
+            r.get::<_, String>(1)?,
+            r.get::<_, String>(2)?,
+        ))
+    })? {
+        let (run, sender, payload) = row?;
+        let reply: Completion = serde_json::from_str(&payload)?;
+        replies
+            .entry(run)
+            .or_default()
+            .entry(sender)
+            .or_insert(serde_json::json!(reply.content));
+    }
+    let mut q = db.prepare(&(cte+"SELECT e.correlation_id,json_extract(e.payload,'$.code') FROM events e JOIN selected s ON s.run_id=e.correlation_id WHERE e.kind='error'"))?;
+    for row in q.query_map([&id], |r| {
+        Ok((r.get::<_, String>(0)?, r.get::<_, Option<String>>(1)?))
+    })? {
+        let (run, error) = row?;
+        if let Some(error) = error {
+            errors.entry(run).or_default().insert(error);
+        }
+    }
+    let mut out = Vec::new();
     for (id, names, estimate, worst, mut status, expires) in rows {
-        let (queued,running,completed,failed,cancelled): (i64,i64,i64,i64,i64) = db.query_row("SELECT COUNT(*) FILTER(WHERE status='queued'),COUNT(*) FILTER(WHERE status='running'),COUNT(*) FILTER(WHERE status='completed'),COUNT(*) FILTER(WHERE status='failed'),COUNT(*) FILTER(WHERE status='cancelled') FROM work WHERE trigger_event_id=?", [&id], |r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?)))?;
         let names: Vec<MemberNick> = serde_json::from_str(&names)?;
+        let work = work.remove(&id).unwrap_or_default();
+        let count = |s: &str| work.iter().filter(|(_, status, _)| status == s).count() as i64;
+        let (queued, running, completed, failed, cancelled) = (
+            count("queued"),
+            count("running"),
+            count("completed"),
+            count("failed"),
+            count("cancelled"),
+        );
         if status == "running" && queued + running == 0 {
             status = if failed > 0 {
                 "failed"
@@ -212,51 +298,34 @@ pub fn list(db: &Connection) -> Result<Vec<serde_json::Value>> {
         {
             status = "expired".into();
         }
-        let (calls,cost,unknown): (i64,i64,i64) = db.query_row("SELECT COUNT(*),COALESCE(SUM(a.reported_cost_micros),0),COALESCE(SUM(a.unresolved),0) FROM attempts a JOIN work w ON w.work_id=a.work_id WHERE w.trigger_event_id=?", [&id], |r|Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?;
-        let reserved: i64 = db.query_row("SELECT COALESCE(SUM(r.amount_micros),0) FROM reservations r JOIN work w ON w.work_id=r.work_id WHERE w.trigger_event_id=?", [&id], |r|r.get(0))?;
-        let mut replies = vec![];
-        let mut e = db.prepare("SELECT seq FROM events WHERE kind='message.final' AND json_extract(payload,'$.triggerEventId')=? ORDER BY seq")?;
-        for seq in e.query_map([&id], |r| r.get::<_, i64>(0))? {
-            let event = squad_store::events::at(db, seq?)?;
-            if let EnvelopePayload::MessageFinal(reply) = event.content
-                && let Actor::Member(member) = event.base.sender
-            {
-                replies.push(serde_json::json!({"member":member,"reply":reply.content}));
-            }
-        }
-        let mut member_replies = Vec::new();
-        for member in &names {
-            let work: Option<(String,Option<String>)> = db.query_row(
-                "SELECT status,json_extract(error_json,'$.code') FROM work WHERE trigger_event_id=? AND target=? ORDER BY rowid DESC LIMIT 1",
-                params![id,member.as_str()], |r| Ok((r.get(0)?,r.get(1)?)),
-            ).optional()?;
-            let (member_status, error) = work.unwrap_or_else(|| {
-                (
-                    if status == "pending_confirmation" {
-                        "pending_confirmation"
-                    } else if status == "cancelled" || status == "expired" {
-                        status.as_str()
-                    } else {
-                        "failed"
-                    }
-                    .into(),
-                    None,
-                )
-            });
-            let reply = replies
-                .iter()
-                .find(|r| r["member"] == member.as_str())
-                .map(|r| r["reply"].clone());
-            member_replies.push(serde_json::json!({"member":member,"status":member_status,"reply":reply,"error":error}));
-        }
-        let mut q = db.prepare("SELECT json_extract(error_json,'$.code') FROM work WHERE trigger_event_id=?1 AND error_json IS NOT NULL UNION SELECT json_extract(payload,'$.code') FROM events WHERE kind='error' AND correlation_id=?1")?;
-        let errors = q
-            .query_map([&id], |r| r.get::<_, Option<String>>(0))?
-            .collect::<rusqlite::Result<Vec<_>>>()?
-            .into_iter()
-            .flatten()
-            .collect::<Vec<_>>();
+        let (calls, cost, unknown) = usage.remove(&id).unwrap_or_default();
+        let reserved = reservations.remove(&id).unwrap_or_default();
+        let replies = replies.remove(&id).unwrap_or_default();
+        let member_replies=names.iter().map(|member| {
+            let (member_status,error)=work.iter().find(|(target,_,_)|target==member.as_str()).map(|(_,s,e)|(s.as_str(),e.clone())).unwrap_or_else(||(if status=="pending_confirmation" || status=="cancelled" || status=="expired" {status.as_str()} else {"failed"},None));
+            serde_json::json!({"member":member,"status":member_status,"reply":replies.get(member.as_str()),"error":error})
+        }).collect::<Vec<_>>();
+        let errors = errors.remove(&id).unwrap_or_default();
         out.push(serde_json::json!({"runId":id,"kind":"question","status":status,"participants":names,"estimatedUsd":estimate,"worstCaseUsd":worst,"reservedUsd":reserved as f64/1e6,"expiresAt":expires,"reservationPolicy":"Each provider attempt reserves its full bounded cost before it starts; the run can stop at the daily cap.","work":{"queued":queued,"running":running,"completed":completed,"failed":failed,"cancelled":cancelled},"usage":{"calls":calls,"costUsd":cost as f64/1e6,"unknownCalls":unknown},"replies":member_replies,"errors":errors}));
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod review_tests {
+    use super::*;
+    #[test]
+    fn review_single_question_does_not_decode_unrelated_runs() {
+        let mut db = Connection::open_in_memory().unwrap();
+        squad_store::schema::migrate(&mut db).unwrap();
+        let id = EventId::new();
+        for (run, names) in [
+            (id, r#"["a"]"#),
+            (EventId::new(), r#"["invalid nickname"]"#),
+        ] {
+            db.execute("INSERT INTO room_questions VALUES (?,'{}',?,0,0,'pending_confirmation','2099-01-01T00:00:00Z')",params![run.to_string(),names]).unwrap();
+        }
+        let question = get(&db, id).unwrap().unwrap();
+        assert_eq!(question["runId"], id.to_string());
+    }
 }

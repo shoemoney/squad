@@ -19,7 +19,7 @@ def free_tool_ids(response):
             free = all(
                 Decimal(str(prices.get(key, "NaN"))) == 0
                 and not str(prices.get(key, "")).startswith("-")
-                for key in ("prompt", "completion")
+                for key in set(prices) | {"prompt", "completion"}
             )
         except (InvalidOperation, ValueError):
             free = False
@@ -38,12 +38,13 @@ def compare(catalog, response):
     hints = updated["models"]
     ids = free_tool_ids(response)
     added = [model_id for model_id in ids if model_id not in hints]
-    gone = [model_id for model_id, hint in hints.items()
-            if model_id not in ids and not hint.get("hidden", False)]
+    gone = [model_id for model_id in hints if model_id not in ids]
     for model_id in added:
         hints[model_id] = {"note": ""}
     for model_id in gone:
-        hints[model_id]["hidden"] = True
+        del hints[model_id]
+    if len(hints) > 512:
+        raise ValueError("current free model catalog exceeds the client 512-entry limit; review before publishing")
     return updated, added, gone
 
 
@@ -68,7 +69,7 @@ def main():
         args.catalog.write_text(after)
     if args.body:
         body = ("OpenRouter's public models endpoint changed its free tool-capable list.\n\n"
-                "New models receive an empty note; vanished models are hidden. "
+                "New models receive an empty note; vanished models are removed. "
                 "Existing opinions and intentional hides are preserved.\n\n")
         body += "Added:\n" + ("\n".join(f"- `{value}`" for value in added) or "- None")
         body += "\n\nVanished or no longer free/tool-capable:\n"

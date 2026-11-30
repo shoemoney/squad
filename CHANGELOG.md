@@ -15,6 +15,10 @@ All notable changes to Squad will be documented in this file, following
 
 ### Changed
 
+- Cost confirmation now compares the calibrated expected cost with your confirmation threshold, including MCP requests. Approval is permission to start at that forecast, not a promise that the full worst case is affordable. A tournament can start when its worst case exceeds the remaining daily budget and stop at the cap before finishing; every provider attempt still must fit the enforced daily limit.
+- Plain `squad doctor` is offline. `doctor --online` only fetches the catalog and checks the key; neither command sends billed model pings, opens a room database, or treats an already-running room as a failed ping. Use `/ping` for explicit model checks; its output identifies free models and cached results.
+- Headless `send` and MCP startup keep available members when another ping fails. Failed members and their reasons appear in structured startup results. A rate-limited ping is disclosed but does not remove that model. Explicit requests for unavailable members and requests with too few available entrants still fail.
+
 - Headings inside a contest (Opening, Round 2, Final round, Verdict, and the Survey, Probe and Census headings) are one line of weighted text with a quiet rule to the edge, instead of block letters that took a third of the screen. The block letters stay on the startup screen only. The verdict card no longer repeats the winner's name in block letters; the winner's line carries it.
 - The command palette, help and every dialog (Preflight, Export, the transient pane) now own the screen: everything behind them is dimmed, and they get a heavy accent border and a highlighted title, so it is plain where the keys are. In light themes the backdrop is flattened to the quiet grey, because a light terminal has no faint.
 - Panel titles in the mono and 16-colour themes are bold text again; reverse video is kept for the one focused element (the composer's label and the selected row).
@@ -24,6 +28,12 @@ All notable changes to Squad will be documented in this file, following
 - In the 16-colour light theme, quiet text (labels, token counts, footers) is a real grey, so text, secondary text and headings are three distinct levels.
 
 ### Fixed
+
+- Discovery retains a live empty startup allocation while its catalog fetch is still running, using a startup lease separate from the room lock.
+- Detect incompatible schema-21 development databases with a backup-and-new-directory remedy. Migration 0023 restores judge-mode one-case-per-round enforcement while preserving peer cases and candidate schema-22 upgrades.
+- Peer feedback uses the same identity-token and model-name redaction as answers shown to voters. Free labels now require every advertised price component to be zero, including per-request fees.
+- Budget refusal messages own their text instead of leaking one allocation per distinct forecast. Question lookup reads only the requested run; question lists batch their work, usage, reservation and reply reads and use an indexed reply lookup.
+- Catalog maintenance removes vanished entries, preserves intentional hides for current models and refuses to publish over the client limit. Catalog fallback status states why validation failed. Installer help uses `TAG` placeholders so examples cannot name an obsolete release.
 
 - Room errors now return their diagnostic instead of silently exiting as a terminal hangup. Only disconnected terminal I/O takes the involuntary exit path. A slow ordinary quit or model-picker switch leaves unfinished work recoverable and succeeds after the shutdown deadline.
 - Startup and model-ping reservations now carry their attempt identity. Failed calls without a generation ID and cancelled scans release their holds; unknown receipts with a generation ID retain budget protection and settle once when the receipt becomes available.

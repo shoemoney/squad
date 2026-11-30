@@ -2,7 +2,7 @@
 use rusqlite::{Connection, TransactionBehavior};
 pub const INITIAL: &str = include_str!("../migrations/0001_initial.sql");
 /// Newest schema version this build writes.
-const CURRENT_VERSION: i64 = 22;
+const CURRENT_VERSION: i64 = 23;
 /// How long a statement waits for another connection's write lock.
 const BUSY_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
 /// Apply the shared durability and integrity settings to one connection.
@@ -22,6 +22,9 @@ pub fn migrate(connection: &mut Connection) -> rusqlite::Result<()> {
         // (the room writer) is mid-commit.
         let tx = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let version: i64 = tx.query_row("PRAGMA user_version", [], |r| r.get(0))?;
+        if version == 21 && !tx.query_row("SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE name='room_questions' AND type='table')",[],|r|r.get::<_,bool>(0))? {
+            return Err(rusqlite::Error::InvalidParameterName("squad-development-schema".into()));
+        }
         if version > CURRENT_VERSION {
             return Err(rusqlite::Error::InvalidQuery);
         }
@@ -90,6 +93,9 @@ pub fn migrate(connection: &mut Connection) -> rusqlite::Result<()> {
         }
         if version < 22 {
             tx.execute_batch(include_str!("../migrations/0022_tournament_peers.sql"))?;
+        }
+        if version < 23 {
+            tx.execute_batch(include_str!("../migrations/0023_review_constraints.sql"))?;
         }
         let invalid: bool = tx.query_row(
             "SELECT EXISTS(SELECT 1 FROM pragma_foreign_key_check)",

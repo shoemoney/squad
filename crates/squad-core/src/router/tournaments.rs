@@ -434,7 +434,8 @@ pub fn prepare(
     // the whole admission back, so no FAILED contest card is ever created.
     if let Err(failure) = squad_store::accounting::admit(tx, &day, reserve_micros, max) {
         return Err(match failure {
-            StoreError::Domain(ErrorCode::DAILY_MAX_REACHED, _) => StoreError::Domain(
+            StoreError::Domain(ErrorCode::DAILY_MAX_REACHED, _)
+            | StoreError::DomainOwned(ErrorCode::DAILY_MAX_REACHED, _) => StoreError::DomainOwned(
                 ErrorCode::DAILY_MAX_REACHED,
                 squad_store::accounting::preview_refusal(
                     estimated,
@@ -546,8 +547,10 @@ fn resolve_preflight(
             (plan.base.estimate.reserved_usd * 1e6).ceil() as i64,
             max,
         ) {
-            let StoreError::Domain(code, message) = failure else {
-                return Err(failure);
+            let (code, message) = match failure {
+                StoreError::Domain(code, message) => (code, message.to_owned()),
+                StoreError::DomainOwned(code, message) => (code, message),
+                other => return Err(other),
             };
             let message = if code == ErrorCode::DAILY_MAX_REACHED {
                 squad_store::accounting::preview_refusal(
@@ -562,7 +565,7 @@ fn resolve_preflight(
             let old = state.state_version;
             state.state_version += 1;
             state.state = TournamentStatus::Failed;
-            state.terminal_reason = Some(message.into());
+            state.terminal_reason = Some(message.clone());
             save(tx, group, id, &state, Some(old))?;
             let mut failure = error(code, message);
             failure.contest_id = Some(contest);

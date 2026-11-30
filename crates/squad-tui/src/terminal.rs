@@ -254,8 +254,8 @@ pub(crate) fn input_disconnected() -> bool {
     use rustix::event::{PollFd, PollFlags, Timespec, poll};
     let stdin = io::stdin();
     let mut fds = [PollFd::new(&stdin, PollFlags::empty())];
-    poll(&mut fds, Some(&Timespec::default())).is_err_and(|error| error != rustix::io::Errno::INTR)
-        || fds[0]
+    poll(&mut fds, Some(&Timespec::default())).is_ok()
+        && fds[0]
             .revents()
             .intersects(PollFlags::HUP | PollFlags::ERR | PollFlags::NVAL)
 }

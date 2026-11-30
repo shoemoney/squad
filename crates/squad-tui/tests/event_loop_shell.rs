@@ -335,3 +335,166 @@ async fn ordinary_input_error_child() {
         .unwrap_err();
     assert_eq!(error.to_string(), "fixture input failure");
 }
+
+struct FaultRoom {
+    inner: FakeRoom,
+    source: String,
+    subscriptions: std::sync::atomic::AtomicUsize,
+}
+impl squad_tui::session::RoomPort for FaultRoom {
+    fn submit(
+        &self,
+        r: squad_protocol::Request,
+    ) -> squad_tui::session::RoomFuture<'_, squad_protocol::RequestResult> {
+        self.inner.submit(r)
+    }
+    fn subscribe(
+        &self,
+        c: Option<squad_protocol::Cursor>,
+    ) -> Result<squad_tui::session::RoomFeed, squad_tui::session::RoomError> {
+        if self.source == "subscribe"
+            || (self.source == "recovery"
+                && self
+                    .subscriptions
+                    .fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+                    > 0)
+        {
+            return Err(squad_tui::session::RoomError {
+                code: squad_protocol::ErrorCode::INTERNAL_ERROR,
+                message: format!("fixture {} failure", self.source),
+            });
+        }
+        self.inner.subscribe(c)
+    }
+    fn page_events(
+        &self,
+        c: Option<squad_protocol::Cursor>,
+        n: usize,
+    ) -> squad_tui::session::RoomFuture<
+        '_,
+        Result<Vec<squad_protocol::CommittedEnvelope>, squad_tui::session::RoomError>,
+    > {
+        self.inner.page_events(c, n)
+    }
+    fn state(&self) -> squad_tui::session::RoomFuture<'_, squad_tui::session::RoomSnapshot> {
+        Box::pin(async move {
+            let snapshot = self.inner.state().await;
+            if self.source == "recovery" {
+                use squad_protocol::*;
+                for _ in 0..10000 {
+                    self.inner.emit(FeedItem::Presence(ProducerEnvelope {
+                        base: EnvelopeBase {
+                            version: 1,
+                            id: EventId::new(),
+                            room_id: MainRoom::Main,
+                            correlation_id: EventId::new(),
+                            causation_id: None,
+                            sender: Actor::System,
+                            recipients: vec![Recipient::Me],
+                            created_at: std::time::SystemTime::now().into(),
+                        },
+                        content: EnvelopePayload::Presence(Presence {
+                            nick: "a".parse().unwrap(),
+                            status: PresenceStatus::Idle,
+                            work_id: None,
+                            queue_depth: 0,
+                            error_code: None,
+                            observed_at: std::time::SystemTime::now().into(),
+                        }),
+                    }));
+                }
+            }
+            snapshot
+        })
+    }
+    fn export(
+        &self,
+        s: squad_protocol::ExportScope,
+        c: Option<squad_protocol::ContestId>,
+    ) -> squad_tui::session::RoomFuture<'_, Result<String, squad_tui::session::RoomError>> {
+        self.inner.export(s, c)
+    }
+    fn shutdown(
+        &self,
+    ) -> squad_tui::session::RoomFuture<'_, Result<(), squad_tui::session::RoomError>> {
+        if self.source == "shutdown" {
+            Box::pin(async {
+                Err(squad_tui::session::RoomError {
+                    code: squad_protocol::ErrorCode::INTERNAL_ERROR,
+                    message: "fixture shutdown failure".into(),
+                })
+            })
+        } else {
+            self.inner.shutdown()
+        }
+    }
+}
+#[test]
+fn review_each_room_error_returns_its_message() {
+    let mut failures = Vec::new();
+    for source in ["subscribe", "recovery", "shutdown", "draw"] {
+        let output = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--ignored",
+                "--exact",
+                "review_room_error_child",
+                "--nocapture",
+            ])
+            .env("SQUAD_REVIEW_ERROR", source)
+            .output()
+            .unwrap();
+        if !output.status.success() {
+            failures.push(format!(
+                "{source}: {}\n{}",
+                output.status,
+                String::from_utf8_lossy(&output.stdout)
+            ));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[tokio::test]
+#[ignore = "child for review_each_room_error_returns_its_message"]
+async fn review_room_error_child() {
+    let source = std::env::var("SQUAD_REVIEW_ERROR").unwrap();
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+    app.quit = source == "shutdown";
+    let room = Arc::new(FaultRoom {
+        inner: FakeRoom::new(),
+        source: source.clone(),
+        subscriptions: Default::default(),
+    });
+    let (_tx, mut rx) = mpsc::channel(8);
+    let error = if source == "draw" {
+        struct Fail;
+        impl std::io::Write for Fail {
+            fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
+                Err(std::io::Error::other("fixture draw failure"))
+            }
+            fn flush(&mut self) -> std::io::Result<()> {
+                Ok(())
+            }
+        }
+        let mut terminal = Terminal::with_options(
+            ratatui::backend::CrosstermBackend::new(Fail),
+            ratatui::TerminalOptions {
+                viewport: ratatui::Viewport::Fixed(ratatui::layout::Rect::new(0, 0, 80, 24)),
+            },
+        )
+        .unwrap();
+        event_loop::run(&mut app, room, &mut terminal, &mut rx)
+            .await
+            .unwrap_err()
+    } else {
+        let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+        tokio::time::timeout(
+            Duration::from_secs(3),
+            event_loop::run(&mut app, room, &mut terminal, &mut rx),
+        )
+        .await
+        .unwrap()
+        .unwrap_err()
+    };
+    assert_eq!(error.to_string(), format!("fixture {source} failure"));
+}

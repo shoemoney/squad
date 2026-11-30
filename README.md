@@ -2658,3 +2658,9 @@ Set `SQUAD_CATALOG=off` in your selected config file or environment, or pass
 `--no-catalog-update`, for zero catalog update requests, including with `--refresh`.
 A daily GitHub Action proposes catalog changes as a PR for review.
 See [catalog behavior and integration](docs/model-catalog.md).
+
+Model checks: `squad doctor` is offline, and `squad doctor --online` only checks
+read-only catalog and key endpoints. Use `/ping` in a room for model probes, which
+may be billed. Headless startup discloses failed checks and uses available members;
+a rate-limited ping does not mark a model dead. See [costs](docs/costs.md) for what
+cost confirmation and the daily cap guarantee.

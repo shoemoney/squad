@@ -207,12 +207,35 @@ fn feedback_is_dense_anonymous_and_contains_only_this_entrants_critiques() {
             }
         }
     }
+    for b in &mut p.ballots {
+        if let Some(r) = &mut b.response {
+            for row in &mut r.ranking {
+                row.critique.push_str(" as Gemini fixture/model");
+            }
+        }
+    }
     let id = ContestId::new();
-    let text = feedback(id, 2, &n("member1"), &p);
-    assert_eq!(text, feedback(id, 2, &n("member1"), &p));
+    let text = feedback(
+        id,
+        2,
+        &n("member1"),
+        &p,
+        &["Gemini".into(), "fixture/model".into()],
+    );
+    assert_eq!(
+        text,
+        feedback(
+            id,
+            2,
+            &n("member1"),
+            &p,
+            &["Gemini".into(), "fixture/model".into()]
+        )
+    );
     assert!(text.contains("Voter 1:") && text.contains("Voter 2:"));
     assert!(!text.contains("Voter 3:") && !text.contains("Voter 4:"));
     assert!(!text.contains("competitor-secret"));
+    assert!(!text.contains("Gemini") && !text.contains("fixture/model"));
     assert!(!text.contains("member"));
     assert_eq!(text.matches("Strong; add tests").count(), 2);
 }
