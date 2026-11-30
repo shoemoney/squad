@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Decide omits missing matrix sections and empty reason rows; loading mode views retain visible content.
+
 - Readback labels each nonempty rewrite with its round and omits empty rewrite sections.
 
 - Forge labels unordered ballots accurately and suppresses the fusion verdict claim until a judge verdict exists.

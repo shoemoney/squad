@@ -75,10 +75,12 @@ fn replay_does_not_duplicate_artifacts_or_regress_state() {
     view.apply(event, &EnvelopePayload::DecideState(s));
     assert_eq!(view.state.as_ref().unwrap().state, DecideStatus::Scoring);
     let lines = render(&view);
-    for label in ["DECIDE", "OPTIONS", "RUBRIC", "SCORES", "WHAT FLIPS IT"] {
-        assert!(lines.iter().any(|l| l == label));
+    assert!(lines.iter().any(|l| l == "DECIDE"));
+    for absent in ["OPTIONS", "RUBRIC", "SCORES", "WHAT FLIPS IT"] {
+        assert!(!lines.iter().any(|l| l == absent));
     }
     view.toggle();
+    assert_eq!(render(&view), lines);
     assert!(view.leave_one_out);
 }
 #[test]

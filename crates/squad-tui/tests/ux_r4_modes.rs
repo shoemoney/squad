@@ -748,3 +748,59 @@ fn readback_rewrites_need_changes_and_identify_round() {
     );
     assert!(readback::render(&v).contains(&"REWRITE · ROUND 1".into()));
 }
+#[test]
+fn decide_has_no_empty_row_or_phantom_matrix_toggle() {
+    let s: DecideState = serde_json::from_value(state_json("PREFLIGHT")).unwrap();
+    let mut v = decide::View {
+        state: Some(s),
+        ..Default::default()
+    };
+    let before = decide::render(&v);
+    assert!(!before.iter().any(String::is_empty));
+    assert!(!before.contains(&"OPTIONS".into()));
+    v.toggle();
+    assert_eq!(before, decide::render(&v));
+}
+#[test]
+fn loading_modes_have_visible_content_at_80_columns() {
+    let rows = [
+        tune::render(&Default::default()),
+        bass_ackwards_prd::render(&Default::default()),
+        forecast::render(&Default::default()),
+        forge::render(&Default::default()),
+        decide::render(&Default::default()),
+        readback::render(&Default::default()),
+        negotiate::render(&Default::default()),
+        blow_it_up::render(&Default::default()),
+    ];
+    for lines in rows {
+        assert!(!lines.is_empty());
+        assert!(lines.iter().all(|s| !s.trim().is_empty()));
+    }
+    let area = Rect::new(0, 0, 80, 24);
+    let palette = Palette::new(ColorTier::NoColor);
+    for name in ["census", "debate", "grill", "survey", "probe", "crosscheck"] {
+        let mut b = Buffer::empty(area);
+        match name {
+            "census" => {
+                census::render(&Default::default(), area, &mut b, &palette);
+            }
+            "debate" => {
+                let mut v = debate::DebateView::from(&debate_state());
+                v.banner_mode = squad_core::banner::BannerMode::Off;
+                debate::render(&v, area, &mut b, &palette);
+            }
+            "grill" => {
+                grill::render(&Default::default(), area, &mut b, &palette);
+            }
+            "survey" => {
+                survey::render(&Default::default(), area, &mut b);
+            }
+            "probe" => {
+                probe::render(&Default::default(), area, &mut b, &palette);
+            }
+            _ => crosscheck::render(&Default::default(), area, &mut b, &palette),
+        }
+        assert!(!screen(&b).trim().is_empty(), "{name}");
+    }
+}
