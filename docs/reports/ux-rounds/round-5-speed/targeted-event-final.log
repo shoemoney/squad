@@ -1,0 +1,10 @@
+
+running 5 tests
+test event_loop::tests::input_bypasses_pacing_but_idle_input_cannot_arm_a_frame ... ok
+test event_loop::tests::ready_frame_does_not_wait_for_timer_resolution ... ok
+test event_loop::tests::no_hint_when_the_terminal_answered_or_was_never_asked ... ok
+test event_loop::tests::a_silent_terminal_gets_a_theme_hint_once_the_grace_period_passes ... ok
+test event_loop::tests::completed_debate_preserves_queued_result_reveal ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.01s
+

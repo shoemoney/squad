@@ -1,0 +1,36 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 987  of event 'cpu/cycles/P'
+# Event count (approx.): 22889814409
+#
+# Overhead  Command  Shared Object      Symbol                                                                                                               
+# ........  .......  .................  .....................................................................................................................
+#
+    41.09%  before   [kernel.kallsyms]  [k] entry_SYSRETQ_unsafe_stack
+     6.44%  before   [kernel.kallsyms]  [k] __pi__text
+     5.61%  before   before             [.] <crossterm::event::source::unix::mio::UnixInternalEventSource as crossterm::event::source::EventSource>::try_read
+     5.23%  before   [kernel.kallsyms]  [k] do_syscall_64
+     4.70%  before   [kernel.kallsyms]  [k] vfs_read
+     4.08%  before   [kernel.kallsyms]  [k] security_file_permission
+     3.93%  before   [kernel.kallsyms]  [k] fdget_pos
+     3.52%  before   [kernel.kallsyms]  [k] ksys_read
+     3.12%  before   [kernel.kallsyms]  [k] entry_SYSCALL_64_after_hwframe
+     2.92%  before   [kernel.kallsyms]  [k] entry_SYSCALL_64
+     2.40%  before   [kernel.kallsyms]  [k] aa_file_perm
+     2.20%  before   [kernel.kallsyms]  [k] arch_exit_to_user_mode_prepare.isra.0
+     2.10%  before   [kernel.kallsyms]  [k] apparmor_file_permission
+     1.92%  before   [kernel.kallsyms]  [k] srso_alias_return_thunk
+     1.82%  before   [kernel.kallsyms]  [k] x64_sys_call
+     1.71%  before   [kernel.kallsyms]  [k] __x64_sys_read
+     1.61%  before   [kernel.kallsyms]  [k] rw_verify_area
+     1.60%  before   [kernel.kallsyms]  [k] srso_alias_safe_ret
+     1.41%  before   [kernel.kallsyms]  [k] hung_up_tty_read
+     1.11%  before   [kernel.kallsyms]  [k] syscall_return_via_sysret
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#

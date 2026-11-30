@@ -1,0 +1,84 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 1K of event 'cpu/cycles/P'
+# Event count (approx.): 14176402513
+#
+# Overhead  Command          Shared Object      Symbol                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      
+# ........  ...............  .................  ............................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+#
+    12.98%  before           before             [.] <unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator>::next
+            |          
+             --1.12%--<unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator>::next
+
+    12.54%  before           before             [.] <unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator>::next
+            |          
+             --1.10%--<unicode_segmentation::grapheme::Graphemes as core::iter::traits::iterator::Iterator>::next
+
+    12.19%  before           before             [.] squad_tui::markdown::wrap_lines_policy
+            |          
+             --0.95%--squad_tui::markdown::wrap_lines_policy
+
+     5.50%  before           before             [.] <unicode_segmentation::word::UWordBounds as core::iter::traits::iterator::Iterator>::next
+     4.64%  before           before             [.] unicode_segmentation::tables::word::word_category
+            |          
+             --0.50%--unicode_segmentation::tables::word::word_category
+
+     2.96%  before           before             [.] squad_tui::markdown::sanitize
+     2.68%  before           before             [.] <core::str::iter::Chars as core::iter::traits::double_ended::DoubleEndedIterator>::rfold::<(usize, unicode_width::width_info::WidthInfo), unicode_width::lookup::str_width<core::str::iter::Chars>::{closure#0}>
+     2.24%  before           before             [.] <squad_tui::widgets::transcript::CachedMessage>::prepare
+     2.19%  before           before             [.] <core::str::iter::Chars as core::iter::traits::double_ended::DoubleEndedIterator>::rfold::<(usize, unicode_width::width_info::WidthInfo), unicode_width::lookup::str_width<core::str::iter::Chars>::{closure#0}>
+     1.87%  before           libc.so.6          [.] cfree
+            |
+            ---cfree
+
+     1.70%  before           before             [.] <unicode_segmentation::grapheme::GraphemeCursor>::grapheme_category
+     1.32%  before           libc.so.6          [.] malloc
+            |
+            ---malloc
+
+     1.02%  before           before             [.] <squad_tui::markdown::MarkdownRenderer>::update
+     0.74%  before           libc.so.6          [.] 0x00000000000b20a6
+            |
+            ---0x718b5bcb20a6
+
+     0.73%  before           libc.so.6          [.] 0x00000000000b20aa
+            |
+            ---0x718b5bcb20aa
+
+     0.71%  before           libc.so.6          [.] 0x00000000000b2150
+            |
+            ---0x718b5bcb2150
+
+     0.67%  before           libc.so.6          [.] 0x00000000000b20a4
+            |
+            ---0x718b5bcb20a4
+
+     0.66%  before           libc.so.6          [.] realloc
+            |
+            ---realloc
+
+     0.64%  before           libc.so.6          [.] 0x00000000000b2364
+            |
+            ---0x718b5bcb2364
+
+     0.61%  before           libc.so.6          [.] 0x00000000000b3c96
+            |
+            ---0x718b5bcb3c96
+
+     0.51%  before           libc.so.6          [.] 0x00000000000b2ebc
+            |
+            ---0x718b5bcb2ebc
+
+     0.51%  before           libc.so.6          [.] 0x00000000000b20a8
+            |
+            ---0x718b5bcb20a8
+
+     0.50%  before           before             [.] __rustc::__rdl_alloc
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#

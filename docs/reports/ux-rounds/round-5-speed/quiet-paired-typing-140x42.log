@@ -1,0 +1,65 @@
+run=1 date=2026-11-30T03:35:53-06:00 host=dev2
+cargo_rustc_processes=0
+ 03:35:53 up 11 days,  7:20,  1 user,  load average: 4.08, 9.90, 18.96
+command=bash docs/reports/ux-rounds/round-5-speed/paired-typing.sh /var/tmp/squad-r5-speed 140x42 
+phase=before
+pid=3890280 viewport=140x42 mode=typing
+editor_ready_wait_ms=2.596
+typing samples=100 p99_upper_bound_ms=21.388 max_ms=21.438
+phase=after
+pid=3892169 viewport=140x42 mode=typing
+editor_ready_wait_ms=2.517
+typing samples=100 p99_upper_bound_ms=4.122 max_ms=4.663
+exit_code=0
+run=2 date=2026-11-30T03:36:04-06:00 host=dev2
+cargo_rustc_processes=0
+ 03:36:04 up 11 days,  7:20,  1 user,  load average: 3.76, 9.64, 18.77
+command=bash docs/reports/ux-rounds/round-5-speed/paired-typing.sh /var/tmp/squad-r5-speed 140x42 
+phase=before
+pid=3893120 viewport=140x42 mode=typing
+editor_ready_wait_ms=2.466
+typing samples=100 p99_upper_bound_ms=20.643 max_ms=21.036
+phase=after
+pid=3895456 viewport=140x42 mode=typing
+editor_ready_wait_ms=1.964
+typing samples=100 p99_upper_bound_ms=4.680 max_ms=6.276
+exit_code=0
+run=3 date=2026-11-30T03:36:15-06:00 host=dev2
+cargo_rustc_processes=0
+ 03:36:15 up 11 days,  7:21,  1 user,  load average: 4.01, 9.41, 18.55
+command=bash docs/reports/ux-rounds/round-5-speed/paired-typing.sh /var/tmp/squad-r5-speed 140x42 
+phase=before
+pid=3896327 viewport=140x42 mode=typing
+editor_ready_wait_ms=2.316
+typing samples=100 p99_upper_bound_ms=20.494 max_ms=21.297
+phase=after
+pid=3898276 viewport=140x42 mode=typing
+editor_ready_wait_ms=2.338
+typing samples=100 p99_upper_bound_ms=4.643 max_ms=4.727
+exit_code=0
+run=4 date=2026-11-30T03:36:26-06:00 host=dev2
+cargo_rustc_processes=0
+ 03:36:26 up 11 days,  7:21,  1 user,  load average: 4.26, 9.28, 18.41
+command=bash docs/reports/ux-rounds/round-5-speed/paired-typing.sh /var/tmp/squad-r5-speed 140x42 
+phase=before
+pid=3899355 viewport=140x42 mode=typing
+editor_ready_wait_ms=2.453
+typing samples=100 p99_upper_bound_ms=20.787 max_ms=20.943
+phase=after
+pid=3901275 viewport=140x42 mode=typing
+editor_ready_wait_ms=2.498
+typing samples=100 p99_upper_bound_ms=4.217 max_ms=4.363
+exit_code=0
+run=5 date=2026-11-30T03:36:37-06:00 host=dev2
+cargo_rustc_processes=0
+ 03:36:37 up 11 days,  7:21,  1 user,  load average: 4.06, 9.07, 18.25
+command=bash docs/reports/ux-rounds/round-5-speed/paired-typing.sh /var/tmp/squad-r5-speed 140x42 
+phase=before
+pid=3902009 viewport=140x42 mode=typing
+editor_ready_wait_ms=2.380
+typing samples=100 p99_upper_bound_ms=21.093 max_ms=21.462
+phase=after
+pid=3904380 viewport=140x42 mode=typing
+editor_ready_wait_ms=2.353
+typing samples=100 p99_upper_bound_ms=4.723 max_ms=6.680
+exit_code=0
