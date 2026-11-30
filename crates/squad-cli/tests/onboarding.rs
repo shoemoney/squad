@@ -309,3 +309,32 @@ fn root_env_file_reports_recovery_without_panicking() {
     assert!(text.contains("--env-file: /"), "{text}");
     assert!(text.contains("mkdir -p '/'"), "{text}");
 }
+
+#[test]
+fn default_roster_upgrade_notice_is_visible_once_and_explicit_rosters_are_untouched() {
+    let root = tempfile::tempdir().unwrap();
+    assert!(
+        squad_cli::onboarding::perplexity_upgrade_notice(root.path(), false)
+            .unwrap()
+            .is_none()
+    );
+    let notice = squad_cli::onboarding::perplexity_upgrade_notice(root.path(), true)
+        .unwrap()
+        .expect("default roster upgrade must be announced");
+    for word in [
+        "@perplexity",
+        "$0.018",
+        "$3",
+        "$15",
+        "@all",
+        "remove",
+        "SQUAD_MODEL_CLAUDE",
+    ] {
+        assert!(notice.contains(word), "{word}: {notice}");
+    }
+    assert!(
+        squad_cli::onboarding::perplexity_upgrade_notice(root.path(), true)
+            .unwrap()
+            .is_none()
+    );
+}

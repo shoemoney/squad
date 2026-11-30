@@ -299,7 +299,7 @@ fn dispatch_unit(
     let (context, published, pricing, supported) = row.ok_or_else(unknown)?;
     let pricing: serde_json::Value = serde_json::from_str(&pricing)?;
     let supported: Vec<String> = serde_json::from_str(&supported)?;
-    let prices = CatalogPrices::parse(&pricing, &supported)?;
+    let prices = CatalogPrices::for_model(grant.binding.model.as_str(), &pricing, &supported)?;
     let reasoning = if supported.iter().any(|p| p == "reasoning") {
         constants::reasoning_budget(constants::effective_effort(
             &grant.work.kind,
@@ -594,7 +594,7 @@ pub fn release_contest(db: &Connection, id: ContestId) -> Result<()> {
 }
 
 /// Catalog dollars per token and fixed fees per provider attempt. Search-capable
-/// models reserve one search per reply; actual provider receipts settle the bill.
+/// models require a documented per-request fee bound before admission.
 #[derive(Clone, Copy, Debug)]
 pub struct CatalogPrices {
     pub prompt: f64,
@@ -602,6 +602,32 @@ pub struct CatalogPrices {
     pub fixed: f64,
 }
 impl CatalogPrices {
+    /// Admission requires a documented bound on fixed search charges.
+    pub fn for_model(
+        model: &str,
+        pricing: &serde_json::Value,
+        supported: &[String],
+    ) -> Result<Self> {
+        let prices = Self::parse(pricing, supported)?;
+        // Sonar Pro Search is explicitly priced per request, including its
+        // internal searches: https://openrouter.ai/perplexity/sonar-pro-search
+        // No generic max-search parameter is sent by this client. Other native
+        // search fees have no proven bound, so do not admit them as one search.
+        let has_search_charge = pricing.get("web_search").is_some_and(|v| {
+            v.as_str()
+                .and_then(|v| v.parse::<f64>().ok())
+                .or_else(|| v.as_f64())
+                .is_some_and(|v| v > 0.0)
+        });
+        if has_search_charge && model != "perplexity/sonar-pro-search" {
+            return Err(StoreError::Domain(
+                ErrorCode::COST_UNKNOWN,
+                "Search charges have no documented per-request bound",
+            ));
+        }
+        Ok(prices)
+    }
+
     pub fn parse(pricing: &serde_json::Value, supported: &[String]) -> Result<Self> {
         let unknown = || {
             StoreError::Domain(

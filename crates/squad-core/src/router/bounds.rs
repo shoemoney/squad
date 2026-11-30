@@ -164,7 +164,11 @@ pub fn price(
             let supported: Vec<String> = serde_json::from_str(&supported)?;
             let reasoning_model = supported.iter().any(|p| p == "reasoning");
             let pricing: serde_json::Value = serde_json::from_str(&pricing)?;
-            let prices = squad_store::accounting::CatalogPrices::parse(&pricing, &supported)?;
+            let prices = squad_store::accounting::CatalogPrices::for_model(
+                binding.model.as_str(),
+                &pricing,
+                &supported,
+            )?;
             // An executor call reserves the same reasoning allowance as its request
             // (visible tokens stay V1), and only when the model reasons.
             let reasoning = if step.kind.is_executor() {

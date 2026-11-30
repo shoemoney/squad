@@ -247,9 +247,11 @@ cannot be inferred from these measurements, so multiplying by 7/6 is invalid.
 
 Estimates, daily-cap reservations (including retries), and confirmation
 thresholds now include catalog `pricing.request` once per attempt and
-`pricing.web_search` assuming **one search per reply**. At the supplied catalog
-prices, Perplexity adds $0.018 per search plus $3 / million input and $15 /
-million output tokens. Actual provider-reported cost settles the ledger and
-can differ if multiple searches occur. Present malformed fees, and missing
+`pricing.web_search` as a documented **per-request fee for Sonar Pro Search**. At the supplied catalog
+prices, Perplexity adds $0.018 per request (including internal searches), plus
+$3 / million input and $15 / million output tokens. Actual provider-reported cost
+settles the ledger. Present malformed fees, and missing
 search prices on models advertising `web_search_options`, fail with
 `COST_UNKNOWN`. Absent optional fees on other models mean no listed fee.
+
+Sonar Pro Search reserves its listed $0.018 fee once per provider attempt, including internal searches, plus the token bound. Other models with nonzero search fees are refused with `COST_UNKNOWN` until a documented bound is implemented. Squad sends no web search server tools, so their `max_uses` option does not cap native Sonar searches. See [OpenRouter’s model pricing](https://openrouter.ai/perplexity/sonar-pro-search).
