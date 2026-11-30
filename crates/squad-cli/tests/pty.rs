@@ -826,7 +826,10 @@ async fn wizard_free_path_and_room_picker_work_at_both_sizes() {
         onramp_capture(&format!("wizard-key-{width}x{height}-{theme}"), &pty);
         pty.send(b"fixture-key\r");
         pty.wait_for("free model checklist", |s| {
-            s.contains("Choose models") && s.contains("smartest free one")
+            s.contains("Choose models")
+                && s.contains("smartest free one")
+                && s.contains("FREE")
+                && s.contains("paid models need credits")
         });
         let screen = pty.contents();
         assert!(screen.contains("FREE") && screen.contains("paid models need credits"));
@@ -1029,7 +1032,10 @@ async fn startup_ping_recovery_cases_at_both_sizes() {
                 .collect::<Vec<_>>();
             let mut pty = Pty::spawn_sized(root.path(), None, &extra, width, height);
             pty.wait_for("ping recovery", |s| {
-                s.contains("Model check needs attention") && s.contains(reason)
+                s.contains("Model check needs attention")
+                    && s.contains(reason)
+                    && s.contains("r Retry")
+                    && s.contains("q Quit")
             });
             let text = pty.contents();
             assert_eq!(text.contains("c Continue"), can_continue);
