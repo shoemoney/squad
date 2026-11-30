@@ -1,0 +1,29 @@
+{
+  "head": "5a0a1bdc2bee558286a9195779e69ae4c0bfad4f",
+  "exit_code": 101,
+  "seconds": 787.35,
+  "command": [
+    "env",
+    "-u",
+    "NO_COLOR",
+    "-u",
+    "COLORTERM",
+    "-u",
+    "SQUAD_THEME",
+    "-u",
+    "COLORFGBG",
+    "bash",
+    "-c",
+    "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast"
+  ],
+  "raw_summary_totals": {
+    "passed": 2445,
+    "failed": 3,
+    "ignored": 12
+  },
+  "distinct_failing_tests": [
+    "stdio_peer_jury_argument_estimate_and_vote_export: obsolete removed-table headings, corrected",
+    "wizard_free_path_and_room_picker_work_at_both_sizes: room picker q timeout, reproduced with pre-change candidate binary"
+  ],
+  "wizard_baseline_exit_code": 101
+}

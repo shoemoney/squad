@@ -236,6 +236,7 @@ fn peer_round_progress_and_grouped_verdict_use_committed_ballots() {
         1,
         "{exported}"
     );
+    assert!(exported.contains("beta · blind Entry A · 9/10: Clear recovery steps."));
     assert!(!exported.contains("judge peers"));
     assert!(!exported.contains("9.000"));
     assert!(

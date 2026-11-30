@@ -51,6 +51,10 @@ The real TUI commands `/save <path>` and bare `/export tournament` followed by a
 
 New presentation regressions cover public-ballot progress, scoped peer case suppression, close-score precision, grouped critiques, a readable elimination, the scored final verdict, save/export text, failed ballots and fallback-judge critique retention. The existing `help_coverage`, `dead_end`, `palette_safety`, tournament, widget, paging and save checks were exercised during development. No `.snap` files were modified.
 
+The preliminary full gate at `5a0a1bdc` exited 101 after 787.35 seconds: 2,445 raw Cargo passes, three raw failures (two distinct tests; the PTY parent and child each print its failure), and 12 ignores. The peer MCP test still asserted the removed `Blind label`/`Critique` table headings. Its expectations were corrected to check grouped participation, retained fallback critique and one-decimal scores; the accepted-ballot export regression also checks that the voter, blind label and individual score remain present.
+
+The other failure is outside this change: `wizard_free_path_and_room_picker_work_at_both_sizes` times out at `pty.rs:1303` after pressing `q` in the room model picker. The same test was run against the preserved **pre-change candidate binary**, and failed in the same picker-cancel step (exit 101). See the [baseline reproduction](peer-display-evidence/wizard-baseline.log) and [initial gate summary](peer-display-evidence/initial-gate.json). Wizard, picker, event-loop and store files remain untouched. This is reported as an existing failure, not silently waived or counted as a green gate.
+
 The final-head gate command is:
 
 ```sh
