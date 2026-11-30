@@ -926,7 +926,7 @@ mod composer_history {
             vec![EditorAction::DeleteWord, EditorAction::DeleteWord],
         ] {
             let mut input = recalled();
-            for action in clear {
+            for action in clear.clone() {
                 input.apply(action).unwrap();
             }
             assert_eq!(input.text(), "");
