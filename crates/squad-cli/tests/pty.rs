@@ -1572,3 +1572,70 @@ async fn default_roster_upgrade_notice_stays_visible_before_any_provider_call() 
     assert_eq!(pty.wait_exit().exit_code(), 130);
     assert_restored(&pty);
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn session_switch_then_models_keeps_destination_and_scan_ledger() {
+    if pty_deadline::run_test("session_switch_then_models_keeps_destination_and_scan_ledger") {
+        return;
+    }
+    let server = onramp_provider::OfflineServer::start("wizard-free", 0, 0)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let mut pty = Pty::spawn(
+        root.path(),
+        None,
+        &[
+            ("OPENROUTER_BASE_URL", &server.base_url),
+            ("SQUAD_PING", "force"),
+            ("SQUAD_FX", "off"),
+            ("SQUAD_THEME", "dark"),
+        ],
+    );
+    pty.wait_for("key wizard", |s| s.contains("Creating a key is free"));
+    pty.send(b"fixture-key\r");
+    pty.wait_for("initial picker", |s| s.contains("Choose models"));
+    pty.send(b"\r");
+    pty.wait_for("initial room", |s| {
+        s.contains("Input") && s.contains("FREE:")
+    });
+    let source = session_dir(root.path());
+    let destination = squad_cli::sessions::select(&root.path().join("data"), None, true).unwrap();
+    drop(squad_store::open(destination.data_dir.join("squad.db")).unwrap());
+    pty.send(b"/sessions\r");
+    pty.wait_for("session picker", |s| s.contains(&destination.id[..8]));
+    pty.send(b"\r");
+    pty.wait_for("destination room", |s| {
+        s.contains("Input") && !s.contains("Enter switch")
+    });
+    assert_eq!(session_dir(root.path()), destination.data_dir);
+    let attempts = |dir: &Path| -> i64 {
+        rusqlite::Connection::open(dir.join("squad.db"))
+            .unwrap()
+            .query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get(0))
+            .unwrap()
+    };
+    let source_before = attempts(&source);
+    let destination_before = attempts(&destination.data_dir);
+    pty.send(b"/models\r");
+    pty.wait_for("destination picker", |s| s.contains("Choose models"));
+    assert!(
+        attempts(&destination.data_dir) > destination_before,
+        "scan must use destination ledger"
+    );
+    assert_eq!(
+        attempts(&source),
+        source_before,
+        "source ledger must stay unchanged"
+    );
+    pty.send(b"q");
+    pty.wait_for("destination after cancel", |s| {
+        s.contains("Input") && !s.contains("Enter switch")
+    });
+    pty.send(b"\x03");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert!(String::from_utf8_lossy(&pty.raw()).contains(&format!(
+        "Resume this session: squad -r {}",
+        &destination.id[..8]
+    )));
+}

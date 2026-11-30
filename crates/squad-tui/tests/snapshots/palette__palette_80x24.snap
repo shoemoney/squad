@@ -1,6 +1,6 @@
 ---
 source: crates/squad-tui/tests/palette.rs
-assertion_line: 802
+assertion_line: 813
 expression: screen
 ---
 XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
@@ -9,20 +9,20 @@ XX┏ Commands ━━━━━━━━━━━━━━━━━━━━━�
 XX┃ Filter:                                                                  ┃XX
 XX┃ > Clear and repaint the screen                              runs Ctrl+L  ┃XX
 XX┃   Suspend unavailable: notice explains Ctrl+C to quit       runs Ctrl+Z  ┃XX
-XX┃   Help                                                          runs F1  ┃XX
-XX┃   help                                                           runs ?  ┃XX
+XX┃   Help                                                      runs F1 / ?  ┃XX
 XX┃   Close / stop / dismiss outcome                               runs Esc  ┃XX
 XX┃   Focus                                                         runs F6  ┃XX
 XX┃   Models                                                        runs F8  ┃XX
-XX┃   Details                                                       runs F7  ┃XX
-XX┃   Grid                                                          runs F5  ┃XX
-XX┃   Trace claim                                                   runs F9  ┃XX
-XX┃   Debug                                                        runs F12  ┃XX
+XX┃   Details                                                unavailable F7  ┃XX
+XX┃   Grid                                                   unavailable F5  ┃XX
+XX┃   Trace claim                                            unavailable F9  ┃XX
+XX┃   Diagnostics                                                  runs F12  ┃XX
 XX┃   Page up                                                     runs PgUp  ┃XX
 XX┃   Page down                                                   runs PgDn  ┃XX
+XX┃   Return live                                                  runs End  ┃XX
 XX┃ Clear and repaint the screen                                             ┃XX
 XX┃ Up / Down move · PgUp / PgDn page                                        ┃XX
-XX┃ Enter run / insert · Esc close · 1 of 145                                ┃XX
+XX┃ Enter run / insert · Esc close · 1 of 151                                ┃XX
 XX┃                                                                          ┃XX
 XX┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛XX
 XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX

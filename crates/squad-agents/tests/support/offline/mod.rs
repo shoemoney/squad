@@ -466,10 +466,11 @@ async fn serve(
             catalog
         })
     } else if path.starts_with("/api/v1/key") {
-        if scenario == "wizard-bad-key" || headers.contains("bad-fixture-key") {
+        if matches!(scenario, "wizard-bad-key" | "auth-401") || headers.contains("bad-fixture-key")
+        {
             provider_error(401)
         } else {
-            ResponseTemplate::new(200).set_body_json(json!({"data":{"is_free_tier":scenario!="wizard-paid","limit_remaining":if scenario=="wizard-paid" {100.0}else{0.0}}}))
+            ResponseTemplate::new(200).set_body_json(json!({"data":{"label":"Offline fixture","is_free_tier":scenario!="wizard-paid","limit_remaining":if scenario=="wizard-paid" {100.0}else{0.0}}}))
         }
     } else if path.starts_with("/api/v1/generation") {
         if scenario == "accounting-timeout" {

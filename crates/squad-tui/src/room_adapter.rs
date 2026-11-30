@@ -232,13 +232,13 @@ pub async fn run_started(
 }
 
 pub async fn run_started_navigable(
-    config: SquadConfig,
+    mut config: SquadConfig,
     mut room: Arc<dyn RoomPort>,
     mut guard: crate::terminal::TerminalGuard,
     mut terminal: crate::startup::StartupTerminal,
     session_id: Option<String>,
     navigation: Option<Arc<dyn crate::session_picker::SessionNavigation>>,
-) -> Result<(bool, Option<String>), Box<dyn std::error::Error>> {
+) -> Result<(bool, Option<String>, SquadConfig), Box<dyn std::error::Error>> {
     guard.detect_background();
     guard.negotiate_keyboard()?;
     let mut caps = crate::fx::TerminalCaps::detect(guard.capabilities().synchronized_output)?;
@@ -324,7 +324,8 @@ pub async fn run_started_navigable(
         };
         let current = app.session_id.clone().unwrap_or_default();
         match navigation.open(&target).await {
-            Ok((_, next_room)) => {
+            Ok((next_config, next_room)) => {
+                config = next_config;
                 let shutdown_error = room.shutdown().await.err();
                 app.session_switching.store(false, Ordering::Release);
                 room = next_room;
@@ -366,7 +367,8 @@ pub async fn run_started_navigable(
                 app.dirty = true;
             }
         }
-        terminal.clear()?;
+        // The next frame diffs against this terminal's previous buffer. Avoid
+        // clear(): it queries cursor position while the input reader owns replies.
     };
     stop.store(true, Ordering::Relaxed);
     drop(input);
@@ -375,7 +377,7 @@ pub async fn run_started_navigable(
     drop(reader);
     drop(terminal);
     guard.restore()?;
-    result.map(|id| (app.picker_requested, id))
+    result.map(|id| (app.picker_requested, id, config))
 }
 
 /// Keep the current room alive on a navigation exit until the destination opens.

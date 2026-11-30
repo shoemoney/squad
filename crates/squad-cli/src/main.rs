@@ -505,12 +505,26 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                 startup
                     .redraw()
                     .map_err(|_| CliFailure::from("Cannot draw startup catalog."))?;
-                let catalog = squad_cli::catalog::for_setup(
-                    &options,
-                    &environment,
-                    &config.openrouter_base_url,
-                )
-                .await;
+                let catalog = startup
+                    .wait_catalog(squad_cli::catalog::for_setup(
+                        &options,
+                        &environment,
+                        &config.openrouter_base_url,
+                    ))
+                    .await;
+                let catalog = match catalog {
+                    Ok(Some(catalog)) => catalog,
+                    Ok(None) => return Ok(130),
+                    Err(error) => {
+                        if let Some(signal) = error
+                            .get_ref()
+                            .and_then(|e| e.downcast_ref::<squad_tui::startup::Interrupted>())
+                        {
+                            return Ok((128 + signal.0) as u8);
+                        }
+                        return Err(CliFailure::from("Cannot read startup catalog input."));
+                    }
+                };
                 startup.set_catalog_status(Some(format!(
                     "{}: {}",
                     squad_agents::catalog::UPDATING,
@@ -523,6 +537,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                         config,
                         startup.expect("interactive startup"),
                         session.as_ref().map(|s| s.id.clone()),
+                        &environment,
                     )
                     .await
                     .map(|(code, id)| {

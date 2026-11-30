@@ -497,7 +497,8 @@ impl Runtime {
         &self,
         mut config: SquadConfig,
         mut startup: squad_tui::startup::StartupSession,
-        session_id: Option<String>,
+        mut session_id: Option<String>,
+        environment: &std::collections::BTreeMap<String, String>,
     ) -> Result<(u8, Option<String>), RoomError> {
         'room: loop {
             let (room, guard, terminal) = loop {
@@ -570,7 +571,7 @@ impl Runtime {
                                         retryable: false,
                                     })?;
                             match action {
-                                squad_tui::startup::Recovery::Quit => return Ok(130),
+                                squad_tui::startup::Recovery::Quit => return Ok((130, session_id)),
                                 squad_tui::startup::Recovery::Continue => {
                                     config.agents.retain(|a| {
                                         report
@@ -629,23 +630,21 @@ impl Runtime {
                     })
                 });
             match result {
-                Ok((picker, final_session)) => {
+                Ok((picker, final_session, final_config)) => {
+                    config = final_config;
+                    session_id = final_session.clone();
                     shutdown?;
                     if picker {
-                        let (environment, _) =
-                            squad_protocol::config::snapshot_environment(std::env::vars_os());
                         let cwd = std::env::current_dir().map_err(|_| RoomError {
                             code: ErrorCode::UNAVAILABLE,
                             message: "Cannot resolve setup directory.".into(),
                             retryable: false,
                         })?;
-                        let mut options = squad_protocol::config::LoadOptions::from_environment(
-                            cwd,
-                            &environment,
-                        );
+                        let mut options =
+                            squad_protocol::config::LoadOptions::from_environment(cwd, environment);
                         options.env_file = config.env_file.clone();
                         options.data_dir = Some(config.data_dir.clone());
-                        let saved = crate::wizard::run(&options, &environment, Some(&config), true)
+                        let saved = crate::wizard::run(&options, environment, Some(&config), true)
                             .await
                             .map_err(|message| RoomError {
                                 code: ErrorCode::CONFIG_INVALID,
@@ -694,9 +693,14 @@ impl crate::lifecycle::Runtime for Runtime {
                 message: "Terminal application failed.".into(),
                 retryable: false,
             })?;
-        self.interactive_started(config, startup, None)
-            .await
-            .map(|(code, _)| code)
+        self.interactive_started(
+            config,
+            startup,
+            None,
+            &squad_protocol::config::snapshot_environment(std::env::vars_os()).0,
+        )
+        .await
+        .map(|(code, _)| code)
     }
     async fn open(&self, config: SquadConfig, policy: OpenPolicy) -> Result<Self::Room, RoomError> {
         RoomHandle::open(config, "main", policy.mode)

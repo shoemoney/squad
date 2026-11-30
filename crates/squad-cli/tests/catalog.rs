@@ -107,7 +107,7 @@ async fn doctor_online_off_switch_makes_no_catalog_requests() {
     let url = format!("{}/", server.uri());
     let out = run(
         root.path(),
-        &["doctor", "--online", "--no-catalog-update"],
+        &["doctor", "--online", "--no-catalog-update", "--no-ping"],
         &[
             ("OPENROUTER_API_KEY", "fixture-key"),
             ("OPENROUTER_BASE_URL", &url),

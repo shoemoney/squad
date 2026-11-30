@@ -741,6 +741,9 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     {
         theme.dim_outside(frame.buffer_mut(), area, rect);
     }
+    if let Some(picker) = &app.session_picker {
+        crate::session_picker::render(picker, area, frame.buffer_mut());
+    }
     if let Some(help) = &app.help {
         if let Some(rect) = crate::widgets::help::modal_rect(area) {
             theme.dim_outside(frame.buffer_mut(), area, rect);

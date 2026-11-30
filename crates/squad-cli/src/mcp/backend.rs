@@ -461,7 +461,18 @@ fn run_id(raw: &str) -> Result<EventId, BackendError> {
 }
 
 fn tournament_command(args: &StartArgs) -> Result<String, BackendError> {
-    room_command(&args.prompt, args.participants.as_deref(), true)
+    let mut raw = room_command(&args.prompt, args.participants.as_deref(), true)?;
+    match args.jury.as_deref().unwrap_or("judge") {
+        "judge" => {}
+        "peers" => raw.push_str(" @peers"),
+        _ => {
+            return Err(BackendError::new(
+                ErrorCode::INVALID_COMMAND,
+                "jury must be judge or peers",
+            ));
+        }
+    }
+    Ok(raw)
 }
 fn room_command(
     prompt: &str,
@@ -514,16 +525,6 @@ fn room_command(
             raw.push('\\');
         }
         raw.push(ch);
-    }
-    match args.jury.as_deref().unwrap_or("judge") {
-        "judge" => {}
-        "peers" => raw.push_str(" @peers"),
-        _ => {
-            return Err(BackendError::new(
-                ErrorCode::INVALID_COMMAND,
-                "jury must be judge or peers",
-            ));
-        }
     }
     Ok(raw)
 }
@@ -801,4 +802,32 @@ async fn question(room: &RoomHandle, id: EventId) -> Result<Option<Value>, Backe
         .map_err(|e| BackendError::new(e.code, "Could not read questions."))?
         .into_iter()
         .find(|q| q["runId"] == id.to_string()))
+}
+
+#[cfg(test)]
+mod command_tests {
+    use super::*;
+
+    #[test]
+    fn tournament_jury_is_separate_from_question_text() {
+        let mut args = StartArgs {
+            prompt: "Compare @peers and $tournament literally".into(),
+            participants: None,
+            jury: Some("peers".into()),
+            request_id: None,
+            confirm: false,
+        };
+        assert_eq!(
+            tournament_command(&args).unwrap(),
+            "@all $tournament Compare \\@peers and \\$tournament literally @peers"
+        );
+        args.jury = None;
+        assert!(!tournament_command(&args).unwrap().ends_with(" @peers"));
+        args.jury = Some("invalid".into());
+        assert!(tournament_command(&args).is_err());
+        assert_eq!(
+            room_command(&args.prompt, None, false).unwrap(),
+            "@all Compare \\@peers and \\$tournament literally"
+        );
+    }
 }

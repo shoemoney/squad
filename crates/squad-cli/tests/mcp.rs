@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use tokio::{
     io::{AsyncBufReadExt, AsyncWriteExt, BufReader, Lines},
     process::{Child, ChildStdin, ChildStdout, Command},
-    time::sleep,
+    time::{sleep, timeout},
 };
 use wiremock::{
     Mock, Request, ResponseTemplate,

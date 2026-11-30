@@ -196,6 +196,25 @@ async fn next_event(
     }
 }
 
+/// Dropping the pending load cancels its requests; input errors must also end the wait.
+async fn catalog_until_quit<T>(
+    load: impl std::future::Future<Output = T>,
+    mut input: impl AsyncFnMut() -> io::Result<Event>,
+) -> io::Result<Option<T>> {
+    tokio::pin!(load);
+    loop {
+        tokio::select! {
+            result = &mut load => return Ok(Some(result)),
+            event = input() => {
+                let event = event?;
+                if stopped(&event) || matches!(event, Event::Key(key) if key.kind != KeyEventKind::Release && key.code == KeyCode::Char('q')) {
+                    return Ok(None);
+                }
+            }
+        }
+    }
+}
+
 pub async fn run(
     options: &LoadOptions,
     environment: &BTreeMap<String, String>,
@@ -327,10 +346,19 @@ pub async fn run(
         }
         terminal
             .draw(|f| {
-                Paragraph::new(squad_agents::catalog::UPDATING).render(f.area(), f.buffer_mut())
+                Paragraph::new(format!("{}\nEsc / q Quit", squad_agents::catalog::UPDATING))
+                    .render(f.area(), f.buffer_mut())
             })
             .map_err(|_| "Cannot draw catalog update.")?;
-        let catalog = crate::catalog::for_setup(options, environment, &base).await;
+        let Some(catalog) = catalog_until_quit(
+            crate::catalog::for_setup(options, environment, &base),
+            async || next_event(&mut guard, &mut pending).await,
+        )
+        .await
+        .map_err(|_| "Cannot read catalog input.")?
+        else {
+            return Ok(None);
+        };
         let candidates = crate::catalog::picker_candidates(&catalog);
         let mut env = environment.clone();
         env.insert("OPENROUTER_API_KEY".into(), key.clone());
@@ -558,6 +586,32 @@ fn setting_name(line: &str) -> &str {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[tokio::test]
+    async fn catalog_load_quits_without_waiting_for_network() {
+        for code in [KeyCode::Esc, KeyCode::Char('q'), KeyCode::Char('c')] {
+            let modifiers = if code == KeyCode::Char('c') {
+                KeyModifiers::CONTROL
+            } else {
+                KeyModifiers::NONE
+            };
+            let result = tokio::time::timeout(
+                Duration::from_millis(200),
+                catalog_until_quit(std::future::pending::<()>(), async || {
+                    Ok(Event::Key(crossterm::event::KeyEvent::new(code, modifiers)))
+                }),
+            )
+            .await
+            .unwrap()
+            .unwrap();
+            assert!(result.is_none());
+        }
+        let error = catalog_until_quit(std::future::pending::<()>(), async || {
+            Err(io::Error::from(io::ErrorKind::UnexpectedEof))
+        })
+        .await;
+        assert_eq!(error.unwrap_err().kind(), io::ErrorKind::UnexpectedEof);
+    }
+
     #[test]
     fn malformed_key_repair_preserves_budget_and_ping_policy_without_writing_a_key() {
         let root = tempfile::tempdir().unwrap();

@@ -144,6 +144,42 @@ impl StartupSession {
     pub fn set_catalog_status(&mut self, status: Option<String>) {
         self.screen.set_catalog_status(status);
     }
+    /// Keep startup input and signal handling active during discovery as well as room opening.
+    pub async fn wait_catalog<T>(
+        &mut self,
+        load: impl Future<Output = T>,
+    ) -> io::Result<Option<T>> {
+        tokio::pin!(load);
+        let mut signals = crate::event_loop::ExitSignals::install();
+        let mut tick = tokio::time::interval(Duration::from_millis(25));
+        loop {
+            tokio::select! {
+                signal = signals.wait() => return Err(io::Error::new(io::ErrorKind::Interrupted, Interrupted(signal))),
+                _ = tick.tick() => {
+                    if crate::terminal::input_disconnected() {
+                        return Err(io::Error::new(io::ErrorKind::UnexpectedEof, "terminal input disconnected"));
+                    }
+                    for _ in 0..32 {
+                        if !event::poll(Duration::ZERO)? { break; }
+                        for input in self.guard.filter_event(event::read()?) {
+                            if let Event::Key(key) = input && key.kind != KeyEventKind::Release {
+                                if key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL) {
+                                    return Ok(None);
+                                }
+                                // Enter belongs to the visible upgrade notice even when
+                                // discovery has not completed yet.
+                                if key.code == KeyCode::Enter && self.screen.notice.is_some() {
+                                    self.screen.notice = None;
+                                    self.redraw()?;
+                                }
+                            }
+                        }
+                    }
+                }
+                result = &mut load => return Ok(Some(result)),
+            }
+        }
+    }
     pub fn redraw(&mut self) -> io::Result<()> {
         self.terminal.draw(|frame| {
             self.screen

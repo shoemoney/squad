@@ -1321,7 +1321,8 @@ async fn legacy_v050_judge_tournament_reopens_with_identical_events_and_export()
             .all(|s| !s.contains("\"jury\"") && !s.contains("\"peer\""))
     );
     room.shutdown().await.unwrap();
-    f.db().execute_batch("DROP INDEX tournament_jury_case_slot; DROP INDEX tournament_work_slot; CREATE UNIQUE INDEX tournament_work_slot ON work(contest_id,round,replay,target) WHERE kind='judge.tournament' OR (kind='reply' AND round IS NOT NULL AND debate_id IS NULL); PRAGMA user_version=20;").unwrap();
+    // Restore the complete version-20 schema, before both merged migrations.
+    f.db().execute_batch("DROP TABLE room_questions; DROP INDEX tournament_jury_case_slot; DROP INDEX tournament_work_slot; CREATE UNIQUE INDEX tournament_work_slot ON work(contest_id,round,replay,target) WHERE kind='judge.tournament' OR (kind='reply' AND round IS NOT NULL AND debate_id IS NULL); PRAGMA user_version=20;").unwrap();
     let room = f.open(OpenMode::Interactive).await;
     assert_eq!(events(&f.db()), old_events);
     assert_eq!(

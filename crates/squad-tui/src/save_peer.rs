@@ -30,6 +30,7 @@ mod tests {
                 target: Target::Judge,
                 context_id: ContextId("judge:test".into()),
                 provider_request_id: None,
+                provider_metadata: Default::default(),
                 model: Text::new("fixture/voter").unwrap(),
                 started_at: std::time::SystemTime::now().into(),
                 ended_at: None,

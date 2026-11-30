@@ -4,7 +4,7 @@ assertion_line: 92
 expression: terminal.backend()
 ---
 " SQUAD   /   main   ·   many minds, one room                                    "
-"┏ Help · Esc / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓"
+"┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓"
 "┃ Room composer                                                                ┃"
 "┃ /help: Open contextual help                                                  ┃"
 "┃ Address members with @nick or @all, then write your message. Tab offers      ┃"
