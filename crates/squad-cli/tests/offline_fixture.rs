@@ -230,7 +230,7 @@ mode!(
 
 #[test]
 fn list_names_every_scenario() {
-    assert_eq!(offline::SCENARIOS.len(), 26);
+    assert_eq!(offline::SCENARIOS.len(), 27);
     for name in [
         "happy",
         "slow",
@@ -247,9 +247,19 @@ fn list_names_every_scenario() {
         "fail-once-500",
         "soak",
         "peer-jury",
+        "peer-showcase",
     ] {
         assert!(offline::SCENARIOS.contains(&name));
     }
+}
+
+#[tokio::test]
+async fn peer_showcase_runs_a_full_peer_voted_tournament_without_failed_work() {
+    run_scenario(
+        "@member0 @member1 @member2 @member3 @member4 $tournament Pitch a tool that ends works on my machine @peers",
+        "peer-showcase",
+    )
+    .await;
 }
 
 async fn transport_failure(scenario: &str) -> squad_agents::openrouter::TransportError {

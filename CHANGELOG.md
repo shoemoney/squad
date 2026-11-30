@@ -6,6 +6,10 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Added
+
+- A recording of the peer-voted tournament (`docs/media/full/tournament-peers.gif`, `.mp4` and a README cut `docs/media/tournament-peers.gif`), its tape and re-record script under `docs/demo/`, and a `peer-showcase` offline fixture scenario with distinct entries, critiques and scores for it.
+
 ## [0.7.0] - 2026-11-30 (candidate; unreleased)
 
 - Integrate guided setup, parallel model checks, free pricing labels, public model catalog and optional peer-voted tournaments.

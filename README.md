@@ -507,6 +507,10 @@ A knockout. Entrants answer, a blind judge ranks them, and the lowest-ranked ent
 
 #### Peer jury
 
+![Squad v0.7.0 on the offline fixture: five models write a pitch, every model scores and critiques every other model's entry, the lowest is eliminated each round, and the survivors rewrite from the critiques until @fable wins with 9.0.](docs/media/tournament-peers.gif)
+
+> 🗳️ **In the clip:** the command is `@all $tournament <brief> @peers`. The offline fixture's `peer-showcase` scenario supplies the words, so the scores are scripted, not a model ranking. 🔍 [Full size, with MP4](docs/media/full/tournament-peers.gif)
+
 Use `@all $tournament <brief> @peers` to have every original entrant vote in
 every round, including eliminated entrants. Each voter sees shuffled blind
 entries excluding its own. Valid ballots score each entry 1–10 and provide
