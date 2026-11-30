@@ -186,3 +186,73 @@ fn debate_tug_bar_is_omitted_when_labels_cannot_fit() {
     assert!(r.tug_bar.is_empty());
     assert!(screen(&b).contains("9 : 10"));
 }
+#[test]
+fn grill_generic_fallback_does_not_invent_typed_facts() {
+    let mut v = grill::GrillView::new("", vec![]);
+    v.state = "WAITING_FOR_PARTICIPANTS".into();
+    let area = Rect::new(0, 0, 80, 24);
+    let mut b = Buffer::empty(area);
+    grill::render(&v, area, &mut b, &Palette::new(ColorTier::NoColor));
+    let text = screen(&b);
+    assert!(!text.contains("WAITING_FOR_PARTICIPANTS"));
+    assert!(!text.contains("Leader @ ·"));
+    assert!(!text.contains("questions asked 0"));
+    assert!(!text.contains("plan v0"));
+}
+#[test]
+fn grill_missing_turn_does_not_suppress_survival_and_bad_answer_does_not_drop_later_answers() {
+    let mut v = grill::GrillView::new("leader", vec![]);
+    let id = ContestId::new();
+    let s = GrillState {
+        contest_id: id,
+        state: GrillStatus::Complete,
+        state_version: 1,
+        round: 1,
+        total_rounds: 1,
+        leader: "leader".parse().unwrap(),
+        griller_order: vec![],
+        turn: 9,
+        plan_version: 1,
+        questions_asked: 1,
+        passed: 0,
+        terminal_reason: Some("survived".into()),
+    };
+    assert!(matches!(
+        v.apply_event(&committed(EnvelopePayload::GrillState(s))),
+        Some(squad_tui::fx::FxCue::GrillSurvived { .. })
+    ));
+    let question = committed(EnvelopePayload::GrillQuestion(GrillQuestion {
+        contest_id: id,
+        round: 1,
+        turn: 0,
+        griller: "asker".parse().unwrap(),
+        leader: "leader".parse().unwrap(),
+        plan_version: 1,
+        angle: "cost".into(),
+        questions: vec!["Who pays?".into()],
+    }));
+    v.apply_event(&question);
+    v.apply_event(&committed(EnvelopePayload::GrillAnswer(GrillAnswer {
+        contest_id: id,
+        round: 1,
+        turn: 0,
+        leader: "leader".parse().unwrap(),
+        question_event_id: question.base.id,
+        answers: vec![
+            GrillAnswerItem {
+                question_index: 99,
+                answer: "bad".into(),
+                plan_changes: "bad".into(),
+            },
+            GrillAnswerItem {
+                question_index: 0,
+                answer: "users".into(),
+                plan_changes: "price".into(),
+            },
+        ],
+    })));
+    match &v.turns[0].content {
+        grill::TurnContent::Questions(items) => assert_eq!(items[0].answer, "users"),
+        _ => panic!("questions lost"),
+    }
+}
