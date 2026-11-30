@@ -50,6 +50,8 @@ All notable changes to Squad will be documented in this file, following
 
 - A palette entry can never send paid work or submit the draft. "Previous search match; newline in the composer" is unavailable in the composer without the kitty keyboard protocol (use Ctrl+J), because there Shift+Enter is a plain Enter. Whatever key an entry replays, requests that cost money and draft submission are refused while it runs, and text a replayed key would delete (Ctrl+U, Ctrl+W, Backspace) is saved to history first.
 
+- The budget snapshot the router publishes names the local accounting day, like every other spend record, instead of the UTC date. Between local evening and UTC midnight it used to publish an extra rollover snapshot for a day nothing was spent on.
+
 - The OSC 11 reply filter keeps held keys in order around paste, mouse and resize events, drops an unterminated or timed-out reply instead of typing it into the composer, and the unused synchronous background probe is removed.
 
 - Remove contradictory and duplicate help bindings, keep working composer and redraw commands available, and label q as cancelling a pending plan.

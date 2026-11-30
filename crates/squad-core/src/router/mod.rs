@@ -318,7 +318,7 @@ impl Router {
                 "budget-refresh".into(),
                 refresh_id.to_string(),
                 move |tx, group| {
-                    let day = group.accepted_at.format("%Y-%m-%d").to_string();
+                    let day = group.accepted_at.with_timezone(&chrono::Local).format("%Y-%m-%d").to_string();
                     let budget = squad_store::accounting::budget(tx, &day, max)?;
                     let published: Option<String> = tx.query_row(
                         "SELECT payload FROM events WHERE kind='budget.state' ORDER BY seq DESC LIMIT 1",
