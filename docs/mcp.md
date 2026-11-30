@@ -118,3 +118,11 @@ fallback. Ties use median, last-place vote count, then the judge; unavailable
 judges use previous score and roster order. `squad_contest_result` includes the
 full ballot table and critiques in its Markdown export. Peer preflights include
 jury and voting call counts and reserve all paid voting work before approval.
+
+Structured peer round evidence lives in `rankings[].peer`: `scores` contains the
+fractional scores and ballot counts, `ballots` contains voter mappings, critiques
+and failures, and `rule` identifies the decision. The legacy integer
+`ranking[].score` remains null for peer rankings; read the fractional value from
+`peer.scores`. `juryRule` identifies the final deciding rule beside the champion.
+Previews expose `jury`, planned `votingCalls`, and `modelCalls` including possible
+judge calls.

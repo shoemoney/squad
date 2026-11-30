@@ -1,0 +1,32 @@
+{
+  "contestId": "01a22b49-23eb-729c-b675-509346d71a41",
+  "errors": [],
+  "estimatedUsd": 0.408931,
+  "expiresAt": "2026-11-30T07:19:03.338890536Z",
+  "participants": [
+    "member0",
+    "member1",
+    "member2",
+    "member3"
+  ],
+  "phase": "ANSWERING",
+  "replay": 0,
+  "reservedUsd": 3.323484,
+  "round": 1,
+  "runId": "01a22b49-2368-744d-84c3-a99ad6e03c23",
+  "status": "running",
+  "usage": {
+    "calls": 0,
+    "costUsd": 0.0,
+    "inputTokens": 0,
+    "outputTokens": 0,
+    "unknownCalls": 0
+  },
+  "work": {
+    "cancelled": 0,
+    "completed": 0,
+    "failed": 0,
+    "queued": 0,
+    "running": 4
+  }
+}
