@@ -232,3 +232,99 @@ fn the_preflight_panel_is_the_only_place_that_asks_for_y_or_n() {
     assert_eq!(screen.matches("Y Confirm").count(), 1, "{screen}");
     assert!(!screen.contains("Admission pending"), "{screen}");
 }
+
+mod split_background_reply {
+    use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers as M};
+    use squad_tui::terminal::{BackgroundReplies, LATE_REPLY_WINDOW};
+    use std::time::{Duration, Instant};
+
+    fn key(code: KeyCode, mods: M) -> Event {
+        Event::Key(KeyEvent::new(code, mods))
+    }
+    fn chars(text: &str) -> Vec<Event> {
+        text.chars().map(|c| key(KeyCode::Char(c), M::NONE)).collect()
+    }
+    fn feed(filter: &mut BackgroundReplies, events: Vec<Event>) -> Vec<Event> {
+        events.into_iter().flat_map(|e| filter.push(e)).collect()
+    }
+    /// `ESC ] 11 ; rgb:ffff/ff`, a pause past the hold, then `ff/ffff` and BEL: tmux repro from
+    /// the macOS test. The tail used to land in the composer as `ff/ffff`.
+    fn split_reply(filter: &mut BackgroundReplies) -> Vec<Event> {
+        let mut out = feed(filter, vec![key(KeyCode::Char(']'), M::ALT)]);
+        out.extend(feed(filter, chars("11;rgb:ffff/ff")));
+        out.extend(filter.expire_at(Instant::now() + Duration::from_millis(600)));
+        out
+    }
+
+    #[test]
+    fn the_late_tail_of_a_split_reply_never_reaches_the_composer() {
+        let mut filter = BackgroundReplies::default();
+        assert!(split_reply(&mut filter).is_empty());
+        let mut out = feed(&mut filter, chars("ff/ffff"));
+        out.extend(filter.push(key(KeyCode::Char('g'), M::CONTROL)));
+        assert!(out.is_empty(), "leaked {out:?}");
+        assert_eq!(feed(&mut filter, chars("hello")), chars("hello"), "typing after the BEL is the user's");
+    }
+
+    #[test]
+    fn an_st_terminated_tail_is_discarded_too() {
+        let mut filter = BackgroundReplies::default();
+        split_reply(&mut filter);
+        let mut out = feed(&mut filter, chars("ff/ffff"));
+        out.extend(filter.push(key(KeyCode::Char('\\'), M::ALT)));
+        assert!(out.is_empty(), "leaked {out:?}");
+    }
+
+    #[test]
+    fn a_character_that_cannot_be_part_of_the_reply_ends_the_discarding_and_is_the_users() {
+        let mut filter = BackgroundReplies::default();
+        split_reply(&mut filter);
+        assert!(feed(&mut filter, chars("ff")).is_empty(), "still the tail");
+        assert_eq!(feed(&mut filter, chars("xyz")), chars("xyz"));
+        assert_eq!(feed(&mut filter, chars("fab")), chars("fab"), "hex typing is the user's again once the window ended");
+    }
+
+    #[test]
+    fn nothing_is_discarded_forever() {
+        let mut filter = BackgroundReplies::default();
+        let start = Instant::now();
+        split_reply(&mut filter);
+        // Inside the window hex is still the reply's tail; after it, hex is the user's typing.
+        assert!(filter.push_at(key(KeyCode::Char('a'), M::NONE), start + Duration::from_secs(1)).is_empty());
+        let after = start + Duration::from_millis(600) + LATE_REPLY_WINDOW + Duration::from_millis(50);
+        assert_eq!(filter.push_at(key(KeyCode::Char('a'), M::NONE), after), chars("a"));
+    }
+
+    #[test]
+    fn a_users_own_alt_bracket_then_typing_is_still_replayed_intact() {
+        let mut filter = BackgroundReplies::default();
+        let mut typed = vec![key(KeyCode::Char(']'), M::ALT)];
+        typed.extend(chars("hello"));
+        assert_eq!(feed(&mut filter, typed.clone()), typed);
+        // ...and a user key held and timed out is replayed, never mistaken for a reply tail.
+        assert!(filter.push(key(KeyCode::Char(']'), M::ALT)).is_empty());
+        assert_eq!(filter.expire_at(Instant::now() + Duration::from_secs(1)), vec![key(KeyCode::Char(']'), M::ALT)]);
+        assert_eq!(feed(&mut filter, chars("abc")), chars("abc"));
+    }
+}
+
+/// The same split reply through the whole app: the composer stays empty, then takes real typing.
+#[test]
+fn a_split_background_reply_leaves_the_composer_empty() {
+    let mut app = app(&[("TERM", "xterm-256color")], (100, 30));
+    let mut press = |app: &mut App, code, mods| app.handle(key(code, mods), Duration::from_secs(5));
+    press(&mut app, KeyCode::Char(']'), KeyModifiers::ALT);
+    for c in "11;rgb:ffff/ff".chars() {
+        press(&mut app, KeyCode::Char(c), KeyModifiers::NONE);
+    }
+    std::thread::sleep(Duration::from_millis(300));
+    app.expire(Duration::from_secs(5));
+    for c in "ff/ffff".chars() {
+        press(&mut app, KeyCode::Char(c), KeyModifiers::NONE);
+    }
+    press(&mut app, KeyCode::Char('g'), KeyModifiers::CONTROL);
+    assert_eq!(app.input.text(), "", "reply tail leaked into the composer");
+    press(&mut app, KeyCode::Char('o'), KeyModifiers::NONE);
+    press(&mut app, KeyCode::Char('k'), KeyModifiers::NONE);
+    assert_eq!(app.input.text(), "ok");
+}

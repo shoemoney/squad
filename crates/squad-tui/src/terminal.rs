@@ -349,6 +349,9 @@ pub fn synchronized_output<W: Write, T>(
 
 /// How long a possible reply may sit unfinished before it is given up on.
 const HOLD: Duration = Duration::from_millis(250);
+/// After a reply that matched `ESC ] 11 ;` is given up on, how long its late tail is still
+/// recognised and discarded instead of being typed into the composer.
+pub const LATE_REPLY_WINDOW: Duration = Duration::from_secs(2);
 const REPLY_PREFIX: &[u8] = b"\x1b]11;";
 
 /// Crossterm exposes OSC bytes as keys (ESC ] becomes Alt+]). Retain only a
@@ -367,6 +370,8 @@ pub struct BackgroundReplies {
     /// True once an OSC 11 query was actually sent (auto theme only); a reply that never comes
     /// is then worth telling the user about.
     pub probed: bool,
+    /// Set when a held reply timed out: until then (or its terminator) the tail is still a reply.
+    late_until: Option<Instant>,
 }
 impl BackgroundReplies {
     /// Give up on the held sequence: its keys are replayed unless they already
@@ -388,13 +393,67 @@ impl BackgroundReplies {
     }
     pub fn expire_at(&mut self, now: Instant) -> Vec<crossterm::event::Event> {
         match self.deadline() {
-            Some(deadline) if now >= deadline => self.abandon(),
+            Some(deadline) if now >= deadline => {
+                let was_reply = self.bytes.starts_with(REPLY_PREFIX);
+                let held = self.abandon();
+                if was_reply {
+                    // A terminal that answers in two parts, further apart than the hold, must not
+                    // have its tail typed into the composer.
+                    self.late_until = Some(now + LATE_REPLY_WINDOW);
+                }
+                held
+            }
             _ => Vec::new(),
         }
     }
-    pub fn push(&mut self, event: crossterm::event::Event) -> Vec<crossterm::event::Event> {
+    /// Is this key still plausibly the tail of a reply that already timed out? Consumes it if so;
+    /// the terminator or any other key ends the window, and the other key is the user's.
+    fn swallow_late_tail(&mut self, event: &crossterm::event::Event, now: Instant) -> bool {
         use crossterm::event::{Event, KeyCode, KeyEventKind, KeyModifiers as M};
-        let mut out = self.expire_at(Instant::now());
+        let Some(until) = self.late_until else {
+            return false;
+        };
+        if now >= until {
+            self.late_until = None;
+            return false;
+        }
+        let Event::Key(key) = event else {
+            self.late_until = None;
+            return false;
+        };
+        if key.kind == KeyEventKind::Release {
+            return false;
+        }
+        match (key.code, key.modifiers) {
+            (KeyCode::Char('g'), M::CONTROL) | (KeyCode::Char('\\'), M::ALT) => {
+                self.late_until = None;
+                true
+            }
+            (KeyCode::Char(c), M::NONE | M::SHIFT)
+                if c.is_ascii_hexdigit() || matches!(c, '/' | ':' | 'r' | 'g' | 'b') =>
+            {
+                true
+            }
+            _ => {
+                self.late_until = None;
+                false
+            }
+        }
+    }
+    pub fn push(&mut self, event: crossterm::event::Event) -> Vec<crossterm::event::Event> {
+        self.push_at(event, Instant::now())
+    }
+    /// `push` with the clock supplied, so timeouts can be tested without sleeping.
+    pub fn push_at(
+        &mut self,
+        event: crossterm::event::Event,
+        now: Instant,
+    ) -> Vec<crossterm::event::Event> {
+        use crossterm::event::{Event, KeyCode, KeyEventKind, KeyModifiers as M};
+        let mut out = self.expire_at(now);
+        if self.swallow_late_tail(&event, now) {
+            return out;
+        }
         let Event::Key(key) = &event else {
             // A reply being assembled is not the user's input and can finish
             // after this event; held user keys must not be overtaken by it.
@@ -433,7 +492,7 @@ impl BackgroundReplies {
         let was_reply = self.bytes.starts_with(REPLY_PREFIX);
         self.bytes.extend(bytes);
         self.pending.push(event);
-        self.since.get_or_insert_with(Instant::now);
+        self.since.get_or_insert(now);
         if REPLY_PREFIX.starts_with(&self.bytes) {
             return out;
         }
