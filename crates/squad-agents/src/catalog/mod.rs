@@ -147,12 +147,15 @@ pub trait Fetcher {
         source: Source,
     ) -> impl std::future::Future<Output = Result<Vec<u8>, &'static str>> + Send;
 }
-struct HttpFetcher;
-impl Fetcher for HttpFetcher {
+struct HttpFetcher<'a> {
+    models_url: &'a str,
+    hints_url: &'a str,
+}
+impl Fetcher for HttpFetcher<'_> {
     async fn fetch(&self, source: Source) -> Result<Vec<u8>, &'static str> {
         let url = match source {
-            Source::Models => MODELS_URL,
-            Source::Hints => CATALOG_URL,
+            Source::Models => self.models_url,
+            Source::Hints => self.hints_url,
         };
         fetch_url(url, source).await
     }
@@ -438,9 +441,20 @@ async fn resolve(
 }
 /// Bounded concurrent GETs with per-source last-good / built-in fallback. Never returns an error.
 pub async fn load(options: &LoadOptions) -> LoadedCatalog {
+    load_from_urls(options, MODELS_URL, CATALOG_URL).await
+}
+/// Explicit transport injection; the CLI restricts test URL overrides to loopback.
+pub async fn load_from_urls(
+    options: &LoadOptions,
+    models_url: &str,
+    hints_url: &str,
+) -> LoadedCatalog {
     load_with(
         options,
-        &HttpFetcher,
+        &HttpFetcher {
+            models_url,
+            hints_url,
+        },
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default()

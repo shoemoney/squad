@@ -108,3 +108,19 @@ The raw catalog returned HTTP 404 before this branch landed, exercising the expe
 need for fallback. The initial brief's 473 model count had already drifted to 472.
 
 The exact dry-run patch is saved in [the report](reports/model-catalog-dry-run.diff).
+
+## Offline acceptance endpoints
+
+For tests only, set both `SQUAD_TEST_CATALOG_MODELS_URL` and
+`SQUAD_TEST_CATALOG_HINTS_URL` to explicit HTTP(S) loopback URLs. The CLI then
+allows the ordinary bounded, credential-free catalog loader with a custom
+provider. Both hosts must be localhost or loopback IP addresses and must not
+contain credentials. Missing or invalid overrides keep custom-provider catalog
+updates disabled. These variables are never saved by setup. Normal installations
+continue using the public endpoints; `SQUAD_CATALOG=off` still wins.
+
+The offline provider serves `/api/v1/models` and `/api/v1/catalog.json`.
+`scripts/onramp-evidence.py` exposes separate loopback catalog routes to inject
+fetch failures or an unsupported schema without disabling provider resolution.
+It captures updated counts, unchanged inventory, built-in/cached fallback and
+schema rejection reasons. The driver fails if any indexed case is unreached.

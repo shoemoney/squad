@@ -266,3 +266,29 @@ fn cancel_and_expiry_restore_prior_status_but_confirmation_does_not() {
         None
     );
 }
+
+#[test]
+fn zero_cost_debate_preflight_reads_free_at_zero_or_positive_paid_cap() {
+    for remaining in [0.0, 150.0] {
+        let mut view = debate(10, true, true, false, 33);
+        let PendingPreflight::Debate(plan) = &mut view.plan else {
+            unreachable!()
+        };
+        plan.estimate = DebateEstimate {
+            estimated_usd: 0.0,
+            reserved_usd: 0.0,
+            remaining_usd: remaining,
+            model_calls: 33,
+        };
+        assert!(view.text().contains("33 calls · Free"));
+        assert!(!view.text().contains('$'));
+        for (width, height) in [(80, 24), (140, 42)] {
+            let mut b =
+                ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, width, height));
+            squad_tui::widgets::preflight::render(&view, b.area, &mut b);
+            let frame: String = b.content.iter().map(|c| c.symbol()).collect();
+            assert!(frame.contains("Free"), "{frame}");
+            assert!(!frame.contains('$'), "{frame}");
+        }
+    }
+}

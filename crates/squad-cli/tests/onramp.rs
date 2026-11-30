@@ -488,3 +488,131 @@ fn recovery_and_scan_help_clear_underlying_controls_at_80x24() {
     assert!(frame.contains("Model scan help"));
     assert!(!frame.contains("Continue explicitly"));
 }
+
+#[test]
+fn default_picker_caps_answering_models_and_keeps_distinctive_id_suffixes() {
+    use squad_core::ping::{PingReport, PingResult};
+    let candidates = (0..17)
+        .map(|i| squad_protocol::roster::PickerCandidate {
+            id: format!("provider/a-very-long-model-name-with-a-distinctive-suffix-{i}:free"),
+            nick: format!("model{i}"),
+            free: true,
+            note: Some("A long catalog note should not hide the model identity".into()),
+            order: i,
+            hidden: false,
+        })
+        .collect::<Vec<_>>();
+    let models = candidates
+        .iter()
+        .map(|c| PingResult {
+            nick: c.nick.clone(),
+            model: c.id.clone(),
+            free: true,
+            price_known: true,
+            ok: true,
+            detail: "ok".into(),
+            response: None,
+            latency_ms: 0,
+            cached_age_seconds: None,
+        })
+        .collect();
+    let mut picker = Picker::new(
+        candidates,
+        PingReport {
+            models,
+            notice: None,
+        },
+        false,
+    );
+    assert!(picker.valid());
+    assert_eq!(picker.checked.iter().filter(|v| **v).count(), 12);
+    assert!(picker.checked[..12].iter().all(|v| *v));
+    assert!(picker.checked[12..].iter().all(|v| !*v));
+    let mut b = ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, 80, 24));
+    picker.render(b.area, &mut b);
+    let frame = text(&b);
+    assert!(frame.contains("5 more available"));
+    assert!(frame.contains('…'));
+    assert!(frame.contains("suffix-0:free"), "{frame}");
+    picker.select_free();
+    assert_eq!(picker.checked.iter().filter(|v| **v).count(), 12);
+}
+
+#[tokio::test]
+async fn explicit_loopback_catalog_urls_update_cache_and_reject_bad_schema_without_auth() {
+    use wiremock::{
+        Mock, MockServer, ResponseTemplate,
+        matchers::{method, path},
+    };
+    let server = MockServer::start().await;
+    let root = tempfile::tempdir().unwrap();
+    let models = include_str!("../../squad-agents/src/catalog/builtin-models.json");
+    let hints = include_str!("../../squad-agents/src/catalog/builtin-catalog.json");
+    let mut env = BTreeMap::from([
+        (
+            "SQUAD_TEST_CATALOG_MODELS_URL".into(),
+            format!("{}/models", server.uri()),
+        ),
+        (
+            "SQUAD_TEST_CATALOG_HINTS_URL".into(),
+            format!("{}/hints", server.uri()),
+        ),
+    ]);
+    let options = LoadOptions {
+        env_file: Some("/dev/null".into()),
+        data_dir: Some(root.path().into()),
+        working_dir: root.path().into(),
+        config_dir: None,
+        default_data_dir: root.path().into(),
+    };
+    Mock::given(method("GET"))
+        .and(path("/models"))
+        .respond_with(ResponseTemplate::new(200).set_body_raw(models, "application/json"))
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/hints"))
+        .respond_with(ResponseTemplate::new(200).set_body_raw(hints, "application/json"))
+        .mount(&server)
+        .await;
+    let a = squad_cli::catalog::for_setup(&options, &env, "http://127.0.0.1:9").await;
+    assert!(matches!(
+        a.status,
+        squad_agents::catalog::Status::Updated { .. }
+    ));
+    let mut session_options = options.clone();
+    session_options.data_dir = Some(root.path().join("sessions/session-a"));
+    let b = squad_cli::catalog::for_setup(&session_options, &env, "http://127.0.0.1:9").await;
+    assert!(matches!(
+        b.status,
+        squad_agents::catalog::Status::Unchanged { .. }
+    ));
+    for request in server.received_requests().await.unwrap() {
+        assert!(!request.headers.contains_key("authorization"));
+    }
+    let invalid_root = root.path().join("invalid");
+    let mut invalid_options = options.clone();
+    invalid_options.data_dir = Some(invalid_root);
+    server.reset().await;
+    Mock::given(method("GET"))
+        .and(path("/models"))
+        .respond_with(ResponseTemplate::new(200).set_body_raw(models, "application/json"))
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/hints"))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .set_body_json(serde_json::json!({"schema_version":999,"models":{}})),
+        )
+        .mount(&server)
+        .await;
+    let bad = squad_cli::catalog::for_setup(&invalid_options, &env, "http://127.0.0.1:9").await;
+    assert!(bad.status.to_string().contains("unsupported"));
+    env.insert("SQUAD_CATALOG".into(), "off".into());
+    let disabled = squad_cli::catalog::for_setup(&options, &env, "http://127.0.0.1:9").await;
+    assert!(
+        squad_cli::catalog::status_line(&disabled, "http://127.0.0.1:9")
+            .contains("updates disabled for custom provider")
+    );
+}

@@ -69,21 +69,26 @@ class Provider:
                 if ping and owner.mode in ('mixed', 'failed'):
                     if 'nemotron-3.5-super' in model: error = 404
                     if owner.mode == 'mixed' and 'lightning' in model: error = 429
-                if owner.mode == 'catalog-offline' and self.path.startswith('/api/v1/models'): error = 503
+                catalog_request = self.path.startswith('/test-catalog/')
+                stamp['has_authorization'] = bool(self.headers.get('Authorization'))
+                if owner.mode == 'catalog-offline' and catalog_request: error = 503
                 if error:
                     status = error
                     data = json.dumps({'error': {'code': error, 'message': 'Synthetic offline fixture failure'}}).encode()
+                elif owner.mode == 'catalog-rejected' and self.path == '/test-catalog/catalog.json':
+                    data = b'{"schema_version":999,"models":{}}'
                 elif self.path.endswith('/key'):
                     data = json.dumps({'data': {'label': 'Offline fixture', 'is_free_tier': owner.mode != 'paid',
                                                'limit_remaining': 100 if owner.mode == 'paid' else 0}}).encode()
                 else:
                     connection = http.client.HTTPConnection('127.0.0.1', backend, timeout=60)
-                    connection.request(self.command, self.path, body, {'Content-Type': 'application/json',
+                    upstream = {'/test-catalog/models':'/api/v1/models','/test-catalog/catalog.json':'/api/v1/catalog.json'}.get(self.path,self.path)
+                    connection.request(self.command, upstream, body, {'Content-Type': 'application/json',
                                                                       'Authorization': 'Bearer fixture-key'})
                     response = connection.getresponse()
                     status, content_type, data = response.status, response.getheader('Content-Type'), response.read()
                     connection.close()
-                    if self.path == '/api/v1/models' and status == 200:
+                    if self.path in ('/api/v1/models','/test-catalog/models') and status == 200:
                         # The older Rust fixture knows only the static roster; the v0.7
                         # catalog has additional IDs. Serve their actual zero-price
                         # source data as offline fixture entries, never alter the app.
@@ -195,7 +200,9 @@ class Capture:
         width, height = size.split('x')
         env = {'PATH': ENV['PATH'], 'HOME': str(self.state/'home'), 'XDG_CONFIG_HOME': str(self.state/'home/config'),
                'XDG_DATA_HOME': str(self.state/'home/data'), 'TERM': 'xterm-256color', 'LANG': 'C.UTF-8',
-               'COLORTERM': 'truecolor', 'SQUAD_THEME': theme, 'OPENROUTER_BASE_URL': self.provider.url}
+               'COLORTERM': 'truecolor', 'SQUAD_THEME': theme, 'OPENROUTER_BASE_URL': self.provider.url,
+               'SQUAD_TEST_CATALOG_MODELS_URL': self.provider.url.removesuffix('/api/v1/')+'/test-catalog/models',
+               'SQUAD_TEST_CATALOG_HINTS_URL': self.provider.url.removesuffix('/api/v1/')+'/test-catalog/catalog.json'}
         if theme == 'mono': env['NO_COLOR'] = '1'
         command = ['env', '-i']+[f'{k}={v}' for k,v in env.items()]+[
             str(ROOT/'target/debug/squad'), '--env-file', str(self.state/'settings.conf'),
@@ -333,7 +340,8 @@ def matrix(c, size, theme, full):
            reason='Custom offline provider selects local catalog; no successful remote update shown.' if 'disabled' in text.lower() else '', stable=False)
     c.shot('15-frame-02-scan', stable=False)
     c.picker()
-    c.shot('06-free-picker')
+    picker_text=c.pane()
+    c.shot('06-free-picker', reached=size!='80x24' or '…' in picker_text, reason='' if size!='80x24' or '…' in picker_text else 'Expected visible ID truncation marker.')
     c.shot('15-frame-03-picker')
     happy_keys = list(c.keys)+['Enter']
     c.send('Enter')
@@ -356,6 +364,7 @@ def matrix(c, size, theme, full):
                 c.wait(lambda t: any(w in t.lower() for w in ('verdict', 'winner', 'invalid_command', 'rejected', 'does not match', 'confirm plan')), timeout=55)
             screen = c.pane()
             done = ('verdict' in screen.lower() or 'winner' in screen.lower()) and not any(w in screen.lower() for w in ('no verdict', 'failed', 'model unavailable'))
+            done = done and 'Free models' in screen and '$' not in screen.splitlines()[1]
             c.shot('15-frame-05-default-debate', done, '' if done else 'Default debate stopped without a successful verdict; see the captured screen. No setting changed or workaround applied.')
         except TimeoutError:
             c.shot('15-frame-05-default-debate', False, 'No verdict within 55 seconds; terminal screen preserved.')
@@ -371,10 +380,15 @@ def matrix(c, size, theme, full):
         c.submit(paid=mode == 'paid')
         try:
             c.picker()
-            c.shot(name)
+            if mode == 'paid':
+                selected=c.pane().count('(x)')
+                c.shot(name, reached=1<=selected<=12, reason='' if 1<=selected<=12 else 'Invalid default member count.')
+            else: c.shot(name)
             for _ in range(24): c.send('Down')
             c.wait(lambda t: '>' in t, stable=True)
             c.shot(name+'-bottom')
+            if mode == 'paid':
+                c.send('Enter'); c.room(); c.shot('07-paid-default-room')
         except TimeoutError:
             c.shot(name, False, 'Picker not reached after scan.')
     p.mode = 'free'
@@ -398,7 +412,14 @@ def matrix(c, size, theme, full):
     c.key_step()
     c.submit()
     c.wait(lambda t: 'Resolving' in t or 'Choose models' in t)
-    c.shot('04-catalog-offline', False, 'Candidate disables catalog updates for loopback providers; injected catalog failure cannot reach a fetch/fallback result.')
+    text=c.wait(lambda t: 'fetch failed' in t.lower())
+    c.shot('04-catalog-offline', 'using built-in' in text.lower() or 'using cached' in text.lower(), stable=False)
+    p.mode='catalog-rejected'; c.launch(size,theme); c.key_step(); c.submit()
+    text=c.wait(lambda t:'unsupported' in t.lower() or 'schema' in t.lower())
+    c.shot('04-catalog-rejected', 'hints' in text.lower(), stable=False)
+    state=c.bootstrap(size,theme); c.launch(size,theme,state,flags=['--ping'])
+    text=c.wait(lambda t:'unchanged' in t.lower())
+    c.shot('04-catalog-unchanged', stable=False)
     # Every later-run subcase starts with independent real first-run setup.
     for variant in ('cached', 'fresh', 'continue', 'retry', 'quit', 'doctor'):
         state = c.bootstrap(size, theme)
@@ -483,9 +504,10 @@ def finalize(out):
             if base: diffs.append(m['seconds']-base['seconds'])
         if diffs:
             lines.append(f"- {condition.capitalize()} added startup time: median **{statistics.median(diffs):.3f} s**, spread **{min(diffs):.3f} to {max(diffs):.3f} s** ({len(diffs)} paired trials). Warm deltas compare a resumed session with a fresh disabled baseline, so they include session initialization differences and cannot isolate ping/cache overhead.")
-    lines += ['', '**Catalog network overhead: unavailable.** This candidate deliberately disables remote catalog fetching for a custom provider URL. The captured line says “catalog updates disabled”; both successful remote update and actual network-fallback status are marked FAILED TO REACH. The timings measure the local catalog path plus ping, and must not be quoted as a measurement of cold/warm remote catalog overhead.', '',
+    lines += ['', '**Catalog transport is loopback-only.** Explicit SQUAD_TEST_CATALOG_MODELS_URL and SQUAD_TEST_CATALOG_HINTS_URL connect the normal credential-free catalog loader to the fixture. Captures cover successful update, unchanged inventory, failed-fetch fallback and rejected schema. These timings include local catalog/cache work and cannot estimate production internet latency.', '',
               '## Unreached cases', '']
     lines += [f"- {r['size']} {r['theme']} {r['case']}: {r['reason']} [screen]({r['files'][1]})" for r in failures]
+    if not failures: lines.append('None: every indexed case was reached.')
     lines += ['', '## Visible findings and limits', '']
     debate_failures = [r for r in failures if 'default-debate' in r['case']]
     if debate_failures:
@@ -495,11 +517,12 @@ def finalize(out):
         selected = (out/paid['files'][0]).read_text().count('(x)')
         if selected > 12:
             lines.append(f'The paid picker starts with **{selected} members selected**, while the picker limit shown in the too-few case is 1–12. Users must untick members before the default paid selection can be saved.')
+        else: lines.append(f'The paid picker defaults to **{selected} members**; the untouched default selection opens a room.')
     if any('catalog' in r['case'] for r in failures):
         lines.append('The offline catalog path says **Updating model catalog from repo** followed by **catalog updates disabled**. The successful-fetch and network-fallback wording are unavailable under the required loopback setup.')
     narrow = next((r for r in rows if r['case'] == '06-free-picker' and r['size'] == '80x24'), None)
     if narrow:
-        lines.append('Inspect the 80-column picker for shortened model IDs without ellipses and notes consuming ID space. Lower picker rows require scrolling; paid, mixed-failure and all-failure cases include bottom-of-list captures.')
+        lines.append('Narrow picker IDs use visible ellipses while retaining distinctive suffixes. Lower picker rows require scrolling; paid, mixed-failure and all-failure cases include bottom-of-list captures.')
     if any('$150.00' in (out/r['files'][0]).read_text() for r in debate_failures):
         lines.append('In the failed debate capture, the free-room status changes from “no spend” to a dollar budget display. The Rust fixture returns synthetic nonzero streamed usage even for free models; this is a fixture/accounting interaction, not evidence of a real charge.')
     lines += ['',
@@ -561,6 +584,8 @@ def main():
     (out/'runtime.json').write_text(json.dumps({'seconds':time.monotonic()-start, 'built':not args.skip_build, 'build_seconds':build_seconds})+'\n')
     finalize(out)
     print(f'Index: {out}/index.md; elapsed {time.monotonic()-start:.1f}s')
+    failures=[row for row in json.loads((out/'index.json').read_text()) if row['status'] != 'REACHED']
+    if failures: raise RuntimeError(f'{len(failures)} acceptance cases were not reached; inspect index.json')
     if not args.skip_build:
         sp.run(['cargo', 'clean', '--target-dir', str(ROOT/'target')], check=True)
 

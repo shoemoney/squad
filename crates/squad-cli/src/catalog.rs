@@ -59,10 +59,60 @@ pub async fn for_setup(
     let root = effective
         .data_dir(options)
         .unwrap_or_else(|_| options.working_dir.clone());
+    // Startup may already have selected a session. Discovery belongs to the
+    // installation root, just like the shared ping cache, not to each room.
+    let root = root
+        .parent()
+        .filter(|p| p.file_name().is_some_and(|n| n == "sessions"))
+        .and_then(std::path::Path::parent)
+        .unwrap_or(&root)
+        .to_path_buf();
     let mut load = squad_agents::catalog::LoadOptions::new(root);
-    load.enabled =
-        effective.catalog_enabled() && base.trim_end_matches('/') == "https://openrouter.ai/api/v1";
-    squad_agents::catalog::load(&load).await
+    let test_urls = test_urls(environment);
+    load.enabled = effective.catalog_enabled()
+        && (base.trim_end_matches('/') == "https://openrouter.ai/api/v1" || test_urls.is_some());
+    if let Some((models, hints)) = test_urls {
+        squad_agents::catalog::load_from_urls(&load, models, hints).await
+    } else {
+        squad_agents::catalog::load(&load).await
+    }
+}
+
+/// Test-only endpoints require both URLs and loopback hosts. No credentials are sent.
+fn test_urls(env: &std::collections::BTreeMap<String, String>) -> Option<(&str, &str)> {
+    let models = env.get("SQUAD_TEST_CATALOG_MODELS_URL")?;
+    let hints = env.get("SQUAD_TEST_CATALOG_HINTS_URL")?;
+    for value in [models, hints] {
+        let url = reqwest::Url::parse(value).ok()?;
+        let local = url.host_str().is_some_and(|h| {
+            h == "localhost"
+                || h.trim_matches(['[', ']'])
+                    .parse::<std::net::IpAddr>()
+                    .is_ok_and(|ip| ip.is_loopback())
+        });
+        if !local
+            || !matches!(url.scheme(), "http" | "https")
+            || !url.username().is_empty()
+            || url.password().is_some()
+        {
+            return None;
+        }
+    }
+    Some((models, hints))
+}
+pub fn status_line(catalog: &LoadedCatalog, base: &str) -> String {
+    if let squad_agents::catalog::Status::Disabled { count } = catalog.status {
+        format!(
+            "Using local catalog: {count} free models; updates disabled{}",
+            if base.trim_end_matches('/') != "https://openrouter.ai/api/v1" {
+                " for custom provider"
+            } else {
+                ""
+            }
+        )
+    } else {
+        format!("Model catalog: {}", catalog.status)
+    }
 }
 
 #[cfg(test)]

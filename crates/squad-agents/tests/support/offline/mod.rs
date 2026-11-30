@@ -254,7 +254,23 @@ fn setup_catalog(members: usize) -> Value {
             if data.iter().any(|v| v["id"] == slug) {
                 continue;
             }
-            data.push(json!({"id":slug,"name":"Setup fixture","context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning","tools"],"pricing":{"prompt":if c.free {"0"}else{"0.000001"},"completion":if c.free {"0"}else{"0.000002"}}}));
+            data.push(json!({"id":slug,"name":"Setup fixture","context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning","tools","response_format","structured_outputs"],"pricing":{"prompt":if c.free {"0"}else{"0.000001"},"completion":if c.free {"0"}else{"0.000002"}}}));
+        }
+    }
+    let builtin: Value =
+        serde_json::from_str(include_str!("../../../src/catalog/builtin-models.json")).unwrap();
+    for model in builtin["data"].as_array().unwrap() {
+        if !data.iter().any(|m| m["id"] == model["id"]) {
+            let mut model = model.clone();
+            model["context_length"] = json!(1000000);
+            model["top_provider"] = json!({"max_completion_tokens":65536});
+            let supported = model["supported_parameters"].as_array_mut().unwrap();
+            for parameter in ["tools", "response_format", "structured_outputs"] {
+                if !supported.iter().any(|p| p == parameter) {
+                    supported.push(json!(parameter));
+                }
+            }
+            data.push(model);
         }
     }
     json!({"data":data})
@@ -465,6 +481,13 @@ async fn serve(
             }
             catalog
         })
+    } else if matches!(path, "/catalog.json" | "/api/v1/catalog.json") {
+        ResponseTemplate::new(200).set_body_json(
+            serde_json::from_str::<Value>(include_str!(
+                "../../../src/catalog/builtin-catalog.json"
+            ))
+            .unwrap(),
+        )
     } else if path.starts_with("/api/v1/key") {
         if matches!(scenario, "wizard-bad-key" | "auth-401") || headers.contains("bad-fixture-key")
         {
@@ -495,6 +518,7 @@ async fn serve(
             let visible = if v["messages"][0]["content"]
                 .as_str()
                 .is_some_and(|s| s.starts_with("Answer with one word"))
+                && v["reasoning"].is_object()
                 && v["max_tokens"].as_u64().unwrap_or(0) < 2048
             {
                 ""
@@ -555,6 +579,14 @@ async fn serve(
     } else {
         ResponseTemplate::new(404)
     };
+    if reply.sse
+        && serde_json::from_slice::<Value>(body)
+            .ok()
+            .and_then(|v| v["model"].as_str().map(str::to_owned))
+            .is_some_and(|m| m.ends_with(":free") || m == "openrouter/free")
+    {
+        reply.body = reply.body.replace("\"cost\":0.000045", "\"cost\":0.0");
+    }
     if let Some(slot) = claimed {
         traffic.0.lock().unwrap()[slot].1 = reply.status;
     }

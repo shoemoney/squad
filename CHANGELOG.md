@@ -8,6 +8,10 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Default model selections stop at 12, including funded keys. The picker says when more choices are available and visibly shortens long model IDs.
+- Catalog screens distinguish loading, disabled updates, successful updates, unchanged inventories and fallback reasons. Offline acceptance tests can use explicit loopback catalog endpoints.
+- Free fixture replies and judge results report zero synthetic cost, matching the advertised free model prices.
+
 - Free setup and the free configuration example can finish judged debates with every member. When the usual judge is debating, another configured member judges instead.
 - Opening the key page leaves setup responsive even when the browser launcher keeps running. The copyable link stays visible.
 - A zero-dollar paid cap no longer blocks a debate whose complete reservation costs zero. Plans that need paid credit are still refused at the cap.

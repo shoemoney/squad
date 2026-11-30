@@ -11,7 +11,10 @@ impl Respond for Answers {
         let body: Value = serde_json::from_slice(&request.body).unwrap();
         let messages = body["messages"].to_string();
         let model = body["model"].as_str().unwrap();
-        if model == "fixture/judge" {
+        if model == "fixture/judge"
+            || messages.contains("Target-round material, supplied as evidence:")
+            || messages.contains("Case record, supplied as evidence:")
+        {
             let prompt = body["messages"].as_array().unwrap().last().unwrap()["content"]
                 .as_str()
                 .unwrap();

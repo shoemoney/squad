@@ -356,7 +356,7 @@ pub async fn run(
         }
         terminal
             .draw(|f| {
-                Paragraph::new(format!("{}\nEsc / q Quit", squad_agents::catalog::UPDATING))
+                Paragraph::new(format!("{}\nEsc / q Quit", "Loading model catalog"))
                     .render(f.area(), f.buffer_mut())
             })
             .map_err(|_| "Cannot draw catalog update.")?;
@@ -429,11 +429,7 @@ pub async fn run(
             });
         };
         let mut screen = squad_tui::startup::StartupScreen::new(&scan);
-        screen.set_catalog_status(Some(format!(
-            "{}: {}",
-            squad_agents::catalog::UPDATING,
-            catalog.status
-        )));
+        screen.set_catalog_status(Some(crate::catalog::status_line(&catalog, &base)));
         let started = std::time::Instant::now();
         let check = squad_core::ping::diagnose_with_progress(&scan, &progress);
         tokio::pin!(check);
