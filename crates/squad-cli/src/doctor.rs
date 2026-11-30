@@ -218,6 +218,7 @@ pub fn run(
             .map_or(150.0, |config| config.budget.daily_max_usd);
         let day = chrono::Local::now().format("%Y-%m-%d").to_string();
         for check in [
+            squad_cli::diagnostics::integrity(path),
             squad_cli::diagnostics::accounting(path, &day, limit),
             squad_cli::diagnostics::identities(path),
             squad_cli::diagnostics::storage(

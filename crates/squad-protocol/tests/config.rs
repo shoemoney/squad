@@ -923,3 +923,25 @@ fn prd_human_review_defaults_off_and_accepts_only_zero_or_one() {
         );
     }
 }
+
+#[test]
+fn credential_surrounding_whitespace_is_trimmed() {
+    let f = Fixture::new();
+    for value in ["fixture-credential\r", " fixture-credential  "] {
+        assert!(f.load(&[("OPENROUTER_API_KEY", value)]).is_ok());
+    }
+}
+
+#[test]
+fn credential_files_accept_crlf_and_trailing_spaces() {
+    let f = Fixture::new();
+    for contents in [
+        "OPENROUTER_API_KEY=fixture-credential\r\n",
+        "OPENROUTER_API_KEY=fixture-credential   \n",
+    ] {
+        let path = f.write("credential-fixture", contents);
+        let mut options = f.options.clone();
+        options.env_file = Some(path);
+        assert!(SquadConfig::load_with_env(&options, &BTreeMap::new()).is_ok());
+    }
+}

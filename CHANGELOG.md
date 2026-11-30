@@ -8,8 +8,17 @@ All notable changes to Squad will be documented in this file, following
 
 ## [0.6.0] - 2026-11-30
 
+### Upgrade note
+
+- With no explicit model lines, the room now includes `@perplexity` in every `@all`. Its listed fee is $0.018 per request, including internal searches, plus $3/M input and $15/M output tokens. A one-time notice explains this change and how to keep the previous six-member roster: explicitly list those members and omit `SQUAD_MODEL_PERPLEXITY`. Explicit rosters keep their membership.
+
 ### Fixed
 
+- Refuse search fees without a documented bound. Sonar Pro Search's fee is per request, including its internal searches; estimates explain the fee rule.
+- Prune deleted sessions, preserve recency when a store is temporarily unreadable, and move full store checks from selection to doctor. Explain database and WAL access failures accurately.
+- Refuse export symlinks and preserve existing file permissions; new exports remain private.
+- Trim surrounding spaces, tabs and carriage returns from credentials while still rejecting embedded whitespace and invalid header characters.
+- Wait for durable replies in recovery tests and verify signal interruption does not duplicate settlement.
 - Keep stream accounting bounded per reply: routing fields no longer create stored events on every chunk. Preserve citations and Sources, and avoid unchanged settlement writes.
 
 ### Added

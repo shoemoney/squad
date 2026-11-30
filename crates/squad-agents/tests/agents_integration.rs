@@ -20,6 +20,7 @@ struct Fixture {
     status: Mutex<WorkStatus>,
     reject_result: bool,
     reject_account_after_start: bool,
+    explicit_account_rejection: bool,
 }
 impl Fixture {
     fn new(nick: &str, text: &str) -> Arc<Self> {
@@ -45,6 +46,7 @@ impl Fixture {
             status: Mutex::new(WorkStatus::Queued),
             reject_result: false,
             reject_account_after_start: false,
+            explicit_account_rejection: false,
         })
     }
     fn context(self: &Arc<Self>) -> (AgentContext, tokio::sync::mpsc::Sender<Wakeup>) {
@@ -166,7 +168,11 @@ impl ExecutorSubmit for Fixture {
                 ExecutorRequest::Account { record, .. }
                     if self.reject_account_after_start && record.provider_request_id.is_some() =>
                 {
-                    RequestResult::Internal(InternalResult::NoWork)
+                    if self.explicit_account_rejection {
+                        RequestResult::Rejected { request_id: EventId::new(), error: serde_json::from_value(serde_json::json!({"code":"INTERNAL_ERROR", "text":"fixture accounting failed", "retryable":true})).unwrap() }
+                    } else {
+                        RequestResult::Internal(InternalResult::NoWork)
+                    }
                 }
                 ExecutorRequest::Failed { .. } => {
                     *self.status.lock().unwrap() = WorkStatus::Failed;
@@ -968,6 +974,7 @@ async fn exhausted_empty_answers_surface_reason_and_retain_both_charges() {
 
 #[tokio::test]
 async fn repeated_provider_fields_have_bounded_accounting() {
+    let mut counts = Vec::new();
     for chunks in [100, 1] {
         let server = fake::FakeOpenRouter::start().await;
         let mut body = String::new();
@@ -1012,40 +1019,62 @@ async fn repeated_provider_fields_have_bounded_accounting() {
             "{chunks} chunks submitted {} accounts",
             accounts.len()
         );
+        counts.push(accounts.len());
         assert!(
-            accounts
+            !accounts
                 .last()
                 .unwrap()
                 .provider_metadata
-                .get("provider")
-                .is_none()
+                .contains_key("provider")
         );
     }
+    assert_eq!(
+        counts,
+        vec![4, 4],
+        "chunk count must not change accounting submissions"
+    );
 }
 
 #[tokio::test]
 async fn accounting_rejection_after_dispatch_never_retries_a_paid_call() {
-    use squad_agents::worker::WorkExecutor;
-    let server = fake::FakeOpenRouter::start().await;
-    server
-        .completions(vec![fake::streaming("paid", "stop")])
-        .await;
-    let mut f = Fixture::new("alice", "current");
-    Arc::get_mut(&mut f).unwrap().reject_account_after_start = true;
-    let (ctx, _tx) = f.context();
-    let grant = f.grant.lock().unwrap().clone();
-    assert!(
-        executor(&server)
-            .execute(&ctx, grant, CancellationToken::new())
-            .await
-            .is_err()
-    );
-    assert_eq!(server.captured_bodies().await.len(), 1);
-    assert!(
-        !f.requests
-            .lock()
-            .unwrap()
-            .iter()
-            .any(|r| matches!(r, ExecutorRequest::StartAttempt { attempt: 2, .. }))
-    );
+    for explicit in [false, true] {
+        let server = fake::FakeOpenRouter::start().await;
+        server
+            .completions(vec![fake::streaming("paid", "stop")])
+            .await;
+        let mut f = Fixture::new("alice", "current");
+        Arc::get_mut(&mut f).unwrap().reject_account_after_start = true;
+        Arc::get_mut(&mut f).unwrap().explicit_account_rejection = explicit;
+        let (ctx, _tx) = f.context();
+        let cancel = ctx.cancel.clone();
+        let task = worker::spawn(ctx, executor(&server));
+        tokio::time::timeout(Duration::from_secs(3), async {
+            loop {
+                if f.requests.lock().unwrap().iter().any(|r| {
+                    matches!(r,
+                    ExecutorRequest::Presence(p) if p.status == PresenceStatus::Error)
+                }) {
+                    break;
+                }
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .unwrap();
+        cancel.cancel();
+        let result = task.await.unwrap();
+        if explicit {
+            assert!(result.is_err());
+        } else {
+            result.unwrap();
+        }
+        assert_eq!(server.captured_bodies().await.len(), 1);
+        assert!(
+            !f.requests
+                .lock()
+                .unwrap()
+                .iter()
+                .any(|r| matches!(r, ExecutorRequest::StartAttempt { attempt: 2, .. }))
+        );
+    }
 }

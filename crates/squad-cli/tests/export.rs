@@ -399,7 +399,7 @@ fn export_succeeds_without_credentials_or_models_so_it_can_never_call_the_provid
 
 #[cfg(unix)]
 #[test]
-fn leftover_export_is_private_and_never_loosens_existing_mode() {
+fn new_export_is_private_and_existing_mode_is_preserved() {
     use std::os::unix::fs::PermissionsExt;
     let temp = tempfile::tempdir().unwrap();
     let _db = database(temp.path(), vec![reply(1, "Answer")]);
@@ -418,7 +418,7 @@ fn leftover_export_is_private_and_never_loosens_existing_mode() {
     squad_cli::export::run(temp.path(), &options, &mut Vec::new()).unwrap();
     assert_eq!(
         std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
-        0o600
+        0o644
     );
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o400)).unwrap();
     let _ = squad_cli::export::run(temp.path(), &options, &mut Vec::new());
@@ -426,4 +426,22 @@ fn leftover_export_is_private_and_never_loosens_existing_mode() {
         std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
         0o400
     );
+}
+
+#[cfg(unix)]
+#[test]
+fn export_refuses_symlink_without_touching_target() {
+    let temp = tempfile::tempdir().unwrap();
+    let _db = database(temp.path(), vec![reply(1, "Answer")]);
+    let target = temp.path().join("target");
+    let link = temp.path().join("link");
+    std::fs::write(&target, "keep me").unwrap();
+    std::os::unix::fs::symlink(&target, &link).unwrap();
+    let options = Export {
+        scope: ExportScope::Room,
+        id: None,
+        output: Some(link),
+    };
+    assert!(squad_cli::export::run(temp.path(), &options, &mut Vec::new()).is_err());
+    assert_eq!(std::fs::read_to_string(target).unwrap(), "keep me");
 }

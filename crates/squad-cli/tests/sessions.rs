@@ -497,3 +497,65 @@ fn doctor_reports_corrupt_index_and_root_permissions() {
     assert!(text.contains("Root data directory: WARN"), "{text}");
     assert!(text.contains("Terminal capabilities:"), "{text}");
 }
+
+#[test]
+fn removed_session_is_pruned_from_index() {
+    let root = tempfile::tempdir().unwrap();
+    let first = select(root.path(), None, true).unwrap();
+    let second = select(root.path(), None, true).unwrap();
+    std::fs::remove_dir_all(&first.data_dir).unwrap();
+    assert_eq!(select(root.path(), Some(""), false).unwrap().id, second.id);
+    let index = rusqlite::Connection::open(root.path().join("sessions.db")).unwrap();
+    let count: i64 = index
+        .query_row("SELECT COUNT(*) FROM sessions", [], |r| r.get(0))
+        .unwrap();
+    assert_eq!(count, 1);
+}
+
+#[test]
+fn temporarily_unreadable_store_keeps_its_recency_when_index_rebuilds() {
+    let root = tempfile::tempdir().unwrap();
+    let first = select(root.path(), None, true).unwrap();
+    let old = std::fs::read(first.data_dir.join("squad.db")).unwrap();
+    std::fs::write(first.data_dir.join("squad.db"), b"bad sqlite").unwrap();
+    let second_id = uuid::Uuid::now_v7().to_string();
+    let added = root.path().join("sessions").join(second_id);
+    std::fs::create_dir(&added).unwrap();
+    drop(squad_store::open(added.join("squad.db")).unwrap());
+    let _ = select(root.path(), Some(&first.id), false);
+    let index = rusqlite::Connection::open(root.path().join("sessions.db")).unwrap();
+    let opened: i64 = index
+        .query_row("SELECT opened FROM sessions WHERE id=?", [&first.id], |r| {
+            r.get(0)
+        })
+        .unwrap();
+    assert!(opened > 0);
+    std::fs::write(first.data_dir.join("squad.db"), old).unwrap();
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn selecting_large_session_does_not_scan_its_contents() {
+    fn reads() -> u64 {
+        std::fs::read_to_string("/proc/thread-self/io")
+            .unwrap()
+            .lines()
+            .find_map(|line| {
+                line.strip_prefix("rchar: ")
+                    .map(|n| n.trim().parse().unwrap())
+            })
+            .unwrap()
+    }
+    let root = tempfile::tempdir().unwrap();
+    let session = select(root.path(), None, true).unwrap();
+    let db = rusqlite::Connection::open(session.data_dir.join("squad.db")).unwrap();
+    db.execute_batch("CREATE TABLE scan_probe(data BLOB); INSERT INTO scan_probe VALUES(randomblob(8388608)); PRAGMA wal_checkpoint(TRUNCATE);").unwrap();
+    drop(db);
+    let before = reads();
+    select(root.path(), Some(&session.id), false).unwrap();
+    let read = reads() - before;
+    assert!(
+        read < 1_048_576,
+        "selection read {read} bytes for an 8 MiB session"
+    );
+}
