@@ -191,7 +191,10 @@ impl Respond for CrosscheckAnswers {
             }
             other => panic!("unknown {other}"),
         };
-        structured_judge(result)
+        // Keep large grids streamed without expanding every JSON character into
+        // a separate SSE object. Fragmentation itself is covered by transport
+        // tests; these room tests exercise the full workflow and its ledger.
+        raw_sse(stream_body_chunked(&result.to_string(), "stop", 64))
     }
 }
 #[tokio::test]
