@@ -1,0 +1,36 @@
+ SQUAD   /   01a22a6c-c736-7062-bc52-ef1e49a87755
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0
+idle W0 L0           │member9 · complete
+28 tok · $0.000      │  SOAK reply 5 from fixture/member9
+member1 · 1          │  Point 0. Soak marker SOAK-5-0: the fixture answers at length so the transcript has real
+idle W0 L0           │  wrapping, paging and search work to do. Latency budgets are only honest when each message
+28 tok · $0.000      │  carries enough words to fill several screen rows, with inline code, a list and a quote.
+member10 · 10        │  • first item 5.0
+idle W0 L0           │  • second item with a longer clause that wraps across the narrow 80-column layout
+28 tok · $0.000      │  │ Quoted evidence line 5.0.
+member11 · 11        │  Point 1. Soak marker SOAK-5-1: the fixture answers at length so the transcript has real
+idle W0 L0           │  wrapping, paging and search work to do. Latency budgets are only honest when each message
+28 tok · $0.000      │  carries enough words to fill several screen rows, with inline code, a list and a quote.
+member2 · 2          │  • first item 5.1
+idle W0 L0           │  • second item with a longer clause that wraps across the narrow 80-column layout
+28 tok · $0.000      │  │ Quoted evidence line 5.1.
+member3 · 3          │  Point 2. Soak marker SOAK-5-2: the fixture answers at length so the transcript has real
+idle W0 L0           │  wrapping, paging and search work to do. Latency budgets are only honest when each message
+28 tok · $0.000      │  carries enough words to fill several screen rows, with inline code, a list and a quote.
+member4 · 4          │  • first item 5.2
+idle W0 L0           │  • second item with a longer clause that wraps across the narrow 80-column layout
+28 tok · $0.000      │  │ Quoted evidence line 5.2.
+member5 · 5          │  Point 3. Soak marker SOAK-5-3: the fixture answers at length so the transcript has real
+idle W0 L0           │  wrapping, paging and search work to do. Latency budgets are only honest when each message
+28 tok · $0.000      │  carries enough words to fill several screen rows, with inline code, a list and a quote.
+member6 · 6          │  • first item 5.3
+idle W0 L0           │  • second item with a longer clause that wraps across the narrow 80-column layout
+28 tok · $0.000      │  │ Quoted evidence line 5.3.
+member7 · 7          │  ```text
+idle W0 L0           │  soak block
+28 tok · $0.000      │    indented line
++2 more · scroll
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
