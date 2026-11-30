@@ -107,7 +107,7 @@ pub fn usage() -> Value {
         "completion_tokens_details": {"reasoning_tokens": 12}, "cost": 0.000045})
 }
 pub fn event(mut value: Value) -> String {
-    if value.get("choices").is_some() {
+    if value.is_object() {
         value["provider"] = json!("Mistral");
         value["system_fingerprint"] = json!("fixture-fingerprint");
         value["service_tier"] = json!("default");

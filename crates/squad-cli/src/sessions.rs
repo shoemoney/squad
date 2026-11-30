@@ -144,6 +144,37 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
     if !notices.is_empty() || folders != indexed {
         rebuild(root, &index, &folders, &mut notices)?;
     }
+    // A first discovery may have had no readable timestamp to cache. Retry only
+    // those unknown rows, so a healed store regains its actual recency without
+    // reopening every healthy session on each launch.
+    let unknown = {
+        let mut query = index
+            .prepare("SELECT id FROM sessions WHERE opened=0")
+            .map_err(unavailable)?;
+        query
+            .query_map([], |r| r.get::<_, String>(0))
+            .map_err(unavailable)?
+            .collect::<rusqlite::Result<Vec<_>>>()
+            .map_err(unavailable)?
+    };
+    for id in unknown {
+        let restored =
+            crate::export::open_readonly(&root.join("sessions").join(&id)).and_then(|db| {
+                db.query_row("SELECT opened FROM session_meta LIMIT 1", [], |r| {
+                    r.get::<_, i64>(0)
+                })
+            });
+        if let Ok(opened) = restored
+            && opened > 0
+        {
+            index
+                .execute(
+                    "UPDATE sessions SET opened=? WHERE id=? AND opened=0",
+                    rusqlite::params![opened, id],
+                )
+                .map_err(unavailable)?;
+        }
+    }
     let tx = index.transaction().map_err(unavailable)?;
     let mut recent = tx
         .prepare("SELECT id, opened FROM sessions ORDER BY opened DESC, id DESC")
@@ -234,6 +265,7 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
     // READ_WRITE lets SQLite rebuild a missing WAL shared-memory sidecar.
     Connection::open_with_flags(&store_path, rusqlite::OpenFlags::SQLITE_OPEN_READ_WRITE)
         .and_then(|db| {
+            db.busy_timeout(std::time::Duration::from_secs(5))?;
             db.query_row("SELECT count(*) FROM sqlite_schema", [], |r| {
                 r.get::<_, i64>(0)
             })
@@ -462,7 +494,9 @@ fn session_folders(root: &Path) -> Result<std::collections::BTreeSet<String>, Ro
     for entry in std::fs::read_dir(&parent).map_err(|error| data_error(&parent, error))? {
         let entry = entry.map_err(|error| data_error(&parent, error))?;
         let id = entry.file_name().to_string_lossy().into_owned();
-        if entry.path().is_dir() && uuid::Uuid::parse_str(&id).is_ok() {
+        // Keep obstructing UUID paths visible so selection reports their path error.
+        // Only truly missing entries should disappear from the disposable index.
+        if uuid::Uuid::parse_str(&id).is_ok() {
             folders.insert(id);
         }
     }

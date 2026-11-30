@@ -15,7 +15,7 @@ All notable changes to Squad will be documented in this file, following
 ### Fixed
 
 - Refuse search fees without a documented bound. Sonar Pro Search's fee is per request, including its internal searches; estimates explain the fee rule.
-- Prune deleted sessions, preserve recency when a store is temporarily unreadable, and move full store checks from selection to doctor. Explain database and WAL access failures accurately.
+- Prune deleted sessions, keep obstructing paths visible, recover recency when an unreadable store heals, and move full store checks from selection to doctor. Explain database and WAL access failures accurately.
 - Refuse export symlinks and preserve existing file permissions; new exports remain private.
 - Trim surrounding spaces, tabs and carriage returns from credentials while still rejecting embedded whitespace and invalid header characters.
 - Wait for durable replies in recovery tests and verify signal interruption does not duplicate settlement.
