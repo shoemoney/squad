@@ -1579,11 +1579,7 @@ async fn default_roster_upgrade_notice_stays_visible_before_any_provider_call() 
             ("OPENROUTER_BASE_URL", &base),
         ],
     );
-    pty.wait_for("the default roster upgrade notice", |s| {
-        s.contains("Squad 0.6.0 added @perplexity")
-    });
-    let screen = pty.contents();
-    for expected in [
+    const EXPECTED: [&str; 7] = [
         "$0.018",
         "$3/M",
         "$15/M",
@@ -1591,7 +1587,13 @@ async fn default_roster_upgrade_notice_stays_visible_before_any_provider_call() 
         "remove",
         "SQUAD_MODEL_CLAUDE",
         "Enter to continue",
-    ] {
+    ];
+    // The frame arrives in pieces: wait for the whole notice, not just its first line.
+    pty.wait_for("the default roster upgrade notice", |s| {
+        s.contains("Squad 0.6.0 added @perplexity") && EXPECTED.iter().all(|e| s.contains(e))
+    });
+    let screen = pty.contents();
+    for expected in EXPECTED {
         assert!(screen.contains(expected), "{expected}: {screen}");
     }
     assert!(server.captured_bodies().await.is_empty());
