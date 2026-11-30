@@ -165,16 +165,18 @@ Measured on dev2, 2026-11-30, with `SQUAD_TEST_TIMEOUT_MULTIPLIER=10`,
 `RUST_TEST_THREADS=1` and `OPENROUTER_API_KEY` empty. Two waves launched 30
 processes each: ten complete copies of each binary per wave. Each copy used
 `--test-threads=1`; no case was filtered and no run was retried. Other services
-and the four-job workspace build remained active on the same host.
+remained active; the doctest gate and four-job final Clippy check ran near the
+start of the measurement. The binary metadata and context record identify code
+commit `fd99720dc55bace59159e8110446742ccf39836f`.
 
 | Binary | Failures / runs | Binary wall time range |
 |---|---|---|
-| `offline_fixture` | **0/20** | 99.22–104.61s |
-| `tune_workflows` | **0/20** | 94.24–102.97s |
-| `decide_workflows` | **0/20** | 20.14–37.14s |
+| `offline_fixture` | **0/20** | 82.53–85.23s |
+| `tune_workflows` | **0/20** | 73.22–77.46s |
+| `decide_workflows` | **0/20** | 17.61–21.65s |
 
-The measurement lasted 208s. Sampled one-minute load peaked at 59.56
-on 32 logical CPUs; minimum available RAM was 16.30 GiB. Swap was already
+The measurement lasted 170s. Sampled one-minute load peaked at 34.06
+on 32 logical CPUs; minimum available RAM was 19.18 GiB. Swap was already
 full before testing. No OOM was deliberately induced. The preliminary smoke
 used `stress-ng --cpu 32 --vm 1 --vm-bytes 1G --vm-keep --timeout 180s`;
 its 180s pressure process and test processes were tracked by PID. That smoke
@@ -216,5 +218,19 @@ The proof now uses the same Tokio test convention as the other workflow tests,
 so it remains registered in its own binary and is an ordinary fixture function
 in the include sites. No test was newly ignored or flaky-retried.
 
-Workspace validation results are recorded below when complete.
+Final Linux validation on the implementation commit:
+
+- `cargo nextest run --workspace --offline --locked --profile ci`: **2,116 passed**,
+  zero failures/retries, four pre-existing skipped entries, two slow reports;
+  test execution took 1,540.543s. The corrected proof was registered once and passed.
+- `cargo test --workspace --doc --offline --locked`: passed across seven crates
+  (there are currently zero runnable doctest cases).
+- `cargo clippy --workspace --all-targets --offline --locked -- -D warnings`: passed.
+- `cargo fmt --all -- --check` and `git diff --check`: passed.
+- Focused final HTTP/PTY checks passed: MCP 7, CLI PTY 12, TUI PTY/supervisor 3.
+  Its existing ignored subprocess entry is exercised through the parent test.
+
+All Cargo commands used four build jobs; nested Cargo validation inherited
+`CARGO_NET_OFFLINE=true`. Only Linux was rerun here. `cargo clean` is the final
+workspace cleanup; logs and the measurement driver stay outside the target tree.
 

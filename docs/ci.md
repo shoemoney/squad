@@ -131,7 +131,9 @@ Tests share `squad-test-support` (a development dependency only). Set
 It defaults to **1**; malformed, zero, negative, non-Unicode and overflowing values
 fail instead of silently disabling a deadline. Poll intervals, assertions,
 provider timeout contracts, fixture delays and performance limits are unchanged.
-Conditions are checked immediately, so a larger budget does not slow passing tests.
+Completed conditions return immediately; a larger budget adds no delay after
+work finishes. The release fixture also uses bounded kills as intentional crash
+stimuli; those caller budgets scale, so its negative cases can take longer in CI.
 `Deadline` bounds synchronous polling; `timeout` bounds asynchronous work;
 `wait_until` also reports the last observed condition state. Async timeout errors
 identify the waiting test/helper, budget, multiplier and pending-completion state;
