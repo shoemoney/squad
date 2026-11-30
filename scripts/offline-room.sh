@@ -26,9 +26,9 @@ if [[ -n $size ]]; then
     # A tmux server keeps its own environment, so hand the presentation variables over by name.
     tmux_env=()
     for name in NO_COLOR COLORTERM SQUAD_THEME; do
-        if [[ -v $name ]]; then tmux_env+=(-e "$name=${!name}"); fi
+        if [[ -n ${!name+set} ]]; then tmux_env+=(-e "$name=${!name}"); fi
     done
-    tmux new-session -d -s "$session" -x "$width" -y "$height" "${tmux_env[@]}" "$command"
+    tmux new-session -d -s "$session" -x "$width" -y "$height" ${tmux_env[@]+"${tmux_env[@]}"} "$command"
     echo "tmux attach -t $session"
     exit
 fi
@@ -57,7 +57,7 @@ cd -- "$root/home"
 # Terminal presentation is the only caller environment that crosses the sanitised boundary.
 passthrough=()
 for name in NO_COLOR COLORTERM SQUAD_THEME; do
-    if [[ -v $name ]]; then passthrough+=("$name=${!name}"); fi
+    if [[ -n ${!name+set} ]]; then passthrough+=("$name=${!name}"); fi
 done
-env -i "PATH=$PATH" "HOME=$root/home" "TERM=${TERM:-xterm-256color}" "${passthrough[@]}" "${exports[@]}" \
+env -i "PATH=$PATH" "HOME=$root/home" "TERM=${TERM:-xterm-256color}" ${passthrough[@]+"${passthrough[@]}"} "${exports[@]}" \
     "$repo/target/debug/squad" --env-file /dev/null --data-dir "$root/data"
