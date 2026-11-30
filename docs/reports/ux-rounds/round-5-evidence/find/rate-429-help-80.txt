@@ -1,0 +1,24 @@
+ SQUAD   /   01a22b84-dfa1-7735-a048-6998f5bc5d55
+┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────┐
+│Errors and recovery                                                           │
+│Rate limited. Wait for the provider retry-after time, then F6, then ↑/↓ to    │
+│this reply, then t to retry.                                                  │
+│@member3 failed: PROVIDER_ERROR (HTTP 429): Synthetic fixture failure;        │
+│retry-after: 0 seconds                                                        │
+│/help: Open contextual help                                                   │
+│Read the diagnostic before retrying. Only failed ordinary replies that have   │
+│not been retried offer t; cancelled replies: send again (Up recalls it);      │
+│contest work: rerun the contest; /help lists recovery topics.                 │
+│Tip: 401/403: key wrong or revoked; run squad doctor. Check OPENROUTER_API_KEY│
+│in the selected --env-file (default .env) or environment.                     │
+│Tip: 429: rate limited; wait for any provider retry-after detail before       │
+│retrying.                                                                     │
+│Tip: 5xx or network: temporary provider problem; retry or ask another member. │
+│Tip: Daily max: raise SQUAD_DAILY_MAX_USD and restart, or wait for tomorrow's │
+│reset.                                                                        │
+│Tip: Malformed contest output: rerun the contest command.                     │
+│Tip: Pending is a held cost reserve. Unknown counts calls whose final cost has│
+│Topics: Errors and recovery · / search · Tab index                            │
+│1-18 of 27 · PgDn more                                                        │
+└ PgUp/PgDn scroll · Tab index · / search · g globals ─────────────────────────┘
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

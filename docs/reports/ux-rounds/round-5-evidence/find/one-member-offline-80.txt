@@ -1,0 +1,24 @@
+ SQUAD   /   01a22b85-3ebd-7673-9ce9-9f9969a734a9
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0      │member5 · complete
+idle W0 L0       │  SOURCE_fixture/member5
+member1 · 1
+idle W0 L0       │perplexity · complete
+member2 · 2      │  SOURCE_perplexity/sonar-pro-search
+idle W0 L0       │  Sources
+member3 · 3      │  • https://example.com/fixture-source
+idle W0 L0
+member4 · 4      │member0 · incomplete · failed
+idle W0 L0       │  Error: PROVIDER_ERROR (HTTP 503): Synthetic fixture
+member5 · 5      │  failure
+idle W0 L0       │  Temporary provider problem. F6, then ↑/↓ to this reply,
+perplexity · son │  then t to retry, or ask another @member.
+idle W0 L0       │  — Output stopped: this reply did not finish.
+
+@member0 failed: PROVIDER_ERROR (HTTP 503): Synthetic fixture failure
+Next: Temporary provider problem. F6, then ↑/↓ to this reply, then t to retry,
+or ask another @member.
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

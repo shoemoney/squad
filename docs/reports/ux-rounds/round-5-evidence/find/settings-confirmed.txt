@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b85-9a9a-70c2-9d2c-e7faa193c56f
+$0.00 ▱▱▱▱▱▱▱▱ $200.┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────────────────────────┐
+member0 · 0         │Settings (/set)                                                                                   │
+idle W0 L0          │Current room values, valid ranges and scope. Use /set NAME VALUE to change the next contest.      │
+n/a tok · n/a       │Local keys                                                                                        │
+member1 · 1         │F1: Help                                                                                          │
+idle W0 L0          │Ctrl+C: Exit                                                                                      │
+n/a tok · n/a       │ROUNDS: 1 (1–20, default 10) · Debate argument rounds · applies to the next contest               │
+member2 · 2         │GRILL_ROUNDS: 2 (1–10, default 2) · Grill questioning rounds · applies to the next contest        │
+idle W0 L0          │CENSUS_PASSES: 2 (1–5, default 2) · Census refinement passes · applies to the next contest        │
+n/a tok · n/a       │NEGOTIATE_ROUNDS: 3 (1–6, default 3) · Negotiation rehearsal rounds · applies to the next contest │
+member3 · 3         │READBACK_ROUNDS: 2 (1–4, default 2) · Spec clarification rounds · applies to the next contest     │
+idle W0 L0          │DEBUG_ROUNDS: 3 (1–6, default 3) · Debugging experiment rounds · applies to the next contest      │
+n/a tok · n/a       │TUNE_GENERATIONS: 3 (1–6, default 3) · Prompt evolution generations · applies to the next contest │
+member4 · 4         │PRD_HUMAN_REVIEW: 0 (0–1, default 0) · Pause PRD for human review (1 enables) · applies to the    │
+idle W0 L0          │next contest                                                                                      │
+n/a tok · n/a       │g: Global keys                                                                                    │
+member5 · 5         │                                                                                                  │
+idle W0 L0          │                                                                                                  │
+n/a tok · n/a       │                                                                                                  │
+perplexity · sonar-p│                                                                                                  │
+idle W0 L0          │                                                                                                  │
+n/a tok · n/a       │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+Next: Write @all and│                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+Esc close           │Topics: Settings (/set) · / search · Tab index                                                    │
+─ Input · To squad ·│1-15 of 15 · end                                                                                  │────────────────────
+> @all your question└ PgUp/PgDn scroll · Tab index · / search · g globals ─────────────────────────────────────────────┘
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b85-d773-763f-bec2-d4d449af8fbc
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00
+member0 · 0          ╭ Preflight ──────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+idle W0 L0           │ member0 vs member1 vs member2 vs member3 vs member4 vs member5 vs perplexity                                        │
+n/a tok · n/a        │ forecast                                                                                                            │
+member1 · 1          │ 16 calls · estimate $1.2279 · reserve $7.8692 · remaining $200.0000                                                 │
+idle W0 L0           │ 7 participants · 16 model calls · 34 reserved attempts                                                              │
+n/a tok · n/a        │                                                                                                                     │
+member2 · 2          │                                                                                                                     │
+idle W0 L0           │                                                                                                                     │
+n/a tok · n/a        │                                                                                                                     │
+member3 · 3          │                                                                                                                     │
+idle W0 L0           │                                                                                                                     │
+n/a tok · n/a        │                                                                                                                     │
+member4 · 4          │                                                                                                                     │
+idle W0 L0           │                                                                                                                     │
+n/a tok · n/a        │                                                                                                                     │
+member5 · 5          │                                                                                                                     │
+idle W0 L0           │                                                                                                                     │
+n/a tok · n/a        │                                                                                                                     │
+perplexity · sonar-p │                                                                                                                     │
+idle W0 L0           │                                                                                                                     │
+n/a tok · n/a        │                                                                                                                     │
+                     │                                                                                                                     │
+                     │                                                                                                                     │
+                     │                                                                                                                     │
+                     │                                                                                                                     │
+                     │                                                                                                                     │
+                     │                                                                                                                     │
+                     │                                                                                                                     │
+                     │                                                                                                                     │
+                     │                                                                                                                     │
+                     │                                                                                                                     │
+                     │                                                                                                                     │
+                     │                                                                                                                     │
+                     │                                                                                                                     │
+                     │                                                                                                                     │
+                     │ Y Confirm · N Cancel                                                                                                │
+                     ╰─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

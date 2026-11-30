@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b86-6519-7052-90c3-8d5bd84068c5
+$0.00 ▱▱▱▱▱▱▱▱ $200.┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────────────────────────┐
+member0 · 0         │Debug panel                                                                                       │
+idle W0 L0          │/help: Open contextual help                                                                       │
+n/a tok · n/a       │F12 shows diagnostic state and full identities. draws counts rendered frames; feed_items counts   │
+member1 · 1         │received feed events; max_feed_batch is the largest event batch. Error codes and provider status  │
+idle W0 L0          │help diagnose failures. Toggle F12 or Esc to return to the room.                                  │
+n/a tok · n/a       │Local keys                                                                                        │
+member2 · 2         │F12: Debug                                                                                        │
+idle W0 L0          │g: Global keys                                                                                    │
+n/a tok · n/a       │                                                                                                  │
+member3 · 3         │                                                                                                  │
+idle W0 L0          │                                                                                                  │
+n/a tok · n/a       │                                                                                                  │
+member4 · 4         │                                                                                                  │
+idle W0 L0          │                                                                                                  │
+n/a tok · n/a       │                                                                                                  │
+member5 · 5         │                                                                                                  │
+idle W0 L0          │                                                                                                  │
+n/a tok · n/a       │                                                                                                  │
+perplexity · sonar-p│                                                                                                  │
+idle W0 L0          │                                                                                                  │
+n/a tok · n/a       │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+Next: Write @all and│                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+Esc close           │Topics: Debug panel · / search · Tab index                                                        │
+─ Input · To squad ·│1-8 of 8 · end                                                                                    │────────────────────
+> @all your question└ PgUp/PgDn scroll · Tab index · / search · g globals ─────────────────────────────────────────────┘
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

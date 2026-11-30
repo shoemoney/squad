@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b85-9a9a-70c2-9d2c-e7faa193c56f
+$0.00 ▱▱▱▱▱▱▱▱ $200.┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────────────────────────┐
+member0 · 0         │Participant details                                                                               │
+idle W0 L0          │/help: Open contextual help                                                                       │
+n/a tok · n/a       │F8 shows model identity, presence, queue and accounting details. Up and Down choose a member.     │
+member1 · 1         │Budget: spent is known daily cost; pending is reserved money for admitted work, including         │
+idle W0 L0          │unsettled calls. Remaining is the limit minus spent and reserve. Unknown counts calls whose final │
+n/a tok · n/a       │cost is unavailable; ~ marks incomplete accounting. A completed answer may still retain a         │
+member2 · 2         │reservation while accounting is unknown.                                                          │
+idle W0 L0          │Local keys                                                                                        │
+n/a tok · n/a       │F8: Models                                                                                        │
+member3 · 3         │Up: Previous                                                                                      │
+idle W0 L0          │Down: Next                                                                                        │
+n/a tok · n/a       │g: Global keys                                                                                    │
+member4 · 4         │                                                                                                  │
+idle W0 L0          │                                                                                                  │
+n/a tok · n/a       │                                                                                                  │
+member5 · 5         │                                                                                                  │
+idle W0 L0          │                                                                                                  │
+n/a tok · n/a       │                                                                                                  │
+perplexity · sonar-p│                                                                                                  │
+idle W0 L0          │                                                                                                  │
+n/a tok · n/a       │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+Next: Write @all and│                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+Esc close           │Topics: Participant details · / search · Tab index                                                │
+─ Input · To squad ·│1-12 of 12 · end                                                                                  │────────────────────
+> @all your question└ PgUp/PgDn scroll · Tab index · / search · g globals ─────────────────────────────────────────────┘
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

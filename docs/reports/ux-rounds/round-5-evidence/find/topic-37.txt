@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b86-6519-7052-90c3-8d5bd84068c5
+$0.00 ▱▱▱▱▱▱▱▱ $200.┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────────────────────────┐
+member0 · 0         │Probe mode                                                                                        │
+idle W0 L0          │@all $probe Requests stall; logs can be inspected locally: Start (use your configured roster)     │
+n/a tok · n/a       │/stop: Stop active work                                                                           │
+member1 · 1         │/save: Save selected result                                                                       │
+idle W0 L0          │/export probe: Export latest contest transcript and evidence for this mode                        │
+n/a tok · n/a       │Investigate hypotheses against evidence. Review the preflight, then follow progress and any human │
+member2 · 2         │prompts in the transcript.                                                                        │
+idle W0 L0          │Tip: Results appear in the transcript. Esc twice within two seconds also stops the active contest.│
+n/a tok · n/a       │Tip: Availability and participant requirements are checked before admission.                      │
+member3 · 3         │Local keys                                                                                        │
+idle W0 L0          │F1: Help                                                                                          │
+n/a tok · n/a       │Esc: Close / stop / dismiss outcome                                                               │
+member4 · 4         │PgUp: Page up                                                                                     │
+idle W0 L0          │PgDn: Page down                                                                                   │
+n/a tok · n/a       │Enter inserts this example as a draft; review before sending.                                     │
+member5 · 5         │g: Global keys                                                                                    │
+idle W0 L0          │                                                                                                  │
+n/a tok · n/a       │                                                                                                  │
+perplexity · sonar-p│                                                                                                  │
+idle W0 L0          │                                                                                                  │
+n/a tok · n/a       │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+Next: Write @all and│                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+Esc close           │Topics: Probe mode · / search · Tab index                                                         │
+─ Input · To squad ·│1-16 of 16 · end                                                                                  │────────────────────
+> @all your question└ Enter insert example · PgUp/PgDn scroll · Tab index · g globals ─────────────────────────────────┘
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

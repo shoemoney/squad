@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b80-8472-76fe-b162-4cb78ae6c815
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0          │me · complete
+idle W0 L0           │  Design a puzzle game
+n/a tok · n/a
+member1 · 1          │TOURNAMENT
+idle W0 L0           │  Complete
+n/a tok · n/a        │  The contest has finished.
+member2 · 2          │  Save the result: /save
+idle W0 L0           │  Champion: @member5
+n/a tok · n/a        │  Final placements
+member3 · 3          │  1. @member5
+idle W0 L0           │  2. @member4
+n/a tok · n/a        │  3. @member0
+member4 · 4          │  4. @member2
+idle W0 L0           │  5. @member1
+n/a tok · n/a        │  6. @member3
+member5 · 5          │  7. @perplexity
+idle W0 L0           │  /save · /export tournament · F7 details
+n/a tok · n/a
+perplexity · sonar-p
+idle W0 L0
+n/a tok · n/a
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+tournament · Complete · Champion: @member5
+/save · /export tournament · F7 details · Esc dismiss
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

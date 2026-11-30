@@ -1,0 +1,6 @@
+exec(open('/tmp/find-extras.py').read().rsplit('\nif __name__',1)[0])
+fresh('slow','0');cmd('@all $forecast Will the project launch by 2027-12-31?',.2);keys('y');time.sleep(.3);cap('running-forecast');keys('F1');cap('running-forecast-help');shot('running-forecast-help');keys('Escape');keys('Escape');cap('active-stop-armed');keys('Escape');time.sleep(.5);cap('active-stopped');keys('F1');cap('active-stopped-help');keys('Escape')
+fresh();cmd('@all $bass_ackwards_prd a self-hosted status page for a small SaaS, live with alerts',3);cap('prd-fixed-input');keys('F1');cap('prd-fixed-help');shot('prd-fixed-help');keys('Escape')
+fresh();keys('F1');keys('/');text('Ctrl+Z');cap('help-search-ctrl-z');keys('Escape');keys('C-z');cap('suspend-confirmed');keys('Escape');keys('C-p');text('Ctrl+L');keys('Enter');cap('palette-redraw-ran')
+text('/help commands');cap('help-command-before-enter');keys('Enter');cap('help-command-after-enter');keys('Enter');cap('help-command-second-enter');keys('Escape');keys('C-a');keys('BSpace')
+fresh('malformed');cmd('@all $rank prioritize by user impact\n--\nRepair data loss\nImprove search\nRefresh icons',3);cap('malformed-rank');keys('F1');cap('malformed-rank-help');keys('Escape')
