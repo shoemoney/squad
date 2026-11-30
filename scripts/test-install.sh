@@ -1,0 +1,190 @@
+#!/usr/bin/env bash
+# Reruns the installer test matrix: install.sh is served from a local web
+# server and piped into bash inside clean Docker images, exactly as a user
+# would run it, once with only curl and once with only wget.
+#
+#   scripts/test-install.sh            # whole matrix
+#   SQUAD_TEST_VERSION=v0.5.0 scripts/test-install.sh
+#
+# Needs: docker, python3, shellcheck, network access to github.com.
+# Builds nothing. Nothing is installed on the host outside a temp directory.
+
+# shellcheck disable=SC2015,SC2012
+set -euo pipefail
+
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/squad-install-test.XXXXXX")
+PORT="${SQUAD_TEST_PORT:-$(python3 -c 'import socket;s=socket.socket();s.bind(("127.0.0.1",0));print(s.getsockname()[1])')}"
+PASS=0
+FAIL=0
+SERVER_PID=""
+
+cleanup() {
+  [ -n "$SERVER_PID" ] && kill "$SERVER_PID" 2>/dev/null || true
+  chmod -R u+rwx "$WORK" 2>/dev/null || true
+  rm -rf "$WORK"
+}
+trap cleanup EXIT
+
+record() { # record <name> <rc> <detail>
+  if [ "$2" -eq 0 ]; then
+    PASS=$((PASS + 1)); printf 'PASS  %s  %s\n' "$1" "$3"
+  else
+    FAIL=$((FAIL + 1)); printf 'FAIL  %s  %s\n' "$1" "$3"
+  fi
+}
+
+mkdir -p "$WORK/serve" "$WORK/mirror"
+cp "$ROOT/install.sh" "$WORK/serve/install.sh"
+(cd "$WORK/serve" && python3 -m http.server "$PORT" --bind 127.0.0.1 >/dev/null 2>&1) &
+SERVER_PID=$!
+sleep 1
+
+# 1. Static analysis.
+if shellcheck -s bash "$ROOT/install.sh"; then record shellcheck 0 clean; else record shellcheck 1 findings; fi
+
+# Release assets for the mirror-based cases.
+TAG="${SQUAD_TEST_VERSION:-$(curl -fsSLI -o /dev/null -w '%{url_effective}' https://github.com/shoemoney/squad/releases/latest | sed 's|.*/||')}"
+A=squad-cli-x86_64-unknown-linux-gnu.tar.xz
+for f in "$A" "$A.sha256"; do
+  curl -fsSL -o "$WORK/mirror/$f" "https://github.com/shoemoney/squad/releases/download/$TAG/$f"
+done
+echo "release under test: $TAG"
+
+# 2. Docker matrix: image x fetcher.
+prep() { # prep <image> <tool>
+  case "$1" in
+    ubuntu* | debian*) echo "apt-get update -qq >/dev/null && apt-get install -y -qq $2 xz-utils ca-certificates >/dev/null" ;;
+    fedora*) if [ "$2" = wget ]; then echo "dnf install -y -q wget xz >/dev/null && rpm -e --nodeps curl"; else echo "dnf install -y -q xz >/dev/null"; fi ;;
+    alpine*) echo "apk add -q bash $2 xz ca-certificates" ;;
+  esac
+}
+
+docker_case() { # docker_case <image> <tool> <expect: ok|refuse>
+  local image=$1 tool=$2 expect=$3 log="$WORK/$1-$2.log" url="http://127.0.0.1:$PORT/install.sh" pipe rc
+  if [ "$tool" = curl ]; then pipe="curl -fsSL $url | bash"; else pipe="wget -qO- $url | bash"; fi
+  set +e
+  docker run --rm --network host "$image" sh -c "
+    set -e
+    $(prep "$image" "$tool")
+    command -v $tool >/dev/null
+    $( [ "$tool" = wget ] && echo '! command -v curl >/dev/null' || echo '! command -v wget >/dev/null' )
+    export HOME=/root
+    $pipe
+    echo '--- squad --version'; /root/.local/bin/squad --version
+    echo '--- squad doctor'; set +e; /root/.local/bin/squad doctor; echo \"doctor_rc=\$?\"
+  " >"$log" 2>&1
+  rc=$?
+  set -e
+  if [ "$expect" = ok ]; then
+    if [ $rc -eq 0 ] && grep -q "^squad ${TAG#v}" "$log" && grep -q '^doctor_rc=' "$log"; then
+      record "$image/$tool" 0 "$(grep '^squad ' "$log" | head -1), $(grep '^doctor_rc=' "$log")"
+    else
+      record "$image/$tool" 1 "see $log"; tail -20 "$log"
+    fi
+  else
+    if [ $rc -ne 0 ] && grep -qi 'musl' "$log" && [ ! -e /dev/null/none ]; then
+      record "$image/$tool" 0 "refused: $(grep -i -m1 'musl' "$log")"
+    else
+      record "$image/$tool" 1 "expected a clean refusal; see $log"; tail -20 "$log"
+    fi
+  fi
+}
+
+pids=()
+for image in ubuntu:24.04 debian:12 fedora:latest; do
+  for tool in curl wget; do
+    docker_case "$image" "$tool" ok >"$WORK/out-${image//[:\/]/_}-$tool" 2>&1 &
+    pids+=($!)
+  done
+done
+docker_case alpine:latest curl refuse >"$WORK/out-alpine" 2>&1 &
+pids+=($!)
+for p in "${pids[@]}"; do wait "$p" || true; done
+cat "$WORK"/out-*
+for f in "$WORK"/out-*; do
+  grep -q '^PASS' "$f" && PASS=$((PASS + 1))
+  grep -q '^FAIL' "$f" && FAIL=$((FAIL + 1))
+done
+
+# 3. Host cases against a local mirror (no GitHub round trips for these).
+export SQUAD_BASE_URL="http://127.0.0.1:$PORT/mirror"
+ln -s "$WORK/mirror" "$WORK/serve/mirror"
+run() { SQUAD_VERSION="$TAG" bash "$ROOT/install.sh" "$@"; }
+
+D="$WORK/inst"
+out=$(run --dir "$D" 2>&1) && [ -x "$D/squad" ] && record host/install 0 "$("$D/squad" --version)" || record host/install 1 "$out"
+out=$(run --dir "$D" 2>&1) && record host/upgrade-over-existing 0 "reinstalled, $(ls -A "$D" | tr '\n' ' ')" || record host/upgrade-over-existing 1 "$out"
+[ "$(ls -A "$D")" = squad ] && record host/no-stray-files 0 "only squad in dir" || record host/no-stray-files 1 "$(ls -A "$D")"
+
+out=$(run --dir "$WORK/dry" --dry-run 2>&1) && [ ! -e "$WORK/dry" ] && record host/dry-run 0 "nothing created" || record host/dry-run 1 "$out"
+
+# Corrupt archive: checksum must refuse and install nothing.
+mkdir -p "$WORK/bad"
+cp "$WORK/mirror/$A.sha256" "$WORK/bad/"
+{ cat "$WORK/mirror/$A"; printf 'x'; } >"$WORK/bad/$A"
+ln -s "$WORK/bad" "$WORK/serve/bad"
+set +e
+out=$(SQUAD_BASE_URL="http://127.0.0.1:$PORT/bad" SQUAD_VERSION="$TAG" bash "$ROOT/install.sh" --dir "$WORK/badinst" 2>&1)
+rc=$?
+set -e
+if [ $rc -ne 0 ] && printf '%s' "$out" | grep -q 'checksum mismatch' && [ ! -e "$WORK/badinst/squad" ]; then
+  record host/checksum-mismatch 0 "refused, nothing installed"
+else
+  record host/checksum-mismatch 1 "$out"
+fi
+
+# Non-writable directory.
+mkdir -p "$WORK/ro" && chmod 555 "$WORK/ro"
+set +e
+out=$(run --dir "$WORK/ro" 2>&1); rc=$?
+set -e
+if [ "$(id -u)" -eq 0 ]; then record host/non-writable-dir 0 "skipped, running as root"
+elif [ $rc -ne 0 ] && printf '%s' "$out" | grep -q 'not writable'; then record host/non-writable-dir 0 "refused cleanly"
+else record host/non-writable-dir 1 "$out"; fi
+
+# HOME unset, no --dir.
+set +e
+out=$(env -u HOME SQUAD_VERSION="$TAG" bash "$ROOT/install.sh" 2>&1); rc=$?
+set -e
+if [ $rc -ne 0 ] && printf '%s' "$out" | grep -q 'HOME is not set'; then record host/home-unset 0 "refused cleanly"; else record host/home-unset 1 "$out"; fi
+out=$(env -u HOME bash "$ROOT/install.sh" --dir "$WORK/nohome" 2>&1) && [ -x "$WORK/nohome/squad" ] && record host/home-unset-with-dir 0 "installed with --dir" || record host/home-unset-with-dir 1 "$out"
+
+# Uninstall removes only the binary.
+touch "$D/other-file"
+out=$(run --dir "$D" --uninstall 2>&1) && [ ! -e "$D/squad" ] && [ -e "$D/other-file" ] && record host/uninstall 0 "binary removed, other file kept" || record host/uninstall 1 "$out"
+out=$(run --dir "$D" --uninstall 2>&1) && record host/uninstall-twice 0 "$out" || record host/uninstall-twice 1 "$out"
+
+# Fake uname: unsupported platforms and Rosetta.
+mkdir -p "$WORK/fake"
+fake() { # fake <os> <arch> [rosetta]
+  cat >"$WORK/fake/uname" <<EOF
+#!/bin/sh
+case "\$1" in -s) echo $1 ;; -m) echo $2 ;; *) echo $1 ;; esac
+EOF
+  cat >"$WORK/fake/sysctl" <<EOF
+#!/bin/sh
+[ "${3:-}" = rosetta ] && echo 1 || exit 1
+EOF
+  chmod +x "$WORK/fake/uname" "$WORK/fake/sysctl"
+}
+for combo in "Linux aarch64" "Linux armv7l" "Darwin x86_64" "FreeBSD amd64" "Linux riscv64"; do
+  # shellcheck disable=SC2086
+  fake $combo
+  set +e
+  out=$(PATH="$WORK/fake:$PATH" bash "$ROOT/install.sh" --dry-run 2>&1); rc=$?
+  set -e
+  if [ $rc -ne 0 ] && printf '%s' "$out" | grep -q 'no prebuilt release' && printf '%s' "$out" | grep -q 'setup.sh'; then
+    record "detect/$combo" 0 "unsupported, exit $rc"
+  else
+    record "detect/$combo" 1 "$out"
+  fi
+done
+fake Darwin x86_64 rosetta
+out=$(PATH="$WORK/fake:$PATH" bash "$ROOT/install.sh" --dry-run 2>&1) && printf '%s' "$out" | grep -q 'aarch64-apple-darwin' && record detect/rosetta 0 "x86_64 shell on Apple silicon picks aarch64-apple-darwin" || record detect/rosetta 1 "$out"
+fake Darwin arm64
+out=$(PATH="$WORK/fake:$PATH" bash "$ROOT/install.sh" --dry-run 2>&1) && printf '%s' "$out" | grep -q 'aarch64-apple-darwin' && record detect/macos-arm64 0 "aarch64-apple-darwin" || record detect/macos-arm64 1 "$out"
+
+echo
+echo "passed: $PASS  failed: $FAIL"
+[ "$FAIL" -eq 0 ]
