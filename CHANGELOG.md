@@ -6,6 +6,21 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Fixed
+
+- Copying a message (Ctrl+Y or the palette) now writes the OSC 52 request to the terminal. Before, the app built the request and showed "Copy requested" but nothing wrote it, so no copied text ever reached the host clipboard.
+- Light themes no longer use the terminal's faint attribute. kitty draws faint black on white at about 1.6:1, which made roster status, the composer placeholder and the footers nearly invisible; quiet text is now a real grey that meets text contrast, in true colour, 256 colours and ANSI-16.
+- On a dark terminal limited to 16 colours, plain blue text (xterm's blue is 2.2:1 on black) is drawn in bright blue.
+- The too-small screen drew its faint line without the light-theme pass, so it faded on white.
+
+### Changed
+
+- One panel frame for every surface (Start here, Model details, Diagnostics, Preflight, Export, the transient pane): rounded corners, the quiet border colour, the title set off from the corners, one column of padding. The Start here guide is as tall as its content instead of filling the transcript, with its labels quiet.
+- The Preflight panel leads with the plan's headline in bold and answers on a line of its own in the accent; the verdict card keeps the winner's line as its one bold line, with section labels in the accent at normal weight and a quiet frame.
+- The pane that holds the keys is marked: while the transcript is focused a heavy bar runs down the gutter beside it, bold so it shows without colour.
+- The too-small screen leads with a bold verdict and a quiet way out.
+- Theme gains the remaining roles (`success`, `warning`, `error`, `border`, `selected`, `panel`), so screens draw from one set.
+
 ## [0.5.0] - 2026-11-29
 
 ### Added
