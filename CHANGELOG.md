@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- Preserve send messages, export scopes and help commands when an optional resume ID is omitted.
+
 - Keep fresh model inspection read-only while checking writable storage before commands that select sessions.
 
 - Default setup to runtime tools with optional development tools, offer OS configuration paths, and finish successful installs when only an API key is missing.

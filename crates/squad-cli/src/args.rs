@@ -59,20 +59,46 @@ impl Parser for Cli {
         I: IntoIterator<Item = T>,
         T: Into<std::ffi::OsString> + Clone,
     {
-        let mut args = args.into_iter().map(Into::into).peekable();
+        let mut args = args
+            .into_iter()
+            .map(Into::into)
+            .collect::<Vec<_>>()
+            .into_iter()
+            .peekable();
+        let mut send_message_seen = false;
+        let mut option_value = false;
         let mut normalized = Vec::new();
         let command = Self::command();
+        let mut active_command = &command;
         while let Some(arg) = args.next() {
+            if option_value {
+                normalized.push(arg);
+                option_value = false;
+                continue;
+            }
             if arg == "--" {
                 normalized.push(arg);
                 normalized.extend(args);
                 break;
             }
             if arg == "-r" || arg == "--resume" {
+                let needs_message = active_command.get_name() == "send" && !send_message_seen;
+                let is_command = |word: &str| {
+                    active_command
+                        .get_subcommands()
+                        .any(|c| c.get_name() == word)
+                        || (word == "help" && active_command.get_subcommands().next().is_some())
+                };
+                let lone_message = needs_message && !has_positional(args.clone().skip(1));
                 let id = args.peek().and_then(|s| s.to_str()).filter(|s| {
-                    !command.get_subcommands().any(|c| c.get_name() == *s)
-                        && !s.starts_with(['-', '@', '$', '/'])
-                        && !s.chars().any(char::is_whitespace)
+                    !is_command(s)
+                        && !s.starts_with('-')
+                        && (!needs_message
+                            || (!s.starts_with(['@', '$', '/'])
+                                && !s.chars().any(char::is_whitespace)
+                                && (!lone_message
+                                    || (s.len() >= 8
+                                        && s.bytes().all(|c| c.is_ascii_hexdigit() || c == b'-')))))
                 });
                 let value = format!("--resume={}", id.unwrap_or(""));
                 if id.is_some() {
@@ -80,12 +106,50 @@ impl Parser for Cli {
                 }
                 normalized.push(value.into());
             } else {
+                if !normalized.is_empty()
+                    && let Some(word) = arg.to_str()
+                {
+                    option_value = normalization_value_arg(word);
+                    if !word.starts_with('-') {
+                        if let Some(child) = active_command
+                            .get_subcommands()
+                            .find(|c| c.get_name() == word)
+                        {
+                            active_command = child;
+                        } else if active_command.get_name() == "send" {
+                            send_message_seen = true;
+                        }
+                    }
+                }
                 normalized.push(arg);
             }
         }
         let matches = Self::command().try_get_matches_from(normalized)?;
         Self::from_arg_matches(&matches)
     }
+}
+
+// Values of these flags must never be mistaken for a subcommand or message.
+fn normalization_value_arg(arg: &str) -> bool {
+    matches!(
+        arg,
+        "--env-file" | "--data-dir" | "--bus-log" | "--quote" | "-o"
+    )
+}
+
+fn has_positional(args: impl Iterator<Item = std::ffi::OsString>) -> bool {
+    let mut args = args;
+    while let Some(arg) = args.next() {
+        if arg == "--" {
+            return args.next().is_some();
+        }
+        if arg.to_str().is_some_and(normalization_value_arg) {
+            args.next();
+        } else if !arg.to_string_lossy().starts_with('-') {
+            return true;
+        }
+    }
+    false
 }
 
 #[derive(Debug, Subcommand)]
@@ -587,7 +651,13 @@ mod resume_tests {
                 .as_deref(),
             Some("abcdef12")
         );
-        assert!(Cli::try_parse_from(["squad", "-r", "1234567"]).is_err());
+        assert_eq!(
+            Cli::try_parse_from(["squad", "-r", "1234567"])
+                .unwrap()
+                .resume
+                .as_deref(),
+            Some("1234567")
+        );
         let cli = Cli::try_parse_from(["squad", "send", "-r", "1234567"]).unwrap();
         assert_eq!(cli.resume.as_deref(), Some(""));
         assert!(

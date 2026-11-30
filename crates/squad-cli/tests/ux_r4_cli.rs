@@ -47,7 +47,7 @@ fn data_path_error_precedes_session_storage_error() {
 }
 #[test]
 fn invalid_resume_words_are_values() {
-    for id in ["abc", "not-a-session"] {
+    for id in ["abc", "not-a-session", "@bad", "/bad", "id with space"] {
         assert_eq!(
             Cli::try_parse_from(["squad", "-r", id])
                 .unwrap()
@@ -561,4 +561,48 @@ async fn automatic_mcp_start_already_returns_cost_estimates() {
     assert!(result["estimatedUsd"].as_f64().unwrap() > 0.0, "{result}");
     assert!(result["reservedUsd"].as_f64().unwrap() > 0.0, "{result}");
     backend.shutdown().await.unwrap();
+}
+
+#[test]
+fn resume_values_and_send_messages_remain_unambiguous() {
+    let help = Cli::try_parse_from(["squad", "-r", "help"]).unwrap_err();
+    assert_eq!(help.kind(), clap::error::ErrorKind::DisplayHelp);
+    for args in [
+        vec!["squad", "export", "-r", "room"],
+        vec!["squad", "export", "-o", "room", "-r", "room"],
+    ] {
+        let cli = Cli::try_parse_from(args).unwrap();
+        assert_eq!(cli.resume.as_deref(), Some(""));
+        assert!(
+            matches!(cli.command, Some(squad_cli::args::Command::Export(export)) if export.scope == squad_protocol::ExportScope::Room)
+        );
+    }
+    let cli = Cli::try_parse_from(["squad", "send", "@all hello", "-r", "doctor"]).unwrap();
+    assert_eq!(cli.resume.as_deref(), Some("doctor"));
+    for args in [
+        vec!["squad", "send", "-r", "bad-id", "@all hello"],
+        vec!["squad", "send", "@all hello", "-r", "bad-id"],
+        vec![
+            "squad",
+            "--env-file",
+            "send",
+            "-r",
+            "bad-id",
+            "send",
+            "@all hello",
+        ],
+    ] {
+        let cli = Cli::try_parse_from(args).unwrap();
+        assert_eq!(cli.resume.as_deref(), Some("bad-id"));
+        assert!(
+            matches!(cli.command, Some(squad_cli::args::Command::Send(send)) if send.message == "@all hello")
+        );
+    }
+    for message in ["1234567", "hello", "@all hi", "/who"] {
+        let cli = Cli::try_parse_from(["squad", "send", "--quote", "1", "-r", message]).unwrap();
+        assert_eq!(cli.resume.as_deref(), Some(""));
+        assert!(
+            matches!(cli.command, Some(squad_cli::args::Command::Send(send)) if send.message == message)
+        );
+    }
 }
