@@ -49,6 +49,18 @@ fn offline_doctor_does_not_claim_key_works() {
     assert!(text.contains("sk-or-"));
 }
 #[test]
+fn catalog_auth_refusal_has_key_fix() {
+    for status in [401, 403] {
+        let text = squad_cli::explain::human(
+            squad_protocol::ErrorCode::MODEL_CATALOG_UNAVAILABLE,
+            &format!("MODEL_RESOLUTION_FAILED catalog: OpenRouter transport: Http({status})"),
+            "squad",
+        );
+        assert!(text.contains("key was refused"), "{text}");
+        assert!(!text.contains("usually temporary"));
+    }
+}
+#[test]
 fn base_url_directory_is_normalized() {
     let tmp = tempfile::tempdir().unwrap();
     let env = std::collections::BTreeMap::from([
@@ -64,6 +76,22 @@ fn base_url_directory_is_normalized() {
         .validate(&options)
         .unwrap();
     assert!(cfg.openrouter_base_url.ends_with('/'));
+}
+#[test]
+fn mcp_startup_errors_have_specific_remedies() {
+    for (message, expected) in [
+        ("MCP public URL must use HTTPS", "--public-url"),
+        ("MCP public URL must include a hostname", "--public-url"),
+        ("MCP OAuth issuer must be an HTTPS URL", "--oauth-issuer"),
+        ("could not fetch MCP OAuth provider metadata", "issuer"),
+        ("could not fetch MCP OAuth signing keys", "issuer"),
+        ("MCP shutdown timed out", "restart"),
+    ] {
+        let text =
+            squad_cli::explain::human(squad_protocol::ErrorCode::UNAVAILABLE, message, "squad mcp");
+        assert!(text.contains(expected), "{text}");
+        assert!(!text.contains("close any other Squad"));
+    }
 }
 #[test]
 fn cwd_dotenv_failure_explains_override() {
@@ -82,4 +110,21 @@ fn cwd_dotenv_failure_explains_override() {
         "{text}"
     );
     assert!(text.contains("--env-file overrides"));
+}
+#[test]
+fn export_keeps_domain_error_remedy() {
+    let temp = tempfile::tempdir().unwrap();
+    sessions::select(&temp.path().join("data"), None, true).unwrap();
+    let out = invoke(
+        temp.path(),
+        &[
+            "export",
+            "tournament",
+            "01900000-0000-7000-8000-000000000001",
+        ],
+        "offline-fixture-key",
+    );
+    let text = text(&out);
+    assert!(!out.status.success());
+    assert!(!text.contains("rerun the command"), "{text}");
 }

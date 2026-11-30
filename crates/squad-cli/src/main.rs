@@ -57,7 +57,7 @@ fn main() -> ExitCode {
                     )
                 );
             }
-            ExitCode::FAILURE
+            ExitCode::from(squad_cli::explain::exit_code(error.code))
         }
     }
 }
@@ -164,7 +164,9 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
         let data_dir = effective
             .data_dir(&options)
             .map_err(|error| error.to_string())?;
-        squad_cli::export::run(&data_dir, export, &mut std::io::stdout())?;
+        squad_cli::export::run(&data_dir, export, &mut std::io::stdout()).map_err(|error| CliFailure {
+            code: error.code, message: error.message,
+        })?;
         return Ok(0);
     }
     if let Some(Command::Models) = &cli.command {

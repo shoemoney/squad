@@ -8,6 +8,23 @@ use squad_tui::help::bindings::{Action, key};
 
 const CATALOG_PREFIX: &str = "MODEL_RESOLUTION_FAILED catalog:";
 
+/// Stable process exit categories; runtime/member failures retain exit 1.
+pub fn exit_code(code: ErrorCode) -> u8 {
+    use ErrorCode::*;
+    match code {
+        INVALID_COMMAND | INVALID_REFERENCE | RECIPIENT_REQUIRED | UNKNOWN_RECIPIENT => 2,
+        CONFIG_INVALID | CREDENTIALS_MISSING => 3,
+        DATA_DIR_NOT_WRITABLE | STORAGE_LIMIT | ROOM_NOT_FOUND | SESSION_NOT_FOUND => 4,
+        UNAVAILABLE
+        | NOT_READY
+        | MODEL_CATALOG_UNAVAILABLE
+        | PROVIDER_NETWORK_ERROR
+        | PROVIDER_TIMEOUT
+        | RATE_LIMITED => 5,
+        _ => 1,
+    }
+}
+
 /// The one concrete next step for an error code.
 pub fn fix(code: ErrorCode) -> String {
     use ErrorCode::*;
@@ -109,6 +126,38 @@ pub fn fix(code: ErrorCode) -> String {
 /// Fixes for the CLI's own fixed messages, checked before the per-code table.
 /// Each entry is (message prefix, fix); the first match wins.
 pub const MESSAGE_FIXES: &[(&str, &str)] = &[
+    (
+        "MCP public URL",
+        "set --public-url to the client-facing HTTPS /mcp URL with a hostname.",
+    ),
+    (
+        "missing MCP public URL hostname",
+        "set --public-url to an HTTPS /mcp URL with a hostname.",
+    ),
+    (
+        "MCP OAuth",
+        "check --oauth-issuer is the HTTPS issuer; verify its discovery metadata, audience, subject and signing keys.",
+    ),
+    (
+        "could not create MCP OAuth",
+        "check system TLS certificates and the --oauth-issuer URL, then restart squad mcp.",
+    ),
+    (
+        "could not fetch MCP OAuth",
+        "check the issuer URL, connectivity and its discovery metadata/signing keys, then restart squad mcp.",
+    ),
+    (
+        "could not fetch MCP OIDC",
+        "check the issuer URL and connectivity to its discovery metadata, then restart squad mcp.",
+    ),
+    (
+        "invalid MCP OAuth",
+        "check the issuer discovery metadata and supported RS256/ES256 signing keys.",
+    ),
+    (
+        "MCP shutdown timed out",
+        "restart the MCP client and server; accepted work is recovered on the next open.",
+    ),
     (
         "Cannot resolve working directory",
         "change into a folder that still exists (cd ~), then run squad again.",
@@ -278,6 +327,9 @@ fn catalog(message: &str, retry: &str) -> Option<String> {
                 .collect::<String>()
         })
         .filter(|s| !s.is_empty());
+    if matches!(status.as_deref(), Some("401" | "403")) {
+        return Some("OpenRouter key was refused while loading the model list.\nFix: replace OPENROUTER_API_KEY with a valid key from https://openrouter.ai/keys, then run squad doctor --online.".into());
+    }
     let what = match (&status, detail.is_empty()) {
         (_, true) => "OpenRouter's model list could not be read".to_owned(),
         (Some(status), _) => {
