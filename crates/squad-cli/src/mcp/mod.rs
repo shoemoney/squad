@@ -14,7 +14,7 @@ use rmcp::{
 use serde_json::{Value, json};
 use squad_protocol::SquadConfig;
 use std::sync::Arc;
-use types::{ConfirmArgs, RunArgs, StartArgs};
+use types::{AskArgs, ConfirmArgs, RunArgs, StartArgs};
 
 #[derive(Clone)]
 pub struct SquadMcp {
@@ -61,7 +61,20 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Start a multi-model elimination tournament for a brief, such as selecting the best comprehensive product/build plan. Omit participants for @all. Returns a runId immediately; poll status and retrieve result separately. Paid work starts automatically when estimated cost is at or below SQUAD_DEBATE_CONFIRM_USD (default $2); larger estimates require human approval unless --allow-self-confirm allows the client to confirm=true. SQUAD_DAILY_MAX_USD (default $150 per day) always applies; there is no per-run hard cap. Returns estimatedUsd and reservedUsd even for automatic starts. Supply a stable request_id UUID when retrying to avoid duplicate runs.",
+        description = "Ask one question to chosen members, or omit participants for the full roster. Returns each member's reply without judging or elimination. Returns a durable runId; use squad_contest_confirm, status, result and cancel with that ID. The normal cost confirmation threshold, --allow-self-confirm policy and hard daily budget apply. Reuse request_id for retries. Calls reserve their complete bounded costs before starting; a run can stop at the daily cap.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = true
+        )
+    )]
+    async fn squad_ask(&self, Parameters(args): Parameters<AskArgs>) -> CallToolResult {
+        result(self.backend.ask(args).await)
+    }
+
+    #[tool(
+        description = "Start a multi-model elimination tournament for a brief, such as selecting the best comprehensive product/build plan. Omit participants for @all. Returns a runId immediately; poll status and retrieve result separately. Paid work starts automatically when estimated cost is at or below SQUAD_DEBATE_CONFIRM_USD (default $2); larger estimates require human approval unless --allow-self-confirm allows the client to confirm=true. SQUAD_DAILY_MAX_USD (default $150 per day) always applies; there is no per-run hard cap. Returns expected estimatedUsd, initial reservedUsd and separately labelled worstCaseUsd even for automatic starts. Reservations grow before bounded calls and work can stop at the daily cap. Supply a stable request_id UUID when retrying to avoid duplicate runs.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
@@ -77,7 +90,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Approve or decline the cost preview of a pending tournament. Use its runId and confirm=true to begin paid model calls (requires --allow-self-confirm), or false to decline. Paid runs at or below SQUAD_DEBATE_CONFIRM_USD (default $2) start automatically. SQUAD_DAILY_MAX_USD (default $150 per day) always applies.",
+        description = "Approve or decline the cost preview of a pending question or tournament. Use its runId and confirm=true to begin paid model calls (requires --allow-self-confirm), or false to decline. Paid runs at or below SQUAD_DEBATE_CONFIRM_USD (default $2) start automatically. SQUAD_DAILY_MAX_USD (default $150 per day) always applies.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
@@ -93,7 +106,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Read compact tournament progress, phase, work counts, cost and errors by runId. Long-running tournaments continue between requests.",
+        description = "Read compact question or tournament progress, phase, work counts, cost and errors by runId. Long-running tournaments continue between requests.",
         annotations(read_only_hint = true, idempotent_hint = true)
     )]
     async fn squad_contest_status(&self, Parameters(args): Parameters<RunArgs>) -> CallToolResult {
@@ -101,7 +114,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Read a tournament's winning plan, champion, rankings, placements, actual usage and Markdown export. The report preserves failures and incomplete outcomes; it does not claim that proposed plans were executed.",
+        description = "Read each member's reply for an ordinary question, or a tournament's winning plan, champion, rankings, placements, actual usage and Markdown export. The report preserves failures and incomplete outcomes; it does not claim that proposed plans were executed.",
         annotations(read_only_hint = true, idempotent_hint = true)
     )]
     async fn squad_contest_result(&self, Parameters(args): Parameters<RunArgs>) -> CallToolResult {
@@ -109,7 +122,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Cancel the specified pending or active tournament and release its unstarted reservations. Completed provider calls remain billable. Unrelated ordinary work and history are preserved.",
+        description = "Cancel the specified pending or active question or tournament and release its unstarted reservations. Completed provider calls remain billable. Unrelated ordinary work and history are preserved.",
         annotations(
             read_only_hint = false,
             destructive_hint = true,
@@ -121,7 +134,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "List durable tournament run IDs and compact progress from the configured room, including runs recovered after a server restart.",
+        description = "List durable question and tournament run IDs and compact progress from the configured room, including runs recovered after a server restart.",
         annotations(read_only_hint = true, idempotent_hint = true)
     )]
     async fn squad_contests_list(&self) -> CallToolResult {
@@ -134,7 +147,7 @@ impl ServerHandler for SquadMcp {
     fn get_info(&self) -> ServerConfig {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(Implementation::new("squad", env!("CARGO_PKG_VERSION")))
-            .with_instructions("Squad runs model tournaments through its normal room engine. Start returns a runId; status/result are separate calls. Paid work at or below SQUAD_DEBATE_CONFIRM_USD (default $2) starts automatically. Larger cost previews require confirmation; SQUAD_DAILY_MAX_USD (default $150 per day) always applies. Reuse request_id when retrying starts. Results are proposals, not evidence that a plan was built or tested. Never send credentials in a brief.")
+            .with_instructions("Squad asks ordinary questions with squad_ask and runs tournaments through its normal room engine. Start returns a runId; status/result are separate calls. Paid work at or below SQUAD_DEBATE_CONFIRM_USD (default $2) starts automatically. Larger cost previews require confirmation; SQUAD_DAILY_MAX_USD (default $150 per day) always applies. Reuse request_id when retrying starts. Results are proposals, not evidence that a plan was built or tested. Never send credentials in a brief.")
     }
 }
 

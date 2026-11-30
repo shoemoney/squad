@@ -35,6 +35,18 @@ All notable changes to Squad will be documented in this file, following
 - README installation guidance describes the latest published stable release independently of the development checkout. Installer messages identify the resolved version and explain how to find matching version help/documentation.
 - `squad help --help` displays help successfully, including with global options and no configured key.
 - Offline PRD responses read the prompt schema when wire schemas are omitted; Tune recognizes the supplied prompt instead of requiring a fixture magic prefix. Readback filters quotes to its actual spec; Census, Forecast and Trace handle the shipped Perplexity seat and unstructured member calls without hidden failures.
+### Added
+
+- `squad_ask` asks one question to selected room members or everyone, without a tournament or judge. It returns each member’s reply and failure status, shares the existing MCP confirmation/status/result/cancel/list tools, remembers pending approvals and request retries across restarts, and cancels only that question’s work. Normal reply billing and the daily cap apply before provider calls.
+- Offline MCP coverage for a completely empty data directory, four- and seven-member tournaments under a $1 synthetic cap, calibration from prior calls, and full answers and critiques after restoring saved events with F7 details. Accounting coverage checks failed reservation top-ups, lowered caps, day rollover, unknown charges, clear, and duplicate settlement.
+
+### Fixed
+
+- Tournament cost previews now forecast a normal first pass across the actual roster instead of charging every slot at the most expensive member’s maximum token use. Recent successful calls for the same model and work kind calibrate expected tokens at current prices. History sizes use UTF-8 bytes, including non-ASCII text. The all-retry and replay upper bound is separately labelled `worstCaseUsd`.
+- Forward assembled prompt estimates through the runtime wrappers so admission can reserve the actual bounded request instead of falling back to a full context window. Tournament judging keeps its fixed high reasoning allowance even when the configured judge binding is lower.
+- Tournament admission reserves a buffered forecast with at least one full bounded attempt. The ledger grows that pool only after checking the daily limit, atomically before each provider start. A large hypothetical retry budget no longer blocks an otherwise affordable run; work stops before a later call if it cannot fit. Started calls with unknown charges keep their reservations.
+- MCP daily-budget refusals preserve the daily-max/spend diagnostic and add the expected cost, reservation, limit and practical next steps. Document automatic session creation and the existing F7/scroll/export controls for finished contests after resume; both paths already work on the v0.6.0 base.
+- Make the retry feed test wait for durable publication instead of sleeping 100 ms. Keep the PRD recovery checks and allow their longer 28–29-call sweeps 180 seconds; observed runs were still progressing at the former 90-second deadline. These changes do not alter provider timeouts or budget enforcement.
 
 ## [0.6.0] - 2026-11-30
 

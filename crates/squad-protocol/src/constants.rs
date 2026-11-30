@@ -243,7 +243,9 @@ pub fn effective_effort(
     kind: &crate::work::WorkKind,
     bound: crate::config::ReasoningEffort,
 ) -> crate::config::ReasoningEffort {
-    if kind.new_mode_judge() {
+    if *kind == crate::work::WorkKind::JudgeTournament {
+        DEFAULT_FINAL_JUDGE_REASONING_EFFORT
+    } else if kind.new_mode_judge() {
         NEW_MODE_JUDGE_REASONING_EFFORT
     } else if *kind == crate::work::WorkKind::JudgeRound {
         ROUND_JUDGE_REASONING_EFFORT

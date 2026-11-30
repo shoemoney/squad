@@ -234,3 +234,55 @@ fn unbounded_search_charges_cannot_be_admitted_as_one_search() {
         a::CatalogPrices::for_model("perplexity/sonar-pro-search", &pricing, &supported).unwrap();
     assert_eq!(prices.fixed, 0.018);
 }
+
+mod support;
+#[test]
+fn rolling_plan_topups_fail_atomically_and_preserve_unknown_shares_across_days_and_clear() {
+    use rusqlite::params;
+    let store = Store::open(":memory:").unwrap();
+    let event = support::event(&store);
+    let mut first = grant();
+    first.work.trigger_event_id = event.base.id;
+    let mut second = first.clone();
+    second.work.work_id = WorkId::new();
+    second.work.message_id = MessageId::new();
+    let contest = ContestId::new();
+    let plan = PlanId::new();
+    store.call(move |db| {
+        let tx=db.transaction()?;
+        tx.execute("INSERT INTO catalog VALUES ('test/model',1000000,65536,'{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}','[\"reasoning\"]','2026-11-24T00:00:00Z')",[])?;
+        tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,plan_json) VALUES (?,'tournament',1,1,'{}',0,'{\"base\":{\"settings\":{\"rollingReservation\":true}}}')",[contest.to_string()])?;
+        for g in [&mut first,&mut second] {
+            squad_store::work::insert(&tx,&g.work,&g.binding,None)?;
+            g.work.contest_id=Some(contest);
+            tx.execute("UPDATE work SET attempt=1,contest_id=?,scheduling_meta=json_set(scheduling_meta,'$.planId',?,'$.attemptReservationMicros',9000) WHERE work_id=?",params![contest.to_string(),plan.to_string(),g.work.work_id.to_string()])?;
+        }
+        let pool=format!("plan:{plan}");
+        a::reserve(&tx,&pool,None,"2026-11-24",1000,10000)?;
+        tx.execute("UPDATE reservations SET plan_id=?,contest_id=? WHERE reservation_id=?",params![plan.to_string(),contest.to_string(),pool])?;
+        a::start_priced(&tx,&first,chrono::Utc::now(),"2026-11-24",Some(20),10000)?;
+        let unit=a::daily(&tx,"2026-11-24")?.reserved_micros;
+        assert!(unit>1000 && unit<9000,"exact dispatch reserve: {unit}");
+        let before=a::daily(&tx,"2026-11-24")?;
+        assert!(matches!(a::start_priced(&tx,&second,chrono::Utc::now(),"2026-11-24",Some(20),10000),Err(squad_store::StoreError::Domain(ErrorCode::DAILY_MAX_REACHED,_))));
+        assert_eq!(a::daily(&tx,"2026-11-24")?,before,"failed topup leaked a hold");
+        assert_eq!(tx.query_row("SELECT COUNT(*) FROM attempts",[],|r|r.get::<_,i64>(0))?,1);
+        assert!(a::start_priced(&tx,&second,chrono::Utc::now(),"2026-11-25",Some(20),unit-1).is_err());
+        assert_eq!(a::daily(&tx,"2026-11-24")?,before);
+        a::start_priced(&tx,&second,chrono::Utc::now(),"2026-11-25",Some(20),10000)?;
+        assert_eq!(a::daily(&tx,"2026-11-24")?.reserved_micros,unit);
+        assert_eq!(a::daily(&tx,"2026-11-25")?.reserved_micros,unit);
+        squad_store::clear::content(&tx)?;
+        assert_eq!(a::daily(&tx,"2026-11-24")?.reserved_micros,unit,"unknown started calls survive clear");
+        for (g,day,cost) in [(&first,"2026-11-24",0.0001),(&second,"2026-11-25",0.00015)] {
+            let mut billed=usage(g,day,Some(cost),UsageOutcome::Completed);
+            billed.contest_id=Some(contest);
+            a::reconcile(&tx,&billed)?;
+            a::reconcile(&tx,&billed)?;
+            let balance=a::daily(&tx,day)?;
+            assert_eq!((balance.spent_micros,balance.reserved_micros,balance.unknown_calls),(a::reported_micros(cost).unwrap(),0,0));
+        }
+        tx.commit()?;
+        Ok(())
+    }).unwrap();
+}

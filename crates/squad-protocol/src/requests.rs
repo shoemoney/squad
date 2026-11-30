@@ -14,6 +14,21 @@ pub enum OpenMode {
 // Keep the shared by-value API specified by section 02.
 #[allow(clippy::large_enum_variant)]
 pub enum Request {
+    /// Durable ordinary-question preview for noninteractive clients.
+    QuestionStart {
+        input: UserMessageInput,
+        parsed: ParsedInput,
+        preconfirmed: bool,
+    },
+    QuestionConfirm {
+        request_id: EventId,
+        run_id: EventId,
+        confirm: bool,
+    },
+    QuestionCancel {
+        request_id: EventId,
+        run_id: EventId,
+    },
     HumanAnswer {
         request_id: EventId,
         contest_id: ContestId,

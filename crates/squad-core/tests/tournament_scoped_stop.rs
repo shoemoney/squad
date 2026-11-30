@@ -171,7 +171,10 @@ async fn over_cap_tournament_is_refused_without_creating_a_contest() {
         text.starts_with(
             "Daily max of $0.05 reached. Raise SQUAD_DAILY_MAX_USD or wait until tomorrow. (Spent $"
         ) && text.contains(" today; this request needs up to $")
-            && text.ends_with(" reserved.)"),
+            && text.contains(" reserved.) Expected cost $")
+            && text.contains("reservation $")
+            && text.contains("daily limit $0.050000")
+            && text.contains("Choose fewer or cheaper members"),
         "{text}"
     );
     let state = room.try_state().await.unwrap();
