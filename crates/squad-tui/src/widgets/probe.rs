@@ -8,6 +8,7 @@ pub struct ProbeView {
     pub banner_mode: Option<squad_core::banner::BannerMode>,
     pub banner_art: Option<std::sync::Arc<squad_core::banner::RenderedBanner>>,
     pub matrix_collapsed: bool,
+    pub seen_events: std::collections::BTreeSet<EventId>,
     pub setup: Option<ProbeSetup>,
     pub state: Option<ProbeState>,
     pub explanations: Vec<(String, ProbeExplanation)>,
@@ -21,7 +22,9 @@ impl ProbeView {
         self.matrix_collapsed = !self.matrix_collapsed;
     }
     pub fn apply(&mut self, event: &CommittedEnvelope) {
-        self.apply_payload(&event.content, &event.base.sender);
+        if self.seen_events.insert(event.base.id) {
+            self.apply_payload(&event.content, &event.base.sender);
+        }
     }
     pub fn apply_payload(&mut self, payload: &EnvelopePayload, actor: &Actor) {
         let author = actor.to_string();
@@ -215,6 +218,10 @@ pub fn render(view: &ProbeView, area: Rect, buf: &mut Buffer, palette: &Palette)
                 continue;
             }
             let Some(node) = r.decision_tree.nodes.get(&id) else {
+                p.line(
+                    &format!("Decision tree incomplete: missing node {id}"),
+                    body,
+                );
                 continue;
             };
             let line = match node {
@@ -224,12 +231,21 @@ pub fn render(view: &ProbeView, area: Rect, buf: &mut Buffer, palette: &Palette)
                     branches,
                     unexpected,
                 } => {
+                    let rect = p.line(
+                        &format!("├── {id}: check {check_id}; measure {measurement}"),
+                        body,
+                    );
+                    if !rect.is_empty() {
+                        for x in rect.x..rect.x + 3.min(rect.width) {
+                            out.connectors.push((x, rect.y));
+                        }
+                    }
                     pending.push((unexpected.to_string(), true));
                     for (outcome, next) in branches.iter().rev() {
                         pending.push((next.to_string(), false));
                         p.line(&format!("Result {outcome} → {next}"), body);
                     }
-                    format!("├── {id}: check {check_id}; measure {measurement}")
+                    continue;
                 }
                 ProbeNode::Leaf {
                     remaining,

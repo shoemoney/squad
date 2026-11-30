@@ -4,10 +4,9 @@ expression: result
 ---
 Hunting
 CENSUS
-Estimate unavailable
 Pass 1 · plan version 1 · hunting
 Plan 1: Build a database.
-Sources:
+Sources: 0 committed events
 CENSUS · pass 1 · plan version 1
 Nothing found yet.
 Models share blind spots; the true number still unfound is at least this estimate.
@@ -19,10 +18,9 @@ Pass 1 · plan 1: new 0, cumulative 0, singletons 0
 Send singletons to $grill.
 Rating
 CENSUS
-Estimate unavailable
 Pass 1 · plan version 1 · rating
 Plan 1: Build a database.
-Sources:
+Sources: 0 committed events
 CENSUS · pass 1 · plan version 1
 Nothing found yet.
 Models share blind spots; the true number still unfound is at least this estimate.
@@ -34,10 +32,9 @@ Pass 1 · plan 1: new 0, cumulative 0, singletons 0
 Send singletons to $grill.
 WaitingForPlan
 CENSUS
-Estimate unavailable
 Pass 1 · plan version 1 · waiting for plan
 Plan 1: Build a database.
-Sources:
+Sources: 0 committed events
 CENSUS · pass 1 · plan version 1
 Nothing found yet.
 Models share blind spots; the true number still unfound is at least this estimate.
@@ -51,10 +48,9 @@ Send singletons to $grill.
 contest claim.
 Stopped
 CENSUS
-Estimate unavailable
 Pass 1 · plan version 1 · stopped
 Plan 1: Build a database.
-Sources:
+Sources: 0 committed events
 CENSUS · pass 1 · plan version 1
 Nothing found yet.
 Models share blind spots; the true number still unfound is at least this estimate.
@@ -66,10 +62,9 @@ Pass 1 · plan 1: new 0, cumulative 0, singletons 0
 Send singletons to $grill.
 Failed
 CENSUS
-Estimate unavailable
 Pass 1 · plan version 1 · failed
 Plan 1: Build a database.
-Sources:
+Sources: 0 committed events
 CENSUS · pass 1 · plan version 1
 Nothing found yet.
 Models share blind spots; the true number still unfound is at least this estimate.
@@ -81,11 +76,10 @@ Pass 1 · plan 1: new 0, cumulative 0, singletons 0
 Send singletons to $grill.
 Complete
 CENSUS
-Estimate unavailable
 Pass 1 · plan version 1 · complete
 Pass limit reached
 Plan 1: Build a database.
-Sources:
+Sources: 0 committed events
 CENSUS · pass 1 · plan version 1
 Nothing found yet.
 Models share blind spots; the true number still unfound is at least this estimate.

@@ -86,9 +86,9 @@ Explanation 00000000-0000-4000-8000-000000000006
 00000000-0000-4000-8000-000000000002: cannot predict · Cannot infer this
 indicator from the explanation
 Decision tree
+├── root: check 00000000-0000-4000-8000-000000000001; measure Indicator color
 Result red → red
 Result green → green
-├── root: check 00000000-0000-4000-8000-000000000001; measure Indicator color
 └── green: 00000000-0000-4000-8000-000000000003, 00000000-0000-4000-8000-
 000000000004, 00000000-0000-4000-8000-000000000006 remain · Review remaining
 possibilities

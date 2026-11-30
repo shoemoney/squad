@@ -41,14 +41,10 @@ impl CensusView {
         }
         for plan in &self.plans {
             out.push_str(&format!(
-                "Plan {}: {}\nSources: {}\n",
+                "Plan {}: {}\nSources: {} committed events\n",
                 plan.version,
                 plan.text,
-                plan.source_event_ids
-                    .iter()
-                    .map(ToString::to_string)
-                    .collect::<Vec<_>>()
-                    .join(", ")
+                plan.source_event_ids.len()
             ));
         }
         for hunt in &self.hunts {
@@ -85,16 +81,34 @@ pub struct CensusRects {
 pub fn render(view: &CensusView, area: Rect, buf: &mut Buffer, palette: &Palette) -> CensusRects {
     let mut p = Painter::new(area, buf, 0);
     let banner = p.text("CENSUS", Style::default().fg(palette.chrome()));
-    let estimate_graphic = p.text(
-        "Estimate unavailable",
-        Style::default().fg(palette.chrome()),
-    );
-    for line in view.text().lines().skip(1) {
-        p.text(line, Style::default());
-    }
+    // The committed report below owns the estimate, including unavailable cases.
+    let estimate_graphic = Rect::default();
+    let text = view.text();
+    let content = text.lines().skip(1).collect::<Vec<_>>().join("\n");
+    let content_height = 1 + if content.is_empty() {
+        0
+    } else {
+        ratatui::widgets::Paragraph::new(content.clone())
+            .wrap(ratatui::widgets::Wrap { trim: false })
+            .line_count(area.width)
+    };
+    // Match the measured wrapping instead of the painter's independent wrapper.
+    use ratatui::widgets::Widget;
+    let body_y = area.y.saturating_add(1).min(area.bottom());
+    ratatui::widgets::Paragraph::new(content)
+        .wrap(ratatui::widgets::Wrap { trim: false })
+        .render(
+            Rect::new(
+                area.x,
+                body_y,
+                area.width,
+                area.bottom().saturating_sub(body_y),
+            ),
+            buf,
+        );
     CensusRects {
         banner,
         estimate_graphic,
-        content_height: usize::from(area.height),
+        content_height,
     }
 }

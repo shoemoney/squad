@@ -20,6 +20,20 @@ All notable changes to Squad will be documented in this file, following
 - Keep older result-card exports attached to their owning contest, including cached cards as soon as a newer same-mode contest appears, and simplify report headings, duplicate Debug differentials, Forecast pools, Decide matrices and fitted Rank score precision.
 - Context help leads with confirmation, cost and export recovery steps, distinguishes contest targets from destination failures, and teaches latest-mode exports. Human pauses avoid repeated question and answer reference text.
 - Help search accepts displayed key aliases such as `Ctrl+L`, `C-l` and `ctrl l`, and matches complete slash commands and mode names. Report help names executable export targets.
+- Decide omits missing matrix sections and empty reason rows; loading mode views retain visible content.
+- Readback labels each nonempty rewrite with its round and omits empty rewrite sections.
+- Forge labels unordered ballots accurately and suppresses the fusion verdict claim until a judge verdict exists.
+- Probe deduplicates committed evidence by event ID, renders checks before branches and explains incomplete trees.
+- Forecast clamps and orders finite range endpoints, omits invalid bands and waits for pooled evidence before showing its heading.
+- Negotiate wraps multiline messages safely in both layouts, labels empty messages and omits empty preparation headings.
+- Blow It Up selects the latest report, strips its header by marker and colors severity with existing palette roles.
+- Survey places graphics after measured wrapped text, uses palette roles and caches banner configuration.
+- Crosscheck uses sampled counts and readable audit facts, conditional acceptance guidance and default body text.
+- PRD hides empty sections and nonexistent trees, marks unknown decisions and rejects stale state.
+- Tune counts completed executions within the active step and generation and labels reporting as reporting.
+- Grill distinguishes missing setup from zero counters, humanizes wire labels and retains later valid updates.
+- Debate reserves pending scoring for completed live rounds, shows missing values as dashes and bounds score graphics.
+- Census omits its uncomputed estimate row, counts source events and measures wrapped content.
 
 ## [0.5.0] - 2026-11-29
 

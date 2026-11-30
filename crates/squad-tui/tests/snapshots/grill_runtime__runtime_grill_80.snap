@@ -2,12 +2,11 @@
 source: crates/squad-tui/tests/grill_runtime.rs
 expression: text
 ---
-▾ GRILL · COMPLETE
+▾ GRILL · complete
 Leader @alpha · grillers beta
-
 Shared floor: leader and grillers receive committed plans, questions and
 answers. Non-participants receive nothing.
-GRILL_ROUNDS 1 · round 1 · turn beta · plan v2
+Rounds 1 · round 1 · turn beta · plan v2
 questions asked 1 · passed 0
 GRILL ROUND 1
 beta ▸ grills ▸ alpha · complete
@@ -20,5 +19,5 @@ Plan changes: Bound the queue.
 Use a bounded queue and backpressure.
 FINAL PLAN
 Use a bounded queue and backpressure.
-rounds_complete
+rounds complete
 ▸ QUESTION-AND-ANSWER APPENDIX

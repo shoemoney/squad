@@ -3,7 +3,6 @@ use crate::fx::survey::{Level, Motion, SurveyEffect, Votes};
 use ratatui::{
     buffer::Buffer,
     layout::Rect,
-    style::Color,
     widgets::{Paragraph, Widget, Wrap},
 };
 use squad_protocol::*;
@@ -94,11 +93,21 @@ pub fn render_geometry(
     area: Rect,
     buffer: &mut Buffer,
 ) -> (usize, Rect, Vec<(String, Rect)>) {
-    let mode = match std::env::var("SQUAD_BANNERS").as_deref() {
-        Ok("off") => squad_core::banner::BannerMode::Off,
-        Ok("compact") => squad_core::banner::BannerMode::Compact,
-        _ => squad_core::banner::BannerMode::On,
-    };
+    render_geometry_with_palette(view, area, buffer, palette())
+}
+pub fn render_geometry_with_palette(
+    view: &SurveyView,
+    area: Rect,
+    buffer: &mut Buffer,
+    palette: &crate::fx::Palette,
+) -> (usize, Rect, Vec<(String, Rect)>) {
+    static MODE: std::sync::LazyLock<squad_core::banner::BannerMode> =
+        std::sync::LazyLock::new(|| match std::env::var("SQUAD_BANNERS").as_deref() {
+            Ok("off") => squad_core::banner::BannerMode::Off,
+            Ok("compact") => squad_core::banner::BannerMode::Compact,
+            _ => squad_core::banner::BannerMode::On,
+        });
+    let mode = *MODE;
     let banner = squad_core::banner::render("SURVEY", area.width as usize, mode);
     let bh = banner.height().min(area.height as usize) as u16;
     for (i, line) in banner.lines.iter().take(bh as usize).enumerate() {
@@ -111,16 +120,9 @@ pub fn render_geometry(
         );
     }
     let text = view.text();
-    let width = area.width.max(1) as usize;
-    let lines = text
-        .lines()
-        .map(|s| {
-            unicode_width::UnicodeWidthStr::width(s)
-                .max(1)
-                .div_ceil(width)
-        })
-        .sum::<usize>();
-    Paragraph::new(text).wrap(Wrap { trim: false }).render(
+    let paragraph = Paragraph::new(text).wrap(Wrap { trim: false });
+    let lines = paragraph.line_count(area.width);
+    paragraph.render(
         Rect::new(area.x, area.y + bh, area.width, area.height - bh),
         buffer,
     );
@@ -155,7 +157,11 @@ pub fn render_geometry(
             rect,
             Duration::ZERO,
             narrow,
-            [Color::Green, Color::Red, Color::Yellow],
+            [
+                palette.role(crate::fx::Role::Success),
+                palette.role(crate::fx::Role::Error),
+                palette.role(crate::fx::Role::Warning),
+            ],
         );
         graphics.push((m.claim_id.clone(), rect));
         y = y.saturating_add(height);
@@ -173,4 +179,18 @@ pub fn votes(t: &SurveyTally) -> Votes {
         unsure: t.unsure,
         missing: t.missing,
     }
+}
+
+// Compatibility entry points have no palette argument. Resolve their fallback once;
+// composition also maps the final frame through the room's active palette.
+pub(crate) fn palette() -> &'static crate::fx::Palette {
+    static PALETTE: std::sync::LazyLock<crate::fx::Palette> = std::sync::LazyLock::new(|| {
+        let caps = crate::fx::TerminalCaps::detect(false).ok();
+        crate::fx::Palette::with_mode(
+            caps.as_ref()
+                .map_or(crate::fx::ColorTier::NoColor, |c| c.color),
+            caps.map_or(crate::fx::ThemeMode::Mono, |c| c.theme),
+        )
+    });
+    &PALETTE
 }

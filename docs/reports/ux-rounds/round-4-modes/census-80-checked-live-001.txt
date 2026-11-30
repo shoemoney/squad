@@ -1,0 +1,24 @@
+ SQUAD   /   01a22a55-31ce-7730-a066-70bb61fe14e1
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $2.66 · remaining $197.33 · 6 unknown
+member0 · 0      │Members: member0, member1, member2, member3, member4, member5
+think W0 L0      │· 2 passes · 28 normal calls · 60 reserved attempts
+member1 · 1      │Pass 1 · plan version 1 · hunting
+think W0 L0      │Plan 1: Build a database service
+member2 · 2      │Sources: 0 committed events
+think W0 L0      │Report in progress
+member3 · 3      │Step 1 · fan out · 6 assignments
+think W0 L0      │Blind: members cannot see one another's findings
+member4 · 4      │member0 · queued
+think W0 L0      │member1 · queued
+member5 · 5      │member2 · queued
+think W0 L0      │member3 · queued
+                 │member4 · queued
+                 │member5 · queued
+
+Next: Cost unknown: pending is a held reserve, unknown counts calls without a
+final cost. Accounting settles later; Esc dismisses this notice.
+
+
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

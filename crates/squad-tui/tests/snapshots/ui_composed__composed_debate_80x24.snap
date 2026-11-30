@@ -19,7 +19,7 @@ idle W0 L0       │▌  receipts and p99 draw time in the same rehearsal. Fail
                  │▌  the release if either regresses. Keep the writer small,
                  │▌  keep input immediate, and let a deterministic demo prove
                  │▌  the product before a real provider is connected.
-                 │Round 3 · claude 8 : 7 openai · tally 24 : 21
+                 │Round 3 · claude  8 :  7 openai · tally 24 : 21
                  │Round tally
                  │claude 24 [━━━━━━━━━━━━━━━━━━━━━━━━] 21 openai
 

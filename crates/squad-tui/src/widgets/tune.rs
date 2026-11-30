@@ -32,16 +32,14 @@ pub fn lines(s: &TuneState) -> Vec<String> {
             format!("GENERATION {}", s.round)
         }
         TuneStatus::HoldoutExecuting | TuneStatus::HoldoutScoring => "HELD OUT".into(),
-        TuneStatus::Complete | TuneStatus::Failed | TuneStatus::Reporting | TuneStatus::Stopped => {
-            "RESULT".into()
-        }
+        TuneStatus::Complete | TuneStatus::Failed | TuneStatus::Stopped => "RESULT".into(),
         _ => squad_protocol::human::label(&s.state),
     };
     vec!["TUNE".into(), divider]
 }
 pub fn render(view: &View) -> Vec<String> {
     let Some(s) = &view.state else {
-        return vec![];
+        return vec!["TUNE".into(), "Waiting for committed state".into()];
     };
     let mut out = lines(s);
     let artifacts: Vec<_> = view
@@ -90,7 +88,11 @@ pub fn render(view: &View) -> Vec<String> {
     }
     let executions = artifacts
         .iter()
-        .filter(|a| a.artifact_kind.as_str() == "tune.execute")
+        .filter(|a| {
+            a.artifact_kind.as_str() == "tune.execute"
+                && Some(a.step_id) == s.step_id
+                && a.round == Some(s.round)
+        })
         .count();
     if matches!(
         s.state,

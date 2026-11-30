@@ -1,0 +1,24 @@
+ SQUAD   /   01a22a52-4eec-772d-ae8f-495351f624b6
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $1.62 · remaining $198.37 · 6 unknown
+member0 · 0      │  Will the project launch by 2027-12-31?
+think W1 L0      │  Resolve 2027-12-31: Public production release
+member1 · 1      │  Source: Official release notes
+think W0 L1      │  Void: Void if project ceases
+member2 · 2      │  member0: 20%
+think W0 L0      │  member1: 30%
+member3 · 3      │  member2: 40%
+think W0 L0      │  member3: 50%
+member4 · 4      │  member4: 60%
+think W0 L0      │  member5: 70%
+member5 · 5      │  POOLED
+think W0 L0      │  Pooled 44.7% · spread of the room 26.3%–64.8%
+                 │  0% [          │  ░░│░░░░│░█░░│░░░░│░░  │               ]
+                 │  100%
+
+Next: Cost unknown: pending is a held reserve, unknown counts calls without a
+final cost. Accounting settles later; Esc dismisses this notice.
+
+
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

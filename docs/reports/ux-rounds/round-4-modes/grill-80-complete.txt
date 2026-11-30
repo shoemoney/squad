@@ -1,0 +1,24 @@
+ SQUAD   /   01a22a5e-08f3-758e-b74b-7bdd671e2766
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0      │  SOURCE_fixture/member4
+idle W1 L0
+member1 · 1      │member5 · complete
+idle W0 L1       │  SOURCE_fixture/member5
+member2 · 2
+idle W0 L0       │GRILL
+member3 · 3      │  Complete
+idle W0 L0       │  rounds complete
+member4 · 4      │  Save the result: /save
+idle W0 L0       │  Plan v3 · round 2
+member5 · 5      │  A complete revised plan with bounded queues and
+idle W0 L0       │  backpressure.
+                 │  FINAL PLAN v3 · item
+                 │  A complete revised plan with bounded queues and
+                 │  backpressure.
+                 │  /save · /export grill · F7 details
+
+grill · Complete · Revised plan: A complete revised plan with bounded queues…
+/save · /export grill · F7 details · Esc dismiss
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

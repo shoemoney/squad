@@ -1,0 +1,42 @@
+ SQUAD   /   01a22a54-6b12-72ec-83ad-760dcbc13296
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $2.66 · remaining $197.33
+member0 · 0          │CENSUS
+idle W0 L0           │Members: member0, member1, member2, member3, member4, member5 · 2 passes · 28 normal calls · 60 reserved attempts
+n/a tok · n/a        │Pass 1 · plan version 1 · hunting
+member1 · 1          │Plan 1: Build a database service
+idle W0 L0           │Sources: 0 committed events
+n/a tok · n/a        │Report in progress
+member2 · 2          │Step 1 · fan out · 6 assignments
+idle W0 L0           │Blind: members cannot see one another's findings
+n/a tok · n/a        │member0 · queued
+member3 · 3          │member1 · queued
+idle W0 L0           │member2 · queued
+n/a tok · n/a        │member3 · queued
+member4 · 4          │member4 · queued
+idle W0 L0           │member5 · queued
+n/a tok · n/a
+member5 · 5
+idle W0 L0
+n/a tok · n/a
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Waiting for acknowledgement…
+
+
+
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
