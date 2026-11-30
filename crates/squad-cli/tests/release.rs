@@ -889,7 +889,7 @@ async fn room_export_works_offline_while_the_room_is_locked_and_other_commands_r
         2,
     )
     .await;
-    assert_eq!(blocked.status.code(), Some(1), "{blocked:?}");
+    assert_eq!(blocked.status.code(), Some(5), "{blocked:?}");
     assert!(!stderr(&blocked).is_empty());
     assert_eq!(server.captured_bodies().await.len(), posts);
 }
@@ -989,7 +989,7 @@ async fn every_contest_scope_exports_from_the_release_binary_while_locked() {
             .args(["export", other, &id, "--data-dir", "data"])
             .output()
             .unwrap();
-        assert_eq!(mismatch.status.code(), Some(1), "{scope} as {other}");
+        assert_eq!(mismatch.status.code(), Some(2), "{scope} as {other}");
         assert!(mismatch.stdout.is_empty());
     }
 }
@@ -1046,7 +1046,7 @@ async fn grill_scope_exports_after_a_plan_is_grilled_while_locked() {
         .args(["export", "tournament", &id, "--data-dir", "data"])
         .output()
         .unwrap();
-    assert_eq!(mismatch.status.code(), Some(1));
+    assert_eq!(mismatch.status.code(), Some(2));
 }
 
 #[tokio::test]
@@ -1430,6 +1430,6 @@ fn seeded_census_report_exports_offline_and_a_stopped_census_carries_its_caveat(
             .args(["export", "debate", &id.to_string(), "--data-dir", "data"])
             .output()
             .unwrap();
-        assert_eq!(wrong.status.code(), Some(1));
+        assert_eq!(wrong.status.code(), Some(2));
     }
 }

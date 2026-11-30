@@ -99,16 +99,24 @@ impl Backend {
             RoomSlot::Open(_) => return Ok(slot),
             RoomSlot::Unopened => {}
         }
-        let config = self.config.as_ref().map_err(|_| {
+        let config = self.config.as_ref().map_err(|message| {
             BackendError::new(
                 ErrorCode::CONFIG_INVALID,
-                "Valid Squad configuration and an OpenRouter API key are required.",
+                crate::explain::human(ErrorCode::CONFIG_INVALID, message, "squad doctor"),
             )
         })?;
         let room = RoomHandle::open(config.clone(), "main", OpenMode::Interactive)
             .await
             .map_err(|error| {
-                BackendError::new(error.code, "Could not open the configured room.")
+                let message = config.openrouter_api_key.redact(&error.message);
+                BackendError::new(
+                    error.code,
+                    squad_tui::markdown::sanitize(&crate::explain::human(
+                        error.code,
+                        &message,
+                        "squad mcp",
+                    )),
+                )
             })?;
         *slot = RoomSlot::Open(Box::new(room));
         Ok(slot)

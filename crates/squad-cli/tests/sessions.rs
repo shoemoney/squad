@@ -277,8 +277,8 @@ async fn cli_bare_launch_creates_fresh_and_prefix_export_selects_transcript() {
     assert!(!output.status.success()); // piped stdin cannot initialize a terminal
     assert!(String::from_utf8_lossy(&output.stderr).contains("needs an interactive terminal"));
     let newest = launch(root.path(), &["squad", "-r"]);
-    assert_ne!(first.id, newest.id);
-    assert!(events(&newest.data_dir).is_empty());
+    assert_eq!(first.id, newest.id);
+    assert_eq!(events(&newest.data_dir), before);
     assert_eq!(events(&first.data_dir), before);
     let output = invoke(&["export", "room", "-r", &first.id[..35]]);
     assert!(output.status.success(), "{output:?}");

@@ -25,9 +25,21 @@ pub struct SquadMcp {
 fn result(value: Result<Value, BackendError>) -> CallToolResult {
     match value {
         Ok(value) => CallToolResult::structured(value),
-        Err(error) => CallToolResult::structured_error(json!({
-            "code": error.code, "message": error.message,
-        })),
+        Err(error) => {
+            let message = squad_tui::markdown::sanitize(&crate::explain::human(
+                error.code,
+                &error.message,
+                "squad mcp",
+            ));
+            let fix = message
+                .lines()
+                .find_map(|line| line.strip_prefix("Fix: "))
+                .map(str::to_owned)
+                .unwrap_or_else(|| crate::explain::fix(error.code));
+            CallToolResult::structured_error(json!({
+                "code": error.code, "message": squad_tui::markdown::sanitize(&crate::explain::scrub(&error.message)), "fix": fix,
+            }))
+        }
     }
 }
 
@@ -49,7 +61,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Start a multi-model elimination tournament for a brief, such as selecting the best comprehensive product/build plan. Omit participants for @all. Returns a runId immediately; poll status and retrieve result separately. confirm=true requires the server flag --allow-self-confirm; the configured daily cap always applies. Supply a stable request_id UUID when retrying to avoid duplicate runs.",
+        description = "Start a multi-model elimination tournament for a brief, such as selecting the best comprehensive product/build plan. Omit participants for @all. Returns a runId immediately; poll status and retrieve result separately. Paid work starts automatically when estimated cost is at or below SQUAD_DEBATE_CONFIRM_USD (default $2); larger estimates require human approval unless --allow-self-confirm allows the client to confirm=true. SQUAD_DAILY_MAX_USD (default $150 per day) always applies; there is no per-run hard cap. Returns estimatedUsd and reservedUsd even for automatic starts. Supply a stable request_id UUID when retrying to avoid duplicate runs.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
@@ -65,7 +77,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Approve or decline the cost preview of a pending tournament. Use its runId and confirm=true to begin paid model calls (requires --allow-self-confirm), or false to decline.",
+        description = "Approve or decline the cost preview of a pending tournament. Use its runId and confirm=true to begin paid model calls (requires --allow-self-confirm), or false to decline. Paid runs at or below SQUAD_DEBATE_CONFIRM_USD (default $2) start automatically. SQUAD_DAILY_MAX_USD (default $150 per day) always applies.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
@@ -122,7 +134,7 @@ impl ServerHandler for SquadMcp {
     fn get_info(&self) -> ServerConfig {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(Implementation::new("squad", env!("CARGO_PKG_VERSION")))
-            .with_instructions("Squad runs model tournaments through its normal room engine. Start returns a runId; status/result are separate calls. Pending cost previews require explicit confirmation. Reuse request_id when retrying starts. Results are proposals, not evidence that a plan was built or tested. Never send credentials in a brief.")
+            .with_instructions("Squad runs model tournaments through its normal room engine. Start returns a runId; status/result are separate calls. Paid work at or below SQUAD_DEBATE_CONFIRM_USD (default $2) starts automatically. Larger cost previews require confirmation; SQUAD_DAILY_MAX_USD (default $150 per day) always applies. Reuse request_id when retrying starts. Results are proposals, not evidence that a plan was built or tested. Never send credentials in a brief.")
     }
 }
 

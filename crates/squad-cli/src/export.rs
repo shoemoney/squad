@@ -11,15 +11,27 @@ pub fn open_readonly(data_dir: &Path) -> rusqlite::Result<Connection> {
     db.busy_timeout(std::time::Duration::from_secs(5))?;
     Ok(db)
 }
-pub fn run(data_dir: &Path, args: &Export, stdout: &mut dyn Write) -> Result<(), String> {
-    let markdown = squad_core::room::export_offline(data_dir, "main", args.scope.clone(), args.id)
-        .map_err(|error| error.to_string())?;
+pub fn run(
+    data_dir: &Path,
+    args: &Export,
+    stdout: &mut dyn Write,
+) -> Result<(), squad_core::room::RoomError> {
+    let markdown = squad_core::room::export_offline(data_dir, "main", args.scope.clone(), args.id)?;
     if let Some(path) = &args.output {
-        std::fs::write(path, markdown)
-            .map_err(|_| format!("Could not write export: {}.", path.display()))?;
+        std::fs::write(path, markdown).map_err(|_| {
+            squad_core::room::RoomError::new(
+                squad_protocol::ErrorCode::DATA_DIR_NOT_WRITABLE,
+                format!("Could not write export: {}.", path.display()),
+            )
+        })?;
         writeln!(stdout, "{}", path.display())
     } else {
         write!(stdout, "{}", squad_tui::markdown::sanitize(&markdown))
     }
-    .map_err(|_| "Could not write export output.".to_owned())
+    .map_err(|_| {
+        squad_core::room::RoomError::new(
+            squad_protocol::ErrorCode::UNAVAILABLE,
+            "Could not write export output.",
+        )
+    })
 }

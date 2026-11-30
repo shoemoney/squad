@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Changed
 
+
+
 ### Fixed
 
 - Bare contest exports resolve the latest contest of the requested mode, including failed and resumed contests, before opening the destination editor; missing targets explain what is absent.
