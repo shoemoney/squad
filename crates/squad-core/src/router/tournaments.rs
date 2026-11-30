@@ -295,14 +295,6 @@ pub fn prepare(
         "tournament.identities",
         &serde_json::json!({"tokens":tokens}),
     )?;
-    if setup.jury == TournamentJury::Peers {
-        squad_store::contest_steps::private_map(
-            tx,
-            contest,
-            "tournament.voter",
-            &serde_json::json!({"prompt":include_str!("../../prompts/tournament.voter.md")}),
-        )?;
-    }
     let (normal, reserved) = if setup.jury == TournamentJury::Peers {
         super::tournament_jury::call_counts(entrants.len() as u32)
     } else {
@@ -310,6 +302,14 @@ pub fn prepare(
     };
     let pack = PromptPack::from_override_dir(config.and_then(|c| c.prompts.directory.as_deref()))
         .map_err(|_| invalid())?;
+    if setup.jury == TournamentJury::Peers {
+        squad_store::contest_steps::private_map(
+            tx,
+            contest,
+            "tournament.voter",
+            &serde_json::json!({"prompt":pack.template("tournament.voter").map_err(|_|invalid())?}),
+        )?;
+    }
     let mut history = 0_u64;
     for n in entrants {
         let len: i64 = tx.query_row(
@@ -345,7 +345,10 @@ pub fn prepare(
                 v.target = voter.to_string();
                 v.calls = 1;
                 v.attempts = 3;
-                v.template += include_str!("../../prompts/tournament.voter.md").len() as u64;
+                v.template += pack
+                    .template("tournament.voter")
+                    .map_err(|_| invalid())?
+                    .len() as u64;
                 planned.push(v);
             }
         }
