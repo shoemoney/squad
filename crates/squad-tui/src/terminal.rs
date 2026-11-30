@@ -109,7 +109,17 @@ pub fn query_synchronized_output<W: Write>(
 /// Put the terminal back now, whoever owns it: modes, screen and raw mode. Idempotent, and a
 /// later `TerminalGuard` drop finds nothing left to do. For paths that end the process.
 pub fn restore_now() -> io::Result<()> {
-    cleanup(None)
+    let result = cleanup(None);
+    // The caller may exit the process next. A competing cleanup must finish
+    // writing every restoration command before either caller can leave.
+    wait_for_restoration(&STATE);
+    result
+}
+
+fn wait_for_restoration(state: &AtomicU64) {
+    while state.load(Ordering::SeqCst) & RESTORING != 0 {
+        std::thread::sleep(Duration::from_millis(1));
+    }
 }
 
 const OWNED: u64 = 1;
@@ -251,7 +261,7 @@ impl TerminalGuard {
         async fn stand_by(mut signals: crate::event_loop::ExitSignals) {
             let signal = signals.wait().await;
             if !crate::event_loop::LOOP_OWNS_SIGNALS.load(Ordering::SeqCst) {
-                let _ = cleanup(None);
+                let _ = restore_now();
                 std::process::exit(128 + signal);
             }
         }
@@ -559,5 +569,29 @@ impl BackgroundReplies {
         }
         out.extend(held);
         out
+    }
+}
+
+#[cfg(test)]
+mod restoration_completion_tests {
+    use super::*;
+    use std::sync::{Arc, mpsc};
+
+    #[test]
+    fn process_exit_waits_for_the_competing_restoration_to_finish() {
+        let state = Arc::new(AtomicU64::new(RESTORING));
+        let (started, ready) = mpsc::channel();
+        let (finished, done) = mpsc::channel();
+        let waiting = state.clone();
+        let thread = std::thread::spawn(move || {
+            started.send(()).unwrap();
+            wait_for_restoration(&waiting);
+            finished.send(()).unwrap();
+        });
+        ready.recv_timeout(Duration::from_secs(1)).unwrap();
+        assert!(done.recv_timeout(Duration::from_millis(20)).is_err());
+        state.store(0, Ordering::SeqCst);
+        done.recv_timeout(Duration::from_secs(1)).unwrap();
+        thread.join().unwrap();
     }
 }

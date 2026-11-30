@@ -38,6 +38,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Signal exits wait for any concurrent terminal cleanup to finish, so startup
+  and room signal handlers cannot leave the alternate screen half-restored.
 - Startup locks release immediately when their owner exits, even if a concurrent
   subprocess briefly inherited a duplicate descriptor.
 - Zero-dollar budgets allow zero-price calls while continuing to refuse paid
