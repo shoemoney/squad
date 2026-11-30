@@ -107,7 +107,11 @@ fn frame(
     manager.post(buffer, buffer.area, clock.now());
     black_box(&buffer.content);
 }
+#[path = "support/long_session.rs"]
+mod long_session;
+
 fn benchmark(c: &mut Criterion) {
+    long_session::benchmark(c);
     // Warm allocations and check the actual frame workload before Criterion sampling.
     let (mut manager, clock, mut buffer, mut ctx) = setup();
     clock.advance(Duration::from_millis(80));
