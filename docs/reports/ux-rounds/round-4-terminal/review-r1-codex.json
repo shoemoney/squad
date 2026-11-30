@@ -1,0 +1,84 @@
+{
+  "commit": "e023d0d4e6229290f9ad6c86dada6f1192a3ac99",
+  "method": "Opened all 13 after screens (01, 03, 03b, 04, 04b, 05, 06, 07, 08, 09, 10, 11, 12) in each of kitty-dark-80x24, kitty-dark-140x42, kitty-light-80x24, kitty-mono-80x24, xterm16-dark-80x24 and xterm16-light-80x24: 78 Squad images. Viewed individually at native resolution (kitty compact 721x433, wide 1261x757, xterm compact 724x436; too-small 450x252). Also inspected the mono Model details title in a 300% nearest-neighbour crop. Fetched origin/docs/cook-polish-speed and extracted only its refs directory under /tmp/refs-review-r1-codex. Opened 20 reference images at native resolution: lazygit-main, lazygit-confirm, helix-edit and helix-picker for kitty-dark-80x24, kitty-dark-140x42, kitty-light-80x24, xterm-dark-80x24 and xterm-light-80x24. Compared matching terminal/theme/grid configurations; supplied references contain no mono configuration. Read polish/INDEX.md; never opened before images or other report folders. No code changes, builds or subagents.",
+  "scores": {
+    "visual_system": 8,
+    "focus_hierarchy": 7,
+    "spacing_density": 7,
+    "states_themes": 7
+  },
+  "overall": 7.25,
+  "findings": [
+    {
+      "severity": "medium",
+      "criterion": "states_themes",
+      "file": "docs/reports/ux-rounds/round-4-terminal/polish/after/kitty-mono-80x24--05-models.png",
+      "where": "Model details title in the upper border; also Diagnostics, Preflight and Start here titles in the corresponding mono screens",
+      "problem": "The reversed title uses pale grey letters on a pale grey block. It is substantially harder to read than the black-on-light Input label below. The most useful identifying text of the overlay loses contrast specifically in mono.",
+      "good_looks_like": "Use clearly dark text on the light title block, as the Input label already does in this same screenshot, or bright text on black with a separate focus marker. No supplied mono reference exists."
+    },
+    {
+      "severity": "medium",
+      "criterion": "focus_hierarchy",
+      "file": "docs/reports/ux-rounds/round-4-terminal/polish/after/kitty-dark-80x24--05-models.png",
+      "where": "Model details overlay versus bottom Input label, composer cursor and TRANSCRIPT key strip",
+      "problem": "The overlay is open, but Input remains bright yellow with a visible block cursor while the footer still says TRANSCRIPT. The overlay has a quiet border and muted title. These three competing ownership signals make the active keyboard target ambiguous. The same pattern appears in Diagnostics and Preflight and in the light/mono/16-colour equivalents.",
+      "good_looks_like": "Give the overlay the strongest focus treatment and a matching contextual key strip; quiet the underlying composer. lazygit-confirm-kitty-dark-80x24.png gives the popup a bright border and changes the footer to Confirm and Close/Cancel."
+    },
+    {
+      "severity": "medium",
+      "criterion": "spacing_density",
+      "file": "docs/reports/ux-rounds/round-4-terminal/polish/after/kitty-dark-140x42--07-preflight-confirm.png",
+      "where": "Preflight panel from the summary near the top to Y Confirm / N Cancel at the bottom",
+      "problem": "Four summary lines sit above roughly thirty empty rows, with confirmation actions detached at the bottom. The enormous frame adds scanning distance without adding information; at 80x24 the same summary wraps the remaining balance onto its own unlabelled line.",
+      "good_looks_like": "Size the confirmation panel to its content, keep actions close to the summary, and put estimate/reserve/remaining in deliberate labelled rows at compact widths. lazygit-confirm-kitty-dark-140x42.png demonstrates a compact confirmation box with nearby contextual actions."
+    },
+    {
+      "severity": "medium",
+      "criterion": "focus_hierarchy",
+      "file": "docs/reports/ux-rounds/round-4-terminal/polish/after/xterm16-light-80x24--06-debug.png",
+      "where": "Diagnostics legend and footer, compared with the main metric rows",
+      "problem": "The explanatory legend, repeated draw/feed summary, metrics and global footer all render in effectively the same black foreground and similar weight. The quiet-text hierarchy visible in kitty-light is largely lost, so secondary explanation competes with the values being inspected. The first-run xterm light view similarly gives all instructions nearly equal emphasis.",
+      "good_looks_like": "Preserve hierarchy through spacing, grouping and selective weight when the terminal cannot distinguish quiet foregrounds. helix-picker-xterm-light-80x24.png separates input, column headings and results structurally with a rule and aligned columns."
+    },
+    {
+      "severity": "medium",
+      "criterion": "spacing_density",
+      "file": "docs/reports/ux-rounds/round-4-terminal/polish/after/kitty-dark-80x24--12-failure-card.png",
+      "where": "Two visible failure cards and the four-row notice immediately above Input",
+      "problem": "Each card repeats the full provider error, multi-step retry instructions and unfinished-output sentence, then the bottom notice repeats the error and retry instructions again. Only two failed members fit in the transcript; repeated recovery prose consumes much of the 24-row screen and makes scanning which members failed harder.",
+      "good_looks_like": "Keep a short failure summary per member and present the shared recovery instructions once in a contextual region. Preserve the explicit failed/incomplete words. lazygit-confirm-kitty-dark-80x24.png illustrates a single concise foreground message and one contextual action strip."
+    },
+    {
+      "severity": "low",
+      "criterion": "visual_system",
+      "file": "docs/reports/ux-rounds/round-4-terminal/polish/after/kitty-dark-140x42--10-contest-finished.png",
+      "where": "Upper transcript report headings: ### Rejected outliers and ### item",
+      "problem": "The report exposes literal Markdown heading markers in normal-weight body text, whereas the debate result uses a framed VERDICT panel, accent section labels and a bold winner. This makes the survey report look like a raw text export embedded in an otherwise designed interface and weakens the common section-heading role.",
+      "good_looks_like": "Render report section titles using the same restrained heading role used in kitty-dark-140x42--09-debate-finished.png, with consistent spacing and no literal ### markers."
+    },
+    {
+      "severity": "low",
+      "criterion": "visual_system",
+      "file": "docs/reports/ux-rounds/round-4-terminal/polish/after/xterm16-dark-80x24--12-failure-card.png",
+      "where": "Failed reply headings and gutters, compared with 04-idle-after-replies in the same configuration",
+      "problem": "Failure keeps exactly the member identity colour and bold heading treatment used for complete replies; no additional shared visual failure marker appears beyond the words. A green failed reply and a magenta failed reply read first as member identities, requiring line-by-line reading to distinguish state.",
+      "good_looks_like": "Retain member colour for identity while adding a consistent non-colour failure marker and a shared error role for state text. This should remain readable in mono; no supplied reference depicts a directly equivalent multi-member failure list."
+    }
+  ],
+  "strongest_points": [
+    "Member identity colours consistently connect roster entries, transcript headings and gutters; names preserve identity when colour is absent.",
+    "Transcript focus has a continuous heavy gutter, while Input loses emphasis; this remains distinguishable in mono.",
+    "Kitty light uses readable dark text and quiet grey supporting text without losing the basic layout or border system.",
+    "Empty and too-small states have clear instructions; the too-small screen states both current and required dimensions and preserves a readable exit hint.",
+    "Compact verdicts fit their frame, name the winner clearly and keep score, decision and expansion guidance together."
+  ],
+  "not_assessed": [
+    "Motion, animation timing, flicker, streaming stability and transient rendering artefacts cannot be judged from still images.",
+    "Actual keyboard ownership, navigation, selection behaviour and resize transitions were not exercised.",
+    "Real long answers, long model names, multiline drafts and heavily populated histories are not demonstrated by these short fixture replies.",
+    "No dedicated command-palette, search-results or help overlay screenshots are present in the required screen set.",
+    "Mono has no matching supplied reference; the wide light configuration was outside the six inspected configurations.",
+    "Overall is the unweighted arithmetic mean of the four criterion scores."
+  ]
+}
