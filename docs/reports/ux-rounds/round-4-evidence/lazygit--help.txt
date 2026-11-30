@@ -1,0 +1,30 @@
+╭─[1]─Status─────────────────────╮╭─[0]─Unstaged changes───────────────────────────────────────────╮
+│Squad(docs-ux-round-4-01d0d16b89││                                                                │
+╰────────────────────────────────╯│                                                                │
+╭─[2]─Files - Worktrees - Submod─╮│                                                                │
+│▶ do╭─Keybindings───────────────────────────────────────────────────────(Type to filter)─────╮    │
+│    │              ─── Local                                                                 ▐    │
+│    │     <ctrl+o> Copy path to clipboard                                                    ▐    │
+│    │      <space> Stage                                                                     ▐    │
+│    │     <ctrl+b> Filter files by status                                                    │    │
+│    │            y Copy to clipboard...                                                      │    │
+╰────│            c Commit                                                                    │    │
+╭─[3]│            w Commit changes without pre-commit hook                                    │    │
+│  * │            A Amend last commit                                                         │    │
+│4m  │            C Commit changes using git editor                                           │    │
+│26m │     <ctrl+f> Find base commit for fixup                                                │    │
+│5h  │            e Edit                                                                      │    │
+│5h  │            o Open file                                                                 │    │
+│5h  │            i Ignore or exclude file...                                                 │    │
+╰────│            r Refresh files                                                             │    │
+╭─[4]│            s Stash                                                                     │    │
+│2529╰────────────────────────────────────────────────────────────────────────────────1 of 66─╯    │
+│006d4ac1 JS │ ○ fix(router): 🕰️ ││                                                                │
+│8dd2c2b1 JS │ ○ fix(palette): 🛡️││                                                                │
+│c235205b JS │ ○ test(tui): 🧪 co││                                                                │
+│306331c6 JS │ ○ test(tui): 🧪 dr││                                                                │
+╰───────────────────────1 of 300─╯╰────────────────────────────────────────────────────────────────╯
+╭─[5]─Stash──────────────────────╮╭─Command log────────────────────────────────────────────────────╮
+│                                ││an ambitious change!                                            │
+╰─────────────────────────0 of 0─╯╰────────────────────────────────────────────────────────────────╯
+Execute: <enter> | Close/Cancel: <esc>                                    Donate Ask Question 0.66.3

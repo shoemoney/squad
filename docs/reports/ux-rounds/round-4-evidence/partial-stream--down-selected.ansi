@@ -1,0 +1,30 @@
+[2m SQUAD   /   01a22a04-0e75-75c3-9acd-dff895d8ed53
+[0m$0.00 [38;2;255;210;63m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.00 · remaining $199.99
+[1m[38;2;224;130;90mmember0 · 0     [0m [38;2;91;155;255m│[1mmember3 · incomplete · failed
+[0;2midle W0 L0[0m       [38;2;91;155;255m│[39m  partial
+[1m[38;2;167;139;250mmember1 · 1     [0m [38;2;91;155;255m│[39m  Error: PROVIDER_NETWORK_ERROR
+[2midle W0 L0[0m       [38;2;91;155;255m│[39m  Temporary provider problem. F6, then ↑/↓ to this reply, then t to retry, or
+[1m[38;2;25;195;154mmember2 · 2     [0m [38;2;91;155;255m│[39m  ask another @member.
+[2midle W0 L0[0m       [38;2;91;155;255m│[39m  — Output stopped: this reply did not finish.
+[1m[38;2;91;155;255mmember3 · 3     [0m [38;2;91;155;255m [39m
+[2midle W0 L0[0m       [38;2;255;79;163m│[1mmember5 · incomplete · failed
+[38;2;230;233;239mmember4 · 4     [0m [38;2;255;79;163m│[39m  partial
+[2midle W0 L0[0m       [38;2;255;79;163m│[39m  Error: PROVIDER_NETWORK_ERROR
+[1m[38;2;255;79;163mmember5 · 5     [0m [38;2;255;79;163m│[39m  Temporary provider problem. F6, then ↑/↓ to this reply, then t to retry, or
+[2midle W0 L0[0m       [38;2;255;79;163m│[39m  ask another @member.
+                 [38;2;255;79;163m│[39m  — Output stopped: this reply did not finish.
+                 [38;2;255;79;163m [39m
+                 [38;2;230;233;239m│[1mmember4 · incomplete · failed
+[0m                 [38;2;230;233;239m│[39m  partial
+                 [38;2;230;233;239m│[39m  Error: PROVIDER_NETWORK_ERROR
+                 [38;2;230;233;239m│[39m  Temporary provider problem. F6, then ↑/↓ to this reply, then t to retry, or
+                 [38;2;230;233;239m│[39m  ask another @member.
+                 [38;2;230;233;239m│[39m  — Output stopped: this reply did not finish.
+                 [38;2;230;233;239m [39m
+[ ] me · Why test software? · ↑/↓ Move · Space Select · Enter Actions
+Next: Temporary provider problem. F6, then ↑/↓ to this reply, then t to retry, or ask another
+@member.
+[38;2;255;210;63mEsc close
+[2m[39m─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────
+[0m> [2m@all your question…  ·  F1 help[0m
+[2mTRANSCRIPT · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands

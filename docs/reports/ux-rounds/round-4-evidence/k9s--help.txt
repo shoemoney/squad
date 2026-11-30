@@ -1,0 +1,30 @@
+Context: n/a [R]                                   <esc> Back              ____  __ ________
+Cluster: n/a                                                              |    |/  /   __   \______
+User:    n/a                                                              |       /\____    /  ___/
+K9s Rev: v0.51.0                                                          |    \   \  /    /\___  \
+K8s Rev: n/a                                                              |____|\__ \/____//____  /
+CPU:     n/a                                                                       \/           \/
+MEM:     n/a
+┌────────────────────────────────────────────── Help ──────────────────────────────────────────────┐
+│ RESOURCE                       GENERAL                              NAVIGATION                   │
+│ <?>       Help                 <ctrl-a>      Aliases                <j>        Down              │
+│ <shift-n> Sort Name            <q>           Back                   <shift-g>  Goto Bottom       │
+│ <shift-o> Sort Selected Column <esc>         Back/Clear             <g>        Goto Top          │
+│ <shift-s> Sort Status          <ctrl-u>      Command Clear          <[>        History Back      │
+│ <ctrl-z>  Toggle Faults        <:cmd>        Command mode           <]>        History Forward   │
+│ <ctrl-w>  Toggle Wide          <tab>         Field Next             <->        Last Used Command │
+│                                <backtab>     Field Previous         <h>        Left              │
+│                                </term>       Filter mode            <ctrl-f>   Page Down         │
+│                                <?>           Help                   <ctrl-b>   Page Up           │
+│                                <space>       Mark                   <l>        Right             │
+│                                <ctrl-\>      Mark Clear             <k>        Up                │
+│                                <ctrl-space>  Mark Range                                          │
+│                                <:q>          Quit                                                │
+│                                <ctrl-r>      Reload                                              │
+│                                <ctrl-s>      Save                                                │
+│                                <shift-right> Select Next Column                                  │
+│                                <shift-left>  Select Previous Column                              │
+│                                <ctrl-g>      Toggle Crumbs                                       │
+└──────────────────────────────────────────────────────────────────────────────────────────────────┘
+  <contexts>   <help>
+                           😎 Synchronizing contexts in "-" namespace...

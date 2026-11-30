@@ -1,0 +1,30 @@
+
+
+
+
+
+  ┌Commands──────────────────────────────────────────────────────────────────────────────────────┐
+  │Filter: Delete previous character                                                             │
+  │> Delete previous character; edit the filter inside help                       runs Backspace │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │Delete previous character; edit the filter inside help                                        │
+  │Up / Down move · PgUp / PgDn page                                                             │
+  │Enter run / insert · Esc close · 1 of 1                                                       │
+  │                                                                                              │
+  └──────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+
+
+

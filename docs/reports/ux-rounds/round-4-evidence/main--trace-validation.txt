@@ -1,0 +1,42 @@
+ SQUAD   /   01a22a02-8fd6-75c1-8455-5eb2532aec6a
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0          │Not selected Proposer 6:test: Similar test
+idle W1 L0           │
+28 tok · $0.000      │## Report
+member1 · 1          │
+idle W0 L1           │Investigated the failure
+28 tok · $0.000      │
+member2 · 2          │Next test: Check again
+idle W0 L0           │
+28 tok · $0.000      │## Suggested patch
+member3 · 3          │
+idle W0 L0           │Correct the DNS configuration
+28 tok · $0.000      │
+member4 · 4          │Addresses DNS
+idle W0 L0           │/save · /export debug · F7 details
+28 tok · $0.000
+member5 · 5          │RANK
+idle W0 L0           │  Complete
+28 tok · $0.000      │  ranked
+                     │  Save the result: /save
+                     │  Result: ranked
+                     │  ORDER
+                     │  1. I1 — Repair data loss (score 0.000000000; 3–3)
+                     │  close gap (50.0% implied win chance)
+                     │  2. I2 — Improve search (score 0.000000000; 3–3)
+                     │  close gap (50.0% implied win chance)
+                     │  3. I3 — Refresh icons (score 0.000000000; 3–3)
+                     │  Why the top items
+                     │  • I1: Supported by the pairwise comparisons
+                     │  • I2: Supported by the pairwise comparisons
+                     │  • I3: Supported by the pairwise comparisons
+                     │  Caveats: Close gaps are uncertain
+                     │  /save · /export rank · F7 details
+
+Add at least one source after -- for $trace.
+Next: Use /help to find supported commands.
+
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all $trace Retention
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
