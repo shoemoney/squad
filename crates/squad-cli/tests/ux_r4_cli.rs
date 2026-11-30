@@ -258,6 +258,51 @@ fn mcp_describes_automatic_paid_work_and_budget_defaults() {
     }
 }
 
+mod support;
+#[tokio::test]
+async fn json_failure_has_an_error_record() {
+    let room = support::FakeRoom::default();
+    room.progress.set(squad_cli::room_api::Progress::Failed);
+    let (code, output, _) =
+        support::send(&room, &support::args("@all hello", true, false), None).await;
+    assert_eq!(code, 1);
+    assert!(
+        output
+            .lines()
+            .map(|line| serde_json::from_str::<serde_json::Value>(line).unwrap())
+            .any(|v| v["type"] == "error"),
+        "{output}"
+    );
+}
+#[tokio::test]
+async fn json_never_calls_confirmation_callback() {
+    use squad_protocol::*;
+    let room = support::FakeRoom::default();
+    room.results
+        .borrow_mut()
+        .push_back(RequestResult::PendingConfirmation {
+            request_id: support::ID.parse().unwrap(),
+            preflight: support::preflight(ContestKind::Tournament),
+            cursor: Cursor::new(1).unwrap(),
+        });
+    let mut stdout = Vec::new();
+    let mut stderr = Vec::new();
+    let mut output = squad_cli::output::Output {
+        json: true,
+        stdout: &mut stdout,
+        stderr: &mut stderr,
+    };
+    squad_cli::send::run_until(
+        &room,
+        &support::args("@all hello", true, false),
+        &mut output,
+        || panic!("JSON must never prompt"),
+        std::future::pending(),
+    )
+    .await
+    .unwrap();
+}
+
 #[cfg(unix)]
 #[test]
 fn permission_failures_name_data_path_and_setting() {
