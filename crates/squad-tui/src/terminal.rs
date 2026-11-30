@@ -128,6 +128,12 @@ pub(crate) fn pending_exit_signal() -> Option<i32> {
         number => Some(number),
     }
 }
+/// Wake the independent exit path even when the application cannot consume an
+/// input error (for example, while a synchronous room operation is blocked).
+pub(crate) fn request_exit_signal(number: i32) {
+    let _ = EXIT_SIGNAL.compare_exchange(0, number, Ordering::SeqCst, Ordering::SeqCst);
+}
+
 /// Stop application drawing once an involuntary exit starts. Check while
 /// holding stdout's lock, the same lock restoration holds, so a delayed frame
 /// cannot hide the cursor again after the terminal has been restored.
@@ -363,11 +369,12 @@ impl TerminalGuard {
                             biased;
                             number = &mut signal => break number,
                             _ = tick.tick() => {
+                                if let Some(number) = pending_exit_signal() { break number; }
                                 if STATE.load(Ordering::SeqCst) >> 8 == session && input_disconnected() { break 1; }
                             }
                         }
                     };
-                    let _ = EXIT_SIGNAL.compare_exchange(0, number, Ordering::SeqCst, Ordering::SeqCst);
+                    request_exit_signal(number);
                     // Give the normal signal path time to restore and exit. On
                     // hangup this also leaves admitted work untouched for recovery.
                     tokio::time::sleep(Duration::from_millis(500)).await;

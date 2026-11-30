@@ -256,6 +256,7 @@ pub async fn run_started(
     let reader = std::thread::spawn(move || {
         while !reader_stop.load(Ordering::Relaxed) {
             if crate::terminal::input_disconnected() {
+                crate::terminal::request_exit_signal(1);
                 let _ = tx.blocking_send(Err(io::Error::new(
                     io::ErrorKind::UnexpectedEof,
                     "terminal input disconnected",
@@ -264,12 +265,20 @@ pub async fn run_started(
             }
             match crossterm::event::poll(Duration::from_millis(30)) {
                 Ok(true) => {
-                    if tx.blocking_send(crossterm::event::read()).is_err() {
+                    let event = crossterm::event::read();
+                    let failed = event.is_err();
+                    if failed && !reader_stop.load(Ordering::Relaxed) {
+                        crate::terminal::request_exit_signal(1);
+                    }
+                    if tx.blocking_send(event).is_err() || failed {
                         break;
                     }
                 }
                 Ok(false) => (),
                 Err(e) => {
+                    if !reader_stop.load(Ordering::Relaxed) {
+                        crate::terminal::request_exit_signal(1);
+                    }
                     let _ = tx.blocking_send(Err(e));
                     break;
                 }
