@@ -37,11 +37,40 @@ async fn wait_frame(deadline: Option<Instant>) {
     }
 }
 
+/// Write a pending copy request (OSC 52) to the terminal. The app only *requests* a copy; until
+/// this runs nothing reaches the host clipboard. A failed write says so instead of pretending.
+pub fn deliver_copy(app: &mut App, terminal_out: &mut impl io::Write) {
+    let Some(request) = app.take_copy() else {
+        return;
+    };
+    let written = terminal_out
+        .write_all(request.sequence.as_bytes())
+        .and_then(|()| terminal_out.flush());
+    if written.is_err() {
+        app.notice = Some(crate::clipboard::CopyError::Unavailable.feedback().into());
+    }
+    app.dirty = true;
+}
+
 pub async fn run<B: Backend>(
     app: &mut App,
     room: Arc<dyn RoomPort>,
     terminal: &mut Terminal<B>,
     input: &mut mpsc::Receiver<io::Result<Event>>,
+) -> Result<(), Box<dyn std::error::Error>>
+where
+    B::Error: std::error::Error + 'static,
+{
+    run_with_clipboard(app, room, terminal, input, &mut io::stdout()).await
+}
+
+/// `run`, with the writer that carries copy requests to the terminal made explicit.
+pub async fn run_with_clipboard<B: Backend, W: io::Write>(
+    app: &mut App,
+    room: Arc<dyn RoomPort>,
+    terminal: &mut Terminal<B>,
+    input: &mut mpsc::Receiver<io::Result<Event>>,
+    clipboard: &mut W,
 ) -> Result<(), Box<dyn std::error::Error>>
 where
     B::Error: std::error::Error + 'static,
@@ -77,7 +106,7 @@ where
             let deadline = frame_deadline(now, last_draw, app.dirty, app.ui_deadline(), app.fx.next_wake()).map(|at| epoch + at);
             tokio::select! {
                 biased;
-                event = input.recv() => match event { Some(Ok(event)) => app.handle(event, app.now()), Some(Err(e)) => return Err(Box::new(e) as Box<dyn std::error::Error>), None => { app.quit = true; } },
+                event = input.recv() => match event { Some(Ok(event)) => { app.handle(event, app.now()); deliver_copy(app, clipboard); }, Some(Err(e)) => return Err(Box::new(e) as Box<dyn std::error::Error>), None => { app.quit = true; } },
                 _ = wait_frame(deadline) => {
                     let started = std::time::Instant::now();
                     let now = app.now(); app.expire(now);
