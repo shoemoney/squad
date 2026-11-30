@@ -506,7 +506,14 @@ async fn too_small_terminal_shows_the_resize_message_and_recovers_on_resize() {
     pty.wait_for("the too-small notice", |s| {
         s.contains("Terminal too small: needs 80×24, has 60×15.")
     });
-    assert!(pty.contents().contains("Resize to continue"));
+    // The sentence is centred and wraps with the window, so compare it without line breaks.
+    assert!(
+        pty.contents()
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .contains("Resize to continue")
+    );
     pty.master
         .resize(PtySize {
             rows: 30,
