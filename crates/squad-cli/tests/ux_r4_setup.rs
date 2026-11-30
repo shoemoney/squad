@@ -44,7 +44,7 @@ fn missing_key_only_is_a_successful_install() {
     let release = root.join("target/release");
     std::fs::create_dir_all(&release).unwrap();
     let binary = release.join("squad");
-    std::fs::write(&binary, "#!/bin/sh\ncase \"$*\" in *--help*) echo doctor;; *) printf 'Configuration: FAIL - OPENROUTER_API_KEY is required.\\nFix: set your key.\\nCredential presence: missing\\nOverall: FAIL\\n'; exit 1;; esac\n").unwrap();
+    std::fs::write(&binary, "#!/bin/sh\ncase \"$*\" in *--help*) echo doctor;; *) printf 'Credential presence: missing\\nOverall: FAIL\\nMost important next step: set OPENROUTER_API_KEY using the setup instructions.\\nSQUAD_DOCTOR_STATUS=missing_api_key\\n'; exit 1;; esac\n").unwrap();
     use std::os::unix::fs::PermissionsExt;
     std::fs::set_permissions(&binary, std::fs::Permissions::from_mode(0o755)).unwrap();
     let out = Command::new("bash")
@@ -86,7 +86,7 @@ fn missing_key_only_is_a_successful_install() {
         0o600
     );
 
-    std::fs::write(&binary, "#!/bin/sh\ncase \"$*\" in *--help*) echo doctor;; *) printf 'Configuration: FAIL - OPENROUTER_API_KEY is required.\\nData directory: FAIL - permission denied\\nOverall: FAIL\\n'; exit 1;; esac\n").unwrap();
+    std::fs::write(&binary, "#!/bin/sh\ncase \"$*\" in *--help*) echo doctor;; *) printf 'Credential presence: missing\\nData directory: FAIL - permission denied\\nOverall: FAIL\\nSQUAD_DOCTOR_STATUS=failed\\n'; exit 1;; esac\n").unwrap();
     let out = Command::new("bash")
         .arg(root.join("setup.sh"))
         .arg("--yes")
