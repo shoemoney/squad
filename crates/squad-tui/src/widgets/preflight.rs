@@ -394,7 +394,7 @@ pub fn render_with_source(view: &PreflightView, source: &str, area: Rect, buffer
 
 /// Label column of the confirmation table; values start two columns after it.
 const LABEL_WIDTH: usize = 9;
-const LABELS: [&str; 4] = ["Members", "Mode", "Cost", "Breakdown"];
+const LABELS: [&str; 5] = ["Members", "Mode", "Cost", "Search", "Breakdown"];
 
 /// Greedy fill that only breaks between the phrases of a line (` · ` or ` vs `), so a figure
 /// is never cut in half. A phrase wider than the line falls back to word wrapping.
@@ -503,8 +503,8 @@ pub fn dialog_rect(
     theme: &crate::theme::Theme,
 ) -> Rect {
     let width = area.width.min(100);
-    let (rows, _) = table(view, source, width.saturating_sub(4), theme);
-    let height = (rows.len() as u16 + 4).min(area.height);
+    let (rows, _) = table(view, source, width.saturating_sub(2), theme);
+    let height = (rows.len() as u16 + 3).min(area.height);
     Rect::new(
         area.x + (area.width - width) / 2,
         area.y + (area.height - height) / 2,
