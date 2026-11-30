@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Tune counts completed executions within the active step and generation and labels reporting as reporting.
+
 - Grill distinguishes missing setup from zero counters, humanizes wire labels and retains later valid updates.
 
 - Debate reserves pending scoring for completed live rounds, shows missing values as dashes and bounds score graphics.

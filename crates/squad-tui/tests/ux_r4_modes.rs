@@ -256,3 +256,21 @@ fn grill_missing_turn_does_not_suppress_survival_and_bad_answer_does_not_drop_la
         _ => panic!("questions lost"),
     }
 }
+#[test]
+fn tune_counts_current_step_and_does_not_claim_result_while_reporting() {
+    let s: TuneState = serde_json::from_value(state_json("EXECUTING")).unwrap();
+    let mut v = tune::View {
+        state: Some(s.clone()),
+        ..Default::default()
+    };
+    let mut a = artifact(s.contest_id, "tune.execute", json!({}));
+    a.step_id = s.step_id.unwrap();
+    v.artifacts.insert(EventId::new(), a);
+    v.artifacts.insert(
+        EventId::new(),
+        artifact(s.contest_id, "tune.execute", json!({})),
+    );
+    assert!(tune::render(&v).contains(&"Executions complete: 1".into()));
+    v.state.as_mut().unwrap().state = TuneStatus::Reporting;
+    assert!(!tune::render(&v).contains(&"RESULT".into()));
+}
