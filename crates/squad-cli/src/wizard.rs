@@ -190,6 +190,10 @@ pub struct SavedSetup {
 fn stopped(event: &Event) -> bool {
     matches!(event,Event::Key(key) if key.kind != KeyEventKind::Release && (key.code==KeyCode::Esc || (key.code==KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL))))
 }
+fn setup_quit(event: &Event) -> bool {
+    stopped(event)
+        || matches!(event, Event::Key(key) if key.kind != KeyEventKind::Release && key.code == KeyCode::Char('q'))
+}
 async fn next_event(
     guard: &mut squad_tui::terminal::TerminalGuard,
     pending: &mut std::collections::VecDeque<Event>,
@@ -217,7 +221,7 @@ async fn catalog_until_quit<T>(
             result = &mut load => return Ok(Some(result)),
             event = input() => {
                 let event = event?;
-                if stopped(&event) || matches!(event, Event::Key(key) if key.kind != KeyEventKind::Release && key.code == KeyCode::Char('q')) {
+                if setup_quit(&event) {
                     return Ok(None);
                 }
             }
@@ -449,8 +453,8 @@ pub async fn run(
                 update=rx.recv()=>if let Some(update)=update{screen.update(update);},
                 input=next_event(&mut guard,&mut pending)=>{
                     let input=input.map_err(|_| "Cannot read scan input.")?;
-                    if scan_help && matches!(&input, Event::Key(k) if k.code==KeyCode::Esc) {scan_help=false;}
-                    else if stopped(&input) || matches!(&input, Event::Key(k) if k.code==KeyCode::Char('q')) {return Ok(None);}
+                    if scan_help && matches!(&input, Event::Key(k) if k.kind!=KeyEventKind::Release && k.code==KeyCode::Esc) {scan_help=false;}
+                    else if setup_quit(&input) {return Ok(None);}
                     else if matches!(&input, Event::Key(k) if k.kind!=KeyEventKind::Release && matches!(k.code,KeyCode::Char('?')|KeyCode::F(1))) {scan_help = !scan_help;}
                 },
                 _=tokio::time::sleep(Duration::from_millis(30))=>(),
@@ -629,6 +633,20 @@ fn setting_name(line: &str) -> &str {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn setup_quit_ignores_keyboard_release_events() {
+        for (code, modifiers) in [
+            (KeyCode::Char('q'), KeyModifiers::NONE),
+            (KeyCode::Esc, KeyModifiers::NONE),
+            (KeyCode::Char('c'), KeyModifiers::CONTROL),
+        ] {
+            let mut key = crossterm::event::KeyEvent::new(code, modifiers);
+            assert!(setup_quit(&Event::Key(key)));
+            key.kind = KeyEventKind::Release;
+            assert!(!setup_quit(&Event::Key(key)));
+        }
+    }
+
     #[test]
     fn replacement_scan_uses_accepted_credential_and_destination_settings() {
         let root = tempfile::tempdir().unwrap();
