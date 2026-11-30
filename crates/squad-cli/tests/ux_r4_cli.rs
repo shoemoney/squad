@@ -136,6 +136,16 @@ fn fresh_send_allocates_a_session_before_provider_resolution() {
     assert!(!text(&out).contains("SESSION_NOT_FOUND"), "{}", text(&out));
     assert_eq!(sessions::list(&tmp.path().join("data")).unwrap().len(), 1);
 }
+#[tokio::test]
+async fn mcp_config_errors_keep_the_next_step() {
+    let backend = squad_cli::mcp::backend::Backend::new(
+        Err("SQUAD_ROUNDS must be an integer from 1 to 20.".into()),
+        false,
+    );
+    let error = backend.roster().await.unwrap_err();
+    assert!(error.message.contains("SQUAD_ROUNDS"), "{}", error.message);
+    assert!(error.message.contains("Fix:"));
+}
 #[test]
 fn mcp_startup_errors_have_specific_remedies() {
     for (message, expected) in [
@@ -229,6 +239,25 @@ fn export_keeps_domain_error_remedy() {
     assert!(!out.status.success());
     assert!(!text.contains("rerun the command"), "{text}");
 }
+#[test]
+fn mcp_describes_automatic_paid_work_and_budget_defaults() {
+    for text in [
+        include_str!("../src/mcp/mod.rs"),
+        include_str!("../../../docs/mcp.md"),
+    ] {
+        for term in [
+            "SQUAD_DEBATE_CONFIRM_USD",
+            "$2",
+            "SQUAD_DAILY_MAX_USD",
+            "$150",
+            "automatically",
+            "estimatedUsd",
+        ] {
+            assert!(text.contains(term), "missing {term}");
+        }
+    }
+}
+
 #[cfg(unix)]
 #[test]
 fn permission_failures_name_data_path_and_setting() {
@@ -390,3 +419,101 @@ fn doctor_summary_does_not_point_below_itself() {
     assert!(text.contains("Online checks: SKIPPED"), "{text}");
 }
 
+#[tokio::test]
+async fn mcp_preserves_lock_owner_and_redacts_credentials() {
+    let tmp = tempfile::tempdir().unwrap();
+    let key = "sk-or-offline-redaction-value";
+    let env = std::collections::BTreeMap::from([
+        ("HOME".into(), tmp.path().to_string_lossy().into_owned()),
+        ("OPENROUTER_API_KEY".into(), key.into()),
+        (
+            "OPENROUTER_BASE_URL".into(),
+            "http://127.0.0.1:1/api/v1/".into(),
+        ),
+    ]);
+    let mut options =
+        squad_protocol::config::LoadOptions::from_environment(tmp.path().into(), &env);
+    options.data_dir = Some(tmp.path().join("data"));
+    let config = squad_protocol::config::EffectiveEnvironment::load(&options, &env)
+        .validate(&options)
+        .unwrap();
+    std::fs::create_dir_all(&config.data_dir).unwrap();
+    let _lock =
+        squad_store::room_lock::RoomLock::acquire(&config.data_dir.join("main.lock")).unwrap();
+    let backend = squad_cli::mcp::backend::Backend::new(Ok(config.clone()), false);
+    let error = backend.roster().await.unwrap_err();
+    assert!(
+        error
+            .message
+            .contains(&format!("pid {}", std::process::id())),
+        "{}",
+        error.message
+    );
+    assert!(error.message.contains("Fix: close"), "{}", error.message);
+    let mut config = config;
+    config.data_dir = tmp.path().join(key);
+    std::fs::write(&config.data_dir, "file").unwrap();
+    let backend = squad_cli::mcp::backend::Backend::new(Ok(config), false);
+    let error = backend.roster().await.unwrap_err();
+    assert!(!error.message.contains(key));
+    assert!(error.message.contains("[REDACTED]"), "{}", error.message);
+}
+
+#[tokio::test]
+async fn automatic_mcp_start_already_returns_cost_estimates() {
+    use serde_json::json;
+    use wiremock::{
+        Mock, MockServer, ResponseTemplate,
+        matchers::{method, path},
+    };
+    let provider = MockServer::start().await;
+    let catalog: Vec<_> = ["fixture/model", "fixture/judge"]
+        .into_iter()
+        .map(|id| {
+            json!({
+                "id": id, "context_length": 2_000_000,
+                "top_provider": {"max_completion_tokens": 100_000},
+                "supported_parameters": ["reasoning", "response_format"],
+                "pricing": {"prompt": "0.000000001", "completion": "0.000000002"}
+            })
+        })
+        .collect();
+    Mock::given(method("GET"))
+        .and(path("/api/v1/models"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({"data":catalog})))
+        .mount(&provider)
+        .await;
+    let tmp = tempfile::tempdir().unwrap();
+    let env = std::collections::BTreeMap::from([
+        ("HOME".into(), tmp.path().to_string_lossy().into_owned()),
+        ("OPENROUTER_API_KEY".into(), "offline-fixture-key".into()),
+        (
+            "OPENROUTER_BASE_URL".into(),
+            format!("{}/api/v1/", provider.uri()),
+        ),
+        ("SQUAD_MODEL_A".into(), "fixture/model".into()),
+        ("SQUAD_MODEL_B".into(), "fixture/model".into()),
+        ("SQUAD_MODEL_C".into(), "fixture/model".into()),
+        ("SQUAD_JUDGE_MODEL".into(), "fixture/judge".into()),
+    ]);
+    let options = squad_protocol::config::LoadOptions::from_environment(tmp.path().into(), &env);
+    let config = squad_protocol::config::EffectiveEnvironment::load(&options, &env)
+        .validate(&options)
+        .unwrap();
+    assert_eq!(config.budget.debate_confirm_usd, 2.0);
+    assert_eq!(config.budget.daily_max_usd, 150.0);
+    let backend = squad_cli::mcp::backend::Backend::new(Ok(config), false);
+    let result = backend
+        .start_tournament(squad_cli::mcp::types::StartArgs {
+            prompt: "Propose a test plan".into(),
+            participants: None,
+            request_id: None,
+            confirm: false,
+        })
+        .await
+        .unwrap();
+    assert_ne!(result["status"], "pending_confirmation", "{result}");
+    assert!(result["estimatedUsd"].as_f64().unwrap() > 0.0, "{result}");
+    assert!(result["reservedUsd"].as_f64().unwrap() > 0.0, "{result}");
+    backend.shutdown().await.unwrap();
+}
