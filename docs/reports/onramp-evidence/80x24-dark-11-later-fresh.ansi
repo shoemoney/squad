@@ -1,0 +1,24 @@
+                           ___  ___  _   _  _   ___
+                          / __|/ _ \| | | |/_\ |   \
+                          \__ \ (_) | |_| / _ \| |) |
+                          |___/\__\_\\___/_/ \_\___/
+
+ Resolving 10 models…  0.4s
+
+Updating model catalog from repo: 9 free models, catalog updates disabled
+ ✓ ernie → ok (374 ms) [free]
+ ✓ super → ok (374 ms) [free]
+ ✓ ultra → ok (370 ms) [free]
+ ✓ lightning → ok (373 ms) [free]
+ ✓ gemma → ok (370 ms) [free]
+ ✓ particle → ok (373 ms) [free]
+ ✓ flint → ok (372 ms) [free]
+ ✓ free8 → ok (372 ms) [free]
+ ✓ free9 → ok (372 ms) [free]
+ ✓ judge → ok (372 ms) [free]
+Using free models. Have fun, but they are limited and not reliable.
+
+
+
+
+ Ctrl+C to quit · ? help

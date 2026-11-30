@@ -1,0 +1,24 @@
+
+Root data directory: WARN - group/world access enabled; run: chmod 700 '/tmp/squ
+ad-onramp-fi6m54co/case-20/data'
+Model catalog: 9 free models available locally (updates not checked)
+Catalog network check not run; use squad catalog --refresh.
+OpenRouter reachability: PASS
+OpenRouter key validity: PASS
+Model ping: ernie free=true ok (356 ms)
+Model ping: super free=true not found; replace this model in your environment fi
+le
+Model ping: ultra free=true ok (357 ms)
+Model ping: lightning free=true ok (357 ms)
+Model ping: gemma free=true ok (354 ms)
+Model ping: particle free=true ok (356 ms)
+Model ping: flint free=true ok (356 ms)
+Model ping: free8 free=true ok (356 ms)
+Model ping: free9 free=true ok (355 ms)
+Model ping: judge free=true ok (355 ms)
+Using free models. Have fun, but they are limited and not reliable.
+Overall: FAIL
+Most important next step: fix the first FAIL above, then rerun `squad doctor`.
+
+[EVIDENCE PROCESS EXIT 1]
+

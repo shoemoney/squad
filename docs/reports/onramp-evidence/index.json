@@ -1,0 +1,4818 @@
+[
+  {
+    "case": "01-no-key",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-01-no-key.txt",
+      "80x24-dark-01-no-key.png",
+      "80x24-dark-01-no-key.ansi"
+    ],
+    "keys": [],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-1/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-1/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-1/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-1/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-1/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-1/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "03-browser-unavailable",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-03-browser-unavailable.txt",
+      "80x24-dark-03-browser-unavailable.png",
+      "80x24-dark-03-browser-unavailable.ansi"
+    ],
+    "keys": [
+      "o"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-2/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-2/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-2/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-2/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "02-rejected-key",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-02-rejected-key.txt",
+      "80x24-dark-02-rejected-key.png",
+      "80x24-dark-02-rejected-key.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<REJECTED_SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-3/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-3/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-3/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-3/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-3/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-3/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-01-key",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-15-frame-01-key.txt",
+      "80x24-dark-15-frame-01-key.png",
+      "80x24-dark-15-frame-01-key.ansi"
+    ],
+    "keys": [],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-4/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-01b-masked-key",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-15-frame-01b-masked-key.txt",
+      "80x24-dark-15-frame-01b-masked-key.png",
+      "80x24-dark-15-frame-01b-masked-key.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      }
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-4/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "05-ping-progress",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-05-ping-progress.txt",
+      "80x24-dark-05-ping-progress.png",
+      "80x24-dark-05-ping-progress.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-4/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "04-catalog-updated",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "FAILED TO REACH",
+    "reason": "Custom offline provider selects local catalog; no successful remote update shown.",
+    "files": [
+      "80x24-dark-04-catalog-updated.txt",
+      "80x24-dark-04-catalog-updated.png",
+      "80x24-dark-04-catalog-updated.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-4/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-02-scan",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-15-frame-02-scan.txt",
+      "80x24-dark-15-frame-02-scan.png",
+      "80x24-dark-15-frame-02-scan.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-4/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "06-free-picker",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-06-free-picker.txt",
+      "80x24-dark-06-free-picker.png",
+      "80x24-dark-06-free-picker.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-4/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-03-picker",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-15-frame-03-picker.txt",
+      "80x24-dark-15-frame-03-picker.png",
+      "80x24-dark-15-frame-03-picker.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-4/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "13-free-room",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-13-free-room.txt",
+      "80x24-dark-13-free-room.png",
+      "80x24-dark-13-free-room.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-4/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-04-room",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-15-frame-04-room.txt",
+      "80x24-dark-15-frame-04-room.png",
+      "80x24-dark-15-frame-04-room.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-4/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-05-debate-pick",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-15-frame-05-debate-pick.txt",
+      "80x24-dark-15-frame-05-debate-pick.png",
+      "80x24-dark-15-frame-05-debate-pick.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      {
+        "paste": "@all $debate Compare designs @judge"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-4/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-05-default-debate",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "FAILED TO REACH",
+    "reason": "Default debate failed with MODEL UNAVAILABLE / no verdict; no setting changed or workaround applied.",
+    "files": [
+      "80x24-dark-15-frame-05-default-debate.txt",
+      "80x24-dark-15-frame-05-default-debate.png",
+      "80x24-dark-15-frame-05-default-debate.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      {
+        "paste": "@all $debate Compare designs @judge"
+      },
+      "Enter",
+      {
+        "paste": "@ernie @super"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-4/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "07-paid-scan-consent",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-07-paid-scan-consent.txt",
+      "80x24-dark-07-paid-scan-consent.png",
+      "80x24-dark-07-paid-scan-consent.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-5/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-5/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-5/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-5/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-5/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-5/home",
+      "fixture": "paid"
+    }
+  },
+  {
+    "case": "07-paid-picker",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-07-paid-picker.txt",
+      "80x24-dark-07-paid-picker.png",
+      "80x24-dark-07-paid-picker.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "a"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-5/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-5/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-5/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-5/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-5/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-5/home",
+      "fixture": "paid"
+    }
+  },
+  {
+    "case": "07-paid-picker-bottom",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-07-paid-picker-bottom.txt",
+      "80x24-dark-07-paid-picker-bottom.png",
+      "80x24-dark-07-paid-picker-bottom.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "a",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-5/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-5/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-5/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-5/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-5/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-5/home",
+      "fixture": "paid"
+    }
+  },
+  {
+    "case": "08-dead-and-rate-limited",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-08-dead-and-rate-limited.txt",
+      "80x24-dark-08-dead-and-rate-limited.png",
+      "80x24-dark-08-dead-and-rate-limited.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-6/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-6/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-6/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-6/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-6/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-6/home",
+      "fixture": "mixed"
+    }
+  },
+  {
+    "case": "08-dead-and-rate-limited-bottom",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-08-dead-and-rate-limited-bottom.txt",
+      "80x24-dark-08-dead-and-rate-limited-bottom.png",
+      "80x24-dark-08-dead-and-rate-limited-bottom.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-6/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-6/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-6/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-6/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-6/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-6/home",
+      "fixture": "mixed"
+    }
+  },
+  {
+    "case": "10-all-models-fail",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-10-all-models-fail.txt",
+      "80x24-dark-10-all-models-fail.png",
+      "80x24-dark-10-all-models-fail.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-7/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-7/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-7/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-7/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-7/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-7/home",
+      "fixture": "all-fail"
+    }
+  },
+  {
+    "case": "10-all-models-fail-bottom",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-10-all-models-fail-bottom.txt",
+      "80x24-dark-10-all-models-fail-bottom.png",
+      "80x24-dark-10-all-models-fail-bottom.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-7/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-7/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-7/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-7/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-7/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-7/home",
+      "fixture": "all-fail"
+    }
+  },
+  {
+    "case": "09-too-few-ticked",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-09-too-few-ticked.txt",
+      "80x24-dark-09-too-few-ticked.png",
+      "80x24-dark-09-too-few-ticked.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Space",
+      "Down",
+      "Space",
+      "Down",
+      "Space",
+      "Down",
+      "Space",
+      "Down",
+      "Space",
+      "Down",
+      "Space",
+      "Down",
+      "Space",
+      "Down",
+      "Space",
+      "Down",
+      "Down",
+      "Space",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-8/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-8/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-8/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-8/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-8/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-8/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "04-catalog-offline",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "FAILED TO REACH",
+    "reason": "Candidate disables catalog updates for loopback providers; injected catalog failure cannot reach a fetch/fallback result.",
+    "files": [
+      "80x24-dark-04-catalog-offline.txt",
+      "80x24-dark-04-catalog-offline.png",
+      "80x24-dark-04-catalog-offline.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-9/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-9/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-9/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-9/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-9/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-9/home",
+      "fixture": "catalog-offline"
+    }
+  },
+  {
+    "case": "11-later-cached",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-11-later-cached.txt",
+      "80x24-dark-11-later-cached.png",
+      "80x24-dark-11-later-cached.ansi"
+    ],
+    "keys": [],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-10/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-10/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-10/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-10/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-10/data",
+        "-r"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-10/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "11-later-fresh",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-11-later-fresh.txt",
+      "80x24-dark-11-later-fresh.png",
+      "80x24-dark-11-later-fresh.ansi"
+    ],
+    "keys": [],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-12/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-12/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-12/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-12/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-12/data",
+        "-r",
+        "--ping"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-12/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "12-failure-continue-offered",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-12-failure-continue-offered.txt",
+      "80x24-dark-12-failure-continue-offered.png",
+      "80x24-dark-12-failure-continue-offered.ansi"
+    ],
+    "keys": [],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-14/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-14/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-14/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-14/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-14/data",
+        "-r",
+        "--ping"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-14/home",
+      "fixture": "failed"
+    }
+  },
+  {
+    "case": "12-failure-continue-result",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-12-failure-continue-result.txt",
+      "80x24-dark-12-failure-continue-result.png",
+      "80x24-dark-12-failure-continue-result.ansi"
+    ],
+    "keys": [
+      "c"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-14/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-14/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-14/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-14/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-14/data",
+        "-r",
+        "--ping"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-14/home",
+      "fixture": "failed"
+    }
+  },
+  {
+    "case": "12-failure-retry-offered",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-12-failure-retry-offered.txt",
+      "80x24-dark-12-failure-retry-offered.png",
+      "80x24-dark-12-failure-retry-offered.ansi"
+    ],
+    "keys": [],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-16/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-16/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-16/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-16/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-16/data",
+        "-r",
+        "--ping"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-16/home",
+      "fixture": "failed"
+    }
+  },
+  {
+    "case": "12-failure-retry-result",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-12-failure-retry-result.txt",
+      "80x24-dark-12-failure-retry-result.png",
+      "80x24-dark-12-failure-retry-result.ansi"
+    ],
+    "keys": [
+      "r"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-16/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-16/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-16/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-16/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-16/data",
+        "-r",
+        "--ping"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-16/home",
+      "fixture": "failed"
+    }
+  },
+  {
+    "case": "12-failure-quit-offered",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-12-failure-quit-offered.txt",
+      "80x24-dark-12-failure-quit-offered.png",
+      "80x24-dark-12-failure-quit-offered.ansi"
+    ],
+    "keys": [],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-18/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-18/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-18/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-18/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-18/data",
+        "-r",
+        "--ping"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-18/home",
+      "fixture": "failed"
+    }
+  },
+  {
+    "case": "12-failure-quit-result",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-12-failure-quit-result.txt",
+      "80x24-dark-12-failure-quit-result.png",
+      "80x24-dark-12-failure-quit-result.ansi"
+    ],
+    "keys": [
+      "q"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-18/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-18/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-18/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-18/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-18/data",
+        "-r",
+        "--ping"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-18/home",
+      "fixture": "failed"
+    }
+  },
+  {
+    "case": "14-doctor-failed-model",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-14-doctor-failed-model.txt",
+      "80x24-dark-14-doctor-failed-model.png",
+      "80x24-dark-14-doctor-failed-model.ansi"
+    ],
+    "keys": [],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-20/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-20/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-20/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-20/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-20/data",
+        "-r",
+        "--ping",
+        "doctor",
+        "--online"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-20/home",
+      "fixture": "failed"
+    }
+  },
+  {
+    "case": "01-no-key",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-01-no-key.txt",
+      "80x24-light-01-no-key.png",
+      "80x24-light-01-no-key.ansi"
+    ],
+    "keys": [],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-22/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-22/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-22/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-22/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-22/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-22/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-01-key",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-15-frame-01-key.txt",
+      "80x24-light-15-frame-01-key.png",
+      "80x24-light-15-frame-01-key.ansi"
+    ],
+    "keys": [],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-22/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-22/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-22/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-22/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-22/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-22/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-01b-masked-key",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-15-frame-01b-masked-key.txt",
+      "80x24-light-15-frame-01b-masked-key.png",
+      "80x24-light-15-frame-01b-masked-key.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      }
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-22/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-22/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-22/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-22/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-22/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-22/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "05-ping-progress",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-05-ping-progress.txt",
+      "80x24-light-05-ping-progress.png",
+      "80x24-light-05-ping-progress.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-22/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-22/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-22/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-22/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-22/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-22/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "04-catalog-updated",
+    "size": "80x24",
+    "theme": "light",
+    "status": "FAILED TO REACH",
+    "reason": "Custom offline provider selects local catalog; no successful remote update shown.",
+    "files": [
+      "80x24-light-04-catalog-updated.txt",
+      "80x24-light-04-catalog-updated.png",
+      "80x24-light-04-catalog-updated.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-22/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-22/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-22/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-22/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-22/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-22/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-02-scan",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-15-frame-02-scan.txt",
+      "80x24-light-15-frame-02-scan.png",
+      "80x24-light-15-frame-02-scan.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-22/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-22/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-22/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-22/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-22/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-22/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "06-free-picker",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-06-free-picker.txt",
+      "80x24-light-06-free-picker.png",
+      "80x24-light-06-free-picker.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-22/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-22/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-22/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-22/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-22/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-22/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-03-picker",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-15-frame-03-picker.txt",
+      "80x24-light-15-frame-03-picker.png",
+      "80x24-light-15-frame-03-picker.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-22/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-22/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-22/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-22/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-22/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-22/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "13-free-room",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-13-free-room.txt",
+      "80x24-light-13-free-room.png",
+      "80x24-light-13-free-room.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-22/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-22/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-22/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-22/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-22/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-22/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-04-room",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-15-frame-04-room.txt",
+      "80x24-light-15-frame-04-room.png",
+      "80x24-light-15-frame-04-room.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-22/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-22/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-22/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-22/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-22/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-22/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-05-debate-pick",
+    "size": "80x24",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-light-15-frame-05-debate-pick.txt",
+      "80x24-light-15-frame-05-debate-pick.png",
+      "80x24-light-15-frame-05-debate-pick.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      {
+        "paste": "@all $debate Compare designs @judge"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-22/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-22/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-22/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-22/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-22/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-22/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-05-default-debate",
+    "size": "80x24",
+    "theme": "light",
+    "status": "FAILED TO REACH",
+    "reason": "Default debate failed with MODEL UNAVAILABLE / no verdict; no setting changed or workaround applied.",
+    "files": [
+      "80x24-light-15-frame-05-default-debate.txt",
+      "80x24-light-15-frame-05-default-debate.png",
+      "80x24-light-15-frame-05-default-debate.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      {
+        "paste": "@all $debate Compare designs @judge"
+      },
+      "Enter",
+      {
+        "paste": "@ernie @super"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-22/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-22/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-22/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-22/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-22/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-22/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "01-no-key",
+    "size": "80x24",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-mono-01-no-key.txt",
+      "80x24-mono-01-no-key.png",
+      "80x24-mono-01-no-key.ansi"
+    ],
+    "keys": [],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-23/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-23/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-23/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-23/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-23/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-23/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-01-key",
+    "size": "80x24",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-mono-15-frame-01-key.txt",
+      "80x24-mono-15-frame-01-key.png",
+      "80x24-mono-15-frame-01-key.ansi"
+    ],
+    "keys": [],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-23/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-23/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-23/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-23/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-23/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-23/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-01b-masked-key",
+    "size": "80x24",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-mono-15-frame-01b-masked-key.txt",
+      "80x24-mono-15-frame-01b-masked-key.png",
+      "80x24-mono-15-frame-01b-masked-key.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      }
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-23/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-23/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-23/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-23/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-23/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-23/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "05-ping-progress",
+    "size": "80x24",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-mono-05-ping-progress.txt",
+      "80x24-mono-05-ping-progress.png",
+      "80x24-mono-05-ping-progress.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-23/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-23/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-23/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-23/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-23/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-23/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "04-catalog-updated",
+    "size": "80x24",
+    "theme": "mono",
+    "status": "FAILED TO REACH",
+    "reason": "Custom offline provider selects local catalog; no successful remote update shown.",
+    "files": [
+      "80x24-mono-04-catalog-updated.txt",
+      "80x24-mono-04-catalog-updated.png",
+      "80x24-mono-04-catalog-updated.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-23/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-23/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-23/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-23/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-23/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-23/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-02-scan",
+    "size": "80x24",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-mono-15-frame-02-scan.txt",
+      "80x24-mono-15-frame-02-scan.png",
+      "80x24-mono-15-frame-02-scan.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-23/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-23/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-23/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-23/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-23/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-23/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "06-free-picker",
+    "size": "80x24",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-mono-06-free-picker.txt",
+      "80x24-mono-06-free-picker.png",
+      "80x24-mono-06-free-picker.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-23/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-23/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-23/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-23/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-23/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-23/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-03-picker",
+    "size": "80x24",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-mono-15-frame-03-picker.txt",
+      "80x24-mono-15-frame-03-picker.png",
+      "80x24-mono-15-frame-03-picker.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-23/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-23/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-23/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-23/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-23/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-23/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "13-free-room",
+    "size": "80x24",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-mono-13-free-room.txt",
+      "80x24-mono-13-free-room.png",
+      "80x24-mono-13-free-room.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-23/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-23/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-23/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-23/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-23/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-23/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-04-room",
+    "size": "80x24",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-mono-15-frame-04-room.txt",
+      "80x24-mono-15-frame-04-room.png",
+      "80x24-mono-15-frame-04-room.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-23/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-23/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-23/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-23/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-23/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-23/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-05-debate-pick",
+    "size": "80x24",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-mono-15-frame-05-debate-pick.txt",
+      "80x24-mono-15-frame-05-debate-pick.png",
+      "80x24-mono-15-frame-05-debate-pick.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      {
+        "paste": "@all $debate Compare designs @judge"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-23/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-23/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-23/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-23/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-23/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-23/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-05-default-debate",
+    "size": "80x24",
+    "theme": "mono",
+    "status": "FAILED TO REACH",
+    "reason": "Default debate failed with MODEL UNAVAILABLE / no verdict; no setting changed or workaround applied.",
+    "files": [
+      "80x24-mono-15-frame-05-default-debate.txt",
+      "80x24-mono-15-frame-05-default-debate.png",
+      "80x24-mono-15-frame-05-default-debate.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      {
+        "paste": "@all $debate Compare designs @judge"
+      },
+      "Enter",
+      {
+        "paste": "@ernie @super"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-23/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-23/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-23/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-23/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-23/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-23/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "01-no-key",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-01-no-key.txt",
+      "140x42-dark-01-no-key.png",
+      "140x42-dark-01-no-key.ansi"
+    ],
+    "keys": [],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-24/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-24/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-24/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-24/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-24/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-24/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "03-browser-unavailable",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-03-browser-unavailable.txt",
+      "140x42-dark-03-browser-unavailable.png",
+      "140x42-dark-03-browser-unavailable.ansi"
+    ],
+    "keys": [
+      "o"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-25/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-25/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-25/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-25/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-25/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-25/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "02-rejected-key",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-02-rejected-key.txt",
+      "140x42-dark-02-rejected-key.png",
+      "140x42-dark-02-rejected-key.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<REJECTED_SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-26/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-26/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-26/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-26/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-26/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-26/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-01-key",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-15-frame-01-key.txt",
+      "140x42-dark-15-frame-01-key.png",
+      "140x42-dark-15-frame-01-key.ansi"
+    ],
+    "keys": [],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-27/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-27/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-27/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-27/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-27/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-27/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-01b-masked-key",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-15-frame-01b-masked-key.txt",
+      "140x42-dark-15-frame-01b-masked-key.png",
+      "140x42-dark-15-frame-01b-masked-key.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      }
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-27/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-27/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-27/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-27/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-27/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-27/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "05-ping-progress",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-05-ping-progress.txt",
+      "140x42-dark-05-ping-progress.png",
+      "140x42-dark-05-ping-progress.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-27/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-27/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-27/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-27/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-27/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-27/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "04-catalog-updated",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "FAILED TO REACH",
+    "reason": "Custom offline provider selects local catalog; no successful remote update shown.",
+    "files": [
+      "140x42-dark-04-catalog-updated.txt",
+      "140x42-dark-04-catalog-updated.png",
+      "140x42-dark-04-catalog-updated.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-27/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-27/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-27/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-27/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-27/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-27/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-02-scan",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-15-frame-02-scan.txt",
+      "140x42-dark-15-frame-02-scan.png",
+      "140x42-dark-15-frame-02-scan.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-27/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-27/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-27/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-27/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-27/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-27/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "06-free-picker",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-06-free-picker.txt",
+      "140x42-dark-06-free-picker.png",
+      "140x42-dark-06-free-picker.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-27/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-27/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-27/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-27/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-27/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-27/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-03-picker",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-15-frame-03-picker.txt",
+      "140x42-dark-15-frame-03-picker.png",
+      "140x42-dark-15-frame-03-picker.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-27/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-27/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-27/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-27/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-27/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-27/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "13-free-room",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-13-free-room.txt",
+      "140x42-dark-13-free-room.png",
+      "140x42-dark-13-free-room.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-27/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-27/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-27/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-27/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-27/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-27/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-04-room",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-15-frame-04-room.txt",
+      "140x42-dark-15-frame-04-room.png",
+      "140x42-dark-15-frame-04-room.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-27/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-27/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-27/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-27/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-27/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-27/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-05-debate-pick",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-15-frame-05-debate-pick.txt",
+      "140x42-dark-15-frame-05-debate-pick.png",
+      "140x42-dark-15-frame-05-debate-pick.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      {
+        "paste": "@all $debate Compare designs @judge"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-27/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-27/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-27/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-27/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-27/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-27/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-05-default-debate",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "FAILED TO REACH",
+    "reason": "Default debate failed with MODEL UNAVAILABLE / no verdict; no setting changed or workaround applied.",
+    "files": [
+      "140x42-dark-15-frame-05-default-debate.txt",
+      "140x42-dark-15-frame-05-default-debate.png",
+      "140x42-dark-15-frame-05-default-debate.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      {
+        "paste": "@all $debate Compare designs @judge"
+      },
+      "Enter",
+      {
+        "paste": "@ernie @super"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-27/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-27/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-27/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-27/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-27/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-27/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "07-paid-scan-consent",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-07-paid-scan-consent.txt",
+      "140x42-dark-07-paid-scan-consent.png",
+      "140x42-dark-07-paid-scan-consent.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-28/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-28/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-28/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-28/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-28/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-28/home",
+      "fixture": "paid"
+    }
+  },
+  {
+    "case": "07-paid-picker",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-07-paid-picker.txt",
+      "140x42-dark-07-paid-picker.png",
+      "140x42-dark-07-paid-picker.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "a"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-28/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-28/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-28/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-28/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-28/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-28/home",
+      "fixture": "paid"
+    }
+  },
+  {
+    "case": "07-paid-picker-bottom",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-07-paid-picker-bottom.txt",
+      "140x42-dark-07-paid-picker-bottom.png",
+      "140x42-dark-07-paid-picker-bottom.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "a",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-28/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-28/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-28/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-28/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-28/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-28/home",
+      "fixture": "paid"
+    }
+  },
+  {
+    "case": "08-dead-and-rate-limited",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-08-dead-and-rate-limited.txt",
+      "140x42-dark-08-dead-and-rate-limited.png",
+      "140x42-dark-08-dead-and-rate-limited.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-29/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-29/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-29/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-29/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-29/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-29/home",
+      "fixture": "mixed"
+    }
+  },
+  {
+    "case": "08-dead-and-rate-limited-bottom",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-08-dead-and-rate-limited-bottom.txt",
+      "140x42-dark-08-dead-and-rate-limited-bottom.png",
+      "140x42-dark-08-dead-and-rate-limited-bottom.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-29/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-29/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-29/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-29/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-29/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-29/home",
+      "fixture": "mixed"
+    }
+  },
+  {
+    "case": "10-all-models-fail",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-10-all-models-fail.txt",
+      "140x42-dark-10-all-models-fail.png",
+      "140x42-dark-10-all-models-fail.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-30/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-30/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-30/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-30/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-30/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-30/home",
+      "fixture": "all-fail"
+    }
+  },
+  {
+    "case": "10-all-models-fail-bottom",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-10-all-models-fail-bottom.txt",
+      "140x42-dark-10-all-models-fail-bottom.png",
+      "140x42-dark-10-all-models-fail-bottom.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-30/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-30/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-30/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-30/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-30/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-30/home",
+      "fixture": "all-fail"
+    }
+  },
+  {
+    "case": "09-too-few-ticked",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-09-too-few-ticked.txt",
+      "140x42-dark-09-too-few-ticked.png",
+      "140x42-dark-09-too-few-ticked.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Space",
+      "Down",
+      "Space",
+      "Down",
+      "Space",
+      "Down",
+      "Space",
+      "Down",
+      "Space",
+      "Down",
+      "Space",
+      "Down",
+      "Space",
+      "Down",
+      "Space",
+      "Down",
+      "Down",
+      "Space",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Down",
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-31/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-31/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-31/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-31/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-31/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-31/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "04-catalog-offline",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "FAILED TO REACH",
+    "reason": "Candidate disables catalog updates for loopback providers; injected catalog failure cannot reach a fetch/fallback result.",
+    "files": [
+      "140x42-dark-04-catalog-offline.txt",
+      "140x42-dark-04-catalog-offline.png",
+      "140x42-dark-04-catalog-offline.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-32/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-32/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-32/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-32/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-32/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-32/home",
+      "fixture": "catalog-offline"
+    }
+  },
+  {
+    "case": "11-later-cached",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-11-later-cached.txt",
+      "140x42-dark-11-later-cached.png",
+      "140x42-dark-11-later-cached.ansi"
+    ],
+    "keys": [],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-33/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-33/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-33/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-33/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-33/data",
+        "-r"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-33/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "11-later-fresh",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-11-later-fresh.txt",
+      "140x42-dark-11-later-fresh.png",
+      "140x42-dark-11-later-fresh.ansi"
+    ],
+    "keys": [],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-35/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-35/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-35/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-35/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-35/data",
+        "-r",
+        "--ping"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-35/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "12-failure-continue-offered",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-12-failure-continue-offered.txt",
+      "140x42-dark-12-failure-continue-offered.png",
+      "140x42-dark-12-failure-continue-offered.ansi"
+    ],
+    "keys": [],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-37/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-37/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-37/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-37/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-37/data",
+        "-r",
+        "--ping"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-37/home",
+      "fixture": "failed"
+    }
+  },
+  {
+    "case": "12-failure-continue-result",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-12-failure-continue-result.txt",
+      "140x42-dark-12-failure-continue-result.png",
+      "140x42-dark-12-failure-continue-result.ansi"
+    ],
+    "keys": [
+      "c"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-37/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-37/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-37/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-37/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-37/data",
+        "-r",
+        "--ping"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-37/home",
+      "fixture": "failed"
+    }
+  },
+  {
+    "case": "12-failure-retry-offered",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-12-failure-retry-offered.txt",
+      "140x42-dark-12-failure-retry-offered.png",
+      "140x42-dark-12-failure-retry-offered.ansi"
+    ],
+    "keys": [],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-39/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-39/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-39/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-39/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-39/data",
+        "-r",
+        "--ping"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-39/home",
+      "fixture": "failed"
+    }
+  },
+  {
+    "case": "12-failure-retry-result",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-12-failure-retry-result.txt",
+      "140x42-dark-12-failure-retry-result.png",
+      "140x42-dark-12-failure-retry-result.ansi"
+    ],
+    "keys": [
+      "r"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-39/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-39/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-39/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-39/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-39/data",
+        "-r",
+        "--ping"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-39/home",
+      "fixture": "failed"
+    }
+  },
+  {
+    "case": "12-failure-quit-offered",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-12-failure-quit-offered.txt",
+      "140x42-dark-12-failure-quit-offered.png",
+      "140x42-dark-12-failure-quit-offered.ansi"
+    ],
+    "keys": [],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-41/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-41/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-41/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-41/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-41/data",
+        "-r",
+        "--ping"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-41/home",
+      "fixture": "failed"
+    }
+  },
+  {
+    "case": "12-failure-quit-result",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-12-failure-quit-result.txt",
+      "140x42-dark-12-failure-quit-result.png",
+      "140x42-dark-12-failure-quit-result.ansi"
+    ],
+    "keys": [
+      "q"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-41/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-41/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-41/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-41/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-41/data",
+        "-r",
+        "--ping"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-41/home",
+      "fixture": "failed"
+    }
+  },
+  {
+    "case": "14-doctor-failed-model",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-14-doctor-failed-model.txt",
+      "140x42-dark-14-doctor-failed-model.png",
+      "140x42-dark-14-doctor-failed-model.ansi"
+    ],
+    "keys": [],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-43/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-43/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-43/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-43/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-43/data",
+        "-r",
+        "--ping",
+        "doctor",
+        "--online"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-43/home",
+      "fixture": "failed"
+    }
+  },
+  {
+    "case": "01-no-key",
+    "size": "140x42",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-light-01-no-key.txt",
+      "140x42-light-01-no-key.png",
+      "140x42-light-01-no-key.ansi"
+    ],
+    "keys": [],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-45/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-45/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-45/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-45/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-45/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-45/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-01-key",
+    "size": "140x42",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-light-15-frame-01-key.txt",
+      "140x42-light-15-frame-01-key.png",
+      "140x42-light-15-frame-01-key.ansi"
+    ],
+    "keys": [],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-45/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-45/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-45/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-45/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-45/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-45/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-01b-masked-key",
+    "size": "140x42",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-light-15-frame-01b-masked-key.txt",
+      "140x42-light-15-frame-01b-masked-key.png",
+      "140x42-light-15-frame-01b-masked-key.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      }
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-45/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-45/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-45/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-45/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-45/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-45/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "05-ping-progress",
+    "size": "140x42",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-light-05-ping-progress.txt",
+      "140x42-light-05-ping-progress.png",
+      "140x42-light-05-ping-progress.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-45/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-45/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-45/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-45/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-45/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-45/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "04-catalog-updated",
+    "size": "140x42",
+    "theme": "light",
+    "status": "FAILED TO REACH",
+    "reason": "Custom offline provider selects local catalog; no successful remote update shown.",
+    "files": [
+      "140x42-light-04-catalog-updated.txt",
+      "140x42-light-04-catalog-updated.png",
+      "140x42-light-04-catalog-updated.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-45/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-45/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-45/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-45/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-45/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-45/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-02-scan",
+    "size": "140x42",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-light-15-frame-02-scan.txt",
+      "140x42-light-15-frame-02-scan.png",
+      "140x42-light-15-frame-02-scan.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-45/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-45/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-45/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-45/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-45/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-45/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "06-free-picker",
+    "size": "140x42",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-light-06-free-picker.txt",
+      "140x42-light-06-free-picker.png",
+      "140x42-light-06-free-picker.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-45/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-45/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-45/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-45/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-45/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-45/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-03-picker",
+    "size": "140x42",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-light-15-frame-03-picker.txt",
+      "140x42-light-15-frame-03-picker.png",
+      "140x42-light-15-frame-03-picker.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-45/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-45/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-45/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-45/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-45/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-45/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "13-free-room",
+    "size": "140x42",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-light-13-free-room.txt",
+      "140x42-light-13-free-room.png",
+      "140x42-light-13-free-room.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-45/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-45/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-45/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-45/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-45/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-45/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-04-room",
+    "size": "140x42",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-light-15-frame-04-room.txt",
+      "140x42-light-15-frame-04-room.png",
+      "140x42-light-15-frame-04-room.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-45/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-45/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-45/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-45/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-45/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-45/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-05-debate-pick",
+    "size": "140x42",
+    "theme": "light",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-light-15-frame-05-debate-pick.txt",
+      "140x42-light-15-frame-05-debate-pick.png",
+      "140x42-light-15-frame-05-debate-pick.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      {
+        "paste": "@all $debate Compare designs @judge"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-45/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-45/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-45/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-45/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-45/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-45/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-05-default-debate",
+    "size": "140x42",
+    "theme": "light",
+    "status": "FAILED TO REACH",
+    "reason": "Default debate failed with MODEL UNAVAILABLE / no verdict; no setting changed or workaround applied.",
+    "files": [
+      "140x42-light-15-frame-05-default-debate.txt",
+      "140x42-light-15-frame-05-default-debate.png",
+      "140x42-light-15-frame-05-default-debate.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      {
+        "paste": "@all $debate Compare designs @judge"
+      },
+      "Enter",
+      {
+        "paste": "@ernie @super"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-45/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-45/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-45/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=light",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-45/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-45/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-45/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "01-no-key",
+    "size": "140x42",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-mono-01-no-key.txt",
+      "140x42-mono-01-no-key.png",
+      "140x42-mono-01-no-key.ansi"
+    ],
+    "keys": [],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-46/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-46/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-46/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-46/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-46/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-46/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-01-key",
+    "size": "140x42",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-mono-15-frame-01-key.txt",
+      "140x42-mono-15-frame-01-key.png",
+      "140x42-mono-15-frame-01-key.ansi"
+    ],
+    "keys": [],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-46/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-46/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-46/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-46/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-46/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-46/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-01b-masked-key",
+    "size": "140x42",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-mono-15-frame-01b-masked-key.txt",
+      "140x42-mono-15-frame-01b-masked-key.png",
+      "140x42-mono-15-frame-01b-masked-key.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      }
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-46/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-46/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-46/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-46/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-46/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-46/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "05-ping-progress",
+    "size": "140x42",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-mono-05-ping-progress.txt",
+      "140x42-mono-05-ping-progress.png",
+      "140x42-mono-05-ping-progress.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-46/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-46/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-46/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-46/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-46/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-46/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "04-catalog-updated",
+    "size": "140x42",
+    "theme": "mono",
+    "status": "FAILED TO REACH",
+    "reason": "Custom offline provider selects local catalog; no successful remote update shown.",
+    "files": [
+      "140x42-mono-04-catalog-updated.txt",
+      "140x42-mono-04-catalog-updated.png",
+      "140x42-mono-04-catalog-updated.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-46/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-46/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-46/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-46/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-46/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-46/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-02-scan",
+    "size": "140x42",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-mono-15-frame-02-scan.txt",
+      "140x42-mono-15-frame-02-scan.png",
+      "140x42-mono-15-frame-02-scan.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-46/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-46/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-46/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-46/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-46/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-46/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "06-free-picker",
+    "size": "140x42",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-mono-06-free-picker.txt",
+      "140x42-mono-06-free-picker.png",
+      "140x42-mono-06-free-picker.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-46/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-46/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-46/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-46/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-46/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-46/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-03-picker",
+    "size": "140x42",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-mono-15-frame-03-picker.txt",
+      "140x42-mono-15-frame-03-picker.png",
+      "140x42-mono-15-frame-03-picker.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-46/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-46/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-46/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-46/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-46/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-46/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "13-free-room",
+    "size": "140x42",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-mono-13-free-room.txt",
+      "140x42-mono-13-free-room.png",
+      "140x42-mono-13-free-room.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-46/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-46/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-46/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-46/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-46/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-46/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-04-room",
+    "size": "140x42",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-mono-15-frame-04-room.txt",
+      "140x42-mono-15-frame-04-room.png",
+      "140x42-mono-15-frame-04-room.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-46/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-46/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-46/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-46/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-46/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-46/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-05-debate-pick",
+    "size": "140x42",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-mono-15-frame-05-debate-pick.txt",
+      "140x42-mono-15-frame-05-debate-pick.png",
+      "140x42-mono-15-frame-05-debate-pick.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      {
+        "paste": "@all $debate Compare designs @judge"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-46/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-46/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-46/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-46/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-46/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-46/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "15-frame-05-default-debate",
+    "size": "140x42",
+    "theme": "mono",
+    "status": "FAILED TO REACH",
+    "reason": "Default debate failed with MODEL UNAVAILABLE / no verdict; no setting changed or workaround applied.",
+    "files": [
+      "140x42-mono-15-frame-05-default-debate.txt",
+      "140x42-mono-15-frame-05-default-debate.png",
+      "140x42-mono-15-frame-05-default-debate.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      {
+        "paste": "@all $debate Compare designs @judge"
+      },
+      "Enter",
+      {
+        "paste": "@ernie @super"
+      },
+      "Enter"
+    ],
+    "commit": "2b4009f07aa48b751dd1fd30106eb704d7f71e92",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/squad-onramp-fi6m54co/case-46/home",
+        "XDG_CONFIG_HOME=/tmp/squad-onramp-fi6m54co/case-46/home/config",
+        "XDG_DATA_HOME=/tmp/squad-onramp-fi6m54co/case-46/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:45947/api/v1/",
+        "NO_COLOR=1",
+        "/home/shoemoney/.t3/worktrees/Squad/test-onramp-evidence-1cf2742cc8892842/target/debug/squad",
+        "--env-file",
+        "/tmp/squad-onramp-fi6m54co/case-46/settings.conf",
+        "--data-dir",
+        "/tmp/squad-onramp-fi6m54co/case-46/data"
+      ],
+      "working_directory": "/tmp/squad-onramp-fi6m54co/case-46/home",
+      "fixture": "free"
+    }
+  }
+]
