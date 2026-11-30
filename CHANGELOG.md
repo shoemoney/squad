@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- Keep fresh model inspection read-only while checking writable storage before commands that select sessions.
+
 - Default setup to runtime tools with optional development tools, offer OS configuration paths, and finish successful installs when only an API key is missing.
 
 - Keep JSON confirmation noninteractive, report otherwise silent member failures, and format CLI argument failures as JSON records.

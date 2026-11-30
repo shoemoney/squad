@@ -21,7 +21,7 @@ async fn provider(responses: Vec<wiremock::ResponseTemplate>) -> FakeOpenRouter 
 }
 
 async fn invoke_provider(root: &Path, args: &[&str], server: &FakeOpenRouter) -> Output {
-    // Provider command tests exercise existing sessions; send cannot create one.
+    // These provider command tests seed existing sessions; first-use creation has separate coverage.
     let data = args
         .windows(2)
         .find(|pair| pair[0] == "--data-dir")
@@ -131,7 +131,7 @@ async fn bound_commands_only_report_real_provider_output() {
         &server,
     )
     .await;
-    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    assert_eq!(output.status.code(), Some(2), "{output:?}");
     assert!(output.stdout.is_empty(), "{output:?}");
     assert_eq!(
         String::from_utf8_lossy(&output.stderr).trim(),
@@ -550,7 +550,7 @@ fn all_export_scopes_are_visible_typed_and_preserve_renderer_errors() {
         }
         args.extend(["-o", "out.md", "--data-dir", data.to_str().unwrap()]);
         let output = invoke(temp.path(), &args, None);
-        assert_eq!(output.status.code(), Some(1));
+        assert_eq!(output.status.code(), Some(5));
         assert!(output.stdout.is_empty());
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert_eq!(
@@ -579,7 +579,10 @@ fn invalid_utf8_key_has_only_the_encoding_diagnostic_for_every_command() {
             .args(&args)
             .output()
             .unwrap();
-        assert_eq!(output.status.code(), Some(1));
+        assert_eq!(
+            output.status.code(),
+            Some(if args == ["doctor"] { 1 } else { 3 })
+        );
         let text = format!(
             "{}{}",
             String::from_utf8_lossy(&output.stdout),
@@ -640,7 +643,7 @@ fn offline_export_ignores_invalid_generation_config_and_a_live_room_lock() {
 fn json_startup_failures_have_error_records_without_fabricated_request_ids() {
     let temp = tempfile::tempdir().unwrap();
     let output = invoke(temp.path(), &["send", "hello", "--json"], None);
-    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(output.status.code(), Some(3));
     assert!(output.stderr.is_empty());
     let value: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(value["type"], "error");
@@ -665,7 +668,7 @@ fn missing_credentials_fail_before_opening_the_room() {
         vec!["send", "hello", "--data-dir", data.to_str().unwrap()],
     ] {
         let output = invoke(temp.path(), &args, None);
-        assert_eq!(output.status.code(), Some(1));
+        assert_eq!(output.status.code(), Some(3));
         assert!(output.stdout.is_empty());
         assert!(String::from_utf8_lossy(&output.stderr).contains("OPENROUTER_API_KEY is required"));
     }

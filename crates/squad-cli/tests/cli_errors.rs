@@ -60,7 +60,10 @@ fn seed(root: &Path, prompts: &[(&str, u32)]) -> Vec<String> {
 #[test]
 fn every_failing_exit_has_a_sentence_a_fix_and_no_debug_text() {
     let root = tempfile::tempdir().unwrap();
-    let key = [("OPENROUTER_API_KEY", "offline-fixture-key")];
+    let key = [
+        ("OPENROUTER_API_KEY", "offline-fixture-key"),
+        ("OPENROUTER_BASE_URL", "http://127.0.0.1:1/api/v1/"),
+    ];
     type Case<'a> = (&'a str, Vec<&'a str>, Vec<(&'a str, &'a str)>);
     let table: Vec<Case> = vec![
         ("send, no sessions", vec!["send", "@all hi"], key.to_vec()),
@@ -87,7 +90,8 @@ fn every_failing_exit_has_a_sentence_a_fix_and_no_debug_text() {
         ),
     ];
     for (what, args, env) in table {
-        assert_explained(&squad(root.path(), &args, &env), what);
+        let case_root = tempfile::tempdir().unwrap();
+        assert_explained(&squad(case_root.path(), &args, &env), what);
     }
     seed(root.path(), &[("hello", 1)]);
     for (what, args) in [
@@ -168,7 +172,9 @@ fn doctor_ends_with_the_next_step_or_ready() {
     assert!(passing.status.success(), "{text}");
     assert_eq!(
         text.lines().last(),
-        Some("You're ready: run `squad`."),
+        Some(
+            "Offline checks passed; online checks were not run. Run `squad doctor --online` to test your key before starting `squad`."
+        ),
         "{text}"
     );
 }

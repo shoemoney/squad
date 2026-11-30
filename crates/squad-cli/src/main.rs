@@ -135,7 +135,8 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
                         && !root.join("squad.db").exists()
                         && !root.join("sessions").exists()
                 })));
-    if !matches!(cli.command, Some(Command::Doctor { .. }))
+    if !skip_selection
+        && !matches!(cli.command, Some(Command::Doctor { .. }))
         && let Ok(root) = &root
     {
         squad_core::room::check_data_dir(root).map_err(|error| CliFailure {
