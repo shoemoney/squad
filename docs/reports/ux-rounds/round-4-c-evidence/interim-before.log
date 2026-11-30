@@ -1,0 +1,23 @@
+   Compiling squad-tui v0.5.0 (/home/shoemoney/.t3/worktrees/Squad/ux-r4-c-outcomes-110e1281937e384d/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 16.18s
+     Running tests/ux_r4_outcomes.rs (target/debug/deps/ux_r4_outcomes-ab696bcec20462de)
+
+running 1 test
+test accepted_interim_results_survive_interruptions_without_a_final_report ... FAILED
+
+failures:
+
+---- accepted_interim_results_survive_interruptions_without_a_final_report stdout ----
+
+thread 'accepted_interim_results_survive_interruptions_without_a_final_report' (3054343) panicked at crates/squad-tui/tests/ux_r4_outcomes.rs:460:13:
+forecast.aggregate/FAILED: forecast · Failed · No accepted result produced
+/save · /export forecast · F7 details · Esc dismiss
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    accepted_interim_results_survive_interruptions_without_a_final_report
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p squad-tui --test ux_r4_outcomes`

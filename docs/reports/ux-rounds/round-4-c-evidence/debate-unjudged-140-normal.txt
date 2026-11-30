@@ -1,0 +1,42 @@
+ SQUAD   /   01a22a24-fbdb-748e-b007-348ecacf607a
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0          │DEBATE
+idle W0 L0           │  Cancelled
+28 tok · $0.000      │  The contest was cancelled before it finished.
+member1 · 1          │  Run it again: edit and resubmit the contest command.
+idle W0 L0           │  /export debate 01a22a25-c7d4-7555-9951-e7104688b055 · F7 details
+28 tok · $0.000
+member2 · 2          │DEBATE
+idle W0 L0           │  Complete · unjudged
+n/a tok · n/a        │  The contest has finished.
+member3 · 3          │  Save the result: /save
+idle W0 L0           │  [/judge] Final verdict using existing scores
+n/a tok · n/a        │  Compare designs
+member4 · 4          │  Round 0 · @member1
+idle W0 L0           │  CURRENT_TURN_fixture/member1
+n/a tok · n/a        │  Round 0 · @member0
+member5 · 5          │  CURRENT_TURN_fixture/member0
+idle W0 L0           │  Round 1 · @member0
+n/a tok · n/a        │  CURRENT_TURN_fixture/member0
+                     │  Round 1 · @member1
+                     │  CURRENT_TURN_fixture/member1
+                     │  /save · /export debate · F7 details
+
+                     │me · complete
+                     │  Compare designs
+
+
+
+
+
+
+
+debate · Complete · unjudged · No verdict produced
+/save · /export debate · F7 details · Esc dismiss
+↓ 5 new · back to live · End
+
+
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+End: back to live · INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

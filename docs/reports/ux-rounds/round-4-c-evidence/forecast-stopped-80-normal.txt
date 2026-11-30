@@ -1,0 +1,24 @@
+ SQUAD   /   01a22a77-12d9-7223-a10d-ee3061f63b59
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0      │FORECAST
+idle W0 L0       │  Stopped
+member1 · 1      │  The contest ended before all work finished.
+idle W0 L0       │  Run it again: edit and resubmit the contest command.
+member2 · 2      │  Partial: Pooled probability: 44.7% (interim)
+idle W0 L0       │  /save · /export forecast · F7 details
+member3 · 3
+idle W0 L0
+member4 · 4
+idle W0 L0
+member5 · 5
+idle W0 L0
+
+
+
+
+
+forecast · Stopped · Partial: Pooled probability: 44.7% (interim)
+/save · /export forecast · F7 details · Esc dismiss
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

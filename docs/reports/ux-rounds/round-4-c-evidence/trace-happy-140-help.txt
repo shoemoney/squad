@@ -1,0 +1,42 @@
+ SQUAD   /   01a22a32-9c94-7147-b65a-af0a54aecd36
+$0.00 ▱▱▱▱▱▱▱▱ $200.┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────────────────────────┐
+member0 · 0         │Room composer                                                                                     │
+idle W0 L0          │Latest result: trace · Complete                                                                   │
+n/a tok · n/a       │The contest finished; review or save the result.                                                  │
+member1 · 1         │/save · /export trace · F7 details                                                                │
+idle W0 L0          │/help trace: mode reference                                                                       │
+n/a tok · n/a       │See also: /help participants · budget and pending reserves                                        │
+member2 · 2         │/help: Open contextual help                                                                       │
+idle W0 L0          │Address members with @nick or @all, then write your message. Tab offers recipients, modes and     │
+n/a tok · n/a       │commands.                                                                                         │
+member3 · 3         │Tip: Esc dismisses the outcome bar after overlays and active stop actions.                        │
+idle W0 L0          │Local keys                                                                                        │
+n/a tok · n/a       │Ctrl+U: Clear to line start                                                                       │
+member4 · 4         │F6: Focus                                                                                         │
+idle W0 L0          │Tab: Complete                                                                                     │
+n/a tok · n/a       │Enter: Open / submit                                                                              │
+member5 · 5         │F1: Help                                                                                          │
+idle W0 L0          │Ctrl+J newline · Enter send                                                                       │
+n/a tok · n/a       │Ctrl+J: newline                                                                                   │
+                    │Alt+Enter: newline                                                                                │
+                    │Up / Down: Recall previous / next submitted input on the first / last line                        │
+                    │Esc: Put your draft back after recalling history                                                  │
+                    │Ctrl+A: Select all input                                                                          │
+                    │Shift+Left: Extend selection left                                                                 │
+                    │Shift+Right: Extend selection right                                                               │
+                    │Shift+Up: Extend selection up                                                                     │
+                    │Shift+Down: Extend selection down                                                                 │
+                    │Shift+Home: Select to line start                                                                  │
+                    │Shift+End: Select to line end                                                                     │
+                    │Shift+Tab: Previous suggestion                                                                    │
+                    │Mouse wheel: Scroll transcript or roster under pointer                                            │
+                    │Ctrl+R: Insert last recipients and focus composer                                                 │
+trace · Complete · S│Left: Move cursor left                                                                            │
+/save · /export trac│Right: Move cursor right                                                                          │
+F7 expands scores an│Home: Go to line start                                                                            │
+                    │Backspace: Delete previous character; edit the filter inside help                                 │
+                    │Delete: Delete next character                                                                     │
+Esc close           │Topics: Room composer · / search · Tab index                                                      │
+─ Input · To squad ·│1-36 of 49 · PgDn more                                                                            │────────────────────
+> @all your question└ PgUp/PgDn scroll · Tab index · / search · g globals ─────────────────────────────────────────────┘
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

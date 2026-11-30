@@ -15,6 +15,9 @@ All notable changes to Squad will be documented in this file, following
 - Bare contest exports resolve the latest contest of the requested mode, including failed and resumed contests, before opening the destination editor; missing targets explain what is absent.
 - Palette search recognizes displayed keys and Ctrl aliases, ranks exact keys first, offers an empty-search hint and clears with Ctrl+U. Composer Enter explicitly shows unavailable.
 - Repeated palette edits retain one recovery checkpoint, preserve edited recalls and stashed drafts, and keep refusal reasons visible when saving text.
+- Retain accepted interim pools, ledgers, fitted rankings, diagnostic differentials, decision matrices, playbooks and saved specs after interruption, including when no final report exists. Preserve quoted numbers and nested evidence headings while simplifying report titles.
+- Derive pinned contest summaries from accepted typed results: Rank requires a fitted winner or tie, Trace counts supported ledger claims, and interrupted or unjudged runs never promote a topic or heading into an answer.
+- Keep older result-card exports attached to their owning contest, including cached cards as soon as a newer same-mode contest appears, and simplify report headings, duplicate Debug differentials, Forecast pools, Decide matrices and fitted Rank score precision.
 
 ## [0.5.0] - 2026-11-29
 
