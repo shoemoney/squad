@@ -21,6 +21,11 @@ checksum = "sha256"
 dispatch-releases = false
 # Publish jobs to run in CI
 publish-jobs = []
+# Propose tap updates after publication, without coupling release success to the tap.
+post-announce-jobs = ["./update-homebrew-tap"]
+# dist 0.34.0 renders custom workflow paths as "$/..." (invalid on GitHub).
+# Preserve the corrected "./..." hook in release.yml; see docs/homebrew.md.
+allow-dirty = ["ci"]
 # Which actions to run on pull requests
 pr-run-mode = "skip"
 

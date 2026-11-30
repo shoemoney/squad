@@ -152,11 +152,16 @@ Use the [one-line installer](#-install-in-one-line) above. It is the supported w
 <details>
 <summary><b>Other ways to install</b></summary>
 
-**Homebrew** (macOS arm64 and Linux x64). The tap can trail the newest release, so check `squad --version` afterwards:
+**Homebrew** (macOS arm64 and Linux x64). Stable releases propose tap updates automatically; they become available after the tap PR is merged:
 
 ```bash
 brew install shoemoney/tap/squad
+# If already installed:
+brew update && brew upgrade squad
+squad --version
 ```
+
+See [Homebrew release automation](docs/homebrew.md) for tap updates and maintainer setup.
 
 **Manual download.** Get the archive for your platform and its `.sha256` file from [GitHub Releases](https://github.com/shoemoney/squad/releases): `squad-cli-x86_64-unknown-linux-gnu.tar.xz` (Linux x64) or `squad-cli-aarch64-apple-darwin.tar.xz` (macOS arm64). Check the checksum, unpack, and copy the `squad` binary onto your `PATH`:
 

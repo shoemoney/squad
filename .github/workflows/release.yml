@@ -293,3 +293,12 @@ jobs:
         with:
           persist-credentials: false
           submodules: recursive
+
+  custom-update-homebrew-tap:
+    needs:
+      - plan
+      - announce
+    uses: ./.github/workflows/update-homebrew-tap.yml
+    with:
+      plan: ${{ needs.plan.outputs.val }}
+    secrets: inherit
