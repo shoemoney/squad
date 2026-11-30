@@ -235,6 +235,7 @@ docs/reports/ux-rounds/round-5-fixes-evidence/capture-manifest.json
 docs/reports/ux-rounds/round-5-fixes-evidence/disk.py
 docs/reports/ux-rounds/round-5-fixes-evidence/drive.py
 docs/reports/ux-rounds/round-5-fixes-evidence/files-touched.txt
+docs/reports/ux-rounds/round-5-fixes-evidence/gate-attempt-1.txt
 docs/reports/ux-rounds/round-5-fixes-evidence/launcher-barrier.py
 docs/reports/ux-rounds/round-5-fixes-evidence/namespace.txt
 docs/reports/ux-rounds/round-5-fixes-evidence/network.py

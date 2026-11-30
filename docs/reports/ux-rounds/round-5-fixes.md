@@ -74,8 +74,18 @@ and the three required invariant suites. The full TUI preflight also passed.
 Reviewed snapshots changed only the intentional action/close labels and palette
 availability/alias inventory. See [validation records](round-5-fixes-evidence/validation.txt).
 
+An initial complete gate on `df58ff1` failed: **2,294 passed, 35 failed,
+11 ignored** (Cargo target totals, excluding the nested WAL child summary).
+Formatting and Clippy passed. Most failures were workflow deadlines; a session
+allocation cleanup assertion also failed and passed sequentially. Two PRD cases
+still timed out sequentially while dev3 had load averages around 49–61 on 32
+CPUs, with many orphan app processes from another checkout. Their cause is not
+proved by the load observation alone. The recheck batch was stopped after those
+three cases; no test deadlines or product code were changed in response. See the
+[initial gate record](round-5-fixes-evidence/gate-attempt-1.txt).
+
 The final head is committed before running this uninterrupted gate, with
-`CARGO_BUILD_JOBS=8`:
+`CARGO_BUILD_JOBS=8` and `RUST_TEST_THREADS=1` to limit test contention:
 
 ```bash
 env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'
