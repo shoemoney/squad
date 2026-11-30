@@ -827,7 +827,13 @@ pub fn result_summary(session: &crate::session::Session, state: &ContestState) -
             .contests
             .get(&id)
             .and_then(|c| c.verdict.as_ref())
-            .map(|v| format!("Winner: @{}", v.verdict.verdict.winner));
+            .map(|v| {
+                if super::verdict::score_tied(&v.verdict) {
+                    format!("Tie on score · judge picked @{}", v.verdict.verdict.winner)
+                } else {
+                    format!("Winner: @{}", v.verdict.verdict.winner)
+                }
+            });
     } else if kind == ContestKind::Tournament {
         summary = session
             .tournaments

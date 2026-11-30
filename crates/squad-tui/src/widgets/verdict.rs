@@ -59,9 +59,13 @@ impl VerdictView {
         });
     }
     pub fn tied(&self) -> bool {
-        let totals = &self.verdict.weighted_totals;
-        totals.len() == 2 && (totals[0].total - totals[1].total).abs() < 1e-9
+        score_tied(&self.verdict)
     }
+}
+/// Accepted weighted totals can tie even though the judge must name a pick.
+pub fn score_tied(verdict: &Verdict) -> bool {
+    let totals = &verdict.weighted_totals;
+    totals.len() == 2 && (totals[0].total - totals[1].total).abs() < 1e-9
 }
 #[derive(Clone, Debug, Default)]
 pub struct VerdictRects {

@@ -859,6 +859,14 @@ async fn leftover_invalid_verdict_is_visible_and_known_substitution_reaches_card
         verdict,
     };
     session.contests.get_mut(&id).unwrap().verdict = Some(value.clone());
+    let summary = squad_tui::widgets::contest_status::result_summary(
+        &session,
+        &state("debate", id, "COMPLETE", 2),
+    );
+    assert!(
+        summary.contains("Tie on score · judge picked @a"),
+        "{summary}"
+    );
     let mut composed = Composed::default();
     composed.prepare(&session, 80, &Palette::new(ColorTier::NoColor));
     let card = composed
