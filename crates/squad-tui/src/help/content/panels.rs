@@ -113,7 +113,7 @@ pub static Case: HelpTopic = HelpTopic {
     ],
     commands: &[
         ("/save", "Save selected result"),
-        ("/export", "Export Markdown report"),
+        ("/export room", "Export transcript and evidence"),
     ],
     tips: &["Ctrl+F searches loaded report text; End returns to live activity."],
     see_also: &[HelpContext::Reports],
@@ -130,7 +130,10 @@ pub static CensusReport: HelpTopic = HelpTopic {
     ],
     commands: &[
         ("/save", "Save selected result"),
-        ("/export", "Export Markdown report"),
+        (
+            "/export census",
+            "Export latest contest transcript and evidence for this mode",
+        ),
     ],
     tips: &["Ctrl+F searches loaded report text; End returns to live activity."],
     see_also: &[HelpContext::Reports],
@@ -147,7 +150,10 @@ pub static CrosscheckReport: HelpTopic = HelpTopic {
     ],
     commands: &[
         ("/save", "Save selected result"),
-        ("/export", "Export Markdown report"),
+        (
+            "/export crosscheck",
+            "Export latest contest transcript and evidence for this mode",
+        ),
     ],
     tips: &["Ctrl+F searches loaded report text; End returns to live activity."],
     see_also: &[HelpContext::Reports],
@@ -164,7 +170,10 @@ pub static SurveyReport: HelpTopic = HelpTopic {
     ],
     commands: &[
         ("/save", "Save selected result"),
-        ("/export", "Export Markdown report"),
+        (
+            "/export survey",
+            "Export latest contest transcript and evidence for this mode",
+        ),
     ],
     tips: &["Ctrl+F searches loaded report text; End returns to live activity."],
     see_also: &[HelpContext::Reports],
@@ -181,7 +190,10 @@ pub static ProbeReport: HelpTopic = HelpTopic {
     ],
     commands: &[
         ("/save", "Save selected result"),
-        ("/export", "Export Markdown report"),
+        (
+            "/export probe",
+            "Export latest contest transcript and evidence for this mode",
+        ),
     ],
     tips: &["Ctrl+F searches loaded report text; End returns to live activity."],
     see_also: &[HelpContext::Reports],

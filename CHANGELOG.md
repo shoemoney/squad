@@ -6,6 +6,11 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Fixed
+
+- Context help leads with confirmation, cost and export recovery steps, distinguishes contest targets from destination failures, and teaches latest-mode exports. Human pauses avoid repeated question and answer reference text.
+- Help search accepts displayed key aliases such as `Ctrl+L`, `C-l` and `ctrl l`, and matches complete slash commands and mode names. Report help names executable export targets.
+
 ## [0.5.0] - 2026-11-29
 
 ### Added

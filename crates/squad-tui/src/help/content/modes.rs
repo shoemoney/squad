@@ -17,7 +17,10 @@ pub static Debate: HelpTopic = HelpTopic {
         ),
         ("/stop", "Stop active work"),
         ("/save", "Save selected result"),
-        ("/export debate", "Export Markdown report"),
+        (
+            "/export debate",
+            "Export latest contest transcript and evidence for this mode",
+        ),
     ],
     tips: &[
         "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
@@ -43,7 +46,10 @@ pub static Grill: HelpTopic = HelpTopic {
         ),
         ("/stop", "Stop active work"),
         ("/save", "Save selected result"),
-        ("/export grill", "Export Markdown report"),
+        (
+            "/export grill",
+            "Export latest contest transcript and evidence for this mode",
+        ),
     ],
     tips: &[
         "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
@@ -69,7 +75,10 @@ pub static Tournament: HelpTopic = HelpTopic {
         ),
         ("/stop", "Stop active work"),
         ("/save", "Save selected result"),
-        ("/export tournament", "Export Markdown report"),
+        (
+            "/export tournament",
+            "Export latest contest transcript and evidence for this mode",
+        ),
     ],
     tips: &[
         "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
@@ -95,7 +104,10 @@ pub static Census: HelpTopic = HelpTopic {
         ),
         ("/stop", "Stop active work"),
         ("/save", "Save selected result"),
-        ("/export census", "Export Markdown report"),
+        (
+            "/export census",
+            "Export latest contest transcript and evidence for this mode",
+        ),
     ],
     tips: &[
         "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
@@ -121,7 +133,10 @@ pub static Crosscheck: HelpTopic = HelpTopic {
         ),
         ("/stop", "Stop active work"),
         ("/save", "Save selected result"),
-        ("/export crosscheck", "Export Markdown report"),
+        (
+            "/export crosscheck",
+            "Export latest contest transcript and evidence for this mode",
+        ),
     ],
     tips: &[
         "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
@@ -147,7 +162,10 @@ pub static Survey: HelpTopic = HelpTopic {
         ),
         ("/stop", "Stop active work"),
         ("/save", "Save selected result"),
-        ("/export survey", "Export Markdown report"),
+        (
+            "/export survey",
+            "Export latest contest transcript and evidence for this mode",
+        ),
     ],
     tips: &[
         "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
@@ -173,7 +191,10 @@ pub static Probe: HelpTopic = HelpTopic {
         ),
         ("/stop", "Stop active work"),
         ("/save", "Save selected result"),
-        ("/export probe", "Export Markdown report"),
+        (
+            "/export probe",
+            "Export latest contest transcript and evidence for this mode",
+        ),
     ],
     tips: &[
         "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
@@ -199,7 +220,10 @@ pub static Forge: HelpTopic = HelpTopic {
         ),
         ("/stop", "Stop active work"),
         ("/save", "Save selected result"),
-        ("/export forge", "Export Markdown report"),
+        (
+            "/export forge",
+            "Export latest contest transcript and evidence for this mode",
+        ),
     ],
     tips: &[
         "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
@@ -225,7 +249,10 @@ pub static Forecast: HelpTopic = HelpTopic {
         ),
         ("/stop", "Stop active work"),
         ("/save", "Save selected result"),
-        ("/export forecast", "Export Markdown report"),
+        (
+            "/export forecast",
+            "Export latest contest transcript and evidence for this mode",
+        ),
     ],
     tips: &[
         "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
@@ -251,7 +278,10 @@ pub static Decide: HelpTopic = HelpTopic {
         ),
         ("/stop", "Stop active work"),
         ("/save", "Save selected result"),
-        ("/export decide", "Export Markdown report"),
+        (
+            "/export decide",
+            "Export latest contest transcript and evidence for this mode",
+        ),
     ],
     tips: &[
         "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
@@ -277,7 +307,10 @@ pub static Negotiate: HelpTopic = HelpTopic {
         ),
         ("/stop", "Stop active work"),
         ("/save", "Save selected result"),
-        ("/export negotiate", "Export Markdown report"),
+        (
+            "/export negotiate",
+            "Export latest contest transcript and evidence for this mode",
+        ),
     ],
     tips: &[
         "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
@@ -303,7 +336,10 @@ pub static BlowItUp: HelpTopic = HelpTopic {
         ),
         ("/stop", "Stop active work"),
         ("/save", "Save selected result"),
-        ("/export blow_it_up", "Export Markdown report"),
+        (
+            "/export blow_it_up",
+            "Export latest contest transcript and evidence for this mode",
+        ),
     ],
     tips: &[
         "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
@@ -329,7 +365,10 @@ pub static Readback: HelpTopic = HelpTopic {
         ),
         ("/stop", "Stop active work"),
         ("/save", "Save selected result"),
-        ("/export readback", "Export Markdown report"),
+        (
+            "/export readback",
+            "Export latest contest transcript and evidence for this mode",
+        ),
     ],
     tips: &[
         "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
@@ -355,7 +394,10 @@ pub static Debugging: HelpTopic = HelpTopic {
         ),
         ("/stop", "Stop active work"),
         ("/save", "Save selected result"),
-        ("/export debug", "Export Markdown report"),
+        (
+            "/export debug",
+            "Export latest contest transcript and evidence for this mode",
+        ),
     ],
     tips: &[
         "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
@@ -381,7 +423,10 @@ pub static Trace: HelpTopic = HelpTopic {
         ),
         ("/stop", "Stop active work"),
         ("/save", "Save selected result"),
-        ("/export trace", "Export Markdown report"),
+        (
+            "/export trace",
+            "Export latest contest transcript and evidence for this mode",
+        ),
     ],
     tips: &[
         "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
@@ -407,7 +452,10 @@ pub static Rank: HelpTopic = HelpTopic {
         ),
         ("/stop", "Stop active work"),
         ("/save", "Save selected result"),
-        ("/export rank", "Export Markdown report"),
+        (
+            "/export rank",
+            "Export latest contest transcript and evidence for this mode",
+        ),
     ],
     tips: &[
         "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
@@ -433,7 +481,10 @@ pub static Tune: HelpTopic = HelpTopic {
         ),
         ("/stop", "Stop active work"),
         ("/save", "Save selected result"),
-        ("/export tune", "Export Markdown report"),
+        (
+            "/export tune",
+            "Export latest contest transcript and evidence for this mode",
+        ),
     ],
     tips: &[
         "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
@@ -459,7 +510,10 @@ pub static BassAckwardsPrd: HelpTopic = HelpTopic {
         ),
         ("/stop", "Stop active work"),
         ("/save", "Save selected result"),
-        ("/export bass_ackwards_prd", "Export Markdown report"),
+        (
+            "/export bass_ackwards_prd",
+            "Export latest contest transcript and evidence for this mode",
+        ),
     ],
     tips: &[
         "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",

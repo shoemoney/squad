@@ -529,3 +529,29 @@ pub fn composer_rows() -> impl Iterator<Item = &'static Binding> {
     });
     editor.chain(shared)
 }
+
+/// Canonical spelling for help/palette lookup only; dispatch still uses key events.
+/// Accepts Ctrl+L, C-l and ctrl l (and corresponding Alt/Shift spellings).
+pub fn normalize_key_alias(value: &str) -> String {
+    let parts: Vec<_> = value
+        .split(|c: char| c == '+' || c == '-' || c.is_whitespace())
+        .filter(|s| !s.is_empty())
+        .map(str::to_ascii_lowercase)
+        .collect();
+    parts
+        .iter()
+        .enumerate()
+        .map(|(i, part)| match part.as_str() {
+            "c" | "control" if i + 1 < parts.len() => "ctrl",
+            "a" | "meta" if i + 1 < parts.len() => "alt",
+            "s" if i + 1 < parts.len() => "shift",
+            other => other,
+        })
+        .collect::<Vec<_>>()
+        .join("+")
+}
+
+/// Shared exact key lookup for discovery surfaces; does not change binding types.
+pub fn key_alias_matches(key: &str, query: &str) -> bool {
+    normalize_key_alias(key) == normalize_key_alias(query)
+}
