@@ -814,11 +814,24 @@ fn shared_nick_serde_preserves_validation() {
 #[test]
 fn invalid_authorization_header_errors_are_redacted() {
     let f = Fixture::new();
-    let key = "fixture-invalid-credential\n";
+    // Keys that could not form a valid Authorization header (whitespace, control
+    // characters) are now refused at load, so the header error is unreachable from
+    // configuration. The refusal must still never echo the key.
+    for key in [
+        "fixture-invalid-credential\n",
+        "fixture-invalid-credential\u{7f}",
+        "fixture-invalid- credential",
+    ] {
+        let error = f.load(&[("OPENROUTER_API_KEY", key)]).unwrap_err();
+        assert_eq!(error, ConfigError::InvalidApiKey);
+        assert!(!format!("{error:?} {error}").contains("fixture-invalid"));
+    }
+    // A key that loads still builds a sensitive header and is redacted everywhere it prints.
+    let key = "fixture-valid-credential";
     let c = f.load(&[("OPENROUTER_API_KEY", key)]).unwrap();
-    let error = c.openrouter_api_key.authorization_header().unwrap_err();
-    assert!(!format!("{error:?} {error} {c:?}").contains(key));
-    assert!(!format!("{error:?} {error}").contains("fixture-invalid-credential"));
+    let header = c.openrouter_api_key.authorization_header().unwrap();
+    assert!(header.is_sensitive());
+    assert!(!format!("{header:?} {c:?}").contains(key));
 }
 
 #[test]
