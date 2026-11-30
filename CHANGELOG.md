@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- Align installer fixtures with runtime-only defaults and missing-key onboarding while retaining development-tool opt-in and genuine doctor-failure checks.
+
 - Report damaged selected sessions in doctor and model-cache commands instead of treating them as a fresh installation.
 
 - Preserve send messages, export scopes and help commands when an optional resume ID is omitted.
