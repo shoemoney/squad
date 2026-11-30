@@ -1,6 +1,10 @@
 //! Stable palette identities and default-foreground prose.
 use crate::fx::{ColorTier, Palette, Role, ThemeMode};
-use ratatui::style::{Modifier, Style};
+use ratatui::{
+    style::{Modifier, Style},
+    text::Span,
+    widgets::{Block, BorderType, Padding},
+};
 #[derive(Debug, Clone)]
 pub struct Theme {
     pub palette: Palette,
@@ -71,5 +75,44 @@ impl Theme {
     }
     pub fn body(&self) -> Style {
         Style::default()
+    }
+    /// The nine roles every screen draws from: text, quiet, accent, focus, success, warning,
+    /// error, border and selected. Panels, strips and cards all go through these, so a colour
+    /// means the same thing everywhere and mono carries the same distinctions as symbols and
+    /// weight instead.
+    pub fn success(&self) -> Style {
+        self.semantic(Role::Success, Modifier::BOLD)
+    }
+    pub fn warning(&self) -> Style {
+        self.semantic(Role::Warning, Modifier::BOLD)
+    }
+    pub fn error(&self) -> Style {
+        self.semantic(Role::Error, Modifier::BOLD)
+    }
+    pub fn border(&self) -> Style {
+        self.rule()
+    }
+    /// The highlighted row of a list. Reverse video survives every colour tier.
+    pub fn selected(&self) -> Style {
+        Style::default().add_modifier(Modifier::REVERSED)
+    }
+    fn semantic(&self, role: Role, mono: Modifier) -> Style {
+        match self.palette.role(role) {
+            ratatui::style::Color::Reset => Style::default().add_modifier(mono),
+            colour => Style::default().fg(colour).add_modifier(Modifier::BOLD),
+        }
+    }
+    /// A framed surface: rounded quiet border, the title padded away from the corners and
+    /// drawn as the focus label, one column of padding inside. An empty title draws no label.
+    pub fn panel<'a>(&self, title: &'a str) -> Block<'a> {
+        let block = Block::bordered()
+            .border_type(BorderType::Rounded)
+            .border_style(self.border())
+            .padding(Padding::horizontal(1));
+        if title.is_empty() {
+            block
+        } else {
+            block.title(Span::styled(format!(" {title} "), self.focus_label()))
+        }
     }
 }

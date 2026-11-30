@@ -15,7 +15,7 @@ use ratatui::{
     Frame,
     layout::Rect,
     text::{Line, Span},
-    widgets::{Block, Borders, Clear, Paragraph, Widget, Wrap},
+    widgets::{Clear, Paragraph, Widget, Wrap},
 };
 use std::time::Duration;
 
@@ -34,6 +34,7 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
             &app.session.snapshot.daily_spend.label(),
         );
         app.fx.settle();
+        theme.palette.finish_buffer(frame.buffer_mut());
         return;
     }
     let mut notice = app
@@ -254,10 +255,34 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         if app.session.cleared_notice {
             guide.push_str("\nCleared messages and contest results; kept spend.");
         }
-        Paragraph::new(guide)
+        let lines: Vec<Line> = guide
+            .lines()
+            .map(|line| match line.split_once(": ") {
+                Some((label, rest)) if !label.contains(' ') || label.len() < 16 => Line::from(vec![
+                    Span::styled(format!("{label}: "), theme.quiet_chrome()),
+                    Span::raw(rest.to_owned()),
+                ]),
+                _ => Line::styled(line.to_owned(), theme.quiet_chrome()),
+            })
+            .collect();
+        let panel = theme.panel("Start here");
+        let width = transcript_area.width.min(76);
+        let wanted = Paragraph::new(lines.clone())
             .wrap(Wrap { trim: false })
-            .block(Block::bordered().title("Start here"))
-            .render(transcript_area, buffer);
+            .line_count(width.saturating_sub(4)) as u16
+            + 2;
+        Paragraph::new(lines)
+            .wrap(Wrap { trim: false })
+            .block(panel)
+            .render(
+                Rect::new(
+                    transcript_area.x,
+                    transcript_area.y,
+                    width,
+                    wanted.min(transcript_area.height),
+                ),
+                buffer,
+            );
     }
     let mut protected = transcript.protected.clone();
     protected.extend(roster.protected.iter().copied());
@@ -432,13 +457,14 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
             transcript_area.height.min(12),
         );
         Clear.render(details, frame.buffer_mut());
-        let mut lines = vec![ratatui::text::Line::raw(
+        let mut lines = vec![ratatui::text::Line::styled(
             "Participant · ↑/↓ Choose · F8 Close",
+            theme.quiet_chrome(),
         )];
         lines.extend(member.lines(&theme.palette));
         Paragraph::new(lines)
             .wrap(ratatui::widgets::Wrap { trim: false })
-            .block(ratatui::widgets::Block::bordered().title("Model details"))
+            .block(theme.panel("Model details"))
             .render(details, frame.buffer_mut());
     }
     if !app.quotes.ids.is_empty() {
@@ -495,7 +521,7 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         );
         Clear.render(rect, frame.buffer_mut());
         let source = preflight::source_preview(plan, &app.session);
-        preflight::render_with_source(
+        preflight::render_themed(
             &PreflightView {
                 plan: plan.clone(),
                 pending: app.awaiting_ack,
@@ -503,18 +529,19 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
             &source,
             rect,
             frame.buffer_mut(),
+            &theme,
         );
     }
     if let Some(text) = &app.transient {
         Clear.render(geometry.transcript, frame.buffer_mut());
         Paragraph::new(text.as_str())
             .wrap(Wrap { trim: false })
-            .block(Block::default().title("Esc Close").borders(Borders::ALL))
+            .block(theme.panel("Esc Close"))
             .render(geometry.transcript, frame.buffer_mut());
     }
     if let Some(path) = &mut app.export_path {
         Clear.render(geometry.transcript, frame.buffer_mut());
-        Paragraph::new(format!("Save Markdown export\n\nEnter a destination path below. Existing files are preserved.\nEnter Save · Esc Cancel\n{}", app.export_error.as_deref().unwrap_or(""))).wrap(Wrap { trim: false }).block(Block::default().borders(Borders::ALL).title("Export")).render(geometry.transcript, frame.buffer_mut());
+        Paragraph::new(format!("Save Markdown export\n\nEnter a destination path below. Existing files are preserved.\nEnter Save · Esc Cancel\n{}", app.export_error.as_deref().unwrap_or(""))).wrap(Wrap { trim: false }).block(theme.panel("Export")).render(geometry.transcript, frame.buffer_mut());
         frame.render_stateful_widget(InputWidget, geometry.input, path);
         if let Some((x, y)) = path.cursor_in(geometry.input) {
             frame.set_cursor_position((x, y));
@@ -551,13 +578,14 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     app.fx.post(frame.buffer_mut(), area, now);
     if app.debug_open || app.fx.debug_tag().is_some() {
         let debug_rect = if app.debug_open {
-            geometry.transcript
+            Clear.render(geometry.transcript, frame.buffer_mut());
+            let panel = theme.panel("Diagnostics");
+            let inner = panel.inner(geometry.transcript);
+            panel.render(geometry.transcript, frame.buffer_mut());
+            inner
         } else {
             geometry.status
         };
-        if app.debug_open {
-            Clear.render(debug_rect, frame.buffer_mut());
-        }
         crate::widgets::debug::render(
             &crate::widgets::debug::DebugView {
                 tag: app.fx.debug_tag(),
@@ -577,6 +605,7 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
             Paragraph::new(
                 "draws = frames · feed = events · max_feed_batch = peak events per tick",
             )
+            .style(theme.quiet_chrome())
             .wrap(Wrap { trim: false })
             .render(
                 Rect::new(debug_rect.x, debug_rect.y + 1, debug_rect.width, 2),
@@ -615,6 +644,15 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
             Paragraph::new(details)
                 .wrap(Wrap { trim: false })
                 .render(detail_rect, frame.buffer_mut());
+        }
+    }
+    // The pane that has the keys is marked: a heavy bar down the gutter between roster and
+    // transcript while the transcript is focused (the composer's label carries its own focus).
+    if !app.focus_input && !app.read_only_surface() && geometry.divider.height > 0 {
+        for y in geometry.divider.y..geometry.divider.bottom() {
+            frame
+                .buffer_mut()
+                .set_string(geometry.divider.x, y, "┃", theme.chrome());
         }
     }
     if let Some(help) = &app.help {

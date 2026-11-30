@@ -2,7 +2,8 @@
 use ratatui::{
     buffer::Buffer,
     layout::Rect,
-    widgets::{Block, Borders, Paragraph, Widget, Wrap},
+    text::Line,
+    widgets::{Paragraph, Widget, Wrap},
 };
 use squad_protocol::*;
 #[derive(Debug, Clone)]
@@ -385,6 +386,20 @@ pub fn source_preview(plan: &PendingPreflight, session: &crate::session::Session
 }
 
 pub fn render_with_source(view: &PreflightView, source: &str, area: Rect, buffer: &mut Buffer) {
+    // Without a palette there is nothing to colour: the plain, monochrome panel.
+    let plain = crate::theme::Theme::new(crate::fx::ColorTier::NoColor);
+    render_themed(view, source, area, buffer, &plain);
+}
+
+/// The confirmation panel in the room's own theme: a quiet frame, the plan's headline in bold,
+/// its figures at normal weight, and the keys that answer it on a line of their own.
+pub fn render_themed(
+    view: &PreflightView,
+    source: &str,
+    area: Rect,
+    buffer: &mut Buffer,
+    theme: &crate::theme::Theme,
+) {
     let text = view.text();
     let (body, controls) = text.rsplit_once('\n').unwrap_or((&text, ""));
     let body = if source.is_empty() {
@@ -392,15 +407,21 @@ pub fn render_with_source(view: &PreflightView, source: &str, area: Rect, buffer
     } else {
         format!("{body}\n{source}")
     };
-    let block = Block::default().borders(Borders::ALL).title("Preflight");
+    let block = theme.panel("Preflight");
     let inner = block.inner(area);
     block.render(area, buffer);
     if inner.height == 0 {
         return;
     }
+    let mut lines = body.lines();
+    let mut styled: Vec<Line> = lines
+        .next()
+        .map(|headline| vec![Line::styled(headline.to_owned(), theme.chrome())])
+        .unwrap_or_default();
+    styled.extend(lines.map(|line| Line::from(line.to_owned())));
     // The composer can occupy eight rows. Keep plan-bound controls visible even
     // when its source preview exceeds the remaining transcript height.
-    Paragraph::new(body).wrap(Wrap { trim: false }).render(
+    Paragraph::new(styled).wrap(Wrap { trim: false }).render(
         Rect::new(
             inner.x,
             inner.y,
@@ -409,8 +430,10 @@ pub fn render_with_source(view: &PreflightView, source: &str, area: Rect, buffer
         ),
         buffer,
     );
-    Paragraph::new(controls).render(
-        Rect::new(inner.x, inner.bottom() - 1, inner.width, 1),
-        buffer,
-    );
+    Paragraph::new(controls.to_owned())
+        .style(theme.accent())
+        .render(
+            Rect::new(inner.x, inner.bottom() - 1, inner.width, 1),
+            buffer,
+        );
 }
