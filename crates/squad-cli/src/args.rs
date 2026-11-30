@@ -192,6 +192,9 @@ pub enum Command {
         /// Check free OpenRouter catalog and key endpoints (never generate)
         #[arg(long)]
         online: bool,
+        /// Append a stable SQUAD_DOCTOR_STATUS=ready|missing_api_key|failed line for installers
+        #[arg(long, conflicts_with = "online")]
+        setup_status: bool,
     },
 }
 
@@ -462,7 +465,8 @@ mod tests {
                 .command,
             Some(Command::Doctor {
                 env: true,
-                online: false
+                online: false,
+                setup_status: false
             })
         ));
     }

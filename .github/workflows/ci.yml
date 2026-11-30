@@ -93,6 +93,8 @@ jobs:
         env:
           OPENROUTER_API_KEY: sk-ci-dummy
         run: ./setup.sh --yes
+      - name: Missing key completes setup; broken data directory fails
+        run: ./scripts/test-setup-doctor.sh
 
   setup-containers:
     runs-on: ${{ fromJSON(github.event_name != 'pull_request' && vars.CI_LINUX_RUNNER || '["ubuntu-latest"]') }}
@@ -121,14 +123,6 @@ jobs:
         run: |
           chown -R installer:installer "$GITHUB_WORKSPACE"
           sudo -H -u installer env CARGO_BUILD_JOBS="$CARGO_BUILD_JOBS" OPENROUTER_API_KEY=sk-ci-dummy ./setup.sh --yes
-      - name: Full setup with missing credential must fail
+      - name: Missing key completes setup; broken data directory fails
         shell: bash
-        run: |
-          set +e
-          sudo -H -u installer env CARGO_BUILD_JOBS="$CARGO_BUILD_JOBS" OPENROUTER_API_KEY= ./setup.sh --yes > setup-empty-key.log 2>&1
-          status=$?
-          set -e
-          cat setup-empty-key.log
-          test "$status" -ne 0
-          grep -q 'OPENROUTER_API_KEY is required' setup-empty-key.log
-          grep -q 'squad doctor failed' setup-empty-key.log
+        run: sudo -H -u installer env CARGO_BUILD_JOBS="$CARGO_BUILD_JOBS" ./scripts/test-setup-doctor.sh
