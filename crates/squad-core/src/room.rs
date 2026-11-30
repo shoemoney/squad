@@ -24,7 +24,7 @@ use crate::{
 };
 use squad_agents::{
     openrouter::OpenRouterClient,
-    resolver::{self, ResolutionSnapshot},
+    resolver::{self, ResolutionSnapshot, ResolutionStore},
 };
 use squad_protocol::{config::SquadConfig, *};
 use squad_store::{Store, StoreError, room_lock::RoomLock};
@@ -111,7 +111,7 @@ impl std::error::Error for RoomError {}
 impl From<StoreError> for RoomError {
     fn from(value: StoreError) -> Self {
         let code = match &value {
-            StoreError::Domain(code, _) => *code,
+            StoreError::Domain(code, _) | StoreError::DomainOwned(code, _) => *code,
             _ => ErrorCode::INTERNAL_ERROR,
         };
         Self::new(code, value.to_string())
@@ -278,6 +278,7 @@ pub struct RoomHandle {
     ping_config: SquadConfig,
     ping_client: OpenRouterClient,
     ping_snapshot: ResolutionSnapshot,
+    startup_checks: crate::ping::PingReport,
     resources: Mutex<Option<Resources>>,
     gate: tokio::sync::RwLock<()>,
     submissions: tokio::sync::Mutex<()>,
@@ -315,7 +316,8 @@ impl RoomHandle {
         client: OpenRouterClient,
         launcher: &dyn RuntimeLauncher,
     ) -> Result<Self, RoomError> {
-        Self::open_with_launcher_progress(config, room, mode, client, launcher, &|_| {}).await
+        Self::open_with_launcher_progress(config, room, mode, client, launcher, &|_| {}, false)
+            .await
     }
     /// Open with transient seat progress, before the durable snapshot is ready.
     pub async fn open_with_progress(
@@ -325,8 +327,33 @@ impl RoomHandle {
         progress: &(dyn Fn(&resolver::PinnedModel) + Send + Sync),
     ) -> Result<Self, RoomError> {
         let client = configured_client(&config)?;
-        Self::open_with_launcher_progress(config, room, mode, client, &default_launcher(), progress)
-            .await
+        Self::open_with_launcher_progress(
+            config,
+            room,
+            mode,
+            client,
+            &default_launcher(),
+            progress,
+            false,
+        )
+        .await
+    }
+    /// Headless interactive workers admit only the models available at startup.
+    pub async fn open_headless(config: SquadConfig) -> Result<Self, RoomError> {
+        let client = configured_client(&config)?;
+        Self::open_with_launcher_progress(
+            config,
+            "main",
+            OpenMode::Interactive,
+            client,
+            &default_launcher(),
+            &|_| {},
+            true,
+        )
+        .await
+    }
+    pub fn startup_checks(&self) -> &crate::ping::PingReport {
+        &self.startup_checks
     }
     async fn open_with_launcher_progress(
         config: SquadConfig,
@@ -335,7 +362,9 @@ impl RoomHandle {
         client: OpenRouterClient,
         launcher: &dyn RuntimeLauncher,
         progress: &(dyn Fn(&resolver::PinnedModel) + Send + Sync),
+        headless: bool,
     ) -> Result<Self, RoomError> {
+        let headless = headless || mode == OpenMode::OneShot;
         if room != "main" || config.room != "main" {
             return Err(RoomError::new(
                 ErrorCode::ROOM_NOT_FOUND,
@@ -361,7 +390,7 @@ impl RoomHandle {
                 max: daily_max,
                 refreshed: tokio::sync::Mutex::new(std::collections::BTreeSet::new()),
             }));
-        let resolution = resolver::resolve_persisted_with_progress(
+        let mut resolution = resolver::resolve_persisted_with_progress(
             &client,
             &config,
             chrono::Utc::now().timestamp() as u64,
@@ -389,7 +418,27 @@ impl RoomHandle {
             ));
         }
         let report = crate::ping::check(&client, &config, &resolution, &store, progress).await?;
-        if report.failed() {
+        if report.failed() && !headless {
+            return Err(report.error());
+        }
+        if headless {
+            for seat in resolution
+                .members
+                .iter_mut()
+                .chain(std::iter::once(&mut resolution.judge))
+            {
+                if let Some(failure) = report
+                    .models
+                    .iter()
+                    .find(|m| m.nick == seat.nick && !m.ok && !m.detail.starts_with("rate limited"))
+                {
+                    seat.model = None;
+                    seat.error = Some(failure.detail.clone());
+                }
+            }
+            persistence.save_resolution(&resolution)?;
+        }
+        if headless && !resolution.members.iter().any(|seat| seat.model.is_some()) {
             return Err(report.error());
         }
         launcher.recover_on_open_mode(&store, mode.clone(), chrono::Utc::now())?;
@@ -421,7 +470,18 @@ impl RoomHandle {
                 },
             );
         }
-        let roster: Vec<_> = config.agents.iter().map(|a| a.nick.clone()).collect();
+        let roster: Vec<_> = config
+            .agents
+            .iter()
+            .filter(|a| {
+                !headless
+                    || resolution
+                        .members
+                        .iter()
+                        .any(|p| p.nick == a.nick.as_str() && p.model.is_some())
+            })
+            .map(|a| a.nick.clone())
+            .collect();
         let mut router = Router::new(store.clone(), roster.clone(), bindings, daily_max)?
             .with_confirmation_threshold(config.budget.debate_confirm_usd)?;
         router.variable_defaults = (&config.defaults).into();
@@ -471,6 +531,7 @@ impl RoomHandle {
             return Err(error);
         }
         Ok(Self {
+            startup_checks: report,
             ping_config: config.clone(),
             ping_client: client.clone(),
             ping_snapshot: resolution.clone(),
@@ -739,6 +800,13 @@ impl RoomHandle {
     }
     /// Snapshot durable work statuses and provider attempts attributed to this contest.
     /// Ordinary question previews and durable work/usage projections for MCP.
+    pub async fn question(&self, id: EventId) -> Result<Option<serde_json::Value>, RoomError> {
+        let _guard = self.gate.read().await;
+        Ok(self.store()?.call(move |db| {
+            let tx = db.transaction()?;
+            crate::router::questions::get(&tx, id)
+        })?)
+    }
     pub async fn questions(&self) -> Result<Vec<serde_json::Value>, RoomError> {
         let _guard = self.gate.read().await;
         Ok(self.store()?.call(|db| {

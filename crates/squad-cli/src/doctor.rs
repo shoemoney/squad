@@ -386,32 +386,9 @@ pub async fn online(config: &SquadConfig, catalog_enabled: bool) -> Report {
             failed = true;
         }
     }
-    if config.ping.enabled && !failed {
-        match squad_core::ping::diagnose(config).await {
-            Ok(report) => {
-                for model in &report.models {
-                    let _ = writeln!(
-                        text,
-                        "Model ping: {} free={} {}",
-                        model.nick, model.free, model.detail
-                    );
-                }
-                if let Some(notice) = report.notice {
-                    let _ = writeln!(text, "{notice}");
-                }
-                failed |= report.models.iter().any(|m| !m.ok);
-            }
-            Err(error) => {
-                let _ = writeln!(
-                    text,
-                    "Model ping: FAIL - {error}\nFix: check the room lock, provider and daily budget, then retry."
-                );
-                failed = true;
-            }
-        }
-    } else {
-        text.push_str("Model ping: SKIPPED - disabled or key/connectivity check failed.\n");
-    }
+    text.push_str(
+        "Model pings: SKIPPED - doctor never generates billed requests; use /ping in a room.\n",
+    );
     Report {
         text,
         code: u8::from(failed),

@@ -94,7 +94,7 @@ fn scaffold_registers_question_storage_and_all_eighteen_kinds() {
     assert_eq!(
         db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
             .unwrap(),
-        22
+        23
     );
     for kind in [
         "debate",

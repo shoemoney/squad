@@ -146,3 +146,18 @@ on its own branch and is cited here by what it found, not by link.
 If something misbehaves in a terminal not marked Verified, run `squad doctor` (it prints the
 colour level and size), note `echo $TERM $COLORTERM`, and [open an issue](https://github.com/shoemoney/Squad/issues)
 with the terminal's name, version and platform. Screenshots help. Do not paste your `.env`.
+
+### Disconnect polling and macOS coverage
+
+The room's independent exit watcher polls stdin with no requested events. This
+relies on a valid, stable terminal descriptor and the OS reporting `POLLHUP`,
+`POLLERR` or `POLLNVAL` even with an empty event mask. Ordinary readiness must not
+set those flags. A failed poll alone is not evidence of a hangup; transient poll
+errors now leave the watcher running. Confirmed terminal loss still has an
+independent exit deadline, including when Crossterm is stuck inside its reader.
+
+The macOS CI matrix runs workspace Nextest, including the healthy-idle PTY check,
+master closure without a controlling terminal, stdin EOF and shutdown signal
+regressions. The Linux review run does not prove macOS terminal-driver behavior;
+that requires the macOS CI results. The tests use PTYs rather than every native
+terminal emulator.

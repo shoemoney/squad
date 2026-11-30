@@ -175,7 +175,10 @@ fn submit(router: &mut Router, text: &str) -> Result<RequestResult, ErrorCode> {
     let request = Request::from_parsed(EventId::new(), parsed, &meta, false).unwrap();
     match router.process(request, None) {
         Ok(outcome) => Ok(outcome.result),
-        Err(squad_store::StoreError::Domain(code, _)) => Err(code),
+        Err(
+            squad_store::StoreError::Domain(code, _)
+            | squad_store::StoreError::DomainOwned(code, _),
+        ) => Err(code),
         Err(other) => panic!("{other:?}"),
     }
 }

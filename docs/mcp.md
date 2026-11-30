@@ -226,3 +226,17 @@ and failures, and `rule` identifies the decision. The legacy integer
 `peer.scores`. `juryRule` identifies the final deciding rule beside the champion.
 Previews expose `jury`, planned `votingCalls`, and `modelCalls` including possible
 judge calls.
+
+### Startup checks and available members
+
+MCP opens with the members whose startup checks succeeded. A failed member does
+not block unrelated tools or requests that have enough available participants.
+A rate-limited ping remains disclosed and does not remove that model. Explicitly
+naming an unavailable member, needing an unavailable judge, or asking for a mode
+with too few available entrants still fails.
+
+Successful tool responses include `modelChecks` and `droppedMembers`, with model
+names and reasons. Omitted `participants` means the available roster for this
+open. Cost confirmation uses the calibrated forecast, not the worst-case bound;
+a tournament can stop at the enforced daily cap before finishing. See
+[cost confirmation](costs.md#what-confirmation-means-in-v070).

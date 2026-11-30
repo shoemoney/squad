@@ -4,6 +4,7 @@ use squad_protocol::ErrorCode;
 pub enum StoreError {
     Sql(rusqlite::Error),
     Json(serde_json::Error),
+    DomainOwned(ErrorCode, String),
     Domain(ErrorCode, &'static str),
     Unavailable,
     AtPath(std::path::PathBuf, Box<StoreError>),
@@ -11,6 +12,7 @@ pub enum StoreError {
 impl std::fmt::Display for StoreError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            Self::DomainOwned(_, message) => f.write_str(message),
             Self::Domain(_, message) => f.write_str(message),
             Self::Sql(error) => write!(f, "Storage operation failed: {}", sql_remedy(error)),
             Self::AtPath(path, error) => write!(f, "{} [store: {}]", error, path.display()),
@@ -42,6 +44,14 @@ pub(crate) fn decode<T: serde::de::DeserializeOwned>(value: String) -> Result<T>
 }
 
 impl StoreError {
+    /// Business refusal codes are independent of message ownership.
+    pub fn domain_code(&self) -> Option<ErrorCode> {
+        match self {
+            Self::Domain(code, _) | Self::DomainOwned(code, _) => Some(*code),
+            Self::AtPath(_, error) => error.domain_code(),
+            _ => None,
+        }
+    }
     pub fn at_path(self, path: &std::path::Path) -> Self {
         match self {
             Self::Sql(_) => Self::AtPath(path.to_owned(), Box::new(self)),
@@ -52,6 +62,10 @@ impl StoreError {
 // Never expose SQL, bound values or provider text in a storage diagnostic.
 fn sql_remedy(error: &rusqlite::Error) -> &'static str {
     use rusqlite::ErrorCode as E;
+    if matches!(error, rusqlite::Error::InvalidParameterName(name) if name == "squad-development-schema")
+    {
+        return "this database came from a development build with an incompatible schema. Keep this directory as a backup; start fresh with squad --data-dir <new-directory>. Your released data in other session directories is unchanged.";
+    }
     match error.sqlite_error_code() {
         Some(E::DiskFull) => "disk is full. Free space on the data drive, then retry.",
         Some(E::ReadOnly) => "storage is read-only. Make the data directory writable, then retry.",

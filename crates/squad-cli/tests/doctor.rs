@@ -427,3 +427,50 @@ fn setup_status_contract_uses_real_doctor_and_never_defers_other_failures() {
         );
     }
 }
+
+#[tokio::test]
+async fn review_plain_doctor_with_ping_enabled_makes_no_requests() {
+    let server = wiremock::MockServer::start().await;
+    let temp = tempfile::tempdir().unwrap();
+    let (_, text) = doctor(
+        temp.path(),
+        &[("SQUAD_PING", "on"), ("OPENROUTER_BASE_URL", &server.uri())],
+        &[],
+    );
+    assert!(
+        server.received_requests().await.unwrap().is_empty(),
+        "{text}"
+    );
+}
+
+#[tokio::test]
+async fn review_online_doctor_is_read_only_even_with_a_room_running() {
+    let server = wiremock::MockServer::start().await;
+    wiremock::Mock::given(wiremock::matchers::method("GET"))
+        .respond_with(
+            wiremock::ResponseTemplate::new(200).set_body_json(serde_json::json!({"data":[]})),
+        )
+        .mount(&server)
+        .await;
+    let temp = tempfile::tempdir().unwrap();
+    for running in [false, true] {
+        let _lock = running.then(|| {
+            squad_store::room_lock::RoomLock::acquire(&temp.path().join("main.lock")).unwrap()
+        });
+        let (ok, text) = doctor(
+            temp.path(),
+            &[("SQUAD_PING", "on"), ("OPENROUTER_BASE_URL", &server.uri())],
+            &["--online", "--data-dir", temp.path().to_str().unwrap()],
+        );
+        assert!(ok, "{text}");
+        assert!(!temp.path().join("squad.db").exists());
+    }
+    assert!(
+        server
+            .received_requests()
+            .await
+            .unwrap()
+            .iter()
+            .all(|r| r.method == "GET")
+    );
+}

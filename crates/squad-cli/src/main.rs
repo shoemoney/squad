@@ -401,7 +401,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                     .push_str("Catalog network check not run; use squad catalog --refresh.\n");
             }
         }
-        if online || config.as_ref().is_ok_and(|c| c.ping.enabled) {
+        if online {
             report.text = report
                 .text
                 .replace("Online checks not run (use --online).\n", "");

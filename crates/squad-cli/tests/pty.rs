@@ -367,6 +367,11 @@ async fn master_close_idle_and_overlay_exit_without_a_signal() {
                 s.contains("Help") || s.contains("Keyboard")
             });
         }
+        std::thread::sleep(Duration::from_millis(250));
+        assert!(
+            pty.child.try_wait().unwrap().is_none(),
+            "healthy PTY must not report hangup"
+        );
         pty.close_master();
         pty.wait_hangup();
     }

@@ -823,6 +823,9 @@ fn discard_failed_start_locked(root: &Path, session: &Session) {
         finish_startup_discard(root, session, &receipt);
         return;
     }
+    let Ok(_startup_lock) = SessionLease::acquire(&session.data_dir.join(".startup.lock")) else {
+        return;
+    };
     let Ok(_room_lock) = SessionLease::acquire(&session.data_dir.join("main.lock")) else {
         return;
     };
@@ -863,9 +866,11 @@ pub struct StartupAllocation {
     root: PathBuf,
     session: Session,
     preserve: bool,
+    startup_lease: Option<SessionLease>,
 }
 impl StartupAllocation {
     pub fn new(root: &Path, session: &Session) -> Self {
+        let startup_lease = SessionLease::acquire(&session.data_dir.join(".startup.lock")).ok();
         // Best effort: the ordinary destructor still cleans failed starts when
         // storage cannot record this fallback marker.
         let _ = std::fs::write(session.data_dir.join(".startup-pending"), []);
@@ -873,15 +878,18 @@ impl StartupAllocation {
             root: root.into(),
             session: session.clone(),
             preserve: false,
+            startup_lease,
         }
     }
     pub fn preserve(&mut self) {
         let _ = std::fs::remove_file(self.session.data_dir.join(".startup-pending"));
+        self.startup_lease.take();
         self.preserve = true;
     }
 }
 impl Drop for StartupAllocation {
     fn drop(&mut self) {
+        self.startup_lease.take();
         if !self.preserve {
             discard_failed_start(&self.root, &self.session);
         }
@@ -977,10 +985,21 @@ mod tests {
     }
 
     #[test]
+    fn review_live_startup_survives_discovery_before_room_lock() {
+        let root = tempfile::tempdir().unwrap();
+        let session = select(root.path(), None, true).unwrap();
+        let _allocation = StartupAllocation::new(root.path(), &session);
+        let rows = list(root.path()).unwrap();
+        assert_eq!(rows.len(), 1);
+        assert!(session.data_dir.exists());
+    }
+
+    #[test]
     fn hard_startup_exit_is_pruned_after_the_room_lock_is_released() {
         let root = tempfile::tempdir().unwrap();
         let session = select(root.path(), None, true).unwrap();
-        std::mem::forget(StartupAllocation::new(root.path(), &session));
+        // Simulate a dead owner: its marker survives, but no startup lease does.
+        std::fs::write(session.data_dir.join(".startup-pending"), []).unwrap();
         let lock = RoomLock::acquire(&session.data_dir.join("main.lock")).unwrap();
         assert_eq!(
             list(root.path()).unwrap().len(),

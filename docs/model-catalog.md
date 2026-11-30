@@ -1,8 +1,8 @@
 # Free model catalog
 
 OpenRouter's public `https://openrouter.ai/api/v1/models` endpoint decides which
-models exist, support `tools`, and have **both** prompt and completion prices
-exactly zero. No suffix or repo hint can override that decision. A vanished,
+models exist, support `tools`, and have every advertised price component
+exactly zero, including prompt, completion and any per-request fee. No suffix or repo hint can override that decision. A vanished,
 non-tool or paid model disappears from discovery. This catalog does not modify
 an existing roster or any budget; configured models still use normal resolution
 and accounting.
@@ -81,9 +81,11 @@ capabilities. This is a discovery catalog; the existing alias resolver is separa
 `.github/workflows/model-catalog.yml` runs daily at 09:23 UTC and via manual dispatch.
 It tests the comparison, fetches the public endpoint once, and runs
 `scripts/update-model-catalog.py`. Newly eligible models get an empty note; vanished,
-paid or no-longer-tool-capable entries get `hidden: true`. Intentional hides and
-opinions are preserved, including when a hidden model reappears. Reviewers can unhide
-it explicitly. The script never changes prices or picks roster members.
+paid or no-longer-tool-capable entries are removed, including already-hidden
+stale entries. Intentional hides and opinions for currently eligible models are
+preserved. The script refuses to publish more than the client's 512-entry limit;
+clients show the validation reason when falling back to a cached or built-in
+catalog. Reviewers can unhide a currently eligible model explicitly. The script never changes prices or picks roster members.
 
 Only the `automation/model-catalog` branch is pushed. An existing open PR from that
 branch suppresses another run; no diff means no commit or PR. PR creation requires

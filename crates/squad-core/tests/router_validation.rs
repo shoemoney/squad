@@ -168,7 +168,7 @@ fn unknown_and_unshareable_source_references_are_rejected_without_side_effects()
             RequestResult::Rejected { error, .. } => error.code,
             other => panic!("unknown quote was admitted: {other:?}"),
         },
-        Err(StoreError::Domain(code, _)) => code,
+        Err(StoreError::Domain(code, _) | StoreError::DomainOwned(code, _)) => code,
         Err(other) => panic!("{other:?}"),
     };
     assert_eq!(code, ErrorCode::INVALID_REFERENCE);
@@ -217,7 +217,7 @@ fn unknown_and_unshareable_source_references_are_rejected_without_side_effects()
             RequestResult::Rejected { error, .. } => error.code,
             other => panic!("unshareable quote was admitted: {other:?}"),
         },
-        Err(StoreError::Domain(code, _)) => code,
+        Err(StoreError::Domain(code, _) | StoreError::DomainOwned(code, _)) => code,
         Err(other) => panic!("{other:?}"),
     };
     assert_eq!(code, ErrorCode::INVALID_REFERENCE);

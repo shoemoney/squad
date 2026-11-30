@@ -43,12 +43,23 @@ impl Model {
     }
 }
 pub fn pricing_is_free(pricing: &serde_json::Value) -> bool {
-    ["prompt", "completion"].iter().all(|key| {
-        pricing
-            .get(key)
-            .and_then(|v| v.as_f64().or_else(|| v.as_str()?.parse().ok()))
-            .is_some_and(|v| v == 0.0)
-    })
+    fn zero(value: &serde_json::Value) -> bool {
+        let text = match value {
+            serde_json::Value::String(s) => s.clone(),
+            serde_json::Value::Number(n) => n.to_string(),
+            _ => return false,
+        };
+        let mantissa = text.split(['e', 'E']).next().unwrap_or("");
+        text.parse::<f64>().is_ok_and(|n| n == 0.0)
+            && !text.starts_with('-')
+            && mantissa.bytes().any(|c| c == b'0')
+            && mantissa.bytes().all(|c| b"0.+".contains(&c))
+    }
+    pricing.get("prompt").is_some_and(zero)
+        && pricing.get("completion").is_some_and(zero)
+        && pricing
+            .as_object()
+            .is_some_and(|prices| prices.values().all(zero))
 }
 impl Serialize for Model {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
@@ -282,5 +293,18 @@ impl TryFrom<bool> for True {
 impl From<True> for bool {
     fn from(_: True) -> bool {
         true
+    }
+}
+
+#[cfg(test)]
+mod review_pricing_tests {
+    #[test]
+    fn review_per_request_fee_is_not_free() {
+        assert!(!super::pricing_is_free(
+            &serde_json::json!({"prompt":"0","completion":"0","request":"0.01"})
+        ));
+        assert!(!super::pricing_is_free(
+            &serde_json::json!({"prompt":"1e-999","completion":"0"})
+        ));
     }
 }

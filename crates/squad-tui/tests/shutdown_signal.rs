@@ -9,7 +9,7 @@ fn term_during_blocked_shutdown_restores_and_exits() {
     if pty_deadline::run_test("term_during_blocked_shutdown_restores_and_exits") {
         return;
     }
-    for send_term in [true, false] {
+    for (send_term, asynchronous) in [(true, false), (false, false), (false, true)] {
         let output = std::process::Command::new("python3").arg("-c").arg(r#"
 import os, pty, select, signal, subprocess, sys, termios, time
 master, slave = pty.openpty()
@@ -27,12 +27,14 @@ try:
     if os.environ["SQUAD_SEND_TERM"] == "true":
         child.send_signal(signal.SIGTERM)
     read_until(lambda: child.poll() is not None)
-    expected = 143 if os.environ["SQUAD_SEND_TERM"] == "true" else 1
+    expected = 143 if os.environ["SQUAD_SEND_TERM"] == "true" else 0
     assert child.returncode == expected, (child.returncode, raw)
     # Drain any restoration bytes that raced the final status poll.
     while select.select([master], [], [], 0)[0]:
         raw.extend(os.read(master,8192))
     assert b'\x1b[?1049l' in raw and b'\x1b[?25h' in raw, repr(raw)
+    if os.environ["SQUAD_SEND_TERM"] != "true" and os.environ["SQUAD_ASYNC_SHUTDOWN"] != "true":
+        assert b'Resume with:' in raw, repr(raw)
     flags = termios.tcgetattr(slave)[3]
     assert flags & termios.ICANON and flags & termios.ECHO
 finally:
@@ -41,7 +43,7 @@ finally:
     child.wait(timeout=5)
     os.close(master)
     os.close(slave)
-"#).env("SQUAD_SEND_TERM", send_term.to_string()).arg(std::env::current_exe().unwrap()).output().unwrap();
+"#).env("SQUAD_SEND_TERM", send_term.to_string()).env("SQUAD_ASYNC_SHUTDOWN", asynchronous.to_string()).arg(std::env::current_exe().unwrap()).output().unwrap();
         assert!(
             output.status.success(),
             "{}",
@@ -85,6 +87,9 @@ async fn blocked_shutdown_child() {
                 use std::io::Write;
                 println!("SHUTDOWN_BLOCKED");
                 std::io::stdout().flush().unwrap();
+                if std::env::var("SQUAD_ASYNC_SHUTDOWN").as_deref() == Ok("true") {
+                    std::future::pending::<()>().await;
+                }
                 // Block the executor itself, so an async timeout cannot save it.
                 loop {
                     std::thread::park();
@@ -96,7 +101,16 @@ async fn blocked_shutdown_child() {
     let mut app = squad_tui::app::App::new(
         squad_tui::fx::TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap(),
     );
-    app.quit = true;
+    if std::env::var("SQUAD_ASYNC_SHUTDOWN").as_deref() == Ok("true") {
+        app.handle(
+            crossterm::event::Event::Paste("/models".into()),
+            std::time::Duration::ZERO,
+        );
+        app.submit();
+        assert!(app.picker_requested && app.quit);
+    } else {
+        app.quit = true;
+    }
     let mut terminal =
         ratatui::Terminal::new(ratatui::backend::CrosstermBackend::new(std::io::stdout())).unwrap();
     let (_sender, mut input) = tokio::sync::mpsc::channel(1);
@@ -108,4 +122,7 @@ async fn blocked_shutdown_child() {
     )
     .await
     .unwrap();
+    if std::env::var("SQUAD_ASYNC_SHUTDOWN").as_deref() == Ok("true") {
+        assert!(app.picker_requested);
+    }
 }

@@ -105,7 +105,7 @@ impl Backend {
                 crate::explain::human(ErrorCode::CONFIG_INVALID, message, "squad doctor"),
             )
         })?;
-        let room = RoomHandle::open(config.clone(), "main", OpenMode::Interactive)
+        let room = RoomHandle::open_headless(config.clone())
             .await
             .map_err(|error| {
                 let message = config.openrouter_api_key.redact(&error.message);
@@ -125,6 +125,13 @@ impl Backend {
         Ok(slot)
     }
 
+    pub async fn startup_checks(&self) -> Option<squad_core::ping::PingReport> {
+        let slot = self.room.lock().await;
+        match &*slot {
+            RoomSlot::Open(room) => Some(room.startup_checks().clone()),
+            _ => None,
+        }
+    }
     pub async fn roster(&self) -> Result<Value, BackendError> {
         let slot = self.room().await?;
         let state =
@@ -796,12 +803,9 @@ fn project_runs(events: &[CommittedEnvelope]) -> BTreeMap<ContestId, Run<'_>> {
 }
 
 async fn question(room: &RoomHandle, id: EventId) -> Result<Option<Value>, BackendError> {
-    Ok(room
-        .questions()
+    room.question(id)
         .await
-        .map_err(|e| BackendError::new(e.code, "Could not read questions."))?
-        .into_iter()
-        .find(|q| q["runId"] == id.to_string()))
+        .map_err(|e| BackendError::new(e.code, "Could not read question."))
 }
 
 #[cfg(test)]

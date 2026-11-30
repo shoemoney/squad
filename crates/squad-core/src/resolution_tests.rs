@@ -251,3 +251,77 @@ async fn concurrent_member_and_judge_share_a_successful_alias_probe() {
         .unwrap();
     assert_eq!((attempts, cost), (1, 45));
 }
+
+fn totals(store: &Store) -> (i64, i64, i64) {
+    store.call(|db| Ok(db.query_row("SELECT COALESCE(SUM(reserved_micros),0),COALESCE(SUM(unknown_calls),0),COALESCE(SUM(spent_micros),0) FROM spend_daily", [], |r| Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?)).unwrap()
+}
+
+#[test]
+fn failed_probe_retries_release_holds() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = Store::open(dir.path().join("probe.db")).unwrap();
+    let mut ledger = ResolutionPersistence::new(store.clone(), 10_000).unwrap();
+    for error in ["Deadline", "HTTP 503", "transport error", "Deadline"] {
+        assert_eq!(totals(&store), (0, 0, 0));
+        ledger.before_probe("ping:a", "paid/model", 1, 16).unwrap();
+        assert_eq!(totals(&store), (10_000, 1, 0));
+        ledger
+            .after_probe(
+                "ping:a",
+                "paid/model",
+                1,
+                &ProbeAttempt {
+                    max_tokens: 16,
+                    generation_id: None,
+                    response_model: None,
+                    usage: None,
+                    error: Some(error.into()),
+                },
+            )
+            .unwrap();
+        assert_eq!(totals(&store), (0, 0, 0), "{error}");
+    }
+}
+
+#[test]
+fn dropped_probe_releases_hold() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = Store::open(dir.path().join("probe.db")).unwrap();
+    let mut ledger = ResolutionPersistence::new(store.clone(), 10_000).unwrap();
+    ledger.before_probe("ping:a", "paid/model", 1, 16).unwrap();
+    assert_eq!(totals(&store), (10_000, 1, 0));
+    drop(ledger);
+    assert_eq!(totals(&store), (0, 0, 0));
+}
+
+#[tokio::test]
+async fn probe_receipt_recovery_releases_once_and_preserves_unknown_hold() {
+    let fake = FakeOpenRouter::start().await;
+    fake.generation("gen-probe", serde_json::json!({"total_cost":0.002}))
+        .await;
+    let client = OpenRouterClient::new(&fake.base_url(), "fake-key").unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let store = Store::open(dir.path().join("probe.db")).unwrap();
+    let mut ledger = ResolutionPersistence::new(store.clone(), 10_000).unwrap();
+    ledger.before_probe("ping:a", "paid/model", 1, 16).unwrap();
+    ledger
+        .after_probe(
+            "ping:a",
+            "paid/model",
+            1,
+            &ProbeAttempt {
+                max_tokens: 16,
+                generation_id: Some("gen-probe".into()),
+                response_model: None,
+                usage: None,
+                error: None,
+            },
+        )
+        .unwrap();
+    drop(ledger);
+    assert_eq!(totals(&store), (10_000, 1, 0));
+    for _ in 0..2 {
+        reconcile_probes(&store, &client).await.unwrap();
+        assert_eq!(totals(&store), (0, 0, 2_000));
+    }
+}

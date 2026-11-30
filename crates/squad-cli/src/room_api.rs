@@ -34,6 +34,9 @@ pub enum Progress {
 /// absence of RoomState and its authoritative request progress projection.
 pub trait RoomApi {
     type State: Serialize;
+    fn startup_checks(&self) -> Option<squad_core::ping::PingReport> {
+        None
+    }
     fn submit(&self, request: Request) -> impl Future<Output = RequestResult>;
     fn submit_commit_only(&self, request: Request) -> impl Future<Output = RequestResult> {
         self.submit(request)

@@ -282,3 +282,20 @@ fn free_is_exact_for_both_prices_and_not_a_slug_convention() {
         .is_err()
     );
 }
+
+#[tokio::test]
+async fn review_oversized_catalog_explains_rejection_in_startup_status() {
+    let dir = tempfile::tempdir().unwrap();
+    let fake = Fake::new();
+    let models = (0..513)
+        .map(|i| (format!("p/m{i}"), serde_json::json!({})))
+        .collect::<serde_json::Map<_, _>>();
+    *fake.hints.lock().unwrap() =
+        serde_json::to_vec(&serde_json::json!({"schema_version":1,"models":models})).unwrap();
+    let loaded = load_with(&LoadOptions::new(dir.path()), &fake, 100).await;
+    assert!(
+        loaded.status.to_string().contains("512-entry limit"),
+        "{}",
+        loaded.status
+    );
+}

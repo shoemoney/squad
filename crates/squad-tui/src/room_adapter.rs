@@ -273,6 +273,7 @@ pub async fn run_started_navigable(
     let stop = Arc::new(AtomicBool::new(false));
     let _input_owner = InputOwner(stop.clone());
     let reader_stop = stop.clone();
+    let (reader_done_tx, reader_done_rx) = std::sync::mpsc::channel();
     let reader = std::thread::spawn(move || {
         while !reader_stop.load(Ordering::Relaxed) {
             if crate::terminal::input_disconnected() {
@@ -285,9 +286,16 @@ pub async fn run_started_navigable(
             }
             match crossterm::event::poll(Duration::from_millis(30)) {
                 Ok(true) => {
+                    if reader_stop.load(Ordering::Relaxed) {
+                        break;
+                    }
                     let event = crossterm::event::read();
                     let failed = event.is_err();
-                    if failed && !reader_stop.load(Ordering::Relaxed) {
+                    if event
+                        .as_ref()
+                        .is_err_and(crate::terminal::disconnection_error)
+                        && !reader_stop.load(Ordering::Relaxed)
+                    {
                         crate::terminal::request_exit_signal(1);
                     }
                     if tx.blocking_send(event).is_err() || failed {
@@ -296,7 +304,9 @@ pub async fn run_started_navigable(
                 }
                 Ok(false) => (),
                 Err(e) => {
-                    if !reader_stop.load(Ordering::Relaxed) {
+                    if crate::terminal::disconnection_error(&e)
+                        && !reader_stop.load(Ordering::Relaxed)
+                    {
                         crate::terminal::request_exit_signal(1);
                     }
                     let _ = tx.blocking_send(Err(e));
@@ -304,6 +314,7 @@ pub async fn run_started_navigable(
                 }
             }
         }
+        let _ = reader_done_tx.send(());
     });
     let mut saved = std::collections::BTreeMap::new();
     let result = loop {
@@ -372,11 +383,22 @@ pub async fn run_started_navigable(
     };
     stop.store(true, Ordering::Relaxed);
     drop(input);
+    // Hand input ownership back before another UI can open. EOF still cannot
+    // make us join an unbounded Crossterm poll; its independent watcher remains active.
+    let reader_stopped = reader_done_rx
+        .recv_timeout(Duration::from_millis(500))
+        .is_ok();
     // Crossterm can remain inside poll after EOF. Closing the receiver releases
     // a blocked sender; detaching avoids making process exit depend on input.
     drop(reader);
     drop(terminal);
     guard.restore()?;
+    if app.picker_requested && !reader_stopped {
+        return Err(io::Error::other(
+            "Terminal input reader did not stop before reopening the model picker.",
+        )
+        .into());
+    }
     result.map(|id| (app.picker_requested, id, config))
 }
 

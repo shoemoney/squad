@@ -191,7 +191,10 @@ async fn one_contest_claim_at_a_time_and_ordinary_routing_continues_while_a_pick
                         RequestResult::Rejected { error, .. } => error.code,
                         other => panic!("second claim admitted: {other:?}"),
                     },
-                    Err(squad_store::StoreError::Domain(code, _)) => code,
+                    Err(
+                        squad_store::StoreError::Domain(code, _)
+                        | squad_store::StoreError::DomainOwned(code, _),
+                    ) => code,
                     Err(other) => panic!("{other:?}"),
                 }
             }
@@ -637,7 +640,10 @@ fn a_start_parsed_before_another_claim_is_refused_by_the_router_for_every_new_ki
                     RequestResult::Rejected { error, .. } => error.code,
                     other => panic!("{second_kind} admitted behind {first_kind}: {other:?}"),
                 },
-                Err(squad_store::StoreError::Domain(code, _)) => code,
+                Err(
+                    squad_store::StoreError::Domain(code, _)
+                    | squad_store::StoreError::DomainOwned(code, _),
+                ) => code,
                 Err(other) => panic!("{other:?}"),
             };
             assert!(

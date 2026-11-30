@@ -129,6 +129,12 @@ pub(super) async fn reconcile_pending(
     cancel: &CancellationToken,
     retries: &mut Retries,
 ) {
+    tokio::select! {
+        _ = cancel.cancelled() => return,
+        result = crate::resolution::reconcile_probes(store, client) => {
+            if let Err(error) = result { tracing::warn!(%error, "Probe receipt recovery failed"); }
+        }
+    }
     let rows = match pending(store) {
         Ok(rows) => rows,
         Err(e) => {

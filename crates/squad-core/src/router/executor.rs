@@ -222,8 +222,9 @@ pub fn start(
         let day = chrono::Local::now().format("%Y-%m-%d").to_string();
         match squad_store::accounting::start_priced(tx, &grant, group.accepted_at, &day, input_tokens, max) {
             Ok(()) => Ok(RequestResult::Internal(InternalResult::Started(grant))),
-            Err(StoreError::Domain(code, message)) => {
-                let text = message.to_owned();
+            Err(refusal) if refusal.domain_code().is_some() => {
+                let code = refusal.domain_code().expect("matched domain refusal");
+                let text = refusal.to_string();
                 let mut failure = error(code, text);
                 failure.work_id = Some(work_id);
                 terminal(tx, group, id, &grant.work, failure.clone())?;

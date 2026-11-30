@@ -224,6 +224,28 @@ fn cleanup(owner: Option<u64>) -> io::Result<()> {
     error.map_or(Ok(()), Err)
 }
 
+pub(crate) fn terminal_owned() -> bool {
+    STATE.load(Ordering::SeqCst) != 0
+}
+
+/// Only terminal-loss errors request involuntary departure. Other I/O errors
+/// must reach the caller and its diagnostic path.
+pub(crate) fn disconnection_error(error: &io::Error) -> bool {
+    matches!(
+        error.kind(),
+        io::ErrorKind::BrokenPipe | io::ErrorKind::NotConnected | io::ErrorKind::UnexpectedEof
+    ) || vanished_terminal_io(error)
+}
+
+#[cfg(unix)]
+fn vanished_terminal_io(error: &io::Error) -> bool {
+    error.raw_os_error() == Some(rustix::io::Errno::IO.raw_os_error()) && input_disconnected()
+}
+#[cfg(not(unix))]
+fn vanished_terminal_io(_: &io::Error) -> bool {
+    false
+}
+
 /// Inspect hangup independently of Crossterm: its Unix reader can retry EOF
 /// forever inside a single poll call. Polling no requested events still reports
 /// HUP/ERR/NVAL and does not consume input or wake for ordinary keystrokes.
@@ -232,8 +254,8 @@ pub(crate) fn input_disconnected() -> bool {
     use rustix::event::{PollFd, PollFlags, Timespec, poll};
     let stdin = io::stdin();
     let mut fds = [PollFd::new(&stdin, PollFlags::empty())];
-    poll(&mut fds, Some(&Timespec::default())).is_err_and(|error| error != rustix::io::Errno::INTR)
-        || fds[0]
+    poll(&mut fds, Some(&Timespec::default())).is_ok()
+        && fds[0]
             .revents()
             .intersects(PollFlags::HUP | PollFlags::ERR | PollFlags::NVAL)
 }
@@ -250,20 +272,25 @@ impl Drop for ExitDeadline {
         self.0.store(true, Ordering::SeqCst);
     }
 }
-pub(crate) fn exit_deadline() -> Option<ExitDeadline> {
+pub(crate) fn exit_deadline(resume_hint: Option<String>) -> Option<ExitDeadline> {
     if STATE.load(Ordering::SeqCst) == 0 {
         return None;
     }
+    let exit_code = if resume_hint.is_some() { 0 } else { 1 };
     let done = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let finished = done.clone();
     std::thread::spawn(move || {
         std::thread::sleep(Duration::from_secs(3));
         if !finished.load(Ordering::SeqCst) {
-            let _ = std::thread::spawn(|| {
+            let _ = std::thread::spawn(move || {
                 let _ = cleanup(None);
+                if let Some(hint) = resume_hint {
+                    eprintln!("{hint}");
+                }
+                std::process::exit(exit_code);
             });
             std::thread::sleep(Duration::from_millis(250));
-            std::process::exit(1);
+            std::process::exit(exit_code);
         }
     });
     Some(ExitDeadline(done))

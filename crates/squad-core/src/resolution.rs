@@ -22,6 +22,36 @@ impl ResolutionPersistence {
         })
     }
 }
+// Dropping a scan drops its ledger too. Only unfinished calls without a
+// generation ID settle at zero; completed unknown receipts keep their hold.
+impl Drop for ResolutionPersistence {
+    fn drop(&mut self) {
+        let ids = self
+            .probes
+            .values()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>();
+        let result = self.store.call(move |db| {
+            let tx = db.transaction()?;
+            for id in ids {
+                let mut query = tx.prepare("SELECT attempt FROM attempts WHERE work_id=? AND ended_at IS NULL AND provider_request_id IS NULL")?;
+                let attempts = query.query_map([&id], |r| r.get::<_,u32>(0))?.collect::<Result<Vec<_>,_>>()?;
+                drop(query);
+                for attempt in attempts {
+                    let (day, amount): (String,i64) = tx.query_row("SELECT day,amount_micros FROM reservations WHERE work_id=? AND attempt=?", params![id,attempt], |r| Ok((r.get(0)?,r.get(1)?)))?;
+                    tx.execute("UPDATE spend_daily SET reserved_micros=reserved_micros-?,unknown_calls=unknown_calls-1 WHERE day=?",params![amount,day])?;
+                    tx.execute("DELETE FROM reservations WHERE work_id=? AND attempt=?",params![id,attempt])?;
+                    tx.execute("UPDATE attempts SET outcome='cancelled',ended_at=?,reported_cost_micros=0,unresolved=0 WHERE work_id=? AND attempt=?",params![chrono::Utc::now().to_rfc3339(),id,attempt])?;
+                }
+            }
+            tx.commit()?;
+            Ok(())
+        });
+        if let Err(error) = result {
+            tracing::warn!(%error, "Could not release cancelled probe reservation");
+        }
+    }
+}
 impl ResolutionStore for ResolutionPersistence {
     type Error = StoreError;
     fn cached_alias(
@@ -148,7 +178,7 @@ impl ResolutionStore for ResolutionPersistence {
             };
             let reserve = squad_store::accounting::reservation_micros(amount).map_err(|_| StoreError::Unavailable)?;
             let reservation = format!("startup:{id}:{attempt}");
-            squad_store::accounting::reserve(&tx,&reservation,None,&day,reserve,max)?;
+            squad_store::accounting::reserve(&tx,&reservation,Some(id),&day,reserve,max)?;
             tx.execute("UPDATE reservations SET attempt=?,unresolved=1 WHERE reservation_id=?",params![attempt,reservation])?;
             tx.execute("INSERT OR IGNORE INTO spend_daily VALUES (?,0,0,0)",[&day])?;
             tx.execute("INSERT INTO attempts(work_id,attempt,epoch,target,context_id,model,day,started_at,outcome,unresolved) VALUES (?, ?, (SELECT epoch FROM room_meta), ?, ?, ?, ?, ?, 'unknown', 1)",params![id.to_string(),attempt,nick,format!("probe:{nick}"),model,day,chrono::Utc::now().to_rfc3339()])?;
@@ -169,7 +199,7 @@ impl ResolutionStore for ResolutionPersistence {
             let tx=db.transaction()?;
             let (day,old,unknown):(String,Option<i64>,bool)=tx.query_row("SELECT day,reported_cost_micros,unresolved FROM attempts WHERE work_id=? AND attempt=?",params![id.to_string(),attempt],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?;
             let usage=probe.usage.as_ref().and_then(squad_agents::accounting::known_usage);
-            let cost=usage.as_ref().and_then(|u|u.cost_usd).map(squad_store::accounting::reported_micros).transpose().map_err(|_|StoreError::Unavailable)?;
+            let cost=usage.as_ref().and_then(|u|u.cost_usd).or_else(|| (probe.error.is_some() && probe.generation_id.is_none()).then_some(0.0)).map(squad_store::accounting::reported_micros).transpose().map_err(|_|StoreError::Unavailable)?;
             if let Some(cost)=cost {
                 let reservation = format!("startup:{id}:{attempt}");
                 let reserve: i64 = tx.query_row("SELECT amount_micros FROM reservations WHERE reservation_id=?",[&reservation],|r|r.get(0)).optional()?.unwrap_or(0);
@@ -180,6 +210,60 @@ impl ResolutionStore for ResolutionPersistence {
             tx.commit()?;Ok(())
         })
     }
+}
+
+/// Startup probes can carry aliases and ping-only targets, so they cannot go
+/// through the executable-work ingress. Settle receipts through their ledger.
+pub(crate) async fn reconcile_probes(
+    store: &Store,
+    client: &squad_agents::openrouter::OpenRouterClient,
+) -> squad_store::Result<()> {
+    let rows = store.call(|db| {
+        let mut q = db.prepare("SELECT work_id,target,model,attempt,provider_request_id FROM attempts WHERE unresolved=1 AND provider_request_id IS NOT NULL AND context_id=('probe:' || target)")?;
+        Ok(q.query_map([], |r| Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?,r.get::<_,String>(2)?,r.get::<_,u32>(3)?,r.get::<_,String>(4)?)))?.collect::<Result<Vec<_>,_>>()?)
+    })?;
+    for (id, nick, model, attempt, generation) in rows {
+        let Ok(Ok(value)) = tokio::time::timeout(
+            std::time::Duration::from_secs(10),
+            client.generation(&generation),
+        )
+        .await
+        else {
+            continue;
+        };
+        let data = value.get("data").unwrap_or(&value);
+        let Some(cost) = data
+            .get("total_cost")
+            .or_else(|| data.get("cost"))
+            .and_then(serde_json::Value::as_f64)
+        else {
+            continue;
+        };
+        let mut ledger = ResolutionPersistence::new(store.clone(), i64::MAX)?;
+        ledger.probes.insert(
+            nick.clone(),
+            id.parse().map_err(|_| StoreError::Unavailable)?,
+        );
+        ledger.after_probe(
+            &nick,
+            &model,
+            attempt,
+            &ProbeAttempt {
+                max_tokens: 0,
+                generation_id: Some(generation),
+                response_model: None,
+                error: None,
+                usage: Some(squad_agents::openrouter::Usage {
+                    cost: Some(cost),
+                    prompt_tokens: Some(0),
+                    completion_tokens: Some(0),
+                    total_tokens: Some(0),
+                    ..Default::default()
+                }),
+            },
+        )?;
+    }
+    Ok(())
 }
 
 /// One repair per rejected concrete identity for the lifetime of this room.

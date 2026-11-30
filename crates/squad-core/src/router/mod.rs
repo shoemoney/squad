@@ -102,7 +102,7 @@ pub fn daily_cap_error(
 }
 pub fn rejected(id: EventId, err: StoreError) -> RequestResult {
     let code = match &err {
-        StoreError::Domain(code, _) => *code,
+        StoreError::Domain(code, _) | StoreError::DomainOwned(code, _) => *code,
         _ => ErrorCode::INTERNAL_ERROR,
     };
     RequestResult::Rejected {
@@ -1294,6 +1294,7 @@ pub(crate) fn storage_refusal(check: squad_store::Result<()>) -> Option<(ErrorCo
     match check {
         Ok(()) => None,
         Err(StoreError::Domain(code, text)) => Some((code, text.to_owned())),
+        Err(StoreError::DomainOwned(code, text)) => Some((code, text)),
         Err(_) => Some((
             ErrorCode::STORAGE_LIMIT,
             "Storage could not be checked, so new work is refused. History is preserved: export it with `squad export`, run `squad doctor`, or free space with /clear.".to_owned(),
