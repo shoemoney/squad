@@ -209,3 +209,9 @@ Mutation verification (each mutation restored before the workspace gate):
 | Replace all contract answers with `{}` | All 18 `happy_*` mode tests |
 | Remove `env -i` from the launcher | `launcher_clears_environment_and_cleans_up_provider_and_home` |
 | Omit happy from the printed list | `list_cli_names_every_scenario` |
+
+The launcher now seats seven members: `member0`–`member5` and `perplexity`. Perplexity uses the concrete `perplexity/sonar-pro-search` fixture entry, with a $0.018 search fee and prompt-only JSON support. All charges remain synthetic.
+
+Use `scripts/offline-room.sh --confirm-usd 0` to hold contest preflights for
+inspection and manual confirmation. The default remains 100 synthetic dollars.
+This flag also works with `--tmux` and `--run`.

@@ -2,7 +2,7 @@
 source: crates/squad-tui/tests/ui_composed.rs
 expression: expanded
 ---
- SQUAD   /   main   ·   six minds, one room
+ SQUAD   /   main   ·   many minds, one room
 $1.57 ▰▰▰▰▰▰▱▱ $2.00 · pending $0.10 · remaining $0.33
 claude · claude-opus │╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 idle W1 L0           ││VERDICT                                                                                                             │
@@ -22,9 +22,9 @@ n/a tok · n/a        ││Takeaway · What to steal from the loser            
 muse · muse-wonder   ││• Bounded input-first scheduling                                                                                    │
 idle W0 L0           ││Criteria · scale 1–10                claude             openai                                                      │
 n/a tok · n/a        ││Fit                                    8/10               7/10                                                      │
-                     ││@claude: A concrete, testable proposal supported by the discussion.                                                 │
-                     ││@openai: A concrete, testable proposal supported by the discussion.                                                 │
-                     ││Feasibility                            8/10               7/10                                                      │
+perplexity · sonar-p ││@claude: A concrete, testable proposal supported by the discussion.                                                 │
+idle W0 L0           ││@openai: A concrete, testable proposal supported by the discussion.                                                 │
+n/a tok · n/a        ││Feasibility                            8/10               7/10                                                      │
                      ││@claude: A concrete, testable proposal supported by the discussion.                                                 │
                      ││@openai: A concrete, testable proposal supported by the discussion.                                                 │
                      ││Originality                            8/10               7/10                                                      │

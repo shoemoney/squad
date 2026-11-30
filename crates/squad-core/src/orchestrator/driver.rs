@@ -488,10 +488,10 @@ impl Router {
             let judge_requested=state.judge_requested || prior.is_some();
             let freeze_model=|nick:&str|->Result<FrozenModel>{
                 let binding=bindings.get(nick).ok_or(policy(ErrorCode::MODEL_UNAVAILABLE))?;
-                let (length,pricing):(i64,String)=db.query_row("SELECT context_length,pricing_json FROM catalog WHERE slug=?",[binding.model.as_str()],|r|Ok((r.get(0)?,r.get(1)?)))?;
+                let (length,pricing,supported):(i64,String,String)=db.query_row("SELECT context_length,pricing_json,supported_params_json FROM catalog WHERE slug=?",[binding.model.as_str()],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?;
                 let pricing:serde_json::Value=serde_json::from_str(&pricing)?;
-                let price=|key:&str| pricing[key].as_str().and_then(|v|v.parse::<f64>().ok()).or_else(||pricing[key].as_f64()).unwrap_or(0.0)*1e6;
-                Ok(FrozenModel{nick:MemberNick::new(nick).ok(),resolved_slug:binding.model.to_string(),context_tokens:length as u64,input_usd_per_million:price("prompt"),output_usd_per_million:price("completion"),reasoning_tokens:match binding.effort{ReasoningEffort::Low=>constants::REASONING_LOW_TOKENS,ReasoningEffort::Medium=>constants::REASONING_MEDIUM_TOKENS,ReasoningEffort::High=>constants::REASONING_HIGH_TOKENS},reasoning_effort:Some(binding.effort)})
+                let prices=squad_store::accounting::CatalogPrices::parse(&pricing, &serde_json::from_str::<Vec<String>>(&supported)?)?;
+                Ok(FrozenModel{nick:MemberNick::new(nick).ok(),resolved_slug:binding.model.to_string(),context_tokens:length as u64,fixed_usd_per_call:prices.fixed,input_usd_per_million:prices.prompt*1e6,output_usd_per_million:prices.completion*1e6,reasoning_tokens:match binding.effort{ReasoningEffort::Low=>constants::REASONING_LOW_TOKENS,ReasoningEffort::Medium=>constants::REASONING_MEDIUM_TOKENS,ReasoningEffort::High=>constants::REASONING_HIGH_TOKENS},reasoning_effort:Some(binding.effort)})
             };
             let members=[freeze_model(state.debaters[0].as_str())?,freeze_model(state.debaters[1].as_str())?];
             let (judge,warning)=if judge_requested {
@@ -499,6 +499,11 @@ impl Router {
                 let fallbacks=config.judge.conflict_fallbacks.iter().filter_map(|n|freeze_model(n.as_str()).ok()).collect::<Vec<_>>();
                 let (j,w)=super::judge::select_model(&default,&fallbacks,&members).map_err(policy)?;(Some(j),w)
             }else{(None,None)};
+            let fees = members.iter().chain(judge.iter()).filter(|model| model.fixed_usd_per_call > 0.0)
+                .map(|model| format!("{} ${:.6}/call", model.nick.as_ref().map_or("judge", |nick| nick.as_str()), model.fixed_usd_per_call)).collect::<Vec<_>>();
+            let warning = if fees.is_empty() { warning } else {
+                Some(format!("{}Request/search fees: {}. Assumes one search per reply when priced.", warning.map_or(String::new(), |w| format!("{w} ")), fees.join(", ")))
+            };
             let hashes = pack.composition_hashes().map_err(|_| policy(ErrorCode::CONFIG_INVALID))?;
             let mut plan=DebatePlan{preflight:DebatePreflight{judge_only:prior.is_some(),debate_id:id,plan_id:PlanId::new(),expires_at:chrono::Utc::now(),estimate:DebateEstimate{estimated_usd:0.,reserved_usd:0.,remaining_usd:0.,model_calls:0},judge_model:judge.as_ref().map(|j|j.resolved_slug.clone()),warning:warning.map(Text::new).transpose().map_err(|_|StoreError::Unavailable)?,confirmation_required:false,debaters:state.debaters.clone(),rounds:state.total_rounds,judge_requested,opening_round_required:sources.solutions.is_none()},sources,members,judge,prompts:FrozenPrompts{pack_version:pack.version().into(),composition_hashes:hashes,turn_words:config.prompts.limits.turn_words,final_turn_words:config.prompts.limits.final_turn_words},script_version:"debate-v1".into(),calls:vec![],prior_terminal:prior};
             let mut bounds=[0;2];

@@ -198,9 +198,9 @@ async fn duplicate_finals_replay_and_inline_turns() {
     let mut app = App::new(caps);
     app.session.restore(state);
     screen(&mut app, 140, 42);
-    assert_eq!(app.session.transcript.cards.len(), 16);
-    // Six ordinary answers, the user question, one debate, one verdict, and grill answer.
-    assert_eq!(app.composed.transcript.len(), 11);
+    assert_eq!(app.session.transcript.cards.len(), 17);
+    // Seven ordinary answers, the user question, one debate, one verdict, and grill answer.
+    assert_eq!(app.composed.transcript.len(), 12);
     assert!(app.fx.queue_mut().is_empty());
     let before = app.session.transcript.cards.len();
     let mut q = squad_tui::fx::FxQueue::new();
@@ -219,7 +219,7 @@ async fn startup_identities_and_focused_details_are_available_before_replies() {
     use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
     let room = FakeRoom::new();
     let state = room.state().await;
-    assert_eq!(state.models.len(), 6);
+    assert_eq!(state.models.len(), 7);
     let caps = TerminalCaps::resolve(
         |key| (key == "SQUAD_FX").then(|| "off".into()),
         true,
@@ -229,7 +229,15 @@ async fn startup_identities_and_focused_details_are_available_before_replies() {
     let mut app = App::new(caps);
     app.session.restore(state);
     let output = screen(&mut app, 80, 24);
-    for nick in ["claude", "fable", "openai", "gemini", "grok", "muse"] {
+    for nick in [
+        "claude",
+        "fable",
+        "openai",
+        "gemini",
+        "grok",
+        "muse",
+        "perplexity",
+    ] {
         assert!(output.contains(nick), "{output}");
     }
     assert!(!output.contains("more · scroll"));

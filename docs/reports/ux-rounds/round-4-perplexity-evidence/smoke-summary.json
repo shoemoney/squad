@@ -1,0 +1,188 @@
+{
+  "p80": {
+    "work": [
+      [
+        "judge",
+        "completed",
+        2
+      ],
+      [
+        "member0",
+        "completed",
+        3
+      ],
+      [
+        "member1",
+        "completed",
+        1
+      ],
+      [
+        "member2",
+        "completed",
+        1
+      ],
+      [
+        "member3",
+        "completed",
+        1
+      ],
+      [
+        "member4",
+        "completed",
+        1
+      ],
+      [
+        "member5",
+        "completed",
+        1
+      ],
+      [
+        "perplexity",
+        "completed",
+        4
+      ]
+    ],
+    "latest_contest": {
+      "debateId": "01a22ad5-b120-75ff-94a5-268efd0fec3c",
+      "state": "COMPLETED",
+      "debaters": [
+        "member0",
+        "perplexity"
+      ],
+      "round": 1,
+      "totalRounds": 1,
+      "judgeModel": "fixture/judge",
+      "judgeRequested": true,
+      "stateVersion": 8,
+      "terminalReason": null,
+      "caseId": "01a22ad5-dd4f-7238-a753-e3bf7a552058",
+      "caseIds": [
+        "01a22ad5-dd4f-7238-a753-e3bf7a552058"
+      ]
+    },
+    "preflights": [
+      {
+        "confirmationRequired": true,
+        "debateId": "01a22ad5-b120-75ff-94a5-268efd0fec3c",
+        "debaters": [
+          "member0",
+          "perplexity"
+        ],
+        "estimate": {
+          "estimatedUsd": 0.20721599999999998,
+          "modelCalls": 4,
+          "remainingUsd": 199.99955,
+          "reservedUsd": 0.467368
+        },
+        "expiresAt": "2026-11-30T05:12:57.361365484Z",
+        "judgeModel": "fixture/judge",
+        "judgeOnly": false,
+        "judgeRequested": true,
+        "openingRoundRequired": false,
+        "planId": "01a22ad5-b151-7170-b047-5c7adf490763",
+        "rounds": 1,
+        "warning": "Request/search fees: perplexity $0.018000/call. Assumes one search per reply when priced."
+      }
+    ],
+    "ledger": [
+      [
+        630,
+        0,
+        0
+      ]
+    ]
+  },
+  "p140": {
+    "work": [
+      [
+        "judge",
+        "completed",
+        2
+      ],
+      [
+        "member0",
+        "completed",
+        3
+      ],
+      [
+        "member1",
+        "completed",
+        1
+      ],
+      [
+        "member2",
+        "completed",
+        1
+      ],
+      [
+        "member3",
+        "completed",
+        1
+      ],
+      [
+        "member4",
+        "completed",
+        1
+      ],
+      [
+        "member5",
+        "completed",
+        1
+      ],
+      [
+        "perplexity",
+        "completed",
+        4
+      ]
+    ],
+    "latest_contest": {
+      "debateId": "01a22ad5-b126-7621-8c7f-7dda419d2b9b",
+      "state": "COMPLETED",
+      "debaters": [
+        "member0",
+        "perplexity"
+      ],
+      "round": 1,
+      "totalRounds": 1,
+      "judgeModel": "fixture/judge",
+      "judgeRequested": true,
+      "stateVersion": 8,
+      "terminalReason": null,
+      "caseId": "01a22ad5-dd52-77be-8313-f03459b29c0f",
+      "caseIds": [
+        "01a22ad5-dd52-77be-8313-f03459b29c0f"
+      ]
+    },
+    "preflights": [
+      {
+        "confirmationRequired": true,
+        "debateId": "01a22ad5-b126-7621-8c7f-7dda419d2b9b",
+        "debaters": [
+          "member0",
+          "perplexity"
+        ],
+        "estimate": {
+          "estimatedUsd": 0.20721599999999998,
+          "modelCalls": 4,
+          "remainingUsd": 199.99955,
+          "reservedUsd": 0.467368
+        },
+        "expiresAt": "2026-11-30T05:12:57.366788200Z",
+        "judgeModel": "fixture/judge",
+        "judgeOnly": false,
+        "judgeRequested": true,
+        "openingRoundRequired": false,
+        "planId": "01a22ad5-b156-7518-b482-a57425a0ad03",
+        "rounds": 1,
+        "warning": "Request/search fees: perplexity $0.018000/call. Assumes one search per reply when priced."
+      }
+    ],
+    "ledger": [
+      [
+        630,
+        0,
+        0
+      ]
+    ]
+  }
+}

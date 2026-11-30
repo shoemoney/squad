@@ -2,7 +2,7 @@
 source: crates/squad-tui/tests/m4a_audit.rs
 expression: debug
 ---
- SQUAD   /   main   ·   six minds, one room
+ SQUAD   /   main   ·   many minds, one room
 $0.00 ???????? $0.00 · pending $0.00 · remaining $0.00
 alpha            Debug · Esc Close · draws 23 · feed 41
 idle W0 L0       draws = frames · feed = events · max_feed_batch = peak events

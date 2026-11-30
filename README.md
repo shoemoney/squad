@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/media/banner.svg" alt="Squad: six minds, one room. An animated terminal banner with the word SQUAD in glowing pixels, six model seats and a typing debate command." width="640">
+<img src="docs/media/banner.svg" alt="Squad: many minds, one room. An animated terminal banner with the word SQUAD in glowing pixels, six model seats and a typing debate command." width="640">
 
 [![Release](https://img.shields.io/github/v/release/shoemoney/squad?style=flat-square&label=release&color=8b9cf0&labelColor=1e1e2e)](https://github.com/shoemoney/squad/releases)
 [![License](https://img.shields.io/badge/license-Apache--2.0-e0916f?style=flat-square&labelColor=1e1e2e)](LICENSE)
@@ -96,8 +96,8 @@ Squad is a terminal chat room for several LLMs at once, through [OpenRouter](htt
 | Fact | Value |
 |:--|:--|
 | 🤖 **Room** | 1 to 12 models, `@judge` is never a member |
-| 💬 **Plain `@all` question** | about **$0.09** measured |
-| ⚖️ **Judged 10-round debate** | about **$2.81** measured |
+| 💬 **Plain `@all` question** | **Needs re-measure** for seven members ($0.09 historical six-member mean) |
+| ⚖️ **Judged 10-round debate** | **$2.81** historical mean for `@claude @openai`, unchanged two-member roster |
 | 🧢 **Daily cap** | **$150** default, checked before every call |
 | 📐 **Terminal** | 80×24 minimum, macOS arm64 or Linux x64 builds; per-terminal status in the [support matrix](docs/terminal-support.md) |
 
@@ -241,7 +241,7 @@ squad
 
 | Try this | What happens |
 |:--|:--|
-| `@all In one sentence: what is the most underrated Unix command?` | All six default members answer, streaming side by side. |
+| `@all In one sentence: what is the most underrated Unix command?` | All configured members answer, streaming side by side. |
 | `@grok @gemini $debate Which pick would save a new developer more time? @judge` | A judged two-member debate. Squad shows a cost preview first. |
 | Press `F1` (or `?` outside a text field) | Context help. `/help [topic]` opens a topic, and `/` filters. No model call, no cost. |
 | Press `Tab` on an empty line | The starter menu. `@`+Tab lists members, `$`+Tab lists modes, `/`+Tab lists commands. |
@@ -407,7 +407,7 @@ The reference matrix is split into four short tables so each fits a phone screen
 
 ### 🥊 Debate
 
-💸 **~$2.81** measured (10 rounds, judged) · 👥 exactly 2 debaters · 🧱 no blind steps
+💸 **~$2.81** historical `@claude @openai` measurement (10 rounds, judged) · 👥 exactly 2 debaters · 🧱 no blind steps
 
 #### 🎯 What it's for
 ![Squad v0.5.0 on the offline fixture: /set ROUNDS 3, then a judged debate runs three rounds and ends on the verdict card.](docs/media/debate.gif)
@@ -1249,7 +1249,7 @@ Each mode has one GIF (25 s or less, 1.5 MB or less, every sped-up wait labelled
 
 A participants list on the left, the conversation on the right. Everything below is the shipped interface; tap the manual at the end for addressing rules, commands and keys.
 
-### ⚡ Six models, one stream
+### ⚡ Many models, one stream
 
 <p align="center"><img src="docs/media/room-streaming.gif" alt="The Squad room: a fable reply, then a debate between claude and openai streaming round by round while the judge scores." width="900"></p>
 
@@ -1509,6 +1509,9 @@ Measured on 2026-11-25 and 2026-11-26 (the original seven modes) and on 2026-11-
 
 **Mean real cost per run, cheapest last:**
 
+
+> **Historical cost evidence:** the tables and chart below measured the previous six-member roster. Seven-member `@all` needs a paid re-measure. The $2.81 debate mean used only `@claude @openai`; adding a room member does not change its participants. See [method and limits](docs/costs.md#seven-member-roster-update).
+
 | Run | Mean real cost |
 |:--|:--|
 | 🥊 `$debate` (10 rounds, judged) | **$2.81**<br>`██████████` |
@@ -1669,6 +1672,7 @@ For each call:
 
 1. **Prompt cost.** The catalog's prompt price times the size of the prompt Squad actually assembled for this request. The size is estimated the same way as the context-fit check, which overestimates rather than undercounts. It never exceeds what the model's context window admits (the window minus the output and a safety margin of the larger of `1,024` tokens or one twentieth of the context). Only if the prompt size is unavailable does Squad fall back to assuming the prompt fills that whole window.
 2. **Output cost.** The catalog's completion price times the output tokens. Output is the visible ceiling, capped by the model's published output limit. For reasoning-capable models, the reasoning budget is added.
+3. **Request and search fees.** Add catalog `pricing.request` once per attempt and `pricing.web_search` assuming one search per reply. Retries reserve these fees again. Perplexity lists $0.018 per search on top of token prices. Missing search pricing on a search-capable model, or a listed fee that cannot be parsed, produces `COST_UNKNOWN`. Actual provider-reported cost settles the bill, including any additional searches.
 
 | Work | Visible output ceiling | Reasoning budget (reasoning models) |
 |------|------------------------|-------------------------------------|
@@ -1921,6 +1925,8 @@ SQUAD_MODEL_<NICK>=<OpenRouter model slug>
 - If you set no `SQUAD_MODEL_*` variables at all, Squad uses the default roster below.
 - A process variable with the same name replaces the file's value. Other file lines still count.
 
+The seven default members span Anthropic, OpenAI, Google, xAI, Meta and Perplexity. If you already list `SQUAD_MODEL_*` entries in your environment file, add `SQUAD_MODEL_PERPLEXITY=perplexity/sonar-pro-search` to include the new member; explicit rosters keep their configured membership.
+
 The default roster:
 
 | Nick | Default slug | Kind |
@@ -1931,6 +1937,7 @@ The default roster:
 | `gemini` | `google/gemini-4-neon` | concrete |
 | `grok` | `~x-ai/grok-latest` | alias |
 | `muse` | `meta/muse-wonder` | concrete |
+| `perplexity` | `perplexity/sonar-pro-search` | concrete search model |
 
 The judge is summoned with `@judge`. It is never a room member. It is set with `SQUAD_JUDGE_MODEL` and defaults to `~anthropic/claude-fable-latest`.
 
@@ -2000,7 +2007,7 @@ Every variable below is optional, except `OPENROUTER_API_KEY`. Run `squad doctor
 |---|---|---|
 | `OPENROUTER_API_KEY` | None (required) | Your OpenRouter key. Never displayed. |
 | `OPENROUTER_BASE_URL` | `https://openrouter.ai/api/v1/` | API base URL. A missing trailing slash is added. |
-| `SQUAD_MODEL_<NICK>` | Six defaults above, when none are set | One roster member per variable. |
+| `SQUAD_MODEL_<NICK>` | Seven defaults above, when none are set | One roster member per variable. |
 | `SQUAD_JUDGE_MODEL` | `~anthropic/claude-fable-latest` | The summoned judge model. It is never a room member. |
 | `SQUAD_JUDGE_FALLBACKS` | `claude,openai` | Ordered fallback nicks when the judge model conflicts with a debate. Only checked against the roster when set explicitly. |
 | `SQUAD_JUDGE_REASONING_EFFORT` | `high` | `low`, `medium` or `high` for final judge calls. |

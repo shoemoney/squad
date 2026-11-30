@@ -14,6 +14,7 @@ pub fn model(name: &str) -> FrozenModel {
         nick: Some(nick(name)),
         resolved_slug: format!("vendor/{name}"),
         context_tokens: 1_000_000,
+        fixed_usd_per_call: 0.0,
         input_usd_per_million: 1.0,
         output_usd_per_million: 2.0,
         reasoning_tokens: 1024,

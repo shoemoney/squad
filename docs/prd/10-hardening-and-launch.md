@@ -40,7 +40,7 @@ Every output token ceiling limits visible output. For models whose catalog entry
 
 `SQUAD_CENSUS_PASSES` optionally seeds `CENSUS_PASSES` under the same persistence rule. Verify default 2, bounds 1 to 5, `$CENSUS_PASSES=n`, `/set CENSUS_PASSES n`, bare-variable reads, and independence from `ROUNDS` and `GRILL_ROUNDS`. The optional environment variable is not included in `.env.example`.
 
-Roster variables use `SQUAD_MODEL_<NICK>`. Verify file order, lowercase nick validation, duplicate rejection, reserved names, supported roster bounds, and the six defaults when no roster variable exists. Personas and the user name use `SQUAD_PERSONA_<NICK>` and `SQUAD_USER_NAME`. Roster changes take effect on restart.
+Roster variables use `SQUAD_MODEL_<NICK>`. Verify file order, lowercase nick validation, duplicate rejection, reserved names, supported roster bounds, and the seven defaults when no roster variable exists. Personas and the user name use `SQUAD_PERSONA_<NICK>` and `SQUAD_USER_NAME`. Roster changes take effect on restart.
 
 Concrete slugs are validated against the startup catalog. A `~...-latest` alias is probed at startup and its concrete response `model` is fixed until restart. The probe sends `max_tokens: 16` with the lowest reasoning setting the model accepts; on a 400 it retries once with `max_tokens: 2048`. Every completion uses the resolved concrete slug. Verify stored concrete identities, the version shown next to each nick, per-attempt response `model` recording, mismatch warnings, and mismatch reporting by `squad doctor`. Do not infer a model from a naming pattern.
 
@@ -50,7 +50,7 @@ Verify the optional environment variables owned by **Foundations**: `SQUAD_BANNE
 
 ### Non-functional requirements
 
-Performance targets apply on a four-core development machine with 8 GB RAM, the persistent room `main`, local SQLite storage, six default members streaming, and one TUI. CI uses the fake OpenRouter fixture supplied by M2 to separate application overhead from provider latency.
+Performance targets apply on a four-core development machine with 8 GB RAM, the persistent room `main`, local SQLite storage, seven default members streaming, and one TUI. CI uses the fake OpenRouter fixture supplied by M2 to separate application overhead from provider latency.
 
 | Measure | v1 acceptance target |
 |---|---|
@@ -199,7 +199,7 @@ For debates with automatic judging, preflight includes one `judge.round` call pe
 
 Tournament preflight shows k + (k−1) + ... + 2 answer calls plus k−1 judge calls. Grill preflight shows `rounds × (grillers × 2 + 1)` calls. Verify that reservations also cover the retries and tournament round replay permitted by the owning contest contract. Grill estimates include answer limits, reasoning budgets where supported, and the 4,096-token visible ceiling for rebuilt plans; they include no judge calls.
 
-For the four new modes, derive the preflight from the script’s paid moves and compare it with the remaining daily amount. With k participating members, census plans `passes × (2k + 2)` calls; crosscheck plans `2k + 4`, plus one when goal and constraints require extraction; survey plans `3k + 2` when collecting answers or `2k + 2` when reusing them; probe plans `k + k/2 + 1` after removing any sit-out. Verify the default six-member counts of 14 per census pass and 28 for two passes, 16 for crosscheck or 17 with extraction, 20 or 14 for survey, and 10 for probe. Advertised script counts describe planned calls; reservations also cover permitted retries and schema repair. Early completion and skipped work release unused reservations under the owning accounting contract.
+For the four new modes, derive the preflight from the script’s paid moves and compare it with the remaining daily amount. With k participating members, census plans `passes × (2k + 2)` calls; crosscheck plans `2k + 4`, plus one when goal and constraints require extraction; survey plans `3k + 2` when collecting answers or `2k + 2` when reusing them; probe plans `k + k/2 + 1` after removing any sit-out. Verify the default seven-member counts of 16 per census pass and 32 for two passes, 18 for crosscheck or 19 with extraction, 23 or 16 for survey, and 10 for probe (one member sits out). Advertised script counts describe planned calls; reservations also cover permitted retries and schema repair. Early completion and skipped work release unused reservations under the owning accounting contract.
 
 The new modes’ judge calls use medium reasoning effort with the supported 4,096-token reasoning budget and a 4,096-token visible ceiling, including final reports. Do not apply debate final-judge high reasoning to them. Price each member’s own payload and each judge’s prescribed evidence, including grid cells, rating ledgers, claim reasons, or prediction matrices. `pick`, `tally`, `barrier`, and application-assembled reports cost no model call; a report using `judge` is counted once. Plan patches and resumed census passes must use the current plan and remaining budget under the owning preflight rules. A hint to start another mode does not authorize its spending.
 
@@ -217,7 +217,7 @@ The daily total counts only Squad’s own calls. It does not include other appli
 
 Load `OPENROUTER_API_KEY` through the Foundations configuration contract. Pass it only to code that requires it for provider requests. Exclude it from SQLite records, errors, logs, debug output, artifacts, and exported transcripts. Redact authorization headers before logging. Test with a sentinel credential.
 
-Verify that `./setup.sh` creates `.env` with mode 0600, preserves an existing file, and never echoes the key. Keep `.env` excluded from version control. Ship the exact Foundations `.env.example`, including the six default members and an empty key value.
+Verify that `./setup.sh` creates `.env` with mode 0600, preserves an existing file, and never echoes the key. Keep `.env` excluded from version control. Ship the exact Foundations `.env.example`, including the seven default members and an empty key value.
 
 Create the room database with mode 0600. Verify that SQLite auxiliary files do not expose private content through broader permissions. Existing database permissions must satisfy the same requirement before private work proceeds.
 

@@ -2,7 +2,7 @@
 source: crates/squad-tui/tests/ui_composed.rs
 expression: expanded
 ---
- SQUAD   /   main   ·   six minds, one room
+ SQUAD   /   main   ·   many minds, one room
 $1.57 ▰▰▰▰▰▰▱▱ $2.00 · pending $0.10 · remaining $0.33
 claude · claude- │╭────────────────────────────────────────────────────────────╮
 idle W1 L0       ││VERDICT                                                     │
@@ -16,8 +16,8 @@ grok · grok-late ││scheduling from the other proposal. Together they make a
 idle W0 L0       ││responsive room that survives restarts.                     │
 muse · muse-wond ││Takeaway · What to steal from the loser                     │
 idle W0 L0       ││• Bounded input-first scheduling                            │
-                 ││Fit                                                         │
-                 ││@claude: 8/10                                               │
+perplexity · son ││Fit                                                         │
+idle W0 L0       ││@claude: 8/10                                               │
                  ││@openai: 7/10                                               │
                  ││@claude: A concrete, testable proposal supported by the     │
                  ││discussion.                                                 │

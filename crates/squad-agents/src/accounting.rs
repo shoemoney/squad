@@ -59,6 +59,7 @@ impl AttemptAccounting {
     pub fn new(grant: &ExecutionGrant, started_at: DateTime, day: String) -> Self {
         Self {
             record: UsageRecord {
+                provider_metadata: Default::default(),
                 work_id: grant.work.work_id,
                 attempt: grant.work.attempt,
                 target: grant.work.target.clone(),

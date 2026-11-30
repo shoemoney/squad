@@ -1,0 +1,16 @@
+---
+source: crates/squad-tui/tests/widget_debate.rs
+expression: screen(&buf)
+---
+▾ Debate 1 · claude vs perplexity · Round 1 of 2
+Topic unavailable
+── Round 1 / 2 ──
+▌  @claude · waiting
+
+▌  @perplexity · waiting
+
+Round 1 · claude  7 :  8 perplexity · tally 17 : 19
+claude: Good fit; retain the concrete migration plan.
+perplexity: A simpler deployment with fewer moving parts.
+Round tally
+claude 17 [━━━━━━━━━━━━━━━━━━━━━━━━] 19 perplexity

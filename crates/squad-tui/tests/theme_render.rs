@@ -22,9 +22,17 @@ fn app(vars: &[(&str, &str)]) -> App {
     .unwrap();
     let mut app = App::new(caps);
     app.session.snapshot.context = ParseContext {
-        roster: ["claude", "fable", "openai", "gemini", "grok", "muse"]
-            .map(|s| Nick::new(s).unwrap())
-            .to_vec(),
+        roster: [
+            "claude",
+            "fable",
+            "openai",
+            "gemini",
+            "grok",
+            "muse",
+            "perplexity",
+        ]
+        .map(|s| Nick::new(s).unwrap())
+        .to_vec(),
         ..Default::default()
     };
     app

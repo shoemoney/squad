@@ -5,14 +5,17 @@ repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 scenario=happy
 size=
 run=false
+confirm_usd=100
 while (($#)); do
     case "$1" in
         --scenario) scenario=${2:?scenario required}; shift 2 ;;
         --tmux) size=${2:?WxH required}; shift 2 ;;
         --run) run=true; shift ;;
-        *) echo "Usage: $0 [--scenario NAME] [--tmux WxH]" >&2; exit 2 ;;
+        --confirm-usd) confirm_usd=${2:?confirmation threshold required}; shift 2 ;;
+        *) echo "Usage: $0 [--scenario NAME] [--tmux WxH] [--confirm-usd USD]" >&2; exit 2 ;;
     esac
 done
+[[ $confirm_usd =~ ^[0-9]+([.][0-9]+)?$ ]] || { echo 'Expected a nonnegative confirmation threshold' >&2; exit 2; }
 cd -- "$repo"
 # CARGO_TARGET_DIR is deliberately ignored: use this worktree's artifacts.
 if ! $run; then
@@ -21,7 +24,7 @@ fi
 if [[ -n $size ]]; then
     [[ $size =~ ^([0-9]+)x([0-9]+)$ ]] || { echo 'Expected --tmux WxH' >&2; exit 2; }
     width=${BASH_REMATCH[1]}; height=${BASH_REMATCH[2]}
-    printf -v command '%q --run --scenario %q' "$repo/scripts/offline-room.sh" "$scenario"
+    printf -v command '%q --run --scenario %q --confirm-usd %q' "$repo/scripts/offline-room.sh" "$scenario" "$confirm_usd"
     session="squad-offline-$$"
     # A tmux server keeps its own environment, so hand the presentation variables over by name.
     tmux_env=()
@@ -52,6 +55,7 @@ done
 $ready || { echo 'Fixture startup timed out' >&2; exit 1; }
 # Only fixture-owned exports enter the cleared child environment.
 mapfile -t exports < <(sed -e 's/^export //' -e "s/'//g" "$root/environment")
+exports+=("SQUAD_DEBATE_CONFIRM_USD=$confirm_usd")
 mkdir -p "$root/home" "$root/data"
 cd -- "$root/home"
 # Terminal presentation is the only caller environment that crosses the sanitised boundary.

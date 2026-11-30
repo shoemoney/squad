@@ -2,7 +2,7 @@
 source: crates/squad-tui/tests/ui_composed.rs
 expression: output
 ---
- SQUAD   /   main   ·   six minds, one room
+ SQUAD   /   main   ·   many minds, one room
 $1.57 ▰▰▰▰▰▰▱▱ $2.00 · pending $0.10 · remaining $0.33
 claude · claude-opus │  Closing: make both promises observable. Track commit receipts and p99 draw time in the same rehearsal. Fail the
 idle W1 L0           │  release if either regresses. Keep the writer small, keep input immediate, and let a deterministic demo prove the
@@ -22,9 +22,9 @@ n/a tok · n/a        ││claude 8.00 : 7.00 openai                           
 muse · muse-wonder   ││Round tally 24 : 21 · Judge demo/judge                                                                              │
 idle W0 L0           ││Decision                                                                                                            │
 n/a tok · n/a        ││Durability wins the foundation; take bounded, input-first scheduling from the other proposal. Together they make a  │
-                     ││responsive room that survives restarts.                                                                             │
-                     ││Takeaway · What to steal from the loser                                                                             │
-                     ││• Bounded input-first scheduling                                                                                    │
+perplexity · sonar-p ││responsive room that survives restarts.                                                                             │
+idle W0 L0           ││Takeaway · What to steal from the loser                                                                             │
+n/a tok · n/a        ││• Bounded input-first scheduling                                                                                    │
                      ││F7 Expand scores & reasons · Follow up with @judge                                                                  │
                      │╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
