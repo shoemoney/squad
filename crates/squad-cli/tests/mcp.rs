@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use tokio::{
     io::{AsyncBufReadExt, AsyncWriteExt, BufReader, Lines},
     process::{Child, ChildStdin, ChildStdout, Command},
-    time::{sleep, timeout},
+    time::sleep,
 };
 use wiremock::{
     Mock, Request, ResponseTemplate,
@@ -953,15 +953,19 @@ async fn offline_empty_directory_tournament_estimates_and_resumed_details() {
         assert!(start["reservedUsd"].as_f64().unwrap() < 1.);
         assert!(start["worstCaseUsd"].as_f64().unwrap() > 1.);
         eprintln!("R5 estimate {count} entrants: {start}");
-        let result = timeout(Duration::from_secs(60), async {
-            loop {
-                let status = client.tool("squad_contest_status", run_args(&start)).await;
-                if status["status"] != "running" {
-                    break status;
+        let result = squad_test_support::timeout(
+            Duration::from_secs(60),
+            "mcp.rs::offline_empty_directory_tournament_estimates_and_resumed_details",
+            async {
+                loop {
+                    let status = client.tool("squad_contest_status", run_args(&start)).await;
+                    if status["status"] != "running" {
+                        break status;
+                    }
+                    sleep(Duration::from_millis(20)).await;
                 }
-                sleep(Duration::from_millis(20)).await;
-            }
-        })
+            },
+        )
         .await
         .unwrap();
         assert_eq!(result["status"], "complete", "{result}");
@@ -1047,15 +1051,19 @@ async fn stdio_ordinary_question_confirms_reopens_and_returns_each_reply() {
     session
         .tool("squad_contest_confirm", approval.clone())
         .await;
-    let done = timeout(Duration::from_secs(15), async {
-        loop {
-            let status = session.tool("squad_contest_status", run_args(&start)).await;
-            if status["status"] != "running" {
-                break status;
+    let done = squad_test_support::timeout(
+        Duration::from_secs(15),
+        "mcp.rs::stdio_ordinary_question_confirms_reopens_and_returns_each_reply",
+        async {
+            loop {
+                let status = session.tool("squad_contest_status", run_args(&start)).await;
+                if status["status"] != "running" {
+                    break status;
+                }
+                sleep(Duration::from_millis(20)).await;
             }
-            sleep(Duration::from_millis(20)).await;
-        }
-    })
+        },
+    )
     .await
     .unwrap();
     assert_eq!(done["status"], "complete", "{done}");
@@ -1142,32 +1150,40 @@ async fn stdio_ordinary_question_confirmation_policy_and_scoped_cancellation() {
     let second = session
         .tool("squad_ask", json!({"prompt":"Second","participants":["b"]}))
         .await;
-    timeout(Duration::from_secs(5), async {
-        loop {
-            let status = session.tool("squad_contest_status", run_args(&first)).await;
-            if status["usage"]["calls"] == 1 {
-                break;
+    squad_test_support::timeout(
+        Duration::from_secs(5),
+        "mcp.rs::stdio_ordinary_question_confirmation_policy_and_scoped_cancellation",
+        async {
+            loop {
+                let status = session.tool("squad_contest_status", run_args(&first)).await;
+                if status["usage"]["calls"] == 1 {
+                    break;
+                }
+                sleep(Duration::from_millis(10)).await;
             }
-            sleep(Duration::from_millis(10)).await;
-        }
-    })
+        },
+    )
     .await
     .unwrap();
     assert_eq!(
         session.tool("squad_contest_cancel", run_args(&first)).await["status"],
         "cancelled"
     );
-    let done = timeout(Duration::from_secs(15), async {
-        loop {
-            let status = session
-                .tool("squad_contest_status", run_args(&second))
-                .await;
-            if status["status"] != "running" {
-                break status;
+    let done = squad_test_support::timeout(
+        Duration::from_secs(15),
+        "mcp.rs::stdio_ordinary_question_confirmation_policy_and_scoped_cancellation",
+        async {
+            loop {
+                let status = session
+                    .tool("squad_contest_status", run_args(&second))
+                    .await;
+                if status["status"] != "running" {
+                    break status;
+                }
+                sleep(Duration::from_millis(20)).await;
             }
-            sleep(Duration::from_millis(20)).await;
-        }
-    })
+        },
+    )
     .await
     .unwrap();
     assert_eq!(done["status"], "complete", "{done}");
@@ -1269,16 +1285,20 @@ async fn stdio_peer_jury_argument_estimate_and_vote_export() {
             json!({"run_id":run["run_id"],"confirm":true}),
         )
         .await;
-    timeout(Duration::from_secs(15), async {
-        loop {
-            let status = session.tool("squad_contest_status", run.clone()).await;
-            if status["status"] == "complete" {
-                break;
+    squad_test_support::timeout(
+        Duration::from_secs(15),
+        "mcp.rs::stdio_peer_jury_argument_estimate_and_vote_export",
+        async {
+            loop {
+                let status = session.tool("squad_contest_status", run.clone()).await;
+                if status["status"] == "complete" {
+                    break;
+                }
+                assert_eq!(status["status"], "running", "{status}");
+                sleep(Duration::from_millis(25)).await;
             }
-            assert_eq!(status["status"], "running", "{status}");
-            sleep(Duration::from_millis(25)).await;
-        }
-    })
+        },
+    )
     .await
     .unwrap();
     let result = session.tool("squad_contest_result", run).await;

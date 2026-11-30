@@ -13,14 +13,13 @@ use squad_protocol::*;
 // Concurrent forks can briefly inherit a writer for another test's private binary.
 // ETXTBSY means exec never started; retry only this transient launch error.
 fn executable_ready<T>(mut run: impl FnMut() -> std::io::Result<T>) -> std::io::Result<T> {
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(1);
+    let deadline = squad_test_support::Deadline::new(
+        std::time::Duration::from_secs(1),
+        "release.rs executable launch",
+    );
     loop {
         match run() {
-            Err(error)
-                if cfg!(unix)
-                    && error.raw_os_error() == Some(26)
-                    && std::time::Instant::now() < deadline =>
-            {
+            Err(error) if cfg!(unix) && error.raw_os_error() == Some(26) && !deadline.expired() => {
                 std::thread::sleep(std::time::Duration::from_millis(5));
             }
             result => return result,

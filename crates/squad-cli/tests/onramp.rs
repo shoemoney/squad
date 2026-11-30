@@ -703,7 +703,6 @@ async fn offline_fixture_stream_costs_match_its_free_and_paid_metadata() {
     }
 }
 
-
 #[tokio::test]
 async fn review_headless_keeps_answering_members_and_rate_limited_models() {
     for scenario in ["ping-member-failed", "ping-rate-limited"] {
@@ -727,15 +726,19 @@ async fn review_cancelled_paid_scan_releases_inflight_holds() {
     let mut cfg = config(root.path(), &server);
     cfg.ping.force = true;
     let task = tokio::spawn(async move { diagnose(&cfg).await });
-    tokio::time::timeout(std::time::Duration::from_secs(5), async {
-        while !server
-            .ping_requests()
-            .iter()
-            .any(|m| m == "fixture/member0")
-        {
-            tokio::task::yield_now().await;
-        }
-    })
+    squad_test_support::timeout(
+        std::time::Duration::from_secs(5),
+        "onramp.rs::review_cancelled_paid_scan_releases_inflight_holds",
+        async {
+            while !server
+                .ping_requests()
+                .iter()
+                .any(|m| m == "fixture/member0")
+            {
+                tokio::task::yield_now().await;
+            }
+        },
+    )
     .await
     .unwrap();
     let store = squad_store::Store::open(root.path().join("squad.db")).unwrap();

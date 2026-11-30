@@ -697,11 +697,15 @@ async fn stream_barrier_holds_finish_until_explicit_release() {
     let mut first = Vec::new();
     while !String::from_utf8_lossy(&first).contains("FIRST_TOKEN") {
         first.extend_from_slice(
-            &tokio::time::timeout(Duration::from_secs(3), response.chunk())
-                .await
-                .unwrap()
-                .unwrap()
-                .unwrap(),
+            &squad_test_support::timeout(
+                Duration::from_secs(3),
+                "offline_fixture.rs::stream_barrier_holds_finish_until_explicit_release",
+                response.chunk(),
+            )
+            .await
+            .unwrap()
+            .unwrap()
+            .unwrap(),
         );
     }
     assert!(!String::from_utf8_lossy(&first).contains("[DONE]"));
@@ -721,10 +725,14 @@ async fn stream_barrier_holds_finish_until_explicit_release() {
             .is_success()
     );
     let mut rest = Vec::new();
-    while let Some(chunk) = tokio::time::timeout(Duration::from_secs(3), response.chunk())
-        .await
-        .unwrap()
-        .unwrap()
+    while let Some(chunk) = squad_test_support::timeout(
+        Duration::from_secs(3),
+        "offline_fixture.rs::stream_barrier_holds_finish_until_explicit_release",
+        response.chunk(),
+    )
+    .await
+    .unwrap()
+    .unwrap()
     {
         rest.extend_from_slice(&chunk);
     }

@@ -488,12 +488,13 @@ async fn review_room_error_child() {
             .unwrap_err()
     } else {
         let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
-        tokio::time::timeout(
+        squad_test_support::timeout(
             Duration::from_secs(3),
+            "event_loop_shell event loop reports a terminal failure",
             event_loop::run(&mut app, room, &mut terminal, &mut rx),
         )
         .await
-        .unwrap()
+        .expect("event loop completion")
         .unwrap_err()
     };
     assert_eq!(error.to_string(), format!("fixture {source} failure"));

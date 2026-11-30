@@ -113,25 +113,29 @@ async fn shipped_free_config_reaches_a_verdict_for_every_member_pair() {
                 matches!(receipt, RequestResult::Accepted { .. }),
                 "{command}: {receipt:?}"
             );
-            tokio::time::timeout(Duration::from_secs(15), async {
-                loop {
-                    let (active, raw): (bool, String) = db
+            squad_test_support::timeout(
+                Duration::from_secs(15),
+                "free_judge.rs::shipped_free_config_reaches_a_verdict_for_every_member_pair",
+                async {
+                    loop {
+                        let (active, raw): (bool, String) = db
                         .query_row(
                             "SELECT active,state_json FROM contests ORDER BY rowid DESC LIMIT 1",
                             [],
                             |r| Ok((r.get(0)?, r.get(1)?)),
                         )
                         .unwrap();
-                    if !active {
-                        let state: Value = serde_json::from_str(&raw).unwrap();
-                        assert_eq!(state["state"], "COMPLETED", "{command}: {raw}");
-                        assert_ne!(state["judgeModel"], a.model);
-                        assert_ne!(state["judgeModel"], b.model);
-                        break;
+                        if !active {
+                            let state: Value = serde_json::from_str(&raw).unwrap();
+                            assert_eq!(state["state"], "COMPLETED", "{command}: {raw}");
+                            assert_ne!(state["judgeModel"], a.model);
+                            assert_ne!(state["judgeModel"], b.model);
+                            break;
+                        }
+                        tokio::time::sleep(Duration::from_millis(10)).await;
                     }
-                    tokio::time::sleep(Duration::from_millis(10)).await;
-                }
-            })
+                },
+            )
             .await
             .unwrap();
             count += 1;
