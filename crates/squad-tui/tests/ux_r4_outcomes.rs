@@ -296,6 +296,18 @@ fn rank_details_have_one_mode_heading_and_readable_score_precision() {
             !text.contains("# RANK"),
             "shared card owns the mode title: {text}"
         );
+        for line in text.lines().filter(|l| l.contains("; strength ")) {
+            let values = line.split("; strength ").nth(1).unwrap();
+            for number in values.split("; ln strength ") {
+                let mantissa = number.split('e').next().unwrap();
+                assert!(
+                    mantissa
+                        .split_once('.')
+                        .is_none_or(|(_, fraction)| fraction.len() <= 2),
+                    "{line}"
+                );
+            }
+        }
         for line in text.lines().filter(|l| l.contains("(score ")) {
             let number = line
                 .split("(score ")
@@ -428,4 +440,224 @@ async fn cached_older_card_refreshes_export_target_without_resize_or_details_tog
         composed.terminal_exports, exports,
         "unchanged cards remain cached"
     );
+}
+
+#[tokio::test]
+async fn accepted_interim_results_survive_interruptions_without_a_final_report() {
+    let h = json!({"hypothesisId":"H1","cause":"DNS","sources":["A:a"],"supporting":[],"contradicting":[],"priorSpread":["high"]});
+    let r = rank_report();
+    let tally = squad_core::orchestrator::rank::fit(
+        &[vec![0, 3, 3], vec![0, 0, 1], vec![0, 1, 0]],
+        &r.setup.pairs,
+    );
+    let cases = [
+        (
+            ContestKind::Forecast,
+            "forecast.aggregate",
+            json!({"probabilitiesPct":[55],"sortedLogOdds":[],"k":0,"trimmedLogOdds":[],"l":0.2,"p":0.55,"s":0.0,"low":0.55,"high":0.55,"minimumPct":55,"maximumPct":55,"split":null}),
+            "Pooled probability: 55.0% (interim)",
+        ),
+        (
+            ContestKind::Trace,
+            "trace.ledger",
+            json!({"claims":[{"claimId":"C1","text":"Retained","status":"supported","quotes":[],"independentSources":1,"contributingMembers":2,"verdicts":{}}]}),
+            "Supported claims: 1 of 1 (interim ledger)",
+        ),
+        (
+            ContestKind::Rank,
+            "rank.tally",
+            serde_json::to_value(tally).unwrap(),
+            "Fitted ranking: 3 items (interim)",
+        ),
+        (
+            ContestKind::Debugging,
+            "debug.merge",
+            json!({"hypotheses":[h]}),
+            "Candidate causes: 1",
+        ),
+        (
+            ContestKind::Debugging,
+            "debug.elimination",
+            json!({"round":1,"hypotheses":[{"hypothesis":h,"status":"live","consistentResults":1,"failedPrediction":null}]}),
+            "Differential: 1 live causes",
+        ),
+        (
+            ContestKind::Decide,
+            "decide.matrix",
+            json!({"cells":[],"ranking":[{"optionId":"O1","total":0.7}],"margin":0.2,"winner":"O1","leaveOneOut":[],"flips":[],"robust":true,"memberSupport":3}),
+            "Decision matrix: 1 ranked options (interim)",
+        ),
+        (
+            ContestKind::BassAckwardsPrd,
+            "bass_ackwards_prd.saved",
+            json!({"filename":"spec.md","path":"/tmp/spec.md","bytes":100,"sha256":"fixture"}),
+            "Saved spec available",
+        ),
+        (
+            ContestKind::Negotiate,
+            "negotiate.playbook",
+            json!({"opening":"Offer a trial","anchors":[],"concessionLadder":[],"objections":[],"walkAwayLine":"Decline","zopaMap":[],"questionsToAsk":[],"tableNotes":[],"dependsOnAssumptions":[]}),
+            "Opening: Offer a trial",
+        ),
+    ];
+    for (kind, name, body, expected) in cases {
+        for status in ["FAILED", "STOPPED", "CANCELLED"] {
+            let room = FakeRoom::new();
+            let id = ContestId::new();
+            room.commit(Actor::System, artifact(id, kind, name, body.clone()));
+            room.commit(
+                Actor::System,
+                EnvelopePayload::ContestState(state(kind.as_str(), id, status, 2)),
+            );
+            let mut session = Session::default();
+            session.restore(room.state().await);
+            let mut composed = Composed::default();
+            composed.set_outcome_width(140);
+            composed.prepare(&session, 140, &Palette::new(ColorTier::TrueColor));
+            for expanded in [false, true] {
+                composed.verdict_expanded = expanded;
+                composed.prepare(&session, 140, &Palette::new(ColorTier::TrueColor));
+                let text = composed.outcome_bar.join("\n");
+                assert!(
+                    text.contains(&format!("Partial: {expected}")),
+                    "{name}/{status}: {text}"
+                );
+                let card = composed
+                    .transcript
+                    .message(id.to_string().parse().unwrap())
+                    .unwrap();
+                let body_text = format!(
+                    "{}\n{}",
+                    card.source,
+                    card.widget_rows
+                        .iter()
+                        .map(ToString::to_string)
+                        .collect::<Vec<_>>()
+                        .join("\n")
+                );
+                let body_evidence = match kind {
+                    ContestKind::Debugging => "H1",
+                    ContestKind::BassAckwardsPrd => "/tmp/spec.md",
+                    _ => expected,
+                };
+                assert!(
+                    body_text.contains(body_evidence),
+                    "interim evidence remains in the card: {body_text}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn decide_report_does_not_repeat_the_matrix_and_winner() {
+    let matrix = json!({"cells":[],"ranking":[{"optionId":"O1","total":0.7}],"margin":0.2,"winner":"O1","leaveOneOut":[],"flips":[],"robust":true,"memberSupport":3});
+    let report = json!({"proposers":{},"options":[],"rubric":{"kept":[],"dropped":[]},"matrix":matrix,"explanation":null,"skipped":[]});
+    let a = artifact(
+        ContestId::new(),
+        ContestKind::Decide,
+        "decide.report",
+        report,
+    );
+    for details in [false, true] {
+        let text =
+            squad_tui::widgets::contest_status::terminal_report_details(&a, details).unwrap();
+        assert_eq!(text.matches("Winner: O1").count(), 1, "{text}");
+    }
+}
+
+#[test]
+fn shared_reports_remove_each_modes_redundant_title() {
+    use squad_tui::widgets::contest_status::presentation_report;
+    for mode in MODES {
+        let title = mode.replace('_', " ").to_uppercase();
+        let text = presentation_report(&format!("# {title}\n\nAccepted evidence"));
+        assert_eq!(text, "Accepted evidence", "{mode}");
+    }
+}
+
+#[test]
+fn report_titles_do_not_erase_another_modes_name_inside_the_evidence() {
+    let custom = squad_tui::widgets::contest_status::presentation_report(
+        "# Custom report\n\nDetails\n\n## RANK\n\nA ranked component",
+    );
+    assert!(custom.contains("## RANK"), "{custom}");
+    let nested = squad_tui::widgets::contest_status::presentation_report(
+        "# Custom report\n\n## RANK\n\nA ranked component",
+    );
+    assert!(
+        nested.contains("# Custom report") && nested.contains("## RANK"),
+        "{nested}"
+    );
+
+    let report = json!({"brief":"# TRACE\nInspect the tracing component\n1. A source metric (score 0.123456789; exact quote)\n#trace", "limits":"Read only","differential":[],"tables":{},"provenance":{},"rounds":[],"quotes":[],"skipped":[],"rawAnswers":[],"reason":"stopped","patchAllowed":false,"narrative":null});
+    let a = artifact(
+        ContestId::new(),
+        ContestKind::Debugging,
+        "debug.report",
+        report,
+    );
+    let text = squad_tui::widgets::contest_status::terminal_report_details(&a, true).unwrap();
+    assert!(text.contains("# TRACE"), "{text}");
+    assert!(
+        text.contains("0.123456789") && text.contains("#trace"),
+        "{text}"
+    );
+
+    assert!(!text.contains("# DEBUG"), "{text}");
+}
+
+#[test]
+fn partial_debug_keeps_only_the_latest_accepted_differential() {
+    use squad_tui::widgets::debugging::{View, terminal_report};
+    let id = ContestId::new();
+    let mut view = View::default();
+    view.apply(
+        EventId::new(),
+        &EnvelopePayload::ContestState(state("debug", id, "STOPPED", 4)),
+    );
+    let h = json!({"hypothesisId":"H1","cause":"DNS","sources":["A:a"],"supporting":[],"contradicting":[],"priorSpread":["high"]});
+    view.apply(
+        EventId::new(),
+        &artifact(
+            id,
+            ContestKind::Debugging,
+            "debug.merge",
+            json!({"hypotheses":[h]}),
+        ),
+    );
+    for (round, status) in [(1, "live"), (2, "eliminated")] {
+        view.apply(EventId::new(), &artifact(id, ContestKind::Debugging, "debug.elimination", json!({"round":round,"hypotheses":[{"hypothesis":h,"status":status,"consistentResults":round,"failedPrediction":null}]})));
+    }
+    let text = terminal_report(&view)
+        .iter()
+        .map(ToString::to_string)
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert_eq!(text.matches("DIFFERENTIAL").count(), 1, "{text}");
+    assert!(
+        text.contains("eliminated") && !text.contains("live"),
+        "{text}"
+    );
+}
+
+#[tokio::test]
+async fn typed_legacy_reports_do_not_require_optional_kind_metadata() {
+    let mut r = rank_report();
+    r.reason = "ranked".into();
+    r.tally = Some(squad_core::orchestrator::rank::fit(
+        &[vec![0, 3, 3], vec![0, 0, 1], vec![0, 1, 0]],
+        &r.setup.pairs,
+    ));
+    let mut a = artifact(
+        ContestId::new(),
+        ContestKind::Rank,
+        "rank.report",
+        serde_json::to_value(r).unwrap(),
+    );
+    if let EnvelopePayload::ContestArtifact(a) = &mut a {
+        a.kind = None;
+    }
+    let text = bar("rank", "COMPLETE", Some(a)).await;
+    assert!(text.contains("Top choice: Repair data loss"), "{text}");
 }

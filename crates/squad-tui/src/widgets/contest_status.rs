@@ -276,11 +276,10 @@ pub fn terminal_report_details(payload: &EnvelopePayload, details: bool) -> Opti
                 )
             }
         }),
-        "decide.report" => report!(decide::DecideReport, |r: &decide::DecideReport| format!(
-            "{}\n{}",
-            squad_core::export::decide::matrix_text(&r.matrix),
-            squad_core::export::decide::report_text(r)
-        )),
+        "decide.report" => report!(
+            decide::DecideReport,
+            squad_core::export::decide::report_text
+        ),
         "negotiate.report" => report!(
             negotiate::NegotiateReport,
             squad_core::export::negotiate::report
@@ -311,7 +310,7 @@ pub fn terminal_report_details(payload: &EnvelopePayload, details: bool) -> Opti
         )),
         _ => None,
     };
-    rendered.map(|text| presentation_report(&text))
+    rendered.map(|text| presentation_report_for(artifact_mode(a), &text))
 }
 
 /// Public state identity, without allocating a JSON projection.
@@ -351,6 +350,22 @@ pub(crate) fn command(name: &str) -> &'static str {
         .find_map(|(command, _)| (*command == name).then_some(*command))
         .expect("terminal action must exist in the parser inventory")
 }
+/// Registered artifact types identify legacy reports whose optional kind is absent.
+/// Report prose and topic headings never supply mode identity.
+pub(crate) fn artifact_mode(a: &ContestArtifact) -> Option<ContestKind> {
+    let declared = a
+        .artifact_kind
+        .as_str()
+        .split_once('.')
+        .and_then(|(mode, _)| {
+            serde_json::from_value::<ContestKind>(serde_json::Value::String(mode.into())).ok()
+        });
+    match (a.kind, declared) {
+        (Some(metadata), Some(declared)) if metadata != declared => None,
+        (metadata, declared) => metadata.or(declared),
+    }
+}
+
 /// Whether an older result card must name its owning contest in an export.
 pub fn export_needs_id(session: &crate::session::Session, state: &ContestState) -> bool {
     let (id, _, kind) = identity(state);
@@ -743,7 +758,7 @@ pub fn result_summary(session: &crate::session::Session, state: &ContestState) -
         .find_map(|event| match &event.content {
             EnvelopePayload::ContestArtifact(a)
                 if a.contest_id == id
-                    && a.kind == Some(kind)
+                    && artifact_mode(a) == Some(kind)
                     && a.audience == Some(ArtifactAudience::Human) =>
             {
                 artifact_summary(a)
@@ -798,7 +813,7 @@ pub fn result_summary(session: &crate::session::Session, state: &ContestState) -
             ContestKind::Trace => "No verified claim ledger produced",
             ContestKind::Debate => "No verdict produced",
             ContestKind::Tournament => "No champion selected",
-            _ => "No accepted result produced",
+            _ => "No final result produced",
         }
         .into(),
     }
@@ -813,6 +828,57 @@ fn artifact_summary(a: &ContestArtifact) -> Option<String> {
         }};
     }
     match a.artifact_kind.as_str() {
+        "forecast.aggregate" => typed!(
+            forecast::ForecastAggregate,
+            |r: &forecast::ForecastAggregate| Some(format!(
+                "Pooled probability: {:.1}% (interim)",
+                r.p * 100.0
+            ))
+        ),
+        "trace.ledger" => typed!(trace::TraceLedger, |r: &trace::TraceLedger| Some(format!(
+            "{} (interim ledger)",
+            crate::widgets::trace::ledger_summary(r)
+        ))),
+        "rank.tally" => typed!(rank::RankTally, |r: &rank::RankTally| Some(
+            if r.order.is_empty() {
+                "No ranking produced".into()
+            } else {
+                format!("Fitted ranking: {} items (interim)", r.order.len())
+            }
+        )),
+        "debug.merge" => typed!(
+            debugging::DebuggingDifferential,
+            |r: &debugging::DebuggingDifferential| Some(format!(
+                "Candidate causes: {}",
+                r.hypotheses.len()
+            ))
+        ),
+        "debug.elimination" => typed!(
+            debugging::DebuggingElimination,
+            |r: &debugging::DebuggingElimination| Some(format!(
+                "Differential: {} live causes",
+                r.hypotheses
+                    .iter()
+                    .filter(|h| h.status == debugging::DebuggingHypothesisStatus::Live)
+                    .count()
+            ))
+        ),
+        "decide.matrix" => typed!(decide::DecideMatrix, |r: &decide::DecideMatrix| Some(
+            format!(
+                "Decision matrix: {} ranked options (interim)",
+                r.ranking.len()
+            )
+        )),
+        "bass_ackwards_prd.saved" => typed!(
+            bass_ackwards_prd::BassAckwardsPrdSaved,
+            |r: &bass_ackwards_prd::BassAckwardsPrdSaved| (!r.path.trim().is_empty())
+                .then(|| "Saved spec available".into())
+        ),
+        "negotiate.playbook" => typed!(
+            negotiate::NegotiatePlaybook,
+            |r: &negotiate::NegotiatePlaybook| (!r.opening.trim().is_empty())
+                .then(|| format!("Opening: {}", r.opening))
+        ),
         "rank.report" => typed!(rank::RankReport, |r: &rank::RankReport| Some(
             crate::widgets::rank::summary(r)
         )),
@@ -918,33 +984,88 @@ fn artifact_summary(a: &ContestArtifact) -> Option<String> {
 /// Remove redundant mode titles and empty decorative sections from human reports.
 /// Numeric display precision is reduced only for fitted Rank scores, not source data.
 pub fn presentation_report(text: &str) -> String {
+    presentation_report_for(None, text)
+}
+
+fn heading_level(line: &str) -> Option<usize> {
+    let line = line.trim_start();
+    let level = line.bytes().take_while(|b| *b == b'#').count();
+    ((1..=6).contains(&level)
+        && (line.len() == level || line[level..].starts_with(char::is_whitespace)))
+    .then_some(level)
+}
+
+fn fitted_number(value: f64) -> String {
+    if value != 0.0 && !(0.005..10_000.0).contains(&value.abs()) {
+        format!("{value:.2e}")
+    } else {
+        format!("{:.2}", if value.abs() < 0.005 { 0.0 } else { value })
+    }
+}
+
+pub(crate) fn presentation_report_for(owner: Option<ContestKind>, text: &str) -> String {
+    let mut checked_title = false;
     let lines: Vec<_> = text.lines().collect();
+    let first_content = lines
+        .iter()
+        .position(|line| !line.trim().is_empty())
+        .unwrap_or(0);
     let mut out = Vec::new();
     for (i, line) in lines.iter().enumerate() {
+        let level = heading_level(line);
         let heading = line.trim().trim_start_matches('#').trim();
-        if ["RANK", "TRACE", "DEBUG", "FORECAST", "DECIDE"].contains(&heading) {
+        if !checked_title
+            && (level.is_some() || (i == first_content && !line.trim_start().starts_with('#')))
+        {
+            let label = heading.to_ascii_lowercase().replace(' ', "_");
+            let kind = serde_json::from_value::<ContestKind>(serde_json::Value::String(label)).ok();
+            if kind.is_some() && (owner.is_none() || owner == kind) {
+                checked_title = true;
+                continue;
+            }
+            checked_title = level.is_some();
+        }
+        if level.is_some() && out.iter().any(|prior: &String| prior.trim() == heading) {
             continue;
         }
-        if line.starts_with('#') && out.iter().any(|prior: &String| prior.trim() == heading) {
-            continue;
-        }
-        if line.starts_with('#')
+        if let Some(level) = level
             && lines[i + 1..]
                 .iter()
-                .find(|l| !l.trim().is_empty())
-                .is_none_or(|l| l.starts_with('#'))
+                .find(|line| !line.trim().is_empty())
+                .is_none_or(|next| {
+                    heading_level(next).is_some_and(|next_level| next_level <= level)
+                })
         {
             continue;
         }
         let mut row = (*line).to_owned();
-        if let Some(start) = row.find("(score ") {
-            let number_start = start + "(score ".len();
-            if let Some(end) = row[number_start..].find(';') {
-                let end = number_start + end;
-                if let Ok(value) = row[number_start..end].parse::<f64>() {
-                    let displayed = if value.abs() < 0.005 { 0.0 } else { value };
-                    row.replace_range(number_start..end, &format!("{displayed:.2}"));
+        if owner.is_none_or(|kind| kind == ContestKind::Rank) {
+            let ranked_row = row
+                .split_once('.')
+                .is_some_and(|(ordinal, _)| ordinal.parse::<usize>().is_ok());
+            if ranked_row && let Some(start) = row.rfind("(score ") {
+                let number_start = start + "(score ".len();
+                if let Some(end) = row[number_start..].find(';') {
+                    let end = number_start + end;
+                    if let Ok(value) = row[number_start..end].parse::<f64>() {
+                        let displayed = if value.abs() < 0.005 { 0.0 } else { value };
+                        row.replace_range(number_start..end, &format!("{displayed:.2}"));
+                    }
                 }
+            }
+            if let Some((prefix, values)) = row.split_once("; strength ")
+                && prefix.split_once(':').is_some_and(|(id, _)| {
+                    id.strip_prefix('I')
+                        .is_some_and(|id| id.parse::<usize>().is_ok())
+                })
+                && let Some((strength, log)) = values.split_once("; ln strength ")
+                && let (Ok(strength), Ok(log)) = (strength.parse::<f64>(), log.parse::<f64>())
+            {
+                row = format!(
+                    "{prefix}; strength {}; ln strength {}",
+                    fitted_number(strength),
+                    fitted_number(log)
+                );
             }
         }
         out.push(row);

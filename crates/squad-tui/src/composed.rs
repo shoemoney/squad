@@ -887,13 +887,38 @@ impl Composed {
                             .map(Line::from)
                             .collect()
                     }
-                    ContestState::Debugging(_) if !expanded => {
-                        widgets::debugging::terminal_report(&contest.debugging)
+                    ContestState::Debugging(s)
+                        if !expanded
+                            || !contest.artifacts.values().any(|a| {
+                                a.audience == Some(ArtifactAudience::Human)
+                                    && a.artifact_kind.as_str() == "debug.report"
+                                    && a.body.as_ref().is_some_and(|body| {
+                                        squad_protocol::validation::decode::<
+                                            squad_protocol::debugging::DebuggingReport,
+                                        >(body)
+                                        .is_ok()
+                                    })
+                            }) =>
+                    {
+                        let mut view = contest.debugging.clone();
+                        view.state = Some(s.clone());
+                        view.artifacts = contest
+                            .artifacts
+                            .iter()
+                            .filter(|(_, a)| {
+                                widgets::contest_status::artifact_mode(a)
+                                    == Some(ContestKind::Debugging)
+                                    && a.audience == Some(ArtifactAudience::Human)
+                            })
+                            .map(|(id, a)| (*id, a.clone()))
+                            .collect();
+                        widgets::debugging::terminal_report(&view)
                     }
                     _ => vec![],
                 };
                 self.terminal_exports += 1;
                 let mut reports = squad_core::export::ExportSnapshot::default();
+                let mut has_final_report = false;
                 for event in &session.snapshot.events {
                     let belongs = match &event.content {
                         EnvelopePayload::ContestArtifact(a) => a.contest_id == *id,
@@ -922,6 +947,7 @@ impl Composed {
                     if let Some(report) =
                         widgets::contest_status::terminal_report_details(&event.content, expanded)
                     {
+                        has_final_report |= matches!(&event.content, EnvelopePayload::ContestArtifact(a) if a.artifact_kind.as_str().ends_with(".report"));
                         if styled_report.is_empty() {
                             lines.push(report);
                         }
@@ -943,11 +969,10 @@ impl Composed {
                     && let Ok(report) =
                         squad_core::export::render(&reports, ExportScope::Room, None)
                 {
-                    lines.push(
-                        report
-                            .trim_start_matches("# Squad transcript\n\n")
-                            .to_owned(),
-                    );
+                    lines.push(widgets::contest_status::presentation_report_for(
+                        Some(widgets::contest_status::identity(state).2),
+                        report.trim_start_matches("# Squad transcript\n\n"),
+                    ));
                 }
                 if let Some(view) = session.debates.get(id) {
                     if let Some(topic) = debate_title(session, *id) {
@@ -982,6 +1007,12 @@ impl Composed {
                         }
                     }
                 }
+                if !has_final_report && lines.len() == 3 {
+                    let summary = widgets::contest_status::result_summary(session, state);
+                    if !summary.starts_with("No ") {
+                        lines.push(summary);
+                    }
+                }
                 let key = identity(id);
                 models.retain(|model| model.id != key);
                 self.graphics.remove(&key);
@@ -1000,17 +1031,6 @@ impl Composed {
                         .map(|s| widgets::contest_status::compact_report(&s))
                         .collect();
                 }
-                lines = lines
-                    .into_iter()
-                    .enumerate()
-                    .map(|(i, text)| {
-                        if i < 3 {
-                            text
-                        } else {
-                            widgets::contest_status::presentation_report(&text)
-                        }
-                    })
-                    .collect();
                 let action = widgets::contest_status::action_row(session, state);
                 lines.push(action.clone());
                 let mut model = TranscriptMessage::new(key, title, lines.join("\n"));

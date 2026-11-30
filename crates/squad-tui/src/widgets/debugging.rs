@@ -150,8 +150,36 @@ pub fn terminal_report(view: &View) -> Vec<ratatui::text::Line<'static>> {
                 .is_some_and(|b| validation::decode::<debugging::DebuggingReport>(b).is_ok()))
         .then_some(*id)
     });
-    if let Some(report) = report {
-        view.artifacts.retain(|id, _| *id == report);
+    let latest = report
+        .or_else(|| {
+            view.artifacts
+                .iter()
+                .filter_map(|(id, a)| {
+                    if Some(a.contest_id) != owner
+                        || a.artifact_kind.as_str() != "debug.elimination"
+                    {
+                        return None;
+                    }
+                    let result =
+                        validation::decode::<debugging::DebuggingElimination>(a.body.as_ref()?)
+                            .ok()?;
+                    Some((result.round, *id))
+                })
+                .max_by_key(|(round, _)| *round)
+                .map(|(_, id)| id)
+        })
+        .or_else(|| {
+            view.artifacts.iter().rev().find_map(|(id, a)| {
+                (Some(a.contest_id) == owner
+                    && a.artifact_kind.as_str() == "debug.merge"
+                    && a.body.as_ref().is_some_and(|b| {
+                        validation::decode::<debugging::DebuggingDifferential>(b).is_ok()
+                    }))
+                .then_some(*id)
+            })
+        });
+    if let Some(latest) = latest {
+        view.artifacts.retain(|id, _| *id == latest);
     }
     let prefix = view
         .state
