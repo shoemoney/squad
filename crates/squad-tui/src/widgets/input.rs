@@ -174,6 +174,37 @@ impl InputState {
             (true, true) => SavedText::Both,
         }
     }
+    /// Whether applying `action` would change anything. Only history recall
+    /// depends on state; every other edit is always applicable.
+    pub fn can_apply(&self, action: &EditorAction) -> bool {
+        match action {
+            EditorAction::HistoryPrevious => {
+                !self.history.is_empty() && self.history_index != Some(0)
+            }
+            EditorAction::HistoryNext => self.history_index.is_some(),
+            _ => true,
+        }
+    }
+    /// A key replayed on the user's behalf must never be the end of their
+    /// text: when `text` is no longer in the composer (nor stashed behind a
+    /// recalled entry, nor already in history), put it in history. Returns
+    /// whether it had to.
+    pub fn keep_in_history(&mut self, text: &str) -> bool {
+        let stashed = self.history_index.is_some()
+            && self
+                .draft
+                .as_ref()
+                .is_some_and(|(draft, _, _)| draft == text);
+        if text.is_empty()
+            || self.text.contains(text)
+            || stashed
+            || self.history.iter().any(|entry| entry == text)
+        {
+            return false;
+        }
+        self.history.push(text.to_owned());
+        true
+    }
     /// Receipt for the last multi-line paste, until the next edit.
     pub fn paste_receipt(&self) -> Option<String> {
         self.paste_receipt

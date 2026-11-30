@@ -117,7 +117,8 @@ impl Palette {
                 unavailable = Some("No plan awaiting confirmation".into());
             }
             // Printable shortcuts are literal text in an editor.
-            if app.text_entry_focused()
+            if app.help.is_none()
+                && app.text_entry_focused()
                 && matches!(
                     binding.action,
                     Action::Select | Action::Stop | Action::Filter
@@ -125,31 +126,67 @@ impl Palette {
             {
                 unavailable = Some("Switch to the relevant panel first".into());
             }
-            // Keys that only an editor, the composer or search consumes.
+            // Keys that only an editor, the composer or search consumes. Ask the
+            // same translation `handle` uses what the key would do.
+            let key_event = crossterm::event::KeyEvent::new(binding.code, binding.modifiers);
+            let edit = app
+                .input_events
+                .translate(crossterm::event::Event::Key(key_event));
+            let editor = app.export_path.as_ref().unwrap_or(&app.input);
             let editing = app.composer_active() || app.export_path.is_some();
-            if (matches!(
+            let completes = binding.action == Action::Complete
+                || binding.code == crossterm::event::KeyCode::BackTab;
+            let edits_text = matches!(
                 binding.action,
                 Action::ClearLine
-                    | Action::Complete
                     | Action::DeleteWord
                     | Action::KillLine
                     | Action::LineEnd
                     | Action::HistoryPrevious
                     | Action::HistoryNext
+                    | Action::SearchPrevious
             ) || (binding.action == Action::Editor
-                && !matches!(binding.key, "Esc" | "Up / Down" | "Ctrl+R")))
-                && !editing
-            {
-                unavailable = Some("Focus the composer first".into());
+                && !completes
+                && !matches!(binding.key, "Esc" | "Up / Down" | "Ctrl+R"));
+            if completes {
+                if app.export_path.is_some() {
+                    if binding.action == Action::Complete && app.export_alternative.is_some() {
+                        unavailable = None;
+                    } else {
+                        unavailable = Some("Focus the composer first".into());
+                    }
+                } else if !app.composer_active() {
+                    unavailable = Some("Focus the composer first".into());
+                }
+            } else if edits_text && !(binding.action == Action::SearchPrevious && app.search_open) {
+                if !editing {
+                    unavailable = Some("Focus the composer first".into());
+                } else {
+                    match &edit {
+                        None => unavailable = Some("Does nothing here".into()),
+                        Some(crate::widgets::input::EditorAction::Submit) => {
+                            unavailable = Some("Use Ctrl+J for a newline".into());
+                        }
+                        Some(action) if !editor.can_apply(action) => {
+                            unavailable = Some("Nothing to recall".into());
+                        }
+                        Some(_) => {}
+                    }
+                }
             }
-            if binding.action == Action::SearchPrevious
-                && !app.composer_active()
-                && !app.search_open
-            {
-                unavailable = Some("Focus the composer or search first".into());
-            }
-            if binding.action == Action::Filter && app.help.is_none() {
+            if app.help.is_none() && binding.action == Action::Filter {
                 unavailable = Some("Open help first".into());
+            }
+            if app.help.is_none()
+                && app.export_path.is_none()
+                && app.read_only_surface()
+                && !matches!(
+                    binding.action,
+                    Action::Redraw | Action::Suspend | Action::Quit | Action::Escape | Action::Help
+                )
+                && !app.read_only_allows(&key_event)
+            {
+                unavailable = Some("Close the current panel first".into());
             }
             if binding.code == crossterm::event::KeyCode::Null {
                 unavailable = Some("Mouse only".into());
@@ -162,8 +199,16 @@ impl Palette {
                         .any(|(k, _)| *k == binding.key)
                     && !matches!(
                         binding.action,
-                        Action::Quit | Action::Redraw | Action::Suspend
-                    ))
+                        Action::Quit
+                            | Action::Redraw
+                            | Action::Suspend
+                            | Action::Up
+                            | Action::Down
+                            | Action::PageUp
+                            | Action::PageDown
+                    )
+                    && !(binding.action == Action::Filter
+                        && app.help.as_ref().is_some_and(|h| !h.filtering)))
                 || (app.export_path.is_some()
                     && !matches!(
                         binding.action,
@@ -173,6 +218,7 @@ impl Palette {
                             | Action::Help
                             | Action::Quit
                             | Action::Editor
+                            | Action::Complete
                             | Action::ClearLine
                             | Action::DeleteWord
                             | Action::KillLine
@@ -346,7 +392,7 @@ impl App {
         event: crossterm::event::Event,
         now: std::time::Duration,
     ) {
-        use crossterm::event::{Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
+        use crossterm::event::{Event, KeyCode, KeyEventKind, KeyModifiers};
         let Some(mut palette) = self.palette.take() else {
             return;
         };
@@ -394,45 +440,65 @@ impl App {
         }
         self.dirty = true;
         if activate && let Some(entry) = palette.selected_entry().cloned() {
-            let blocked = if matches!(entry.effect, Effect::Insert(_) | Effect::Local(_)) {
-                self.palette_insert_blocked().map(str::to_owned)
-            } else {
-                None
-            };
-            if let Some(reason) = blocked.or(entry.unavailable) {
-                palette.notice = Some(reason);
-            } else {
-                let run_local = matches!(entry.effect, Effect::Local(_));
-                match entry.effect {
-                    Effect::Key(i) => {
-                        let b = &BINDINGS[i];
-                        self.handle(Event::Key(KeyEvent::new(b.code, b.modifiers)), now);
-                    }
-                    Effect::Topic(context) => {
-                        self.help = Some(crate::widgets::help::HelpState::new(context));
-                    }
-                    Effect::Insert(text) | Effect::Local(text) => {
-                        if let Some(notice) = self.input.save_for_replacement().notice() {
-                            self.notice = Some(notice.into());
-                        }
-                        self.help = None;
-                        self.search_open = false;
-                        self.export_path = None;
-                        self.transient = None;
-                        self.participant_details = false;
-                        self.debug_open = false;
-                        self.action_menu = false;
-                        self.completion_open = false;
-                        self.focus_input = true;
-                        self.handle(Event::Paste(text), now);
-                        if run_local {
-                            self.submit();
-                        }
-                    }
-                }
-                return;
+            match self.run_palette_entry(&entry, now) {
+                Ok(()) => return,
+                Err(reason) => palette.notice = Some(reason),
             }
         }
         self.palette = Some(palette);
+    }
+    /// Run one palette entry, or say why it cannot run. Keys are replayed with
+    /// `palette_replay` set, so nothing a replayed key triggers can send paid
+    /// work or submit the draft, and whatever the key does to the composer text
+    /// the user typed is kept in history.
+    pub fn run_palette_entry(
+        &mut self,
+        entry: &Entry,
+        now: std::time::Duration,
+    ) -> Result<(), String> {
+        use crossterm::event::{Event, KeyEvent};
+        let blocked = if matches!(entry.effect, Effect::Insert(_) | Effect::Local(_)) {
+            self.palette_insert_blocked().map(str::to_owned)
+        } else {
+            None
+        };
+        if let Some(reason) = blocked.or_else(|| entry.unavailable.clone()) {
+            return Err(reason);
+        }
+        let run_local = matches!(entry.effect, Effect::Local(_));
+        match &entry.effect {
+            Effect::Key(i) => {
+                let b = &BINDINGS[*i];
+                let before = self.input.text().to_owned();
+                self.palette_replay = true;
+                self.handle(Event::Key(KeyEvent::new(b.code, b.modifiers)), now);
+                self.palette_replay = false;
+                if self.input.keep_in_history(&before) {
+                    self.notice = Some("Draft saved to history · Up recalls it.".into());
+                }
+            }
+            Effect::Topic(context) => {
+                self.help = Some(crate::widgets::help::HelpState::new(*context));
+            }
+            Effect::Insert(text) | Effect::Local(text) => {
+                if let Some(notice) = self.input.save_for_replacement().notice() {
+                    self.notice = Some(notice.into());
+                }
+                self.help = None;
+                self.search_open = false;
+                self.export_path = None;
+                self.transient = None;
+                self.participant_details = false;
+                self.debug_open = false;
+                self.action_menu = false;
+                self.completion_open = false;
+                self.focus_input = true;
+                self.handle(Event::Paste(text.clone()), now);
+                if run_local {
+                    self.submit();
+                }
+            }
+        }
+        Ok(())
     }
 }

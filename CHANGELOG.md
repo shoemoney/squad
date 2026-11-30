@@ -46,7 +46,9 @@ All notable changes to Squad will be documented in this file, following
 
 - Every retryable failed reply shows `F6, then ↑/↓ to this reply, then t` exactly once, whatever the error class, and an ordinary reply is never told to rerun a contest.
 
-- The palette marks a key unavailable exactly where pressing it does nothing (composer editing keys outside the composer, `/` outside help, mouse-only entries).
+- The palette marks a key unavailable exactly where pressing it does nothing, using the same key translation and read-only gate as the input handler: composer editing keys outside the composer, history keys with nothing to recall, Tab in the export path without a suggested name, `/` outside help (it filters topics inside help), keys a read-only panel swallows, and mouse-only entries. Ctrl+U now clears the export path field.
+
+- A palette entry can never send paid work or submit the draft. "Previous search match; newline in the composer" is unavailable in the composer without the kitty keyboard protocol (use Ctrl+J), because there Shift+Enter is a plain Enter. Whatever key an entry replays, requests that cost money and draft submission are refused while it runs, and text a replayed key would delete (Ctrl+U, Ctrl+W, Backspace) is saved to history first.
 
 - The OSC 11 reply filter keeps held keys in order around paste, mouse and resize events, drops an unterminated or timed-out reply instead of typing it into the composer, and the unused synchronous background probe is removed.
 

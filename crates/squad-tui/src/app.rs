@@ -48,6 +48,9 @@ impl EscapeAction {
 }
 pub struct App {
     pub(crate) terminal_replies: crate::terminal::BackgroundReplies,
+    /// True while a palette entry replays a key: nothing it triggers may send
+    /// paid work, whatever the key does elsewhere.
+    pub(crate) palette_replay: bool,
     pub viewport_size: ratatui::layout::Size,
     pub palette: Option<crate::palette::Palette>,
     pub help: Option<crate::widgets::help::HelpState>,
@@ -226,6 +229,7 @@ impl App {
         let theme = crate::theme::Theme::with_mode(caps.color, caps.theme);
         Self {
             terminal_replies: Default::default(),
+            palette_replay: false,
             viewport_size: caps.size,
             palette: None,
             help: None,
@@ -287,6 +291,19 @@ impl App {
         self.clock.now()
     }
     pub fn queue(&mut self, request: Request) {
+        if self.palette_replay
+            && !matches!(
+                request,
+                Request::Stop { .. }
+                    | Request::DebateCancel { .. }
+                    | Request::ContestCancel { .. }
+                    | Request::ContestStop { .. }
+                    | Request::ContestExpire { .. }
+            )
+        {
+            self.refuse_palette_spend();
+            return;
+        }
         if !self.awaiting_ack {
             self.composed
                 .dismiss_outcome(crate::widgets::contest_status::latest_contest(
@@ -298,7 +315,16 @@ impl App {
             self.dirty = true;
         }
     }
+    fn refuse_palette_spend(&mut self) {
+        self.notice =
+            Some("A palette entry never sends paid work · use the original control".into());
+        self.dirty = true;
+    }
     pub fn submit(&mut self) {
+        if self.palette_replay {
+            self.refuse_palette_spend();
+            return;
+        }
         if self.awaiting_ack {
             return;
         }
@@ -1104,7 +1130,28 @@ impl App {
             self.dirty = true;
         }
     }
-    fn read_only_surface(&self) -> bool {
+    /// Keys a visible read-only surface lets through. `handle` and the palette
+    /// both ask this, so the palette cannot offer a key `handle` swallows.
+    pub(crate) fn read_only_allows(&self, key: &crossterm::event::KeyEvent) -> bool {
+        if self.debug_open {
+            bindings::matches(key, Action::Debug)
+        } else if self.transient.is_some() {
+            false
+        } else if self.participant_details {
+            bindings::matches(key, Action::Participants)
+                || matches!(key.code, KeyCode::Up | KeyCode::Down)
+        } else if !self.session.snapshot.preflights.is_empty() {
+            bindings::matches(key, Action::Confirm) || bindings::matches(key, Action::Cancel)
+        } else {
+            !key.modifiers
+                .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
+                && matches!(
+                    key.code,
+                    bindings::ENTER | bindings::RETRY | bindings::REGENERATE | bindings::STOP
+                )
+        }
+    }
+    pub fn read_only_surface(&self) -> bool {
         self.debug_open
             || self.participant_details
             || self.transient.is_some()
@@ -1328,27 +1375,7 @@ impl App {
                     self.escape(now);
                     return;
                 }
-                let allowed = if self.debug_open {
-                    bindings::matches(key, Action::Debug)
-                } else if self.transient.is_some() {
-                    false
-                } else if self.participant_details {
-                    bindings::matches(key, Action::Participants)
-                        || matches!(key.code, KeyCode::Up | KeyCode::Down)
-                } else if !self.session.snapshot.preflights.is_empty() {
-                    bindings::matches(key, Action::Confirm)
-                        || bindings::matches(key, Action::Cancel)
-                } else {
-                    !key.modifiers
-                        .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
-                        && matches!(
-                            key.code,
-                            bindings::ENTER
-                                | bindings::RETRY
-                                | bindings::REGENERATE
-                                | bindings::STOP
-                        )
-                };
+                let allowed = self.read_only_allows(key);
                 if !allowed {
                     return;
                 }

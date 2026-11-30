@@ -45,6 +45,7 @@ impl InputEvents {
                 Some(EditorAction::HistoryPrevious)
             }
             _ if bindings::matches(&key, Action::HistoryNext) => Some(EditorAction::HistoryNext),
+            _ if bindings::matches(&key, Action::ClearLine) => Some(EditorAction::ClearToStart),
             _ if bindings::matches(&key, Action::DeleteWord) => Some(EditorAction::DeleteWord),
             _ if bindings::matches(&key, Action::KillLine) => Some(EditorAction::KillToEnd),
             _ if bindings::matches(&key, Action::LineEnd) => Some(EditorAction::End(false)),

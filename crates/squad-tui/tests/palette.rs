@@ -336,6 +336,20 @@ fn availability(a: &App, key: &str) -> Vec<Option<String>> {
     found
 }
 
+fn with_kitty(kitty: bool) -> App {
+    let mut a = app();
+    a.input_events = squad_tui::input_events::InputEvents { kitty };
+    a
+}
+
+fn with_history(mut a: App) -> App {
+    a.input
+        .apply(EditorAction::Insert("older submission".into()))
+        .unwrap();
+    a.input.accept_submission();
+    a
+}
+
 #[test]
 fn working_redraw_and_composer_bindings_are_available() {
     let a = app();
@@ -350,8 +364,6 @@ fn working_redraw_and_composer_bindings_are_available() {
         "Ctrl+W",
         "Ctrl+K",
         "Ctrl+E",
-        "Alt+Up",
-        "Alt+Down",
         "Ctrl+A",
         "Shift+Tab",
     ] {
@@ -362,21 +374,69 @@ fn working_redraw_and_composer_bindings_are_available() {
 }
 
 #[test]
+fn history_keys_are_available_only_when_they_would_recall_something() {
+    let empty = app();
+    assert!(availability(&empty, "Alt+Up").iter().all(Option::is_some));
+    assert!(availability(&empty, "Alt+Down").iter().all(Option::is_some));
+    let mut a = with_history(app());
+    assert!(availability(&a, "Alt+Up").iter().all(Option::is_none));
+    assert!(availability(&a, "Alt+Down").iter().all(Option::is_some));
+    a.input.apply(EditorAction::HistoryPrevious).unwrap();
+    assert!(
+        availability(&a, "Alt+Down").iter().all(Option::is_none),
+        "a recalled entry has a newer neighbour: the stashed draft"
+    );
+    assert!(
+        availability(&a, "Alt+Up").iter().all(Option::is_some),
+        "already at the oldest entry"
+    );
+}
+
+#[test]
+fn shift_enter_is_a_newline_only_with_kitty_or_in_search() {
+    // Without the kitty protocol Shift+Enter is a plain Enter, which submits.
+    let plain = with_kitty(false);
+    let reasons = availability(&plain, "Shift+Enter");
+    assert!(reasons.iter().all(Option::is_some), "{reasons:?}");
+    assert!(
+        reasons.iter().flatten().any(|r| r.contains("Ctrl+J")),
+        "{reasons:?}"
+    );
+    let kitty = with_kitty(true);
+    assert!(
+        availability(&kitty, "Shift+Enter")
+            .iter()
+            .all(Option::is_none)
+    );
+    let mut search = with_kitty(false);
+    app_key(&mut search, KeyCode::Char('f'), KeyModifiers::CONTROL);
+    assert!(search.search_open);
+    assert!(
+        availability(&search, "Shift+Enter")
+            .iter()
+            .all(Option::is_none)
+    );
+}
+
+fn app_key(a: &mut App, code: KeyCode, mods: KeyModifiers) {
+    a.handle(Event::Key(KeyEvent::new(code, mods)), Duration::ZERO);
+}
+
+#[test]
 fn composer_editing_keys_are_unavailable_where_pressing_them_does_nothing() {
     // Always listed; usable only while an editor has the keyboard.
-    let global = [
-        "Ctrl+U",
-        "Tab",
-        "Ctrl+W",
-        "Ctrl+K",
-        "Ctrl+E",
-        "Alt+Up",
-        "Alt+Down",
-        "Shift+Enter",
-    ];
+    let global = ["Ctrl+U", "Tab", "Ctrl+W", "Ctrl+K", "Ctrl+E"];
     // Listed only in the composer context.
     let contextual = ["Ctrl+J", "Ctrl+A", "Alt+Enter", "Shift+Tab", "Shift+Left"];
     let still_work = ["Ctrl+L", "Up", "Down", "Esc", "Ctrl+F", "Ctrl+C"];
+    let composer = app();
+    assert!(composer.composer_active());
+    for key in global.into_iter().chain(contextual) {
+        assert!(
+            availability(&composer, key).iter().all(Option::is_none),
+            "{key} works in the composer"
+        );
+    }
     let mut transcript = app();
     press(&mut transcript, KeyCode::F(6));
     assert!(!transcript.composer_active());
@@ -392,8 +452,8 @@ fn composer_editing_keys_are_unavailable_where_pressing_them_does_nothing() {
         }
         for key in contextual {
             assert!(
-                listed(surface, key).iter().all(Option::is_some),
-                "{key} does nothing outside the composer"
+                listed(surface, key).is_empty(),
+                "{key} is a composer-context entry and is not listed here"
             );
         }
     }
@@ -402,24 +462,140 @@ fn composer_editing_keys_are_unavailable_where_pressing_them_does_nothing() {
             assert!(unavailable.is_none(), "{key}: {unavailable:?}");
         }
     }
-    let composer = app();
-    assert!(composer.composer_active());
-    for key in global.into_iter().chain(contextual) {
-        assert!(
-            availability(&composer, key).iter().all(Option::is_none),
-            "{key} works in the composer"
-        );
-    }
 }
 
 #[test]
-fn keys_that_never_act_in_the_current_context_are_unavailable() {
-    let a = app();
-    assert!(availability(&a, "Mouse wheel").iter().all(Option::is_some));
-    assert!(availability(&a, "Left click").iter().all(Option::is_some));
-    let mut transcript = app();
-    press(&mut transcript, KeyCode::F(6));
-    assert!(availability(&transcript, "/").iter().all(Option::is_some));
+fn ctrl_u_clears_the_export_path_and_tab_needs_a_suggestion() {
+    let mut a = app();
+    let mut editor = InputState::new();
+    editor
+        .apply(EditorAction::Insert("notes/out.md".into()))
+        .unwrap();
+    a.export_path = Some(editor);
+    for unavailable in availability(&a, "Ctrl+U") {
+        assert!(unavailable.is_none(), "{unavailable:?}");
+    }
+    app_key(&mut a, KeyCode::Char('u'), KeyModifiers::CONTROL);
+    assert_eq!(a.export_path.as_ref().unwrap().text(), "");
+    assert!(availability(&a, "Tab").iter().all(Option::is_some));
+    a.export_alternative = Some("notes/out-2.md".into());
+    assert!(availability(&a, "Tab").iter().all(Option::is_none));
+    app_key(&mut a, KeyCode::Tab, KeyModifiers::NONE);
+    assert_eq!(a.export_path.as_ref().unwrap().text(), "notes/out-2.md");
+}
+
+#[test]
+fn slash_filters_topics_inside_help_and_nowhere_else() {
+    let mut a = app();
+    assert!(availability(&a, "/").iter().all(Option::is_some));
+    press(&mut a, KeyCode::F(1));
+    assert!(a.help.is_some());
+    assert!(availability(&a, "/").iter().all(Option::is_none));
+    app_key(&mut a, KeyCode::Char('/'), KeyModifiers::NONE);
+    assert!(a.help.as_ref().unwrap().filtering, "the key really filters");
+    assert!(availability(&a, "/").iter().all(Option::is_some));
+}
+
+/// Everything a swallowed key would otherwise have changed.
+fn fingerprint(a: &App) -> String {
+    format!(
+        "{} {} {:?} {} {} {} {} {:?} {:?} {} {}",
+        a.focus_input,
+        a.input.text(),
+        a.notice,
+        a.search_open,
+        a.debug_open,
+        a.participant_details,
+        a.action_menu,
+        a.transient,
+        a.msg_focus,
+        a.help.is_some(),
+        a.pending.is_some(),
+    )
+}
+
+#[test]
+fn read_only_surfaces_offer_exactly_the_keys_they_let_through() {
+    type Surface = (&'static str, fn() -> App);
+    let surfaces: [Surface; 5] = [
+        ("pending plan", || {
+            let mut a = app();
+            pending_plan(&mut a);
+            a
+        }),
+        ("debug panel", || {
+            let mut a = app();
+            press(&mut a, KeyCode::F(12));
+            a
+        }),
+        ("participants panel", || {
+            let mut a = app();
+            press(&mut a, KeyCode::F(8));
+            a
+        }),
+        ("action menu", || {
+            let mut a = app();
+            a.action_menu = true;
+            a
+        }),
+        ("transient overlay", || {
+            let mut a = app();
+            a.transient = Some("overlay".into());
+            a
+        }),
+    ];
+    let keys = [
+        "F6", "PgUp", "PgDn", "End", "Up", "Down", "Ctrl+F", "Ctrl+Y",
+    ];
+    for (name, build) in surfaces {
+        let surface = build();
+        assert!(surface.read_only_surface(), "{name}");
+        for key in keys {
+            let entries = Palette::from_app(&surface)
+                .entries
+                .into_iter()
+                .filter(|e| e.key == key)
+                .collect::<Vec<_>>();
+            assert!(!entries.is_empty(), "{name}: no entry for {key}");
+            for entry in entries {
+                let Effect::Key(i) = entry.effect else {
+                    panic!("{key} is a key entry");
+                };
+                let binding = &bindings::BINDINGS[i];
+                let mut pressed = build();
+                let before = fingerprint(&pressed);
+                app_key(&mut pressed, binding.code, binding.modifiers);
+                let acted = fingerprint(&pressed) != before;
+                if entry.unavailable.is_none() {
+                    // Offered keys must be ones the surface lets through.
+                    assert!(
+                        matches!((name, key), ("participants panel", "Up" | "Down")) || acted,
+                        "{name}: {key} is offered but does nothing"
+                    );
+                } else {
+                    assert!(!acted, "{name}: {key} is refused but acts");
+                }
+            }
+        }
+    }
+    // The documented exceptions stay available.
+    let mut participants = app();
+    press(&mut participants, KeyCode::F(8));
+    assert!(
+        availability(&participants, "Up")
+            .iter()
+            .all(Option::is_none)
+    );
+    assert!(
+        availability(&participants, "Down")
+            .iter()
+            .all(Option::is_none)
+    );
+    assert!(
+        availability(&participants, "F6")
+            .iter()
+            .all(Option::is_some)
+    );
 }
 
 fn recalled_draft() -> App {
