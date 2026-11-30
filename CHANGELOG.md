@@ -6,6 +6,10 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Changed
+
+- Reduce transcript wrapping allocations while preserving Unicode, tab, and style output; add long-session timing and streaming RSS evidence.
+
 ## [0.5.0] - 2026-11-29
 
 ### Added
