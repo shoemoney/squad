@@ -252,7 +252,9 @@ impl TerminalGuard {
         }
         // The normal event reader owns all input, including delayed replies. Never
         // race it with a raw stdin read or discard keystrokes during startup.
-        let _ = request_background(&mut io::stdout());
+        if request_background(&mut io::stdout()).is_ok() {
+            self.replies.probed = true;
+        }
     }
 
     /// Deferred until a frame is visible; run before the event reader starts.
@@ -362,6 +364,9 @@ pub struct BackgroundReplies {
     bytes: Vec<u8>,
     since: Option<Instant>,
     pub background: Option<Background>,
+    /// True once an OSC 11 query was actually sent (auto theme only); a reply that never comes
+    /// is then worth telling the user about.
+    pub probed: bool,
 }
 impl BackgroundReplies {
     /// Give up on the held sequence: its keys are replayed unless they already

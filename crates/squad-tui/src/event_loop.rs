@@ -14,6 +14,9 @@ use tokio::{
     time::Instant,
 };
 pub const FEED_BATCH: usize = 256;
+/// How long to wait for the terminal's reply to the background query before saying it is missing.
+pub const THEME_HINT_AFTER: Duration = Duration::from_secs(2);
+pub const THEME_HINT: &str = "Your terminal did not report its background colour, so the dark theme is in use. If text is hard to read, restart with SQUAD_THEME=light (or SQUAD_THEME=mono).";
 pub const FRAME_PERIOD: Duration = Duration::from_nanos(16_666_667);
 /// Earliest dirty/UI/effects deadline, constrained by the previous actual draw.
 /// None means no timer at all: an idle room cannot produce idle redraws.
@@ -89,6 +92,12 @@ where
     let epoch = Instant::now() - app.now();
     let mut last_draw = None;
     let mut feed_open = true;
+    // A terminal that never answers the background query leaves the dark theme in place, which
+    // is unreadable on a white terminal. Say so once, after a grace period, with the way out.
+    let mut theme_hint = app.terminal_replies.probed
+        && app.terminal_replies.background.is_none()
+        && std::env::var_os("COLORFGBG").is_none();
+    let theme_hint_at = Instant::now() + THEME_HINT_AFTER;
     let mut ack: Option<tokio::task::JoinHandle<RequestResult>> = None;
     let mut restoration: Option<tokio::task::JoinHandle<RoomSnapshot>> = None;
     let result = async {
@@ -116,6 +125,13 @@ where
                     terminal.draw(|frame| ui::render(app, frame, now))?;
                     app.draws += 1; app.dirty = false; last_draw = Some(app.now());
                     app.fx.observe_frame(FrameSample { draw_and_flush: started.elapsed(), bytes_per_second: 0, input_wait: Duration::ZERO });
+                },
+                _ = async { if theme_hint { tokio::time::sleep_until(theme_hint_at).await } else { pending().await } } => {
+                    theme_hint = false;
+                    if app.terminal_replies.background.is_none() && app.notice.is_none() {
+                        app.notice = Some(THEME_HINT.into());
+                        app.dirty = true;
+                    }
                 },
                 response = async { match ack.as_mut() { Some(task) => task.await, None => pending().await } } => {
                     ack = None; app.acknowledge(response?);
@@ -223,6 +239,8 @@ mod tests {
         session::{FakeRoom, RoomPort},
     };
     use squad_protocol::{DebateStatus, EnvelopePayload, FeedItem};
+    use ratatui::Terminal;
+    use tokio::sync::mpsc;
 
     #[tokio::test(start_paused = true)]
     async fn completed_debate_preserves_queued_result_reveal() {
@@ -266,5 +284,49 @@ mod tests {
             reveal,
             "completion discarded the verdict animation before the next frame"
         );
+    }
+
+    /// A terminal that never answers OSC 11 left a white terminal with the dark palette and no
+    /// word about it (silent-light screenshot: yellow and cyan text on white). After a grace
+    /// period the room says why and how to fix it, once; a terminal that did answer, or was
+    /// never asked, hears nothing.
+    async fn run_for(app: &mut App, seconds: u64) {
+        let (tx, mut rx) = mpsc::channel(8);
+        tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_secs(seconds)).await;
+            drop(tx);
+        });
+        let mut terminal = Terminal::new(ratatui::backend::TestBackend::new(80, 24)).unwrap();
+        run(app, Arc::new(FakeRoom::new()), &mut terminal, &mut rx)
+            .await
+            .unwrap();
+    }
+    fn quiet_app() -> App {
+        let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+        app.composed.started = true;
+        app
+    }
+    #[tokio::test(start_paused = true)]
+    async fn a_silent_terminal_gets_a_theme_hint_once_the_grace_period_passes() {
+        let mut early = quiet_app();
+        early.terminal_replies.probed = true;
+        run_for(&mut early, 1).await;
+        assert!(early.notice.is_none(), "no hint inside the grace period");
+        let mut app = quiet_app();
+        app.terminal_replies.probed = true;
+        run_for(&mut app, 4).await;
+        let notice = app.notice.clone().expect("hint after the grace period");
+        assert!(notice.contains("SQUAD_THEME=light"), "{notice}");
+    }
+    #[tokio::test(start_paused = true)]
+    async fn no_hint_when_the_terminal_answered_or_was_never_asked() {
+        let mut asked = quiet_app();
+        asked.terminal_replies.probed = true;
+        asked.terminal_replies.background = Some(crate::fx::Background::Light);
+        run_for(&mut asked, 4).await;
+        assert!(asked.notice.is_none());
+        let mut never = quiet_app();
+        run_for(&mut never, 4).await;
+        assert!(never.notice.is_none());
     }
 }

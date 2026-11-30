@@ -200,3 +200,4 @@ fn the_focused_pane_is_marked_in_every_theme() {
         }
     }
 }
+
