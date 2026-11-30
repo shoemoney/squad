@@ -21,8 +21,10 @@ const POLL: Duration = Duration::from_millis(15);
 
 struct Pty {
     child: Box<dyn Child + Send + Sync>,
-    master: Box<dyn MasterPty + Send>,
-    writer: Arc<Mutex<Box<dyn Write + Send>>>,
+    master: Option<Box<dyn MasterPty + Send>>,
+    writer: Option<Arc<Mutex<Box<dyn Write + Send>>>>,
+    reader_stop: Arc<std::sync::atomic::AtomicBool>,
+    reader: Option<std::thread::JoinHandle<()>>,
     screen: Arc<Mutex<vt100::Parser>>,
     raw: Arc<Mutex<Vec<u8>>>,
 }
@@ -74,7 +76,15 @@ impl Pty {
                 pixel_height: 0,
             })
             .unwrap();
-        let mut command = CommandBuilder::new(env!("CARGO_BIN_EXE_squad"));
+        let mut command = if extra.iter().any(|(key, _)| *key == "SQUAD_TEST_NO_CTTY") {
+            // No controlling terminal means master loss cannot be masked by the
+            // kernel delivering SIGHUP: exercise EOF/hangup detection itself.
+            let mut command = CommandBuilder::new("/usr/bin/python3");
+            command.args(["-c", "import os,signal,fcntl,termios,sys; signal.signal(signal.SIGHUP,signal.SIG_IGN); fcntl.ioctl(0,termios.TIOCNOTTY); signal.signal(signal.SIGHUP,signal.SIG_DFL); os.execv(sys.argv[1],sys.argv[1:])", env!("CARGO_BIN_EXE_squad")]);
+            command
+        } else {
+            CommandBuilder::new(env!("CARGO_BIN_EXE_squad"))
+        };
         command.env_clear();
         command.env("HOME", root);
         command.env("TERM", "xterm-256color");
@@ -106,13 +116,34 @@ impl Pty {
             0,
         )));
         let raw = Arc::new(Mutex::new(Vec::new()));
-        {
+        let reader_stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let stop = reader_stop.clone();
+        let fd = pair.master.as_raw_fd().unwrap();
+        let reader_thread = {
             let (writer, screen, raw) = (writer.clone(), screen.clone(), raw.clone());
             std::thread::spawn(move || {
                 let mut buffer = [0u8; 8192];
                 // Terminal capability probes get an answer a real emulator would give.
                 let mut tail = Vec::new();
-                while let Ok(n) = reader.read(&mut buffer) {
+                loop {
+                    if stop.load(std::sync::atomic::Ordering::Relaxed) {
+                        break;
+                    }
+                    let mut pollfd = filedescriptor::pollfd {
+                        fd,
+                        events: filedescriptor::POLLIN,
+                        revents: 0,
+                    };
+                    // The master stays owned until this reader is stopped.
+                    if filedescriptor::poll(std::slice::from_mut(&mut pollfd), Some(POLL))
+                        .unwrap_or(0)
+                        == 0
+                    {
+                        continue;
+                    }
+                    let Ok(n) = reader.read(&mut buffer) else {
+                        break;
+                    };
                     if n == 0 {
                         break;
                     }
@@ -140,19 +171,49 @@ impl Pty {
                         tail.drain(..tail.len() - 8);
                     }
                 }
-            });
-        }
+            })
+        };
         Self {
             child,
-            master: pair.master,
-            writer,
+            master: Some(pair.master),
+            writer: Some(writer),
+            reader_stop,
+            reader: Some(reader_thread),
             screen,
             raw,
         }
     }
 
+    fn close_master(&mut self) {
+        self.reader_stop
+            .store(true, std::sync::atomic::Ordering::Relaxed);
+        if let Some(reader) = self.reader.take() {
+            reader.join().unwrap();
+        }
+        self.writer.take();
+        self.master.take();
+    }
+
+    fn wait_hangup(&mut self) -> portable_pty::ExitStatus {
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            if let Some(status) = self.child.try_wait().unwrap() {
+                if self.master.is_some() {
+                    self.drain();
+                }
+                return status;
+            }
+            assert!(
+                Instant::now() < deadline,
+                "child {} survived terminal hangup",
+                self.pid()
+            );
+            std::thread::sleep(POLL);
+        }
+    }
+
     fn send(&self, bytes: &[u8]) {
-        let mut writer = self.writer.lock().unwrap();
+        let mut writer = self.writer.as_ref().unwrap().lock().unwrap();
         writer.write_all(bytes).unwrap();
         writer.flush().unwrap();
     }
@@ -200,17 +261,20 @@ impl Pty {
         }
     }
 
-    /// Wait until the raw byte count stops changing across consecutive polls.
+    /// Exit status can arrive before the terminal reader processes the final
+    /// restoration bytes. Wait for EOF, not a quiet interval on a busy machine.
     fn drain(&self) {
-        let deadline =
-            squad_test_support::Deadline::new(Duration::from_secs(2), "pty.rs completion");
-        let mut last = usize::MAX;
-        let mut stable = 0;
-        while !deadline.expired() && stable < 5 {
-            let len = self.raw.lock().unwrap().len();
-            stable = if len == last { stable + 1 } else { 0 };
-            last = len;
-            std::thread::sleep(Duration::from_millis(10));
+        let deadline = Instant::now() + WAIT;
+        while self
+            .reader
+            .as_ref()
+            .is_some_and(|reader| !reader.is_finished())
+        {
+            assert!(
+                Instant::now() < deadline,
+                "PTY output reader did not reach EOF"
+            );
+            std::thread::sleep(POLL);
         }
     }
 
@@ -228,10 +292,219 @@ impl Pty {
 
     /// Canonical mode and echo are the cooked-terminal flags raw mode clears.
     fn cooked(&self) -> bool {
-        let termios = self.master.get_termios().expect("termios");
+        let termios = self
+            .master
+            .as_ref()
+            .unwrap()
+            .get_termios()
+            .expect("termios");
         let flags = libc::termios::from(termios).c_lflag;
         flags & libc::ICANON != 0 && flags & libc::ECHO != 0
     }
+}
+
+impl Drop for Pty {
+    fn drop(&mut self) {
+        let leaked = self.child.try_wait().unwrap().is_none();
+        if leaked {
+            self.child.kill().unwrap();
+            self.child.wait().unwrap();
+        }
+        self.close_master();
+        assert!(
+            self.child.try_wait().unwrap().is_some(),
+            "PTY child was not reaped"
+        );
+        if !std::thread::panicking() {
+            assert!(!leaked, "PTY test left a running child");
+        }
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn master_close_idle_and_overlay_exit_without_a_signal() {
+    if pty_deadline::run_test("master_close_idle_and_overlay_exit_without_a_signal") {
+        return;
+    }
+    for overlay in [false, true] {
+        let server = provider(vec![fake_openrouter::streaming("unused", "stop"); 4]).await;
+        let root = tempfile::tempdir().unwrap();
+        let mut pty = Pty::spawn(root.path(), Some(&server), &[("SQUAD_TEST_NO_CTTY", "1")]);
+        pty.wait_for("room", ready_screen);
+        if !overlay && std::env::var_os("SQUAD_TEST_IDLE_CPU").is_some() {
+            let out = std::process::Command::new("pidstat")
+                .args(["-u", "-p", &pty.pid().to_string(), "30", "1"])
+                .output()
+                .unwrap();
+            std::fs::write(std::env::var("SQUAD_TEST_IDLE_CPU").unwrap(), &out.stdout).unwrap();
+            eprintln!("{}", String::from_utf8_lossy(&out.stdout));
+        }
+        if overlay {
+            pty.send(b"\x1bOP");
+            pty.wait_for("help overlay", |s| {
+                s.contains("Help") || s.contains("Keyboard")
+            });
+        }
+        pty.close_master();
+        pty.wait_hangup();
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn master_close_during_startup_exits() {
+    if pty_deadline::run_test("master_close_during_startup_exits") {
+        return;
+    }
+    use wiremock::{
+        Mock, ResponseTemplate,
+        matchers::{method, path},
+    };
+    let server = FakeOpenRouter::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/v1/models"))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .set_body_json(fake_openrouter::catalog())
+                .set_delay(Duration::from_secs(120)),
+        )
+        .mount(&server.server)
+        .await;
+    let root = tempfile::tempdir().unwrap();
+    let mut pty = Pty::spawn(root.path(), Some(&server), &[("SQUAD_TEST_NO_CTTY", "1")]);
+    pty.wait_for("startup", |s| s.contains("Resolving 3 models"));
+    pty.close_master();
+    pty.wait_hangup();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn terminating_signals_after_master_close_are_bounded() {
+    if pty_deadline::run_test("terminating_signals_after_master_close_are_bounded") {
+        return;
+    }
+    for (name, code) in [("TERM", 143), ("HUP", 129), ("QUIT", 131), ("INT", 130)] {
+        let server = provider(vec![fake_openrouter::streaming("unused", "stop"); 4]).await;
+        let root = tempfile::tempdir().unwrap();
+        let mut pty = Pty::spawn(root.path(), Some(&server), &[("SQUAD_TEST_NO_CTTY", "1")]);
+        pty.wait_for("room", ready_screen);
+        pty.close_master();
+        pty.signal(name);
+        let status = pty.wait_hangup().exit_code();
+        assert!(status == code || status == 129, "{name}: {status}");
+        // With a live terminal the exact conventional signal status is required.
+        let other = tempfile::tempdir().unwrap();
+        let mut live = Pty::spawn(other.path(), Some(&server), &[]);
+        live.wait_for("room", ready_screen);
+        live.signal(name);
+        assert_eq!(live.wait_hangup().exit_code(), code);
+        assert_restored(&live);
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn startup_signals_discard_empty_new_sessions() {
+    if pty_deadline::run_test("startup_signals_discard_empty_new_sessions") {
+        return;
+    }
+    use wiremock::{
+        Mock, ResponseTemplate,
+        matchers::{method, path},
+    };
+    let server = FakeOpenRouter::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/v1/models"))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .set_body_json(fake_openrouter::catalog())
+                .set_delay(Duration::from_secs(120)),
+        )
+        .mount(&server.server)
+        .await;
+    for (signal, code) in [("TERM", 143), ("HUP", 129), ("QUIT", 131), ("INT", 130)] {
+        let root = tempfile::tempdir().unwrap();
+        let mut pty = Pty::spawn(root.path(), Some(&server), &[]);
+        pty.wait_for("startup", |s| s.contains("Resolving 3 models"));
+        pty.signal(signal);
+        assert_eq!(pty.wait_hangup().exit_code(), code);
+        assert_restored(&pty);
+        assert!(
+            squad_cli::sessions::list(&root.path().join("data"))
+                .unwrap()
+                .is_empty(),
+            "{signal} left an empty resumable session"
+        );
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn signals_during_stream_leave_work_resumable() {
+    if pty_deadline::run_test("signals_during_stream_leave_work_resumable") {
+        return;
+    }
+    for (signal, code) in [("TERM", 143), ("HUP", 129), ("QUIT", 131), ("INT", 130)] {
+        let server = provider(vec![fake_openrouter::delayed(Duration::from_secs(120)); 2]).await;
+        let root = tempfile::tempdir().unwrap();
+        let mut pty = Pty::spawn(root.path(), Some(&server), &[]);
+        pty.wait_for("room", ready_screen);
+        pty.send(b"@all interrupted work\r");
+        let deadline = Instant::now() + WAIT;
+        while server.captured_bodies().await.len() < 2 {
+            assert!(Instant::now() < deadline, "requests never reached fixture");
+            std::thread::sleep(POLL);
+        }
+        pty.signal(signal);
+        assert_eq!(pty.wait_hangup().exit_code(), code);
+        assert_restored(&pty);
+        assert!(integrity_ok(root.path()));
+        let interrupted = work_statuses(root.path());
+        assert_eq!(interrupted.len(), 2);
+        assert!(
+            interrupted
+                .iter()
+                .all(|(_, status)| status == "running" || status == "queued"),
+            "{signal} cancelled work: {interrupted:?}"
+        );
+    }
+}
+
+#[test]
+fn stdin_eof_from_start_exits() {
+    if pty_deadline::run_test("stdin_eof_from_start_exits") {
+        return;
+    }
+    let root = tempfile::tempdir().unwrap();
+    let mut child = std::process::Command::new(env!("CARGO_BIN_EXE_squad"))
+        .env_clear()
+        .env("HOME", root.path())
+        .env("OPENROUTER_API_KEY", "fixture-key")
+        .env("OPENROUTER_BASE_URL", "http://127.0.0.1:1/api/v1/")
+        .args(["--env-file", "/dev/null"])
+        .current_dir(root.path())
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        if child.try_wait().unwrap().is_some() {
+            break;
+        }
+        if Instant::now() >= deadline {
+            child.kill().unwrap();
+            child.wait().unwrap();
+            panic!("stdin EOF did not exit");
+        }
+        std::thread::sleep(POLL);
+    }
+    let output = child.wait_with_output().unwrap();
+    assert!(!output.status.success());
+    assert!(
+        String::from_utf8_lossy(&output.stderr)
+            .to_lowercase()
+            .contains("terminal"),
+        "{:?}",
+        output
+    );
 }
 
 /// Last position of `needle`, if any.
@@ -246,7 +519,11 @@ fn assert_restored(pty: &Pty) {
     assert!(leave > enter, "alternate screen left after entering");
     let hide = last(&raw, b"\x1b[?25l").expect("cursor hidden");
     let show = last(&raw, b"\x1b[?25h").expect("cursor shown");
-    assert!(show > hide, "cursor shown after the last hide");
+    assert!(
+        show > hide,
+        "cursor shown after the last hide; raw: {:?}",
+        String::from_utf8_lossy(&raw)
+    );
     if let Some(on) = last(&raw, b"\x1b[?1000h") {
         assert!(
             last(&raw, b"\x1b[?1000l").is_some_and(|off| off > on),
@@ -408,7 +685,7 @@ async fn hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recov
     ])
     .await;
     let root = tempfile::tempdir().unwrap();
-    let mut pty = Pty::spawn(root.path(), Some(&server), &[]);
+    let mut pty = Pty::spawn(root.path(), Some(&server), &[("SQUAD_TEST_NO_CTTY", "1")]);
     pty.wait_for("the room to render", ready_screen);
     pty.send(b"@all hello\r");
     let deadline = squad_test_support::Deadline::new(WAIT, "pty.rs completion");
@@ -421,11 +698,31 @@ async fn hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recov
         );
         std::thread::sleep(POLL);
     }
-    pty.signal("HUP");
-    let status = pty.wait_exit();
+    pty.close_master();
+    let status = pty.wait_hangup();
     drop(pty);
     // The process is gone (wait_exit has a deadline), however it handled the hangup.
     eprintln!("hangup exit status: {status:?}");
+    // On a busy host the process status/PTY EOF can race final descriptor
+    // teardown. Resume only once the old room lease is actually available.
+    let deadline = Instant::now() + WAIT;
+    loop {
+        match squad_store::room_lock::RoomLock::acquire(&session_dir(root.path()).join("main.lock"))
+        {
+            Ok(lock) => {
+                lock.file().unlock().unwrap();
+                break;
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                assert!(
+                    Instant::now() < deadline,
+                    "room lease survived child exit: {error}"
+                );
+                std::thread::sleep(POLL);
+            }
+            Err(error) => panic!("room lease check failed: {error}"),
+        }
+    }
     assert!(integrity_ok(root.path()), "database is sound after hangup");
     let interrupted = work_statuses(root.path());
     assert_eq!(
@@ -528,6 +825,8 @@ async fn too_small_terminal_shows_the_resize_message_and_recovers_on_resize() {
             .contains("Resize to continue")
     );
     pty.master
+        .as_ref()
+        .unwrap()
         .resize(PtySize {
             rows: 30,
             cols: 100,
@@ -599,13 +898,14 @@ async fn no_color_renders_without_colour_and_colour_is_the_default() {
     // Same room, colour allowed: the control run must actually use colour,
     // otherwise the NO_COLOR assertion above proves nothing.
     let other = tempfile::tempdir().unwrap();
-    let coloured = Pty::spawn(other.path(), Some(&server), &[("COLORTERM", "truecolor")]);
+    let mut coloured = Pty::spawn(other.path(), Some(&server), &[("COLORTERM", "truecolor")]);
     coloured.wait_for("the room to render", ready_screen);
     assert!(
         any_colour(&coloured),
         "colour is used when NO_COLOR is unset"
     );
     coloured.send(b"\x03");
+    coloured.wait_exit();
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -623,7 +923,7 @@ async fn startup_draws_before_catalog_and_ctrl_c_cancels_and_restores() {
         .respond_with(
             ResponseTemplate::new(200)
                 .set_body_json(fake_openrouter::catalog())
-                .set_delay(Duration::from_secs(5)),
+                .set_delay(Duration::from_secs(120)),
         )
         .mount(&provider.server)
         .await;
@@ -634,12 +934,12 @@ async fn startup_draws_before_catalog_and_ctrl_c_cancels_and_restores() {
         s.contains("Resolving 3 models") && s.contains("Ctrl+C to quit") && s.contains("judge")
     });
     // Leave scheduling slack in CI; the measured local first frame is reported
-    // separately. A five-second catalog must never gate terminal output.
-    assert!(started.elapsed() < Duration::from_secs(2));
+    // separately. A two-minute catalog must never gate terminal output.
+    assert!(started.elapsed() < Duration::from_secs(5));
     let cancel = Instant::now();
     pty.send(b"\x03");
     assert_eq!(pty.wait_exit().exit_code(), 130);
-    assert!(cancel.elapsed() < Duration::from_secs(2));
+    assert!(cancel.elapsed() < Duration::from_secs(5));
     assert_restored(&pty);
     assert!(provider.captured_bodies().await.is_empty());
 }
@@ -748,13 +1048,14 @@ async fn an_explicit_theme_or_no_color_never_asks_the_terminal_anything() {
         vec![("NO_COLOR", "1")],
     ] {
         let root = tempfile::tempdir().unwrap();
-        let pty = Pty::spawn(root.path(), Some(&server), &vars);
+        let mut pty = Pty::spawn(root.path(), Some(&server), &vars);
         pty.wait_for("the room to render", ready_screen);
         assert!(
             !String::from_utf8_lossy(&pty.raw()).contains("\x1b]11;?"),
             "{vars:?} must not probe"
         );
         pty.send(b"\x03");
+        pty.wait_exit();
     }
 }
 
@@ -780,7 +1081,7 @@ async fn a_terminal_reporting_a_white_background_gets_the_light_theme_unless_ove
         ),
     ] {
         let root = tempfile::tempdir().unwrap();
-        let pty = Pty::spawn_answering(root.path(), Some(&server), &extra, 100, 32, white);
+        let mut pty = Pty::spawn_answering(root.path(), Some(&server), &extra, 100, 32, white);
         pty.wait_for("the room to render", ready_screen);
         pty.wait_for("the divider", |s| s.contains("Input"));
         // The background reply is read asynchronously, so an auto theme settles
@@ -799,6 +1100,7 @@ async fn a_terminal_reporting_a_white_background_gets_the_light_theme_unless_ove
         let (colour, _) = divider_cell(&pty).expect("divider");
         assert_eq!(colour, expected, "{extra:?}");
         pty.send(b"\x03");
+        pty.wait_exit();
     }
 }
 

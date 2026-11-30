@@ -11,7 +11,7 @@ use std::{
 };
 use tokio::sync::mpsc::UnboundedReceiver;
 
-pub type StartupTerminal = Terminal<CrosstermBackend<io::Stdout>>;
+pub type StartupTerminal = Terminal<CrosstermBackend<crate::terminal::TerminalOutput>>;
 
 #[derive(Clone, Debug)]
 pub struct SeatProgress {
@@ -125,7 +125,7 @@ impl StartupSession {
     }
     pub fn begin_with_notice(config: &SquadConfig, notice: Option<String>) -> io::Result<Self> {
         let mut guard = TerminalGuard::enter_startup()?;
-        let mut terminal = Terminal::new(CrosstermBackend::new(io::stdout()))?;
+        let mut terminal = Terminal::new(CrosstermBackend::new(crate::terminal::TerminalOutput))?;
         let mut screen = StartupScreen::new(config);
         screen.notice = notice;
         let started = Instant::now();
@@ -141,6 +141,17 @@ impl StartupSession {
         })
     }
 }
+
+/// Carries the conventional exit status back to the CLI so its startup
+/// allocation can be dropped before the process exits.
+#[derive(Debug)]
+pub struct Interrupted(pub i32);
+impl std::fmt::Display for Interrupted {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "startup interrupted by signal {}", self.0)
+    }
+}
+impl std::error::Error for Interrupted {}
 
 /// Draw before polling `opening`, including its synchronous DB initialization.
 /// Dropping the future on interrupt cancels in-flight HTTP requests; admitted
@@ -158,6 +169,7 @@ pub async fn wait<T>(
     } = session;
     tokio::pin!(opening);
     let mut tick = tokio::time::interval(Duration::from_millis(30));
+    let mut signals = crate::event_loop::ExitSignals::install();
     let mut progress_open = true;
     let mut help: Option<crate::widgets::help::HelpState> = None;
     loop {
@@ -165,6 +177,9 @@ pub async fn wait<T>(
             biased;
             _ = tick.tick() => {
                 for _ in 0..32 {
+                    if crate::terminal::input_disconnected() {
+                        return Err(io::Error::new(io::ErrorKind::UnexpectedEof, "terminal input disconnected"));
+                    }
                     if !event::poll(Duration::ZERO)? { break; }
                     for event in guard.filter_event(event::read()?) {
                     if let Event::Key(key) = event && key.kind != KeyEventKind::Release {
@@ -187,7 +202,7 @@ pub async fn wait<T>(
                     if let Some(help) = &help { crate::widgets::help::render(help, frame.area(), frame.buffer_mut()); }
                 })?;
             }
-            signal = tokio::signal::ctrl_c() => { signal?; return Ok(None); },
+            signal = signals.wait() => { return Err(io::Error::new(io::ErrorKind::Interrupted, Interrupted(signal))); },
             result = &mut opening, if screen.notice.is_none() => return Ok(Some((result, guard, terminal))),
         }
     }

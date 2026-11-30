@@ -97,6 +97,21 @@ fn store_failure(session: &Session, error: rusqlite::Error) -> RoomError {
     damaged(session, error)
 }
 
+// Session metadata locks must be released at scope exit, even if a concurrent
+// fork temporarily inherited their file description before exec. Closing just
+// our descriptor leaves flock held by that child. Match core's RoomLease.
+struct SessionLease(RoomLock);
+impl SessionLease {
+    fn acquire(path: &Path) -> std::io::Result<Self> {
+        RoomLock::acquire(path).map(Self)
+    }
+}
+impl Drop for SessionLease {
+    fn drop(&mut self) {
+        let _ = self.0.file().unlock();
+    }
+}
+
 /// `None` creates only for an interactive launch. `Some("")` means newest.
 /// One-shot commands always select an existing session. Index writes serialize
 /// selection/migration; the runtime retains its own per-session room lock.
@@ -116,7 +131,7 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
     private_dir(root)?;
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
     let _index_lock = loop {
-        match RoomLock::acquire(&root.join("sessions.lock")) {
+        match SessionLease::acquire(&root.join("sessions.lock")) {
             Ok(lock) => break lock,
             Err(error)
                 if error.kind() == std::io::ErrorKind::WouldBlock
@@ -130,6 +145,41 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
             Err(error) => return Err(data_error(root, error)),
         }
     };
+    // Retry abandoned starts, including a discard interrupted between folder
+    // removal and index removal. The receipt lives outside the removed folder.
+    let mut abandoned = std::collections::BTreeSet::new();
+    for id in session_folders(root)? {
+        if root
+            .join("sessions")
+            .join(&id)
+            .join(".startup-pending")
+            .is_file()
+        {
+            abandoned.insert(id);
+        }
+    }
+    for entry in std::fs::read_dir(root).map_err(|error| data_error(root, error))? {
+        let entry = entry.map_err(|error| data_error(root, error))?;
+        if let Some(id) = entry
+            .file_name()
+            .to_str()
+            .and_then(|name| name.strip_prefix(".startup-discard-"))
+            && uuid::Uuid::parse_str(id).is_ok()
+        {
+            abandoned.insert(id.to_owned());
+        }
+    }
+    for id in abandoned {
+        let data_dir = root.join("sessions").join(&id);
+        discard_failed_start_locked(
+            root,
+            &Session {
+                id,
+                data_dir,
+                notices: Vec::new(),
+            },
+        );
+    }
     let mut notices = Vec::new();
     let mut index = open_index(root, &mut notices)?;
     migrate(root, &mut notices)?;
@@ -368,7 +418,7 @@ fn migrate(root: &Path, notices: &mut Vec<String>) -> Result<(), RoomError> {
     if !state.exists() && !root.join("squad.db").exists() {
         return Ok(());
     }
-    let _lock = RoomLock::acquire(&root.join("main.lock")).map_err(unavailable)?;
+    let _lock = SessionLease::acquire(&root.join("main.lock")).map_err(unavailable)?;
     if !state.exists() {
         marker(root, &uuid::Uuid::now_v7().to_string())?;
     }
@@ -742,14 +792,41 @@ fn first_prompt(dir: &Path) -> Result<String, RoomError> {
         .collect())
 }
 
+fn finish_startup_discard(root: &Path, session: &Session, receipt: &Path) {
+    if let Ok(index) = Connection::open(root.join("sessions.db"))
+        && index
+            .execute("DELETE FROM sessions WHERE id=?", [&session.id])
+            .is_ok()
+    {
+        let _ = std::fs::remove_file(receipt);
+    }
+}
+
 /// Roll back a new interactive allocation only when it contains no events, attempts or budget records.
 pub fn discard_failed_start(root: &Path, session: &Session) {
-    let Ok(_index_lock) = RoomLock::acquire(&root.join("sessions.lock")) else {
+    let Ok(_index_lock) = SessionLease::acquire(&root.join("sessions.lock")) else {
         return;
     };
-    let Ok(_room_lock) = RoomLock::acquire(&session.data_dir.join("main.lock")) else {
+    discard_failed_start_locked(root, session);
+}
+
+// Caller holds sessions.lock, including discovery after it has waited for a
+// concurrent index update. Never skip cleanup merely because that update raced it.
+fn discard_failed_start_locked(root: &Path, session: &Session) {
+    let receipt = root.join(format!(".startup-discard-{}", session.id));
+    if receipt.is_file() && !session.data_dir.exists() {
+        finish_startup_discard(root, session, &receipt);
+        return;
+    }
+    let Ok(_room_lock) = SessionLease::acquire(&session.data_dir.join("main.lock")) else {
         return;
     };
+    if receipt.is_file() && !session.data_dir.join("squad.db").exists() {
+        if std::fs::remove_dir_all(&session.data_dir).is_ok() {
+            finish_startup_discard(root, session, &receipt);
+        }
+        return;
+    }
     let empty = crate::export::open_readonly(&session.data_dir)
         .and_then(|db| {
             // Selection creates only session_meta. Logging/terminal failures can
@@ -765,13 +842,13 @@ pub fn discard_failed_start(root: &Path, session: &Session) {
         })
         .unwrap_or(false);
     if !empty {
+        let _ = std::fs::remove_file(&receipt);
         return;
     }
-    // Keep the index entry if deletion fails: discovery must retain damaged stores.
-    if std::fs::remove_dir_all(&session.data_dir).is_ok()
-        && let Ok(index) = Connection::open(root.join("sessions.db"))
-    {
-        let _ = index.execute("DELETE FROM sessions WHERE id=?", [&session.id]);
+    // Only a confirmed empty allocation gets a discard receipt. Never erase
+    // an arbitrary missing/damaged store from discovery.
+    if std::fs::write(&receipt, []).is_ok() && std::fs::remove_dir_all(&session.data_dir).is_ok() {
+        finish_startup_discard(root, session, &receipt);
     }
 }
 
@@ -784,6 +861,9 @@ pub struct StartupAllocation {
 }
 impl StartupAllocation {
     pub fn new(root: &Path, session: &Session) -> Self {
+        // Best effort: the ordinary destructor still cleans failed starts when
+        // storage cannot record this fallback marker.
+        let _ = std::fs::write(session.data_dir.join(".startup-pending"), []);
         Self {
             root: root.into(),
             session: session.clone(),
@@ -791,6 +871,7 @@ impl StartupAllocation {
         }
     }
     pub fn preserve(&mut self) {
+        let _ = std::fs::remove_file(self.session.data_dir.join(".startup-pending"));
         self.preserve = true;
     }
 }
@@ -805,6 +886,54 @@ impl Drop for StartupAllocation {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
+    #[test]
+    fn session_lease_unlocks_while_an_inherited_descriptor_is_still_open() {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("sessions.lock");
+        let lock = SessionLease::acquire(&path).unwrap();
+        // dup and fork both retain the same open file description. CLOEXEC
+        // does not release a forked child's descriptor until that child execs.
+        let inherited = lock.0.file().try_clone().unwrap();
+        drop(lock);
+        let replacement = SessionLease::acquire(&path);
+        assert!(
+            replacement.is_ok(),
+            "scope exit must release the lease even before the inherited descriptor closes"
+        );
+        drop(inherited);
+    }
+
+    #[test]
+    fn startup_discard_receipt_finishes_index_cleanup_after_folder_removal() {
+        let root = tempfile::tempdir().unwrap();
+        let session = select(root.path(), None, true).unwrap();
+        let receipt = root.path().join(format!(".startup-discard-{}", session.id));
+        std::fs::write(&receipt, []).unwrap();
+        std::fs::remove_dir_all(&session.data_dir).unwrap();
+        assert!(list(root.path()).unwrap().is_empty());
+        assert!(!receipt.exists());
+    }
+
+    #[test]
+    fn hard_startup_exit_is_pruned_after_the_room_lock_is_released() {
+        let root = tempfile::tempdir().unwrap();
+        let session = select(root.path(), None, true).unwrap();
+        std::mem::forget(StartupAllocation::new(root.path(), &session));
+        let lock = RoomLock::acquire(&session.data_dir.join("main.lock")).unwrap();
+        assert_eq!(
+            list(root.path()).unwrap().len(),
+            1,
+            "live startup is retained"
+        );
+        drop(lock);
+        assert!(
+            list(root.path()).unwrap().is_empty(),
+            "dead empty startup cannot be resumed"
+        );
+        assert!(!session.data_dir.exists());
+    }
+
     #[test]
     fn rebuild_keeps_bad_stores_and_missing_metadata_visible() {
         let root = tempfile::tempdir().unwrap();

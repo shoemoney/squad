@@ -206,7 +206,9 @@ pub async fn run(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut guard = crate::terminal::TerminalGuard::enter()?;
     guard.detect_background();
-    let terminal = ratatui::Terminal::new(ratatui::backend::CrosstermBackend::new(io::stdout()))?;
+    let terminal = ratatui::Terminal::new(ratatui::backend::CrosstermBackend::new(
+        crate::terminal::TerminalOutput,
+    ))?;
     run_started(config, room, guard, terminal, None).await
 }
 
@@ -253,14 +255,30 @@ pub async fn run_started(
     let reader_stop = stop.clone();
     let reader = std::thread::spawn(move || {
         while !reader_stop.load(Ordering::Relaxed) {
+            if crate::terminal::input_disconnected() {
+                crate::terminal::request_exit_signal(1);
+                let _ = tx.blocking_send(Err(io::Error::new(
+                    io::ErrorKind::UnexpectedEof,
+                    "terminal input disconnected",
+                )));
+                break;
+            }
             match crossterm::event::poll(Duration::from_millis(30)) {
                 Ok(true) => {
-                    if tx.blocking_send(crossterm::event::read()).is_err() {
+                    let event = crossterm::event::read();
+                    let failed = event.is_err();
+                    if failed && !reader_stop.load(Ordering::Relaxed) {
+                        crate::terminal::request_exit_signal(1);
+                    }
+                    if tx.blocking_send(event).is_err() || failed {
                         break;
                     }
                 }
                 Ok(false) => (),
                 Err(e) => {
+                    if !reader_stop.load(Ordering::Relaxed) {
+                        crate::terminal::request_exit_signal(1);
+                    }
                     let _ = tx.blocking_send(Err(e));
                     break;
                 }
@@ -270,7 +288,9 @@ pub async fn run_started(
     let result = crate::event_loop::run(&mut app, Arc::new(room), &mut terminal, &mut input).await;
     stop.store(true, Ordering::Relaxed);
     drop(input);
-    let _ = reader.join();
+    // Crossterm can remain inside poll after EOF. Closing the receiver releases
+    // a blocked sender; detaching avoids making process exit depend on input.
+    drop(reader);
     drop(terminal);
     guard.restore()?;
     result
