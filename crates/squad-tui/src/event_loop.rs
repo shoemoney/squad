@@ -36,6 +36,7 @@ pub fn frame_deadline(
 }
 async fn wait_frame(deadline: Option<Instant>) {
     match deadline {
+        Some(at) if at <= Instant::now() => {}
         Some(at) => tokio::time::sleep_until(at).await,
         None => pending().await,
     }
@@ -264,6 +265,8 @@ where
     app.refresh_preview();
     let epoch = Instant::now() - app.now();
     let mut last_draw = None;
+    // Input bypasses stream/effect pacing, while queued input still coalesces before drawing.
+    let mut input_pending = false;
     let mut feed_open = true;
     // A terminal that never answers the background query leaves the dark theme in place, which
     // is unreadable on a white terminal. Say so once, after a grace period, with the way out.
@@ -285,10 +288,14 @@ where
             if let Some(job) = app.pending_export.take() {
                 let room = room.clone(); ack = Some(tokio::spawn(async move { crate::actions::export_file(&*room, job).await }));
             }
-            let deadline = frame_deadline(now, last_draw, app.dirty, app.ui_deadline(), app.fx.next_wake()).map(|at| epoch + at);
+            let deadline = if input_pending && app.dirty {
+                Some(epoch + now)
+            } else {
+                frame_deadline(now, last_draw, app.dirty, app.ui_deadline(), app.fx.next_wake()).map(|at| epoch + at)
+            };
             tokio::select! {
                 biased;
-                event = input.recv() => match event { Some(Ok(event)) => { app.handle(event, app.now()); if let Some(job) = deliver_copy_via(app, clipboard, tool) { copy_job = Some(job); } }, Some(Err(e)) => return Err(Box::new(e) as Box<dyn std::error::Error>), None => { app.quit = true; } },
+                event = input.recv() => match event { Some(Ok(event)) => { app.handle(event, app.now()); input_pending |= app.dirty; if let Some(job) = deliver_copy_via(app, clipboard, tool) { copy_job = Some(job); } }, Some(Err(e)) => return Err(Box::new(e) as Box<dyn std::error::Error>), None => { app.quit = true; } },
                 _ = wait_frame(deadline) => {
                     let started = std::time::Instant::now();
                     let now = app.now(); app.expire(now);
@@ -296,7 +303,7 @@ where
                     // sustained burst cannot starve a frame once its deadline is due.
                     if std::mem::take(&mut app.redraw) { terminal.clear()?; }
                     terminal.draw(|frame| ui::render(app, frame, now))?;
-                    app.draws += 1; app.dirty = false; last_draw = Some(app.now());
+                    app.draws += 1; app.dirty = false; input_pending = false; last_draw = Some(app.now());
                     app.fx.observe_frame(FrameSample { draw_and_flush: started.elapsed(), bytes_per_second: 0, input_wait: Duration::ZERO });
                 },
                 signal = &mut exit_signal, if signalled.is_none() => { signalled = Some(signal); app.quit = true; },
@@ -434,6 +441,44 @@ mod tests {
     use ratatui::Terminal;
     use squad_protocol::{DebateStatus, EnvelopePayload, FeedItem};
     use tokio::sync::mpsc;
+
+    #[tokio::test(start_paused = true)]
+    async fn input_after_initial_frame_paints_before_another_timer_tick() {
+        let caps = TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap();
+        let mut app = App::new(caps);
+        app.composed.started = true;
+        app.tips_enabled = false;
+        let (tx, mut rx) = mpsc::channel(8);
+        tokio::spawn(async move {
+            // The initial ready draw completes before the loop yields to this task.
+            tx.send(Ok(Event::Key(crossterm::event::KeyEvent::new(
+                crossterm::event::KeyCode::Char('a'),
+                crossterm::event::KeyModifiers::NONE,
+            ))))
+            .await
+            .unwrap();
+            tokio::task::yield_now().await;
+            drop(tx);
+        });
+        let mut terminal = Terminal::new(ratatui::backend::TestBackend::new(80, 24)).unwrap();
+        run(&mut app, Arc::new(FakeRoom::new()), &mut terminal, &mut rx)
+            .await
+            .unwrap();
+        assert_eq!(
+            app.draws, 2,
+            "input must paint before yielding to a future tick"
+        );
+        assert_eq!(app.input.text(), "a");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn ready_frame_does_not_wait_for_timer_resolution() {
+        let now = Instant::now();
+        wait_frame(Some(now)).await;
+        assert_eq!(Instant::now(), now);
+        wait_frame(Some(now - Duration::from_millis(1))).await;
+        assert_eq!(Instant::now(), now);
+    }
 
     #[tokio::test(start_paused = true)]
     async fn completed_debate_preserves_queued_result_reveal() {
