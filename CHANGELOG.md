@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- Report damaged selected sessions in doctor and model-cache commands instead of treating them as a fresh installation.
+
 - Preserve send messages, export scopes and help commands when an optional resume ID is omitted.
 
 - Preserve startup probe attempts and budget records during failed-start rollback, including before room events are published.

@@ -159,7 +159,8 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
             Err(error)
                 if diagnostic
                     && cli.resume.is_none()
-                    && error.code == ErrorCode::SESSION_NOT_FOUND =>
+                    && error.code == ErrorCode::SESSION_NOT_FOUND
+                    && error.message == squad_cli::onboarding::NO_SESSIONS =>
             {
                 None
             }
@@ -245,7 +246,7 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
         if let Some(problem) = selection_problem {
             report
                 .text
-                .push_str(&format!("Session index: FAIL - {problem}\nFix: run squad to create a session, or squad -r <id> with a listed session.\n"));
+                .push_str(&format!("Session selection: FAIL - {problem}\nFix: run squad to create a session, or squad -r <id> with a listed session.\n"));
             report.code = 1;
             report.text = report.text.replace("Overall: PASS", "Overall: FAIL");
         }

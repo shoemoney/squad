@@ -724,3 +724,17 @@ fn resume_values_and_send_messages_remain_unambiguous() {
         );
     }
 }
+
+#[test]
+fn doctor_reports_a_damaged_newest_store() {
+    let tmp = tempfile::tempdir().unwrap();
+    let session = sessions::select(&tmp.path().join("data"), None, true).unwrap();
+    let path = session.data_dir.join("squad.db");
+    std::fs::write(&path, "not sqlite").unwrap();
+    let out = invoke(tmp.path(), &["doctor"], "offline-fixture-key");
+    let text = text(&out);
+    assert!(!out.status.success(), "{text}");
+    assert!(text.contains(&session.id), "{text}");
+    assert!(text.contains(path.to_str().unwrap()), "{text}");
+    assert!(text.contains("restore"), "{text}");
+}
