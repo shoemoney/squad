@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Readback labels each nonempty rewrite with its round and omits empty rewrite sections.
+
 - Forge labels unordered ballots accurately and suppresses the fusion verdict claim until a judge verdict exists.
 
 - Probe deduplicates committed evidence by event ID, renders checks before branches and explains incomplete trees.

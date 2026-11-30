@@ -722,3 +722,29 @@ fn forge_no_judge_means_no_fusion_claim() {
     assert!(text.contains("Draft retained"));
     assert!(!text.contains("No fusion beat it"));
 }
+#[test]
+fn readback_rewrites_need_changes_and_identify_round() {
+    let s: ReadbackState = serde_json::from_value(state_json("REWRITING")).unwrap();
+    let mut v = readback::View {
+        state: Some(s.clone()),
+        ..Default::default()
+    };
+    v.artifacts.insert(
+        EventId::new(),
+        artifact(
+            s.contest_id,
+            "readback.rewrite",
+            json!({"spec":"unchanged","changes":[]}),
+        ),
+    );
+    assert!(!readback::render(&v).contains(&"REWRITE".into()));
+    v.artifacts.insert(
+        EventId::new(),
+        artifact(
+            s.contest_id,
+            "readback.rewrite",
+            json!({"spec":"new","changes":[{"entryId":"1","before":"old","after":"new"}]}),
+        ),
+    );
+    assert!(readback::render(&v).contains(&"REWRITE · ROUND 1".into()));
+}

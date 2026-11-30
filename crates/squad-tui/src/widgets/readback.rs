@@ -15,7 +15,7 @@ pub fn lines(s: &ReadbackState) -> Vec<String> {
                 ReadbackStatus::AwaitingHuman => {
                     "READ IT BACK · answer pending · 1b 2a ... or /answer 3: your reading".into()
                 }
-                ReadbackStatus::Rewriting => "REWRITE".into(),
+                ReadbackStatus::Rewriting => "Rewriting".into(),
                 _ => String::new(),
             },
             ToString::to_string,
@@ -50,7 +50,7 @@ impl View {
 }
 pub fn render(view: &View) -> Vec<String> {
     let Some(state) = &view.state else {
-        return vec![];
+        return vec!["READBACK".into(), "Waiting for committed state".into()];
     };
     let mut out = lines(state);
     for a in view
@@ -62,7 +62,12 @@ pub fn render(view: &View) -> Vec<String> {
             match a.artifact_kind.as_str() {
                 "readback.rewrite" => {
                     if let Ok(r) = validation::decode::<ReadbackRewrite>(body) {
-                        out.push("REWRITE".into());
+                        if !r.changes.is_empty() {
+                            out.push(format!(
+                                "REWRITE · ROUND {}",
+                                a.round.map(|r| r.to_string()).unwrap_or_else(|| "—".into())
+                            ));
+                        }
                         for c in r.changes {
                             out.push(format!("Before: {}", c.before));
                             out.push(format!("After: {}", c.after));
@@ -82,5 +87,6 @@ pub fn render(view: &View) -> Vec<String> {
             }
         }
     }
+    out.retain(|line| !line.is_empty());
     out
 }
