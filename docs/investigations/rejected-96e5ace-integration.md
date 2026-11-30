@@ -1,21 +1,19 @@
-# Rejected 96e5ace integration repair
+# Rejected 96e5ace integration: repair outcome
 
-Base: 96e5ace22b562240d91ca88814fc1ca32b85b810. Independent dev3 gate remains REJECT: 2298 passed, 11 failed, 11 skipped. No full tests or builds were run on dev1 for this repair.
+The independent dev3 gate for `96e5ace22b562240d91ca88814fc1ca32b85b810` **failed**: 2,298 passed, 11 failed, 11 skipped. That historical result and the original failed soak remain failed. The later candidate `add8d693a76e816a36179da2dbea0f360cc238a4` passed a separate full offline gate on dev3; see [the todo-cycle report](rejected-gate-todo-cycle.md). This is acceptance of that exact candidate for the requested gate, not a release, main merge, new soak result, or production-throughput finding.
 
-## Concrete corrections
+## Repair path
 
-- Terminal SIGINT restoration: competing cleanup can own RESTORING while the signal path exits. Incorporates terminal-only changes from owner commit 8c310374d978a60b792e64c30c3f90ec1b334a4d. restore_now waits for restoration ownership to clear before returning to a process-exit caller. Includes the owner's competing-restoration unit regression. Unrelated v0.7 report/changelog changes excluded.
-- Preflight geometry: measurement used width minus four while rendering uses the bordered inner width (width minus two), and reserved four rows instead of two borders plus one controls row. Measure at the rendering width and reserve three rows. Search fee text added a fifth table field but the label array still had four entries; add Search before Breakdown. Assertions and monetary figures remain intact.
+| Area | Accepted candidate change | Verified limit |
+|---|---|---|
+| Terminal SIGINT | Incorporates the terminal-only restoration completion fix from owner `8c310374d978a60b792e64c30c3f90ec1b334a4d`; process exit waits for a competing RESTORING owner. | The new wait and real SIGINT restoration regressions pass. A blocked restoration has no established bounded exit. |
+| Preflight | Measures at the bordered inner width, reserves two borders plus one controls row, and labels the fifth field Search. | The existing geometry assertion passes. |
+| PRD and Forecast | Reuses the same identity regex sequence within each redaction traversal instead of compiling it for every prose leaf; Forecast also initializes its constant numeric-withholding regex once. | Workflow, privacy and recovery checks pass. No arbitrary CPU-starvation guarantee. |
+| CLI hangup recovery | Waits for durable completed work before sending Ctrl+C, after visible recovered replies. | Candidate passes; latest baseline controls did not reproduce the old failed-row symptom, so causality for that symptom is unproven. |
+| Crosscheck | Batches the synthetic SSE payload into 64-character events, retaining the complete payload and assertions. | Fixture repair only; high-event-count production throughput is unproven. |
 
-## Outstanding failures requiring remote diagnosis
+The earlier `6429556a` investigation state had the terminal and Preflight corrections but still listed hangup, PRD, Crosscheck and Forecast failures as outstanding. The subsequent candidate addresses those test failures and passes the independent full gate. The original failure counts above are retained as historical evidence.
 
-- CLI hangup recovery: persisted interrupted jobs are initially unfinished but both become failed on restart. Root cause is not established; inspect resumed attempt errors and fixture request consumption before changing runtime recovery.
-- PRD save golden: stalls at MUST_HAVES; sparse revision: revise remains queued at attempt zero. Recovery controls stop at 21/21 and 27/27. These are durable dispatch/progression observations, not evidence that a longer timeout is appropriate.
-- Crosscheck extraction/replay: rule work remains running; repair case has cell work running. Need provider captures, runtime task outcome and lease/accounting evidence from targeted reproductions.
-- Forecast recovery: crash fixture shutdown exceeds eight seconds. Need worker cancellation/task stacks to distinguish provider cancellation, router backpressure and shutdown accounting.
+## Candidate boundary
 
-Inspected finished remote fixes: fix/hangup-spin ends at dfeb53df with inherited lease cleanup da44fd9d; fix/ci-barrier-replay ends at 9580e3cc (already ancestral); fix/pty-regeneration-timeout ends at dbce864e (already ancestral). dfeb53df depends on newer terminal exit infrastructure absent from this head and was not incorporated. No timeout increase, skip or retry added.
-
-## Validation pending
-
-Remote targeted checks: terminal_restoration::sigint_restores_the_terminal_and_exits_130, process_exit_waits_for_the_competing_restoration_to_finish, preflight_is_an_aligned_table_that_never_cuts_a_figure_in_half. Then reproduce remaining failures with request/task diagnostics, repair them, and repeat the independent full gate. This branch is an incomplete repair candidate and must not merge or release.
+The exact candidate contains the three frozen ancestors `fd99720dc55bace59159e8110446742ccf39836f`, `499b2a25c5832943b0e2ed44904660cedc5f25a2`, and `36745de271bbfc1ecb875be4ea4e6f41f9641ad9`. The independent dev3 review found no blocking source objection and verified all eleven previously failing tests passed. No soak was rerun. One leftover owned test process was terminated after the gate; its origin was not diagnosed. See the linked report for gate commands, counts and evidence locations.
