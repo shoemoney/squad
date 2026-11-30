@@ -51,6 +51,7 @@ pub struct App {
     /// True while a palette entry replays a key: nothing it triggers may send
     /// paid work, whatever the key does elsewhere.
     pub(crate) palette_replay: bool,
+    pub(crate) palette_edit_tail: Option<String>,
     pub viewport_size: ratatui::layout::Size,
     pub palette: Option<crate::palette::Palette>,
     pub help: Option<crate::widgets::help::HelpState>,
@@ -230,6 +231,7 @@ impl App {
         Self {
             terminal_replies: Default::default(),
             palette_replay: false,
+            palette_edit_tail: None,
             viewport_size: caps.size,
             palette: None,
             help: None,
@@ -395,6 +397,17 @@ impl App {
                                 }
                             }
                         } else if let Request::Export { scope, id } = request {
+                            let id = match actions::resolve_export_target(&self.session, &scope, id)
+                            {
+                                Ok(id) => id,
+                                Err(reason) => {
+                                    self.notice = Some(reason);
+                                    self.submitted_draft = None;
+                                    self.pending_updates.clear();
+                                    self.submitted_recipients.clear();
+                                    return;
+                                }
+                            };
                             let mut path = InputState::new();
                             let _ = path.apply(EditorAction::Insert("squad-export.md".into()));
                             let _ = path.apply(EditorAction::SelectAll);
@@ -1232,6 +1245,9 @@ impl App {
             self.palette = Some(crate::palette::Palette::from_app(self));
             self.dirty = true;
             return;
+        }
+        if !self.palette_replay && matches!(event, Event::Key(_) | Event::Paste(_)) {
+            self.palette_edit_tail = None;
         }
         self.input.seed_history(&self.session.sent_inputs);
         if let Event::Paste(text) = &event {
