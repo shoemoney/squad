@@ -1,0 +1,24 @@
+ SQUAD   /   01a22a24-fbdb-75b7-b300-7aa7c9d794d9
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $1.36 · remaining $198.63
+member0 · 0      │  For how long?
+idle W0 L0       │  a. Retain for thirty days (1 members)
+member1 · 1      │  b. Retain forever (1 members)
+idle W0 L0       │  2. The operator deletes backups.
+member2 · 2      │  When?
+idle W0 L0       │  a. Delete daily (1 members)
+member3 · 3      │  b. Delete on request (1 members)
+idle W0 L0       │  3. The client retries requests.
+member4 · 4      │  Who initiates retries?
+idle W0 L0       │  a. Retry automatically (1 members)
+member5 · 5      │  b. Retry only on request (1 members)
+idle W0 L0       │  1b 2a or /answer 3: your own reading
+
+readback · waiting for you · READ IT BACK — 1b 2a ... or /answer 3: your…
+/answer 1: <your reading> · /continue leaves items open · F1 help
+F7 expands scores and reports · complete a Debate, Probe, Survey or Decide first
+
+
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

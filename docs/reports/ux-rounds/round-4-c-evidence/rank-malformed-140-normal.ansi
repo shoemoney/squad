@@ -1,0 +1,42 @@
+[2m SQUAD   /   01a22a24-fbdb-7604-990d-0f7c2a228ccd
+[0m$0.00 [38;5;221m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.00 · remaining $199.99
+[1m[38;5;173mmember0 · 0         [0m [38;5;173m│[1mRANK
+[0;2midle W0 L0[0m           [38;5;173m│[39m  Failed
+[2mn/a tok · n/a       [0m [38;5;173m│[39m  Too few valid comparisons were returned to rank the items.
+[1m[38;5;141mmember1 · 1         [0m [38;5;173m│[39m  Run it again: edit and resubmit the contest command.
+[2midle W0 L0[0m           [38;5;173m│[39m  Criterion: prioritize by user impact
+[2mn/a tok · n/a       [0m [38;5;173m│[39m  Result: Too few valid comparisons were returned to rank the items.
+[1m[38;5;36mmember2 · 2         [0m [38;5;173m│[39m  Design: Q = 3, v = 3, 9 planned judgments.
+[2midle W0 L0[0m           [38;5;173m│[39m  • @member0: 1 judgments
+[2mn/a tok · n/a       [0m [38;5;173m│[39m  • @member1: 2 judgments
+[1m[38;5;69mmember3 · 3         [0m [38;5;173m│[39m  • @member2: 1 judgments
+[2midle W0 L0[0m           [38;5;173m│[39m  • @member3: 1 judgments
+[2mn/a tok · n/a       [0m [38;5;173m│[39m  • @member4: 2 judgments
+[1m[38;5;189mmember4 · 4         [0m [38;5;173m│[39m  • @member5: 2 judgments
+[2midle W0 L0[0m           [38;5;173m│[39m  No fitted order: insufficient accepted comparisons or stopped before aggregation.
+[2mn/a tok · n/a       [0m [38;5;173m│[39m  /save · /export rank · F7 details
+[1m[38;5;205mmember5 · 5         [0m [38;5;173m [39m
+[2midle W0 L0[0m
+[2mn/a tok · n/a       [0m
+
+
+
+
+
+
+
+
+
+
+
+
+
+[1m[38;5;221mrank · Failed · No ranking produced
+[0m[38;5;221m/save · /export rank · F7 details · Esc dismiss[39m
+F7 expands scores and reports · complete a Debate, Probe, Survey or Decide first
+Next: Rerun the contest.
+
+[38;5;221mEsc close
+[1m─ Input · To squad · quotes 0 [0;2m──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+[0m> [2m@all your question…  ·  F1 help[0m
+[2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

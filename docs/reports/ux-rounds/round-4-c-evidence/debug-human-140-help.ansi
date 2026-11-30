@@ -1,0 +1,42 @@
+[2m SQUAD   /   01a22a24-fbdb-75b7-b300-7aa7c9d794d9
+[0m$0.00 [38;5;221m▱▱▱▱▱▱▱▱[39m $200.┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────────────────────────┐
+[1m[38;5;173mmember0 · 0         [0m│Human review                                                                                      │[1m[38;5;173m
+[0;2midle W0 L0[0m          │RUN THE TEST                                                                                      │
+[2mn/a tok · n/a       [0m│/answer O1 the test returned no output                                                            │
+[1m[38;5;141mmember1 · 1         [0m│Example above: replace the text with your own observation or decision.                            │
+[2midle W0 L0[0m          │/continue records an unknown test result and advances the investigation.                          │
+[2mn/a tok · n/a       [0m│/stop stops this contest · Ctrl+C exits the room                                                  │
+[1m[38;5;36mmember2 · 2         [0m│RUN THE TEST                                                                                      │
+[2midle W0 L0[0m          │Read the resolver response                                                                        │
+[2mn/a tok · n/a       [0m│Effort: minutes · Safety: read only                                                               │
+[1m[38;5;69mmember3 · 3         [0m│/answer O1 <what you saw>                                                                         │
+[2midle W0 L0[0m          │1. O1: DNS fails                                                                                  │
+[2mn/a tok · n/a       [0m│2. O2: DNS works                                                                                  │
+[1m[38;5;189mmember4 · 4         [0m│Outcomes: O1, O2                                                                                  │
+[2midle W0 L0[0m          │/answer <your observation or decision>: Respond to the pending step using its example above       │
+[2mn/a tok · n/a       [0m│/continue: Advance the pending step; read its consequence above                                   │
+[1m[38;5;205mmember5 · 5         [0m│/help: Open contextual help                                                                       │
+[2midle W0 L0[0m          │The contest is waiting for your observation or decision. Read your pending question, answer       │
+[2mn/a tok · n/a       [0m│example and the effect of /continue below.                                                        │
+                    │Local keys                                                                                        │
+                    │F1: Help                                                                                          │
+                    │debug · step 01a22a25-cad8-7013-92d3-62fd994967c3 · version 12                                    │
+                    │g: Global keys                                                                                    │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+[1m[38;5;221mdebug · waiting for [0m│                                                                                                  │[1m[38;5;221mou saw>[0m
+[38;5;221m/answer O1 <what you[39m│                                                                                                  │
+F7 expands scores an│                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+[38;5;221mEsc close           [39m│Topics: Human review · / search · Tab index                                                       │[38;5;221m
+[1m─ Input · To squad ·[0m│1-22 of 22 · end                                                                                  │[2m────────────────────
+[0m> [2m@all your question[0m└ PgUp/PgDn scroll · Tab index · / search · g globals ─────────────────────────────────────────────┘
+[2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

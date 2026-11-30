@@ -1,0 +1,42 @@
+[2m SQUAD   /   01a22a24-fbdb-75b7-b300-7aa7c9d794d9
+[0m$0.00 [38;5;221m▱▱▱▱▱▱▱▱[39m $200.┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────────────────────────┐
+[1m[38;5;173mmember0 · 0         [0m│Human review                                                                                      │
+[2midle W0 L0[0m          │READ IT BACK — 1b 2a ... or /answer 3: your reading; /continue leaves unanswered entries open     │
+[2mn/a tok · n/a       [0m│/answer 1: your own reading                                                                       │
+[1m[38;5;141mmember1 · 1         [0m│Example above: replace the text with your own observation or decision.                            │
+[2midle W0 L0[0m          │/continue leaves unanswered entries OPEN and proceeds with the review.                            │
+[2mn/a tok · n/a       [0m│/stop stops this contest · Ctrl+C exits the room                                                  │
+[1m[38;5;36mmember2 · 2         [0m│1. The service retains records.                                                                   │
+[2midle W0 L0[0m          │For how long?                                                                                     │
+[2mn/a tok · n/a       [0m│a. Retain for thirty days (1 members)                                                             │
+[1m[38;5;69mmember3 · 3         [0m│b. Retain forever (1 members)                                                                     │
+[2midle W0 L0[0m          │  a: Retain for thirty days (1 members)                                                           │
+[2mn/a tok · n/a       [0m│  b: Retain forever (1 members)                                                                   │
+[1m[38;5;189mmember4 · 4         [0m│2. The operator deletes backups.                                                                  │
+[2midle W0 L0[0m          │When?                                                                                             │[1m[38;5;173m
+[0;2mn/a tok · n/a       [0m│a. Delete daily (1 members)                                                                       │
+[1m[38;5;205mmember5 · 5         [0m│b. Delete on request (1 members)                                                                  │
+[2midle W0 L0[0m          │  a: Delete daily (1 members)                                                                     │
+[2mn/a tok · n/a       [0m│  b: Delete on request (1 members)                                                                │
+                    │3. The client retries requests.                                                                   │
+                    │Who initiates retries?                                                                            │
+                    │a. Retry automatically (1 members)                                                                │
+                    │b. Retry only on request (1 members)                                                              │
+                    │  a: Retry automatically (1 members)                                                              │
+                    │  b: Retry only on request (1 members)                                                            │
+                    │/answer <your observation or decision>: Respond to the pending step using its example above       │
+                    │/continue: Advance the pending step; read its consequence above                                   │
+                    │/help: Open contextual help                                                                       │
+                    │The contest is waiting for your observation or decision. Read your pending question, answer       │
+                    │example and the effect of /continue below.                                                        │
+                    │Local keys                                                                                        │
+                    │F1: Help                                                                                          │
+[1m[38;5;221mreadback · waiting f[0m│readback · step 01a22a26-fd3f-7304-855c-75c6355a1170 · version 8                                  │[1m[38;5;221men[0m
+[38;5;221m/answer 1: <your rea[39m│g: Global keys                                                                                    │
+F7 expands scores an│                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+[38;5;221mEsc close           [39m│Topics: Human review · / search · Tab index                                                       │[38;5;221m
+[1m─ Input · To squad ·[0m│1-33 of 33 · end                                                                                  │[2m────────────────────
+[0m> [2m@all your question[0m└ PgUp/PgDn scroll · Tab index · / search · g globals ─────────────────────────────────────────────┘
+[2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

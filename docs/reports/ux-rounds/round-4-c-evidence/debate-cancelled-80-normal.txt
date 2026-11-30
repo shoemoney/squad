@@ -1,0 +1,24 @@
+ SQUAD   /   01a22a24-fbdb-748e-b007-348ecacf607a
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00
+member0 · 0      │DEBATE
+idle W0 L0       │  Cancelled
+member1 · 1      │  The contest was cancelled before it finished.
+idle W0 L0       │  Run it again: edit and resubmit the contest command.
+member2 · 2      │  /export debate · F7 details
+idle W0 L0
+member3 · 3
+idle W0 L0
+member4 · 4
+idle W0 L0
+member5 · 5
+idle W0 L0
+
+
+
+
+
+debate · Cancelled · No verdict produced
+/export debate · F7 details · Esc dismiss
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
