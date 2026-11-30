@@ -1,5 +1,7 @@
 """Real event-loop upper bounds; copies a disposable 500-message fixture root."""
 import os, pathlib, shlex, shutil, subprocess, sys, tempfile, time
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[4] / "scripts"))
+from ux_probe_cleanup import reap
 binary, fixture, seed = map(os.path.abspath, sys.argv[1:4])
 width, height = os.environ.get("UX_SPEED_VIEWPORT", "140x42").split("x")
 print(f"viewport={width}x{height}", flush=True)
@@ -57,4 +59,5 @@ with tempfile.TemporaryDirectory(prefix='r4h-keys-') as root:
         subprocess.run(['tmux','-L','r4h','send-keys','-t','keys','C-c'],stderr=subprocess.DEVNULL)
         time.sleep(.2)
         subprocess.run(['tmux','-L','r4h','kill-session','-t','keys'],stderr=subprocess.DEVNULL)
+        reap(binary, root)
         provider.terminate(); provider.wait()

@@ -1,5 +1,7 @@
 """Offline seed, CPU sampling and profiles; no inherited provider configuration."""
 import os, pathlib, shlex, subprocess, sys, time
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[4] / "scripts"))
+from ux_probe_cleanup import reap
 binary, fixture, root, mode = sys.argv[1:5]
 root = pathlib.Path(root).resolve()
 root.mkdir(parents=True, exist_ok=True)
@@ -68,4 +70,5 @@ finally:
     subprocess.run(['tmux', '-L', server, 'send-keys', '-t', 'room', 'C-c'], stderr=subprocess.DEVNULL)
     time.sleep(.3)
     subprocess.run(['tmux', '-L', server, 'kill-session', '-t', 'room'], stderr=subprocess.DEVNULL)
+    reap(binary, root)
     provider.terminate(); provider.wait()

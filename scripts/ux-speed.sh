@@ -5,8 +5,10 @@
 set -euo pipefail
 if [[ ${1:-} == --startup ]]; then
     shift
-    python3 - "$@" <<'PYTHON'
+    python3 - "$(dirname -- "${BASH_SOURCE[0]}")" "$@" <<'PYTHON'
 import os, pathlib, shlex, shutil, subprocess, sys, tempfile, time
+sys.path.insert(0, os.path.abspath(sys.argv.pop(1)))
+from ux_probe_cleanup import reap
 binary, fixture = map(os.path.abspath, sys.argv[1:3])
 seed = pathlib.Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else None
 width, height = os.environ.get("UX_SPEED_VIEWPORT", "140x42").split("x")
@@ -56,8 +58,10 @@ with tempfile.TemporaryDirectory(prefix="squad-speed-") as root:
                 subprocess.run(["tmux", "-L", server, "send-keys", "-t", "speed", "C-c"], check=True)
                 time.sleep(.2)
                 subprocess.run(["tmux", "-L", server, "kill-session", "-t", "speed"], stderr=subprocess.DEVNULL)
+                reap(binary, root)
     finally:
         subprocess.run(["tmux", "-L", server, "kill-session", "-t", "speed"], stderr=subprocess.DEVNULL)
+        reap(binary, root)
         provider.terminate()
         provider.wait()
 PYTHON
