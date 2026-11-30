@@ -58,7 +58,11 @@ try:
     elif mode == 'profile':
         perf = subprocess.Popen(['sudo', '-n', 'perf', 'record', '-F', '499', '--call-graph', 'dwarf,8192', '-p', str(squad), '-o', str(root/'real.data'), '--', 'sleep', '20'])
         for n in range(80):
-            send('C-f'); send('-l', 'evidence'); time.sleep(.1); send('Escape'); send('PPage'); time.sleep(.1); send('End')
+            if os.environ.get('UX_SPEED_PROFILE_KIND') == 'resize':
+                tmux('resize-window', '-t', 'room', '-x', str(int(width) + n % 2), '-y', height)
+                time.sleep(.2)
+            else:
+                send('C-f'); send('-l', 'evidence'); time.sleep(.1); send('Escape'); send('PPage'); time.sleep(.1); send('End')
         perf.wait()
 finally:
     subprocess.run(['tmux', '-L', server, 'send-keys', '-t', 'room', 'C-c'], stderr=subprocess.DEVNULL)
