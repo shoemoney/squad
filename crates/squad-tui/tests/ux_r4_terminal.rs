@@ -430,7 +430,7 @@ mod split_background_reply {
 #[test]
 fn a_split_background_reply_leaves_the_composer_empty() {
     let mut app = app(&[("TERM", "xterm-256color")], (100, 30));
-    let mut press = |app: &mut App, code, mods| app.handle(key(code, mods), Duration::from_secs(5));
+    let press = |app: &mut App, code, mods| app.handle(key(code, mods), Duration::from_secs(5));
     press(&mut app, KeyCode::Char(']'), KeyModifiers::ALT);
     for c in "11;rgb:ffff/ff".chars() {
         press(&mut app, KeyCode::Char(c), KeyModifiers::NONE);
@@ -940,7 +940,12 @@ mod composer_history {
                 "brand new",
                 "Down must not swap in the old draft"
             );
-            assert!(!input.restore_draft(), "nothing left to restore");
+            assert!(!input.restore_draft(), "the recall is over");
+            // The draft stashed behind the recalled entry is not lost: it is in history.
+            input.apply(EditorAction::SelectAll).unwrap();
+            input.apply(EditorAction::Backspace).unwrap();
+            input.apply(EditorAction::HistoryPrevious).unwrap();
+            assert_eq!(input.text(), "my draft", "{clear:?}");
         }
     }
 

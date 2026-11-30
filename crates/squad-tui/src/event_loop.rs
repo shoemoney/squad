@@ -200,8 +200,8 @@ where
     .await;
     LOOP_OWNS_SIGNALS.store(false, std::sync::atomic::Ordering::SeqCst);
     if let Some(signal) = signalled? {
-        // The room has shut down through the ordinary quit path; now put the terminal back and
-        // leave with the conventional status for a process ended by that signal.
+        // Put the terminal back and leave with the conventional status for a process ended by
+        // that signal.
         let _ = terminal::restore_now();
         std::process::exit(128 + signal);
     }
@@ -233,8 +233,9 @@ where
     .map(|_| ())
 }
 
-/// The whole loop. `exit_signal` resolving ends it through the normal quit path (the room shuts
-/// down, in-flight work is aborted) and returns the signal number.
+/// The whole loop. `exit_signal` resolving ends it (in-flight requests are aborted, the room is
+/// left as a hangup always left it, so interrupted work is recovered by the next start) and
+/// returns the signal number.
 pub async fn run_with<B: Backend, W: io::Write>(
     app: &mut App,
     room: Arc<dyn RoomPort>,
@@ -354,7 +355,14 @@ where
         task.abort();
         let _ = task.await;
     }
-    let shutdown = room.shutdown().await;
+    // A signal is the process being taken away (a closed window, a service stop), not the user
+    // leaving: work in flight stays unfinished in the store, as it always has after a hangup, and
+    // the next start recovers it. The store is crash-safe; only the terminal needed fixing.
+    let shutdown = if signalled.is_some() {
+        Ok(())
+    } else {
+        room.shutdown().await
+    };
     if let Some(job) = copy_job {
         // A copy still running when the room closes is let go; the tool finishes on its own.
         drop(job);

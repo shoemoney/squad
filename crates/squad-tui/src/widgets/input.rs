@@ -429,7 +429,13 @@ impl InputState {
             && !matches!(action_kind, ActionKind::History)
         {
             self.history_index = None;
-            self.draft = None;
+            // The stashed draft is never discarded: it goes to history, one Alt+Up away.
+            if let Some((draft, _, _)) = self.draft.take()
+                && !draft.is_empty()
+                && !self.history.contains(&draft)
+            {
+                self.history.push(draft);
+            }
         }
         Ok(None)
     }
