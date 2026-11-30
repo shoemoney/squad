@@ -31,6 +31,17 @@ pub struct SquadConfig {
 #[derive(Clone, PartialEq, Eq)]
 pub struct OpenRouterApiKey(String);
 impl OpenRouterApiKey {
+    pub fn has_standard_prefix(&self) -> bool {
+        self.0.starts_with("sk-or-")
+    }
+    pub fn redact(&self, text: &str) -> String {
+        if self.0.is_empty() {
+            text.to_owned()
+        } else {
+            text.replace(&self.0, "[REDACTED]")
+        }
+    }
+
     /// Construct a sensitive OpenRouter authorization header.
     ///
     /// Invalid header bytes return a value-free error rather than exposing the key.
@@ -193,6 +204,7 @@ pub enum ConfigError {
         line: usize,
     },
     MissingApiKey,
+    InvalidApiKey,
     NonUtf8Environment(String),
     MissingHome,
     Rounds,
@@ -262,6 +274,7 @@ impl fmt::Display for ConfigError {
             Self::MissingApiKey => f.write_str(
                 "OPENROUTER_API_KEY is required. Add it to .env or the process environment.",
             ),
+            Self::InvalidApiKey => f.write_str("OPENROUTER_API_KEY is a placeholder or contains whitespace/control characters; replace it with your key."),
             Self::Rounds => f.write_str("SQUAD_ROUNDS must be an integer from 1 to 20."),
             Self::MemberCount => f.write_str("Configure 1 to 12 members with SQUAD_MODEL_<NICK>."),
             Self::InvalidNick { variable } => {
@@ -542,6 +555,10 @@ impl EffectiveEnvironment {
         let api_key = get("OPENROUTER_API_KEY", "");
         if api_key.trim().is_empty() {
             errors.push(ConfigError::MissingApiKey);
+        } else if api_key == "your-key-here"
+            || api_key.chars().any(|c| c.is_whitespace() || c.is_control())
+        {
+            errors.push(ConfigError::InvalidApiKey);
         }
         if !(MIN_MEMBERS..=MAX_MEMBERS).contains(&self.model_variables.len()) {
             errors.push(ConfigError::MemberCount);
@@ -772,7 +789,10 @@ impl EffectiveEnvironment {
         let config = SquadConfig {
             room: ROOM.to_owned(),
             openrouter_api_key: OpenRouterApiKey(api_key),
-            openrouter_base_url: get("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1/"),
+            openrouter_base_url: format!(
+                "{}/",
+                get("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1/").trim_end_matches('/')
+            ),
             alias_cache_ttl_seconds: take!(
                 get("SQUAD_ALIAS_CACHE_TTL_SECONDS", "86400")
                     .parse::<u64>()

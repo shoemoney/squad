@@ -4,7 +4,7 @@ use std::path::Path;
 
 pub const TERMINAL_HELP: &str = "Squad needs an interactive terminal to open the room.\nFix: open a terminal and run squad. For non-interactive use: squad send '@all <question>', squad export room, or squad doctor.";
 pub const NO_SESSIONS: &str =
-    "SESSION_NOT_FOUND: No sessions yet.\nFix: run squad in an interactive terminal to create one.";
+    "No sessions yet.\nFix: run squad in an interactive terminal to create one.";
 
 pub fn quote(path: &Path) -> String {
     format!("'{}'", path.to_string_lossy().replace('\'', "'\\''"))
@@ -48,6 +48,15 @@ pub fn config_errors(errors: &[ConfigError], options: &LoadOptions) -> String {
         .map(|error| format!("{error}\nFix: {}", config_fix(error, options)))
         .collect::<Vec<_>>()
         .join("\n");
+    if options.env_file.is_none()
+        && let Ok(Some(path)) = options.selected_env_file()
+        && path == options.working_dir.join(".env")
+    {
+        text.push_str(&format!(
+            "\nWorking-directory environment file: {}. --env-file overrides this selection.\n",
+            path.display()
+        ));
+    }
     if errors.contains(&ConfigError::MissingApiKey) {
         text.push('\n');
         text.push_str(&setup(options));
@@ -70,7 +79,8 @@ pub fn room_error(code: squad_protocol::ErrorCode, message: String) -> String {
 /// Remove invalid overrides from both sources so built-in defaults can apply.
 pub fn config_fix(error: &ConfigError, options: &LoadOptions) -> String {
     match error {
-        ConfigError::MissingApiKey => "set OPENROUTER_API_KEY using the setup steps below.".into(),
+        ConfigError::InvalidApiKey => "replace OPENROUTER_API_KEY with the key from https://openrouter.ai/keys, then run squad doctor --online.".into(),
+        ConfigError::MissingApiKey => "set OPENROUTER_API_KEY using the setup instructions.".into(),
         ConfigError::EnvironmentFileNotFound(_)
         | ConfigError::EnvironmentFileUnreadable(_)
         | ConfigError::EnvironmentFileSyntax { .. } => {
@@ -84,7 +94,7 @@ pub fn config_fix(error: &ConfigError, options: &LoadOptions) -> String {
         ConfigError::MissingHome
         | ConfigError::EmptyPath(_)
         | ConfigError::DataDirectoryNotWritable(_) => {
-            "set HOME to your home directory, or run squad doctor --data-dir <writable-directory>."
+            "set HOME to your home directory, or use squad --data-dir <writable-directory>."
                 .into()
         }
         _ => {
