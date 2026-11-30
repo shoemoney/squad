@@ -190,4 +190,4 @@ That is what a **9/10 beta** needs: confidence across the published workflows an
 
 ## Verification and cleanup
 
-Report and evidence only. Document links and whitespace checked; fixture artifacts retained before temporary directories were removed. Review-owned rooms, providers and reference apps are closed, and the requested `cargo clean` completed after capture, removing 5,073 files / 6.5 GiB. No product tests were added or product files changed. Commit/push target is `docs/ux-round-4`, never main or a force push.
+Report and evidence only. All document links resolve. Document/helper whitespace is checked; raw screens and recipient artifacts retain their original blank rows/EOF bytes; fixture artifacts retained before temporary directories were removed. Review-owned rooms, providers and reference apps are closed, and the requested `cargo clean` completed after capture, removing 5,073 files / 6.5 GiB. No product tests were added or product files changed. Commit/push target is `docs/ux-round-4`, never main or a force push.

@@ -17,7 +17,7 @@ def launch(name,scenario='happy',size='100x30',**presentation):
     record(action='launch',target=name,scenario=scenario,size=size,presentation=presentation,command=out.strip())
     time.sleep(1.5); capture(name,'initial'); return name
 def keys(target,*k,wait=.2):
-    
+
     for key in k:
         tm('send-keys','-t',target,key); time.sleep(.15)
     record(action='keys',target=target,keys=k); time.sleep(wait)
