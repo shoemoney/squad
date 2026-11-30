@@ -27,12 +27,14 @@ try:
     if os.environ["SQUAD_SEND_TERM"] == "true":
         child.send_signal(signal.SIGTERM)
     read_until(lambda: child.poll() is not None)
-    expected = 143 if os.environ["SQUAD_SEND_TERM"] == "true" else (0 if os.environ["SQUAD_ASYNC_SHUTDOWN"] == "true" else 1)
+    expected = 143 if os.environ["SQUAD_SEND_TERM"] == "true" else 0
     assert child.returncode == expected, (child.returncode, raw)
     # Drain any restoration bytes that raced the final status poll.
     while select.select([master], [], [], 0)[0]:
         raw.extend(os.read(master,8192))
     assert b'\x1b[?1049l' in raw and b'\x1b[?25h' in raw, repr(raw)
+    if os.environ["SQUAD_SEND_TERM"] != "true" and os.environ["SQUAD_ASYNC_SHUTDOWN"] != "true":
+        assert b'Resume with:' in raw, repr(raw)
     flags = termios.tcgetattr(slave)[3]
     assert flags & termios.ICANON and flags & termios.ECHO
 finally:

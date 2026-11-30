@@ -210,8 +210,10 @@ pub fn prepare(
     let worst = priced.reserved_usd();
     let day = chrono::Local::now().format("%Y-%m-%d").to_string();
     let reserve = priced.reserved_micros;
-    if let Err(StoreError::Domain(ErrorCode::DAILY_MAX_REACHED, _)) =
-        squad_store::accounting::admit(tx, &day, reserve, max)
+    if let Err(
+        StoreError::Domain(ErrorCode::DAILY_MAX_REACHED, _)
+        | StoreError::DomainOwned(ErrorCode::DAILY_MAX_REACHED, _),
+    ) = squad_store::accounting::admit(tx, &day, reserve, max)
     {
         return Ok(RequestResult::Rejected {
             request_id: id,

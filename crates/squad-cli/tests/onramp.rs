@@ -483,3 +483,19 @@ async fn review_mcp_starts_with_survivors_and_rejects_named_unavailable_member()
     assert!(backend.list_runs().await.is_ok());
     backend.shutdown().await.unwrap();
 }
+
+#[tokio::test]
+async fn review_all_failed_headless_checks_return_the_model_report() {
+    let server = offline::OfflineServer::start("wizard-all-fail", 0, 0)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let cfg = config(root.path(), &server);
+    let error = squad_core::RoomHandle::open(cfg, "main", squad_protocol::OpenMode::OneShot)
+        .await
+        .err()
+        .expect("no available members");
+    assert_eq!(error.code, squad_protocol::ErrorCode::MODEL_UNAVAILABLE);
+    let report: squad_core::ping::PingReport = serde_json::from_str(&error.message).unwrap();
+    assert!(report.models.iter().all(|m| !m.ok));
+}

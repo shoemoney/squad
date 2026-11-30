@@ -67,7 +67,10 @@ async fn execute<R: RoomApi>(
     confirm: &mut impl FnMut() -> Option<bool>,
 ) -> Result<u8, RoomError> {
     let mut feed = room.subscribe();
-    if let Some(checks) = room.startup_checks() {
+    if let Some(checks) = room
+        .startup_checks()
+        .filter(squad_core::ping::PingReport::failed)
+    {
         let dropped = checks
             .models
             .iter()

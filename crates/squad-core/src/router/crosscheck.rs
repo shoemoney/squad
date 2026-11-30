@@ -243,16 +243,22 @@ pub fn prepare(
     let reserve = priced.reserved_micros;
     match squad_store::accounting::admit(tx, &day, reserve, daily_max) {
         Ok(()) => {}
-        Err(StoreError::Domain(ErrorCode::DAILY_MAX_REACHED, _)) => {
+        Err(
+            StoreError::Domain(ErrorCode::DAILY_MAX_REACHED, _)
+            | StoreError::DomainOwned(ErrorCode::DAILY_MAX_REACHED, _),
+        ) => {
             return Ok(RequestResult::Rejected {
                 request_id: id,
                 error: super::daily_cap_error(tx, &day, reserve, daily_max),
             });
         }
-        Err(StoreError::Domain(code, text)) => {
+        Err(refusal) if refusal.domain_code().is_some() => {
             return Ok(RequestResult::Rejected {
                 request_id: id,
-                error: super::error(code, text),
+                error: super::error(
+                    refusal.domain_code().expect("matched domain refusal"),
+                    refusal.to_string(),
+                ),
             });
         }
         Err(error) => return Err(error),

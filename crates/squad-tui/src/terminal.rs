@@ -272,20 +272,25 @@ impl Drop for ExitDeadline {
         self.0.store(true, Ordering::SeqCst);
     }
 }
-pub(crate) fn exit_deadline() -> Option<ExitDeadline> {
+pub(crate) fn exit_deadline(resume_hint: Option<String>) -> Option<ExitDeadline> {
     if STATE.load(Ordering::SeqCst) == 0 {
         return None;
     }
+    let exit_code = if resume_hint.is_some() { 0 } else { 1 };
     let done = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let finished = done.clone();
     std::thread::spawn(move || {
         std::thread::sleep(Duration::from_secs(3));
         if !finished.load(Ordering::SeqCst) {
-            let _ = std::thread::spawn(|| {
+            let _ = std::thread::spawn(move || {
                 let _ = cleanup(None);
+                if let Some(hint) = resume_hint {
+                    eprintln!("{hint}");
+                }
+                std::process::exit(exit_code);
             });
             std::thread::sleep(Duration::from_millis(250));
-            std::process::exit(1);
+            std::process::exit(exit_code);
         }
     });
     Some(ExitDeadline(done))

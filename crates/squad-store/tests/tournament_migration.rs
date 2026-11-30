@@ -98,17 +98,6 @@ fn review_development_schema_has_actionable_error() {
 }
 
 #[test]
-fn review_judge_slot_constraint_survives_peer_migration() {
-    let mut db = rusqlite::Connection::open_in_memory().unwrap();
-    schema::migrate(&mut db).unwrap();
-    let enforced: bool = db.query_row("SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='trigger' AND name='tournament_judge_round_slot')",[],|r|r.get(0)).unwrap();
-    assert!(
-        enforced,
-        "judge-mode round no longer has a uniqueness constraint"
-    );
-}
-
-#[test]
 fn review_judge_round_rejects_second_case_and_peers_allow_separate_cases() {
     use squad_protocol::*;
     use squad_store::Store;

@@ -239,7 +239,10 @@ pub fn admit(
     let day = chrono::Local::now().format("%Y-%m-%d").to_string();
     match squad_store::accounting::admit(tx, &day, reserved, max) {
         Ok(()) => {}
-        Err(StoreError::Domain(ErrorCode::DAILY_MAX_REACHED, _)) => {
+        Err(
+            StoreError::Domain(ErrorCode::DAILY_MAX_REACHED, _)
+            | StoreError::DomainOwned(ErrorCode::DAILY_MAX_REACHED, _),
+        ) => {
             return Ok(RequestResult::Rejected {
                 request_id: id,
                 error: super::daily_cap_error(tx, &day, reserved, max),

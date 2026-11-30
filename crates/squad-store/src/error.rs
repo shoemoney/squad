@@ -44,6 +44,14 @@ pub(crate) fn decode<T: serde::de::DeserializeOwned>(value: String) -> Result<T>
 }
 
 impl StoreError {
+    /// Business refusal codes are independent of message ownership.
+    pub fn domain_code(&self) -> Option<ErrorCode> {
+        match self {
+            Self::Domain(code, _) | Self::DomainOwned(code, _) => Some(*code),
+            Self::AtPath(_, error) => error.domain_code(),
+            _ => None,
+        }
+    }
     pub fn at_path(self, path: &std::path::Path) -> Self {
         match self {
             Self::Sql(_) => Self::AtPath(path.to_owned(), Box::new(self)),

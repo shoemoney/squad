@@ -182,11 +182,7 @@ impl Router {
     }
     fn fail_engine(&self, mut state: DebateState, failure: StoreError) -> Result<CommitOutcome> {
         let id = EventId::new();
-        let code = if let StoreError::Domain(code, _) = failure {
-            code
-        } else {
-            ErrorCode::INTERNAL_ERROR
-        };
+        let code = failure.domain_code().unwrap_or(ErrorCode::INTERNAL_ERROR);
         self.store.commit(
             id,
             "contest-engine".into(),

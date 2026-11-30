@@ -257,7 +257,10 @@ pub fn prepare(
     let amount = priced.reserved_micros;
     match squad_store::accounting::admit(tx, &day, amount, max) {
         Ok(()) => {}
-        Err(StoreError::Domain(ErrorCode::DAILY_MAX_REACHED, _)) => {
+        Err(
+            StoreError::Domain(ErrorCode::DAILY_MAX_REACHED, _)
+            | StoreError::DomainOwned(ErrorCode::DAILY_MAX_REACHED, _),
+        ) => {
             return Ok(RequestResult::Rejected {
                 request_id: id,
                 error: super::daily_cap_error(tx, &day, amount, max),
@@ -447,7 +450,10 @@ pub fn resolve(
     } else {
         match reserve(tx, &plan, max) {
             Ok(()) => PreflightStatus::Confirmed,
-            Err(StoreError::Domain(ErrorCode::DAILY_MAX_REACHED, _)) => {
+            Err(
+                StoreError::Domain(ErrorCode::DAILY_MAX_REACHED, _)
+                | StoreError::DomainOwned(ErrorCode::DAILY_MAX_REACHED, _),
+            ) => {
                 let day = chrono::Local::now().format("%Y-%m-%d").to_string();
                 let required =
                     squad_store::accounting::reservation_micros(plan.estimate.reserved_usd)

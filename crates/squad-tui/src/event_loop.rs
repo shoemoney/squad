@@ -379,7 +379,15 @@ where
         }
         Ok(())
     }.await;
-    let _exit_deadline = terminal::exit_deadline();
+    let resume_hint = (result.is_ok() && signalled.is_none()).then(|| {
+        let id = app
+            .session_id
+            .as_ref()
+            .map(|id| format!(" {id}"))
+            .unwrap_or_default();
+        format!("Resume with: squad --resume{id}")
+    });
+    let _exit_deadline = terminal::exit_deadline(resume_hint);
     if let Some(task) = ack {
         task.abort();
         let _ = task.await;

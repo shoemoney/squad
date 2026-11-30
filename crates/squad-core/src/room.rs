@@ -468,6 +468,9 @@ impl RoomHandle {
             }
             persistence.save_resolution(&resolution)?;
         }
+        if headless && !resolution.members.iter().any(|seat| seat.model.is_some()) {
+            return Err(report.error());
+        }
         launcher.recover_on_open_mode(&store, mode.clone(), chrono::Utc::now())?;
         let mut bindings = BTreeMap::new();
         for (index, pinned) in resolution
