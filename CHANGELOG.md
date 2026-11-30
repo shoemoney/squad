@@ -6,44 +6,21 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
-### Changed
-
-- Headings inside a contest (Opening, Round 2, Final round, Verdict, and the Survey, Probe and Census headings) are one line of weighted text with a quiet rule to the edge, instead of block letters that took a third of the screen. The block letters stay on the startup screen only. The verdict card no longer repeats the winner's name in block letters; the winner's line carries it.
-- The command palette, help and every dialog (Preflight, Export, the transient pane) now own the screen: everything behind them is dimmed, and they get a heavy accent border and a highlighted title, so it is plain where the keys are. In light themes the backdrop is flattened to the quiet grey, because a light terminal has no faint.
-- Panel titles in the mono and 16-colour themes are bold text again; reverse video is kept for the one focused element (the composer's label and the selected row).
-- The Preflight dialog is an aligned table (Members, Mode, Cost, Search, Breakdown) that fits at 80 columns and breaks only between phrases, so a figure is never cut in half. It is as tall as its content and centred, with the room dimmed behind it.
-- When several members fail the same way, the transcript shows one card with a count and the other members' names ("Failed the same way: member1, member2 · F7 shows each"). F7 opens every card again, so each can still be retried.
-- The too-small screen is one centred sentence: the size needed, the size you have, and the way out. A one-row window still shows the spend.
-- In the 16-colour light theme, quiet text (labels, token counts, footers) is a real grey, so text, secondary text and headings are three distinct levels.
-
-### Fixed
-
-- Survey, Probe, Census and Crosscheck reports, and command output shown in the pane, are drawn as Markdown. The literal `###` and `**` are gone.
-
 ## [0.6.0] - 2026-11-30
 
 ### Upgrade note
 
 - With no explicit model lines, the room now includes `@perplexity` in every `@all`. Its listed fee is $0.018 per request, including internal searches, plus $3/M input and $15/M output tokens. A one-time notice explains this change and how to keep the previous six-member roster: explicitly list those members and omit `SQUAD_MODEL_PERPLEXITY`. Explicit rosters keep their membership.
 
-### Fixed
-
-- Refuse search fees without a documented bound. Sonar Pro Search's fee is per request, including its internal searches; estimates explain the fee rule.
-- Prune deleted sessions, keep obstructing paths visible, recover recency when an unreadable store heals, and move full store checks from selection to doctor. Explain database and WAL access failures accurately.
-- Refuse export symlinks and preserve existing file permissions; new exports remain private.
-- Trim surrounding spaces, tabs and carriage returns from credentials while still rejecting embedded whitespace and invalid header characters.
-- Wait for durable replies in recovery tests and verify signal interruption does not duplicate settlement.
-- Keep stream accounting bounded per reply: routing fields no longer create stored events on every chunk. Preserve citations and Sources, and avoid unchanged settlement writes.
-
 ### Added
 
 - Perplexity Sonar Pro Search as the seventh default room member (`@perplexity`, `SQUAD_MODEL_PERPLEXITY`); preserve streamed provider citations and show ordinary-reply sources.
-
 - `docs/terminal-support.md` (which terminals are verified and which are guesses), `docs/onboarding-checklist.md`, and demos re-recorded on the v0.5.0 offline fixture.
 - Performance measurement harness (`ux_r4_speed`, long-session and startup sampling) and the round-4 speed report.
 - Offline fixture: stateful `fail-once-429` and `fail-once-500` scenarios (the first reply fails on every provider attempt, the retry succeeds), a `soak` scenario with 2.9 KB Markdown replies, and `--members N` (up to 12) on `mock_openrouter` and `scripts/offline-room.sh`.
 - `ux_r4_recovery` integration tests: failed reply, one retry, exactly one replacement, stale source and replacement ineligible, rapid double retry sends one request, stop and resume keep the right state.
 - `scripts/ux-soak.sh`: repeatable optimized 12-member soak with paging, search, resize and resume, input-to-echo latency probes and per-process CPU/RSS sampling; v0.5.0 numbers in `docs/performance.md`.
+- One-line installer: `install.sh` (run with `curl` or `wget`) downloads the release binary for your platform, verifies its checksum and installs it. It takes `--version`, `--dir`, `--dry-run` and `--uninstall` (which leaves your key, config and sessions alone). `scripts/test-install.sh` checks it on a Docker matrix of Linux distributions.
 
 ### Changed
 
@@ -58,21 +35,30 @@ All notable changes to Squad will be documented in this file, following
 - The pane that holds the keys is marked: while the transcript is focused a heavy bar runs down the gutter beside it, bold so it shows without colour.
 - The too-small screen leads with a bold verdict and a quiet way out.
 - Theme gains the remaining roles (`success`, `warning`, `error`, `border`, `selected`, `panel`), so screens draw from one set.
+- Headings inside a contest (Opening, Round 2, Final round, Verdict, and the Survey, Probe and Census headings) are one line of weighted text with a quiet rule to the edge, instead of block letters that took a third of the screen. The block letters stay on the startup screen only. The verdict card no longer repeats the winner's name in block letters; the winner's line carries it.
+- The command palette, help and every dialog (Preflight, Export, the transient pane) now own the screen: everything behind them is dimmed, and they get a heavy accent border and a highlighted title, so it is plain where the keys are. In light themes the backdrop is flattened to the quiet grey, because a light terminal has no faint.
+- Panel titles in the mono and 16-colour themes are bold text again; reverse video is kept for the one focused element (the composer's label and the selected row).
+- The Preflight dialog is an aligned table (Members, Mode, Cost, Search, Breakdown) that fits at 80 columns and breaks only between phrases, so a figure is never cut in half. It is as tall as its content and centred, with the room dimmed behind it.
+- When several members fail the same way, the transcript shows one card with a count and the other members' names ("Failed the same way: member1, member2 · F7 shows each"). F7 opens every card again, so each can still be retried.
+- The too-small screen is one centred sentence: the size needed, the size you have, and the way out. A one-row window still shows the spend.
+- In the 16-colour light theme, quiet text (labels, token counts, footers) is a real grey, so text, secondary text and headings are three distinct levels.
+- The tests wait through one shared helper (`squad-test-support`, a private development-only crate and the workspace's seventh package). `SQUAD_TEST_TIMEOUT_MULTIPLIER` scales every completion deadline; it defaults to 1 and the CI workflow sets 10 only on the shared Linux runner. No assertion, product timeout or performance limit changed. CI now builds and runs the tests once through nextest (one worker, no retries, a 20-minute outer limit per test) plus a separate doctest step; see `docs/ci.md` and `docs/ci-wait-audit.md`.
+- Forecast and Bass-Ackwards PRD build their redaction patterns once per transaction instead of once per string, so those workflows spend less CPU while committing.
 
 ### Fixed
 
+- Refuse search fees without a documented bound. Sonar Pro Search's fee is per request, including its internal searches; estimates explain the fee rule.
+- Prune deleted sessions, keep obstructing paths visible, recover recency when an unreadable store heals, and move full store checks from selection to doctor. Explain database and WAL access failures accurately.
+- Refuse export symlinks and preserve existing file permissions; new exports remain private.
+- Trim surrounding spaces, tabs and carriage returns from credentials while still rejecting embedded whitespace and invalid header characters.
+- Wait for durable replies in recovery tests and verify signal interruption does not duplicate settlement.
+- Keep stream accounting bounded per reply: routing fields no longer create stored events on every chunk. Preserve citations and Sources, and avoid unchanged settlement writes.
 - Match F7 admission and hints to real expanded views, explain active debate cases and tied or unverifiable verdicts, retain tournament placements, and leave history navigation when a recalled draft is cleared.
-
 - Present unjudged Forge ballot fallbacks honestly, remove redundant Census estimate effects and static severity colours, and keep mode reports, human-answer progress and tournament fields accurate.
-
 - Keep slow-fixture delays on chat completions, wait for rendered settings acknowledgements in PTY audits, and allow finite CI headroom for six-member decision repairs.
-
 - Create TUI and CLI exports privately (0600), preserving or tightening existing destination permissions.
-
 - Give `@perplexity` its own palette colour so widgets and the roster agree, and keep the "End: back to live" footer from clipping its last command at 80 columns.
-
 - Include catalog request and search fees in estimates, reservations and confirmation thresholds, assuming one search per reply; reject unknown search pricing and use prompt-only structured-output repair for Perplexity.
-
 - Bare contest exports resolve the latest contest of the requested mode, including failed and resumed contests, before opening the destination editor; missing targets explain what is absent.
 - Palette search recognizes displayed keys and Ctrl aliases, ranks exact keys first, offers an empty-search hint and clears with Ctrl+U. Composer Enter explicitly shows unavailable.
 - Repeated palette edits retain one recovery checkpoint, preserve edited recalls and stashed drafts, and keep refusal reasons visible when saving text.
@@ -113,6 +99,13 @@ All notable changes to Squad will be documented in this file, following
 - A background-colour reply that arrives in two parts more than 250 ms apart no longer leaks its tail into the composer: after a held `ESC ] 11 ;` reply times out, hex digits, `/`, `:` and `rgb` are still discarded until its BEL or ST terminator, any other key, or 2 s. A user's own Alt+] followed by typing is still replayed intact and in order.
 - Clearing a recalled history entry ends the recall: the composer title stops saying `history 2/2 · Down newer · Esc restore draft`, and Down no longer swaps the fresh text for the stashed draft.
 - A terminal that never answers the background query on a light background got the dark palette with no explanation; after two seconds the room now says so once, with `SQUAD_THEME=light` as the way out.
+- Survey, Probe, Census and Crosscheck reports, and command output shown in the pane, are drawn as Markdown. The literal `###` and `**` are gone.
+- When a signal ends Squad while another path is already restoring the terminal, the process now waits for every restore command to be written before it exits, so the terminal is never left half restored.
+- The offline room launcher (`scripts/offline-room.sh`) runs on the stock bash 3.2 that macOS ships.
+
+### Known issues
+
+- **A terminal that disappears without telling Squad to quit can leave Squad running at full speed.** If the terminal goes away (window closed, SSH dropped) and Squad is not sent a hangup signal, for example because it was started without a controlling terminal, the process stays alive and keeps one CPU core at 100% until it is killed. When the hangup signal does arrive, which is the usual case for a closed window, Squad restores the terminal and exits with status 129. Workaround: quit with `Ctrl+C` before you close the terminal, and if a `squad` is left behind, stop it with `pkill squad`. This is fixed in the next version.
 
 ## [0.5.0] - 2026-11-29
 
