@@ -69,6 +69,31 @@ fn damaged(session: &Session, cause: impl std::fmt::Display) -> RoomError {
     )
 }
 
+fn access_failure(error: &rusqlite::Error) -> bool {
+    match error {
+        rusqlite::Error::InvalidPath(_) => true,
+        rusqlite::Error::SqliteFailure(code, _) => matches!(
+            code.code,
+            rusqlite::ErrorCode::PermissionDenied
+                | rusqlite::ErrorCode::ReadOnly
+                | rusqlite::ErrorCode::CannotOpen
+        ),
+        _ => false,
+    }
+}
+
+fn store_failure(session: &Session, error: rusqlite::Error) -> RoomError {
+    if access_failure(&error) {
+        return data_error(&session.data_dir, error);
+    }
+    if matches!(&error, rusqlite::Error::SqliteFailure(code, _) if matches!(code.code,
+        rusqlite::ErrorCode::DatabaseBusy | rusqlite::ErrorCode::DatabaseLocked))
+    {
+        return unavailable(error);
+    }
+    damaged(session, error)
+}
+
 /// `None` creates only for an interactive launch. `Some("")` means newest.
 /// One-shot commands always select an existing session. Index writes serialize
 /// selection/migration; the runtime retains its own per-session room lock.
@@ -179,10 +204,25 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
             notices: Vec::new(),
         }
     };
+    let store_path = session.data_dir.join("squad.db");
+    if session.data_dir.exists() && !session.data_dir.is_dir() {
+        return Err(data_error(
+            &session.data_dir,
+            "expected a session directory at this path",
+        ));
+    }
+    if session.data_dir.is_dir() {
+        squad_core::room::check_data_dir(&session.data_dir)?;
+    }
+    if store_path.exists() && !store_path.is_file() {
+        return Err(data_error(
+            &store_path,
+            "expected a database file at this path",
+        ));
+    }
     if !session.data_dir.join("squad.db").is_file() {
         return Err(damaged(&session, "database file not found"));
     }
-    squad_core::room::check_data_dir(&session.data_dir)?;
     std::fs::OpenOptions::new()
         .read(true)
         .write(true)
@@ -197,7 +237,7 @@ pub fn select(root: &Path, resume: Option<&str>, interactive: bool) -> Result<Se
                 Err(rusqlite::Error::InvalidQuery)
             }
         })
-        .map_err(|error| damaged(&session, error))?;
+        .map_err(|error| store_failure(&session, error))?;
     if interactive {
         let opened = chrono::Utc::now()
             .timestamp_millis()
@@ -239,6 +279,7 @@ fn open_index(root: &Path, notices: &mut Vec<String>) -> Result<Connection, Room
     };
     let db = match open() {
         Ok(db) => db,
+        Err(error) if access_failure(&error) => return Err(data_error(root, error)),
         Err(error) => {
             notices.push(format!(
                 "Session index: corrupt or unavailable ({error}); rebuilding from session stores."
@@ -284,9 +325,9 @@ fn marker(root: &Path, value: &str) -> Result<(), RoomError> {
 }
 fn metadata(session: &Session, opened: i64) -> Result<(), RoomError> {
     let db = squad_store::open(session.data_dir.join("squad.db"))
-        .map_err(|error| damaged(session, error))?;
-    db.execute_batch("CREATE TABLE IF NOT EXISTS session_meta(id TEXT PRIMARY KEY, created INTEGER NOT NULL, opened INTEGER NOT NULL);").map_err(unavailable)?;
-    db.execute("INSERT INTO session_meta VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET opened=excluded.opened", rusqlite::params![session.id, opened, opened]).map_err(unavailable)?;
+        .map_err(|error| store_failure(session, error))?;
+    db.execute_batch("CREATE TABLE IF NOT EXISTS session_meta(id TEXT PRIMARY KEY, created INTEGER NOT NULL, opened INTEGER NOT NULL);").map_err(|error| store_failure(session, error))?;
+    db.execute("INSERT INTO session_meta VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET opened=excluded.opened", rusqlite::params![session.id, opened, opened]).map_err(|error| store_failure(session, error))?;
     Ok(())
 }
 fn migrate(root: &Path, notices: &mut Vec<String>) -> Result<(), RoomError> {
@@ -417,8 +458,8 @@ fn session_folders(root: &Path) -> Result<std::collections::BTreeSet<String>, Ro
         return Ok(Default::default());
     }
     let mut folders = std::collections::BTreeSet::new();
-    for entry in std::fs::read_dir(parent).map_err(unavailable)? {
-        let entry = entry.map_err(unavailable)?;
+    for entry in std::fs::read_dir(&parent).map_err(|error| data_error(&parent, error))? {
+        let entry = entry.map_err(|error| data_error(&parent, error))?;
         let id = entry.file_name().to_string_lossy().into_owned();
         if entry.path().is_dir() && uuid::Uuid::parse_str(&id).is_ok() {
             folders.insert(id);
@@ -656,7 +697,7 @@ fn first_prompt(dir: &Path) -> Result<String, RoomError> {
         .collect())
 }
 
-/// Roll back a newly allocated interactive session when startup fails before any messages.
+/// Roll back a new interactive allocation only when it contains no events, attempts or budget records.
 pub fn discard_failed_start(root: &Path, session: &Session) {
     let Ok(_index_lock) = RoomLock::acquire(&root.join("sessions.lock")) else {
         return;
@@ -665,8 +706,19 @@ pub fn discard_failed_start(root: &Path, session: &Session) {
         return;
     };
     let empty = crate::export::open_readonly(&session.data_dir)
-        .and_then(|db| db.query_row("SELECT COUNT(*) FROM events", [], |r| r.get::<_, i64>(0)))
-        == Ok(0);
+        .and_then(|db| {
+            // Selection creates only session_meta. Logging/terminal failures can
+            // happen before the room installs its schema.
+            let application_tables: i64 = db.query_row(
+                "SELECT COUNT(*) FROM sqlite_schema WHERE type='table' AND name NOT IN ('session_meta','sqlite_sequence')",
+                [], |r| r.get(0))?;
+            if application_tables == 0 { return Ok(true); }
+            // Startup probes are billed before any room events are published.
+            db.query_row(
+                "SELECT NOT EXISTS (SELECT 1 FROM events) AND NOT EXISTS (SELECT 1 FROM attempts) AND NOT EXISTS (SELECT 1 FROM spend_daily WHERE spent_micros > 0 OR reserved_micros > 0 OR unknown_calls > 0)",
+                [], |r| r.get::<_, bool>(0))
+        })
+        .unwrap_or(false);
     if !empty {
         return;
     }
@@ -709,7 +761,7 @@ impl Drop for StartupAllocation {
 mod tests {
     use super::*;
     #[test]
-    fn rebuild_skips_bad_stores_and_missing_metadata() {
+    fn rebuild_keeps_bad_stores_and_missing_metadata_visible() {
         let root = tempfile::tempdir().unwrap();
         let good = select(root.path(), None, true).unwrap();
         let broken = allocate(root.path()).unwrap();
@@ -724,14 +776,19 @@ mod tests {
                 recovered
                     .notices
                     .iter()
-                    .any(|n| n.contains(&dir.display().to_string()) && n.contains("skipping")),
+                    .any(|n| n.contains(&dir.display().to_string())
+                        && n.contains("damaged")
+                        && n.contains("Fix: restore")),
                 "{:?}",
                 recovered.notices
             );
         }
+        let rows = list(root.path()).unwrap();
+        assert_eq!(rows.len(), 3);
+        assert_eq!(rows.iter().filter(|row| row.damaged).count(), 2);
     }
     #[test]
-    fn normal_select_does_not_open_stores_and_folder_changes_rebuild() {
+    fn normal_select_reuses_index_and_folder_changes_rebuild() {
         let root = tempfile::tempdir().unwrap();
         let first = select(root.path(), None, true).unwrap();
         let second = select(root.path(), None, true).unwrap();

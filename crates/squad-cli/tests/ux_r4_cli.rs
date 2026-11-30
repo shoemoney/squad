@@ -34,17 +34,50 @@ fn failed_terminal_start_leaves_no_session() {
 }
 #[test]
 fn data_path_error_precedes_session_storage_error() {
-    let tmp = tempfile::tempdir().unwrap();
-    std::fs::write(tmp.path().join("data"), "file").unwrap();
-    let out = invoke(
-        tmp.path(),
-        &["send", "@all hello", "--json"],
-        "offline-fixture-key",
-    );
-    let record: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
-    assert_eq!(record["error"]["code"], "DATA_DIR_NOT_WRITABLE");
-    assert_eq!(out.status.code(), Some(4));
+    for obstacle in [
+        "root-file",
+        "sessions-file",
+        "index-directory",
+        "store-directory",
+        "session-file",
+    ] {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("data");
+        match obstacle {
+            "root-file" => std::fs::write(&root, "file").unwrap(),
+            "sessions-file" => {
+                std::fs::create_dir(&root).unwrap();
+                std::fs::write(root.join("sessions"), "file").unwrap();
+            }
+            "index-directory" => {
+                std::fs::create_dir_all(root.join("sessions.db")).unwrap();
+            }
+            _ => {
+                let session = sessions::select(&root, None, true).unwrap();
+                if obstacle == "store-directory" {
+                    let db = session.data_dir.join("squad.db");
+                    std::fs::remove_file(&db).unwrap();
+                    std::fs::create_dir(&db).unwrap();
+                } else {
+                    std::fs::remove_dir_all(&session.data_dir).unwrap();
+                    std::fs::write(&session.data_dir, "file").unwrap();
+                }
+            }
+        }
+        let out = invoke(
+            tmp.path(),
+            &["send", "@all hello", "--json"],
+            "offline-fixture-key",
+        );
+        let record: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(
+            record["error"]["code"], "DATA_DIR_NOT_WRITABLE",
+            "{obstacle}: {record}"
+        );
+        assert_eq!(out.status.code(), Some(4));
+    }
 }
+
 #[test]
 fn invalid_resume_words_are_values() {
     for id in ["abc", "not-a-session", "@bad", "/bad", "id with space"] {
@@ -310,7 +343,13 @@ fn permission_failures_name_data_path_and_setting() {
     if Command::new("id").arg("-u").output().unwrap().stdout == b"0\n" {
         return;
     }
-    for target in ["root", "index-lock", "index-db", "store"] {
+    for target in [
+        "root",
+        "index-lock",
+        "index-db",
+        "store",
+        "inaccessible-session",
+    ] {
         let tmp = tempfile::tempdir().unwrap();
         let root = tmp.path().join("data");
         let session = sessions::select(&root, None, true).unwrap();
@@ -318,11 +357,18 @@ fn permission_failures_name_data_path_and_setting() {
             "root" => root.clone(),
             "index-lock" => root.join("sessions.lock"),
             "index-db" => root.join("sessions.db"),
+            "inaccessible-session" => session.data_dir.clone(),
             _ => session.data_dir.join("squad.db"),
         };
         std::fs::set_permissions(
             &path,
-            std::fs::Permissions::from_mode(if path.is_dir() { 0o500 } else { 0o400 }),
+            std::fs::Permissions::from_mode(if target == "inaccessible-session" {
+                0
+            } else if path.is_dir() {
+                0o500
+            } else {
+                0o400
+            }),
         )
         .unwrap();
         let out = invoke(
@@ -561,6 +607,78 @@ async fn automatic_mcp_start_already_returns_cost_estimates() {
     assert!(result["estimatedUsd"].as_f64().unwrap() > 0.0, "{result}");
     assert!(result["reservedUsd"].as_f64().unwrap() > 0.0, "{result}");
     backend.shutdown().await.unwrap();
+}
+
+#[test]
+fn failed_start_retains_probe_attempts_and_budget_records_without_events() {
+    for ledger in ["spent", "reserved", "unknown", "attempt"] {
+        let tmp = tempfile::tempdir().unwrap();
+        let session = sessions::select(tmp.path(), None, true).unwrap();
+        let path = session.data_dir.join("squad.db");
+        let mut db = squad_store::open(&path).unwrap();
+        squad_store::schema::migrate(&mut db).unwrap();
+        let events: i64 = db
+            .query_row("SELECT COUNT(*) FROM events", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(events, 0);
+        if ledger == "attempt" {
+            db.execute("INSERT INTO attempts(work_id,attempt,epoch,target,context_id,model,day,started_at,outcome,unresolved) VALUES (?,1,1,'a','probe:a','fixture/model','2026-11-29','2026-11-29T00:00:00Z','unknown',1)", [support::ID]).unwrap();
+        } else {
+            db.execute(
+                "INSERT INTO spend_daily VALUES ('2026-11-29',?,?,?)",
+                rusqlite::params![
+                    if ledger == "spent" { 1 } else { 0 },
+                    if ledger == "reserved" { 1 } else { 0 },
+                    if ledger == "unknown" { 1 } else { 0 },
+                ],
+            )
+            .unwrap();
+        }
+        drop(db);
+        drop(sessions::StartupAllocation::new(tmp.path(), &session));
+        assert!(path.is_file(), "{ledger} accounting was deleted");
+        let db = squad_cli::export::open_readonly(&session.data_dir).unwrap();
+        let retained: i64 = db
+            .query_row(
+                if ledger == "attempt" {
+                    "SELECT COUNT(*) FROM attempts"
+                } else {
+                    "SELECT spent_micros + reserved_micros + unknown_calls FROM spend_daily"
+                },
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(retained, 1);
+        assert_eq!(sessions::list(tmp.path()).unwrap().len(), 1);
+    }
+}
+
+#[test]
+fn failed_start_before_room_schema_creation_removes_allocation() {
+    let tmp = tempfile::tempdir().unwrap();
+    let session = sessions::select(tmp.path(), None, true).unwrap();
+    let db = squad_cli::export::open_readonly(&session.data_dir).unwrap();
+    let tables: i64 = db
+        .query_row(
+            "SELECT COUNT(*) FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(tables, 1);
+    let metadata: i64 = db
+        .query_row(
+            "SELECT COUNT(*) FROM sqlite_schema WHERE type='table' AND name='session_meta'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(metadata, 1);
+    drop(db);
+    drop(sessions::StartupAllocation::new(tmp.path(), &session));
+    assert!(!session.data_dir.exists());
+    assert!(sessions::list(tmp.path()).unwrap().is_empty());
 }
 
 #[test]

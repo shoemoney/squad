@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 - Preserve send messages, export scopes and help commands when an optional resume ID is omitted.
 
+- Preserve startup probe attempts and budget records during failed-start rollback, including before room events are published.
+
 - Keep fresh model inspection read-only while checking writable storage before commands that select sessions.
 
 - Default setup to runtime tools with optional development tools, offer OS configuration paths, and finish successful installs when only an API key is missing.
