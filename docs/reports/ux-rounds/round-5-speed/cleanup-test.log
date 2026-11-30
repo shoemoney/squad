@@ -1,0 +1,2 @@
+reaped_probe_pid=3349483
+PASS: owned probe reaped; identical executable in sibling root survived

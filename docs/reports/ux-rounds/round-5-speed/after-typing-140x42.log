@@ -1,0 +1,222 @@
+run=1 date=2026-11-30T03:08:39-06:00 host=dev2
+cargo_rustc_processes=6
+ 03:08:39 up 11 days,  6:53,  1 user,  load average: 57.22, 38.56, 28.64
+command=python3 docs/reports/ux-rounds/round-5-speed/real-room.py /var/tmp/squad-r5-speed/after target/release/examples/mock_openrouter /var/tmp/squad-r5-speed/room typing 
+pid=3431669 viewport=140x42 mode=typing
+reaped_probe_pid=3431669
+Traceback (most recent call last):
+  File "/home/shoemoney/.t3/worktrees/Squad/perf-r5-speed-2-ea5c31ab26e8b610/docs/reports/ux-rounds/round-5-speed/real-room.py", line 50, in <module>
+    if time.monotonic() - started > 2: raise RuntimeError(f'typing {marker} not visible: ' + tmux('capture-pane', '-p', '-t', 'room', capture_output=True, text=True).stdout)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: typing key000 not visible:  SQUAD   / Resumed session 01a22b7d-254a-76c9-915a-c9aa21a53a4f · 500 messages
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0          │  Historical message 485: evidence and 世界. Historical message 485: evidence and 世界. Historical message 485:
+idle W0 L0           │  evidence and 世界. Historical message 485: evidence and 世界. Historical message 485: evidence and 世界.
+28 tok · $0.000      │  Historical message 485: evidence and 世界. Historical message 485: evidence and 世界. Historical message 485:
+member1 · 1          │  evidence and 世界. Historical message 485: evidence and 世界. Historical message 485: evidence and 世界.
+idle W0 L0           │  Historical message 485: evidence and 世界. Historical message 485: evidence and 世界. Historical message 485:
+28 tok · $0.000      │  evidence and 世界. Historical message 485: evidence and 世界. Historical message 485: evidence and 世界.
+member2 · 2
+idle W0 L0           │me · complete
+28 tok · $0.000      │  Historical message 133: evidence and 世界. Historical message 133: evidence and 世界. Historical message 133:
+member3 · 3          │  evidence and 世界. Historical message 133: evidence and 世界. Historical message 133: evidence and 世界.
+idle W0 L0           │  Historical message 133: evidence and 世界. Historical message 133: evidence and 世界. Historical message 133:
+28 tok · $0.000      │  evidence and 世界. Historical message 133: evidence and 世界. Historical message 133: evidence and 世界.
+member4 · 4          │  Historical message 133: evidence and 世界. Historical message 133: evidence and 世界. Historical message 133:
+idle W0 L0           │  evidence and 世界. Historical message 133: evidence and 世界. Historical message 133: evidence and 世界.
+28 tok · $0.000      │  Historical message 133: evidence and 世界. Historical message 133: evidence and 世界. Historical message 133:
+member5 · 5          │  evidence and 世界. Historical message 133: evidence and 世界. Historical message 133: evidence and 世界.
+idle W0 L0
+28 tok · $0.000      │me · complete
+perplexity · sonar-p │  Historical message 409: evidence and 世界. Historical message 409: evidence and 世界. Historical message 409:
+idle W0 L0           │  evidence and 世界. Historical message 409: evidence and 世界. Historical message 409: evidence and 世界.
+28 tok · $0.000      │  Historical message 409: evidence and 世界. Historical message 409: evidence and 世界. Historical message 409:
+                     │  evidence and 世界. Historical message 409: evidence and 世界. Historical message 409: evidence and 世界.
+                     │  Historical message 409: evidence and 世界. Historical message 409: evidence and 世界. Historical message 409:
+                     │  evidence and 世界. Historical message 409: evidence and 世界. Historical message 409: evidence and 世界.
+                     │  Historical message 409: evidence and 世界. Historical message 409: evidence and 世界. Historical message 409:
+                     │  evidence and 世界. Historical message 409: evidence and 世界. Historical message 409: evidence and 世界.
+
+                     │me · complete
+                     │  Historical message 391: evidence and 世界. Historical message 391: evidence and 世界. Historical message 391:
+                     │  evidence and 世界. Historical message 391: evidence and 世界. Historical message 391: evidence and 世界.
+                     │  Historical message 391: evidence and 世界. Historical message 391: evidence and 世界. Historical message 391:
+                     │  evidence and 世界. Historical message 391: evidence and 世界. Historical message 391: evidence and 世界.
+                     │  Historical message 391: evidence and 世界. Historical message 391: evidence and 世界. Historical message 391:
+                     │  evidence and 世界. Historical message 391: evidence and 世界. Historical message 391: evidence and 世界.
+                     │  Historical message 391: evidence and 世界. Historical message 391: evidence and 世界. Historical message 391:
+                     │  evidence and 世界. Historical message 391: evidence and 世界. Historical message 391: evidence and 世界.
+
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+
+exit_code=1
+run=2 date=2026-11-30T03:08:48-06:00 host=dev2
+cargo_rustc_processes=5
+ 03:08:48 up 11 days,  6:53,  1 user,  load average: 53.84, 38.17, 28.56
+command=python3 docs/reports/ux-rounds/round-5-speed/real-room.py /var/tmp/squad-r5-speed/after target/release/examples/mock_openrouter /var/tmp/squad-r5-speed/room typing 
+pid=3433779 viewport=140x42 mode=typing
+reaped_probe_pid=3433779
+Traceback (most recent call last):
+  File "/home/shoemoney/.t3/worktrees/Squad/perf-r5-speed-2-ea5c31ab26e8b610/docs/reports/ux-rounds/round-5-speed/real-room.py", line 50, in <module>
+    if time.monotonic() - started > 2: raise RuntimeError(f'typing {marker} not visible: ' + tmux('capture-pane', '-p', '-t', 'room', capture_output=True, text=True).stdout)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: typing key000 not visible:  SQUAD   / Resumed session 01a22b7d-254a-76c9-915a-c9aa21a53a4f · 500 messages
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0          │  Historical message 485: evidence and 世界. Historical message 485: evidence and 世界. Historical message 485:
+idle W0 L0           │  evidence and 世界. Historical message 485: evidence and 世界. Historical message 485: evidence and 世界.
+28 tok · $0.000      │  Historical message 485: evidence and 世界. Historical message 485: evidence and 世界. Historical message 485:
+member1 · 1          │  evidence and 世界. Historical message 485: evidence and 世界. Historical message 485: evidence and 世界.
+idle W0 L0           │  Historical message 485: evidence and 世界. Historical message 485: evidence and 世界. Historical message 485:
+28 tok · $0.000      │  evidence and 世界. Historical message 485: evidence and 世界. Historical message 485: evidence and 世界.
+member2 · 2
+idle W0 L0           │me · complete
+28 tok · $0.000      │  Historical message 133: evidence and 世界. Historical message 133: evidence and 世界. Historical message 133:
+member3 · 3          │  evidence and 世界. Historical message 133: evidence and 世界. Historical message 133: evidence and 世界.
+idle W0 L0           │  Historical message 133: evidence and 世界. Historical message 133: evidence and 世界. Historical message 133:
+28 tok · $0.000      │  evidence and 世界. Historical message 133: evidence and 世界. Historical message 133: evidence and 世界.
+member4 · 4          │  Historical message 133: evidence and 世界. Historical message 133: evidence and 世界. Historical message 133:
+idle W0 L0           │  evidence and 世界. Historical message 133: evidence and 世界. Historical message 133: evidence and 世界.
+28 tok · $0.000      │  Historical message 133: evidence and 世界. Historical message 133: evidence and 世界. Historical message 133:
+member5 · 5          │  evidence and 世界. Historical message 133: evidence and 世界. Historical message 133: evidence and 世界.
+idle W0 L0
+28 tok · $0.000      │me · complete
+perplexity · sonar-p │  Historical message 409: evidence and 世界. Historical message 409: evidence and 世界. Historical message 409:
+idle W0 L0           │  evidence and 世界. Historical message 409: evidence and 世界. Historical message 409: evidence and 世界.
+28 tok · $0.000      │  Historical message 409: evidence and 世界. Historical message 409: evidence and 世界. Historical message 409:
+                     │  evidence and 世界. Historical message 409: evidence and 世界. Historical message 409: evidence and 世界.
+                     │  Historical message 409: evidence and 世界. Historical message 409: evidence and 世界. Historical message 409:
+                     │  evidence and 世界. Historical message 409: evidence and 世界. Historical message 409: evidence and 世界.
+                     │  Historical message 409: evidence and 世界. Historical message 409: evidence and 世界. Historical message 409:
+                     │  evidence and 世界. Historical message 409: evidence and 世界. Historical message 409: evidence and 世界.
+
+                     │me · complete
+                     │  Historical message 391: evidence and 世界. Historical message 391: evidence and 世界. Historical message 391:
+                     │  evidence and 世界. Historical message 391: evidence and 世界. Historical message 391: evidence and 世界.
+                     │  Historical message 391: evidence and 世界. Historical message 391: evidence and 世界. Historical message 391:
+                     │  evidence and 世界. Historical message 391: evidence and 世界. Historical message 391: evidence and 世界.
+                     │  Historical message 391: evidence and 世界. Historical message 391: evidence and 世界. Historical message 391:
+                     │  evidence and 世界. Historical message 391: evidence and 世界. Historical message 391: evidence and 世界.
+                     │  Historical message 391: evidence and 世界. Historical message 391: evidence and 世界. Historical message 391:
+                     │  evidence and 世界. Historical message 391: evidence and 世界. Historical message 391: evidence and 世界.
+
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+
+exit_code=1
+run=3 date=2026-11-30T03:08:54-06:00 host=dev2
+cargo_rustc_processes=6
+ 03:08:54 up 11 days,  6:53,  1 user,  load average: 51.72, 38.23, 28.68
+command=python3 docs/reports/ux-rounds/round-5-speed/real-room.py /var/tmp/squad-r5-speed/after target/release/examples/mock_openrouter /var/tmp/squad-r5-speed/room typing 
+pid=3435552 viewport=140x42 mode=typing
+Traceback (most recent call last):
+  File "/home/shoemoney/.t3/worktrees/Squad/perf-r5-speed-2-ea5c31ab26e8b610/docs/reports/ux-rounds/round-5-speed/real-room.py", line 50, in <module>
+    if time.monotonic() - started > 2: raise RuntimeError(f'typing {marker} not visible: ' + tmux('capture-pane', '-p', '-t', 'room', capture_output=True, text=True).stdout)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: typing key051 not visible:  SQUAD   / Resumed session 01a22b7d-254a-76c9-915a-c9aa21a53a4f · 500 messages
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0          │  Historical message 485: evidence and 世界. Historical message 485: evidence and 世界. Historical message 485:
+idle W0 L0           │  evidence and 世界. Historical message 485: evidence and 世界. Historical message 485: evidence and 世界.
+28 tok · $0.000      │  Historical message 485: evidence and 世界. Historical message 485: evidence and 世界. Historical message 485:
+member1 · 1          │  evidence and 世界. Historical message 485: evidence and 世界. Historical message 485: evidence and 世界.
+idle W0 L0           │  Historical message 485: evidence and 世界. Historical message 485: evidence and 世界. Historical message 485:
+28 tok · $0.000      │  evidence and 世界. Historical message 485: evidence and 世界. Historical message 485: evidence and 世界.
+member2 · 2
+idle W0 L0           │me · complete
+28 tok · $0.000      │  Historical message 133: evidence and 世界. Historical message 133: evidence and 世界. Historical message 133:
+member3 · 3          │  evidence and 世界. Historical message 133: evidence and 世界. Historical message 133: evidence and 世界.
+idle W0 L0           │  Historical message 133: evidence and 世界. Historical message 133: evidence and 世界. Historical message 133:
+28 tok · $0.000      │  evidence and 世界. Historical message 133: evidence and 世界. Historical message 133: evidence and 世界.
+member4 · 4          │  Historical message 133: evidence and 世界. Historical message 133: evidence and 世界. Historical message 133:
+idle W0 L0           │  evidence and 世界. Historical message 133: evidence and 世界. Historical message 133: evidence and 世界.
+28 tok · $0.000      │  Historical message 133: evidence and 世界. Historical message 133: evidence and 世界. Historical message 133:
+member5 · 5          │  evidence and 世界. Historical message 133: evidence and 世界. Historical message 133: evidence and 世界.
+idle W0 L0
+28 tok · $0.000      │me · complete
+perplexity · sonar-p │  Historical message 409: evidence and 世界. Historical message 409: evidence and 世界. Historical message 409:
+idle W0 L0           │  evidence and 世界. Historical message 409: evidence and 世界. Historical message 409: evidence and 世界.
+28 tok · $0.000      │  Historical message 409: evidence and 世界. Historical message 409: evidence and 世界. Historical message 409:
+                     │  evidence and 世界. Historical message 409: evidence and 世界. Historical message 409: evidence and 世界.
+                     │  Historical message 409: evidence and 世界. Historical message 409: evidence and 世界. Historical message 409:
+                     │  evidence and 世界. Historical message 409: evidence and 世界. Historical message 409: evidence and 世界.
+                     │  Historical message 409: evidence and 世界. Historical message 409: evidence and 世界. Historical message 409:
+                     │  evidence and 世界. Historical message 409: evidence and 世界. Historical message 409: evidence and 世界.
+
+                     │me · complete
+                     │  Historical message 391: evidence and 世界. Historical message 391: evidence and 世界. Historical message 391:
+                     │  evidence and 世界. Historical message 391: evidence and 世界. Historical message 391: evidence and 世界.
+                     │  Historical message 391: evidence and 世界. Historical message 391: evidence and 世界. Historical message 391:
+                     │  evidence and 世界. Historical message 391: evidence and 世界. Historical message 391: evidence and 世界.
+                     │  Historical message 391: evidence and 世界. Historical message 391: evidence and 世界. Historical message 391:
+                     │  evidence and 世界. Historical message 391: evidence and 世界. Historical message 391: evidence and 世界.
+                     │  Historical message 391: evidence and 世界. Historical message 391: evidence and 世界. Historical message 391:
+                     │  evidence and 世界. Historical message 391: evidence and 世界. Historical message 391: evidence and 世界.
+
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+
+exit_code=1
+run=4 date=2026-11-30T03:09:00-06:00 host=dev2
+cargo_rustc_processes=6
+ 03:09:00 up 11 days,  6:53,  2 users,  load average: 53.51, 38.83, 28.93
+command=python3 docs/reports/ux-rounds/round-5-speed/real-room.py /var/tmp/squad-r5-speed/after target/release/examples/mock_openrouter /var/tmp/squad-r5-speed/room typing 
+pid=3437647 viewport=140x42 mode=typing
+reaped_probe_pid=3437647
+Traceback (most recent call last):
+  File "/home/shoemoney/.t3/worktrees/Squad/perf-r5-speed-2-ea5c31ab26e8b610/docs/reports/ux-rounds/round-5-speed/real-room.py", line 50, in <module>
+    if time.monotonic() - started > 2: raise RuntimeError(f'typing {marker} not visible: ' + tmux('capture-pane', '-p', '-t', 'room', capture_output=True, text=True).stdout)
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: typing key000 not visible:  SQUAD   / Resumed session 01a22b7d-254a-76c9-915a-c9aa21a53a4f · 500 messages
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0          │  Historical message 485: evidence and 世界. Historical message 485: evidence and 世界. Historical message 485:
+idle W0 L0           │  evidence and 世界. Historical message 485: evidence and 世界. Historical message 485: evidence and 世界.
+28 tok · $0.000      │  Historical message 485: evidence and 世界. Historical message 485: evidence and 世界. Historical message 485:
+member1 · 1          │  evidence and 世界. Historical message 485: evidence and 世界. Historical message 485: evidence and 世界.
+idle W0 L0           │  Historical message 485: evidence and 世界. Historical message 485: evidence and 世界. Historical message 485:
+28 tok · $0.000      │  evidence and 世界. Historical message 485: evidence and 世界. Historical message 485: evidence and 世界.
+member2 · 2
+idle W0 L0           │me · complete
+28 tok · $0.000      │  Historical message 133: evidence and 世界. Historical message 133: evidence and 世界. Historical message 133:
+member3 · 3          │  evidence and 世界. Historical message 133: evidence and 世界. Historical message 133: evidence and 世界.
+idle W0 L0           │  Historical message 133: evidence and 世界. Historical message 133: evidence and 世界. Historical message 133:
+28 tok · $0.000      │  evidence and 世界. Historical message 133: evidence and 世界. Historical message 133: evidence and 世界.
+member4 · 4          │  Historical message 133: evidence and 世界. Historical message 133: evidence and 世界. Historical message 133:
+idle W0 L0           │  evidence and 世界. Historical message 133: evidence and 世界. Historical message 133: evidence and 世界.
+28 tok · $0.000      │  Historical message 133: evidence and 世界. Historical message 133: evidence and 世界. Historical message 133:
+member5 · 5          │  evidence and 世界. Historical message 133: evidence and 世界. Historical message 133: evidence and 世界.
+idle W0 L0
+28 tok · $0.000      │me · complete
+perplexity · sonar-p │  Historical message 409: evidence and 世界. Historical message 409: evidence and 世界. Historical message 409:
+idle W0 L0           │  evidence and 世界. Historical message 409: evidence and 世界. Historical message 409: evidence and 世界.
+28 tok · $0.000      │  Historical message 409: evidence and 世界. Historical message 409: evidence and 世界. Historical message 409:
+                     │  evidence and 世界. Historical message 409: evidence and 世界. Historical message 409: evidence and 世界.
+                     │  Historical message 409: evidence and 世界. Historical message 409: evidence and 世界. Historical message 409:
+                     │  evidence and 世界. Historical message 409: evidence and 世界. Historical message 409: evidence and 世界.
+                     │  Historical message 409: evidence and 世界. Historical message 409: evidence and 世界. Historical message 409:
+                     │  evidence and 世界. Historical message 409: evidence and 世界. Historical message 409: evidence and 世界.
+
+                     │me · complete
+                     │  Historical message 391: evidence and 世界. Historical message 391: evidence and 世界. Historical message 391:
+                     │  evidence and 世界. Historical message 391: evidence and 世界. Historical message 391: evidence and 世界.
+                     │  Historical message 391: evidence and 世界. Historical message 391: evidence and 世界. Historical message 391:
+                     │  evidence and 世界. Historical message 391: evidence and 世界. Historical message 391: evidence and 世界.
+                     │  Historical message 391: evidence and 世界. Historical message 391: evidence and 世界. Historical message 391:
+                     │  evidence and 世界. Historical message 391: evidence and 世界. Historical message 391: evidence and 世界.
+                     │  Historical message 391: evidence and 世界. Historical message 391: evidence and 世界. Historical message 391:
+                     │  evidence and 世界. Historical message 391: evidence and 世界. Historical message 391: evidence and 世界.
+
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+
+exit_code=1
+run=5 date=2026-11-30T03:09:07-06:00 host=dev2
+cargo_rustc_processes=6
+ 03:09:07 up 11 days,  6:53,  1 user,  load average: 52.27, 38.81, 28.98
+command=python3 docs/reports/ux-rounds/round-5-speed/real-room.py /var/tmp/squad-r5-speed/after target/release/examples/mock_openrouter /var/tmp/squad-r5-speed/room typing 
+pid=3439524 viewport=140x42 mode=typing
+typing samples=100 p99_upper_bound_ms=7.136 max_ms=7.743
+exit_code=0

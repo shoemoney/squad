@@ -1,0 +1,11 @@
+
+running 6 tests
+test long_session_navigation_samples ... ignored, manual release measurement; run alone with --ignored --nocapture
+test long_session_search_samples ... ignored, manual release measurement; run alone with --ignored --nocapture
+test wrapping_paired_samples ... ignored, paired release comparison of the original and optimized wrapper
+test wrapping_buffers_equal_original_after_resize_theme_and_edit ... ok
+test wrapping_matches_original_for_arbitrary_styled_unicode ... ok
+test search_matches_and_rendered_anchors_equal_eager_reference ... ok
+
+test result: ok. 3 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.16s
+

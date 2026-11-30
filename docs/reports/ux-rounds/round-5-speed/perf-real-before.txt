@@ -1,0 +1,52 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 2K of event 'cpu/cycles/P'
+# Event count (approx.): 22962534595
+#
+# Overhead  Command          Shared Object      Symbol                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     
+# ........  ...............  .................  ...........................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................
+#
+    68.27%  before           before             [.] <unicode_segmentation::grapheme::GraphemeIndices as core::iter::traits::iterator::Iterator>::next
+            |          
+             --31.22%--<unicode_segmentation::grapheme::GraphemeIndices as core::iter::traits::iterator::Iterator>::next
+                       |          
+                       |--3.74%--0x3d3
+                       |          
+                       |--0.54%--0x3bf
+                       |          
+                        --0.52%--0xff040001ed653f01
+
+    10.94%  before           before             [.] squad_tui::markdown::sanitize
+            |          
+             --4.71%--squad_tui::markdown::sanitize
+
+     3.76%  before           before             [.] <unicode_segmentation::grapheme::GraphemeCursor>::grapheme_category
+            |          
+             --1.91%--<unicode_segmentation::grapheme::GraphemeCursor>::grapheme_category
+
+     3.74%  before           before             [.] <alloc::vec::Vec<usize> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<usize, core::iter::adapters::chain::Chain<core::iter::adapters::map::Map<unicode_segmentation::grapheme::GraphemeIndices, <squad_tui::search::SearchState>::refresh::{closure#2}>, core::iter::sources::once::Once<usize>>>>::from_iter
+            |          
+             --1.41%--<alloc::vec::Vec<usize> as alloc::vec::spec_from_iter_nested::SpecFromIterNested<usize, core::iter::adapters::chain::Chain<core::iter::adapters::map::Map<unicode_segmentation::grapheme::GraphemeIndices, <squad_tui::search::SearchState>::refresh::{closure#2}>, core::iter::sources::once::Once<usize>>>>::from_iter
+
+     2.26%  before           before             [.] <squad_tui::search::SearchState>::refresh
+            |          
+             --0.84%--<squad_tui::search::SearchState>::refresh
+
+     2.00%  before           before             [.] <core::str::pattern::StrSearcher as core::str::pattern::Searcher>::next_match
+            |          
+             --0.93%--<core::str::pattern::StrSearcher as core::str::pattern::Searcher>::next_match
+
+     0.97%  before           libc.so.6          [.] 0x00000000000b3c96
+            |
+            ---0x75376dab3c96
+
+     0.74%  before           before             [.] <squad_protocol::parser::context::ParseContext>::snapshot
+     0.55%  before           before             [.] <&ratatui_core::text::span::Span as ratatui_core::widgets::widget::Widget>::render
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#

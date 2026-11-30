@@ -756,7 +756,10 @@ impl App {
     }
     pub fn close_search(&mut self) {
         self.search_open = false;
-        self.search = Default::default();
+        self.search = crate::search::SearchState {
+            index: std::mem::take(&mut self.search.index),
+            ..Default::default()
+        };
         self.notice = None;
         self.dirty = true;
     }
@@ -767,9 +770,9 @@ impl App {
             .transcript
             .cards
             .values()
-            .map(|card| crate::search::SearchDocument {
+            .map(|card| crate::search::SearchDocumentRef {
                 id: card.id,
-                source: card.text.clone(),
+                source: card.text.as_str(),
                 durable: card.complete,
                 collapsed: false,
             })
@@ -784,18 +787,16 @@ impl App {
                 reports.insert(id, record);
             }
         }
-        documents.extend(
-            reports
-                .into_iter()
-                .map(|(id, record)| crate::search::SearchDocument {
-                    id: id.to_string().parse().expect("protocol UUID"),
-                    source: record.content.clone(),
-                    durable: true,
-                    collapsed: true,
-                }),
-        );
+        documents.extend(reports.into_iter().map(|(id, record)| {
+            crate::search::SearchDocumentRef {
+                id: id.to_string().parse().expect("protocol UUID"),
+                source: record.content.as_str(),
+                durable: true,
+                collapsed: true,
+            }
+        }));
         let before = self.session.snapshot.cursor;
-        self.search.refresh(&documents, false, before);
+        self.search.refresh_borrowed(&documents, false, before);
         self.reveal_current_match();
         self.dirty = true;
     }

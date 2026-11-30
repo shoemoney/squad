@@ -34,8 +34,21 @@ pub fn frame_deadline(
         .min()?;
     Some(target.max(last_draw.map_or(Duration::ZERO, |last| last + FRAME_PERIOD)))
 }
+fn input_deadline(
+    now: Duration,
+    dirty: bool,
+    input_pending: bool,
+    paced: Option<Duration>,
+) -> Option<Duration> {
+    if input_pending && dirty {
+        Some(now)
+    } else {
+        paced
+    }
+}
 async fn wait_frame(deadline: Option<Instant>) {
     match deadline {
+        Some(at) if at <= Instant::now() => {}
         Some(at) => tokio::time::sleep_until(at).await,
         None => pending().await,
     }
@@ -269,6 +282,8 @@ where
     app.refresh_preview();
     let epoch = Instant::now() - app.now();
     let mut last_draw = None;
+    // Input bypasses stream/effect pacing, while queued input still coalesces before drawing.
+    let mut input_pending = false;
     let mut feed_open = true;
     // A terminal that never answers the background query leaves the dark theme in place, which
     // is unreadable on a white terminal. Say so once, after a grace period, with the way out.
@@ -290,10 +305,13 @@ where
             if let Some(job) = app.pending_export.take() {
                 let room = room.clone(); ack = Some(tokio::spawn(async move { crate::actions::export_file(&*room, job).await }));
             }
-            let deadline = frame_deadline(now, last_draw, app.dirty, app.ui_deadline(), app.fx.next_wake()).map(|at| epoch + at);
+            let deadline = input_deadline(
+                now, app.dirty, input_pending,
+                frame_deadline(now, last_draw, app.dirty, app.ui_deadline(), app.fx.next_wake()),
+            ).map(|at| epoch + at);
             tokio::select! {
                 biased;
-                event = input.recv() => match event { Some(Ok(event)) => { app.handle(event, app.now()); if let Some(job) = deliver_copy_via(app, clipboard, tool) { copy_job = Some(job); } }, Some(Err(e)) => return Err(Box::new(e) as Box<dyn std::error::Error>), None => { app.quit = true; } },
+                event = input.recv() => match event { Some(Ok(event)) => { app.handle(event, app.now()); input_pending |= app.dirty; if let Some(job) = deliver_copy_via(app, clipboard, tool) { copy_job = Some(job); } }, Some(Err(e)) => return Err(Box::new(e) as Box<dyn std::error::Error>), None => { app.quit = true; } },
                 _ = wait_frame(deadline) => {
                     let started = std::time::Instant::now();
                     let now = app.now(); app.expire(now);
@@ -301,7 +319,7 @@ where
                     // sustained burst cannot starve a frame once its deadline is due.
                     if std::mem::take(&mut app.redraw) { terminal.clear()?; }
                     terminal.draw(|frame| ui::render(app, frame, now))?;
-                    app.draws += 1; app.dirty = false; last_draw = Some(app.now());
+                    app.draws += 1; app.dirty = false; input_pending = false; last_draw = Some(app.now());
                     app.fx.observe_frame(FrameSample { draw_and_flush: started.elapsed(), bytes_per_second: 0, input_wait: Duration::ZERO });
                 },
                 signal = &mut exit_signal, if signalled.is_none() => { signalled = Some(signal); app.quit = true; },
@@ -447,6 +465,25 @@ mod tests {
     use ratatui::Terminal;
     use squad_protocol::{DebateStatus, EnvelopePayload, FeedItem};
     use tokio::sync::mpsc;
+
+    #[test]
+    fn input_bypasses_pacing_but_idle_input_cannot_arm_a_frame() {
+        let now = Duration::from_millis(1);
+        let paced = frame_deadline(now, Some(Duration::ZERO), true, None, None);
+        assert_eq!(paced, Some(FRAME_PERIOD));
+        assert_eq!(input_deadline(now, true, true, paced), Some(now));
+        assert_eq!(input_deadline(now, true, false, paced), paced);
+        assert_eq!(input_deadline(now, false, true, None), None);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn ready_frame_does_not_wait_for_timer_resolution() {
+        let now = Instant::now();
+        wait_frame(Some(now)).await;
+        assert_eq!(Instant::now(), now);
+        wait_frame(Some(now - Duration::from_millis(1))).await;
+        assert_eq!(Instant::now(), now);
+    }
 
     #[tokio::test(start_paused = true)]
     async fn completed_debate_preserves_queued_result_reveal() {

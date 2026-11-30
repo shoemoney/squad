@@ -5,10 +5,14 @@
 set -euo pipefail
 if [[ ${1:-} == --startup ]]; then
     shift
-    python3 - "$@" <<'PYTHON'
+    python3 - "$(dirname -- "${BASH_SOURCE[0]}")" "$@" <<'PYTHON'
 import os, pathlib, shlex, shutil, subprocess, sys, tempfile, time
+sys.path.insert(0, os.path.abspath(sys.argv.pop(1)))
+from ux_probe_cleanup import reap
 binary, fixture = map(os.path.abspath, sys.argv[1:3])
 seed = pathlib.Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else None
+width, height = os.environ.get("UX_SPEED_VIEWPORT", "140x42").split("x")
+server = os.environ.get("UX_SPEED_SERVER", "r4h")
 with tempfile.TemporaryDirectory(prefix="squad-speed-") as root:
     scenario = os.environ.get("UX_SPEED_SCENARIO", "happy")
     provider = subprocess.Popen([fixture, "--scenario", scenario], stdout=subprocess.PIPE, text=True)
@@ -28,12 +32,12 @@ with tempfile.TemporaryDirectory(prefix="squad-speed-") as root:
                 if mode == "resume": command.append("-r")
                 print(f"mode={mode} run={run+1} seed={seed} scenario={scenario}", flush=True)
                 subprocess.run(["uptime"], check=True)
-                count = subprocess.run("pgrep -af 'cargo|rustc' | wc -l", shell=True, capture_output=True, text=True)
+                count = subprocess.run(["pgrep", "-x", "-c", "cargo|rustc"], capture_output=True, text=True)
                 print("cargo_rustc_processes=" + count.stdout.strip(), flush=True)
                 start = time.monotonic()
-                subprocess.run(["tmux", "-L", "r4h", "new-session", "-d", "-s", "speed", "-x", "140", "-y", "42", shlex.join(command)], check=True)
+                subprocess.run(["tmux", "-L", server, "new-session", "-d", "-s", "speed", "-x", width, "-y", height, shlex.join(command)], check=True)
                 while True:
-                    capture = subprocess.run(["tmux", "-L", "r4h", "capture-pane", "-p", "-t", "speed"], capture_output=True, text=True)
+                    capture = subprocess.run(["tmux", "-L", server, "capture-pane", "-p", "-t", "speed"], capture_output=True, text=True)
                     if "Resolving" in capture.stdout and "Ctrl+C to quit" in capture.stdout:
                         print(f"first_frame_upper_bound_ms={(time.monotonic()-start)*1000:.3f}", flush=True)
                         break
@@ -42,7 +46,7 @@ with tempfile.TemporaryDirectory(prefix="squad-speed-") as root:
                     time.sleep(.001)
                 if seed:
                     while True:
-                        capture = subprocess.run(["tmux", "-L", "r4h", "capture-pane", "-p", "-t", "speed"], capture_output=True, text=True)
+                        capture = subprocess.run(["tmux", "-L", server, "capture-pane", "-p", "-t", "speed"], capture_output=True, text=True)
                         if "Historical message" in capture.stdout:
                             print(f"resume_history_visible_upper_bound_ms={(time.monotonic()-start)*1000:.3f}", flush=True)
                             break
@@ -51,11 +55,13 @@ with tempfile.TemporaryDirectory(prefix="squad-speed-") as root:
                         time.sleep(.001)
                 # Allow the session store/index to be created for the subsequent -r run.
                 time.sleep(2)
-                subprocess.run(["tmux", "-L", "r4h", "send-keys", "-t", "speed", "C-c"], check=True)
+                subprocess.run(["tmux", "-L", server, "send-keys", "-t", "speed", "C-c"], check=True)
                 time.sleep(.2)
-                subprocess.run(["tmux", "-L", "r4h", "kill-session", "-t", "speed"], stderr=subprocess.DEVNULL)
+                subprocess.run(["tmux", "-L", server, "kill-session", "-t", "speed"], stderr=subprocess.DEVNULL)
+                reap(binary, root)
     finally:
-        subprocess.run(["tmux", "-L", "r4h", "kill-session", "-t", "speed"], stderr=subprocess.DEVNULL)
+        subprocess.run(["tmux", "-L", server, "kill-session", "-t", "speed"], stderr=subprocess.DEVNULL)
+        reap(binary, root)
         provider.terminate()
         provider.wait()
 PYTHON
@@ -68,7 +74,7 @@ status=0
 for run in 1 2 3 4 5; do
     {
         echo "run=$run date=$(date -Is) host=$(hostname)"
-        printf 'cargo_rustc_processes='; pgrep -af 'cargo|rustc' | wc -l
+        printf 'cargo_rustc_processes='; pgrep -x -c 'cargo|rustc' || true
         uptime
         printf 'command='; printf '%q ' "$@"; echo
         if "$@"; then

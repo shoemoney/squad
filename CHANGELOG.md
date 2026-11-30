@@ -47,6 +47,7 @@ All notable changes to Squad will be documented in this file, following
 - Tournament admission reserves a buffered forecast with at least one full bounded attempt. The ledger grows that pool only after checking the daily limit, atomically before each provider start. A large hypothetical retry budget no longer blocks an otherwise affordable run; work stops before a later call if it cannot fit. Started calls with unknown charges keep their reservations.
 - MCP daily-budget refusals preserve the daily-max/spend diagnostic and add the expected cost, reservation, limit and practical next steps. Document automatic session creation and the existing F7/scroll/export controls for finished contests after resume; both paths already work on the v0.6.0 base.
 - Make the retry feed test wait for durable publication instead of sleeping 100 ms. Keep the PRD recovery checks and allow their longer 28–29-call sweeps 180 seconds; observed runs were still progressing at the former 90-second deadline. These changes do not alter provider timeouts or budget enforcement.
+- Paint typing, paging and search edits as soon as input arrives, without waiting for the next animation tick. Reuse search text preparation while searching loaded history.
 
 ## [0.6.0] - 2026-11-30
 

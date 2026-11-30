@@ -1,0 +1,53 @@
+run=1 date=2026-11-30T03:05:02-06:00 host=dev2
+cargo_rustc_processes=4
+ 03:05:02 up 11 days,  6:49,  1 user,  load average: 13.17, 16.77, 20.86
+command=python3 docs/reports/ux-rounds/round-4-speed/real-long-session.py /var/tmp/squad-r5-speed/before target/release/examples/mock_openrouter /var/tmp/squad-r5-speed/room/data 
+viewport=140x42
+real_500 key=PPage samples=100 p99_upper_bound_ms=33.319 max_ms=41.674
+real_500 key=NPage samples=100 p99_upper_bound_ms=19.826 max_ms=20.085
+real_500 key=End samples=100 p99_upper_bound_ms=19.239 max_ms=19.356
+real_500 key=search_e samples=100 p99_upper_bound_ms=19.605 max_ms=21.440
+exit_code=0
+run=2 date=2026-11-30T03:05:18-06:00 host=dev2
+cargo_rustc_processes=1
+ 03:05:18 up 11 days,  6:50,  1 user,  load average: 13.45, 16.65, 20.75
+command=python3 docs/reports/ux-rounds/round-4-speed/real-long-session.py /var/tmp/squad-r5-speed/before target/release/examples/mock_openrouter /var/tmp/squad-r5-speed/room/data 
+viewport=140x42
+real_500 key=PPage samples=100 p99_upper_bound_ms=18.909 max_ms=20.855
+real_500 key=NPage samples=100 p99_upper_bound_ms=19.224 max_ms=20.141
+real_500 key=End samples=100 p99_upper_bound_ms=49.256 max_ms=84.580
+real_500 key=search_e samples=100 p99_upper_bound_ms=84.255 max_ms=109.407
+exit_code=0
+run=3 date=2026-11-30T03:05:38-06:00 host=dev2
+cargo_rustc_processes=1
+ 03:05:38 up 11 days,  6:50,  1 user,  load average: 18.33, 17.46, 20.93
+command=python3 docs/reports/ux-rounds/round-4-speed/real-long-session.py /var/tmp/squad-r5-speed/before target/release/examples/mock_openrouter /var/tmp/squad-r5-speed/room/data 
+viewport=140x42
+real_500 key=PPage samples=100 p99_upper_bound_ms=32.488 max_ms=36.311
+real_500 key=NPage samples=100 p99_upper_bound_ms=83.910 max_ms=271.777
+real_500 key=End samples=100 p99_upper_bound_ms=88.959 max_ms=110.770
+real_500 key=search_e samples=100 p99_upper_bound_ms=61.030 max_ms=67.232
+exit_code=0
+run=4 date=2026-11-30T03:06:06-06:00 host=dev2
+cargo_rustc_processes=6
+ 03:06:06 up 11 days,  6:50,  1 user,  load average: 34.01, 21.27, 22.08
+command=python3 docs/reports/ux-rounds/round-4-speed/real-long-session.py /var/tmp/squad-r5-speed/before target/release/examples/mock_openrouter /var/tmp/squad-r5-speed/room/data 
+viewport=140x42
+Traceback (most recent call last):
+  File "/home/shoemoney/.t3/worktrees/Squad/perf-r5-speed-2-ea5c31ab26e8b610/docs/reports/ux-rounds/round-4-speed/real-long-session.py", line 45, in <module>
+    wait_changed(previous)
+    ~~~~~~~~~~~~^^^^^^^^^^
+  File "/home/shoemoney/.t3/worktrees/Squad/perf-r5-speed-2-ea5c31ab26e8b610/docs/reports/ux-rounds/round-4-speed/real-long-session.py", line 20, in wait_changed
+    raise RuntimeError('no changed frame within 2 seconds')
+RuntimeError: no changed frame within 2 seconds
+exit_code=1
+run=5 date=2026-11-30T03:06:12-06:00 host=dev2
+cargo_rustc_processes=6
+ 03:06:12 up 11 days,  6:51,  1 user,  load average: 37.14, 22.13, 22.36
+command=python3 docs/reports/ux-rounds/round-4-speed/real-long-session.py /var/tmp/squad-r5-speed/before target/release/examples/mock_openrouter /var/tmp/squad-r5-speed/room/data 
+viewport=140x42
+real_500 key=PPage samples=100 p99_upper_bound_ms=62.009 max_ms=86.652
+real_500 key=NPage samples=100 p99_upper_bound_ms=57.330 max_ms=62.264
+real_500 key=End samples=100 p99_upper_bound_ms=55.100 max_ms=111.641
+real_500 key=search_e samples=100 p99_upper_bound_ms=65.134 max_ms=70.486
+exit_code=0

@@ -1,0 +1,10 @@
+Events disabled
+80x24 startup_ms=495.637
+80x24: rss_elapsed_s=0 VmHWM:	  177024 kB, VmRSS:	  174852 kB
+Events enabled
+80x24: resize_count=2 resize_call_p95_ms=0.139 resize_frame_p95_ms=121.062 resize_frame_max_ms=121.062 visible_verdict_frames=120 historical=false
+80x24: key_p99_ms=57.357 frame_max_ms=121.062
+80x24: elapsed=12.000s frames=709 deltas=5772 draw_p95_ms=0.518 draw_p99_ms=0.629 key_p95_ms=15.916 cpu_one_core_pct=3.667 VmHWM:	  185916 kB, VmRSS:	  185916 kB gate=PASS
+80x24: reducer_plus_draw_p95_ms=0.544 reducer_plus_draw_p99_ms=0.653 load_start=1.91 5.73 6.66 1/2339 3009172 load_end=1.91 5.60 6.61 1/2323 3010260
+[ perf record: Woken up 7 times to write data ]
+[ perf record: Captured and wrote 2.185 MB /var/tmp/squad-r5-speed/composed.data (253 samples) ]
