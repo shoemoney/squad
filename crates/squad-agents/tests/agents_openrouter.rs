@@ -284,10 +284,14 @@ async fn assert_cancelled(client: OpenRouterClient, req: ChatRequest) {
     let task = tokio::spawn(async move { client.stream(req, token).collect::<Vec<_>>().await });
     tokio::time::sleep(Duration::from_millis(100)).await;
     cancel.cancel();
-    let events = tokio::time::timeout(Duration::from_secs(1), task)
-        .await
-        .unwrap()
-        .unwrap();
+    let events = squad_test_support::timeout(
+        Duration::from_secs(1),
+        "agents_openrouter.rs::assert_cancelled",
+        task,
+    )
+    .await
+    .unwrap()
+    .unwrap();
     assert!(events.iter().any(|e| matches!(
         e,
         StreamEvent::AttemptFailed {

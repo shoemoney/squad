@@ -313,20 +313,24 @@ async fn resume_dispatches_eligible_unfinished_work() {
     assert!(server.captured_bodies().await.is_empty());
     assert_eq!(launch(root.path(), &["squad", "-r"]).id, selected.id);
     let (room, server) = open(cfg, OpenMode::Interactive).await;
-    tokio::time::timeout(Duration::from_secs(10), async {
-        loop {
-            if room
-                .page_events(None, 500)
-                .await
-                .unwrap()
-                .iter()
-                .any(|e| matches!(e.content, EnvelopePayload::MessageFinal(_)))
-            {
-                break;
+    squad_test_support::timeout(
+        Duration::from_secs(10),
+        "sessions.rs::resume_dispatches_eligible_unfinished_work",
+        async {
+            loop {
+                if room
+                    .page_events(None, 500)
+                    .await
+                    .unwrap()
+                    .iter()
+                    .any(|e| matches!(e.content, EnvelopePayload::MessageFinal(_)))
+                {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(10)).await;
             }
-            tokio::time::sleep(Duration::from_millis(10)).await;
-        }
-    })
+        },
+    )
     .await
     .unwrap();
     assert_eq!(

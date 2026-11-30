@@ -78,12 +78,12 @@ fn accepted(result: RequestResult) {
     );
 }
 async fn terminal(f: &Fixture) {
-    let result = tokio::time::timeout(Duration::from_secs(15), async {
+    let result = squad_test_support::timeout(Duration::from_secs(15), "m5_debate_audit.rs::terminal", async {
         while f.scalar("SELECT COUNT(*) FROM contests WHERE kind='debate' AND json_extract(state_json,'$.state') IN ('COMPLETED','COMPLETE_UNJUDGED')") != 1 {
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
     }).await;
-    if result.is_err() {
+    if let Err(timeout) = result {
         let db = f.db();
         let mut q = db
             .prepare("SELECT kind,status,attempt,error_json FROM work")
@@ -104,7 +104,7 @@ async fn terminal(f: &Fixture) {
             .query_row("SELECT state_json FROM contests", [], |r| r.get(0))
             .unwrap();
         panic!(
-            "terminal timeout: {states}; {rows:?}; requests {:?}",
+            "{timeout}; {states}; {rows:?}; requests {:?}",
             f.fake.captured_bodies().await
         );
     }

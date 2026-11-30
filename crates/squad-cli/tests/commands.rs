@@ -51,14 +51,21 @@ async fn invoke_provider(root: &Path, args: &[&str], server: &FakeOpenRouter) ->
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(15);
+    let deadline = squad_test_support::Deadline::new(
+        std::time::Duration::from_secs(15),
+        "commands.rs completion",
+    );
     loop {
         if child.try_wait().unwrap().is_some() {
             return child.wait_with_output().unwrap();
         }
-        if std::time::Instant::now() >= deadline {
+        if deadline.expired() {
             child.kill().unwrap();
-            panic!("CLI timed out: {:?}", child.wait_with_output().unwrap());
+            panic!(
+                "{}; {:?}",
+                deadline.error(),
+                child.wait_with_output().unwrap()
+            );
         }
         tokio::time::sleep(std::time::Duration::from_millis(10)).await;
     }

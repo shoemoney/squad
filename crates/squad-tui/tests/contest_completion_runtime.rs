@@ -166,83 +166,87 @@ async fn completes_in_timeline(kind: ContestKind, command: &str, summary: &str, 
         squad_tui::fx::TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap(),
     );
     let mut active_phases = std::collections::BTreeSet::new();
-    let id = tokio::time::timeout(Duration::from_secs(25), async {
-        loop {
-            let delivery = feed.recv().await.unwrap();
-            let terminal = match &delivery.item {
-                FeedItem::Committed(e) => match &e.content {
-                    EnvelopePayload::ForecastState(s)
-                        if s.state == forecast::ForecastStatus::Complete =>
-                    {
-                        Some(s.contest_id)
-                    }
-                    EnvelopePayload::TuneState(s) if s.state == tune::TuneStatus::Complete => {
-                        Some(s.contest_id)
-                    }
-                    EnvelopePayload::BlowItUpState(s)
-                        if s.state == blow_it_up::BlowItUpStatus::Complete =>
-                    {
-                        Some(s.contest_id)
-                    }
+    let id = squad_test_support::timeout(
+        Duration::from_secs(25),
+        "contest_completion_runtime.rs::completes_in_timeline",
+        async {
+            loop {
+                let delivery = feed.recv().await.unwrap();
+                let terminal = match &delivery.item {
+                    FeedItem::Committed(e) => match &e.content {
+                        EnvelopePayload::ForecastState(s)
+                            if s.state == forecast::ForecastStatus::Complete =>
+                        {
+                            Some(s.contest_id)
+                        }
+                        EnvelopePayload::TuneState(s) if s.state == tune::TuneStatus::Complete => {
+                            Some(s.contest_id)
+                        }
+                        EnvelopePayload::BlowItUpState(s)
+                            if s.state == blow_it_up::BlowItUpStatus::Complete =>
+                        {
+                            Some(s.contest_id)
+                        }
+                        _ => None,
+                    },
                     _ => None,
-                },
-                _ => None,
-            };
-            interactive.session.reduce(
-                delivery.item.clone(),
-                delivery.origin,
-                Duration::ZERO,
-                &mut FxQueue::new(),
-            );
-            let active = interactive.session.active_contest()
-                || interactive.session.contests.values().any(|c| {
-                    c.state
-                        .as_ref()
-                        .is_some_and(squad_tui::session::contest_active)
-                });
-            if active && interactive.session.snapshot.preflights.is_empty() {
-                use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
-                active_phases.insert(format!("{:?}", interactive.session.contests));
-                for code in [KeyCode::F(8), KeyCode::Esc] {
-                    interactive.handle(
-                        Event::Key(KeyEvent::new(code, KeyModifiers::NONE)),
-                        Duration::ZERO,
-                    );
-                }
-                assert!(!interactive.participant_details);
-                assert!(
-                    interactive.pending.is_none(),
-                    "dismissal must not submit a stop during real provider work"
+                };
+                interactive.session.reduce(
+                    delivery.item.clone(),
+                    delivery.origin,
+                    Duration::ZERO,
+                    &mut FxQueue::new(),
                 );
-                assert!(interactive.stop_confirmation.is_none());
-                for code in [KeyCode::Esc, KeyCode::Esc] {
-                    interactive.handle(
-                        Event::Key(KeyEvent::new(code, KeyModifiers::NONE)),
-                        Duration::ZERO,
+                let active = interactive.session.active_contest()
+                    || interactive.session.contests.values().any(|c| {
+                        c.state
+                            .as_ref()
+                            .is_some_and(squad_tui::session::contest_active)
+                    });
+                if active && interactive.session.snapshot.preflights.is_empty() {
+                    use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+                    active_phases.insert(format!("{:?}", interactive.session.contests));
+                    for code in [KeyCode::F(8), KeyCode::Esc] {
+                        interactive.handle(
+                            Event::Key(KeyEvent::new(code, KeyModifiers::NONE)),
+                            Duration::ZERO,
+                        );
+                    }
+                    assert!(!interactive.participant_details);
+                    assert!(
+                        interactive.pending.is_none(),
+                        "dismissal must not submit a stop during real provider work"
                     );
+                    assert!(interactive.stop_confirmation.is_none());
+                    for code in [KeyCode::Esc, KeyCode::Esc] {
+                        interactive.handle(
+                            Event::Key(KeyEvent::new(code, KeyModifiers::NONE)),
+                            Duration::ZERO,
+                        );
+                    }
+                    assert!(
+                        matches!(interactive.pending, Some(Request::Stop { .. })),
+                        "real active mode must require two Escape presses"
+                    );
+                    interactive.pending = None;
+                    interactive.awaiting_ack = false;
+                    interactive.notice = None;
+                    interactive.stop_confirmation = None;
                 }
-                assert!(
-                    matches!(interactive.pending, Some(Request::Stop { .. })),
-                    "real active mode must require two Escape presses"
-                );
-                interactive.pending = None;
-                interactive.awaiting_ack = false;
-                interactive.notice = None;
-                interactive.stop_confirmation = None;
+                session.reduce(delivery.item, delivery.origin, Duration::ZERO, &mut queue);
+                saw_active |= active;
+                // Exercise the same cached composition as the running room on every delivery.
+                composed.prepare(&session, 120, &palette);
+                if let Some(id) = terminal {
+                    break id;
+                }
             }
-            session.reduce(delivery.item, delivery.origin, Duration::ZERO, &mut queue);
-            saw_active |= active;
-            // Exercise the same cached composition as the running room on every delivery.
-            composed.prepare(&session, 120, &palette);
-            if let Some(id) = terminal {
-                break id;
-            }
-        }
-    })
+        },
+    )
     .await
-    .unwrap_or_else(|_| {
+    .unwrap_or_else(|timeout| {
         panic!(
-            "contest did not reach COMPLETE: {:?}; error: {:?}",
+            "{timeout}; contest did not reach COMPLETE: {:?}; error: {:?}",
             session.contests, session.last_error
         )
     });

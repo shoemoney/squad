@@ -97,17 +97,18 @@ impl Fixture {
         assert!(spent >= 0 && reserved >= 0);
     }
     async fn wait(&self, check: impl Fn() -> bool) {
-        // A six-member decision with private output repairs makes 20 provider
-        // requests plus durable SQLite transitions. Under concurrent CI load the
-        // work can exceed 15s; retain a finite deadline and ledger/stall diagnostics.
-        tokio::time::timeout(Duration::from_secs(90), async {
-            while !check() {
-                self.assert_ledger();
-                tokio::time::sleep(Duration::from_millis(20)).await;
-            }
-        })
+        squad_test_support::timeout(
+            Duration::from_secs(90),
+            "decide_workflows.rs::wait",
+            async {
+                while !check() {
+                    self.assert_ledger();
+                    tokio::time::sleep(Duration::from_millis(20)).await;
+                }
+            },
+        )
         .await
-        .unwrap_or_else(|_| {
+        .unwrap_or_else(|timeout| {
             let db = self.db();
             let mut q = db
                 .prepare("SELECT kind,status,attempt,error_json FROM work")
@@ -124,7 +125,7 @@ impl Fixture {
                 .unwrap()
                 .collect::<Result<Vec<_>, _>>()
                 .unwrap();
-            panic!("timeout: {rows:?}")
+            panic!("{timeout}; last observed work: {rows:?}")
         });
     }
 }

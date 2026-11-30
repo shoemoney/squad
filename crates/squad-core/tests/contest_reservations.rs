@@ -167,20 +167,24 @@ impl Fixture {
     async fn ordinary(&self, room: &RoomHandle, text: &str, replies: i64) {
         let r = room.submit(self.request(room, text).await).await;
         assert!(matches!(r, RequestResult::Accepted { .. }), "{r:?}");
-        tokio::time::timeout(Duration::from_secs(15), async {
-            while self
-                .db()
-                .query_row(
-                    "SELECT COUNT(*) FROM events WHERE kind='message.final'",
-                    [],
-                    |r| r.get::<_, i64>(0),
-                )
-                .unwrap()
-                < replies
-            {
-                tokio::time::sleep(Duration::from_millis(20)).await;
-            }
-        })
+        squad_test_support::timeout(
+            Duration::from_secs(15),
+            "contest_reservations.rs::ordinary",
+            async {
+                while self
+                    .db()
+                    .query_row(
+                        "SELECT COUNT(*) FROM events WHERE kind='message.final'",
+                        [],
+                        |r| r.get::<_, i64>(0),
+                    )
+                    .unwrap()
+                    < replies
+                {
+                    tokio::time::sleep(Duration::from_millis(20)).await;
+                }
+            },
+        )
         .await
         .expect("ordinary replies");
     }
@@ -203,7 +207,7 @@ impl Fixture {
                 room.shutdown().await.unwrap();
                 return Err((error.code, error.text.to_string()));
             }
-            RequestResult::Accepted { .. } => tokio::time::timeout(Duration::from_secs(15), async {
+            RequestResult::Accepted { .. } => squad_test_support::timeout(Duration::from_secs(15), "contest_reservations.rs::quote", async {
                 loop {
                     let raw: Option<String> = self
                         .db()
@@ -490,11 +494,15 @@ impl Fixture {
         serde_json::from_str(&raw).unwrap()
     }
     async fn wait_for(&self, check: impl Fn() -> bool) {
-        tokio::time::timeout(Duration::from_secs(20), async {
-            while !check() {
-                tokio::time::sleep(Duration::from_millis(20)).await;
-            }
-        })
+        squad_test_support::timeout(
+            Duration::from_secs(20),
+            "contest_reservations.rs::wait_for",
+            async {
+                while !check() {
+                    tokio::time::sleep(Duration::from_millis(20)).await;
+                }
+            },
+        )
         .await
         .expect("condition");
     }

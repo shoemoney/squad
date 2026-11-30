@@ -174,13 +174,17 @@ impl Fixture {
             .map(|s| serde_json::from_str(&s).unwrap())
     }
     async fn wait(&self, check: impl Fn() -> bool) {
-        tokio::time::timeout(Duration::from_secs(25), async {
-            while !check() {
-                tokio::time::sleep(Duration::from_millis(25)).await;
-            }
-        })
+        squad_test_support::timeout(
+            Duration::from_secs(25),
+            "blow_it_up_workflows.rs::wait",
+            async {
+                while !check() {
+                    tokio::time::sleep(Duration::from_millis(25)).await;
+                }
+            },
+        )
         .await
-        .unwrap_or_else(|_| {
+        .unwrap_or_else(|timeout| {
             let db = self.db();
             let mut q = db
                 .prepare("SELECT kind,status,attempt,error_json FROM work")
@@ -197,7 +201,7 @@ impl Fixture {
                 .unwrap()
                 .collect::<Result<Vec<_>, _>>()
                 .unwrap();
-            panic!("timeout state {:?}: {rows:?}", self.state());
+            panic!("{timeout}; state {:?}: {rows:?}", self.state());
         });
     }
     fn request(&self, text: &str) -> Request {

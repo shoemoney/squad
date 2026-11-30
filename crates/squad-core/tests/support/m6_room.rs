@@ -76,7 +76,7 @@ impl Fixture {
         self.db().query_row(sql, [], |r| r.get(0)).unwrap()
     }
     pub async fn wait(&self, condition: impl Fn() -> bool) {
-        tokio::time::timeout(Duration::from_secs(15), async {
+        squad_test_support::timeout(Duration::from_secs(15), "m6_room.rs::wait", async {
             while !condition() {
                 tokio::time::sleep(Duration::from_millis(10)).await;
             }

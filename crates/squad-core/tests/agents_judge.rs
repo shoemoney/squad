@@ -111,7 +111,7 @@ async fn judges_never_retry_transport_retry_after_and_cancel_queued_and_active_c
     runtime.ready().await.unwrap();
     runtime.wake(&[active]);
     f.until(|| f.counts().1 == 1).await;
-    tokio::time::timeout(Duration::from_secs(3), async {
+    squad_test_support::timeout(Duration::from_secs(3), "agents_judge.rs::judges_never_retry_transport_retry_after_and_cancel_queued_and_active_calls", async {
         while f.fake.captured_bodies().await.is_empty() {
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
@@ -318,11 +318,15 @@ async fn final_and_round_deadlines_are_terminal_without_hidden_retries() {
             f.standalone("deadline")
         };
         let runtime = f.start(OpenMode::Interactive);
-        tokio::time::timeout(Duration::from_secs(3), async {
-            while f.fake.captured_bodies().await.is_empty() {
-                tokio::time::sleep(Duration::from_millis(10)).await;
-            }
-        })
+        squad_test_support::timeout(
+            Duration::from_secs(3),
+            "agents_judge.rs::final_and_round_deadlines_are_terminal_without_hidden_retries",
+            async {
+                while f.fake.captured_bodies().await.is_empty() {
+                    tokio::time::sleep(Duration::from_millis(10)).await;
+                }
+            },
+        )
         .await
         .unwrap();
         tokio::time::pause();

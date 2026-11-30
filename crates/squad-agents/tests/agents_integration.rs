@@ -211,14 +211,18 @@ fn executor(server: &fake::FakeOpenRouter) -> Arc<MemberExecutor> {
     })
 }
 async fn wait_completed(fixture: &Fixture) {
-    tokio::time::timeout(Duration::from_secs(3), async {
-        loop {
-            if *fixture.status.lock().unwrap() == WorkStatus::Completed {
-                break;
+    squad_test_support::timeout(
+        Duration::from_secs(3),
+        "agents_integration.rs::wait_completed",
+        async {
+            loop {
+                if *fixture.status.lock().unwrap() == WorkStatus::Completed {
+                    break;
+                }
+                tokio::task::yield_now().await;
             }
-            tokio::task::yield_now().await;
-        }
-    })
+        },
+    )
     .await
     .unwrap();
 }
@@ -476,22 +480,30 @@ async fn cancellation_interrupts_active_http_and_retains_unknown_charge() {
     let (ctx, _tx) = f.context();
     let cancel = ctx.cancel.clone();
     let task = worker::spawn(ctx, executor(&server));
-    tokio::time::timeout(Duration::from_secs(2), async {
-        loop {
-            if !server.captured_bodies().await.is_empty() {
-                break;
+    squad_test_support::timeout(
+        Duration::from_secs(2),
+        "agents_integration.rs::cancellation_interrupts_active_http_and_retains_unknown_charge",
+        async {
+            loop {
+                if !server.captured_bodies().await.is_empty() {
+                    break;
+                }
+                tokio::task::yield_now().await;
             }
-            tokio::task::yield_now().await;
-        }
-    })
+        },
+    )
     .await
     .unwrap();
     cancel.cancel();
-    tokio::time::timeout(Duration::from_secs(2), task)
-        .await
-        .unwrap()
-        .unwrap()
-        .unwrap();
+    squad_test_support::timeout(
+        Duration::from_secs(2),
+        "agents_integration.rs::cancellation_interrupts_active_http_and_retains_unknown_charge",
+        task,
+    )
+    .await
+    .unwrap()
+    .unwrap()
+    .unwrap();
     let requests = f.requests.lock().unwrap().clone();
     assert!(
         !requests
@@ -681,7 +693,7 @@ async fn permanent_member_failure_is_reported_without_engine_transition_or_retry
     let (ctx, _tx) = f.context();
     let cancel = ctx.cancel.clone();
     let task = worker::spawn(ctx, executor(&server));
-    tokio::time::timeout(Duration::from_secs(3), async {
+    squad_test_support::timeout(Duration::from_secs(3), "agents_integration.rs::permanent_member_failure_is_reported_without_engine_transition_or_retry", async {
         loop {
             if *f.status.lock().unwrap() == WorkStatus::Failed {
                 break;
@@ -716,7 +728,7 @@ async fn provider_http_error_status_and_message_reach_failure_record_without_sec
     let (ctx, _tx) = f.context();
     let cancel = ctx.cancel.clone();
     let task = worker::spawn(ctx, executor(&server));
-    tokio::time::timeout(Duration::from_secs(3), async {
+    squad_test_support::timeout(Duration::from_secs(3), "agents_integration.rs::provider_http_error_status_and_message_reach_failure_record_without_secrets", async {
         loop {
             if *f.status.lock().unwrap() == WorkStatus::Failed {
                 break;
@@ -928,14 +940,18 @@ async fn exhausted_empty_answers_surface_reason_and_retain_both_charges() {
     let (ctx, _tx) = f.context();
     let cancel = ctx.cancel.clone();
     let task = worker::spawn(ctx, executor(&server));
-    tokio::time::timeout(Duration::from_secs(3), async {
-        loop {
-            if *f.status.lock().unwrap() == WorkStatus::Failed {
-                break;
+    squad_test_support::timeout(
+        Duration::from_secs(3),
+        "agents_integration.rs::exhausted_empty_answers_surface_reason_and_retain_both_charges",
+        async {
+            loop {
+                if *f.status.lock().unwrap() == WorkStatus::Failed {
+                    break;
+                }
+                tokio::task::yield_now().await;
             }
-            tokio::task::yield_now().await;
-        }
-    })
+        },
+    )
     .await
     .unwrap();
     cancel.cancel();

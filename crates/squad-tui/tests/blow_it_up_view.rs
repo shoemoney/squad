@@ -134,7 +134,7 @@ async fn enabled_mode_preserves_tournament_champion_with_a_fresh_terminal_snapsh
         matches!(result, RequestResult::Accepted { .. }),
         "{result:?}"
     );
-    tokio::time::timeout(Duration::from_secs(15), async {
+    squad_test_support::timeout(Duration::from_secs(15), "blow_it_up_view.rs::enabled_mode_preserves_tournament_champion_with_a_fresh_terminal_snapshot", async {
         loop {
             let events = legacy_room_support::page_all(&room, 256).await;
             if events

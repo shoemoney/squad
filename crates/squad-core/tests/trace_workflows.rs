@@ -271,16 +271,20 @@ async fn owned_run(fault: Fault) -> (Fixture, squad_store::Store, ContestId) {
         )
         .await
         .unwrap();
-        let result = tokio::time::timeout(std::time::Duration::from_secs(25), async {
-            loop {
-                let state = squad_core::router::trace::load_state(&f.db(), c).unwrap();
-                if state.state.is_terminal() {
-                    assert_eq!(state.state, TraceStatus::Complete);
-                    break;
+        let result = squad_test_support::timeout(
+            std::time::Duration::from_secs(25),
+            "trace_workflows.rs::owned_run",
+            async {
+                loop {
+                    let state = squad_core::router::trace::load_state(&f.db(), c).unwrap();
+                    if state.state.is_terminal() {
+                        assert_eq!(state.state, TraceStatus::Complete);
+                        break;
+                    }
+                    tokio::time::sleep(std::time::Duration::from_millis(25)).await;
                 }
-                tokio::time::sleep(std::time::Duration::from_millis(25)).await;
-            }
-        })
+            },
+        )
         .await;
         let captured = f.fake.captured_bodies().await.len();
         let state = squad_core::router::trace::load_state(&f.db(), c).unwrap();

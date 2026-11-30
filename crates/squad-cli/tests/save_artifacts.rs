@@ -69,7 +69,7 @@ async fn drive(command: &str, scenario: &str, kind: ContestKind) -> Driven {
         "{command}: {result:?}"
     );
     let db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
-    tokio::time::timeout(Duration::from_secs(90), async {
+    squad_test_support::timeout(Duration::from_secs(90), "save_artifacts.rs::drive", async {
         loop {
             let status: Option<(bool, String)> = db
                 .query_row(
@@ -127,7 +127,10 @@ async fn drive(command: &str, scenario: &str, kind: ContestKind) -> Driven {
         }
     })
     .await
-    .unwrap_or_else(|_| panic!("{command}: timed out"));
+    .unwrap_or_else(|timeout| {
+        let states: Vec<String> = db.prepare("SELECT state_json FROM contests").unwrap().query_map([], |r| r.get(0)).unwrap().map(Result::unwrap).collect();
+        panic!("{timeout}; {command}; contest state: {states:?}")
+    });
     let contest: ContestId = {
         let id: String = db
             .query_row(
