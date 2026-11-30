@@ -6,9 +6,16 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Added
+
+- `docs/terminal-support.md` (which terminals are verified and which are guesses), `docs/onboarding-checklist.md`, and demos re-recorded on the v0.5.0 offline fixture.
+- Performance measurement harness (`ux_r4_speed`, long-session and startup sampling) and the round-4 speed report.
+
 ### Changed
 
-
+- Saved results link to their exact contest export in the original room, omit empty decorative sections and blank Debug limits, and explain Debate opening turns, score totals and Tournament replay counts.
+- Reduce transcript wrapping allocations while preserving Unicode, tab, and style output; add long-session timing and streaming RSS evidence.
+- Default setup to runtime tools with optional development tools, offer OS configuration paths, and finish successful installs when only an API key is missing.
 
 ### Fixed
 
@@ -34,6 +41,15 @@ All notable changes to Squad will be documented in this file, following
 - Grill distinguishes missing setup from zero counters, humanizes wire labels and retains later valid updates.
 - Debate reserves pending scoring for completed live rounds, shows missing values as dashes and bounds score graphics.
 - Census omits its uncomputed estimate row, counts source events and measures wrapped content.
+- Report damaged selected sessions in doctor and model-cache commands instead of treating them as a fresh installation.
+- Preserve send messages, export scopes and help commands when an optional resume ID is omitted.
+- Preserve startup probe attempts and budget records during failed-start rollback, including before room events are published.
+- Keep fresh model inspection read-only while checking writable storage before commands that select sessions.
+- Keep JSON confirmation noninteractive, report otherwise silent member failures, and format CLI argument failures as JSON records.
+- Keep sanitized MCP configuration and lock-owner details with structured fixes, and document automatic paid starts at the confirmation threshold and the daily budget cap.
+- Check storage before selecting sessions, retain damaged stores with paths and recovery steps, create first-use headless sessions, and roll back failed interactive starts without leaving empty sessions.
+- Preserve export error codes, distinguish usage/configuration/storage/unavailable exit categories, and provide key-refusal and MCP transport recovery instructions.
+- Reject placeholder and malformed credentials offline, identify working-directory environment files, normalize provider URL paths, and distinguish offline doctor success from key verification.
 
 ## [0.5.0] - 2026-11-29
 
