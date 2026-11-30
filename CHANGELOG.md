@@ -42,6 +42,8 @@ All notable changes to Squad will be documented in this file, following
 
 - Create TUI and CLI exports privately (0600), preserving or tightening existing destination permissions.
 
+- Give `@perplexity` its own palette colour so widgets and the roster agree, and keep the "End: back to live" footer from clipping its last command at 80 columns.
+
 - Include catalog request and search fees in estimates, reservations and confirmation thresholds, assuming one search per reply; reject unknown search pricing and use prompt-only structured-output repair for Perplexity.
 
 - Bare contest exports resolve the latest contest of the requested mode, including failed and resumed contests, before opening the destination editor; missing targets explain what is absent.
