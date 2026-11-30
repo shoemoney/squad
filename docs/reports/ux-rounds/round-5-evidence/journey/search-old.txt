@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b7e-93c4-77fc-a154-00e6e9539eee
+$0.01 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.98
+member0 · 0          │member10 · complete
+idle W1 L0           │  SOURCE_fixture/member10
+28 tok · $0.000
+member1 · 1          │member11 · complete
+idle W0 L1           │  SOURCE_fixture/member11
+28 tok · $0.000
+member10 · 10        │member2 · complete
+idle W0 L0           │  SOURCE_fixture/member2
+28 tok · $0.000
+member11 · 11        │member3 · complete
+idle W0 L0           │  SOURCE_fixture/member3
+28 tok · $0.000
+member2 · 2          │member5 · complete
+idle W0 L0           │  SOURCE_fixture/member5
+28 tok · $0.000
+member3 · 3          │member6 · complete
+idle W0 L0           │  SOURCE_fixture/member6
+28 tok · $0.000
+member4 · 4          │member7 · complete
+idle W0 L0           │  SOURCE_fixture/member7
+28 tok · $0.000
+member5 · 5          │member8 · complete
+idle W0 L0           │  SOURCE_fixture/member8
+28 tok · $0.000
+member6 · 6          │member9 · complete
+idle W0 L0           │  SOURCE_fixture/member9
+28 tok · $0.000
+member7 · 7          │member1 · complete
+idle W0 L0           │  SOURCE_fixture/member1
+28 tok · $0.000
+                     │member4 · complete
+                     │  SOURCE_fixture/member4
++2 more · scroll
+No matches · edit the search or Esc · Enter/Down Next · Up/Shift+Enter Prev · Esc Close
+
+
+Esc close
+─ Input · To @member0 @member1 @member10 @member11 @member2 @member3 @member4 @member5 @member6 @member7 @member8 @member9 · quotes 0 ──────
+> @all JOURNEY-039 Please explain software testing.
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

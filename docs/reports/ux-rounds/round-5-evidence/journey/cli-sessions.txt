@@ -1,0 +1,15 @@
+01a22b82-98  2026-11-30 02:11  0 messages  (no prompt)
+01a22b82-96  2026-11-30 02:11  0 messages  (no prompt)
+01a22b82-93  2026-11-30 02:11  0 messages  (no prompt)
+01a22b82-91  2026-11-30 02:11  0 messages  (no prompt)
+01a22b82-8e  2026-11-30 02:11  0 messages  (no prompt)
+01a22b82-8c  2026-11-30 02:11  0 messages  (no prompt)
+01a22b82-89  2026-11-30 02:11  0 messages  (no prompt)
+01a22b82-87  2026-11-30 02:11  0 messages  (no prompt)
+01a22b82-84  2026-11-30 02:11  0 messages  (no prompt)
+01a22b82-81  2026-11-30 02:11  0 messages  (no prompt)
+01a22b82-7  2026-11-30 02:11  0 messages  (no prompt)
+01a22b7e  2026-11-30 02:11  639 messages  @all $debate tabs or spaces
+Resume one with: squad -r <short-id>. A bare squad starts a new session.
+
+exit=0

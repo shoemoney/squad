@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b7e-93c4-77fc-a154-00e6e9539eee
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0          ││member0 5.00 : 5.00 member1                                                                                         │
+idle W1 L0           ││Round tally 7 : 7 · Judge fixture/judge                                                                             │
+28 tok · $0.000      ││Decision                                                                                                            │
+member1 · 1          ││Tie breaker                                                                                                         │
+idle W0 L1           ││Takeaway · What to steal from the loser                                                                             │
+28 tok · $0.000      ││F7 Expand scores & reasons · Follow up with @judge                                                                  │
+member10 · 10        │╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+idle W0 L0
+28 tok · $0.000      │me · complete
+member11 · 11        │  Propose a service
+idle W0 L0
+28 tok · $0.000      │TOURNAMENT
+member2 · 2          │  Complete
+idle W0 L0           │  The contest has finished.
+28 tok · $0.000      │  Save the result: /save
+member3 · 3          │  Champion: @member1
+idle W0 L0           │  Final placements
+28 tok · $0.000      │  1. @member1
+member4 · 4          │  2. @member0
+idle W0 L0           │  3. @member2
+28 tok · $0.000      │  4. @member3
+member5 · 5          │  5. @member10
+idle W0 L0           │  6. @member8
+28 tok · $0.000      │  7. @member4
+member6 · 6          │  8. @member9
+idle W0 L0           │  9. @member7
+28 tok · $0.000      │  10. @member5
+member7 · 7          │  11. @member11
+idle W0 L0           │  12. @member6
+28 tok · $0.000      │  /save · /export tournament · F7 details
++2 more · scroll
+tournament · Complete · Champion: @member1
+/save · /export tournament · F7 details · Esc dismiss
+Exported to squad-export.md
+
+
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

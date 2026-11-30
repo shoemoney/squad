@@ -1,0 +1,4 @@
+Reviewed commit: a71341157e03e607f5e414b2144ac48af3bfea3a
+
+[('budget.state', 3456), ('case.opened', 15), ('contest.collecting', 1), ('contest.pick_requested', 1), ('contest.picked', 1), ('contest.preflight.result', 2), ('contest.report', 15), ('contest.state', 1), ('contest.step', 59), ('debate.preflight', 1), ('debate.preflight.result', 1), ('debate.round_score', 1), ('debate.setup', 1), ('debate.state', 8), ('debate.turn', 2), ('message.final', 589), ('scores.changed', 1), ('tournament.champion', 2), ('tournament.entry', 86), ('tournament.preflight', 2), ('tournament.ranking', 14), ('tournament.result', 86), ('tournament.setup', 2), ('tournament.state', 62), ('usage.record', 3465), ('user.message', 52), ('verdict', 1), ('work.state', 797)]
+Session registry count: (12,)

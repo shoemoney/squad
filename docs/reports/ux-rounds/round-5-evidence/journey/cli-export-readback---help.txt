@@ -1,0 +1,21 @@
+Save a readback result by contest ID as Markdown
+
+Usage: squad export readback [OPTIONS] <contest-id>
+
+Arguments:
+  <contest-id>  Contest ID to export
+
+Options:
+  -o <file>                    Write UTF-8 markdown to that path and print the resulting path
+  -r, --resume [<session-id>]  Resume the newest session, or use -r <id> / --resume <id> for a UUID or unique prefix
+      --env-file <path>        Select the environment file explicitly
+      --data-dir <path>        Override the effective data directory
+      --bus-log <file>         Write request, commit, and mailbox wake-up diagnostics as JSON lines
+      --bus-log-bodies         Include human-visible message bodies in bus diagnostics; requires --bus-log
+  -h, --help                   Print help
+  -V, --version                Print version
+
+Examples:
+  squad export readback <contest-id>
+
+exit=0
