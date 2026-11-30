@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Added
 
+- Perplexity Sonar Pro Search as the seventh default room member (`@perplexity`, `SQUAD_MODEL_PERPLEXITY`); preserve streamed provider citations and show ordinary-reply sources.
+
 - `docs/terminal-support.md` (which terminals are verified and which are guesses), `docs/onboarding-checklist.md`, and demos re-recorded on the v0.5.0 offline fixture.
 - Performance measurement harness (`ux_r4_speed`, long-session and startup sampling) and the round-4 speed report.
 - Offline fixture: stateful `fail-once-429` and `fail-once-500` scenarios (the first reply fails on every provider attempt, the retry succeeds), a `soak` scenario with 2.9 KB Markdown replies, and `--members N` (up to 12) on `mock_openrouter` and `scripts/offline-room.sh`.
@@ -37,6 +39,8 @@ All notable changes to Squad will be documented in this file, following
 - Keep slow-fixture delays on chat completions, wait for rendered settings acknowledgements in PTY audits, and allow finite CI headroom for six-member decision repairs.
 
 - Create TUI and CLI exports privately (0600), preserving or tightening existing destination permissions.
+
+- Include catalog request and search fees in estimates, reservations and confirmation thresholds, assuming one search per reply; reject unknown search pricing and use prompt-only structured-output repair for Perplexity.
 
 - Bare contest exports resolve the latest contest of the requested mode, including failed and resumed contests, before opening the destination editor; missing targets explain what is absent.
 - Palette search recognizes displayed keys and Ctrl aliases, ranks exact keys first, offers an empty-search hint and clears with Ctrl+U. Composer Enter explicitly shows unavailable.

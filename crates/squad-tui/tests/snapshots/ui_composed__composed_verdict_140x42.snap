@@ -2,7 +2,7 @@
 source: crates/squad-tui/tests/ui_composed.rs
 expression: output
 ---
- SQUAD   /   main   ·   six minds, one room
+ SQUAD   /   main   ·   many minds, one room
 $1.57 ▰▰▰▰▰▰▱▱ $2.00 · pending $0.10 · remaining $0.33
 claude · claude-opus │  authoritative log. The reducer must replace previews with committed outcomes by message and attempt, so a
 idle W1 L0           │  reconnect cannot turn one answer into three copies.
@@ -22,9 +22,9 @@ n/a tok · n/a        │  /save · /export debate · F7 details
 muse · muse-wonder
 idle W0 L0           │╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 n/a tok · n/a        ││VERDICT                                                                                                             │
-                     ││                                         ____ _        _   _   _ ____  _____                                        │
-                     ││                                        / ___| |      / \ | | | |  _ \| ____|                                       │
-                     ││                                       | |   | |     / _ \| | | | | | |  _|                                         │
+perplexity · sonar-p ││                                         ____ _        _   _   _ ____  _____                                        │
+idle W0 L0           ││                                        / ___| |      / \ | | | |  _ \| ____|                                       │
+n/a tok · n/a        ││                                       | |   | |     / _ \| | | | | | |  _|                                         │
                      ││                                       | |___| |___ / ___ \ |_| | |_| | |___                                        │
                      ││                                        \____|_____/_/   \_\___/|____/|_____|                                       │
                      ││Winner: @claude                                                                                                     │

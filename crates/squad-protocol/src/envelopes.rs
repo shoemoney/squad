@@ -534,6 +534,10 @@ pub enum UsageOutcome {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct UsageRecord {
+    /// Provider extension fields (including citations/search results), kept out
+    /// of structured contest answers but retained in the durable usage event.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub provider_metadata: std::collections::BTreeMap<String, serde_json::Value>,
     pub work_id: WorkId,
     pub attempt: u32,
     pub target: Target,

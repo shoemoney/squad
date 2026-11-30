@@ -148,8 +148,10 @@ impl ChatRequest {
         // zero reasoning tokens) for six of eight live Opus census hunts; the same
         // request without `response_format` never did (0 of 8). The prompt carries
         // the schema and the reply is validated locally, so Anthropic goes out
-        // prompt-only.
+        // prompt-only. Perplexity Sonar Pro Search advertises structured_outputs
+        // but not response_format: use the same prompt-schema/local-repair path.
         if !self.model.starts_with("anthropic/")
+            && !self.model.starts_with("perplexity/")
             && let Some(format) = self
                 .response_format
                 .as_ref()
@@ -178,6 +180,9 @@ pub struct CompletionTokenDetails {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum StreamEvent {
+    ResponseMetadata {
+        fields: std::collections::BTreeMap<String, Value>,
+    },
     AttemptStarted {
         attempt: u8,
     },
@@ -636,6 +641,12 @@ impl OpenRouterClient {
                         if model_not_found(&value) { Err(TransportError::ModelNotFound)?; }
                         Err(TransportError::Provider(code))?;
                     }
+                    // Preserve provider extensions instead of silently discarding
+                    // citations, search results, or future top-level fields.
+                    let fields = value.as_object().into_iter().flatten()
+                        .filter(|(key, _)| !matches!(key.as_str(), "id" | "model" | "choices" | "usage" | "object" | "created"))
+                        .map(|(key, value)| (key.clone(), value.clone())).collect::<std::collections::BTreeMap<_, _>>();
+                    if !fields.is_empty() { yield StreamEvent::ResponseMetadata { fields }; }
                     let id = value.get("id").and_then(Value::as_str).map(str::to_owned);
                     let model = value.get("model").and_then(Value::as_str).map(str::to_owned);
                     if id.is_some() || model.is_some() {

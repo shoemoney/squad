@@ -2379,18 +2379,11 @@ impl FakeRoom {
         let (feed, _) = broadcast::channel(4096);
         let (stop, _) = watch::channel(false);
         let mut session = Session::default();
-        session.snapshot.context.roster = crate::fx::palette::MEMBERS
+        session.snapshot.context.roster = squad_protocol::config::DEFAULT_MODELS
             .iter()
-            .map(|s| Nick::new(s).expect("demo nick"))
+            .map(|(suffix, _)| Nick::new(&suffix.to_lowercase()).expect("demo nick"))
             .collect();
-        let slugs = [
-            "~anthropic/claude-opus-latest",
-            "~anthropic/claude-fable-latest",
-            "~openai/gpt-sol-latest",
-            "google/gemini-4-neon",
-            "~x-ai/grok-latest",
-            "meta/muse-wonder",
-        ];
+        let slugs = squad_protocol::config::DEFAULT_MODELS.map(|(_, model)| model);
         session.snapshot.models = session
             .snapshot
             .context
@@ -2559,11 +2552,12 @@ impl FakeRoom {
         );
         let replies = [
             "**Trust starts with a receipt.** Give one writer ownership of the durable log. A token is a preview; a committed answer is a promise.\n\n```rust\ncommit(outcome).await?;\nacknowledge(receipt);\n```\n\nRecovery should replay facts, never repeat side effects.",
-            "I picture a quiet control room: six coloured rails, one clear draft, and room to think. Let the models disagree without making the person fight the interface. **Motion should explain a change**, then get out of the way.",
+            "I picture a quiet control room: the coloured rails, one clear draft, and room to think. Let the models disagree without making the person fight the interface. **Motion should explain a change**, then get out of the way.",
             "Make the contract executable. Typed requests enter one validated parser; a bounded scheduler prioritizes keyboard input. Keep provisional tokens separate from final outcomes.\n\n- Preserve rejected drafts\n- Deduplicate by message and attempt\n- Measure latency during twelve simultaneous streams",
             "The interesting failure is a restart between commit and acknowledgement. Give each operation an identity and return its original receipt on retry. Then test the same history at every interruption point. A reliable room makes recovery boring, even when its models are surprising.",
             "Twelve models talking at once? Excellent way to discover your supposedly asynchronous UI is a slideshow. Set a frame budget, bound the queues, and inject a slow judge. **If typing stutters, the benchmark fails.** Pretty pixels do not get an exemption.",
             "Ship a rehearsal before asking for credentials. Let someone watch an idea grow, survive a challenge, and become a better plan. The first minute should show the whole journey: question, disagreement, evidence, and a verdict that keeps the best part of both answers.",
+            "Check time-sensitive claims against primary sources. Keep source URLs beside the answer so the reader can inspect the evidence and its date.",
         ];
         let jobs = roster
             .iter()
@@ -2614,7 +2608,7 @@ impl FakeRoom {
         let arguments = [
             [
                 "**Opening: make promises durable.** A single writer commits the answer before the room acknowledges it. If the process dies between those steps, the client retries with the same identity and receives the original receipt. No answer is lost or charged twice.",
-                "**Opening: protect the human loop.** A durable answer is useful only if the person can still type while six models stream. Drain a bounded feed batch, paint the newest prepared rows, and service input first. Put a measurable latency target in the contract.",
+                "**Opening: protect the human loop.** A durable answer is useful only if the person can still type while all models stream. Drain a bounded feed batch, paint the newest prepared rows, and service input first. Put a measurable latency target in the contract.",
             ],
             [
                 "Your scheduling contract is necessary, but what does it preserve after a crash? Keep transient deltas outside the authoritative log. The reducer must replace previews with committed outcomes by message and attempt, so a reconnect cannot turn one answer into three copies.",

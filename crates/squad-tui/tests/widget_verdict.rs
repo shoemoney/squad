@@ -6,9 +6,12 @@ use squad_tui::{
 };
 use std::collections::BTreeMap;
 fn fixture() -> (Verdict, [MemberNick; 2]) {
+    fixture_for("gemini")
+}
+fn fixture_for(second: &str) -> (Verdict, [MemberNick; 2]) {
     let nicks = [
         MemberNick::new("claude").unwrap(),
-        MemberNick::new("gemini").unwrap(),
+        MemberNick::new(second).unwrap(),
     ];
     let judge = JudgeVerdict {
         winner: nicks[0].clone(),
@@ -136,4 +139,19 @@ fn leftover_equal_totals_are_a_judge_pick_not_a_score_win() {
     assert!(text.contains("Tie on score · judge picked @claude"));
     assert!(!text.contains("Winner:"));
     assert!(view.winner_art.is_none());
+}
+
+#[test]
+fn perplexity_verdict_identity_and_numeric_columns_at_supported_sizes() {
+    let (verdict, nicks) = fixture_for("perplexity");
+    for (width, height) in [(80, 24), (140, 42)] {
+        let mut view = VerdictView::new(&verdict, &nicks).unwrap();
+        view.show_criterion_reasons = true;
+        let area = Rect::new(0, 0, width, height);
+        let mut buf = Buffer::empty(area);
+        let rects = render(&view, area, &mut buf, &Palette::new(ColorTier::NoColor));
+        assert_eq!(rects.score_cells.len(), 8);
+        assert!(screen(&buf).contains("perplexity"));
+        insta::assert_snapshot!(format!("perplexity_verdict_{width}x{height}"), screen(&buf));
+    }
 }

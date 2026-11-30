@@ -384,3 +384,17 @@ fn debate_reserves_prior_turns_at_the_same_bounds_as_the_new_modes() {
     // The final judge sees every turn of every round, openings included.
     assert!(judges.last().unwrap().input_tokens >= 300 + 4 * 2 * turn);
 }
+
+#[test]
+fn fixed_search_and_request_fees_cross_threshold_and_reserve_every_attempt() {
+    let mut p = plan(1, true, true);
+    freeze(&mut p, 100.0);
+    let baseline = p.preflight.estimate.clone();
+    let threshold = baseline.estimated_usd + 0.01;
+    p.members[0].fixed_usd_per_call = 0.018 + 0.002;
+    assert_eq!(freeze(&mut p, threshold), None);
+    assert!(p.preflight.confirmation_required);
+    // Opening plus round one: two paid calls, each with two allowed attempts.
+    assert!((p.preflight.estimate.estimated_usd - baseline.estimated_usd - 0.04).abs() < 1e-9);
+    assert!((p.preflight.estimate.reserved_usd - baseline.reserved_usd - 0.08).abs() < 1e-9);
+}

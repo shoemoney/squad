@@ -2,7 +2,7 @@
 source: crates/squad-tui/tests/help_coverage.rs
 expression: terminal.backend()
 ---
-" SQUAD   /   main   ·   six minds, one room                                     "
+" SQUAD   /   main   ·   many minds, one room                                    "
 "┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────┐"
 "│Room composer                                                                 │"
 "│/help: Open contextual help                                                   │"

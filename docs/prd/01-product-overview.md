@@ -65,9 +65,9 @@ Local-first means room processing and durable conversation state remain on the l
 
 The default members are `claude`, `fable`, `openai`, `gemini`, `grok`, and `muse`. The roster can include arbitrary OpenRouter slugs, including the same model under different nicks and personas. The canonical numbers table defines membership limits and nick restrictions.
 
-Configuration comes from one `.env` file, with process environment variables taking precedence. **Foundations** owns `SquadConfig` in `crates/squad-protocol/src/config.rs`, environment variable validation, and file selection through `--env-file <path>`, `./.env`, then `<OS config dir>/squad/.env`. The shipped `.env.example` contains the six default members.
+Configuration comes from one `.env` file, with process environment variables taking precedence. **Foundations** owns `SquadConfig` in `crates/squad-protocol/src/config.rs`, environment variable validation, and file selection through `--env-file <path>`, `./.env`, then `<OS config dir>/squad/.env`. The shipped `.env.example` contains the seven default members.
 
-The roster consists of the `SQUAD_MODEL_<NICK>` variables. If none are set, the six defaults apply. The human appears as `me` in the TUI. `SQUAD_USER_NAME` defaults to `the user` and is supplied to models in their system prompt. `SQUAD_PERSONA_<NICK>` supplies an optional persona appended after the shared room system prompt. Personas are empty by default and never apply to the judge.
+The roster consists of the `SQUAD_MODEL_<NICK>` variables. If none are set, the seven defaults apply. The human appears as `me` in the TUI. `SQUAD_USER_NAME` defaults to `the user` and is supplied to models in their system prompt. `SQUAD_PERSONA_<NICK>` supplies an optional persona appended after the shared room system prompt. Personas are empty by default and never apply to the judge.
 
 Roster additions, removals, renames, personas, and model slug changes take effect on restart. A concrete slug selects a fixed model; a `~...-latest` alias tracks releases through OpenRouter. Startup validates configured slugs and determines the concrete identities shown next to member nicks. Those identities are logged and remain fixed until restart. Every completion uses the resolved concrete slug. Each attempt records the response `model`; a mismatch logs a warning and is shown by `squad doctor`. **Agents and OpenRouter** owns model validation and identity resolution.
 
@@ -123,7 +123,7 @@ Timeouts, attempt counts, queue depth, visible output token ceilings, reasoning 
 
 2. **Request independent answers.** As the builder, I can address several members or the whole roster.
 
-   - **Acceptance:** With the default roster, `@all` dispatches six independent requests without waiting for another member’s answer. Multiple named recipients follow the same isolation rule. One recipient’s failure does not stop the others.
+   - **Acceptance:** With the default roster, `@all` dispatches seven independent requests without waiting for another member’s answer. Multiple named recipients follow the same isolation rule. One recipient’s failure does not stop the others.
 
 3. **Exclude members from a broadcast.** As the builder, I can use `@all -nick [-nick...]`.
 
@@ -288,7 +288,7 @@ Use the default roster, an empty room, and the default round count of 10. Launch
    @all $debate Come up with a good use case for redis pub and sub that will go viral on github.
    ```
 
-   Squad enters `COLLECTING_ANSWERS` and dispatches six independent ordinary requests. The human sees six separately labelled answers streaming in one timeline. Each member receives the question and its own answer, without any other member’s answer. These calls count toward today’s spending.
+   Squad enters `COLLECTING_ANSWERS` and dispatches seven independent ordinary requests. The human sees six separately labelled answers streaming in one timeline. Each member receives the question and its own answer, without any other member’s answer. These calls count toward today’s spending.
 
    Once every addressed member has answered, errored, or been stopped, Squad enters `AWAITING_PICK` and displays `CHOOSE YOUR DEBATE BROS` with the eligible nicks. With at least two eligible answers, the pick remains pending without expiry. Other conversations remain usable.
 
@@ -341,9 +341,9 @@ With no active contest, submit:
 @all $tournament Come up with a good use case for redis pub and sub that will go viral on github.
 ```
 
-There is no pick step. Preflight shows the call count and estimate against the remaining daily amount. With the default six entrants, the planned successful path contains 20 entry calls and five judging calls; the estimate also includes permitted retries, repairs, and the allowed round replay.
+There is no pick step. Preflight shows the call count and estimate against the remaining daily amount. With the default seven entrants, the planned successful path contains 27 entry calls and six judging calls; the estimate also includes permitted retries, repairs, and the allowed round replay.
 
-After confirmation when required, all six entrants answer in parallel. The human sees every answer. The judge receives shuffled anonymous labels and returns a strict ranking with scores and critiques. The human sees the ranking revealed from last place upward; each entrant receives only its own result. The lowest-ranked entrant is eliminated.
+After confirmation when required, all addressed entrants answer in parallel. The human sees every answer. The judge receives shuffled anonymous labels and returns a strict ranking with scores and critiques. The human sees the ranking revealed from last place upward; each entrant receives only its own result. The lowest-ranked entrant is eliminated.
 
 The five survivors answer again using their own previous rank, score, and critique. The process repeats with four, three, and then two entrants. The TUI shows `TOURNAMENT`, `ROUND r · N REMAIN`, `FINAL`, and `CHAMPION` at the appropriate boundaries. One champion remains after five elimination rounds, and its trophy count increments once.
 

@@ -161,24 +161,10 @@ pub fn price(
                 [binding.model.as_str()],
                 |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
             )?;
-            let reasoning_model = serde_json::from_str::<Vec<String>>(&supported)?
-                .iter()
-                .any(|p| p == "reasoning");
+            let supported: Vec<String> = serde_json::from_str(&supported)?;
+            let reasoning_model = supported.iter().any(|p| p == "reasoning");
             let pricing: serde_json::Value = serde_json::from_str(&pricing)?;
-            // A missing or unparseable price is unknown, never free: refuse with the
-            // same COST_UNKNOWN that dispatch uses so plan reservations and the daily
-            // cap can never be bypassed by a catalog row without pricing.
-            let price = |key: &str| -> Result<f64> {
-                pricing[key]
-                    .as_str()
-                    .and_then(|s| s.parse::<f64>().ok())
-                    .or_else(|| pricing[key].as_f64())
-                    .filter(|p| p.is_finite() && *p >= 0.0)
-                    .ok_or(StoreError::Domain(
-                        ErrorCode::COST_UNKNOWN,
-                        "Resolved model pricing is unavailable",
-                    ))
-            };
+            let prices = squad_store::accounting::CatalogPrices::parse(&pricing, &supported)?;
             // An executor call reserves the same reasoning allowance as its request
             // (visible tokens stay V1), and only when the model reasons.
             let reasoning = if step.kind.is_executor() {
@@ -206,8 +192,7 @@ pub fn price(
                     "Contest step does not fit the model context",
                 ));
             }
-            let (prompt, completion) = (price("prompt")?, price("completion")?);
-            let cost = |tokens: u64| tokens as f64 * prompt + output as f64 * completion;
+            let cost = |tokens: u64| prices.cost(tokens, output);
             first = first.max(cost(own_input));
             worst = worst.max(cost(repair_input));
             input = input.max(own_input);
@@ -235,4 +220,52 @@ pub fn price(
             .ok_or_else(|| invalid("Reservation overflow"))?;
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod fee_tests {
+    use super::*;
+    #[test]
+    fn planned_calls_and_repair_shares_include_fixed_fees() {
+        let db = Connection::open_in_memory().unwrap();
+        db.execute_batch("CREATE TABLE catalog (slug TEXT, context_length INTEGER, pricing_json TEXT, supported_params_json TEXT);").unwrap();
+        db.execute(
+            "INSERT INTO catalog VALUES ('perplexity/sonar-pro-search',1000000,?,?)",
+            rusqlite::params![
+                r#"{"prompt":"0","completion":"0","request":"0.002","web_search":"0.018"}"#,
+                r#"["web_search_options"]"#
+            ],
+        )
+        .unwrap();
+        let bindings = BTreeMap::from([(
+            "perplexity".into(),
+            ExecutorBinding {
+                model: Text::new("perplexity/sonar-pro-search").unwrap(),
+                effort: ReasoningEffort::Low,
+            },
+        )]);
+        let steps = [Step {
+            kind: WorkKind::RankCompare,
+            target: "perplexity".into(),
+            alternatives: vec![],
+            template: 100,
+            schema: 100,
+            data: 100,
+            visible: 100,
+            calls: 3,
+            attempts: 2,
+        }];
+        let priced = price(&db, &bindings, &steps).unwrap();
+        assert!((priced.estimated_usd - 0.06).abs() < 1e-12);
+        assert_eq!(priced.reserved_micros, 120000);
+        db.execute(
+            "UPDATE catalog SET pricing_json=?",
+            [r#"{"prompt":"0","completion":"0"}"#],
+        )
+        .unwrap();
+        assert!(matches!(
+            price(&db, &bindings, &steps),
+            Err(StoreError::Domain(ErrorCode::COST_UNKNOWN, _))
+        ));
+    }
 }

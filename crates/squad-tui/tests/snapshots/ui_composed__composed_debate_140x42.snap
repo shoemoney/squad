@@ -2,10 +2,10 @@
 source: crates/squad-tui/tests/ui_composed.rs
 expression: output
 ---
- SQUAD   /   main   ·   six minds, one room
+ SQUAD   /   main   ·   many minds, one room
 $0.42 ▰▒▱▱▱▱▱▱ $2.00 · pending $0.16 · remaining $1.42
 claude · claude-opus claude vs openai · Round 3 of 3 · total 24 : 21
-idle W0 L0           │▌  Opening: protect the human loop. A durable answer is useful only if the person can still type while six models
+idle W0 L0           │▌  Opening: protect the human loop. A durable answer is useful only if the person can still type while all models
 n/a tok · n/a        │▌  stream. Drain a bounded feed batch, paint the newest prepared rows, and service input first. Put a measurable
 fable · claude-fable │▌  latency target in the contract.
 idle W0 L0           │
@@ -22,9 +22,9 @@ n/a tok · n/a        │▌  replies arrive. Cache Markdown blocks, virtualize 
 muse · muse-wonder   │▌  and responsive presentation should share one test harness.
 idle W0 L0           │
 n/a tok · n/a        │Round 2 · claude  8 :  7 openai · tally 16 : 14
-                     │                            _____ ___ _   _    _    _       ____   ___  _   _ _   _ ____
-                     │                           |  ___|_ _| \ | |  / \  | |     |  _ \ / _ \| | | | \ | |  _ \
-                     │                           | |_   | ||  \| | / _ \ | |     | |_) | | | | | | |  \| | | | |
+perplexity · sonar-p │                            _____ ___ _   _    _    _       ____   ___  _   _ _   _ ____
+idle W0 L0           │                           |  ___|_ _| \ | |  / \  | |     |  _ \ / _ \| | | | \ | |  _ \
+n/a tok · n/a        │                           | |_   | ||  \| | / _ \ | |     | |_) | | | | | | |  \| | | | |
                      │                           |  _|  | || |\  |/ ___ \| |___  |  _ <| |_| | |_| | |\  | |_| |
                      │                           |_|   |___|_| \_/_/   \_\_____| |_| \_\\___/ \___/|_| \_|____/
                      │▌  @claude · complete

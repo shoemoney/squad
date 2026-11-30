@@ -400,13 +400,14 @@ impl LoadOptions {
     }
 }
 
-const DEFAULT_MODELS: [(&str, &str); 6] = [
+pub const DEFAULT_MODELS: [(&str, &str); 7] = [
     ("CLAUDE", "~anthropic/claude-opus-latest"),
     ("FABLE", "~anthropic/claude-fable-latest"),
     ("OPENAI", "~openai/gpt-sol-latest"),
     ("GEMINI", "google/gemini-4-neon"),
     ("GROK", "~x-ai/grok-latest"),
     ("MUSE", "meta/muse-wonder"),
+    ("PERPLEXITY", "perplexity/sonar-pro-search"),
 ];
 
 impl SquadConfig {

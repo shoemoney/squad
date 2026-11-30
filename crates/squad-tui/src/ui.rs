@@ -140,7 +140,7 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     )
     .render(outcome_area, buffer);
     Paragraph::new(app.session_id.as_ref().map_or_else(
-        || " SQUAD   /   main   ·   six minds, one room".to_owned(),
+        || " SQUAD   /   main   ·   many minds, one room".to_owned(),
         |id| format!(" SQUAD   /   {id}"),
     ))
     .style(theme.quiet_chrome())

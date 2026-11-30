@@ -37,6 +37,14 @@ async fn run_expected(command: &str, scenario: &str, malformed: bool) {
             reasoning_effort: None,
         })
         .collect();
+    if command.contains("perplexity") {
+        config.agents.push(config::AgentConfig {
+            nick: "perplexity".parse().unwrap(),
+            model: "perplexity/sonar-pro-search".into(),
+            persona: String::new(),
+            reasoning_effort: None,
+        });
+    }
     config.judge.model = "fixture/judge".into();
     config.budget.daily_max_usd = 200.;
     config.budget.debate_confirm_usd = 100.;
@@ -482,11 +490,13 @@ async fn environment_block_loads_concrete_fixture_models() {
         default_data_dir: root.path().join("data"),
     };
     let config = SquadConfig::load_with_env(&options, &exports).unwrap();
-    assert_eq!(config.agents.len(), 6);
-    for (i, agent) in config.agents.iter().enumerate() {
+    assert_eq!(config.agents.len(), 7);
+    for (i, agent) in config.agents.iter().take(6).enumerate() {
         assert_eq!(agent.nick.to_string(), format!("member{i}"));
         assert_eq!(agent.model, format!("fixture/member{i}"));
     }
+    assert_eq!(config.agents[6].nick.as_str(), "perplexity");
+    assert_eq!(config.agents[6].model, "perplexity/sonar-pro-search");
     assert_eq!(config.judge.model, "fixture/judge");
     assert_eq!(config.defaults.rounds, 1);
 }
@@ -514,4 +524,86 @@ async fn leftover_slow_catalog_has_no_completion_delay() {
     .expect("catalog must not inherit the ten-second completion delay")
     .unwrap();
     assert!(response.status().is_success());
+}
+
+#[tokio::test]
+async fn seven_member_room_completes_rank_without_response_format_and_debate_with_perplexity() {
+    run("@all $rank prioritize by user impact for the perplexity fixture\n--\nRepair data loss\nImprove search\nRefresh icons").await;
+    run("@member0 @perplexity $debate Compare release approaches @judge").await;
+}
+
+#[tokio::test]
+async fn seven_member_all_and_perplexity_replies_preserve_sources_and_actual_cost() {
+    let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let env = server
+        .environment()
+        .lines()
+        .map(|line| {
+            let (k, v) = line
+                .strip_prefix("export ")
+                .unwrap()
+                .split_once('=')
+                .unwrap();
+            (k.to_owned(), v.trim_matches('\'').to_owned())
+        })
+        .collect::<BTreeMap<_, _>>();
+    let root = tempfile::tempdir().unwrap();
+    let options = config::LoadOptions {
+        env_file: None,
+        data_dir: Some(root.path().join("data")),
+        working_dir: root.path().into(),
+        config_dir: None,
+        default_data_dir: root.path().join("data"),
+    };
+    let config = SquadConfig::load_with_env(&options, &env).unwrap();
+    let room = RoomHandle::open_with_client(
+        config.clone(),
+        "main",
+        OpenMode::Interactive,
+        OpenRouterClient::new(&server.base_url, "fixture-key").unwrap(),
+    )
+    .await
+    .unwrap();
+    let db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
+    for (command, count) in [
+        ("@all Give a release tip", 7_i64),
+        ("@perplexity Give a source", 8),
+    ] {
+        let ctx = parser::ParseContext {
+            roster: config.agents.iter().map(|a| a.nick.clone()).collect(),
+            ..Default::default()
+        };
+        let meta = Default::default();
+        let parsed = parse(command, &meta, &ctx).unwrap();
+        assert!(matches!(
+            room.submit(
+                Request::from_parsed_with_context(EventId::new(), parsed, &meta, &ctx, true)
+                    .unwrap()
+            )
+            .await,
+            RequestResult::Accepted { .. }
+        ));
+        tokio::time::timeout(Duration::from_secs(30), async {
+            loop {
+                let n: i64 = db
+                    .query_row(
+                        "SELECT COUNT(*) FROM work WHERE status='completed'",
+                        [],
+                        |r| r.get(0),
+                    )
+                    .unwrap();
+                if n == count {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .unwrap();
+    }
+    let events = squad_store::events::page(&db, None, usize::MAX).unwrap();
+    let sources=events.iter().filter(|e| matches!(&e.content,EnvelopePayload::MessageFinal(m) if m.content.contains("Sources\n- https://example.com/fixture-source"))).count();
+    assert_eq!(sources, 2);
+    assert!(events.iter().any(|e| matches!(&e.content,EnvelopePayload::UsageRecord(u) if u.provider_metadata.contains_key("citations") && u.provider_metadata.contains_key("search_results"))));
+    room.shutdown().await.unwrap();
 }

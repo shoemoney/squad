@@ -373,3 +373,21 @@ fn wide_boundaries_use_prepared_art_and_middle_round_stays_compact() {
     assert!(geometry.banners[2].1.height > 1);
     assert!(screen(&buf).contains("Judge scoring…"));
 }
+
+#[test]
+fn perplexity_scorecard_and_tug_bar_at_supported_sizes() {
+    let mut state = state();
+    state.debaters[1] = "perplexity".parse().unwrap();
+    for (width, height) in [(80, 24), (140, 42)] {
+        let mut view = DebateView::from(&state);
+        view.banner_mode = BannerMode::Off;
+        view.apply_score(&score(&state, 1));
+        view.rounds[0].reasons_expanded = true;
+        let area = Rect::new(0, 0, width, height);
+        let mut buf = Buffer::empty(area);
+        let rects = render(&view, area, &mut buf, &Palette::new(ColorTier::NoColor));
+        assert_eq!(rects.score_cells.len(), 2);
+        assert!(screen(&buf).contains("perplexity"));
+        insta::assert_snapshot!(format!("perplexity_debate_{width}x{height}"), screen(&buf));
+    }
+}

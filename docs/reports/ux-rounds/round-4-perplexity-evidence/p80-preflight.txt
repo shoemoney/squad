@@ -1,0 +1,24 @@
+ SQUAD   /   01a22ad4-9a0d-727d-8376-0264057a4a12
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0      ┌Preflight────────────────────────────────────────────────────┐
+idle W0 L0       │member0 vs perplexity                                        │
+member1 · 1      │1 rounds · judge fixture/judge · opening false               │
+idle W0 L0       │4 calls · estimate $0.2072 · reserve $0.4674 · remaining     │
+member2 · 2      │$199.9995                                                    │
+idle W0 L0       │2 debate turns · 1 round-scoring judge calls · 1 final       │
+member3 · 3      │judging call                                                 │
+idle W0 L0       │Request/search fees: perplexity $0.018000/call. Assumes one  │
+member4 · 4      │search per reply when priced.                                │
+idle W0 L0       │                                                             │
+member5 · 5      │                                                             │
+idle W0 L0       │                                                             │
+perplexity · son │                                                             │
+idle W0 L0       │Y Confirm · N Cancel                                         │
+                 └─────────────────────────────────────────────────────────────┘
+Admission pending · Y Confirm · N Cancel
+
+
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -72,7 +72,8 @@ fn defaults() {
             ("openai", "~openai/gpt-sol-latest"),
             ("gemini", "google/gemini-4-neon"),
             ("grok", "~x-ai/grok-latest"),
-            ("muse", "meta/muse-wonder")
+            ("muse", "meta/muse-wonder"),
+            ("perplexity", "perplexity/sonar-pro-search")
         ]
     );
     assert!(
@@ -699,6 +700,7 @@ SQUAD_MODEL_OPENAI=~openai/gpt-sol-latest
 SQUAD_MODEL_GEMINI=google/gemini-4-neon
 SQUAD_MODEL_GROK=~x-ai/grok-latest
 SQUAD_MODEL_MUSE=meta/muse-wonder
+SQUAD_MODEL_PERPLEXITY=perplexity/sonar-pro-search
 
 # The judge is summoned, never a room member. Uses Fable by default.
 SQUAD_JUDGE_MODEL=~anthropic/claude-fable-latest
