@@ -119,6 +119,16 @@ impl Priced {
     }
 }
 
+/// History uses the same UTF-8 byte units as prompt bounds and dispatch.
+pub fn history_bytes(db: &Connection, member: &MemberNick) -> Result<u64> {
+    let bytes: i64 = db.query_row(
+        "SELECT COALESCE(SUM(length(CAST(content AS BLOB))),0) FROM history WHERE context_id=?",
+        [member.as_str()],
+        |r| r.get(0),
+    )?;
+    Ok(bytes as u64)
+}
+
 /// Key of a work kind in plan settings: its serialized name.
 pub fn kind_key(kind: &WorkKind) -> String {
     serde_json::to_value(kind)
@@ -227,6 +237,24 @@ pub fn price(
 #[cfg(test)]
 mod fee_tests {
     use super::*;
+    #[test]
+    fn history_bounds_count_utf8_bytes_and_only_the_owning_member() {
+        let db = Connection::open_in_memory().unwrap();
+        db.execute_batch("CREATE TABLE history(context_id TEXT,content TEXT);")
+            .unwrap();
+        db.execute("INSERT INTO history VALUES ('a',?)", ["😀界"])
+            .unwrap();
+        db.execute(
+            "INSERT INTO history VALUES ('a','plain'),('b','foreign history')",
+            [],
+        )
+        .unwrap();
+        assert_eq!(
+            history_bytes(&db, &"a".parse().unwrap()).unwrap(),
+            ("😀界".len() + "plain".len()) as u64
+        );
+        assert_eq!(history_bytes(&db, &"missing".parse().unwrap()).unwrap(), 0);
+    }
     #[test]
     fn planned_calls_and_repair_shares_include_fixed_fees() {
         let db = Connection::open_in_memory().unwrap();

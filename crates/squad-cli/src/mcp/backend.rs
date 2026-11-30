@@ -1,5 +1,5 @@
 //! MCP operations over the same room, receipts, and budget ledger as the CLI.
-use super::types::{ConfirmArgs, RunArgs, StartArgs};
+use super::types::{AskArgs, ConfirmArgs, RunArgs, StartArgs};
 use crate::{adapter::State, room_api::RoomApi};
 use serde_json::{Value, json};
 use squad_core::{room::RoomHandle, state::ContestActivity};
@@ -155,9 +155,9 @@ impl Backend {
         Ok(json!({"runs": summaries}))
     }
 
-    pub async fn ask(&self, args: StartArgs) -> Result<Value, BackendError> {
+    pub async fn ask(&self, args: AskArgs) -> Result<Value, BackendError> {
         self.check_confirmation(args.confirm)?;
-        let raw = room_command(&args, false)?;
+        let raw = room_command(&args.prompt, args.participants.as_deref(), false)?;
         let id = match args.request_id.as_deref() {
             Some(key) => {
                 let key = Uuid::parse_str(key).map_err(|_| {
@@ -452,16 +452,20 @@ fn run_id(raw: &str) -> Result<EventId, BackendError> {
 }
 
 fn tournament_command(args: &StartArgs) -> Result<String, BackendError> {
-    room_command(args, true)
+    room_command(&args.prompt, args.participants.as_deref(), true)
 }
-fn room_command(args: &StartArgs, tournament: bool) -> Result<String, BackendError> {
-    if args.prompt.trim().is_empty() {
+fn room_command(
+    prompt: &str,
+    participants: Option<&[String]>,
+    tournament: bool,
+) -> Result<String, BackendError> {
+    if prompt.trim().is_empty() {
         return Err(BackendError::new(
             ErrorCode::INVALID_COMMAND,
             "A brief is required.",
         ));
     }
-    let mut raw = match &args.participants {
+    let mut raw = match participants {
         None => "@all".to_owned(),
         Some(names) => {
             let mut seen = BTreeSet::new();
@@ -495,7 +499,7 @@ fn room_command(args: &StartArgs, tournament: bool) -> Result<String, BackendErr
         }
     };
     raw.push_str(if tournament { " $tournament " } else { " " });
-    for ch in args.prompt.chars() {
+    for ch in prompt.chars() {
         // Treat the brief as text even if it contains Squad control syntax.
         if matches!(ch, '@' | '$' | '\\' | '`') {
             raw.push('\\');

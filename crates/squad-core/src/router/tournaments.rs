@@ -291,12 +291,7 @@ pub fn prepare(
         .map_err(|_| invalid())?;
     let mut history = 0_u64;
     for n in entrants {
-        let len: i64 = tx.query_row(
-            "SELECT COALESCE(SUM(length(content)),0) FROM history WHERE context_id=?",
-            [n.as_str()],
-            |r| r.get(0),
-        )?;
-        history = history.max(len as u64);
+        history = history.max(super::bounds::history_bytes(tx, n)?);
     }
     let steps = steps(&pack, entrants, setup.prompt.as_str(), history)?;
     let priced = super::bounds::price(tx, bindings, &steps)?;
@@ -368,7 +363,12 @@ pub fn prepare(
         return Err(match failure {
             StoreError::Domain(ErrorCode::DAILY_MAX_REACHED, _) => StoreError::Domain(
                 ErrorCode::DAILY_MAX_REACHED,
-                squad_store::accounting::preview_refusal(estimated, reserve, max),
+                squad_store::accounting::preview_refusal(
+                    estimated,
+                    reserve_micros,
+                    max,
+                    used.spent_micros,
+                ),
             ),
             other => other,
         });
@@ -479,8 +479,9 @@ fn resolve_preflight(
             let message = if code == ErrorCode::DAILY_MAX_REACHED {
                 squad_store::accounting::preview_refusal(
                     plan.base.estimate.estimated_usd,
-                    plan.base.estimate.reserved_usd,
+                    (plan.base.estimate.reserved_usd * 1e6).ceil() as i64,
                     max,
+                    squad_store::accounting::daily(tx, &day)?.spent_micros,
                 )
             } else {
                 message

@@ -91,9 +91,18 @@ fn check_tools(list: &Value) {
         .iter()
         .find(|tool| tool["name"] == "squad_ask")
         .unwrap();
-    assert_eq!(ask["inputSchema"], start["inputSchema"]);
+    assert_eq!(ask["inputSchema"]["required"], json!(["prompt"]));
+    assert_eq!(ask["inputSchema"]["additionalProperties"], false);
+    assert_eq!(
+        ask["inputSchema"]["properties"].as_object().unwrap().len(),
+        4
+    );
     assert_eq!(start["inputSchema"]["required"], json!(["prompt"]));
     for name in ["prompt", "participants", "request_id", "confirm"] {
+        assert_eq!(
+            ask["inputSchema"]["properties"][name],
+            start["inputSchema"]["properties"][name]
+        );
         assert!(
             start["inputSchema"]["properties"][name].is_object(),
             "{start}"

@@ -49,6 +49,8 @@ const ROSTER: [(&str, &str, u64, &str, &str); 6] = [
 struct Quote {
     estimated: f64,
     reserved: f64,
+    worst_case: f64,
+    largest_attempt: f64,
     calls: u32,
 }
 struct Fixture {
@@ -227,6 +229,17 @@ impl Fixture {
         let quote = Quote {
             estimated: estimate["estimatedUsd"].as_f64().unwrap(),
             reserved: estimate["reservedUsd"].as_f64().unwrap(),
+            worst_case: find_setting(&preflight, "worstCaseUsd")
+                .and_then(serde_json::Value::as_f64)
+                .unwrap_or_else(|| estimate["reservedUsd"].as_f64().unwrap()),
+            largest_attempt: find_setting(&preflight, "attemptShares")
+                .and_then(serde_json::Value::as_object)
+                .into_iter()
+                .flat_map(|shares| shares.values())
+                .filter_map(serde_json::Value::as_i64)
+                .max()
+                .unwrap_or(0) as f64
+                / 1e6,
             calls: estimate["modelCalls"].as_u64().unwrap() as u32,
         };
         room.shutdown().await.unwrap();
@@ -238,6 +251,15 @@ fn find_estimate(value: &serde_json::Value) -> Option<&serde_json::Value> {
         serde_json::Value::Object(map) => map
             .get("estimate")
             .or_else(|| map.values().find_map(find_estimate)),
+        _ => None,
+    }
+}
+fn find_setting<'a>(value: &'a serde_json::Value, key: &str) -> Option<&'a serde_json::Value> {
+    match value {
+        serde_json::Value::Object(map) => map
+            .get("settings")
+            .and_then(|s| s.get(key))
+            .or_else(|| map.values().find_map(|v| find_setting(v, key))),
         _ => None,
     }
 }
@@ -282,7 +304,7 @@ const MODES: [Scenario; 7] = [
         "@gemini @grok @muse @openai $probe Requests stall after deploy; inspect logs and metrics.",
     ),
 ];
-/// (mode, expected reserved USD, tolerance). Probe is checked separately for
+/// (mode, expected full-plan upper bound USD, tolerance). Probe is checked separately for
 /// every possible role split rather than against a sampled random range.
 const EXPECTED: [(&str, f64, f64); 6] = [
     ("debate", 7.62, 0.01),
@@ -306,14 +328,28 @@ async fn default_roster_contests_reserve_from_step_bounds_not_context_windows() 
             .await
             .unwrap_or_else(|e| panic!("{mode}: {e:?}"));
         assert!(
-            (q.reserved - expected).abs() <= expected * tolerance,
-            "{mode}: reserved {} vs {expected}",
-            q.reserved
+            (q.worst_case - expected).abs() <= expected * tolerance,
+            "{mode}: worst case {} vs {expected}",
+            q.worst_case
         );
         assert!(
             q.estimated > 0. && q.estimated < q.reserved,
             "{mode}: {q:?}"
         );
+        if mode == "tournament" {
+            let buffered = (q.estimated * 1.5 * 1e6).ceil() / 1e6;
+            let initial = buffered.max(q.largest_attempt).min(q.worst_case);
+            assert!((q.reserved - initial).abs() < 1e-6, "{q:?}");
+            assert!(
+                q.reserved < q.worst_case,
+                "rolling pool must differ from all-retry bound: {q:?}"
+            );
+        } else {
+            assert_eq!(
+                q.reserved, q.worst_case,
+                "unchanged full-plan policy: {mode}"
+            );
+        }
     }
 }
 #[tokio::test]
@@ -387,16 +423,27 @@ async fn probe_reservations_cover_every_role_split() {
 }
 #[tokio::test]
 async fn small_contests_fit_the_default_daily_cap() {
-    // Everything but the tournament fits $20; its Opus-class judge alone reserves
-    // ~$11 of output ceilings (3 attempts x 2 replays x 2 rounds) before any input.
+    // All modes fit $20 initially. The tournament's all-retry upper bound is
+    // still larger than $20, but every actual attempt must pass the hard gate.
     for (mode, seed, command) in MODES {
         let f = Fixture::new(20.).await;
         let result = f.quote(seed, command).await;
+        let q = result.unwrap_or_else(|e| panic!("{mode}: {e:?}"));
+        assert!(q.reserved < 20., "{mode}: {q:?}");
         if mode == "tournament" {
-            assert_eq!(result.unwrap_err().0, ErrorCode::DAILY_MAX_REACHED);
-        } else {
-            let q = result.unwrap_or_else(|e| panic!("{mode}: {e:?}"));
-            assert!(q.reserved < 20., "{mode}: {q:?}");
+            assert!(
+                q.worst_case > 20.,
+                "full retry bound must remain visible: {q:?}"
+            );
+            let lower = Fixture::new(q.reserved - 0.000001).await;
+            assert_eq!(
+                lower.quote(seed, command).await.unwrap_err().0,
+                ErrorCode::DAILY_MAX_REACHED
+            );
+            assert!(
+                lower.fake.captured_bodies().await.is_empty(),
+                "refused before provider start"
+            );
         }
     }
 }

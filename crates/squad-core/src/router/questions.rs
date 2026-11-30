@@ -48,11 +48,7 @@ pub fn prepare(
         let Recipient::Member(nick) = recipient else {
             return Err(invalid());
         };
-        let history: i64 = tx.query_row(
-            "SELECT COALESCE(SUM(length(content)),0) FROM history WHERE context_id=?",
-            [nick.as_str()],
-            |r| r.get(0),
-        )?;
+        let history = super::bounds::history_bytes(tx, nick)?;
         names.push(nick.clone());
         steps.push(Step {
             kind: WorkKind::Reply,
@@ -60,7 +56,7 @@ pub fn prepare(
             alternatives: vec![],
             template: super::bounds::template(&pack, "reply")?,
             schema: 0,
-            data: history as u64 + body.len() as u64 + 512,
+            data: history + body.len() as u64 + 512,
             visible: constants::REPLY_VISIBLE_TOKENS,
             calls: 1,
             attempts: 2,
@@ -77,7 +73,12 @@ pub fn prepare(
         return Err(match failure {
             StoreError::Domain(ErrorCode::DAILY_MAX_REACHED, _) => StoreError::Domain(
                 ErrorCode::DAILY_MAX_REACHED,
-                squad_store::accounting::preview_refusal(expected, minimum as f64 / 1e6, max),
+                squad_store::accounting::preview_refusal(
+                    expected,
+                    minimum,
+                    max,
+                    squad_store::accounting::daily(tx, &day)?.spent_micros,
+                ),
             ),
             other => other,
         });

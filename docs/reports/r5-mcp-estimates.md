@@ -1,7 +1,7 @@
 # MCP costs, ordinary questions, sessions and resumed results
 
 Checked on 2026-11-30 against `integration/v0.6.0` base `a713411`, using only
-local synthetic providers. No provider credentials or `.env` files were read.
+local synthetic providers. No existing `.env` files or real provider credentials were inspected.
 Baseline reproductions used the clean integration checkout's built binaries at
 that exact commit, plus `scripts/offline-room.sh --run` and its provider example.
 The branch's integration tests drive a real JSON-RPC stdio MCP client.
@@ -77,6 +77,10 @@ largest frozen attempt))`:
 - Four: `min(3.323376, max(ceil(0.102235 × 1.5), 0.090358)) = $0.153353`.
 - Seven: `min(36.788508, max(ceil(0.544017 × 1.5), 0.299955)) = $0.816026`.
 
+The 50% cushion covers modest forecast error without reserving every retry in
+advance. It is not the safety guarantee: the complete reservation required
+before each provider start supplies that guarantee.
+
 The planner uses four bytes per expected input token and one quarter of the
 visible plus supported reasoning allowance for cold output. Up to 32 completed
 first attempts from this session's tournaments, for the same model and work
@@ -101,7 +105,8 @@ budget would not fit up front.
 
 Runtime member wrappers now forward the existing assembled-prompt estimate.
 Tournament judges estimate their frozen, blinded request, including repair
-content. Their fixed high reasoning allowance is used for planning and dispatch
+content. Tournament and ordinary-question history bounds count UTF-8 bytes,
+rather than SQLite's character count, matching the dispatch estimator. Their fixed high reasoning allowance is used for planning and dispatch
 even when the configured judge binding has lower effort. Other tournament
 transition and scoring logic is unchanged.
 
@@ -111,7 +116,8 @@ coverage verifies successful top-ups, failed top-up rollback, a lowered cap,
 independent billing days, unknown holds after clear, and final settlement.
 Existing dispatch tests cover concurrent starts against the same room budget.
 
-Budget refusals name expected cost, reservation, limit and remedies: fewer or
+Budget refusals preserve the canonical daily-max prefix and spent/required
+reservation details, then add expected cost, reservation, limit and remedies: fewer or
 cheaper members, shorter prompt/history, wait until tomorrow, or change
 `SQUAD_DAILY_MAX_USD`. MCP preserves that diagnostic instead of replacing it with
 a generic sentence. Confirmation never bypasses the cap.
@@ -161,7 +167,9 @@ transcript. Expired approvals make no provider calls.
 ## Integration boundaries and remaining limits
 
 - No `jury` parameter was added or changed. `StartArgs` field types and required
-  fields remain unchanged. Tournament changes are limited to cost preparation,
+  fields remain unchanged. `squad_ask` has an independent `AskArgs` type, so a
+  future tournament-only `jury` field cannot silently extend ordinary questions.
+  Tournament changes are limited to cost preparation,
   diagnostic preservation and prompt-size forwarding. Its scoring, accepted
   ranking, elimination and transition code remains unchanged.
 - New `QuestionStart`, `QuestionConfirm`, and `QuestionCancel` requests and
@@ -184,7 +192,29 @@ transcript. Expired approvals make no provider calls.
 ## Validation
 
 Focused tests cover all four reports, accounting invariants and migration
-preservation. The required final-head gate is run uninterrupted with twelve
+preservation. Existing reservation tests still pin the full all-attempt upper
+bounds; they now also verify the smaller initial-pool formula and refusal below
+that pool, rather than requiring the old upfront reservation policy.
+
+The first full candidate gate on `caebffc` exited 101 with 2,290 raw passes,
+six failures and 11 ignores. Its failures exposed three old cost-policy/format
+assertions, a feed test that drained after an arbitrary 100 ms rather than
+waiting for committed publication, and two 90-second PRD recovery deadlines.
+The feed test now uses its existing durable-history catch-up helper and retains
+all delta, attempt, identity and ordering checks. The cost checks retain their
+upper-bound and no-dispatch assertions alongside the revised policy.
+
+Read-only snapshots during isolated PRD runs showed continued progress through
+review, revision, must-haves and finalization when the old deadline fired; the
+non-review sweep also passed unmodified in isolation. Only the longer PRD
+recovery sweeps receive 180 seconds per execution. Terminal outcomes, immutable
+rows, exactly-once completed work and balanced-ledger assertions remain intact.
+No production PRD state machine, provider timeout, or spending limit was changed.
+The corrected human-review sweep then passed all control/recovery assertions
+in 294.97 seconds overall. The 15 reservation/feed/scoped-stop tests, 11 MCP
+tests, 36 core unit tests and all-target Clippy also passed. Fresh external MCP
+runs reconfirmed the cold figures above after the UTF-8 correction.
+ The required final-head gate is run uninterrupted with twelve
 build jobs and serial fixture tests:
 
 ```bash
@@ -201,6 +231,7 @@ artifacts are cleaned after validation.
 - `CHANGELOG.md`
 - `crates/squad-cli/src/mcp/backend.rs`
 - `crates/squad-cli/src/mcp/mod.rs`
+- `crates/squad-cli/src/mcp/types.rs`
 - `crates/squad-cli/tests/mcp.rs`
 - `crates/squad-core/src/room.rs`
 - `crates/squad-core/src/router/bounds.rs`
@@ -211,6 +242,10 @@ artifacts are cleaned after validation.
 - `crates/squad-core/src/router/tournaments.rs`
 - `crates/squad-core/src/runtime/judge.rs`
 - `crates/squad-core/src/runtime/member.rs`
+- `crates/squad-core/tests/contest_reservations.rs`
+- `crates/squad-core/tests/mode_recovery.rs`
+- `crates/squad-core/tests/room_feed.rs`
+- `crates/squad-core/tests/tournament_scoped_stop.rs`
 - `crates/squad-protocol/src/constants.rs`
 - `crates/squad-protocol/src/requests.rs`
 - `crates/squad-store/migrations/0021_room_questions.sql`

@@ -30,7 +30,7 @@ pub fn expected(
             // Byte-based safety bounds are deliberately not presented as token forecasts.
             let cold_input = (step.template + step.schema + step.data + 160) as f64 / 4.;
             let reasoning = if supported.iter().any(|s| s == "reasoning") {
-                reasoning_budget(if target.as_str() == "judge" {
+                reasoning_budget(if step.kind == WorkKind::JudgeTournament {
                     constants::DEFAULT_FINAL_JUDGE_REASONING_EFFORT
                 } else {
                     binding.effort

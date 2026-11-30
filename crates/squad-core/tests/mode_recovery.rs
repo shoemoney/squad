@@ -257,7 +257,12 @@ struct Outcome {
     completed_per_work: BTreeMap<String, i64>,
 }
 
-async fn execute(make: &impl Fn() -> Local<Rig>, crash_at: Option<Crash>, label: &str) -> Outcome {
+async fn execute(
+    make: &impl Fn() -> Local<Rig>,
+    crash_at: Option<Crash>,
+    label: &str,
+    allowance: Duration,
+) -> Outcome {
     let rig = make().await;
     let state = Arc::new(GateState {
         seen: AtomicUsize::new(0),
@@ -291,7 +296,7 @@ async fn execute(make: &impl Fn() -> Local<Rig>, crash_at: Option<Crash>, label:
         };
         assert!(accepted, "{label}: {text}: {result:?}");
     }
-    let deadline = Instant::now() + Duration::from_secs(90);
+    let deadline = Instant::now() + allowance;
     let mut crash_at = crash_at;
     let mut before = None;
     let mut reached = None;
@@ -435,7 +440,16 @@ fn points(control: &Outcome, max: usize) -> Vec<usize> {
 }
 
 async fn sweep(mode: &str, make: impl Fn() -> Local<Rig>, human_points: usize, max_points: usize) {
-    let control = execute(&make, None, &format!("{mode} control")).await;
+    // PRD has 28–29 calls and extra human/apply phases. Observed recovery
+    // sweeps can still be making valid forward progress at 90 seconds. Give
+    // those long fixtures room for teardown/reopen while retaining every
+    // outcome, immutable-row, exactly-once and ledger assertion below.
+    let allowance = Duration::from_secs(if mode.starts_with("bass_ackwards_prd") {
+        180
+    } else {
+        90
+    });
+    let control = execute(&make, None, &format!("{mode} control"), allowance).await;
     assert!(
         control.terminal.iter().all(|t| !t.contains("|failed|")),
         "{mode}: control run failed: {:?}",
@@ -450,7 +464,7 @@ async fn sweep(mode: &str, make: impl Fn() -> Local<Rig>, human_points: usize, m
     assert!(plan.len() >= 2, "{mode}: too few boundaries {plan:?}");
     for crash_at in plan {
         let label = format!("{mode} crash {crash_at:?}");
-        let run = execute(&make, Some(crash_at), &label).await;
+        let run = execute(&make, Some(crash_at), &label, allowance).await;
         let before = run
             .before
             .as_ref()

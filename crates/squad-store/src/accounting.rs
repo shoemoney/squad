@@ -99,12 +99,15 @@ pub fn daily_max_text(max_micros: i64, spent_and_required: Option<(i64, i64)>) -
     text
 }
 /// Preserve the complete preflight numbers through a rolled-back admission.
-pub fn preview_refusal(estimated: f64, reserved: f64, max: i64) -> &'static str {
+pub fn preview_refusal(estimated: f64, reserved_micros: i64, max: i64, spent: i64) -> &'static str {
+    let common = daily_max_text(max, Some((spent, reserved_micros)));
+    let reserved = reserved_micros as f64 / 1e6;
     interned(format!(
-        "Expected cost ${estimated:.6}; reservation ${reserved:.6}; daily limit ${:.6}. The reservation exceeds the remaining daily budget. Choose fewer or cheaper members, shorten the prompt/history, wait until tomorrow, or raise SQUAD_DAILY_MAX_USD.",
+        "{common} Expected cost ${estimated:.6}; reservation ${reserved:.6}; daily limit ${:.6}. The reservation exceeds the remaining daily budget. Choose fewer or cheaper members, shorten the prompt/history, wait until tomorrow, or raise SQUAD_DAILY_MAX_USD.",
         max as f64 / 1e6
     ))
 }
+
 /// `StoreError::Domain` holds a `&'static str`; refusals repeat the same few
 /// texts, so each distinct one is kept once instead of being rebuilt per error.
 fn interned(text: String) -> &'static str {

@@ -117,8 +117,7 @@ async fn higher_attempt_replacement_deltas_precede_the_ordered_final() {
     let mut feed = room.subscribe();
     room.submit(f.request("@member0 stream with a retry")).await;
     f.finals(1).await;
-    tokio::time::sleep(Duration::from_millis(100)).await;
-    let items = drain(&mut feed);
+    let items = drain_settled(&mut feed, &room).await;
     let deltas: Vec<&Delta> = items
         .iter()
         .filter_map(|i| match i {

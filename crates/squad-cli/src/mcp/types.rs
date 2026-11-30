@@ -15,6 +15,21 @@ pub struct StartArgs {
     pub confirm: bool,
 }
 
+// Keep ordinary questions independent of future tournament-only options.
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct AskArgs {
+    /// The brief each entrant should answer.
+    pub prompt: String,
+    /// Member nicknames. Omit this field to use the full roster.
+    pub participants: Option<Vec<String>>,
+    /// Optional UUID used to retry the same start operation.
+    pub request_id: Option<String>,
+    /// Bypass the usual cost confirmation threshold; requires server --allow-self-confirm.
+    #[serde(default)]
+    pub confirm: bool,
+}
+
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ConfirmArgs {

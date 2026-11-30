@@ -14,7 +14,7 @@ use rmcp::{
 use serde_json::{Value, json};
 use squad_protocol::SquadConfig;
 use std::sync::Arc;
-use types::{ConfirmArgs, RunArgs, StartArgs};
+use types::{AskArgs, ConfirmArgs, RunArgs, StartArgs};
 
 #[derive(Clone)]
 pub struct SquadMcp {
@@ -69,7 +69,7 @@ impl SquadMcp {
             open_world_hint = true
         )
     )]
-    async fn squad_ask(&self, Parameters(args): Parameters<StartArgs>) -> CallToolResult {
+    async fn squad_ask(&self, Parameters(args): Parameters<AskArgs>) -> CallToolResult {
         result(self.backend.ask(args).await)
     }
 

@@ -13,10 +13,11 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
-- Tournament cost previews now forecast a normal first pass across the actual roster instead of charging every slot at the most expensive member’s maximum token use. Recent successful calls for the same model and work kind calibrate expected tokens at current prices. The all-retry and replay upper bound is separately labelled `worstCaseUsd`.
+- Tournament cost previews now forecast a normal first pass across the actual roster instead of charging every slot at the most expensive member’s maximum token use. Recent successful calls for the same model and work kind calibrate expected tokens at current prices. History sizes use UTF-8 bytes, including non-ASCII text. The all-retry and replay upper bound is separately labelled `worstCaseUsd`.
 - Forward assembled prompt estimates through the runtime wrappers so admission can reserve the actual bounded request instead of falling back to a full context window. Tournament judging keeps its fixed high reasoning allowance even when the configured judge binding is lower.
 - Tournament admission reserves a buffered forecast with at least one full bounded attempt. The ledger grows that pool only after checking the daily limit, atomically before each provider start. A large hypothetical retry budget no longer blocks an otherwise affordable run; work stops before a later call if it cannot fit. Started calls with unknown charges keep their reservations.
-- MCP daily-budget refusals retain the expected cost, reservation, limit and practical next steps. Document automatic session creation and the existing F7/scroll/export controls for finished contests after resume; both paths already work on the v0.6.0 base.
+- MCP daily-budget refusals preserve the daily-max/spend diagnostic and add the expected cost, reservation, limit and practical next steps. Document automatic session creation and the existing F7/scroll/export controls for finished contests after resume; both paths already work on the v0.6.0 base.
+- Make the retry feed test wait for durable publication instead of sleeping 100 ms. Keep the PRD recovery checks and allow their longer 28–29-call sweeps 180 seconds; observed runs were still progressing at the former 90-second deadline. These changes do not alter provider timeouts or budget enforcement.
 
 ## [0.6.0] - 2026-11-30
 
