@@ -89,7 +89,7 @@ fn doctor_loads_dotenv_defaults_without_exposing_key_and_rejects_bad_roster() {
     assert!(stdout(&output).contains("Terminal capabilities:"));
     assert_secret_absent(&output, &log);
     let output = invoke(root, &["models"], &[]);
-    assert_eq!(output.status.code(), Some(1));
+    assert_eq!(output.status.code(), Some(3));
     let stderr = std::str::from_utf8(&output.stderr).unwrap();
     assert_eq!(
         stderr.lines().next(),

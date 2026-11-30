@@ -467,7 +467,7 @@ fn missing_key_prints_the_message_and_never_enters_the_alternate_screen() {
     let root = tempfile::tempdir().unwrap();
     let mut pty = Pty::spawn(root.path(), None, &[]);
     let status = pty.wait_exit();
-    assert_eq!(status.exit_code(), 1);
+    assert_eq!(status.exit_code(), 3);
     let screen = pty.contents();
     assert!(
         screen
