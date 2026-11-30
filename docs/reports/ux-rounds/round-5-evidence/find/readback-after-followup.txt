@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b81-c40e-72df-b1ab-bc37d37486a6
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0          │READBACK
+idle W0 L0           │  Failed
+n/a tok · n/a        │  judge attempts exhausted
+member1 · 1          │  Run it again: edit and resubmit the contest command.
+idle W0 L0           │  Result: judge_attempts_exhausted
+n/a tok · n/a        │  Final spec
+member2 · 2          │  The service retains records.
+idle W0 L0           │  Convergence
+n/a tok · n/a        │  Round │ Version │ Readings │ Entries │ Resolved │ Open │ Cut
+member3 · 3          │  1 │ 1 │ 6 │ 0 │ 0 │ 0 │ 0
+idle W0 L0           │  Round 1
+n/a tok · n/a        │  /save · /export readback · F7 details
+member4 · 4
+idle W0 L0
+n/a tok · n/a
+member5 · 5
+idle W0 L0
+n/a tok · n/a
+perplexity · sonar-p
+idle W0 L0
+n/a tok · n/a
+
+
+
+
+
+
+
+
+
+
+readback · Failed · Partial: Final spec available; no ambiguity ledger
+/save · /export readback · F7 details · Esc dismiss
+Nothing is waiting; /continue resumes a paused plan or review.
+Try: @all $census Draft a plan
+Next: Correct the input using the error details, then press Enter.
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> /continue
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

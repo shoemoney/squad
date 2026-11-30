@@ -1,0 +1,30 @@
+[2m SQUAD   /   01a22b84-408d-74dd-b911-0c4ceeab0da5
+[0m~$0.00 [38;5;3m▱▱▱▱▱▱▱▱[39m $200.00 · pending $11.47 · remaining $188.52 · 3 unknown
+[1m[38;5;3mmember0 · 0     [0m [38;5;12m│[39m  [38;5;8m│ [39mQuoted evidence line 0.1.
+[1m[38;5;9merror [0;2mW0 L0[0m      [38;5;12m│[39m  [1mPoint 2.[0m Soak marker SOAK-0-2: the fixture answers at length so the transcript
+[1m[38;5;5mmember1 · 1     [0m [38;5;12m│[39m  has real wrapping, paging and search work to do. Latency budgets are only
+[1m[38;5;9merror [0;2mW0 L0[0m      [38;5;12m│[39m  honest when each message carries enough words to fill several screen rows,
+[1m[38;5;2mmember10 · 10   [0m [38;5;12m│[39m  with [38;5;3minline code[39m, a list and a quote.
+[1m[38;5;9merror [0;2mW0 L0[0m      [38;5;12m│[39m  • first item 0.2
+[1m[38;5;6mmember11 · 11   [0m [38;5;12m│[39m  • second item with a longer clause that wraps across the narrow 80-column
+[1m[38;5;9merror [0;2mW0 L0[0m      [38;5;12m│[39m  layout
+[1m[38;5;12mmember2 · 2     [0m [38;5;12m│[39m  [38;5;8m│ [39mQuoted evidence line 0.2.
+[1m[38;5;9merror [0;2mW0 L0[0m      [38;5;12m│[39m  [1mPoint 3.[0m Soak marker SOAK-0-3: the fixture answers at length so the transcript
+[1m[38;5;13mmember3 · 3     [0m [38;5;12m│[39m  has real wrapping, paging and search work to do. Latency budgets are only
+[2moff W0 L0[0m        [38;5;12m│[39m  honest when each message carries enough words to fill several screen rows,
+[1m[38;5;9mmember4 · 4     [0m [38;5;12m│[39m  with [38;5;3minline code[39m, a list and a quote.
+[1m[38;5;9merror [0;2mW0 L0[0m      [38;5;12m│[39m  • first item 0.3
+[1m[38;5;10mmember5 · 5     [0m [38;5;12m│[39m  • second item with a longer clause that wraps across the narrow 80-column
+[2moff W0 L0[0m        [38;5;12m│[39m  layout
+[1m[38;5;11mmember6 · 6     [0m [38;5;12m│[39m  [38;5;8m│ [39mQuoted evidence line 0.3.
+[1m[38;5;9merror [0;2mW0 L0[0m      [38;5;12m│[39m  [38;5;8m```text[39m
+[1m[38;5;12mmember7 · 7     [0m [38;5;12m│[39m  [38;5;7msoak block[39m
+[1m[38;5;9merror [0;2mW0 L0[0m      [38;5;12m▌[39m  [38;5;7m  indented line[39m
+[38;5;3m+2 more · scroll[39m [38;5;12m [39m
+F5 opens the Crosscheck grid · run $crosscheck first
+Next: Check model configuration with squad doctor or choose another @member.
+
+[38;5;3mEsc close
+[1m─ Input · To squad · quotes 0 [0;2m──────────────────────────────────────────────────────────────────────
+[0m> [2m@all your question…  ·  F1 help[0m
+[2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

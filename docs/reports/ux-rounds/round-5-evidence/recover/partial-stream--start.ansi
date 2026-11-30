@@ -1,0 +1,24 @@
+[2m SQUAD   /   01a22b7f-863e-705d-b224-aa6dfce228dd
+[0m$0.00 [38;5;221m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.00 · remaining $200.00
+[1m[38;5;173mmember0 · 0     [0m [2m╭[1m[38;5;221m Start here [0;2m─────────────────────────────────────────────────╮
+idle W0 L0[0m       [2m│[0m [2mAsk everyone: [0m@all <question>                               [2m│
+[0;1m[38;5;141mmember1 · 1     [0m [2m│[0m [2mAsk one: [0m@member0 …                                         [2m│
+idle W0 L0[0m       [2m│[0m [2mRun a contest: [0mtype $ to see 18 modes                       [2m│
+[0;1m[38;5;36mmember2 · 2     [0m [2m│[0m [2mCtrl+P commands · F1 help · Ctrl+C quit[0m                     [2m│
+idle W0 L0[0m       [2m│[0m [2mTIP: [0m@all what's the most underrated Unix command?          [2m│
+[0;1m[38;5;69mmember3 · 3     [0m [2m╰─────────────────────────────────────────────────────────────╯
+idle W0 L0[0m
+[1m[38;5;189mmember4 · 4     [0m
+[2midle W0 L0[0m
+[1m[38;5;205mmember5 · 5     [0m
+[2midle W0 L0[0m
+[1m[38;5;149mperplexity · son[0m
+[2midle W0 L0[0m
+
+Next: Write @all and a question, then press Enter.
+
+
+[38;5;221m
+[1m─ Input · To squad · quotes 0 [0;2m──────────────────────────────────────────────────
+[0m> [2m@all your question…  ·  F1 help[0m
+[2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

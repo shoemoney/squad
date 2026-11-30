@@ -1,0 +1,24 @@
+[2m SQUAD   /   01a22b80-3a41-7610-98e7-d82c789defe3
+[0m$0.00 [38;5;221m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.00 · remaining $199.99
+[1m[38;5;173mmember0 · 0     [38;5;221m┃[0m│[1mme · complete
+[0;2midle W0 L0[0m      [1m[38;5;221m┃[0m│  Why test software?
+[1m[38;5;141mmember1 · 1     [38;5;221m┃[0m
+[2midle W0 L0[0m      [1m[38;5;221m┃[0m[38;5;173m│[1mmember0 · incomplete · failed
+[38;5;36mmember2 · 2     [38;5;221m┃[0m[38;5;173m│[39m  Error: PROVIDER_ERROR (HTTP 500): Synthetic fixture
+[2midle W0 L0[0m      [1m[38;5;221m┃[0m[38;5;173m│[39m  failure
+[1m[38;5;69mmember3 · 3     [38;5;221m┃[0m[38;5;173m│[39m  Temporary provider problem. F6, then ↑/↓ to this reply,
+[2midle W0 L0[0m      [1m[38;5;221m┃[0m[38;5;173m│[39m  then t to retry, or ask another @member.
+[1m[38;5;189mmember4 · 4     [38;5;221m┃[0m[38;5;173m│[39m  — Output stopped: this reply did not finish.
+[2midle W0 L0[0m      [1m[38;5;221m┃[0m[38;5;173m [39m
+[1m[38;5;205mmember5 · 5     [38;5;221m┃[0m[38;5;141m│[1mmember1 · complete
+[0;2midle W0 L0[0m      [1m[38;5;221m┃[0m[38;5;141m│[39m  SOURCE_fixture/member1
+[1m[38;5;149mperplexity · son[38;5;221m┃[0m[38;5;141m [39m
+[2midle W0 L0[0m      [1m[38;5;221m┃[0m
+                [1m[38;5;221m┃[0m
+Focus a member reply to retry it
+Next: Temporary provider problem. F6, then ↑/↓ to this reply, then t to retry,
+or ask another @member.
+[38;5;221mEsc close
+[2m[39m─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+[0m> [2m@all your question…  ·  F1 help[0m
+[2mTRANSCRIPT · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands

@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b82-d18a-73f1-9ca1-e0ab96ee3408
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0          │RANK
+idle W0 L0           │  Complete
+n/a tok · n/a        │  ranked
+member1 · 1          │  Save the result: /save
+idle W0 L0           │  Result: ranked
+n/a tok · n/a        │  ORDER
+member2 · 2          │  1. I2 — feature B (score 0.42; 4–2)
+idle W0 L0           │  close gap (60.2% implied win chance)
+n/a tok · n/a        │  2. I3 — feature C (score 0.00; 3–3)
+member3 · 3          │  close gap (60.2% implied win chance)
+idle W0 L0           │  3. I1 — feature A (score -0.42; 2–4)
+n/a tok · n/a        │  Why the top items
+member4 · 4          │  • I2: Supported by the pairwise comparisons
+idle W0 L0           │  • I3: Supported by the pairwise comparisons
+n/a tok · n/a        │  • I1: Supported by the pairwise comparisons
+member5 · 5          │  Caveats: Close gaps are uncertain
+idle W0 L0           │  /save · /export rank · F7 details
+n/a tok · n/a
+perplexity · sonar-p
+idle W0 L0
+n/a tok · n/a
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+rank · Complete · Top choice: feature B
+/save · /export rank · F7 details · Esc dismiss
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

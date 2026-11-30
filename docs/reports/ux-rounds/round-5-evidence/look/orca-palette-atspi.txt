@@ -1,0 +1,86 @@
+desktop frame main
+ application xdg-desktop-portal-gtk
+ application org.gnome.Terminal
+  frame squad-look-orca
+   filler 
+    menu bar 
+     menu File
+      menu item New Tab
+      menu item New Window
+      separator 
+      menu item Close Tab
+      menu item Close Window
+     menu Edit
+      menu item Copy
+      menu item Copy as HTML
+      menu item Paste
+      separator 
+      menu item Select All
+      separator 
+      menu item Preferences
+     menu View
+      check menu item Show Menubar
+      check menu item Full Screen
+      separator 
+      menu item Zoom In
+      menu item Normal Size
+      menu item Zoom Out
+     menu Search
+      menu item Find…
+      menu item Find Next
+      menu item Find Previous
+      menu item Clear Highlight
+     menu Terminal
+      check menu item Read-Only
+      separator 
+      menu item Reset
+      menu item Reset and Clear
+      separator 
+      menu item 1. 80×24
+      menu item 2. 80×43
+      menu item 3. 132×24
+      menu item 4. 132×43
+     menu Help
+      menu item Contents
+      menu item About
+    page tab list 
+     page tab 
+      panel 
+       filler 
+        terminal Terminal
+TEXT:
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+  ┌Commands──────────────────────────────────────────────────────────────────────────────────────┐  
+  │Filter:                                                                                       │  
+  │> Clear and repaint the screen                                                    runs Ctrl+L │  
+  │  Suspend unavailable: notice explains Ctrl+C to quit                             runs Ctrl+Z │  
+  │  Help                                                                                runs F1 │  
+  │  help                                                                                 runs ? │  
+  │  Close / stop / dismiss outcome                                                     runs Esc │  
+  │  Focus                                                                               runs F6 │  
+  │  Models                                                                              runs F8 │  
+  │  Details                                                                             runs F7 │  
+  │  Grid                                                                                runs F5 │  
+  │  Trace claim                                                                         runs F9 │  
+  │  Debug                                                                              runs F12 │  
+  │  Page up                                                                           runs PgUp │  
+  │  Page down                                                                         runs PgDn │  
+  │Clear and repaint the screen                                                                  │  
+  │Up / Down move · PgUp / PgDn page                                                             │  
+  │Enter run / insert · Esc close · 1 of 145                                                     │  
+  │                                                                                              │  
+  └──────────────────────────────────────────────────────────────────────────────────────────────┘  
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+
+        filler 
+         scroll bar 
+ application gnome-terminal
+ application orca

@@ -1,0 +1,42 @@
+SQUAD   /   01a22b7f-14cf-7766-9527-b7f9b46de9cd
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00
+member0 · 0          ╭ Start here ──────────────────────────────────────────────────────────────╮
+idle W0 L0           │ Ask everyone: @all <question>                                            │
+n/a tok · n/a        │ Ask one: @member0 …                                                      │
+member1 · 1          │ Run a contest: type $ to see 18 modes                                    │
+idle W0 L0           │ Ctrl+P commands · F1 help · Ctrl+C quit                                  │
+n/a tok · n/a        │ TIP: @all what's the most underrated Unix command?                       │
+member10 · 10        ╰──────────────────────────────────────────────────────────────────────────╯
+idle W0 L0
+n/a tok · n/a
+member11 · 11
+idle W0 L0
+n/a tok · n/a
+member2 · 2
+idle W0 L0
+n/a tok · n/a
+member3 · 3
+idle W0 L0
+n/a tok · n/a
+member4 · 4
+idle W0 L0
+n/a tok · n/a
+member5 · 5
+idle W0 L0
+n/a tok · n/a
+member6 · 6
+idle W0 L0
+n/a tok · n/a
+member7 · 7
+idle W0 L0
+n/a tok · n/a
+
+
++2 more · scroll
+Next: Write @all and a question, then press Enter.
+
+
+
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

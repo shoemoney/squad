@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b81-6eb6-7471-9559-5d7107647ac1
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0          │DECIDE
+idle W0 L0           │  Complete
+n/a tok · n/a        │  The contest has finished.
+member1 · 1          │  Save the result: /save
+idle W0 L0           │  OPTIONS
+n/a tok · n/a        │  • o1: SQLite —
+member2 · 2          │  • o2: PostgreSQL —
+idle W0 L0           │  RUBRIC
+n/a tok · n/a        │  Criterion │ Definition │ Weight │ Support
+member3 · 3          │  c1: Cost │ Higher scores are better │ 60% │ 6
+idle W0 L0           │  c2: Reliability │ Higher scores are better │ 40% │ 6
+n/a tok · n/a        │  Winner: o1
+member4 · 4          │  robust · margin 3.0000 · 6 members rank the leader first
+idle W0 L0           │  Option │ Total
+n/a tok · n/a        │  o1 │ 8.0000
+member5 · 5          │  o2 │ 5.0000
+idle W0 L0           │  SCORES (* contested: score range ≥ 4)
+n/a tok · n/a        │  Criterion │ o1 │ o2
+perplexity · sonar-p │  c1 │ 8.00 │ 5.00
+idle W0 L0           │  c2 │ 8.00 │ 5.00
+n/a tok · n/a        │  WHAT FLIPS IT
+                     │  Removed criterion │ Ranking
+                     │  c1 │ o1 (8.0000) > o2 (5.0000)
+                     │  c2 │ o1 (8.0000) > o2 (5.0000)
+                     │  Criterion │ Rival │ Overtakes when weight
+                     │  Dropped criteria
+                     │  Flip conditions
+                     │  Dissents
+                     │  Evidence gaps
+                     │  • Validate cost estimates
+                     │  /save · /export decide · F7 details
+
+
+
+
+decide · Complete · Winner: SQLite
+/save · /export decide · F7 details · Esc dismiss
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

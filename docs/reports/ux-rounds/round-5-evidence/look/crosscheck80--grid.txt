@@ -1,0 +1,24 @@
+SQUAD   /   01a22b84-1986-7174-91f6-4c55a658f271
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $200.00
+member0 · 0      ╭ Start here ─────────────────────────────────────────────────╮
+idle W0 L0       │ Ask everyone: @all <question>                               │
+member1 · 1      │ Ask one: @member0 …                                         │
+idle W0 L0       │ Run a contest: type $ to see 18 modes                       │
+member10 · 10    │ Ctrl+P commands · F1 help · Ctrl+C quit                     │
+idle W0 L0       ╰─────────────────────────────────────────────────────────────╯
+member11 · 11
+idle W0 L0
+member2 · 2
+idle W0 L0
+member3 · 3
+idle W0 L0
++6 more · scroll
+F5 opens the Crosscheck grid · run $crosscheck first
+Next: Read the error details; use /help for available actions.
+
+Esc close
+─ Input · To @member0 @member1 @member10 @member11 @member2 @member3  line 3/3 ─
+> @all $crosscheck Maintain service.
+  --
+  Keep the service available; no extra staff.
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -1,0 +1,42 @@
+ SQUAD   /   01a22b86-6519-7052-90c3-8d5bd84068c5
+$0.00 ▱▱▱▱▱▱▱▱ $200.┌ Help · Esc / ? / F1 close ───────────────────────────────────────────────────────────────────────┐
+member0 · 0         │Retry a failed reply                                                                              │
+idle W0 L0          │/help error: Find the cause and fix before retrying                                               │
+n/a tok · n/a       │Press F6, then Up/Down to the failed ordinary reply, then t to retry it once. A cancelled reply   │
+member1 · 1         │must be sent again; a failed contest must be rerun from its mode example.                         │
+idle W0 L0          │Tip: Only a failed, ordinary, non-superseded reply is retryable. A retry that already replaced the│
+n/a tok · n/a       │reply cannot be repeated on that original.                                                        │
+member2 · 2         │Local keys                                                                                        │
+idle W0 L0          │F6: Focus                                                                                         │
+n/a tok · n/a       │Up: Previous                                                                                      │
+member3 · 3         │Down: Next                                                                                        │
+idle W0 L0          │t: Retry reply                                                                                    │
+n/a tok · n/a       │g: Global keys                                                                                    │
+member4 · 4         │                                                                                                  │
+idle W0 L0          │                                                                                                  │
+n/a tok · n/a       │                                                                                                  │
+member5 · 5         │                                                                                                  │
+idle W0 L0          │                                                                                                  │
+n/a tok · n/a       │                                                                                                  │
+perplexity · sonar-p│                                                                                                  │
+idle W0 L0          │                                                                                                  │
+n/a tok · n/a       │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+Next: Write @all and│                                                                                                  │
+                    │                                                                                                  │
+                    │                                                                                                  │
+Esc close           │Topics: Retry a failed reply · / search · Tab index                                               │
+─ Input · To squad ·│1-12 of 12 · end                                                                                  │────────────────────
+> @all your question└ PgUp/PgDn scroll · Tab index · / search · g globals ─────────────────────────────────────────────┘
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
