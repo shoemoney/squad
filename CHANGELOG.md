@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- Default setup to runtime tools with optional development tools, offer OS configuration paths, and finish successful installs when only an API key is missing.
+
 - Keep JSON confirmation noninteractive, report otherwise silent member failures, and format CLI argument failures as JSON records.
 
 - Keep sanitized MCP configuration and lock-owner details with structured fixes, and document automatic paid starts at the confirmation threshold and the daily budget cap.
