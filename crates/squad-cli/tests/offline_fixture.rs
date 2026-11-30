@@ -215,7 +215,7 @@ mode!(
 
 #[test]
 fn list_names_every_scenario() {
-    assert_eq!(offline::SCENARIOS.len(), 11);
+    assert_eq!(offline::SCENARIOS.len(), 12);
     for name in [
         "happy",
         "slow",
@@ -228,6 +228,7 @@ fn list_names_every_scenario() {
         "accounting-timeout",
         "one-member-offline",
         "human-steps",
+        "peer-jury",
     ] {
         assert!(offline::SCENARIOS.contains(&name));
     }

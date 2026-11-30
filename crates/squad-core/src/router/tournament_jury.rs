@@ -65,7 +65,18 @@ pub fn redact_author(text: &str, nick: &MemberNick, tokens: &[String]) -> String
         .case_insensitive(true)
         .build()
         .expect("escaped nick")
-        .replace_all(&text, "[redacted]")
+        .replace_all(&text, |caps: &regex::Captures<'_>| {
+            let m = caps.get(0).expect("whole match");
+            let before = text[..m.start()].chars().next_back();
+            let after = text[m.end()..].chars().next();
+            if before.is_none_or(|c| !c.is_alphanumeric())
+                && after.is_none_or(|c| !c.is_alphanumeric())
+            {
+                "[redacted]".to_owned()
+            } else {
+                m.as_str().to_owned()
+            }
+        })
         .into_owned()
 }
 fn median(v: &[u8]) -> f64 {
@@ -496,18 +507,7 @@ fn complete(
             .enumerate()
             .map(|(i, n)| {
                 let score = p.scores.iter().find(|v| &v.entrant == n);
-                let critiques = p
-                    .ballots
-                    .iter()
-                    .enumerate()
-                    .filter_map(|(i, b)| {
-                        let r = b.response.as_ref()?;
-                        let l = &b.labels.iter().find(|(_, target)| target == n)?.0;
-                        let row = r.ranking.iter().find(|v| &v.label == l)?;
-                        Some(format!("Voter {}: {}", i + 1, row.critique))
-                    })
-                    .collect::<Vec<_>>()
-                    .join("\n");
+                let critiques = feedback(s.contest_id, s.round, n, &p);
                 TournamentRank {
                     nick: n.clone(),
                     rank: i as u32 + 1,
@@ -566,4 +566,35 @@ pub fn backup_loser(
         "lower previous-round score"
     };
     Some((loser.clone(), rule))
+}
+
+/// Anonymous labels are dense within this entrant's feedback, and their order
+/// cannot be inferred from the public roster order.
+pub fn feedback(
+    id: ContestId,
+    round: u32,
+    entrant: &MemberNick,
+    p: &TournamentPeerRound,
+) -> String {
+    let mut critiques = p
+        .ballots
+        .iter()
+        .filter_map(|b| {
+            let r = b.response.as_ref()?;
+            let label = &b.labels.iter().find(|(_, target)| target == entrant)?.0;
+            let row = r.ranking.iter().find(|r| &r.label == label)?;
+            Some((
+                squad_store::commit::digest(&("feedback", id, round, entrant, &b.voter))
+                    .expect("digest"),
+                redact_author(&row.critique, &b.voter, &[]),
+            ))
+        })
+        .collect::<Vec<_>>();
+    critiques.sort_by(|a, b| a.0.cmp(&b.0));
+    critiques
+        .into_iter()
+        .enumerate()
+        .map(|(i, (_, c))| format!("Voter {}: {c}", i + 1))
+        .collect::<Vec<_>>()
+        .join("\n")
 }

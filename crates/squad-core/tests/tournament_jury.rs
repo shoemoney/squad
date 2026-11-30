@@ -189,3 +189,39 @@ fn no_ballots_has_no_median() {
             .all(|s| s.ballots == 0 && s.median.is_none())
     );
 }
+
+#[test]
+fn feedback_is_dense_anonymous_and_contains_only_this_entrants_critiques() {
+    use squad_core::router::tournament_jury::feedback;
+    let mut p = poll(4, 4);
+    p.ballots[0].response = None;
+    for b in &mut p.ballots {
+        if let Some(r) = &mut b.response {
+            for row in &mut r.ranking {
+                let target = &b.labels.iter().find(|(l, _)| l == &row.label).unwrap().1;
+                row.critique = if target == &n("member1") {
+                    format!("Strong; add tests. From {}", b.voter)
+                } else {
+                    "competitor-secret".into()
+                };
+            }
+        }
+    }
+    let id = ContestId::new();
+    let text = feedback(id, 2, &n("member1"), &p);
+    assert_eq!(text, feedback(id, 2, &n("member1"), &p));
+    assert!(text.contains("Voter 1:") && text.contains("Voter 2:"));
+    assert!(!text.contains("Voter 3:") && !text.contains("Voter 4:"));
+    assert!(!text.contains("competitor-secret"));
+    assert!(!text.contains("member"));
+    assert_eq!(text.matches("Strong; add tests").count(), 2);
+}
+
+#[test]
+fn short_nicks_do_not_erase_letters_inside_ordinary_words() {
+    use squad_core::router::tournament_jury::redact_author;
+    assert_eq!(
+        redact_author("A plan for a data lab; draft_a.", &n("a"), &[]),
+        "[redacted] plan for [redacted] data lab; draft_[redacted]."
+    );
+}
