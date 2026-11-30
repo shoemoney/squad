@@ -867,26 +867,26 @@ fn allocate(
             _ => return Err(invalid()),
         };
         // Scrub all strings while preserving ids, enums and numbers in authorized data.
-        fn redact(v: &mut serde_json::Value, setup: &ForecastSetup) {
+        fn redact(v: &mut serde_json::Value, redactor: &script::Blind) {
             match v {
-                serde_json::Value::String(s) => *s = script::blind(s, setup),
+                serde_json::Value::String(s) => *s = redactor.apply(s),
                 serde_json::Value::Array(a) => {
                     for x in a {
-                        redact(x, setup)
+                        redact(x, redactor)
                     }
                 }
                 serde_json::Value::Object(o) => {
                     for (key, x) in o {
                         if !["label", "labels", "citedLabels", "direction"].contains(&key.as_str())
                         {
-                            redact(x, setup)
+                            redact(x, redactor)
                         }
                     }
                 }
                 _ => {}
             }
         }
-        redact(&mut data, setup);
+        redact(&mut data, &script::Blind::new(setup));
         data["wordLimit"] = serde_json::json!(match kind {
             WorkKind::ForecastFrame => 300,
             WorkKind::ForecastRevise => 200,

@@ -448,6 +448,15 @@ async fn hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recov
     .await;
     let mut pty = Pty::spawn(root.path(), Some(&fresh), &[]);
     pty.wait_for("recovered replies", |s| s.matches("Recovered").count() >= 2);
+    // Visible deltas precede the provider finish/usage and durable result commit.
+    let deadline = squad_test_support::Deadline::new(WAIT, "pty.rs recovered work commit");
+    while work_statuses(root.path())
+        .iter()
+        .any(|(_, status)| status != "completed")
+    {
+        deadline.check("recovered work never committed");
+        std::thread::sleep(POLL);
+    }
     pty.send(b"\x03");
     assert_eq!(pty.wait_exit().exit_code(), 0);
     assert_restored(&pty);
