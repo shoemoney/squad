@@ -106,7 +106,12 @@ pub fn usage() -> Value {
     json!({"prompt_tokens": 11, "completion_tokens": 17, "total_tokens": 28,
         "completion_tokens_details": {"reasoning_tokens": 12}, "cost": 0.000045})
 }
-pub fn event(value: Value) -> String {
+pub fn event(mut value: Value) -> String {
+    if value.get("choices").is_some() {
+        value["provider"] = json!("Mistral");
+        value["system_fingerprint"] = json!("fixture-fingerprint");
+        value["service_tier"] = json!("default");
+    }
     format!("data: {value}\r\n\r\n")
 }
 pub fn stream_body(text: &str, finish: &str) -> String {

@@ -8,6 +8,10 @@ All notable changes to Squad will be documented in this file, following
 
 ## [0.6.0] - 2026-11-30
 
+### Fixed
+
+- Keep stream accounting bounded per reply: routing fields no longer create stored events on every chunk. Preserve citations and Sources, and avoid unchanged settlement writes.
+
 ### Added
 
 - Perplexity Sonar Pro Search as the seventh default room member (`@perplexity`, `SQUAD_MODEL_PERPLEXITY`); preserve streamed provider citations and show ordinary-reply sources.

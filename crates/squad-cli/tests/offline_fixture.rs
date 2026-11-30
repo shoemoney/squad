@@ -604,6 +604,20 @@ async fn seven_member_all_and_perplexity_replies_preserve_sources_and_actual_cos
     let events = squad_store::events::page(&db, None, usize::MAX).unwrap();
     let sources=events.iter().filter(|e| matches!(&e.content,EnvelopePayload::MessageFinal(m) if m.content.contains("Sources\n- https://example.com/fixture-source"))).count();
     assert_eq!(sources, 2);
+    let accounts = events
+        .iter()
+        .filter(|e| matches!(e.content, EnvelopePayload::UsageRecord(_)))
+        .count();
+    let budgets = events
+        .iter()
+        .filter(|e| matches!(e.content, EnvelopePayload::BudgetState(_)))
+        .count();
+    eprintln!(
+        "eight replies: {accounts} UsageRecord events, {budgets} BudgetState events, {} total events",
+        events.len()
+    );
+    assert!(accounts <= 8 * 6, "per-chunk accounting: {accounts}");
+
     assert!(events.iter().any(|e| matches!(&e.content,EnvelopePayload::UsageRecord(u) if u.provider_metadata.contains_key("citations") && u.provider_metadata.contains_key("search_results"))));
     room.shutdown().await.unwrap();
 }

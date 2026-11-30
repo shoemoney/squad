@@ -2521,3 +2521,5 @@ Squad embeds two FIGlet fonts, **Standard** and **Small**, for its banners. They
 <sub>Built with Rust, Ratatui and a healthy fear of surprise invoices. Star the repo if a judge ever ruled in your favour. ⭐</sub>
 
 </div>
+
+Streamed citations and search results are saved with the reply and shown as Sources. Repeated provider routing fields do not create per-chunk accounting events.

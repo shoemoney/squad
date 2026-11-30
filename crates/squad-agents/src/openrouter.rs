@@ -641,10 +641,10 @@ impl OpenRouterClient {
                         if model_not_found(&value) { Err(TransportError::ModelNotFound)?; }
                         Err(TransportError::Provider(code))?;
                     }
-                    // Preserve provider extensions instead of silently discarding
-                    // citations, search results, or future top-level fields.
+                    // Only product metadata belongs in durable accounting. Routing
+                    // diagnostics repeat on every chunk and are not response sources.
                     let fields = value.as_object().into_iter().flatten()
-                        .filter(|(key, _)| !matches!(key.as_str(), "id" | "model" | "choices" | "usage" | "object" | "created"))
+                        .filter(|(key, _)| matches!(key.as_str(), "citations" | "search_results"))
                         .map(|(key, value)| (key.clone(), value.clone())).collect::<std::collections::BTreeMap<_, _>>();
                     if !fields.is_empty() { yield StreamEvent::ResponseMetadata { fields }; }
                     let id = value.get("id").and_then(Value::as_str).map(str::to_owned);

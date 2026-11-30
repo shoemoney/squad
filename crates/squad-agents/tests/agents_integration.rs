@@ -19,6 +19,7 @@ struct Fixture {
     requests: Mutex<Vec<ExecutorRequest>>,
     status: Mutex<WorkStatus>,
     reject_result: bool,
+    reject_account_after_start: bool,
 }
 impl Fixture {
     fn new(nick: &str, text: &str) -> Arc<Self> {
@@ -43,6 +44,7 @@ impl Fixture {
             requests: Mutex::new(vec![]),
             status: Mutex::new(WorkStatus::Queued),
             reject_result: false,
+            reject_account_after_start: false,
         })
     }
     fn context(self: &Arc<Self>) -> (AgentContext, tokio::sync::mpsc::Sender<Wakeup>) {
@@ -160,6 +162,11 @@ impl ExecutorSubmit for Fixture {
                 ExecutorRequest::Result { .. } => {
                     *self.status.lock().unwrap() = WorkStatus::Completed;
                     accepted()
+                }
+                ExecutorRequest::Account { record, .. }
+                    if self.reject_account_after_start && record.provider_request_id.is_some() =>
+                {
+                    RequestResult::Internal(InternalResult::NoWork)
                 }
                 ExecutorRequest::Failed { .. } => {
                     *self.status.lock().unwrap() = WorkStatus::Failed;
@@ -956,5 +963,89 @@ async fn exhausted_empty_answers_surface_reason_and_retain_both_charges() {
         !requests
             .iter()
             .any(|r| matches!(r, ExecutorRequest::Result { .. }))
+    );
+}
+
+#[tokio::test]
+async fn repeated_provider_fields_have_bounded_accounting() {
+    for chunks in [100, 1] {
+        let server = fake::FakeOpenRouter::start().await;
+        let mut body = String::new();
+        for _ in 0..chunks {
+            body.push_str(&fake::event(
+                serde_json::json!({"id":"gen-fixed", "model":fake::MODEL,
+                "provider":"Mistral", "system_fingerprint":"fp", "service_tier":"default",
+                "citations":["https://example.com/source"],
+                "choices":[{"delta":{"content":"x"}}]}),
+            ));
+        }
+        body.push_str(&fake::stream_body("done", "stop"));
+        server.completions(vec![fake::raw_sse(body)]).await;
+        let f = Fixture::new("alice", "current");
+        let (ctx, _tx) = f.context();
+        let grant = f.grant.lock().unwrap().clone();
+        let output = squad_agents::agents::stream_attempt(
+            &ctx,
+            &grant,
+            &OpenRouterClient::new(&server.base_url(), "fixture-key").unwrap(),
+            executor(&server).request.clone(),
+            CancellationToken::new(),
+            false,
+        )
+        .await
+        .unwrap();
+        assert!(
+            output
+                .content
+                .contains("Sources\n- https://example.com/source")
+        );
+        let requests = f.requests.lock().unwrap();
+        let accounts: Vec<_> = requests
+            .iter()
+            .filter_map(|r| match r {
+                ExecutorRequest::Account { record, .. } => Some(record),
+                _ => None,
+            })
+            .collect();
+        assert!(
+            accounts.len() <= 6,
+            "{chunks} chunks submitted {} accounts",
+            accounts.len()
+        );
+        assert!(
+            accounts
+                .last()
+                .unwrap()
+                .provider_metadata
+                .get("provider")
+                .is_none()
+        );
+    }
+}
+
+#[tokio::test]
+async fn accounting_rejection_after_dispatch_never_retries_a_paid_call() {
+    use squad_agents::worker::WorkExecutor;
+    let server = fake::FakeOpenRouter::start().await;
+    server
+        .completions(vec![fake::streaming("paid", "stop")])
+        .await;
+    let mut f = Fixture::new("alice", "current");
+    Arc::get_mut(&mut f).unwrap().reject_account_after_start = true;
+    let (ctx, _tx) = f.context();
+    let grant = f.grant.lock().unwrap().clone();
+    assert!(
+        executor(&server)
+            .execute(&ctx, grant, CancellationToken::new())
+            .await
+            .is_err()
+    );
+    assert_eq!(server.captured_bodies().await.len(), 1);
+    assert!(
+        !f.requests
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|r| matches!(r, ExecutorRequest::StartAttempt { attempt: 2, .. }))
     );
 }
