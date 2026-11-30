@@ -497,3 +497,18 @@ async fn malformed_members_report_mode_invalid_output() {
     )
     .await;
 }
+
+#[tokio::test]
+async fn leftover_slow_catalog_has_no_completion_delay() {
+    let server = offline::OfflineServer::start("slow", 0, 2000)
+        .await
+        .unwrap();
+    let response = tokio::time::timeout(
+        Duration::from_secs(1),
+        reqwest::get(format!("{}models", server.base_url)),
+    )
+    .await
+    .expect("catalog must not inherit the two-second completion delay")
+    .unwrap();
+    assert!(response.status().is_success());
+}

@@ -336,7 +336,7 @@ async fn serve(
             &event(json!({"choices":[],"usage":u})),
         );
     }
-    if scenario == "slow" {
+    if scenario == "slow" && path == "/api/v1/chat/completions" {
         tokio::time::sleep(Duration::from_millis(delay_ms)).await;
     }
     tokio::time::sleep(reply.delay).await;

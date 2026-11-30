@@ -19,6 +19,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Keep slow-fixture delays on chat completions, wait for rendered settings acknowledgements in PTY audits, and allow finite CI headroom for six-member decision repairs.
+
 - Create TUI and CLI exports privately (0600), preserving or tightening existing destination permissions.
 
 - Bare contest exports resolve the latest contest of the requested mode, including failed and resumed contests, before opening the destination editor; missing targets explain what is absent.
