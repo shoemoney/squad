@@ -1,0 +1,45 @@
+name: Update Homebrew tap
+
+on:
+  workflow_call:
+    inputs:
+      plan:
+        required: true
+        type: string
+    secrets:
+      HOMEBREW_TAP_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    runs-on: ubuntu-22.04
+    # This tap has only a stable formula. Check again inside the script.
+    if: ${{ !fromJson(inputs.plan).announcement_is_prerelease }}
+    concurrency:
+      group: homebrew-tap
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Propose stable formula update
+        id: update
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          RELEASE_TAG: ${{ fromJson(inputs.plan).announcement_tag }}
+        run: |
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo '::error::Set HOMEBREW_TAP_TOKEN in shoemoney/squad repository Actions secrets (tap Contents and Pull requests write).'
+            exit 1
+          fi
+          ./scripts/update-homebrew-tap.sh "$RELEASE_TAG"
+      - name: Report tap failure without failing the release
+        if: ${{ always() && steps.update.outcome == 'failure' }}
+        run: |
+          echo '::error::Homebrew tap update failed. The release is published; inspect the update step and rerun after fixing it.'
+          echo '### Homebrew tap update failed' >> "$GITHUB_STEP_SUMMARY"
+          echo 'The release is published. Inspect the update step, fix HOMEBREW_TAP_TOKEN or the reported asset/API error, then rerun failed jobs or run scripts/update-homebrew-tap.sh <tag> locally.' >> "$GITHUB_STEP_SUMMARY"

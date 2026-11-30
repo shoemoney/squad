@@ -6,6 +6,10 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Fixed
+
+- Stable releases now propose Homebrew tap updates from published assets and checksum files, with a dry run, retry support, and visible errors that leave the release intact. Prereleases never replace the stable formula.
+
 ## [0.5.0] - 2026-11-29
 
 ### Added
