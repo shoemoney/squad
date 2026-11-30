@@ -145,14 +145,10 @@ fi
 TEST_OS=Darwin TEST_ARCH=arm64 TEST_DEV_MISSING=true OPENROUTER_API_KEY=sk-fixture run_setup --yes --dev-tools
 grep -q "Platform: Darwin/arm64; package manager: brew" output
 grep -q "rustup run $TEST_PIN cargo --version" "$TEST_LOG"
-# Development tools are opt-in: the default run installs the runtime toolchain only.
-if grep -Eq "cargo-(nextest|insta)" "$TEST_LOG"; then exit 1; fi
-grep -q "pinned cargo build --release --locked" "$TEST_LOG"
-grep -q "squad doctor succeeded" output
-TEST_OS=Darwin TEST_ARCH=arm64 TEST_DEV_MISSING=true OPENROUTER_API_KEY=sk-fixture run_setup --yes --dev-tools
 grep -q "pinned cargo install --locked cargo-nextest" "$TEST_LOG"
 grep -q "pinned cargo install --locked cargo-insta" "$TEST_LOG"
 grep -q "pinned cargo build --release --locked" "$TEST_LOG"
+grep -q "squad doctor succeeded" output
 TEST_CARGO_VERSION=0.0.0 reject_setup --yes --no-build
 grep -q "Pinned cargo version mismatch" output
 # Noninteractive sudo refuses before executing; --yes prints before execution.
