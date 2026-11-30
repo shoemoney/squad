@@ -11,13 +11,26 @@ def capture():
     return tmux('capture-pane', '-p', '-t', 'keys', capture_output=True, text=True).stdout
 def send(*keys):
     tmux('send-keys', '-t', 'keys', *keys)
-def wait_changed(previous):
+def wait_until(predicate):
     deadline = time.monotonic() + 2
     while time.monotonic() < deadline:
         value = capture()
-        if value != previous: return value
+        if predicate(value): return value
         time.sleep(.001)
-    raise RuntimeError('no changed frame within 2 seconds')
+    raise RuntimeError('no acknowledged frame within 2 seconds: ' + value)
+def body(value):
+    return '\n'.join(line.split('│', 1)[1] for line in value.splitlines() if '│' in line)
+def wait_changed(previous):
+    return wait_until(lambda value: body(value) != body(previous))
+def prepare_frame(key, n):
+    # End may already be at the bottom. A following editor marker acknowledges
+    # processing without requiring a no-op navigation to change the viewport.
+    marker = f'probe{n:03}'
+    send(key)
+    send('-l', marker)
+    wait_until(lambda value: marker in value)
+    send(*(['BSpace'] * len(marker)))
+    wait_until(lambda value: '> @all your question…' in value)
 with tempfile.TemporaryDirectory(prefix='r4h-keys-') as root:
     shutil.copytree(seed, root+'/data')
     provider = subprocess.Popen([fixture, '--scenario', 'happy'], stdout=subprocess.PIPE, text=True)
@@ -35,24 +48,21 @@ with tempfile.TemporaryDirectory(prefix='r4h-keys-') as root:
             if time.monotonic()>deadline: raise RuntimeError('history unavailable')
             time.sleep(.01)
         time.sleep(.1)
-        bottom_frame = capture()
         for key, prepare in [('PPage', 'End'), ('NPage', 'PPage'), ('End', 'PPage')]:
             samples=[]
-            for _ in range(100):
-                previous = capture()
-                send(prepare)
-                if prepare != 'End' or previous != bottom_frame:
-                    wait_changed(previous)
+            for n in range(100):
+                prepare_frame(prepare, n)
                 before=capture(); started=time.monotonic(); send(key); wait_changed(before)
                 samples.append((time.monotonic()-started)*1000)
             samples.sort()
             print(f'real_500 key={key} samples=100 p99_upper_bound_ms={samples[98]:.3f} max_ms={samples[-1]:.3f}', flush=True)
-        send('C-f'); time.sleep(.1)
+        send('C-f')
+        wait_until(lambda value: 'No matches · edit the search or Esc' in value)
         samples=[]
         for _ in range(100):
-            before=capture(); started=time.monotonic(); send('-l', 'e'); wait_changed(before)
+            before=capture(); started=time.monotonic(); send('-l', 'e'); wait_until(lambda value: 'Find: e ·' in value)
             samples.append((time.monotonic()-started)*1000)
-            before=capture(); send('BSpace'); wait_changed(before)
+            before=capture(); send('BSpace'); wait_until(lambda value: 'No matches · edit the search or Esc' in value)
         samples.sort()
         print(f'real_500 key=search_e samples=100 p99_upper_bound_ms={samples[98]:.3f} max_ms={samples[-1]:.3f}', flush=True)
     finally:
