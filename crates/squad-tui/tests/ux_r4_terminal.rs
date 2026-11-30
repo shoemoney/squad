@@ -201,3 +201,34 @@ fn the_focused_pane_is_marked_in_every_theme() {
     }
 }
 
+
+fn pending_debate_plan(app: &mut App) {
+    use squad_protocol::{DebateEstimate, DebateId, DebatePreflight, Nick, PendingPreflight, PlanId};
+    app.session.snapshot.preflights = vec![PendingPreflight::Debate(DebatePreflight {
+        judge_only: false,
+        debate_id: DebateId::new(),
+        plan_id: PlanId::new(),
+        expires_at: std::time::SystemTime::now().into(),
+        estimate: DebateEstimate { estimated_usd: 1.0, reserved_usd: 1.0, remaining_usd: 10.0, model_calls: 1 },
+        judge_model: None,
+        warning: None,
+        confirmation_required: true,
+        debaters: [Nick::new("a").unwrap(), Nick::new("b").unwrap()],
+        rounds: 1,
+        judge_requested: true,
+        opening_round_required: true,
+    })];
+}
+
+/// The confirm panel names its keys, and the status area under it said "Admission pending · Y
+/// Confirm · N Cancel" again, plus a stray "Esc close" (kitty-light--07-preflight-confirm).
+#[test]
+fn the_preflight_panel_is_the_only_place_that_asks_for_y_or_n() {
+    let mut app = app(&[("TERM", "xterm-256color")], (100, 30));
+    pending_debate_plan(&mut app);
+    app.notice = Some("Admission pending · Y Confirm · N Cancel".into());
+    let buffer = draw(&mut app, (100, 30));
+    let screen: String = (0..30).map(|y| row_text(&buffer, y) + "\n").collect();
+    assert_eq!(screen.matches("Y Confirm").count(), 1, "{screen}");
+    assert!(!screen.contains("Admission pending"), "{screen}");
+}

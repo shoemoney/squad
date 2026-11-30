@@ -48,6 +48,14 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
             None => format!("Next: {next}"),
         });
     }
+    // The confirm panel names the keys that answer it; saying so again underneath is noise.
+    if !app.session.snapshot.preflights.is_empty()
+        && notice
+            .as_deref()
+            .is_some_and(|text| text.contains("Confirm") && text.contains("Cancel"))
+    {
+        notice = None;
+    }
     if notice.is_none()
         && !app.session.transcript.follow
         && app.session.transcript.new_activity() > 0
