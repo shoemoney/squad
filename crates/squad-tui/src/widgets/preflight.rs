@@ -314,6 +314,7 @@ impl PreflightView {
                     e.model_calls, e.estimated_usd, e.reserved_usd, e.remaining_usd
                 )
             },
+            "Search fees: Sonar Pro Search per request; unbounded fees refused.".into(),
             self.breakdown(),
         ];
         lines.extend(self.sources());

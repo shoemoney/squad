@@ -70,6 +70,9 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
     // below reads only terminal variables, never application configuration.
     let (mut environment, environment_errors) =
         squad_protocol::config::snapshot_environment(std::env::vars_os());
+    if cli.no_catalog_update {
+        environment.insert("SQUAD_CATALOG".into(), "off".into());
+    }
     if cli.skip_ping {
         environment.insert("SQUAD_PING".into(), "off".into());
     }
@@ -481,7 +484,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             message: squad_cli::onboarding::TERMINAL_HELP.into(),
         });
     }
-    let startup = if cli.command.is_none() {
+    let mut startup = if cli.command.is_none() {
         Some(
             squad_tui::startup::StartupSession::begin_with_notice(&config, upgrade_notice)
                 .map_err(|_| "Terminal application failed.")?,
@@ -497,6 +500,23 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
     let result = tokio::runtime::Runtime::new()
         .map_err(|_| "Cannot start async runtime.")?
         .block_on(async {
+            if let Some(startup) = &mut startup {
+                startup.set_catalog_status(Some(squad_agents::catalog::UPDATING.into()));
+                startup
+                    .redraw()
+                    .map_err(|_| CliFailure::from("Cannot draw startup catalog."))?;
+                let catalog = squad_cli::catalog::for_setup(
+                    &options,
+                    &environment,
+                    &config.openrouter_base_url,
+                )
+                .await;
+                startup.set_catalog_status(Some(format!(
+                    "{}: {}",
+                    squad_agents::catalog::UPDATING,
+                    catalog.status
+                )));
+            }
             let result = match cli.command {
                 None => runtime
                     .interactive_started(

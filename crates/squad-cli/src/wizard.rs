@@ -8,7 +8,7 @@ use ratatui::{
 use squad_core::ping::PingResult;
 use squad_protocol::{
     config::{AgentConfig, LoadOptions, SquadConfig},
-    roster::{PickerCandidate, picker_candidates},
+    roster::PickerCandidate,
 };
 use std::{
     collections::BTreeMap,
@@ -325,7 +325,13 @@ pub async fn run(
                 }
             }
         }
-        let candidates = picker_candidates();
+        terminal
+            .draw(|f| {
+                Paragraph::new(squad_agents::catalog::UPDATING).render(f.area(), f.buffer_mut())
+            })
+            .map_err(|_| "Cannot draw catalog update.")?;
+        let catalog = crate::catalog::for_setup(options, environment, &base).await;
+        let candidates = crate::catalog::picker_candidates(&catalog);
         let mut env = environment.clone();
         env.insert("OPENROUTER_API_KEY".into(), key.clone());
         env.insert("OPENROUTER_BASE_URL".into(), base.clone());
@@ -334,7 +340,13 @@ pub async fn run(
         } else {
             load_scan_config(options, &env)?
         };
-        scan.judge.model = squad_protocol::roster::FREE_MODELS[0].model.into();
+        scan.judge.model = catalog
+            .candidates
+            .iter()
+            .find(|c| c.recommended_judge)
+            .or_else(|| catalog.candidates.first())
+            .map(|c| c.model_id.clone())
+            .ok_or("No free models available; retry catalog update.")?;
         if !reuse_session {
             if scan_session.is_none() {
                 scan_session = Some(
@@ -383,6 +395,11 @@ pub async fn run(
             });
         };
         let mut screen = squad_tui::startup::StartupScreen::new(&scan);
+        screen.set_catalog_status(Some(format!(
+            "{}: {}",
+            squad_agents::catalog::UPDATING,
+            catalog.status
+        )));
         let started = std::time::Instant::now();
         let check = squad_core::ping::diagnose_with_progress(&scan, &progress);
         tokio::pin!(check);

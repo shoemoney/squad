@@ -6,6 +6,13 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-11-30 (candidate; unreleased)
+
+- Integrate guided setup, parallel model checks, free pricing labels, public model catalog and optional peer-voted tournaments.
+- Connect catalog candidates and judge suggestions to the picker; show catalog status before startup checks. Preserve accepted v0.6 fixes and bounded shutdown.
+- Qualification pending: the final integrated head has not run a remote workspace gate. The original failed v0.6 soak remains unresolved.
+
+
 ### Changed
 
 - Headings inside a contest (Opening, Round 2, Final round, Verdict, and the Survey, Probe and Census headings) are one line of weighted text with a quiet rule to the edge, instead of block letters that took a third of the screen. The block letters stay on the startup screen only. The verdict card no longer repeats the winner's name in block letters; the winner's line carries it.

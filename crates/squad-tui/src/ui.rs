@@ -585,6 +585,7 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     if let Some(text) = &app.transient {
         let ping = text.starts_with("Model ping check\n");
         let target = if ping { area } else { geometry.transcript };
+        dialog = Some(target);
         Clear.render(target, frame.buffer_mut());
         let content = if ping {
             text.lines()
@@ -598,12 +599,20 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         } else {
             text.clone()
         };
-        Paragraph::new(content)
+        let rendered = if ping {
+            content
+                .lines()
+                .map(|s| ratatui::text::Line::from(s.to_owned()))
+                .collect()
+        } else {
+            crate::markdown::rendered_lines(&content, usize::from(target.width.saturating_sub(4)))
+        };
+        Paragraph::new(rendered)
             .wrap(Wrap { trim: false })
             .block(theme.overlay(if ping {
                 "Model ping · Esc Close · ? Help"
             } else {
-                "Esc Close"
+                "Esc / q close"
             }))
             .render(target, frame.buffer_mut());
     }

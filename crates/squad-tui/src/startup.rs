@@ -144,6 +144,13 @@ impl StartupSession {
     pub fn set_catalog_status(&mut self, status: Option<String>) {
         self.screen.set_catalog_status(status);
     }
+    pub fn redraw(&mut self) -> io::Result<()> {
+        self.terminal.draw(|frame| {
+            self.screen
+                .render(frame.area(), frame.buffer_mut(), self.started.elapsed())
+        })?;
+        Ok(())
+    }
     pub fn begin(config: &SquadConfig) -> io::Result<Self> {
         Self::begin_with_notice(config, None)
     }

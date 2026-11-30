@@ -1214,18 +1214,6 @@ async fn signal_mid_stream_restart_accounts_each_provider_call_once() {
     );
 }
 
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn default_roster_upgrade_notice_stays_visible_before_any_provider_call() {
-    if pty_deadline::run_test(
-        "default_roster_upgrade_notice_stays_visible_before_any_provider_call",
-    ) {
-        return;
-    }
-    let server = provider(vec![]).await;
-    let root = tempfile::tempdir().unwrap();
-    let base = server.base_url();
-}
-
 #[path = "../../squad-agents/tests/support/offline/mod.rs"]
 mod onramp_provider;
 

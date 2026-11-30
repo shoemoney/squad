@@ -7,7 +7,7 @@
 [![Rust](https://img.shields.io/badge/Rust-Ratatui%20TUI-e57f84?style=flat-square&logo=rust&logoColor=white&labelColor=1e1e2e)](rust-toolchain.toml)
 ![Modes](https://img.shields.io/badge/contest%20modes-18%20shipping-4fae82?style=flat-square&labelColor=1e1e2e)
 ![Models](https://img.shields.io/badge/models-1%20to%2012-8b9cf0?style=flat-square&labelColor=1e1e2e)
-![Status](https://img.shields.io/badge/status-early%20beta%200.5.x-e0916f?style=flat-square&labelColor=1e1e2e)
+![Status](https://img.shields.io/badge/status-early%20beta%200.7%20candidate-e0916f?style=flat-square&labelColor=1e1e2e)
 
 </div>
 
@@ -15,6 +15,23 @@
 > 🖥️ **Builds exist for macOS arm64 and Linux x64 only.** Which terminals are verified, and which are guesses, is in the [terminal support matrix](docs/terminal-support.md). Native macOS and Windows terminals and screen readers have not been verified.
 > 💸 **It spends real money on your own OpenRouter key,** guarded by a daily cap (default `$150`) and a cost preview before anything runs.
 > 🐛 **Found a bug?** [Open an issue](https://github.com/shoemoney/Squad/issues). More in [Known limitations](#-known-limitations-beta).
+
+## Start free (v0.7 candidate)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
+squad
+```
+
+The installer fetches the latest published release; this v0.7 path is available
+in the candidate build until the release is published. With no key, Squad asks
+for a free-to-create [OpenRouter key](https://openrouter.ai/keys), checks models,
+and offers a checklist. Choose the working free models and Enter opens the room.
+Or copy [`.env.example.free`](.env.example.free) to `.env` and add your key.
+Free models are limited and not reliable; paid scans require explicit approval.
+Catalog updates fetch public model availability and repository notes without
+sending credentials or user data. `--no-catalog-update` disables those fetches.
+Use `squad setup` or `/models` to choose again later.
 
 ## ⚡ TL;DR
 
