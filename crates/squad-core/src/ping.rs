@@ -16,6 +16,9 @@ pub struct PingResult {
     pub nick: String,
     pub model: String,
     pub free: bool,
+    /// True only when endpoint metadata resolved the model and its price.
+    #[serde(default)]
+    pub price_known: bool,
     pub ok: bool,
     pub detail: String,
     pub response: Option<String>,
@@ -93,6 +96,7 @@ pub async fn check(
                         .as_ref()
                         .map_or_else(|| seat.configured.clone(), |m| m.id.clone()),
                     free: seat.free,
+                    price_known: seat.model.is_some(),
                     ok: true,
                     detail: "check skipped".into(),
                     response: None,
@@ -128,7 +132,7 @@ pub async fn check(
         let model = seat.model.as_ref();
         let mut result = PingResult {
             nick: seat.nick.clone(), model: model.map_or_else(|| seat.configured.clone(), |m| m.id.clone()),
-            free: seat.free, ok: false, detail: String::new(), response: None, latency_ms: 0, cached_age_seconds: None,
+            free: seat.free, price_known: model.is_some(), ok: false, detail: String::new(), response: None, latency_ms: 0, cached_age_seconds: None,
         };
         let now = chrono::Utc::now().timestamp();
         let endpoint = cache_scope(config);
@@ -210,7 +214,7 @@ pub async fn diagnose_with_progress(
     crate::room::check_data_dir(&config.data_dir)?;
     let _lock = squad_store::room_lock::RoomLock::acquire(&config.data_dir.join("main.lock"))
         .map_err(|e| RoomError::new(ErrorCode::UNAVAILABLE, e.to_string()))?;
-    let store = Store::open(config.data_dir.join("squad.db"))?;
+    let store = crate::room::open_configured_store(config, &config.data_dir.join("squad.db"))?;
     let max = squad_store::accounting::reported_micros(config.budget.daily_max_usd)
         .map_err(|_| RoomError::new(ErrorCode::CONFIG_INVALID, "Invalid daily budget"))?;
     let mut persistence = ResolutionPersistence::new(store.clone(), max)?;

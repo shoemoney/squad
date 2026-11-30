@@ -351,37 +351,7 @@ impl RoomHandle {
             .map_err(|e| RoomError::new(ErrorCode::UNAVAILABLE, e.to_string()))?;
         let lock = RoomLease(lock);
         let path = config.data_dir.join("squad.db");
-        let existing_vars = existing_variables(&path)?;
-        let store = Store::open(&path)?;
-        let rounds = config.defaults.rounds;
-        let grill = config.defaults.grill_rounds;
-        let census = config.defaults.census_passes;
-        let negotiate_rounds = config.defaults.negotiate_rounds;
-        let readback_rounds = config.defaults.readback_rounds;
-        let debug_rounds = config.defaults.debug_rounds;
-        let tune_generations = config.defaults.tune_generations;
-        let prd_human_review = config.defaults.prd_human_review;
-
-        store.call(move |db| {
-            for (name, value) in [
-                ("ROUNDS", rounds),
-                ("GRILL_ROUNDS", grill),
-                ("CENSUS_PASSES", census),
-                ("NEGOTIATE_ROUNDS", negotiate_rounds),
-                ("READBACK_ROUNDS", readback_rounds),
-                ("DEBUG_ROUNDS", debug_rounds),
-                ("TUNE_GENERATIONS", tune_generations),
-                ("PRD_HUMAN_REVIEW", prd_human_review),
-            ] {
-                if !existing_vars.iter().any(|stored| stored == name) {
-                    db.execute(
-                        "UPDATE vars SET value=? WHERE name=?",
-                        rusqlite::params![value, name],
-                    )?;
-                }
-            }
-            Ok(())
-        })?;
+        let store = open_configured_store(&config, &path)?;
         let mut persistence =
             crate::resolution::ResolutionPersistence::new(store.clone(), daily_max)?;
         let client =
@@ -819,6 +789,44 @@ impl RoomHandle {
         Ok(())
     }
 }
+pub(crate) fn open_configured_store(
+    config: &SquadConfig,
+    path: &std::path::Path,
+) -> Result<Store, RoomError> {
+    let existing_vars = existing_variables(path)?;
+    let store = Store::open(path)?;
+    let rounds = config.defaults.rounds;
+    let grill = config.defaults.grill_rounds;
+    let census = config.defaults.census_passes;
+    let negotiate_rounds = config.defaults.negotiate_rounds;
+    let readback_rounds = config.defaults.readback_rounds;
+    let debug_rounds = config.defaults.debug_rounds;
+    let tune_generations = config.defaults.tune_generations;
+    let prd_human_review = config.defaults.prd_human_review;
+
+    store.call(move |db| {
+        for (name, value) in [
+            ("ROUNDS", rounds),
+            ("GRILL_ROUNDS", grill),
+            ("CENSUS_PASSES", census),
+            ("NEGOTIATE_ROUNDS", negotiate_rounds),
+            ("READBACK_ROUNDS", readback_rounds),
+            ("DEBUG_ROUNDS", debug_rounds),
+            ("TUNE_GENERATIONS", tune_generations),
+            ("PRD_HUMAN_REVIEW", prd_human_review),
+        ] {
+            if !existing_vars.iter().any(|stored| stored == name) {
+                db.execute(
+                    "UPDATE vars SET value=? WHERE name=?",
+                    rusqlite::params![value, name],
+                )?;
+            }
+        }
+        Ok(())
+    })?;
+    Ok(store)
+}
+
 fn existing_variables(path: &std::path::Path) -> Result<Vec<String>, RoomError> {
     if !path.exists() {
         return Ok(Vec::new());

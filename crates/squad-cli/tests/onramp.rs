@@ -371,3 +371,120 @@ async fn commit_only_ping_and_headless_picker_are_refused_without_dispatch() {
     assert!(server.ping_requests().is_empty());
     room.shutdown().await.unwrap();
 }
+
+#[tokio::test]
+async fn diagnostic_initializes_config_defaults_once_and_keeps_session_choices() {
+    let server = offline::OfflineServer::start("ping-free", 0, 0)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let mut cfg = config(root.path(), &server);
+    cfg.defaults.rounds = 1;
+    cfg.defaults.grill_rounds = 2;
+    diagnose(&cfg).await.unwrap();
+    let db = rusqlite::Connection::open(cfg.data_dir.join("squad.db")).unwrap();
+    let rounds = || {
+        db.query_row("SELECT value FROM vars WHERE name='ROUNDS'", [], |r| {
+            r.get::<_, u32>(0)
+        })
+        .unwrap()
+    };
+    assert_eq!(rounds(), 1);
+    db.execute("UPDATE vars SET value=3 WHERE name='ROUNDS'", [])
+        .unwrap();
+    cfg.defaults.rounds = 2;
+    diagnose(&cfg).await.unwrap();
+    assert_eq!(rounds(), 3);
+    let room = squad_core::RoomHandle::open(cfg, "main", squad_protocol::OpenMode::OneShot)
+        .await
+        .unwrap();
+    assert_eq!(rounds(), 3);
+    room.shutdown().await.unwrap();
+}
+
+#[test]
+fn saved_free_selection_has_resolvable_independent_fallbacks() {
+    let root = tempfile::tempdir().unwrap();
+    let path = root.path().join("settings");
+    let candidates = squad_protocol::roster::picker_candidates();
+    let checked = candidates.iter().map(|c| c.free).collect::<Vec<_>>();
+    let judge = &candidates.iter().find(|c| c.free).unwrap().id;
+    save(&path, "synthetic-key", &candidates, &checked, judge).unwrap();
+    let options = LoadOptions {
+        env_file: Some(path),
+        data_dir: Some(root.path().into()),
+        working_dir: root.path().into(),
+        config_dir: None,
+        default_data_dir: root.path().into(),
+    };
+    let cfg = SquadConfig::load_with_env(&options, &BTreeMap::new()).unwrap();
+    assert!(!cfg.judge.conflict_fallbacks.is_empty());
+    for pair in cfg
+        .agents
+        .iter()
+        .enumerate()
+        .flat_map(|(i, a)| cfg.agents.iter().skip(i + 1).map(move |b| (a, b)))
+    {
+        assert!(cfg.judge.conflict_fallbacks.iter().any(|n| {
+            cfg.agents
+                .iter()
+                .any(|a| &a.nick == n && a.model != pair.0.model && a.model != pair.1.model)
+        }));
+    }
+    assert!(
+        cfg.agents
+            .iter()
+            .all(|a| candidates.iter().any(|c| c.free && c.id == a.model))
+    );
+}
+
+#[test]
+fn unresolved_picker_preserves_free_hint_and_reports_unknown_price() {
+    use squad_core::ping::{PingReport, PingResult};
+    let mut c = squad_protocol::roster::picker_candidates().remove(0);
+    c.hidden = false;
+    c.free = true;
+    let result = PingResult {
+        nick: c.nick.clone(),
+        model: c.id.clone(),
+        free: false,
+        price_known: false,
+        ok: false,
+        detail: "not found; replace this model".into(),
+        response: None,
+        latency_ms: 0,
+        cached_age_seconds: None,
+    };
+    let picker = Picker::new(
+        vec![c],
+        PingReport {
+            models: vec![result],
+            notice: None,
+        },
+        true,
+    );
+    assert!(picker.candidates[0].free);
+    assert!(!picker.checked[0]);
+    let mut buffer = ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, 80, 24));
+    picker.render(buffer.area, &mut buffer);
+    let frame = text(&buffer);
+    assert!(frame.contains("FREE? not found"), "{frame}");
+    assert!(!frame.contains("PAID needs credits"));
+}
+
+#[test]
+fn recovery_and_scan_help_clear_underlying_controls_at_80x24() {
+    let mut buffer = ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, 80, 24));
+    for cell in &mut buffer.content {
+        cell.set_symbol("X");
+    }
+    squad_tui::startup::render_ping_help(buffer.area, &mut buffer);
+    let frame = text(&buffer);
+    assert!(!frame.contains('X'));
+    assert!(frame.contains("Esc Close help"));
+    assert!(!frame.contains("r Retry check"));
+    squad_tui::startup::render_scan_help(buffer.area, &mut buffer);
+    let frame = text(&buffer);
+    assert!(frame.contains("Model scan help"));
+    assert!(!frame.contains("Continue explicitly"));
+}

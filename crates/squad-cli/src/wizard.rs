@@ -144,7 +144,10 @@ pub fn save(
             body.push_str(&format!("SQUAD_MODEL_{}={}\n", c.nick.to_uppercase(), c.id));
         }
     }
-    body.push_str(&format!("SQUAD_JUDGE_MODEL={judge}\n"));
+    body.push_str(&format!(
+        "SQUAD_JUDGE_MODEL={judge}\nSQUAD_JUDGE_FALLBACKS={}\n",
+        fallback_names(candidates, checked, judge)
+    ));
     let parent = path.parent().ok_or("Invalid configuration path.")?;
     squad_core::room::create_private_dir(parent)
         .map_err(|_| "Cannot create configuration directory.")?;
@@ -363,11 +366,7 @@ pub async fn run(
         let mut env = environment.clone();
         env.insert("OPENROUTER_API_KEY".into(), key.clone());
         env.insert("OPENROUTER_BASE_URL".into(), base.clone());
-        let mut scan = if let Some(config) = existing {
-            config.clone()
-        } else {
-            load_scan_config(options, &env)?
-        };
+        let mut scan = accepted_scan_config(options, &env, existing)?;
         scan.judge.model = catalog
             .candidates
             .iter()
@@ -431,14 +430,26 @@ pub async fn run(
         let started = std::time::Instant::now();
         let check = squad_core::ping::diagnose_with_progress(&scan, &progress);
         tokio::pin!(check);
+        let mut scan_help = false;
         let mut report = loop {
             terminal
-                .draw(|f| screen.render(f.area(), f.buffer_mut(), started.elapsed()))
+                .draw(|f| {
+                    if scan_help {
+                        squad_tui::startup::render_scan_help(f.area(), f.buffer_mut());
+                    } else {
+                        screen.render(f.area(), f.buffer_mut(), started.elapsed());
+                    }
+                })
                 .map_err(|_| "Cannot draw setup scan.")?;
             tokio::select! {
                 result=&mut check=>break result.map_err(|e|e.to_string())?,
                 update=rx.recv()=>if let Some(update)=update{screen.update(update);},
-                input=next_event(&mut guard,&mut pending)=>if input.as_ref().is_ok_and(stopped){return Ok(None);},
+                input=next_event(&mut guard,&mut pending)=>{
+                    let input=input.map_err(|_| "Cannot read scan input.")?;
+                    if scan_help && matches!(&input, Event::Key(k) if k.code==KeyCode::Esc) {scan_help=false;}
+                    else if stopped(&input) || matches!(&input, Event::Key(k) if k.code==KeyCode::Char('q')) {return Ok(None);}
+                    else if matches!(&input, Event::Key(k) if k.kind!=KeyEventKind::Release && matches!(k.code,KeyCode::Char('?')|KeyCode::F(1))) {scan_help = !scan_help;}
+                },
                 _=tokio::time::sleep(Duration::from_millis(30))=>(),
             }
         };
@@ -448,6 +459,7 @@ pub async fn run(
                 nick: c.nick.clone(),
                 model: c.id.clone(),
                 free: false,
+                price_known: false,
                 ok: false,
                 detail: if free_only {
                     "no access; needs credits"
@@ -490,11 +502,12 @@ pub async fn run(
                     KeyCode::Enter if picker.valid()=>{
                         let selected:Vec<_>=picker.candidates.iter().zip(&picker.checked).filter_map(|(c,t)|t.then_some(c)).collect();
                         // Prefer the recommended free judge when it answered, otherwise a selected working model.
-                        let judge=picker.results.iter().find(|r|r.nick=="judge" && r.ok).map(|r|r.model.as_str()).unwrap_or(&selected[0].id);
+                        let judge=picker.judge.as_ref().filter(|r|r.ok && (!free_only || r.free)).map(|r|r.model.as_str()).unwrap_or(&selected[0].id);
                         save(&path,&key,&picker.candidates,&picker.checked,judge)?;
                         let selected_names=selected.iter().map(|c|c.nick.to_uppercase()).collect();
                         env.retain(|k,_|!k.starts_with("SQUAD_MODEL_") && k!="SQUAD_JUDGE_FALLBACKS" && member_setting_kept(k,&selected_names));
                         for c in selected {env.insert(format!("SQUAD_MODEL_{}",c.nick.to_uppercase()),c.id.clone());}
+                        env.insert("SQUAD_JUDGE_FALLBACKS".into(),fallback_names(&picker.candidates,&picker.checked,judge));
                         env.insert("SQUAD_JUDGE_MODEL".into(),judge.into());
                         guard.restore().map_err(|_|"Cannot restore setup terminal.")?;
                         eprintln!("Saved configuration to {}",path.display());
@@ -505,6 +518,33 @@ pub async fn run(
             }
         }
     }
+}
+
+fn accepted_scan_config(
+    options: &LoadOptions,
+    env: &BTreeMap<String, String>,
+    existing: Option<&SquadConfig>,
+) -> Result<SquadConfig, String> {
+    let accepted = load_scan_config(options, env)?;
+    Ok(if let Some(config) = existing {
+        let mut config = config.clone();
+        config.openrouter_api_key = accepted.openrouter_api_key;
+        config
+    } else {
+        accepted
+    })
+}
+
+// Fallbacks must be selected seats: configuration resolves these by nick. Never
+// restore paid defaults that the user did not approve/select.
+fn fallback_names(candidates: &[PickerCandidate], checked: &[bool], judge: &str) -> String {
+    candidates
+        .iter()
+        .zip(checked)
+        .filter(|(c, t)| **t && c.id != judge)
+        .map(|(c, _)| c.nick.as_str())
+        .collect::<Vec<_>>()
+        .join(",")
 }
 
 fn member_setting_kept(name: &str, selected: &std::collections::BTreeSet<String>) -> bool {
@@ -586,6 +626,32 @@ fn setting_name(line: &str) -> &str {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn replacement_scan_uses_accepted_credential_and_destination_settings() {
+        let root = tempfile::tempdir().unwrap();
+        let options = LoadOptions {
+            env_file: Some("/dev/null".into()),
+            data_dir: Some(root.path().into()),
+            working_dir: root.path().into(),
+            config_dir: None,
+            default_data_dir: root.path().into(),
+        };
+        let mut env = BTreeMap::from([("OPENROUTER_API_KEY".into(), "old-synthetic".into())]);
+        let mut existing = load_scan_config(&options, &env).unwrap();
+        existing.data_dir = root.path().join("destination");
+        existing.defaults.rounds = 3;
+        existing.budget.daily_max_usd = 0.0;
+        env.insert("OPENROUTER_API_KEY".into(), "accepted-synthetic".into());
+        let scan = accepted_scan_config(&options, &env, Some(&existing)).unwrap();
+        assert!(
+            scan.openrouter_api_key.authorization_header().unwrap() == "Bearer accepted-synthetic"
+        );
+        assert_eq!(scan.data_dir, existing.data_dir);
+        assert_eq!(scan.defaults.rounds, 3);
+        assert_eq!(scan.budget.daily_max_usd, 0.0);
+        assert_eq!(scan.openrouter_base_url, existing.openrouter_base_url);
+    }
+
     #[tokio::test]
     async fn catalog_load_quits_without_waiting_for_network() {
         for code in [KeyCode::Esc, KeyCode::Char('q'), KeyCode::Char('c')] {

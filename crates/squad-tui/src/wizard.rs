@@ -17,6 +17,7 @@ pub fn render_key(area: Rect, buffer: &mut Buffer, length: usize, status: &str) 
 pub struct Picker {
     pub candidates: Vec<PickerCandidate>,
     pub results: Vec<PingResult>,
+    pub judge: Option<PingResult>,
     pub checked: Vec<bool>,
     pub selected: usize,
     pub message: String,
@@ -38,13 +39,18 @@ impl Picker {
                         nick: c.nick.clone(),
                         model: c.id.clone(),
                         free: false,
+                        price_known: false,
                         ok: false,
                         detail: "provider error; retry scan".into(),
                         response: None,
                         latency_ms: 0,
                         cached_age_seconds: None,
                     });
-                c.free = r.free;
+                // An unresolved seat has no authoritative price. Keep the catalog
+                // eligibility hint, but never make it selectable from that hint.
+                if r.price_known {
+                    c.free = r.free;
+                }
                 r
             })
             .collect();
@@ -53,6 +59,7 @@ impl Picker {
             .map(|r| r.ok && (!free_only || r.free))
             .collect();
         Self {
+            judge: report.models.iter().find(|r| r.nick == "judge").cloned(),
             candidates,
             results,
             checked,
@@ -98,7 +105,7 @@ impl Picker {
             let r = &self.results[i];
             let state = if r.ok {
                 r.detail.clone()
-            } else if self.free_only && !r.free {
+            } else if r.detail == "no access; needs credits" {
                 "needs credits".into()
             } else {
                 r.detail
@@ -114,7 +121,11 @@ impl Picker {
                 if i == self.selected { ">" } else { " " },
                 if self.checked[i] { "x" } else { " " },
                 c.nick,
-                if r.free { "FREE" } else { "PAID" },
+                if r.price_known {
+                    if r.free { "FREE" } else { "PAID" }
+                } else {
+                    if c.free { "FREE?" } else { "?" }
+                },
                 state
             );
             let space = usize::from(area.width)
@@ -131,7 +142,13 @@ impl Picker {
         {
             lines.push(FREE_NOTICE.into());
         }
-        lines.push(self.message.clone());
+        lines.push(
+            if self.message.is_empty() && self.results.iter().any(|r| !r.price_known) {
+                " ? = price unresolved; FREE? = catalog free, availability unconfirmed.".into()
+            } else {
+                self.message.clone()
+            },
+        );
         lines.push(" ↑/↓ or j/k Move · Space Toggle · f All free · Enter Save and open".into());
         lines.push(" r Retry scan · Esc Back · q Quit · ? Help".into());
         Paragraph::new(lines.join("\n"))

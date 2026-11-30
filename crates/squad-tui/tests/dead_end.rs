@@ -330,6 +330,7 @@ fn ping_recovery_always_names_a_way_forward_at_both_sizes() {
                     nick: nick.into(),
                     model: format!("fixture/{nick}"),
                     free: true,
+                    price_known: true,
                     ok: nick == "judge" || (can_continue && nick == "b"),
                     detail: if nick == "a" {
                         "rate limited (not a broken model); wait and retry"

@@ -375,6 +375,19 @@ pub fn render_ping_failure(
         .render(area, buffer);
 }
 
+pub fn render_ping_help(area: Rect, buffer: &mut ratatui::buffer::Buffer) {
+    use ratatui::widgets::{Clear, Widget};
+    Clear.render(area, buffer);
+    Paragraph::new(" Retry after waiting for a rate limit; replace retired models in your env file.\n Continue explicitly removes failed members for this session only.\n A working judge and at least one member are required.\n Free models are limited and unreliable; /ping rechecks in the room.\n ? / F1 / Esc Close help · q Quit").wrap(ratatui::widgets::Wrap { trim: false }).render(area,buffer);
+}
+
+pub fn render_scan_help(area: Rect, buffer: &mut ratatui::buffer::Buffer) {
+    use ratatui::widgets::{Clear, Widget, Wrap};
+    Clear.render(area, buffer);
+    Paragraph::new(" Model scan help\n\n Models resolve and answer a short check before selection.\n Free checks use provider quota; paid checks require consent.\n Failed checks can be retried in the picker. Nothing is saved yet.\n\n ? / F1 / Esc Close help · q / Ctrl+C Quit setup")
+        .wrap(Wrap { trim: false }).render(area, buffer);
+}
+
 pub async fn recover(
     report: &squad_core::ping::PingReport,
     mut guard: TerminalGuard,
@@ -384,10 +397,11 @@ pub async fn recover(
     let mut help = false;
     loop {
         terminal.draw(|frame| {
-            render_ping_failure(report, frame.area(), frame.buffer_mut());
+            if !help {
+                render_ping_failure(report, frame.area(), frame.buffer_mut());
+            }
             if help {
-                use ratatui::widgets::Widget;
-                Paragraph::new(" Retry after waiting for a rate limit; replace retired models in your env file.\n Continue explicitly removes failed members for this session only.\n A working judge and at least one member are required.\n Free models are limited and unreliable; /ping rechecks in the room.\n ? Close help · q Quit").wrap(ratatui::widgets::Wrap { trim: false }).render(frame.area(),frame.buffer_mut());
+                render_ping_help(frame.area(), frame.buffer_mut());
             }
         })?;
         tokio::time::sleep(Duration::from_millis(30)).await;
@@ -410,6 +424,10 @@ pub async fn recover(
                                 started: Instant::now(),
                             },
                         ));
+                    }
+                    KeyCode::Esc if help => {
+                        help = false;
+                        continue;
                     }
                     KeyCode::Char('?') | KeyCode::F(1) => {
                         help = !help;

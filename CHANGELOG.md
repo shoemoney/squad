@@ -6,6 +6,14 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Fixed
+
+- The default free model selection can finish its first debate using another selected model as judge when the usual judge is debating.
+- A replacement key is used for model checks and room requests as soon as it is accepted.
+- First-run model checks honor configured round counts while keeping choices already saved in existing sessions.
+- Setup scan help now opens and closes with the advertised keys. Recovery help fits at 80 columns without leftover controls or overlapping text.
+- Models whose price could not be resolved keep their catalog free hint and show the actual availability problem instead of a misleading credits warning.
+
 ## [0.7.0] - 2026-11-30 (candidate; unreleased)
 
 - Integrate guided setup, parallel model checks, free pricing labels, public model catalog and optional peer-voted tournaments.
