@@ -314,7 +314,7 @@ fn banner_off_keeps_the_authoritative_probe_label() {
     let mut buf = Buffer::empty(Rect::new(0, 0, 40, 80));
     let geometry = render(&view, buf.area, &mut buf, &Palette::new(ColorTier::NoColor));
     assert_eq!(geometry.banner.height, 1);
-    assert!(glyphs(&buf).trim_start().starts_with("PROBE"));
+    assert!(glyphs(&buf).trim_start().starts_with("Probe"));
 }
 
 #[test]

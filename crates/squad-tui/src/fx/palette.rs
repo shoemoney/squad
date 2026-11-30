@@ -485,6 +485,11 @@ impl Palette {
                 cell.modifier.remove(Modifier::DIM);
                 if cell.fg == Color::Reset {
                     cell.fg = quiet;
+                    // The 16-colour light tier has no grey that meets text contrast, so quiet
+                    // text is set apart by slant instead of being the same as body text.
+                    if quiet == Color::Reset {
+                        cell.modifier.insert(Modifier::ITALIC);
+                    }
                 }
             }
             // xterm's blue (#0000ee) is 2.2:1 on black; the bright blue is the readable one.

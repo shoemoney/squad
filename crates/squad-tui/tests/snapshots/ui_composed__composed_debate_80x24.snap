@@ -5,7 +5,7 @@ expression: output
  SQUAD   /   main   ·   many minds, one room
 $0.42 ▰▒▱▱▱▱▱▱ $2.00 · pending $0.16 · remaining $1.42
 claude · claude- claude vs openai · Round 3 of 3 · total 24 : 21
-idle W0 L0       │── Round 3 / 3 · Closing ──
+idle W0 L0       │Round 3 / 3 · Closing ────────────────────────────────────────
 fable · claude-f │▌  @claude
 idle W0 L0       │▌  Closing: start with one source of truth. Commit receipts,
 openai · gpt-sol │▌  usage, and final outcomes atomically. Replay reconstructs

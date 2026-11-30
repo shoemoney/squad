@@ -4,18 +4,18 @@ expression: output
 ---
  SQUAD   /   main   ·   many minds, one room
 $1.57 ▰▰▰▰▰▰▱▱ $2.00 · pending $0.10 · remaining $0.33
-claude · claude-opus │  Closing: make both promises observable. Track commit receipts and p99 draw time in the same rehearsal. Fail the
-idle W1 L0           │  release if either regresses. Keep the writer small, keep input immediate, and let a deterministic demo prove the
-n/a tok · n/a        │  product before a real provider is connected.
-fable · claude-fable │  /save · /export debate · F7 details
-idle W0 L0
-n/a tok · n/a        │╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-openai · gpt-sol-lat ││VERDICT                                                                                                             │
-idle W0 L1           ││                                         ____ _        _   _   _ ____  _____                                        │
-n/a tok · n/a        ││                                        / ___| |      / \ | | | |  _ \| ____|                                       │
-gemini · 4-neon      ││                                       | |   | |     / _ \| | | | | | |  _|                                         │
-idle W0 L0           ││                                       | |___| |___ / ___ \ |_| | |_| | |___                                        │
-n/a tok · n/a        ││                                        \____|_____/_/   \_\___/|____/|_____|                                       │
+claude · claude-opus │  Round 3 · @claude
+idle W1 L0           │  Closing: start with one source of truth. Commit receipts, usage, and final outcomes atomically. Replay
+n/a tok · n/a        │  reconstructs the room without replaying celebrations. I accept the input-first scheduler as part of the delivery
+fable · claude-fable │  contract: durability is the foundation, and latency is how people experience it.
+idle W0 L0           │  Round 3 · @openai
+n/a tok · n/a        │  Closing: make both promises observable. Track commit receipts and p99 draw time in the same rehearsal. Fail the
+openai · gpt-sol-lat │  release if either regresses. Keep the writer small, keep input immediate, and let a deterministic demo prove the
+idle W0 L1           │  product before a real provider is connected.
+n/a tok · n/a        │  /save · /export debate · F7 details
+gemini · 4-neon
+idle W0 L0           │╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+n/a tok · n/a        ││VERDICT                                                                                                             │
 grok · grok-latest   ││Winner: @claude                                                                                                     │
 idle W0 L0           ││Weighted score                                                                                                      │
 n/a tok · n/a        ││claude 8.00 : 7.00 openai                                                                                           │

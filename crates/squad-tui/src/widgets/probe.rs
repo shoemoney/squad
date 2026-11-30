@@ -61,7 +61,7 @@ pub fn render(view: &ProbeView, area: Rect, buf: &mut Buffer, palette: &Palette)
     let art = if let Some(art) = &view.banner_art {
         art.as_ref()
     } else {
-        fallback = squad_core::banner::render(
+        fallback = crate::fx::banner::heading(
             "PROBE",
             usize::from(area.width),
             view.banner_mode

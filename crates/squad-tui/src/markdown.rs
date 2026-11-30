@@ -228,6 +228,15 @@ impl MarkdownRenderer {
 
 /// Remove ECMA-48 escape sequences and terminal controls before producing spans.
 /// Keep tabs/newlines for layout and normalize CRLF. Safe for metadata as well.
+/// Markdown drawn as rows, for surfaces that lay their own rows out: headings, emphasis, lists
+/// and code come out styled, and no literal `#`, `**` or backticks reach the screen.
+pub fn rendered_lines(source: &str, width: usize) -> Vec<Line<'static>> {
+    let mut renderer = MarkdownRenderer::new();
+    renderer.update("report", source, true, width.max(1));
+    let rows = renderer.row_count();
+    renderer.visible_rows(0..rows).lines
+}
+
 pub fn sanitize(input: &str) -> String {
     let mut chars = input.chars().peekable();
     let mut output = String::with_capacity(input.len());

@@ -3,12 +3,13 @@ use crate::help::{
     self, HelpContext,
     bindings::{self, Action},
 };
+use crate::{fx::ColorTier, theme::Theme};
 use crossterm::event::{KeyCode, KeyEvent};
 use ratatui::{
     buffer::Buffer,
     layout::Rect,
-    text::Line,
-    widgets::{Block, Clear, Paragraph, Widget, Wrap},
+    text::{Line, Span},
+    widgets::{Clear, Paragraph, Widget, Wrap},
 };
 const ARMED_STOP: help::HelpTopic = help::HelpTopic {
     id: "armed-stop",
@@ -357,39 +358,50 @@ impl HelpState {
         false
     }
 }
+/// Where the help overlay sits, or `None` when the terminal is too small to draw it.
+pub fn modal_rect(area: Rect) -> Option<Rect> {
+    (area.width >= 80 && area.height >= 24).then(|| {
+        Rect::new(
+            area.x + (area.width - area.width.min(100)) / 2,
+            area.y + 1,
+            area.width.min(100),
+            area.height - 2,
+        )
+    })
+}
 pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
-    if area.width < 80 || area.height < 24 {
+    render_themed(state, area, buf, &Theme::new(ColorTier::TrueColor));
+}
+pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Theme) {
+    let Some(modal) = modal_rect(area) else {
         return;
-    }
-    let modal = Rect::new(
-        area.x + (area.width - area.width.min(100)) / 2,
-        area.y + 1,
-        area.width.min(100),
-        area.height - 2,
-    );
+    };
     Clear.render(modal, buf);
     let has_topics = !state.topics().is_empty();
-    let block = Block::bordered()
-        .title(if state.filtering {
-            " Help · Esc / F1 close "
+    let block = theme
+        .overlay(if state.filtering {
+            "Help · Esc / F1 close"
         } else {
-            " Help · Esc / ? / F1 close "
+            "Help · Esc / ? / F1 close"
         })
-        .title_bottom(if state.filtering && !has_topics {
-            " Type to search · Backspace edit · Tab reader "
-        } else if state.filtering {
-            " Type to search · Backspace edit · Enter open topic · Tab reader "
-        } else if state.index_open && !has_topics {
-            " Backspace edit · / search · Tab reader · g globals "
-        } else if state.index_open {
-            " / search · Up/Down select · Enter open topic · Tab reader · g globals "
-        } else if state.globals {
-            " PgUp/PgDn scroll · Tab index · / search · g topic "
-        } else if state.example().is_some() {
-            " Enter insert example · PgUp/PgDn scroll · Tab index · g globals "
-        } else {
-            " PgUp/PgDn scroll · Tab index · / search · g globals "
-        });
+        .title_bottom(Span::styled(
+            if state.filtering && !has_topics {
+                " Type to search · Backspace edit · Tab reader "
+            } else if state.filtering {
+                " Type to search · Backspace edit · Enter open topic · Tab reader "
+            } else if state.index_open && !has_topics {
+                " Backspace edit · / search · Tab reader · g globals "
+            } else if state.index_open {
+                " / search · Up/Down select · Enter open topic · Tab reader · g globals "
+            } else if state.globals {
+                " PgUp/PgDn scroll · Tab index · / search · g topic "
+            } else if state.example().is_some() {
+                " Enter insert example · PgUp/PgDn scroll · Tab index · g globals "
+            } else {
+                " PgUp/PgDn scroll · Tab index · / search · g globals "
+            },
+            theme.quiet_chrome(),
+        ));
     let inner = block.inner(modal);
     block.render(modal, buf);
     let t = if state.context == HelpContext::Confirm
@@ -402,7 +414,7 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
     } else {
         help::topic(state.context)
     };
-    let mut lines = vec![Line::raw(t.title)];
+    let mut lines = vec![Line::styled(t.title, theme.chrome())];
     let mut details = Vec::new();
     if let Some(notice) = &state.notice {
         let mut notice_lines = notice.lines().peekable();
@@ -441,7 +453,7 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
     for tip in t.tips {
         lines.push(Line::raw(format!("Tip: {tip}")));
     }
-    lines.push(Line::raw("Local keys"));
+    lines.push(Line::styled("Local keys", theme.chrome()));
     for (k, d) in t.keys {
         lines.push(Line::raw(format!("{k}: {d}")));
     }
@@ -476,7 +488,7 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
     )));
     if state.globals {
         lines.clear();
-        lines.push(Line::raw("Global keys"));
+        lines.push(Line::styled("Global keys", theme.chrome()));
         for b in bindings::BINDINGS.iter().filter(|b| {
             matches!(
                 b.action,
@@ -529,9 +541,11 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
         total,
         if offset < max { "PgDn more" } else { "end" }
     ))
+    .style(theme.quiet_chrome())
     .render(Rect::new(inner.x, inner.bottom() - 1, inner.width, 1), buf);
     if !state.index_open && !state.filtering {
         Paragraph::new(format!("Topics: {} · / search · Tab index", t.title))
+            .style(theme.quiet_chrome())
             .render(index_area, buf);
         return;
     }

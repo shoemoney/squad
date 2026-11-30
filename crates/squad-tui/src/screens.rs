@@ -2,7 +2,7 @@
 use crate::layout::{MIN_HEIGHT, MIN_WIDTH};
 use ratatui::{
     buffer::Buffer,
-    layout::Rect,
+    layout::{Alignment, Rect},
     style::{Modifier, Style},
     text::Line,
     widgets::{Clear, Paragraph, Widget, Wrap},
@@ -45,25 +45,27 @@ pub fn room_locked(area: Rect, buffer: &mut Buffer, pid: u32) {
     );
 }
 
-/// Spend is already formatted from authoritative state by the budget widget.
-/// It is placed first, so even a one-row viewport retains accounting.
+/// One centred sentence: the size the room needs, the size this terminal has, and the way out.
+/// Only a one-row viewport cannot hold it, so that row keeps the spend instead. Spend is
+/// already formatted from authoritative state by the budget widget.
 pub fn terminal_too_small(area: Rect, buffer: &mut Buffer, spend: &str) {
     Clear.render(area, buffer);
     let clean = |text: &str| -> String { text.chars().filter(|c| !c.is_control()).collect() };
-    // Spend stays first so a one-row viewport keeps its accounting; the verdict is the one bold
-    // line, the instruction follows plainly, and the way out is quiet.
-    Paragraph::new(vec![
-        Line::raw(clean(spend)),
-        Line::styled(
-            format!(
-                "Terminal too small: {}×{}. Required: {MIN_WIDTH}×{MIN_HEIGHT}.",
-                area.width, area.height
-            ),
-            Style::default().add_modifier(Modifier::BOLD),
+    if area.height <= 1 {
+        Paragraph::new(clean(spend)).render(area, buffer);
+        return;
+    }
+    let sentence = Paragraph::new(Line::styled(
+        format!(
+            "Terminal too small: needs {MIN_WIDTH}×{MIN_HEIGHT}, has {}×{}. Resize to continue, or Ctrl+C to quit.",
+            area.width, area.height
         ),
-        Line::raw("Resize to continue. Your draft and room activity are preserved."),
-        Line::styled("Ctrl+C: Exit", Style::default().add_modifier(Modifier::DIM)),
-    ])
-    .wrap(Wrap { trim: false })
-    .render(area, buffer);
+        Style::default().add_modifier(Modifier::BOLD),
+    ))
+    .alignment(Alignment::Center)
+    .wrap(Wrap { trim: true });
+    let rows = u16::try_from(sentence.line_count(area.width)).unwrap_or(u16::MAX);
+    let rows = rows.min(area.height);
+    let top = area.y + (area.height - rows) / 2;
+    sentence.render(Rect::new(area.x, top, area.width, rows), buffer);
 }
