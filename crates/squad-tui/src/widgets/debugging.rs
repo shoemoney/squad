@@ -140,10 +140,27 @@ pub fn styled_lines(view: &View) -> Vec<ratatui::text::Line<'static>> {
 
 /// Committed differential/report rows without the engine's phase and prompts.
 pub fn terminal_report(view: &View) -> Vec<ratatui::text::Line<'static>> {
+    let mut view = view.clone();
+    let owner = view.state.as_ref().map(|s| s.contest_id);
+    let report = view.artifacts.iter().rev().find_map(|(id, a)| {
+        (Some(a.contest_id) == owner
+            && a.artifact_kind.as_str() == "debug.report"
+            && a.body
+                .as_ref()
+                .is_some_and(|b| validation::decode::<debugging::DebuggingReport>(b).is_ok()))
+        .then_some(*id)
+    });
+    if let Some(report) = report {
+        view.artifacts.retain(|id, _| *id == report);
+    }
     let prefix = view
         .state
         .as_ref()
         .map(lines)
         .map_or(0, |lines| lines.len());
-    styled_lines(view).into_iter().skip(prefix).collect()
+    styled_lines(&view)
+        .into_iter()
+        .skip(prefix)
+        .filter(|line| line.to_string() != "# DEBUG")
+        .collect()
 }

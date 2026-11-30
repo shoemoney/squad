@@ -246,14 +246,10 @@ pub fn terminal_report_details(payload: &EnvelopePayload, details: bool) -> Opti
             Some(($render)(&report))
         }};
     }
-    match a.artifact_kind.as_str() {
+    let rendered = match a.artifact_kind.as_str() {
         "forecast.report" => report!(
             forecast::ForecastReport,
-            |r: &forecast::ForecastReport| format!(
-                "{}\n{}",
-                squad_core::export::forecast::aggregate_text(&r.final_aggregate),
-                squad_core::export::forecast::report_text(r)
-            )
+            squad_core::export::forecast::report_text
         ),
         "rank.report" => report!(rank::RankReport, |r: &rank::RankReport| {
             let mut report = r.clone();
@@ -314,7 +310,8 @@ pub fn terminal_report_details(payload: &EnvelopePayload, details: bool) -> Opti
             r.result_line, r.prompt, r.diff
         )),
         _ => None,
-    }
+    };
+    rendered.map(|text| presentation_report(&text))
 }
 
 /// Public state identity, without allocating a JSON projection.
@@ -354,9 +351,49 @@ pub(crate) fn command(name: &str) -> &'static str {
         .find_map(|(command, _)| (*command == name).then_some(*command))
         .expect("terminal action must exist in the parser inventory")
 }
+/// Bare mode exports address that mode's latest contest; older cards name their owner.
+pub fn export_action(session: &crate::session::Session, state: &ContestState) -> String {
+    let (id, _, kind) = identity(state);
+    let latest = session.snapshot.events.iter().rev().find_map(|event| {
+        let (owner, mode) = match &event.content {
+            EnvelopePayload::ContestState(s) => {
+                let (id, _, kind) = identity(s);
+                (id, kind)
+            }
+            EnvelopePayload::DebateState(s) => (s.debate_id, ContestKind::Debate),
+            EnvelopePayload::TournamentState(s) => (s.contest_id, ContestKind::Tournament),
+            EnvelopePayload::CensusState(s) => (s.contest_id, ContestKind::Census),
+            EnvelopePayload::SurveyState(s) => (s.contest_id, ContestKind::Survey),
+            EnvelopePayload::ProbeState(s) => (s.contest_id, ContestKind::Probe),
+            EnvelopePayload::GrillState(s) => (s.contest_id, ContestKind::Grill),
+            EnvelopePayload::ForgeState(s) => (s.contest_id, ContestKind::Forge),
+            EnvelopePayload::TuneState(s) => (s.contest_id, ContestKind::Tune),
+            EnvelopePayload::BassAckwardsPrdState(s) => {
+                (s.contest_id, ContestKind::BassAckwardsPrd)
+            }
+            EnvelopePayload::ForecastState(s) => (s.contest_id, ContestKind::Forecast),
+            EnvelopePayload::DecideState(s) => (s.contest_id, ContestKind::Decide),
+            EnvelopePayload::NegotiateState(s) => (s.contest_id, ContestKind::Negotiate),
+            EnvelopePayload::BlowItUpState(s) => (s.contest_id, ContestKind::BlowItUp),
+            EnvelopePayload::ReadbackState(s) => (s.contest_id, ContestKind::Readback),
+            EnvelopePayload::DebuggingState(s) => (s.contest_id, ContestKind::Debugging),
+            EnvelopePayload::TraceState(s) => (s.contest_id, ContestKind::Trace),
+            EnvelopePayload::RankState(s) => (s.contest_id, ContestKind::Rank),
+            EnvelopePayload::CrosscheckState(s) => (s.contest_id, ContestKind::Crosscheck),
+            _ => return None,
+        };
+        (mode == kind).then_some(owner)
+    });
+    let base = format!("{} {}", command("/export"), kind.as_str());
+    if latest.is_some_and(|latest| latest != id) {
+        format!("{base} {id}")
+    } else {
+        base
+    }
+}
 /// The result action shared by the outcome bar and contextual recovery help.
 pub fn result_action(session: &crate::session::Session, state: &ContestState) -> String {
-    let (id, _, kind) = identity(state);
+    let (id, _, _) = identity(state);
     let view = session.contests.get(&id);
     let has_result = outcome(state) == RunOutcome::Complete
         || matches!(state, ContestState::Selection(s) if !s.answers.is_empty())
@@ -376,12 +413,12 @@ pub fn result_action(session: &crate::session::Session, state: &ContestState) ->
     if has_result {
         command("/save").into()
     } else {
-        format!("{} {}", command("/export"), kind.as_str())
+        export_action(session, state)
     }
 }
 pub fn action_row(session: &crate::session::Session, state: &ContestState) -> String {
     let action = result_action(session, state);
-    let export = format!("{} {}", command("/export"), identity(state).2.as_str());
+    let export = export_action(session, state);
     let result = if action == command("/save") {
         format!("{action} · {export}")
     } else {
@@ -688,4 +725,224 @@ pub fn fit_summary(text: &str, width: usize) -> String {
             .map_or(prefix, |i| &prefix[..i])
     };
     format!("{}…", prefix.trim_end())
+}
+
+/// Summaries read accepted typed results, never a topic, heading or rendered row.
+pub fn result_summary(session: &crate::session::Session, state: &ContestState) -> String {
+    let (id, _, kind) = identity(state);
+    let mut summary = session
+        .snapshot
+        .events
+        .iter()
+        .rev()
+        .find_map(|event| match &event.content {
+            EnvelopePayload::ContestArtifact(a)
+                if a.contest_id == id
+                    && a.kind == Some(kind)
+                    && a.audience == Some(ArtifactAudience::Human) =>
+            {
+                artifact_summary(a)
+            }
+            EnvelopePayload::CensusReport(r) if r.contest_id == id => Some(format!(
+                "Findings: {} gaps · {} additions",
+                r.gaps.len(),
+                r.additions.len()
+            )),
+            EnvelopePayload::CrosscheckReport(r) if r.contest_id == id => {
+                Some(format!("Coverage: {} cases", r.ledger.len()))
+            }
+            EnvelopePayload::SurveyReport(r) if r.contest_id == id => Some(format!(
+                "Claim map: {} consensus · {} contested",
+                r.report.consensus.len(),
+                r.report.contested.len()
+            )),
+            EnvelopePayload::ProbeReport(r) if r.contest_id == id => Some(format!(
+                "Diagnostic report: {} prediction rows",
+                r.data.prediction_matrix.len()
+            )),
+            EnvelopePayload::GrillPlan(r) if r.contest_id == id && !r.text.trim().is_empty() => {
+                Some(format!("Revised plan: {}", r.text))
+            }
+            _ => None,
+        });
+    if kind == ContestKind::Debate {
+        summary = session
+            .contests
+            .get(&id)
+            .and_then(|c| c.verdict.as_ref())
+            .map(|v| format!("Winner: @{}", v.verdict.verdict.winner));
+    } else if kind == ContestKind::Tournament {
+        summary = session
+            .tournaments
+            .get(&id)
+            .and_then(|v| v.champion.as_ref())
+            .map(|winner| format!("Champion: @{winner}"));
+    }
+    match summary.filter(|s| !s.trim().is_empty()) {
+        Some(summary) => {
+            let partial = outcome(state) != RunOutcome::Complete;
+            let summary = summary.split_whitespace().collect::<Vec<_>>().join(" ");
+            if partial && !summary.starts_with("No ") {
+                format!("Partial: {summary}")
+            } else {
+                summary
+            }
+        }
+        None => match kind {
+            ContestKind::Rank => "No ranking produced",
+            ContestKind::Trace => "No verified claim ledger produced",
+            ContestKind::Debate => "No verdict produced",
+            ContestKind::Tournament => "No champion selected",
+            _ => "No accepted result produced",
+        }
+        .into(),
+    }
+}
+
+fn artifact_summary(a: &ContestArtifact) -> Option<String> {
+    let body = a.body.as_ref()?;
+    macro_rules! typed {
+        ($ty:ty, $render:expr) => {{
+            let report = validation::decode::<$ty>(body).ok()?;
+            ($render)(&report)
+        }};
+    }
+    match a.artifact_kind.as_str() {
+        "rank.report" => typed!(rank::RankReport, |r: &rank::RankReport| Some(
+            crate::widgets::rank::summary(r)
+        )),
+        "trace.report" => typed!(trace::TraceReport, |r: &trace::TraceReport| Some(
+            crate::widgets::trace::summary(r)
+        )),
+        "forecast.report" => typed!(forecast::ForecastReport, |r: &forecast::ForecastReport| {
+            Some(format!(
+                "Pooled probability: {:.1}%",
+                r.final_aggregate.p * 100.0
+            ))
+        }),
+        "forge.report" => typed!(forge::ForgeReport, |r: &forge::ForgeReport| Some(format!(
+            "Deliverable: @{}",
+            r.winner
+        ))),
+        "tune.report" => typed!(tune::TuneReport, |r: &tune::TuneReport| (!r
+            .winner
+            .trim()
+            .is_empty())
+        .then(|| format!("Winning prompt: {}", r.winner))),
+        "decide.report" => typed!(decide::DecideReport, |r: &decide::DecideReport| Some(
+            r.matrix.winner.as_ref().map_or_else(
+                || "No unique winner".into(),
+                |id| {
+                    let name = r
+                        .options
+                        .iter()
+                        .find(|o| &o.option_id == id)
+                        .map_or(id.as_str(), |o| o.name.as_str());
+                    format!("Winner: {name}")
+                }
+            )
+        )),
+        "negotiate.report" => typed!(
+            negotiate::NegotiateReport,
+            |r: &negotiate::NegotiateReport| r
+                .playbook
+                .as_ref()
+                .filter(|p| !p.opening.trim().is_empty())
+                .map(|p| format!("Opening: {}", p.opening))
+        ),
+        "blow_it_up.report" => typed!(
+            blow_it_up::BlowItUpReport,
+            |r: &blow_it_up::BlowItUpReport| Some(format!(
+                "Surviving findings: {}",
+                r.findings.len()
+            ))
+        ),
+        "readback.report" => typed!(readback::ReadbackReport, |r: &readback::ReadbackReport| {
+            let open = r.rounds.last().and_then(|round| {
+                round.ledger.as_ref().map(|ledger| {
+                    ledger
+                        .entries
+                        .iter()
+                        .filter(|e| {
+                            round
+                                .choices
+                                .as_ref()
+                                .and_then(|c| c.answers.get(&e.entry_id))
+                                .is_none()
+                        })
+                        .count()
+                })
+            });
+            open.map(|n| format!("Final reading: {n} open items"))
+                .or_else(|| {
+                    (!r.final_spec.trim().is_empty())
+                        .then(|| "Final spec available; no ambiguity ledger".into())
+                })
+        }),
+        "debug.report" => typed!(
+            debugging::DebuggingReport,
+            |r: &debugging::DebuggingReport| {
+                r.narrative
+                    .as_ref()
+                    .and_then(|n| {
+                        n.next_test
+                            .as_ref()
+                            .filter(|t| !t.trim().is_empty())
+                            .map(|t| format!("Next test: {t}"))
+                    })
+                    .or_else(|| {
+                        Some(format!(
+                            "Differential: {} live causes",
+                            r.differential
+                                .iter()
+                                .filter(|h| h.status == debugging::DebuggingHypothesisStatus::Live)
+                                .count()
+                        ))
+                    })
+            }
+        ),
+        "bass_ackwards_prd.report" => typed!(
+            bass_ackwards_prd::BassAckwardsPrdReport,
+            |r: &bass_ackwards_prd::BassAckwardsPrdReport| (!r.markdown.trim().is_empty())
+                .then(|| "Final spec available".into())
+        ),
+        _ => None,
+    }
+}
+
+/// Remove redundant mode titles and empty decorative sections from human reports.
+/// Numeric display precision is reduced only for fitted Rank scores, not source data.
+pub fn presentation_report(text: &str) -> String {
+    let lines: Vec<_> = text.lines().collect();
+    let mut out = Vec::new();
+    for (i, line) in lines.iter().enumerate() {
+        let heading = line.trim().trim_start_matches('#').trim();
+        if ["RANK", "TRACE", "DEBUG", "FORECAST", "DECIDE"].contains(&heading) {
+            continue;
+        }
+        if line.starts_with('#') && out.iter().any(|prior: &String| prior.trim() == heading) {
+            continue;
+        }
+        if line.starts_with('#')
+            && lines[i + 1..]
+                .iter()
+                .find(|l| !l.trim().is_empty())
+                .is_none_or(|l| l.starts_with('#'))
+        {
+            continue;
+        }
+        let mut row = (*line).to_owned();
+        if let Some(start) = row.find("(score ") {
+            let number_start = start + "(score ".len();
+            if let Some(end) = row[number_start..].find(';') {
+                let end = number_start + end;
+                if let Ok(value) = row[number_start..end].parse::<f64>() {
+                    let displayed = if value.abs() < 0.005 { 0.0 } else { value };
+                    row.replace_range(number_start..end, &format!("{displayed:.2}"));
+                }
+            }
+        }
+        out.push(row);
+    }
+    out.join("\n").trim().to_owned()
 }

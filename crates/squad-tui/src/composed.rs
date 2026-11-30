@@ -997,6 +997,17 @@ impl Composed {
                         .map(|s| widgets::contest_status::compact_report(&s))
                         .collect();
                 }
+                lines = lines
+                    .into_iter()
+                    .enumerate()
+                    .map(|(i, text)| {
+                        if i < 3 {
+                            text
+                        } else {
+                            widgets::contest_status::presentation_report(&text)
+                        }
+                    })
+                    .collect();
                 let action = widgets::contest_status::action_row(session, state);
                 lines.push(action.clone());
                 let mut model = TranscriptMessage::new(key, title, lines.join("\n"));
@@ -1045,70 +1056,12 @@ impl Composed {
             }
         }
         if let Some(id) = widgets::contest_status::latest_contest(session)
-            && let Some((_, model)) = self.terminal_cache.get(&id)
+            && self.terminal_cache.contains_key(&id)
             && !self.outcome_bar.is_empty()
+            && let Some(state) = session.contests.get(&id).and_then(|c| c.state.as_ref())
         {
-            let text = if model.source.is_empty() {
-                model
-                    .widget_rows
-                    .iter()
-                    .map(ToString::to_string)
-                    .collect::<Vec<_>>()
-                    .join("\n")
-            } else {
-                model.source.clone()
-            };
-            let candidates: Vec<_> = text
-                .lines()
-                .skip(3)
-                .map(str::trim)
-                .filter(|s| !s.is_empty())
-                .collect();
-            let result = candidates
-                .iter()
-                .find(|s| {
-                    [
-                        "Coverage:",
-                        "Claim map:",
-                        "Opening:",
-                        "Next test:",
-                        "Winner:",
-                        "Champion:",
-                        "Pooled probability:",
-                        "Complete with",
-                    ]
-                    .iter()
-                    .any(|prefix| s.starts_with(prefix))
-                })
-                .copied()
-                .or_else(|| {
-                    candidates
-                        .iter()
-                        .find(|s| {
-                            s.chars().any(char::is_lowercase)
-                                && !s.starts_with('#')
-                                && !s.starts_with("/save")
-                                && !s.starts_with("/export")
-                                && !s.contains("plan version")
-                                && !s.starts_with("Round ")
-                                && !s.starts_with("Result:")
-                        })
-                        .copied()
-                });
-            let winner = session
-                .contests
-                .get(&id)
-                .and_then(|c| c.verdict.as_ref())
-                .map(|v| format!("Winner: @{}", v.verdict.verdict.winner));
-            if let Some(result) = winner.as_deref().or(result) {
-                let result: String = result.replace("**", "").replace('`', "").to_owned();
-                let kind = session
-                    .contest_lifecycle(id)
-                    .map(|l| l.kind)
-                    .expect("contest lifecycle");
-                let result = widgets::contest_status::owned_summary(kind, &result);
-                self.outcome_bar[0].push_str(&format!(" · {result}"));
-            }
+            let result = widgets::contest_status::result_summary(session, state);
+            self.outcome_bar[0].push_str(&format!(" · {result}"));
         }
 
         for line in &mut self.outcome_bar {
