@@ -1,0 +1,24 @@
+ SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, free8, fr
+$0.00 ▱▱▱▱▱▱▱▱ $150.00 · pending $0.00 · remaining $149.99
+ernie · FREE     |  SOURCE_google/gemma-4-26b-a4b-it:free
+idle W0 L0       |
+super · FREE     |CHOOSE YOUR DEBATE BROS
+idle W0 L0       │Select: @ernie @super · names only · Esc to cancel
+ultra · FREE     │Adding text sends an ordinary message; quotes are not picks.
+idle W0 L0       │CHOOSE YOUR DEBATE BROS
+lightning · FREE |pick pending
+idle W0 L0       |▸ @ernie · answered · eligible
+gemma · FREE     |▸ @super · answered · eligible
+idle W0 L0       │▸ @ultra · answered · eligible
+particle · FREE  │▸ @lightning · answered · eligible
+idle W0 L0       │▸ @gemma · answered · eligible
+flint · FREE     │▸ @particle · answered · eligible
+idle W0 L0       │▸ @flint · answered · eligible
+free8 · FREE     │▸ @free8 · answered · eligible
+idle W0 L0       │▸ @free9 · answered · eligible
++1 more · scroll
+debate · waiting for you · Choose participants
+Choose 2: @ernie @super @ultra @lightning @gemma @particle @flint @free8 @free9…
+─ Input · To squad · Pick: @ernie @super @ultra @lightning @gemma @particle @fli
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

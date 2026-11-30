@@ -1,0 +1,42 @@
+ Scan models before choosing
+
+ f Scan free models (no charge)
+ a Include paid defaults (tiny billed probes, daily budget applies)
+
+ No paid model is called until you choose a.
+ Esc Back to key · q Quit · ? Help
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

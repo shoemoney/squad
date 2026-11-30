@@ -1,0 +1,42 @@
+                                                         ___  ___  _   _  _   ___
+                                                        / __|/ _ \| | | |/_\ |   \
+                                                        \__ \ (_) | |_| / _ \| |) |
+                                                        |___/\__\_\\___/_/ \_\___/
+
+ Resolving 10 models…  0.1s
+
+ ⏳ ernie → waiting for ping [free]
+ ⏳ super → waiting for ping [free]
+ ⏳ ultra → waiting for ping [free]
+ ⏳ lightning → waiting for ping [free]
+ ⏳ gemma → waiting for ping [free]
+ ⏳ particle → waiting for ping [free]
+ ⏳ flint → waiting for ping [free]
+ ⏳ free8 → waiting for ping [free]
+ ⏳ free9 → waiting for ping [free]
+ ⏳ judge → waiting for ping [free]
+Using free models. Have fun, but they are limited and not reliable.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ Ctrl+C to quit · ? help
