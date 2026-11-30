@@ -29,112 +29,54 @@
 > 🏁 **The result, in text** (the terminal in the clip is small on a phone): a one-round, two-member debate on the most underrated Unix command. Both members picked `comm`. **`Winner: @grok`**, weighted score **grok 6.70 to gemini 6.30**, round tally 8 to 7, judged by `anthropic/claude-fable-5.2`.
 > 🔍 [View the clip full size](docs/media/squad-demo.gif) · 🎞️ [raw recording (mp4)](docs/demo/squad-raw.mp4)
 
-### 🛫 Install in two minutes
-
-**Do these three things first, then paste one block.**
-
-**1. 🔑 Get your key.** Create an [OpenRouter key](https://openrouter.ai/keys) and put some credit on it. Keep it in a tab, you paste it in step 3.
-
-**2. 🧰 Check the prerequisites for your machine.**
-
-**Linux x64** needs `curl` and `xz`, and no Homebrew. On a minimal Debian or Ubuntu, install them first:
+### 🛫 Install in one line
 
 ```bash
-sudo apt-get install -y \
-  curl xz-utils \
-  ca-certificates
+curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
 ```
 
-**macOS Apple silicon** needs [Homebrew](https://brew.sh) installed first. `brew --version` should print a version; if it does not, follow the [Homebrew install](https://brew.sh).
-
-**3. ✏️ Put your key in the block before you run it.** Every block below starts with `KEY='your-key-here'`. Replace `your-key-here` with your real key. Each block is complete on its own and chained with `&&`, so a failed download or checksum stops it before anything is installed. **It never overwrites an existing `.env`**: if you already have one, it keeps it and tells you (to change only the key, use the [one-liner in step 2](#key-update)).
-
-> 📱 **On a phone?** Code blocks scroll sideways: swipe → to see the end of a line. The lines here are kept short on purpose.
-
-**🐧 Linux x64**
+No `curl`? Use `wget`:
 
 ```bash
-KEY='your-key-here'
-RC=~/.bashrc
-T=x86_64-unknown-linux-gnu
-A=squad-cli-$T
-F=$A.tar.xz
-B=https://github.com
-B=$B/shoemoney/squad
-B=$B/releases/latest
-B=$B/download
-D=$HOME/.config
-X=${XDG_CONFIG_HOME:-$D}
-K=$X/squad
-N=OPENROUTER_API_KEY
-P='$HOME/.local/bin'
-L="export PATH=$P:\$PATH"
-curl -fsSL -O "$B/$F" \
-  -O "$B/$F.sha256" \
-  && sha256sum -c \
-       "$F.sha256" \
-  && tar -xJf "$F" \
-  && mkdir -p ~/.local/bin \
-  && mkdir -p "$K" \
-  && install -m 0755 \
-       "$A/squad" \
-       ~/.local/bin/squad \
-  && eval "$L" \
-  && touch "$RC" \
-  && { grep -qxF "$L" \
-       "$RC" \
-       || echo "$L" \
-       >> "$RC"; } \
-  && { if [ -e "$K/.env" ]
-       then echo "Kept .env"
-       else ( umask 077; set -C
-       printf '%s\n' \
-       "$N=$KEY" \
-       > "$K/.env" )
-       fi; } \
-  && chmod 600 "$K/.env" \
-  && squad doctor \
-  && squad
+wget -qO- https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
 ```
 
-The `RC=` line is the file that remembers `squad` for new terminals: `~/.bashrc` for bash, `~/.zshrc` if you use zsh. The block adds the `PATH` line to it once (re-running does not duplicate it).
+It downloads the latest release for your platform, verifies its SHA-256 checksum, and puts `squad` in `~/.local/bin`. No `sudo`, and nothing else is touched. It needs `tar` and `xz`, and supports **macOS on Apple silicon** and **Linux x64** (glibc 2.35 or newer; not Alpine). If `~/.local/bin` is not on your `PATH`, it prints the exact line to add.
 
-**✅ Then verify it stuck:** open a **new terminal window** and run:
+Then three steps:
+
+1. **Set your key.** Create an [OpenRouter key](https://openrouter.ai/keys), put some credit on it, and save it as `OPENROUTER_API_KEY` ([copy-paste blocks for Linux and macOS](#key-update)).
+2. **Check the setup:** `squad doctor`
+3. **Open the room:** `squad`
+
+<details>
+<summary><b>Inspect before you run, pin a version, uninstall</b></summary>
+
+Read the script first, then run your copy:
 
 ```bash
-squad --version
+curl -fsSLO https://raw.githubusercontent.com/shoemoney/squad/main/install.sh
+less install.sh
+bash install.sh
 ```
 
-It prints `squad` and a version number. If it says `command not found`, the `RC=` file was not the one your shell reads; add the `export PATH=...` line to the right one.
-
-<sub>Already have Homebrew on Linux? `brew install shoemoney/tap/squad` works too (Homebrew handles `PATH` for you).</sub>
-
-**🍎 macOS Apple silicon**
+Pin a release, or choose the directory:
 
 ```bash
-KEY='your-key-here'
-D=$HOME/Library
-S="Application Support"
-K="$D/$S/squad"
-N=OPENROUTER_API_KEY
-brew install \
-  shoemoney/tap/squad \
-  && mkdir -p "$K" \
-  && { if [ -e "$K/.env" ]
-       then echo "Kept .env"
-       else ( umask 077; set -C
-       printf '%s\n' \
-       "$N=$KEY" \
-       > "$K/.env" )
-       fi; } \
-  && chmod 600 "$K/.env" \
-  && squad doctor \
-  && squad
+bash install.sh --version v0.5.0
+bash install.sh --dir ~/bin
 ```
 
-Homebrew puts `squad` on your `PATH` already, so nothing else to persist. A new terminal and `squad --version` confirms it.
+Piped, pass options after `bash -s --`:
 
-<sub>More install routes, the from-source setup script and troubleshooting: [Install](#-quick-start).</sub>
+```bash
+curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh \
+  | bash -s -- --version v0.5.0
+```
+
+`--dry-run` prints what it would do and changes nothing. `bash install.sh --uninstall` removes the binary and leaves your key, config and sessions alone. `bash install.sh --help` lists every option.
+
+</details>
 
 > 🚧 **Honest status:** Squad is an **early beta** (**v0.5.0 is out**; see the banner at the top). All **eighteen** contest modes, the seven originals and the [eleven added in v0.2.0](#-new-modes-in-v020), run end to end against OpenRouter. You need your own [OpenRouter key](https://openrouter.ai/keys) with credit on it. Every cost is measured and sourced in [docs/costs.md](docs/costs.md).
 
@@ -186,135 +128,34 @@ Squad runs on your machine. You bring an [OpenRouter key](https://openrouter.ai/
 
 ### 1️⃣ Install
 
-Pick **one** route. The two quickest routes are stacked as full-width blocks so nothing clips on a phone. The TL;DR above has complete copy-and-paste scripts that also set your key.
+Use the [one-line installer](#-install-in-one-line) above. It is the supported way to install. If you cannot use it, the options below do the same job.
 
-**🍺 Homebrew** (macOS arm64 and Linux x64; on macOS [install Homebrew](https://brew.sh) first)
+<details>
+<summary><b>Other ways to install</b></summary>
+
+**Homebrew** (macOS arm64 and Linux x64). The tap can trail the newest release, so check `squad --version` afterwards:
 
 ```bash
-brew install \
-  shoemoney/tap/squad
+brew install shoemoney/tap/squad
 ```
 
-**🛠️ From source** (from a checkout of the repository)
+**Manual download.** Get the archive for your platform and its `.sha256` file from [GitHub Releases](https://github.com/shoemoney/squad/releases): `squad-cli-x86_64-unknown-linux-gnu.tar.xz` (Linux x64) or `squad-cli-aarch64-apple-darwin.tar.xz` (macOS arm64). Check the checksum, unpack, and copy the `squad` binary onto your `PATH`:
+
+```bash
+sha256sum -c squad-cli-x86_64-unknown-linux-gnu.tar.xz.sha256
+tar -xJf squad-cli-x86_64-unknown-linux-gnu.tar.xz
+install -m 0755 squad-cli-x86_64-unknown-linux-gnu/squad ~/.local/bin/squad
+```
+
+On macOS use `shasum -a 256 -c` instead of `sha256sum -c`.
+
+**From source** (a checkout of this repository; needs no release):
 
 ```bash
 ./setup.sh
 ```
 
-**📦 Release archive** (no package manager): download from [GitHub Releases](https://github.com/shoemoney/squad/releases). The exact commands are in the collapsible below.
-
-<details>
-<summary><b>📋 Compare the routes</b></summary>
-
-| Route | Best for | Platforms |
-|:--|:--|:--|
-| 🍺 **Homebrew** | The easy path | macOS arm64, Linux x64 |
-| 📦 **Release archive** | No package manager | Linux x64, macOS arm64 |
-| 🛠️ **From source** | Hacking on Squad | macOS arm64 (Homebrew), Linux x64 (apt-get or dnf) |
-
-</details>
-
-<details>
-<summary><b>🍺 Homebrew (more detail)</b></summary>
-
-```bash
-brew install \
-  shoemoney/tap/squad
-squad --version
-```
-
-Tested on 2026-11-27: on macOS Apple silicon, `brew install shoemoney/tap/squad` installed `squad 0.2.0`. On Linux, an earlier run in a clean `homebrew/brew` container (non-root) installed `squad 0.1.3` (it pulls Homebrew's `xz` as its only dependency) and `squad doctor` passed with a placeholder key. Most Linux boxes have no Homebrew, so use the release archive there. The formula template is `dist/homebrew/squad.rb`; `python3 dist/homebrew/render.py` fills in the version, tag and hashes.
-
-</details>
-
-<details>
-<summary><b>📦 Release archive (Linux x64 and macOS arm64)</b></summary>
-
-Each archive ships with a SHA-256 file. You need `curl` and `xz` (`xz-utils` on Debian and Ubuntu); a minimal Debian image has neither (`sudo apt-get install -y curl xz-utils ca-certificates`). These are the same steps as the recording below, written on shorter lines so they fit a phone. The recording was made in a throwaway home directory against the latest published release (it shows `squad 0.2.0`):
-
-```bash
-T=x86_64-unknown-linux-gnu
-A=squad-cli-$T
-F=$A.tar.xz
-B=https://github.com
-B=$B/shoemoney/squad
-B=$B/releases/latest/download
-curl -fsSL -O $B/$F \
-  -O $B/$F.sha256
-sha256sum -c $F.sha256
-tar -xJf $F
-mkdir -p ~/.local/bin
-install -m 0755 $A/squad \
-  ~/.local/bin/squad
-export PATH=~/.local/bin:$PATH
-squad --version
-```
-
-For **macOS Apple silicon**, use `T=aarch64-apple-darwin` and `shasum -a 256 -c $F.sha256` in place of `sha256sum -c $F.sha256`. To keep `squad` on your `PATH` in new terminals, add the `export PATH=...` line to `~/.bashrc` (or `~/.zshrc`), then open a new terminal and run `squad --version` again.
-
-<p align="center"><img src="docs/media/install.gif" alt="A terminal installing Squad from the release archive: download, checksum OK, install, squad --version, then squad doctor reporting PASS." width="860"></p>
-
-<p align="center"><sub><i>Recorded by <a href="docs/demo/install.tape"><code>docs/demo/install.tape</code></a> with VHS on Linux x64. The key on screen is a placeholder, not a credential. <a href="docs/media/install.gif">View the clip full size</a>. Text result: <code>squad --version</code> prints the version, then <code>squad doctor</code> ends in <code>Overall: PASS</code>.</i></sub></p>
-
-The macOS archive unpacks to `squad-cli-aarch64-apple-darwin/squad`. Checked on an Apple silicon Mac on 2026-11-27: the download, `shasum -a 256 -c` (prints `OK`, plus one harmless "1 line is improperly formatted" warning from the blank line at the end of the `.sha256` file), install and `squad --version` all worked.
-
-</details>
-
-<details>
-<summary><b>🛠️ From source (setup script, or plain Cargo)</b></summary>
-
-From the repository root:
-
-```bash
-./setup.sh
-```
-
-The script does the boring work for you. It:
-
-- checks for a C toolchain, `pkg-config`, `git` and `curl`, and installs what is missing,
-- installs `rustup` and the pinned Rust toolchain (from `rust-toolchain.toml`) with `clippy` and `rustfmt`,
-- installs `cargo-nextest` and `cargo-insta` (unless you skip them),
-- creates a private `.env` from `.env.example` if you do not have one (mode `0600`),
-- reports whether `OPENROUTER_API_KEY` is set,
-- builds the locked release binary and runs `squad doctor`.
-
-Re-running `./setup.sh` is safe. An existing `.env` is kept. The script builds the binary at `target/release/squad` inside the checkout; it does not put it on your `PATH`.
-
-**Step 1.** Open the `.env` it created in the checkout and set this line (the file ships with the value empty):
-
-```text
-OPENROUTER_API_KEY=your-key-here
-```
-
-Or set it from the shell without touching anything else in the file, with the [key one-liner in step 2](#key-update) and `F=.env`.
-
-**Step 2.** From the repository root, run the built binary:
-
-```bash
-S=target/release/squad
-./$S doctor
-./$S
-```
-
-**Optional.** The rest of this guide types a bare `squad`. To get that, copy the binary onto your `PATH`:
-
-```bash
-mkdir -p ~/.local/bin
-install -m 0755 \
-  target/release/squad \
-  ~/.local/bin/squad
-```
-
-A `.env` in the directory you run `squad` from is read first, so run `squad` from the checkout (or use the config-directory file from step 2).
-
-| Setup flag | What it does |
-|---|---|
-| `--yes` | Runs without prompts. Lets `sudo`, the package manager and `rustup` run unattended. |
-| `--runtime-only` | Skips `cargo-nextest` and `cargo-insta`. |
-| `--no-build` | Skips the release build and the built-binary `doctor` check. |
-| `--help` | Shows usage and exits without changing anything. |
-
-Prefer plain Cargo? `cargo install --path crates/squad-cli --root <empty-temp-directory>` installs the same `squad` binary from a checkout. Squad ships one binary, `squad`, from the `squad-cli` crate.
+`./setup.sh --help` lists its options. It installs the toolchain it needs, builds the locked release binary at `target/release/squad` inside the checkout, and runs `squad doctor`; it does not put the binary on your `PATH`. A `.env` in the directory you run `squad` from is read first, so run it from the checkout or use the config-directory file from step 2. Prefer plain Cargo? `cargo install --path crates/squad-cli --root <empty-temp-directory>` installs the same binary.
 
 </details>
 
