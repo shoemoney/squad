@@ -9,6 +9,7 @@ mod probe;
 pub mod result;
 pub mod survey;
 mod tournament;
+mod tournament_votes;
 use crate::banner::{Banner, render_default};
 use squad_protocol::*;
 use std::collections::{BTreeMap, BTreeSet};

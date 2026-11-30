@@ -167,6 +167,15 @@ pub fn prepare(
     }
     let contest = ContestId::new();
     let setup = TournamentSetup {
+        jury: if parser::lexer::tokenize(&conversation.raw)
+            .map_err(|_| invalid())?
+            .iter()
+            .any(|t| matches!(&t.kind, parser::lexer::TokenKind::Mention(n) if n == "peers"))
+        {
+            TournamentJury::Peers
+        } else {
+            TournamentJury::Judge
+        },
         contest_id: contest,
         prompt_message_id: input.message_id,
         prompt: prompt.into(),
@@ -286,7 +295,20 @@ pub fn prepare(
         "tournament.identities",
         &serde_json::json!({"tokens":tokens}),
     )?;
-    let (normal, reserved) = crate::orchestrator::tournament::call_counts(entrants.len() as u32);
+    if setup.jury == TournamentJury::Peers {
+        squad_store::contest_steps::private_map(
+            tx,
+            contest,
+            "tournament.voter",
+            &serde_json::json!({"prompt":include_str!("../../prompts/tournament.voter.md")}),
+        )?;
+    }
+    let (mut normal, mut reserved) =
+        crate::orchestrator::tournament::call_counts(entrants.len() as u32);
+    if setup.jury == TournamentJury::Peers {
+        normal += entrants.len() as u32 * (entrants.len() as u32 - 1);
+        reserved += 3 * entrants.len() as u32 * (entrants.len() as u32 - 1);
+    }
     let pack = PromptPack::from_override_dir(config.and_then(|c| c.prompts.directory.as_deref()))
         .map_err(|_| invalid())?;
     let mut history = 0_u64;
@@ -298,11 +320,36 @@ pub fn prepare(
         )?;
         history = history.max(len as u64);
     }
-    let priced = super::bounds::price(
-        tx,
-        bindings,
-        &steps(&pack, entrants, setup.prompt.as_str(), history)?,
-    )?;
+    let mut planned = steps(&pack, entrants, setup.prompt.as_str(), history)?;
+    if setup.jury == TournamentJury::Peers {
+        for step in planned.iter_mut().filter(|s| s.kind == WorkKind::Reply) {
+            step.data += entrants.len() as u64
+                * u64::from(setup.total_rounds)
+                * super::bounds::artifact(constants::FINAL_JUDGE_VISIBLE_TOKENS);
+        }
+        let votes = planned
+            .iter()
+            .filter(|s| s.kind == WorkKind::JudgeTournament)
+            .cloned()
+            .collect::<Vec<_>>();
+        for vote in votes {
+            for voter in entrants {
+                let mut v = vote.clone();
+                v.target = voter.to_string();
+                v.calls = 1;
+                v.attempts = 3;
+                v.template += include_str!("../../prompts/tournament.voter.md").len() as u64;
+                planned.push(v);
+            }
+        }
+    }
+    let mut priced_bindings = bindings.clone();
+    if setup.jury == TournamentJury::Peers {
+        for b in priced_bindings.values_mut() {
+            b.effort = ReasoningEffort::High;
+        }
+    }
+    let priced = super::bounds::price(tx, &priced_bindings, &planned)?;
     let estimated = priced.estimated_usd;
     let reserve = priced.reserved_usd();
     let day = chrono::Local::now().format("%Y-%m-%d").to_string();
@@ -328,6 +375,10 @@ pub fn prepare(
             settings: {
                 let mut settings = priced.settings();
                 settings["reservedCalls"] = reserved.into();
+                if setup.jury == TournamentJury::Peers {
+                    settings["jury"] = "peers".into();
+                    settings["votingCalls"] = (entrants.len() * (entrants.len() - 1)).into();
+                }
                 settings["replays"] = 1.into();
                 settings["entryAttempts"] = 2.into();
                 settings["judgeAttempts"] = 3.into();
@@ -571,6 +622,10 @@ pub fn accept(
     let frozen:String=tx.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='tournament.prompts'",[judgment.contest_id.to_string()],|r|r.get(0))?;
     let frozen: PromptPack = serde_json::from_str(&frozen)?;
     let pack = &frozen;
+    if squad_store::tournaments::setup(tx, judgment.contest_id)?.jury == TournamentJury::Peers {
+        return super::tournament_jury::accept(tx, group, id, work, judgment, pack)
+            .inspect_err(|e| tracing::error!(error=?e,"Peer ballot commit failed"));
+    }
     let mut state = squad_store::tournaments::validate_execution(tx, work)?;
     if judgment.contest_id != state.contest_id
         || judgment.round != state.round
@@ -581,6 +636,19 @@ pub fn accept(
     }
     let ranking = squad_store::tournaments::decode(tx, work, &judgment.response)?;
     crate::orchestrator::tournament::step(tx, group, id, &state, ContestMove::Tally)?;
+    finish(tx, group, id, work, judgment, &ranking, pack, &mut state)
+}
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn finish(
+    tx: &Transaction<'_>,
+    group: &mut CommitGroup,
+    id: EventId,
+    work: &Work,
+    judgment: &TournamentJudgment,
+    ranking: &TournamentRanking,
+    pack: &PromptPack,
+    state: &mut TournamentState,
+) -> Result<()> {
     let e = emit(
         tx,
         group,
@@ -589,12 +657,19 @@ pub fn accept(
         EnvelopePayload::TournamentRanking(ranking.clone()),
     )?;
     if tx.execute("UPDATE tournament_rounds SET ranking_event_seq=? WHERE contest_id=? AND round=? AND replay=? AND ranking_event_seq IS NULL AND judge_work_id=?",params![e.commit.seq.get(),state.contest_id.to_string(),state.round,state.replay,work.work_id.to_string()])?!=1{return Err(invalid());}
-    squad_store::work::finish(tx, work.work_id, WorkStatus::Completed, e.commit.seq)?;
-    squad_store::cases::seal(tx, judgment.case_id, e.commit.seq)?;
+    let running: bool = tx.query_row(
+        "SELECT status='running' FROM work WHERE work_id=?",
+        [work.work_id.to_string()],
+        |r| r.get(0),
+    )?;
+    if ranking.peer.is_none() || running {
+        squad_store::work::finish(tx, work.work_id, WorkStatus::Completed, e.commit.seq)?;
+        squad_store::cases::seal(tx, judgment.case_id, e.commit.seq)?;
+    }
     let old = state.state_version;
     state.state = TournamentStatus::Eliminating;
     state.state_version += 1;
-    save(tx, group, id, &state, Some(old))?;
+    save(tx, group, id, state, Some(old))?;
     let entries =
         squad_store::tournaments::entries(tx, state.contest_id, state.round, state.replay)?;
     for row in &ranking.ranking {
@@ -648,7 +723,7 @@ pub fn accept(
         )?;
     }
     let barrier =
-        crate::orchestrator::tournament::step(tx, group, id, &state, ContestMove::Barrier)?;
+        crate::orchestrator::tournament::step(tx, group, id, state, ContestMove::Barrier)?;
     let event = emit(
         tx,
         group,
@@ -667,7 +742,7 @@ pub fn accept(
     state.survivors.retain(|n| n != &loser);
     state.eliminated.push(loser);
     if state.survivors.len() == 1 {
-        crate::orchestrator::tournament::step(tx, group, id, &state, ContestMove::Report)?;
+        crate::orchestrator::tournament::step(tx, group, id, state, ContestMove::Report)?;
         let champion = state.survivors[0].clone();
         tx.execute("INSERT INTO scores(nick,wins,losses,trophies) VALUES (?,0,0,1) ON CONFLICT(nick) DO UPDATE SET trophies=trophies+1",[champion.as_str()])?;
         let trophies: i64 = tx.query_row(
@@ -726,5 +801,5 @@ pub fn accept(
     }
     let old = state.state_version;
     state.state_version += 1;
-    save(tx, group, id, &state, Some(old))
+    save(tx, group, id, state, Some(old))
 }

@@ -155,11 +155,10 @@ struct Answers;
 impl Respond for Answers {
     fn respond(&self, r: &HttpRequest) -> ResponseTemplate {
         let body: serde_json::Value = serde_json::from_slice(&r.body).unwrap();
-        if body["model"] == "fixture/judge"
-            && body["messages"][0]["content"]
-                .as_str()
-                .unwrap()
-                .contains("summoned judge")
+        if body["messages"][0]["content"]
+            .as_str()
+            .unwrap()
+            .contains("summoned judge")
         {
             let user = body["messages"][1]["content"].as_str().unwrap();
             let data = user
@@ -950,5 +949,361 @@ async fn judge_http_failure_carries_sanitized_provider_status_and_message() {
             "{raw}"
         );
     }
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn peer_jury_keeps_eliminated_voters_and_delivers_private_critiques() {
+    let _ = tracing_subscriber::fmt()
+        .with_max_level(tracing::Level::ERROR)
+        .with_test_writer()
+        .try_init();
+    let mut f = Fixture::new().await;
+    f.config.budget.daily_max_usd = 100.;
+    f.config.budget.debate_confirm_usd = 100.;
+    let room = f.open(OpenMode::Interactive).await;
+    let result = room
+        .submit(request(
+            &f.config,
+            "@member0 @member1 @member2 @member3 $tournament Design a bridge @peers",
+        ))
+        .await;
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
+    f.wait(|| f.count("tournament.champion") == 1).await;
+    let db = f.db();
+    let mut q = db
+        .prepare("SELECT payload FROM events WHERE kind='tournament.ranking' ORDER BY seq")
+        .unwrap();
+    let rounds = q
+        .query_map([], |r| r.get::<_, String>(0))
+        .unwrap()
+        .map(|r| serde_json::from_str::<TournamentRanking>(&r.unwrap()).unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(rounds.len(), 3);
+    for r in &rounds {
+        let p = r.peer.as_ref().unwrap();
+        assert_eq!(p.ballots.len(), 4);
+        assert_eq!(p.actual_voters, 4);
+        for b in &p.ballots {
+            assert!(b.response.is_some());
+            assert!(!b.labels.iter().any(|(_, n)| n == &b.voter));
+        }
+    }
+    assert!(
+        rounds.iter().flat_map(|r| &r.ranking).all(|r| r
+            .critique
+            .as_ref()
+            .unwrap()
+            .contains("Voter "))
+    );
+    let feedback: String = db
+        .query_row(
+            "SELECT content FROM history WHERE projection_key='tournament.result' LIMIT 1",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert!(feedback.contains("Voter "), "{feedback}");
+    f.assert_ledger();
+    let reserved: i64 = db
+        .query_row(
+            "SELECT COALESCE(SUM(amount_micros),0) FROM reservations",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(reserved, 0);
+    room.shutdown().await.unwrap();
+}
+
+#[derive(Clone)]
+struct PeerCases {
+    quorum_failure: bool,
+    judge_failure: bool,
+    delay: bool,
+}
+impl Respond for PeerCases {
+    fn respond(&self, r: &HttpRequest) -> ResponseTemplate {
+        let b: serde_json::Value = serde_json::from_slice(&r.body).unwrap();
+        let user = b["messages"][1]["content"].as_str().unwrap_or("");
+        if user.contains("You are a peer voter.") {
+            if self.quorum_failure && b["model"] != "fixture/member0" {
+                return structured_judge(serde_json::json!({"invalid":true}));
+            }
+            let raw = user
+                .split("Tournament prompt and anonymized answers, supplied as evidence:")
+                .nth(1)
+                .unwrap()
+                .trim_start();
+            let data = serde_json::Deserializer::from_str(raw)
+                .into_iter::<serde_json::Value>()
+                .next()
+                .unwrap()
+                .unwrap();
+            if !self.quorum_failure
+                && !self.judge_failure
+                && data["round"] == 1
+                && b["model"] == "fixture/member0"
+            {
+                return structured_judge(serde_json::json!({"invalid":true}));
+            }
+            if !self.quorum_failure
+                && !self.judge_failure
+                && data["round"] == 2
+                && b["model"] == "fixture/member1"
+            {
+                return ResponseTemplate::new(503);
+            }
+            if self.delay && b["model"] == "fixture/member2" {
+                return Answers.respond(r).set_delay(Duration::from_millis(500));
+            }
+        } else if self.judge_failure && user.contains("Tournament prompt and anonymized answers") {
+            return ResponseTemplate::new(503);
+        }
+        Answers.respond(r)
+    }
+}
+async fn peer_fixture(cases: PeerCases) -> Fixture {
+    let mut f = Fixture::new().await;
+    f.config.budget.daily_max_usd = 100.;
+    f.config.budget.debate_confirm_usd = 100.;
+    Mock::given(method("POST"))
+        .and(path("/api/v1/chat/completions"))
+        .respond_with(cases)
+        .with_priority(1)
+        .mount(&f.fake.server)
+        .await;
+    f
+}
+const PEER_COMMAND: &str = "@member0 @member1 @member2 @member3 $tournament Design a bridge @peers";
+#[tokio::test]
+async fn peer_invalid_and_failed_ballots_are_recorded_and_quorum_survives() {
+    let f = peer_fixture(PeerCases {
+        quorum_failure: false,
+        judge_failure: false,
+        delay: false,
+    })
+    .await;
+    let room = f.open(OpenMode::Interactive).await;
+    assert!(matches!(
+        room.submit(request(&f.config, PEER_COMMAND)).await,
+        RequestResult::Accepted { .. }
+    ));
+    f.wait(|| f.terminal("COMPLETE")).await;
+    let db = f.db();
+    let mut q = db
+        .prepare("SELECT payload FROM events WHERE kind='tournament.ranking'")
+        .unwrap();
+    let rounds = q
+        .query_map([], |r| r.get::<_, String>(0))
+        .unwrap()
+        .map(|r| serde_json::from_str::<TournamentRanking>(&r.unwrap()).unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(rounds.len(), 3);
+    assert_eq!(rounds[0].peer.as_ref().unwrap().actual_voters, 3);
+    assert_eq!(rounds[1].peer.as_ref().unwrap().actual_voters, 3);
+    assert!(
+        rounds[0].peer.as_ref().unwrap().ballots[0]
+            .failure
+            .is_some()
+    );
+    assert!(
+        rounds[1].peer.as_ref().unwrap().ballots[1]
+            .failure
+            .is_some()
+    );
+    f.assert_ledger();
+    room.shutdown().await.unwrap();
+}
+#[tokio::test]
+async fn peer_below_quorum_is_labelled_as_judge_fallback() {
+    let f = peer_fixture(PeerCases {
+        quorum_failure: true,
+        judge_failure: false,
+        delay: false,
+    })
+    .await;
+    let room = f.open(OpenMode::Interactive).await;
+    room.submit(request(&f.config, PEER_COMMAND)).await;
+    f.wait(|| f.terminal("COMPLETE")).await;
+    let raw: String = f
+        .db()
+        .query_row(
+            "SELECT payload FROM events WHERE kind='tournament.ranking' LIMIT 1",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let r: TournamentRanking = serde_json::from_str(&raw).unwrap();
+    assert!(r.peer.unwrap().rule.starts_with("judge fallback"));
+    room.shutdown().await.unwrap();
+}
+#[tokio::test]
+async fn peer_restart_retains_completed_ballots_without_rebilling_and_stop_releases() {
+    let f = peer_fixture(PeerCases {
+        quorum_failure: false,
+        judge_failure: false,
+        delay: true,
+    })
+    .await;
+    let room = f.open(OpenMode::Interactive).await;
+    room.submit(request(&f.config, PEER_COMMAND)).await;
+    f.wait(|| {
+        f.db()
+            .query_row(
+                "SELECT COUNT(*) FROM work WHERE kind='judge.tournament' AND status='completed'",
+                [],
+                |r| r.get::<_, i64>(0),
+            )
+            .unwrap()
+            >= 2
+    })
+    .await;
+    let db = f.db();
+    let mut q = db
+        .prepare("SELECT work_id FROM work WHERE kind='judge.tournament' AND status='completed'")
+        .unwrap();
+    let completed = q
+        .query_map([], |r| r.get::<_, String>(0))
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+    let before: i64 = f
+        .db()
+        .query_row(
+            "SELECT COUNT(*) FROM work WHERE kind='judge.tournament' AND status='completed'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    room.shutdown().await.unwrap();
+    let room = f.open(OpenMode::Interactive).await;
+    f.wait(|| f.terminal("COMPLETE")).await;
+    let ballots: i64 = f
+        .db()
+        .query_row(
+            "SELECT COUNT(*) FROM work WHERE kind='judge.tournament' AND status='completed'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert!(ballots >= before);
+    for work in completed {
+        let attempts: i64 = f
+            .db()
+            .query_row(
+                "SELECT COUNT(*) FROM attempts WHERE work_id=?",
+                [work],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(attempts, 1, "completed ballots must never be called again");
+    }
+    f.assert_ledger();
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn peer_tied_judge_unavailable_uses_roster_and_records_rule() {
+    let f = peer_fixture(PeerCases {
+        quorum_failure: false,
+        judge_failure: true,
+        delay: false,
+    })
+    .await;
+    let room = f.open(OpenMode::Interactive).await;
+    room.submit(request(&f.config, PEER_COMMAND)).await;
+    f.wait(|| f.terminal("COMPLETE")).await;
+    let raw: String = f
+        .db()
+        .query_row(
+            "SELECT payload FROM events WHERE kind='tournament.ranking' LIMIT 1",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let r: TournamentRanking = serde_json::from_str(&raw).unwrap();
+    assert!(
+        r.peer
+            .unwrap()
+            .rule
+            .contains("judge unavailable; later roster order")
+    );
+    assert_eq!(r.ranking.last().unwrap().nick, nick("member3"));
+    room.shutdown().await.unwrap();
+}
+#[tokio::test]
+async fn peer_stop_releases_unstarted_votes() {
+    let f = peer_fixture(PeerCases {
+        quorum_failure: false,
+        judge_failure: false,
+        delay: true,
+    })
+    .await;
+    let room = f.open(OpenMode::Interactive).await;
+    room.submit(request(&f.config, PEER_COMMAND)).await;
+    f.wait(|| f.terminal("JUDGING")).await;
+    room.submit(request(&f.config, "/stop")).await;
+    f.wait(|| f.terminal("STOPPED")).await;
+    let reserved: i64 = f
+        .db()
+        .query_row(
+            "SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE unresolved=0",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(reserved, 0);
+    f.assert_ledger();
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn legacy_v050_judge_tournament_reopens_with_identical_events_and_export() {
+    let f = Fixture::new().await;
+    let room = f.open(OpenMode::Interactive).await;
+    room.submit(request(&f.config, COMMAND)).await;
+    f.wait(|| f.terminal("COMPLETE")).await;
+    let contest: String = f
+        .db()
+        .query_row(
+            "SELECT contest_id FROM contests WHERE kind='tournament'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let contest: ContestId = contest.parse().unwrap();
+    let before = room
+        .export(ExportScope::Tournament, Some(contest))
+        .await
+        .unwrap();
+    let events = |db: &rusqlite::Connection| {
+        let mut q = db
+            .prepare("SELECT payload FROM events WHERE kind LIKE 'tournament.%' ORDER BY seq")
+            .unwrap();
+        q.query_map([], |r| r.get::<_, String>(0))
+            .unwrap()
+            .collect::<Result<Vec<_>, _>>()
+            .unwrap()
+    };
+    let old_events = events(&f.db());
+    assert!(
+        old_events
+            .iter()
+            .all(|s| !s.contains("\"jury\"") && !s.contains("\"peer\""))
+    );
+    room.shutdown().await.unwrap();
+    f.db().execute_batch("DROP INDEX tournament_jury_case_slot; DROP INDEX tournament_work_slot; CREATE UNIQUE INDEX tournament_work_slot ON work(contest_id,round,replay,target) WHERE kind='judge.tournament' OR (kind='reply' AND round IS NOT NULL AND debate_id IS NULL); PRAGMA user_version=20;").unwrap();
+    let room = f.open(OpenMode::Interactive).await;
+    assert_eq!(events(&f.db()), old_events);
+    assert_eq!(
+        room.export(ExportScope::Tournament, Some(contest))
+            .await
+            .unwrap(),
+        before
+    );
     room.shutdown().await.unwrap();
 }

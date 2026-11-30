@@ -1,0 +1,180 @@
+use squad_core::router::tournament_jury::{labels, tally};
+use squad_protocol::*;
+fn n(s: &str) -> MemberNick {
+    s.parse().unwrap()
+}
+fn roster(k: usize) -> Vec<MemberNick> {
+    (0..k).map(|i| n(&format!("member{i}"))).collect()
+}
+fn poll(k: usize, votes: usize) -> TournamentPeerRound {
+    let roster = roster(k);
+    let id = ContestId::new();
+    TournamentPeerRound {
+        ballots: roster
+            .iter()
+            .take(votes)
+            .map(|v| {
+                let labels = labels(id, 1, v, &roster);
+                TournamentBallot {
+                    voter: v.clone(),
+                    response: Some(TournamentJudgeResponse {
+                        ranking: labels
+                            .iter()
+                            .map(|(l, _)| TournamentJudgeEntry {
+                                label: l.clone(),
+                                score: 8,
+                                critique: "Strong; add evidence".into(),
+                            })
+                            .collect(),
+                    }),
+                    labels,
+                    failure: None,
+                }
+            })
+            .collect(),
+        scores: vec![],
+        rule: String::new(),
+        actual_voters: 0,
+    }
+}
+#[test]
+fn own_entry_is_absent_and_illegal_and_shuffle_is_reproducible() {
+    let id = ContestId::new();
+    let r = roster(6);
+    let a = labels(id, 2, &r[0], &r);
+    assert_eq!(a, labels(id, 2, &r[0], &r));
+    assert_eq!(a.len(), 5);
+    assert!(!a.iter().any(|(_, v)| v == &r[0]));
+    let mut response = TournamentJudgeResponse {
+        ranking: a
+            .iter()
+            .map(|(l, _)| TournamentJudgeEntry {
+                label: l.clone(),
+                score: 8,
+                critique: "ok".into(),
+            })
+            .collect(),
+    };
+    response.ranking.push(TournamentJudgeEntry {
+        label: "OWN".into(),
+        score: 10,
+        critique: "self".into(),
+    });
+    assert!(
+        response
+            .validate(&a.iter().map(|(l, _)| l.clone()).collect::<Vec<_>>())
+            .is_err()
+    );
+    assert_ne!(a, labels(id, 2, &r[1], &r));
+}
+#[test]
+fn mean_median_and_per_entry_quorum() {
+    let mut p = poll(6, 6);
+    assert!(tally(&mut p, &roster(6), &roster(6)));
+    assert_eq!(p.rule, "mean");
+    let mut p = poll(4, 4);
+    assert!(tally(&mut p, &roster(4), &roster(4)));
+    assert_eq!(p.rule, "median");
+    let mut p = poll(4, 2);
+    assert!(!tally(&mut p, &roster(4), &roster(4)));
+    assert_eq!(p.actual_voters, 2);
+}
+#[test]
+fn legacy_setup_and_ranking_omit_new_fields_on_roundtrip() {
+    let setup = serde_json::json!({"contestId":ContestId::new(),"promptMessageId":MessageId::new(),"prompt":"brief","entrants":roster(3),"judgeModel":"fixture/judge","totalRounds":2});
+    let decoded: TournamentSetup = serde_json::from_value(setup.clone()).unwrap();
+    assert_eq!(decoded.jury, TournamentJury::Judge);
+    assert_eq!(serde_json::to_value(decoded).unwrap(), setup);
+    let ranking = serde_json::json!({"contestId":ContestId::new(),"caseId":CaseId::new(),"round":1,"replay":0,"ranking":[]});
+    let decoded: TournamentRanking = serde_json::from_value(ranking.clone()).unwrap();
+    assert_eq!(serde_json::to_value(decoded).unwrap(), ranking);
+}
+
+fn paired(a: &[u8], b: &[u8]) -> TournamentPeerRound {
+    let r = roster(a.len() + 2);
+    TournamentPeerRound {
+        ballots: a
+            .iter()
+            .zip(b)
+            .enumerate()
+            .map(|(i, (a, b))| TournamentBallot {
+                voter: r[i + 2].clone(),
+                labels: vec![("A".into(), r[0].clone()), ("B".into(), r[1].clone())],
+                response: Some(TournamentJudgeResponse {
+                    ranking: vec![
+                        TournamentJudgeEntry {
+                            label: "A".into(),
+                            score: *a,
+                            critique: "strength and fix".into(),
+                        },
+                        TournamentJudgeEntry {
+                            label: "B".into(),
+                            score: *b,
+                            critique: "strength and fix".into(),
+                        },
+                    ],
+                }),
+                failure: None,
+            })
+            .collect(),
+        scores: vec![],
+        rule: String::new(),
+        actual_voters: 0,
+    }
+}
+#[test]
+fn ties_prefer_median_before_last_place_count() {
+    let mut p = paired(&[1, 1, 9, 9, 9, 9], &[6, 6, 6, 6, 7, 7]);
+    assert!(tally(&mut p, &roster(2), &roster(8)));
+    assert!(p.rule.ends_with("lower median"));
+    assert_eq!(p.scores.last().unwrap().entrant, n("member1"));
+    let mut p = paired(&[1, 7, 1, 7, 2, 8], &[3, 1, 3, 7, 6, 6]);
+    assert!(tally(&mut p, &roster(2), &roster(8)));
+    assert!(p.rule.ends_with("more last-place votes"));
+    assert_eq!(p.scores.last().unwrap().entrant, n("member0"));
+}
+#[test]
+fn mean_and_median_use_actual_values_without_trimming() {
+    let mut p = paired(&[1, 1, 9, 9, 9, 9], &[6, 6, 6, 6, 7, 7]);
+    assert!(tally(&mut p, &roster(2), &roster(8)));
+    assert!((p.scores[0].score - 38.0 / 6.0).abs() < 1e-10);
+    let mut p = paired(&[1, 2, 9, 10], &[6, 6, 6, 6]);
+    assert!(tally(&mut p, &roster(2), &roster(6)));
+    assert_eq!(
+        p.scores
+            .iter()
+            .find(|s| s.entrant == n("member0"))
+            .unwrap()
+            .score,
+        5.5
+    );
+}
+#[test]
+fn unavailable_judge_prefers_previous_score_then_roster() {
+    use squad_core::router::tournament_jury::backup_loser;
+    let r = roster(3);
+    let prev = std::collections::BTreeMap::from([
+        (r[0].clone(), 3.),
+        (r[1].clone(), 7.),
+        (r[2].clone(), 7.),
+    ]);
+    assert_eq!(
+        backup_loser(&r, &r, &prev),
+        Some((r[0].clone(), "lower previous-round score"))
+    );
+    assert_eq!(
+        backup_loser(&r, &r, &Default::default()),
+        Some((r[2].clone(), "later roster order"))
+    );
+}
+#[test]
+fn blind_text_removes_author_nicks_even_inside_identifiers() {
+    use squad_core::router::tournament_jury::redact_author;
+    let text = redact_author(
+        "I am MEMBER0. draft_member0: feasible plan.",
+        &n("member0"),
+        &[],
+    );
+    assert!(!text.to_lowercase().contains("member0"));
+    assert!(text.contains("feasible plan"));
+}

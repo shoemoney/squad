@@ -15,12 +15,25 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
                         .map(ToString::to_string)
                         .collect::<Vec<_>>()
                         .join(", "),
-                    s.judge_model,
+                    if s.jury == TournamentJury::Peers {
+                        "peers"
+                    } else {
+                        &s.judge_model
+                    },
                     s.total_rounds
                 ),
             );
         }
         EnvelopePayload::TournamentPreflight(p) => {
+            if p.base.settings["jury"] == "peers" {
+                paragraph(
+                    out,
+                    &format!(
+                        "Jury: peers · {} voting calls · judge calls reserved for ties or quorum fallback",
+                        p.base.settings["votingCalls"]
+                    ),
+                );
+            }
             paragraph(
                 out,
                 &format!(
@@ -75,6 +88,9 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
                 out,
                 &format!("Accepted ranking · round {} · replay {}", r.round, r.replay),
             );
+            if let Some(peer) = &r.peer {
+                super::tournament_votes::render(out, peer);
+            }
             for row in &r.ranking {
                 paragraph(
                     out,
@@ -82,8 +98,15 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
                         "{}. {} · {} · {}{}",
                         row.rank,
                         row.nick,
-                        row.score
-                            .map_or_else(|| "forfeit".into(), |s| format!("{s}/10")),
+                        r.peer
+                            .as_ref()
+                            .and_then(|p| p.scores.iter().find(|s| s.entrant == row.nick))
+                            .map_or_else(
+                                || row
+                                    .score
+                                    .map_or_else(|| "forfeit".into(), |s| format!("{s}/10")),
+                                |s| format!("{:.3}/10 · {} ballots", s.score, s.ballots)
+                            ),
                         row.critique.as_deref().unwrap_or("No critique (forfeit)"),
                         if row.rank == r.ranking.len() as u32 {
                             " · ELIMINATED"
@@ -113,6 +136,22 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
             );
             for p in &c.placements {
                 paragraph(out, &format!("{}. {}", p.placement, p.nick));
+            }
+        }
+        EnvelopePayload::ContestReport(r) if r.data.get("peerBallot").is_some() => {
+            if let Ok(ballot) =
+                serde_json::from_value::<TournamentBallot>(r.data["peerBallot"].clone())
+            {
+                paragraph(
+                    out,
+                    &format!(
+                        "Peer ballot · round {} · {} · {}",
+                        r.data["round"],
+                        ballot.voter,
+                        ballot.failure.as_deref().unwrap_or("accepted")
+                    ),
+                );
+                super::tournament_votes::ballot(out, &ballot);
             }
         }
         _ => return false,
