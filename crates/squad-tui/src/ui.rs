@@ -266,10 +266,12 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         let lines: Vec<Line> = guide
             .lines()
             .map(|line| match line.split_once(": ") {
-                Some((label, rest)) if !label.contains(' ') || label.len() < 16 => Line::from(vec![
-                    Span::styled(format!("{label}: "), theme.quiet_chrome()),
-                    Span::raw(rest.to_owned()),
-                ]),
+                Some((label, rest)) if !label.contains(' ') || label.len() < 16 => {
+                    Line::from(vec![
+                        Span::styled(format!("{label}: "), theme.quiet_chrome()),
+                        Span::raw(rest.to_owned()),
+                    ])
+                }
                 _ => Line::styled(line.to_owned(), theme.quiet_chrome()),
             })
             .collect();

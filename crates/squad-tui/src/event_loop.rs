@@ -101,7 +101,12 @@ pub fn finish_copy(app: &mut App, terminal_out: &mut impl io::Write, outcome: Co
         }
         Err(error) => {
             write_osc52(app, terminal_out, &outcome.sequence);
-            if app.notice.is_none() || app.notice.as_deref().is_some_and(|n| n.starts_with("Copying")) {
+            if app.notice.is_none()
+                || app
+                    .notice
+                    .as_deref()
+                    .is_some_and(|n| n.starts_with("Copying"))
+            {
                 app.notice = Some(format!(
                     "{error}; copy requested through the terminal instead, delivery not confirmed. Use /export if blocked."
                 ));
@@ -167,7 +172,8 @@ impl ExitSignals {
 }
 
 /// Set by the event loop while it owns signal handling; the terminal guard's own fallback stands down.
-pub static LOOP_OWNS_SIGNALS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub static LOOP_OWNS_SIGNALS: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
 
 pub async fn run<B: Backend>(
     app: &mut App,
@@ -178,10 +184,20 @@ pub async fn run<B: Backend>(
 where
     B::Error: std::error::Error + 'static,
 {
-    let tool = crate::clipboard::select_local_tool(&|key| std::env::var(key).ok(), std::env::consts::OS);
+    let tool =
+        crate::clipboard::select_local_tool(&|key| std::env::var(key).ok(), std::env::consts::OS);
     let mut signals = ExitSignals::install();
     LOOP_OWNS_SIGNALS.store(true, std::sync::atomic::Ordering::SeqCst);
-    let signalled = run_with(app, room, terminal, input, &mut io::stdout(), tool.as_ref(), signals.wait()).await;
+    let signalled = run_with(
+        app,
+        room,
+        terminal,
+        input,
+        &mut io::stdout(),
+        tool.as_ref(),
+        signals.wait(),
+    )
+    .await;
     LOOP_OWNS_SIGNALS.store(false, std::sync::atomic::Ordering::SeqCst);
     if let Some(signal) = signalled? {
         // The room has shut down through the ordinary quit path; now put the terminal back and
@@ -204,9 +220,17 @@ pub async fn run_with_clipboard<B: Backend, W: io::Write>(
 where
     B::Error: std::error::Error + 'static,
 {
-    run_with(app, room, terminal, input, clipboard, None, pending::<i32>())
-        .await
-        .map(|_| ())
+    run_with(
+        app,
+        room,
+        terminal,
+        input,
+        clipboard,
+        None,
+        pending::<i32>(),
+    )
+    .await
+    .map(|_| ())
 }
 
 /// The whole loop. `exit_signal` resolving ends it through the normal quit path (the room shuts
@@ -399,8 +423,8 @@ mod tests {
         fx::{CatalogueEffect, FeedOrigin, FxCue, TerminalCaps},
         session::{FakeRoom, RoomPort},
     };
-    use squad_protocol::{DebateStatus, EnvelopePayload, FeedItem};
     use ratatui::Terminal;
+    use squad_protocol::{DebateStatus, EnvelopePayload, FeedItem};
     use tokio::sync::mpsc;
 
     #[tokio::test(start_paused = true)]

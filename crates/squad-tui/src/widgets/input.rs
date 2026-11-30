@@ -281,7 +281,10 @@ impl InputState {
         if !matches!(action, EditorAction::Paste(_)) {
             self.paste_receipt = None;
         }
-        let action_kind = if matches!(action, EditorAction::HistoryPrevious | EditorAction::HistoryNext) {
+        let action_kind = if matches!(
+            action,
+            EditorAction::HistoryPrevious | EditorAction::HistoryNext
+        ) {
             ActionKind::History
         } else {
             ActionKind::Edit

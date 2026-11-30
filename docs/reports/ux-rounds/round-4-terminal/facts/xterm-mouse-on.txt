@@ -1,0 +1,6 @@
+shot: xterm-mouse-on--H-before-drag.png (after sending the sentinel message)
+SQUAD_MOUSE unset (mouse capture ON) plain drag: primary selection = []
+shot: xterm-mouse-on--I-after-drag.png (after a plain pointer drag across the transcript)
+SQUAD_MOUSE unset (mouse capture ON) Shift+drag: primary selection = [er0 · complete                                                                
+member2 · 2     ┃│  S]
+shot: xterm-mouse-on--I2-after-shift-drag.png (after Shift+drag (the terminal's own selection override))
