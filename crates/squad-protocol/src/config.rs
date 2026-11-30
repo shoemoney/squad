@@ -639,7 +639,15 @@ impl EffectiveEnvironment {
                 agent.persona = value.clone();
             }
         }
-        let fallback_value = get("SQUAD_JUDGE_FALLBACKS", "claude,openai");
+        // A judge can also occupy a member seat. By default every configured
+        // member is an eligible substitute; selection excludes both debaters
+        // by resolved model identity. Never introduce an unconfigured paid seat.
+        let default_fallbacks = agents
+            .iter()
+            .map(|a| a.nick.as_str())
+            .collect::<Vec<_>>()
+            .join(",");
+        let fallback_value = get("SQUAD_JUDGE_FALLBACKS", &default_fallbacks);
         let explicit_fallbacks = values.contains_key("SQUAD_JUDGE_FALLBACKS");
         let mut fallbacks = Vec::new();
         let mut seen_fallbacks = BTreeSet::new();

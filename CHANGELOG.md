@@ -8,7 +8,9 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
-- The default free model selection can finish its first debate using another selected model as judge when the usual judge is debating.
+- Free setup and the free configuration example can finish judged debates with every member. When the usual judge is debating, another configured member judges instead.
+- Opening the key page leaves setup responsive even when the browser launcher keeps running. The copyable link stays visible.
+- A zero-dollar paid cap no longer blocks a debate whose complete reservation costs zero. Plans that need paid credit are still refused at the cap.
 - A replacement key is used for model checks and room requests as soon as it is accepted.
 - First-run model checks honor configured round counts while keeping choices already saved in existing sessions.
 - Setup scan help now opens and closes with the advertised keys. Recovery help fits at 80 columns without leftover controls or overlapping text.

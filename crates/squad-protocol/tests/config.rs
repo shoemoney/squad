@@ -88,7 +88,15 @@ fn defaults() {
             .iter()
             .map(Nick::as_str)
             .collect::<Vec<_>>(),
-        ["claude", "openai"]
+        [
+            "claude",
+            "fable",
+            "openai",
+            "gemini",
+            "grok",
+            "muse",
+            "perplexity"
+        ]
     );
     assert_eq!(c.judge.reasoning_effort, ReasoningEffort::High);
     assert_eq!(c.defaults.reasoning_effort, ReasoningEffort::Medium);
@@ -331,7 +339,14 @@ fn roster_sizes_and_duplicate_models() {
     let c = f.load(&[("SQUAD_MODEL_CUSTOM", "custom/version")]).unwrap();
     assert_eq!(c.agents.len(), 1);
     assert_eq!(c.agents[0].nick.as_str(), "custom");
-    assert!(c.judge.conflict_fallbacks.is_empty());
+    assert_eq!(
+        c.judge
+            .conflict_fallbacks
+            .iter()
+            .map(Nick::as_str)
+            .collect::<Vec<_>>(),
+        ["custom"]
+    );
     assert_eq!(c.judge.model, "~anthropic/claude-fable-latest");
     let longest = "a".repeat(32);
     assert!(Nick::new(&longest).is_ok());
@@ -950,4 +965,31 @@ fn credential_files_accept_crlf_and_trailing_spaces() {
         options.env_file = Some(path);
         assert!(SquadConfig::load_with_env(&options, &BTreeMap::new()).is_ok());
     }
+}
+
+#[test]
+fn hand_written_roster_supplies_its_own_judge_substitutes_by_default() {
+    let f = Fixture::new();
+    let cfg = f
+        .load(&[
+            ("SQUAD_MODEL_A", "provider/a"),
+            ("SQUAD_MODEL_B", "provider/b"),
+            ("SQUAD_MODEL_C", "provider/c"),
+            ("SQUAD_JUDGE_MODEL", "provider/a"),
+        ])
+        .unwrap();
+    assert_eq!(
+        cfg.judge
+            .conflict_fallbacks
+            .iter()
+            .map(Nick::as_str)
+            .collect::<Vec<_>>(),
+        ["a", "b", "c"]
+    );
+    assert!(
+        cfg.judge
+            .conflict_fallbacks
+            .iter()
+            .all(|n| cfg.agents.iter().any(|a| &a.nick == n))
+    );
 }

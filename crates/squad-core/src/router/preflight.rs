@@ -31,7 +31,8 @@ pub fn propose(
         |r| r.get(0),
     )?;
     let needed = (plan.estimate.reserved_usd * 1_000_000.0).ceil();
-    if used >= daily_max || needed > daily_max.saturating_sub(used) as f64 {
+    // Zero-cost work remains available when the paid budget is exhausted.
+    if needed > 0.0 && (used >= daily_max || needed > daily_max.saturating_sub(used) as f64) {
         let max = (daily_max as f64 / 1_000_000.0).to_string();
         let diagnostic = parser::errors::Rule::DailyMax
             .error(parser::Span { start: 0, end: 0 }, &[("max", &max)]);

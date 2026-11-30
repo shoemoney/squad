@@ -1639,3 +1639,65 @@ async fn session_switch_then_models_keeps_destination_and_scan_ledger() {
         &destination.id[..8]
     )));
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn foreground_browser_opener_does_not_block_wizard_quit() {
+    if pty_deadline::run_test("foreground_browser_opener_does_not_block_wizard_quit") {
+        return;
+    }
+    use std::os::unix::fs::PermissionsExt;
+    let root = tempfile::tempdir().unwrap();
+    let bin = root.path().join("bin");
+    std::fs::create_dir(&bin).unwrap();
+    let pidfile = root.path().join("opener.pid");
+    let opener = bin.join(if cfg!(target_os = "macos") {
+        "open"
+    } else {
+        "xdg-open"
+    });
+    std::fs::write(
+        &opener,
+        format!(
+            "#!/bin/sh\necho $$ > '{}'\nexec /bin/sleep 600\n",
+            pidfile.display()
+        ),
+    )
+    .unwrap();
+    std::fs::set_permissions(&opener, std::fs::Permissions::from_mode(0o700)).unwrap();
+    struct OpenerCleanup(std::path::PathBuf);
+    impl Drop for OpenerCleanup {
+        fn drop(&mut self) {
+            if let Ok(pid) = std::fs::read_to_string(&self.0) {
+                let _ = std::process::Command::new("/bin/kill")
+                    .args(["-TERM", pid.trim()])
+                    .status();
+            }
+        }
+    }
+    let _cleanup = OpenerCleanup(pidfile.clone());
+    let path = format!("{}:/usr/bin:/bin", bin.display());
+    let mut pty = Pty::spawn(
+        root.path(),
+        None,
+        &[("DISPLAY", ":fixture"), ("PATH", &path)],
+    );
+    pty.wait_for("key step", |s| s.contains("Creating a key is free"));
+    pty.send(b"o");
+    pty.wait_for("nonblocking opener", |s| {
+        s.contains("Opening key page. Or copy:")
+    });
+    pty.send(b"?");
+    pty.wait_for("responsive help", |s| s.contains("Paste privately"));
+    tokio::time::timeout(Duration::from_secs(5), async {
+        while !pidfile.exists() {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .unwrap();
+    pty.send(b"q");
+    assert_eq!(pty.wait_exit().exit_code(), 130);
+    assert!(pty.cooked());
+    assert!(pidfile.exists());
+    assert!(!root.path().join(".config/squad/.env").exists());
+}

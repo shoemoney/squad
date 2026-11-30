@@ -82,9 +82,16 @@ pub fn open_key_page() -> String {
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
-        .status()
+        .spawn()
     {
-        Ok(status) if status.success() => format!("Key page opened. Or copy: {KEY_URL}"),
+        Ok(mut child) => {
+            // Desktop openers may stay in the foreground for the browser's
+            // lifetime. Reap off the input thread; keep setup responsive.
+            std::thread::spawn(move || {
+                let _ = child.wait();
+            });
+            format!("Opening key page. Or copy: {KEY_URL}")
+        }
         _ => format!("Browser unavailable. Copy: {KEY_URL}"),
     }
 }
