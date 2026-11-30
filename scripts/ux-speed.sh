@@ -10,7 +10,8 @@ import os, pathlib, shlex, shutil, subprocess, sys, tempfile, time
 binary, fixture = map(os.path.abspath, sys.argv[1:3])
 seed = pathlib.Path(sys.argv[3]).resolve() if len(sys.argv) > 3 else None
 with tempfile.TemporaryDirectory(prefix="squad-speed-") as root:
-    provider = subprocess.Popen([fixture, "--scenario", "slow"], stdout=subprocess.PIPE, text=True)
+    scenario = os.environ.get("UX_SPEED_SCENARIO", "happy")
+    provider = subprocess.Popen([fixture, "--scenario", scenario], stdout=subprocess.PIPE, text=True)
     environment = {"PATH": os.environ["PATH"], "HOME": root, "TERM": "xterm-256color"}
     try:
         for line in provider.stdout:
@@ -25,7 +26,7 @@ with tempfile.TemporaryDirectory(prefix="squad-speed-") as root:
                 command = ["env", "-i", *[f"{k}={v}" for k,v in environment.items()], binary,
                            "--env-file", "/dev/null", "--data-dir", str(data)]
                 if mode == "resume": command.append("-r")
-                print(f"mode={mode} run={run+1} seed={seed}", flush=True)
+                print(f"mode={mode} run={run+1} seed={seed} scenario={scenario}", flush=True)
                 subprocess.run(["uptime"], check=True)
                 count = subprocess.run("pgrep -af 'cargo|rustc' | wc -l", shell=True, capture_output=True, text=True)
                 print("cargo_rustc_processes=" + count.stdout.strip(), flush=True)
