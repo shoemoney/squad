@@ -17,6 +17,7 @@ pub fn render_key(area: Rect, buffer: &mut Buffer, length: usize, status: &str) 
 pub struct Picker {
     pub candidates: Vec<PickerCandidate>,
     pub results: Vec<PingResult>,
+    pub judge: Option<PingResult>,
     pub checked: Vec<bool>,
     pub selected: usize,
     pub message: String,
@@ -38,26 +39,50 @@ impl Picker {
                         nick: c.nick.clone(),
                         model: c.id.clone(),
                         free: false,
+                        price_known: false,
                         ok: false,
                         detail: "provider error; retry scan".into(),
                         response: None,
                         latency_ms: 0,
                         cached_age_seconds: None,
                     });
-                c.free = r.free;
+                // An unresolved seat has no authoritative price. Keep the catalog
+                // eligibility hint, but never make it selectable from that hint.
+                if r.price_known {
+                    c.free = r.free;
+                }
                 r
             })
             .collect();
+        let available = results
+            .iter()
+            .filter(|r| r.ok && (!free_only || r.free))
+            .count();
+        let mut remaining = 12;
         let checked = results
             .iter()
-            .map(|r| r.ok && (!free_only || r.free))
+            .map(|r| {
+                let choose = remaining > 0 && r.ok && (!free_only || r.free);
+                if choose {
+                    remaining -= 1;
+                }
+                choose
+            })
             .collect();
         Self {
+            judge: report.models.iter().find(|r| r.nick == "judge").cloned(),
             candidates,
             results,
             checked,
             selected: 0,
-            message: String::new(),
+            message: if available > 12 {
+                format!(
+                    "12 selected; {} more available. Scroll to choose.",
+                    available - 12
+                )
+            } else {
+                String::new()
+            },
             free_only,
         }
     }
@@ -65,6 +90,7 @@ impl Picker {
         if let Some(result) = self.results.get(self.selected) {
             if result.ok || result.detail.starts_with("rate limited") {
                 self.checked[self.selected] = !self.checked[self.selected];
+                self.message.clear();
             } else {
                 self.message =
                     "That model did not answer. Retry the scan or choose another.".into();
@@ -72,8 +98,21 @@ impl Picker {
         }
     }
     pub fn select_free(&mut self) {
+        let available = self.results.iter().filter(|r| r.free && r.ok).count();
+        self.message = if available > 12 {
+            format!(
+                "12 selected; {} more available. Scroll to choose.",
+                available - 12
+            )
+        } else {
+            String::new()
+        };
+        let mut remaining = 12;
         for (checked, result) in self.checked.iter_mut().zip(&self.results) {
-            *checked = result.free && result.ok;
+            *checked = remaining > 0 && result.free && result.ok;
+            if *checked {
+                remaining -= 1;
+            }
         }
     }
     pub fn valid(&mut self) -> bool {
@@ -98,7 +137,7 @@ impl Picker {
             let r = &self.results[i];
             let state = if r.ok {
                 r.detail.clone()
-            } else if self.free_only && !r.free {
+            } else if r.detail == "no access; needs credits" {
                 "needs credits".into()
             } else {
                 r.detail
@@ -114,12 +153,18 @@ impl Picker {
                 if i == self.selected { ">" } else { " " },
                 if self.checked[i] { "x" } else { " " },
                 c.nick,
-                if r.free { "FREE" } else { "PAID" },
+                if r.price_known {
+                    if r.free { "FREE" } else { "PAID" }
+                } else {
+                    if c.free { "FREE?" } else { "?" }
+                },
                 state
             );
-            let space = usize::from(area.width)
-                .saturating_sub(prefix.chars().count() + note.chars().count() + 2);
-            let id: String = c.id.chars().take(space).collect();
+            let available = usize::from(area.width).saturating_sub(prefix.chars().count() + 2);
+            let note = clip_note(note, (available / 2).min(28));
+            let space =
+                available.saturating_sub(unicode_width::UnicodeWidthStr::width(note.as_str()));
+            let id = clip_model_id(&c.id, space);
             lines.push(format!("{prefix}{id} {note}"));
         }
         lines.push("".into());
@@ -131,11 +176,59 @@ impl Picker {
         {
             lines.push(FREE_NOTICE.into());
         }
-        lines.push(self.message.clone());
+        lines.push(
+            if self.message.is_empty() && self.results.iter().any(|r| !r.price_known) {
+                " ? = price unresolved; FREE? = catalog free, availability unconfirmed.".into()
+            } else {
+                self.message.clone()
+            },
+        );
         lines.push(" ↑/↓ or j/k Move · Space Toggle · f All free · Enter Save and open".into());
         lines.push(" r Retry scan · Esc Back · q Quit · ? Help".into());
         Paragraph::new(lines.join("\n"))
             .wrap(Wrap { trim: false })
             .render(area, buffer);
     }
+}
+
+/// Keep a distinctive suffix and mark every truncation explicitly.
+fn clip_model_id(id: &str, width: usize) -> String {
+    let chars: Vec<_> = id.chars().collect();
+    if chars.len() <= width {
+        return id.into();
+    }
+    if width == 0 {
+        return String::new();
+    }
+    if width == 1 {
+        return "…".into();
+    }
+    let suffix = (width - 1).min(18);
+    chars[..width - 1 - suffix]
+        .iter()
+        .chain(std::iter::once(&'…'))
+        .chain(chars[chars.len() - suffix..].iter())
+        .collect()
+}
+
+fn clip_note(note: &str, width: usize) -> String {
+    use unicode_width::UnicodeWidthChar;
+    if unicode_width::UnicodeWidthStr::width(note) <= width {
+        return note.into();
+    }
+    if width == 0 {
+        return String::new();
+    }
+    let mut result = String::new();
+    let mut used = 0;
+    for c in note.chars() {
+        let n = c.width().unwrap_or(0);
+        if used + n >= width {
+            break;
+        }
+        used += n;
+        result.push(c);
+    }
+    result.push('…');
+    result
 }

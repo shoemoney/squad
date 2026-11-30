@@ -371,3 +371,314 @@ async fn commit_only_ping_and_headless_picker_are_refused_without_dispatch() {
     assert!(server.ping_requests().is_empty());
     room.shutdown().await.unwrap();
 }
+
+#[tokio::test]
+async fn diagnostic_initializes_config_defaults_once_and_keeps_session_choices() {
+    let server = offline::OfflineServer::start("ping-free", 0, 0)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let mut cfg = config(root.path(), &server);
+    cfg.defaults.rounds = 1;
+    cfg.defaults.grill_rounds = 2;
+    diagnose(&cfg).await.unwrap();
+    let db = rusqlite::Connection::open(cfg.data_dir.join("squad.db")).unwrap();
+    let rounds = || {
+        db.query_row("SELECT value FROM vars WHERE name='ROUNDS'", [], |r| {
+            r.get::<_, u32>(0)
+        })
+        .unwrap()
+    };
+    assert_eq!(rounds(), 1);
+    db.execute("UPDATE vars SET value=3 WHERE name='ROUNDS'", [])
+        .unwrap();
+    cfg.defaults.rounds = 2;
+    diagnose(&cfg).await.unwrap();
+    assert_eq!(rounds(), 3);
+    let room = squad_core::RoomHandle::open(cfg, "main", squad_protocol::OpenMode::OneShot)
+        .await
+        .unwrap();
+    assert_eq!(rounds(), 3);
+    room.shutdown().await.unwrap();
+}
+
+#[test]
+fn saved_free_selection_has_resolvable_independent_fallbacks() {
+    let root = tempfile::tempdir().unwrap();
+    let path = root.path().join("settings");
+    let candidates = squad_protocol::roster::picker_candidates();
+    let checked = candidates.iter().map(|c| c.free).collect::<Vec<_>>();
+    let judge = &candidates.iter().find(|c| c.free).unwrap().id;
+    save(&path, "synthetic-key", &candidates, &checked, judge).unwrap();
+    let options = LoadOptions {
+        env_file: Some(path),
+        data_dir: Some(root.path().into()),
+        working_dir: root.path().into(),
+        config_dir: None,
+        default_data_dir: root.path().into(),
+    };
+    let cfg = SquadConfig::load_with_env(&options, &BTreeMap::new()).unwrap();
+    assert!(!cfg.judge.conflict_fallbacks.is_empty());
+    for pair in cfg
+        .agents
+        .iter()
+        .enumerate()
+        .flat_map(|(i, a)| cfg.agents.iter().skip(i + 1).map(move |b| (a, b)))
+    {
+        assert!(cfg.judge.conflict_fallbacks.iter().any(|n| {
+            cfg.agents
+                .iter()
+                .any(|a| &a.nick == n && a.model != pair.0.model && a.model != pair.1.model)
+        }));
+    }
+    assert!(
+        cfg.agents
+            .iter()
+            .all(|a| candidates.iter().any(|c| c.free && c.id == a.model))
+    );
+}
+
+#[test]
+fn unresolved_picker_preserves_free_hint_and_reports_unknown_price() {
+    use squad_core::ping::{PingReport, PingResult};
+    let mut c = squad_protocol::roster::picker_candidates().remove(0);
+    c.hidden = false;
+    c.free = true;
+    let result = PingResult {
+        nick: c.nick.clone(),
+        model: c.id.clone(),
+        free: false,
+        price_known: false,
+        ok: false,
+        detail: "not found; replace this model".into(),
+        response: None,
+        latency_ms: 0,
+        cached_age_seconds: None,
+    };
+    let picker = Picker::new(
+        vec![c],
+        PingReport {
+            models: vec![result],
+            notice: None,
+        },
+        true,
+    );
+    assert!(picker.candidates[0].free);
+    assert!(!picker.checked[0]);
+    let mut buffer = ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, 80, 24));
+    picker.render(buffer.area, &mut buffer);
+    let frame = text(&buffer);
+    assert!(frame.contains("FREE? not found"), "{frame}");
+    assert!(!frame.contains("PAID needs credits"));
+}
+
+#[test]
+fn recovery_and_scan_help_clear_underlying_controls_at_80x24() {
+    let mut buffer = ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, 80, 24));
+    for cell in &mut buffer.content {
+        cell.set_symbol("X");
+    }
+    squad_tui::startup::render_ping_help(buffer.area, &mut buffer);
+    let frame = text(&buffer);
+    assert!(!frame.contains('X'));
+    assert!(frame.contains("Esc Close help"));
+    assert!(!frame.contains("r Retry check"));
+    squad_tui::startup::render_scan_help(buffer.area, &mut buffer);
+    let frame = text(&buffer);
+    assert!(frame.contains("Model scan help"));
+    assert!(!frame.contains("Continue explicitly"));
+}
+
+#[test]
+fn default_picker_caps_answering_models_and_keeps_distinctive_id_suffixes() {
+    use squad_core::ping::{PingReport, PingResult};
+    let candidates = (0..17)
+        .map(|i| squad_protocol::roster::PickerCandidate {
+            id: format!("provider/a-very-long-model-name-with-a-distinctive-suffix-{i}:free"),
+            nick: format!("model{i}"),
+            free: true,
+            note: Some("A long catalog note should not hide the model identity".into()),
+            order: i,
+            hidden: false,
+        })
+        .collect::<Vec<_>>();
+    let models = candidates
+        .iter()
+        .map(|c| PingResult {
+            nick: c.nick.clone(),
+            model: c.id.clone(),
+            free: true,
+            price_known: true,
+            ok: true,
+            detail: "ok".into(),
+            response: None,
+            latency_ms: 0,
+            cached_age_seconds: None,
+        })
+        .collect();
+    let mut picker = Picker::new(
+        candidates,
+        PingReport {
+            models,
+            notice: None,
+        },
+        false,
+    );
+    assert!(picker.valid());
+    assert_eq!(picker.checked.iter().filter(|v| **v).count(), 12);
+    assert!(picker.checked[..12].iter().all(|v| *v));
+    assert!(picker.checked[12..].iter().all(|v| !*v));
+    let mut b = ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, 80, 24));
+    picker.render(b.area, &mut b);
+    let frame = text(&b);
+    assert!(frame.contains("5 more available"));
+    assert!(frame.contains('…'));
+    assert!(frame.contains("suffix-0:free"), "{frame}");
+    picker.selected = 12;
+    picker.toggle();
+    assert_eq!(picker.checked.iter().filter(|v| **v).count(), 13);
+    assert!(!picker.valid());
+    assert!(picker.message.contains("Selected 13"));
+    picker.select_free();
+    assert_eq!(picker.checked.iter().filter(|v| **v).count(), 12);
+    assert!(picker.message.contains("5 more available"));
+}
+
+#[tokio::test]
+async fn explicit_loopback_catalog_urls_update_cache_and_reject_bad_schema_without_auth() {
+    use wiremock::{
+        Mock, MockServer, ResponseTemplate,
+        matchers::{method, path},
+    };
+    let server = MockServer::start().await;
+    let root = tempfile::tempdir().unwrap();
+    let models = include_str!("../../squad-agents/src/catalog/builtin-models.json");
+    let hints = include_str!("../../squad-agents/src/catalog/builtin-catalog.json");
+    let mut env = BTreeMap::from([
+        (
+            "SQUAD_TEST_CATALOG_MODELS_URL".into(),
+            format!("{}/models", server.uri()),
+        ),
+        (
+            "SQUAD_TEST_CATALOG_HINTS_URL".into(),
+            format!("{}/hints", server.uri()),
+        ),
+    ]);
+    let options = LoadOptions {
+        env_file: Some("/dev/null".into()),
+        data_dir: Some(root.path().into()),
+        working_dir: root.path().into(),
+        config_dir: None,
+        default_data_dir: root.path().into(),
+    };
+    Mock::given(method("GET"))
+        .and(path("/models"))
+        .respond_with(ResponseTemplate::new(200).set_body_raw(models, "application/json"))
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/hints"))
+        .respond_with(ResponseTemplate::new(200).set_body_raw(hints, "application/json"))
+        .mount(&server)
+        .await;
+    let a = squad_cli::catalog::for_setup(&options, &env, "http://127.0.0.1:9").await;
+    assert!(matches!(
+        a.status,
+        squad_agents::catalog::Status::Updated { .. }
+    ));
+    #[cfg(unix)]
+    let previous_inode = {
+        use std::os::unix::fs::MetadataExt;
+        std::fs::metadata(root.path().join("catalog/previous.json"))
+            .unwrap()
+            .ino()
+    };
+    let mut session_options = options.clone();
+    session_options.data_dir = Some(root.path().join("sessions/session-a"));
+    let b = squad_cli::catalog::for_setup(&session_options, &env, "http://127.0.0.1:9").await;
+    assert!(matches!(
+        b.status,
+        squad_agents::catalog::Status::Unchanged { .. }
+    ));
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        assert_eq!(
+            previous_inode,
+            std::fs::metadata(root.path().join("catalog/previous.json"))
+                .unwrap()
+                .ino(),
+            "unchanged inventory must not rewrite/fsync the baseline"
+        );
+    }
+    for request in server.received_requests().await.unwrap() {
+        assert!(!request.headers.contains_key("authorization"));
+    }
+    let invalid_root = root.path().join("invalid");
+    let mut invalid_options = options.clone();
+    invalid_options.data_dir = Some(invalid_root);
+    server.reset().await;
+    Mock::given(method("GET"))
+        .and(path("/models"))
+        .respond_with(ResponseTemplate::new(200).set_body_raw(models, "application/json"))
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/hints"))
+        .respond_with(
+            ResponseTemplate::new(200)
+                .set_body_json(serde_json::json!({"schema_version":999,"models":{}})),
+        )
+        .mount(&server)
+        .await;
+    let bad = squad_cli::catalog::for_setup(&invalid_options, &env, "http://127.0.0.1:9").await;
+    assert!(bad.status.to_string().contains("unsupported"));
+    env.insert("SQUAD_CATALOG".into(), "off".into());
+    let disabled = squad_cli::catalog::for_setup(&options, &env, "http://127.0.0.1:9").await;
+    assert!(
+        squad_cli::catalog::status_line(&disabled, "http://127.0.0.1:9")
+            .contains("updates disabled for custom provider")
+    );
+}
+
+#[tokio::test]
+async fn offline_fixture_stream_costs_match_its_free_and_paid_metadata() {
+    for (scenario, model, free) in [
+        ("ping-free", "fixture/member0", true),
+        ("wizard-free", "baidu/ernie-5.5-flash-preview:free", true),
+        ("ping-mixed", "fixture/member1", false),
+    ] {
+        let server = offline::OfflineServer::start(scenario, 0, 0).await.unwrap();
+        let client = reqwest::Client::builder().no_proxy().build().unwrap();
+        let catalog: serde_json::Value = client
+            .get(format!("{}/models", server.base_url.trim_end_matches('/')))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        let metadata = catalog["data"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|m| m["id"] == model)
+            .unwrap();
+        assert_eq!(
+            metadata["pricing"]["prompt"] == "0" && metadata["pricing"]["completion"] == "0",
+            free
+        );
+        let response=client.post(format!("{}/chat/completions",server.base_url.trim_end_matches('/'))).json(&serde_json::json!({"model":model,"stream":true,"messages":[{"role":"user","content":"A fixture answer"}],"max_tokens":16})).send().await.unwrap().text().await.unwrap();
+        let cost = response
+            .lines()
+            .filter_map(|l| l.strip_prefix("data: "))
+            .filter_map(|s| serde_json::from_str::<serde_json::Value>(s).ok())
+            .find_map(|v| v["usage"]["cost"].as_f64())
+            .unwrap();
+        assert_eq!(
+            cost == 0.0,
+            free,
+            "{scenario} {model}: metadata and streamed usage disagree"
+        );
+    }
+}

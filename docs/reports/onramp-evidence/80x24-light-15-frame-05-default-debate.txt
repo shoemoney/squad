@@ -1,0 +1,24 @@
+ SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, free8, fr
+$0.00 ▱▱▱▱▱▱▱▱ $150.00 · pending $0.00 · remaining $149.99
+ernie · FREE
+idle W0 L0       │flint · complete
+super · FREE     │  SOURCE_recursive/flint-v1.0:free
+idle W0 L0
+ultra · FREE     │free9 · complete
+idle W0 L0       │  SOURCE_google/gemma-4-26b-a4b-it:free
+lightning · FREE
+idle W0 L0       │DEBATE
+gemma · FREE     │  Failed
+idle W0 L0       │  MODEL UNAVAILABLE
+particle · FREE  │  Run it again: edit and resubmit the contest command.
+idle W0 L0       │  /save · /export debate · F7 details
++3 more · scroll
+debate · Failed · No verdict produced
+/save · /export debate · F7 details · Esc dismiss
+Contest could not advance
+Next: Rerun the contest.
+
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @ernie @super
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

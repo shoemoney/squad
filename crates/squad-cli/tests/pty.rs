@@ -1416,15 +1416,24 @@ async fn wizard_paid_scan_needs_consent_and_enforces_twelve_seats() {
     pty.wait_for("paid candidates", |s| {
         s.contains("Choose models") && s.contains("PAID")
     });
-    pty.send(b"\r");
-    pty.wait_for("maximum remedy", |s| {
-        s.contains("Selected 14") && s.contains("1 to 12")
+    pty.wait_for("bounded default selection", |s| {
+        s.contains("12 selected") && s.contains("more available")
     });
-    onramp_capture("picker-too-many-80x24", &pty);
-    pty.send(b"f\r");
-    pty.wait_for("free room after paid scan", |s| {
+    assert_eq!(pty.contents().matches("(x)").count(), 12);
+    onramp_capture("paid-default-twelve-80x24", &pty);
+    // Enter on the untouched default must work; no unticking workaround.
+    pty.send(b"\r");
+    pty.wait_for("room after default paid selection", |s| {
         s.contains("FREE:") && s.contains("Input")
     });
+    let saved = std::fs::read_to_string(root.path().join(".config/squad/.env")).unwrap();
+    assert_eq!(
+        saved
+            .lines()
+            .filter(|l| l.starts_with("SQUAD_MODEL_"))
+            .count(),
+        12
+    );
     let session = squad_cli::sessions::select(&root.path().join("data"), Some(""), false).unwrap();
     let db = rusqlite::Connection::open(session.data_dir.join("squad.db")).unwrap();
     let paid: i64 = db
@@ -1542,7 +1551,8 @@ async fn setup_command_with_a_valid_key_opens_the_picker_then_the_room() {
     pty.wait_for("room after squad setup", |s| {
         s.contains("FREE:") && s.contains("Input")
     });
-    assert_eq!(server.ping_requests().len(), 8);
+    // Nine advertised free candidates plus the judge; room startup reuses passes.
+    assert_eq!(server.ping_requests().len(), 10);
     onramp_capture("setup-command-room-80x24", &pty);
     pty.send(b"\x03");
     assert_eq!(pty.wait_exit().exit_code(), 0);
@@ -1653,4 +1663,66 @@ async fn session_switch_then_models_keeps_destination_and_scan_ledger() {
         "Resume this session: squad -r {}",
         &destination.id[..8]
     )));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn foreground_browser_opener_does_not_block_wizard_quit() {
+    if pty_deadline::run_test("foreground_browser_opener_does_not_block_wizard_quit") {
+        return;
+    }
+    use std::os::unix::fs::PermissionsExt;
+    let root = tempfile::tempdir().unwrap();
+    let bin = root.path().join("bin");
+    std::fs::create_dir(&bin).unwrap();
+    let pidfile = root.path().join("opener.pid");
+    let opener = bin.join(if cfg!(target_os = "macos") {
+        "open"
+    } else {
+        "xdg-open"
+    });
+    std::fs::write(
+        &opener,
+        format!(
+            "#!/bin/sh\necho $$ > '{}'\nexec /bin/sleep 600\n",
+            pidfile.display()
+        ),
+    )
+    .unwrap();
+    std::fs::set_permissions(&opener, std::fs::Permissions::from_mode(0o700)).unwrap();
+    struct OpenerCleanup(std::path::PathBuf);
+    impl Drop for OpenerCleanup {
+        fn drop(&mut self) {
+            if let Ok(pid) = std::fs::read_to_string(&self.0) {
+                let _ = std::process::Command::new("/bin/kill")
+                    .args(["-TERM", pid.trim()])
+                    .status();
+            }
+        }
+    }
+    let _cleanup = OpenerCleanup(pidfile.clone());
+    let path = format!("{}:/usr/bin:/bin", bin.display());
+    let mut pty = Pty::spawn(
+        root.path(),
+        None,
+        &[("DISPLAY", ":fixture"), ("PATH", &path)],
+    );
+    pty.wait_for("key step", |s| s.contains("Creating a key is free"));
+    pty.send(b"o");
+    pty.wait_for("nonblocking opener", |s| {
+        s.contains("Opening key page. Or copy:")
+    });
+    pty.send(b"?");
+    pty.wait_for("responsive help", |s| s.contains("Paste privately"));
+    tokio::time::timeout(Duration::from_secs(5), async {
+        while !pidfile.exists() {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .unwrap();
+    pty.send(b"q");
+    assert_eq!(pty.wait_exit().exit_code(), 130);
+    assert!(pty.cooked());
+    assert!(pidfile.exists());
+    assert!(!root.path().join(".config/squad/.env").exists());
 }

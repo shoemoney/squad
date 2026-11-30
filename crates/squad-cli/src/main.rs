@@ -96,10 +96,13 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         let mut catalog_options = squad_agents::catalog::LoadOptions::new(root);
         catalog_options.enabled = effective.catalog_enabled() && !cli.no_catalog_update;
         catalog_options.refresh = *refresh;
-        println!("{}", squad_agents::catalog::UPDATING);
+        println!("Loading model catalog");
         let catalog = tokio::runtime::Runtime::new()
             .map_err(|_| "Cannot start async runtime.")?
-            .block_on(squad_agents::catalog::load(&catalog_options));
+            .block_on(squad_cli::catalog::load_catalog(
+                &catalog_options,
+                &environment,
+            ));
         print!("{}", squad_cli::catalog::render(&catalog));
         return Ok(0);
     }
@@ -379,7 +382,10 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             catalog_options.enabled = false; // Doctor inspects local copies; catalog --refresh fetches.
             let catalog = tokio::runtime::Runtime::new()
                 .map_err(|_| "Cannot start async runtime.")?
-                .block_on(squad_agents::catalog::load(&catalog_options));
+                .block_on(squad_cli::catalog::load_catalog(
+                    &catalog_options,
+                    &environment,
+                ));
             let status = if effective.catalog_enabled() && !cli.no_catalog_update {
                 format!(
                     "{} free models available locally (updates not checked)",
@@ -513,7 +519,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         .map_err(|_| "Cannot start async runtime.")?
         .block_on(async {
             if let Some(startup) = &mut startup {
-                startup.set_catalog_status(Some(squad_agents::catalog::UPDATING.into()));
+                startup.set_catalog_status(Some("Loading model catalog".into()));
                 startup
                     .redraw()
                     .map_err(|_| CliFailure::from("Cannot draw startup catalog."))?;
@@ -537,10 +543,9 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                         return Err(CliFailure::from("Cannot read startup catalog input."));
                     }
                 };
-                startup.set_catalog_status(Some(format!(
-                    "{}: {}",
-                    squad_agents::catalog::UPDATING,
-                    catalog.status
+                startup.set_catalog_status(Some(squad_cli::catalog::status_line(
+                    &catalog,
+                    &config.openrouter_base_url,
                 )));
             }
             let result = match cli.command {

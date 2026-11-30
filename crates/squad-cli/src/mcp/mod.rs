@@ -249,6 +249,7 @@ mod ping_error_tests {
                 nick: "a".into(),
                 model: "fixture/a".into(),
                 free: true,
+                price_known: true,
                 ok: false,
                 detail: "rate limited; retry".into(),
                 response: None,
