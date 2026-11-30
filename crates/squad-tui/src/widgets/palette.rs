@@ -24,7 +24,15 @@ pub fn render(state: &crate::palette::Palette, area: Rect, buffer: &mut Buffer) 
     let mut lines = vec![Line::raw(format!("Filter: {}", state.query))];
     for (position, index) in matches.iter().enumerate().skip(top).take(rows) {
         let e = &state.entries[*index];
-        let suffix = format!("{} {}", e.effect.label(), e.key);
+        let suffix = format!(
+            "{} {}",
+            if e.key == "Enter" && e.unavailable.is_some() {
+                "unavailable"
+            } else {
+                e.effect.label()
+            },
+            e.key
+        );
         let available = usize::from(inner.width).saturating_sub(suffix.len() + 4);
         let title: String = e.title.chars().take(available).collect();
         let row = format!(
@@ -54,7 +62,7 @@ pub fn render(state: &crate::palette::Palette, area: Rect, buffer: &mut Buffer) 
                 .and_then(|e| e.unavailable.as_deref())
         })
         .or_else(|| state.selected_entry().map(|e| e.description.as_str()))
-        .unwrap_or("No matching commands");
+        .unwrap_or("No matches · try an action or key · Ctrl+U clears");
     lines.push(Line::raw(
         description
             .chars()

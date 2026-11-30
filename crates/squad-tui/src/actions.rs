@@ -325,3 +325,42 @@ pub fn notice_message(message: &str) -> String {
     }
     message.to_owned()
 }
+
+/// Resolve the mode before asking for a destination. Contest IDs are UUIDv7,
+/// so their order survives restore and does not depend on the latest state update.
+pub fn resolve_export_target(
+    session: &crate::session::Session,
+    scope: &ExportScope,
+    explicit: Option<ContestId>,
+) -> Result<Option<ContestId>, String> {
+    if *scope == ExportScope::Room {
+        return Ok(None);
+    }
+    let matches = |id: &ContestId| {
+        session.contests.get(id).is_some_and(|view| {
+            view.state
+                .as_ref()
+                .is_some_and(|state| scope_for(crate::save::kind_of(state)) == *scope)
+        })
+    };
+    let target = explicit.filter(matches).or_else(|| {
+        if explicit.is_some() {
+            None
+        } else {
+            session
+                .contests
+                .keys()
+                .rev()
+                .find(|id| matches(id))
+                .copied()
+        }
+    });
+    target.map(Some).ok_or_else(|| match explicit {
+        Some(id) => format!("No {} contest {id} in this room", scope_name(scope)),
+        None => format!(
+            "No {} contest in this room · run ${} first",
+            scope_name(scope),
+            scope_name(scope)
+        ),
+    })
+}

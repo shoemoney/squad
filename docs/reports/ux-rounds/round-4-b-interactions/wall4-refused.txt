@@ -1,0 +1,24 @@
+
+
+  ┌Commands──────────────────────────────────────────────────────────────────┐
+  │Filter: Enter                                                             │
+  │> Open / submit                                         unavailable Enter │
+  │  Clear and repaint the screen                                runs Ctrl+L │
+  │  Suspend unavailable: notice explains Ctrl+C to quit         runs Ctrl+Z │
+  │  Regenerate reply                                                 runs r │
+  │  Previous search match; newline in the composer (Kitty) runs Shift+Enter │
+  │  Recall previous / next submitted input on the first / la runs Up / Down │
+  │  Scroll transcript or roster under pointer              runs Mouse wheel │
+  │  Focus composer or transcript; select clicked reply (SQU runs Left click │
+  │  Insert last recipients and focus composer                   runs Ctrl+R │
+  │  Delete next character                                       runs Delete │
+  │  Set NEGOTIATE_ROUNDS (now 3, 1–6)                              inserts  │
+  │  Help: Transcript search                                           runs  │
+  │                                                                          │
+  │Submit from the composer after reviewing the draft                        │
+  │Up / Down move · PgUp / PgDn page                                         │
+  │Enter run / insert · Esc close · 1 of 12                                  │
+  │                                                                          │
+  └──────────────────────────────────────────────────────────────────────────┘
+
+
