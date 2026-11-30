@@ -108,21 +108,29 @@ pub fn render(
     }
 
     p.text(&view.prompt, Style::default());
-    p.text(
-        &format!(
-            "Judge {} · round {} · survivors {}",
-            view.judge_model,
-            view.current_round,
-            view.survivors.join(", ")
-        ),
-        Style::default(),
-    );
+    let mut facts = vec![];
+    if !view.judge_model.is_empty() {
+        facts.push(format!("Judge {}", view.judge_model));
+    }
+    if view.current_round > 0 {
+        facts.push(format!("round {}", view.current_round));
+    }
+    if !view.survivors.is_empty() {
+        facts.push(format!("survivors {}", view.survivors.join(", ")));
+    }
+    if !facts.is_empty() {
+        p.text(&facts.join(" · "), Style::default());
+    }
     for (i, entrant) in view.entrants.iter().enumerate() {
         let r = p.text(
             &format!(
-                "@{} · trophies {}{}",
+                "@{}{}{}",
                 entrant.nick,
-                entrant.trophies,
+                if entrant.trophies > 0 {
+                    format!(" · trophies {}", entrant.trophies)
+                } else {
+                    String::new()
+                },
                 if entrant.eliminated {
                     " · ELIMINATED"
                 } else {

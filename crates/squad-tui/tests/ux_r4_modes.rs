@@ -804,3 +804,197 @@ fn loading_modes_have_visible_content_at_80_columns() {
         assert!(!screen(&b).trim().is_empty(), "{name}");
     }
 }
+
+#[test]
+fn leftover_human_step_reports_progress_and_readable_title() {
+    let p = parser::PendingHuman {
+        contest_id: ContestId::new(),
+        kind: ContestKind::Readback,
+        state_version: 1,
+        choices: vec![],
+        outcome_labels: vec![],
+        step_id: StepId::new(),
+        prompt: "Choose readings".into(),
+        items: vec!["one".into(), "two".into(), "three".into()],
+        answers: [(1, "a".into()), (2, "b".into())].into(),
+    };
+    let rows = squad_tui::widgets::human_step::lines(&p);
+    assert!(rows.contains(&"2 of 3 answered".into()));
+    let mut p = p;
+    p.kind = ContestKind::BassAckwardsPrd;
+    assert_eq!(
+        squad_tui::widgets::human_step::lines(&p)[0],
+        "BASS ACKWARDS PRD"
+    );
+}
+
+#[test]
+fn leftover_tournament_unknown_fields_are_absent() {
+    let v = squad_tui::widgets::tournament::TournamentView::new(
+        "",
+        vec![squad_tui::widgets::tournament::Entrant {
+            nick: "a".into(),
+            ..Default::default()
+        }],
+    );
+    let mut b = Buffer::empty(Rect::new(0, 0, 80, 24));
+    squad_tui::widgets::tournament::render(&v, b.area, &mut b, &Palette::new(ColorTier::NoColor));
+    let text = screen(&b);
+    assert!(!text.contains("Judge "));
+    assert!(!text.contains("round 0"));
+    assert!(!text.contains("survivors "));
+    assert!(!text.contains("trophies 0"));
+}
+
+#[test]
+fn leftover_forge_without_judge_names_ballot_fallback() {
+    let mut r: squad_protocol::forge::ForgeReport = serde_json::from_value(json!({
+        "winner":"a", "reason":"original_won", "body":"Draft", "tally":{"scores":[],"bestOriginal":"a","fusers":[],"maxWords":100},
+        "sources":{}, "provenance":[], "notes":[], "handledFlaws":[], "verdict":null,
+        "skipped":[], "ballotMaps":{}
+    })).unwrap();
+    for reason in ["original_won", "no_fusion"] {
+        r.reason = reason.into();
+        let text = squad_core::export::forge::report(&r);
+        assert!(text.contains("No judge ruling"));
+        assert!(text.contains("highest-ballot draft by @a"));
+        assert!(!text.contains("No fusion beat it"));
+        let a = artifact(
+            ContestId::new(),
+            "forge.report",
+            serde_json::to_value(&r).unwrap(),
+        );
+        assert!(
+            squad_tui::widgets::contest_status::terminal_report(&EnvelopePayload::ContestArtifact(
+                a
+            ))
+            .unwrap()
+            .contains("No judge ruling")
+        );
+    }
+}
+
+#[test]
+fn leftover_negotiate_terminal_report_does_not_lose_first_rows_without_state() {
+    let mut v = negotiate::View::default();
+    let a = artifact(
+        ContestId::new(),
+        "negotiate.report",
+        json!({"setup":{"packVersion":"v1","ourSide":"us","counterpart":"them","participants":[],"models":{},"prompts":{},"rounds":1,"tables":[],"roomWords":100,"planWords":100,"redactionTokens":[]},"tables":[],"skipped":["keep this row"], "maps":{}, "brief":null,"packages":{},"playbook":null,"counts":{},"noRehearsalEvidence":true}),
+    );
+    v.artifacts.insert(EventId::new(), a);
+    // A terminal report API must preserve its first evidence row without a state header.
+    let narrow = negotiate::terminal_report(&v, 10).join(" ");
+    assert!(narrow.contains("Rehearsal: 0 tables"), "{narrow}");
+    assert!(
+        negotiate::terminal_report(&v, 80)
+            .iter()
+            .any(|s| s == "Rehearsal: 0 tables")
+    );
+    assert!(
+        negotiate::terminal_report(&v, 80)
+            .iter()
+            .any(|s| s == "Skipped: keep this row")
+    );
+}
+
+#[test]
+fn leftover_readback_uses_one_phase_and_report_title() {
+    let s: ReadbackState = serde_json::from_value(state_json("INTERPRETING")).unwrap();
+    let rows = readback::lines(&s);
+    assert_eq!(rows.len(), 2);
+    assert!(rows[1].contains("READINGS"));
+    assert!(!rows.join("\n").contains("interpreting"));
+}
+
+#[test]
+fn leftover_readback_report_has_one_title() {
+    let s: ReadbackState = serde_json::from_value(state_json("COMPLETE")).unwrap();
+    let mut v = readback::View {
+        state: Some(s.clone()),
+        ..Default::default()
+    };
+    v.artifacts.insert(EventId::new(), artifact(s.contest_id, "readback.report", json!({"rounds":[],"rawAnswers":[],"finalSpec":"Spec","reason":"converged","lastRewriteNotReadBack":false,"convergence":[]})));
+    let rows = readback::render(&v);
+    assert_eq!(
+        rows.iter()
+            .filter(|s| s.trim_start_matches('#').trim() == "READBACK")
+            .count(),
+        1
+    );
+}
+
+#[test]
+fn leftover_tune_phase_is_not_repeated_for_generation_or_stop() {
+    let s: TuneState = serde_json::from_value(state_json("SCORING")).unwrap();
+    let mut v = tune::View {
+        state: Some(s.clone()),
+        ..Default::default()
+    };
+    v.artifacts.insert(EventId::new(), artifact(s.contest_id, "tune.generation", json!({"generation":1,"scores":{"P1":8.0},"best":"P1","champion":"P1","promoted":false})));
+    assert_eq!(
+        tune::render(&v)
+            .iter()
+            .filter(|s| s.to_uppercase().starts_with("GENERATION 1"))
+            .count(),
+        1
+    );
+    v.state.as_mut().unwrap().state = TuneStatus::Stopped;
+    assert!(!tune::render(&v).contains(&"Stopped".into()));
+}
+
+#[test]
+fn leftover_census_report_does_not_schedule_an_unavailable_estimate_overlay() {
+    use squad_tui::{
+        fx::{FeedOrigin, FxQueue},
+        session::Session,
+    };
+    let report = CensusReport {
+        contest_id: ContestId::new(),
+        pass: 1,
+        plan_version: 1,
+        gaps: vec![],
+        additions: vec![],
+        missing: vec![],
+        input_gap_ids: vec![],
+        f1: 0,
+        f2: 0,
+        formula_branch: Text::new("zero_doubletons").unwrap(),
+        unseen: 0.,
+        estimate_low: Some(0.),
+        estimate_high: Some(0.),
+        discovery: vec![],
+    };
+    let mut session = Session::default();
+    let mut queue = FxQueue::new();
+    session.reduce(
+        FeedItem::Committed(committed(EnvelopePayload::CensusReport(report.clone()))),
+        FeedOrigin::Live,
+        std::time::Duration::ZERO,
+        &mut queue,
+    );
+    assert!(
+        queue.pop_front().is_none(),
+        "the widget already renders the accepted estimate"
+    );
+    assert_eq!(
+        session.census[&report.contest_id].reports[0].estimate_low,
+        Some(0.)
+    );
+}
+
+#[test]
+fn leftover_decide_report_has_one_title() {
+    let s: DecideState = serde_json::from_value(state_json("COMPLETE")).unwrap();
+    let mut v = decide::View {
+        state: Some(s.clone()),
+        ..Default::default()
+    };
+    v.artifacts.insert(EventId::new(),artifact(s.contest_id,"decide.report",json!({"proposers":{},"options":[],"rubric":{"kept":[],"dropped":[]},"matrix":{"cells":[],"ranking":[],"margin":0.,"winner":"O1","leaveOneOut":[],"flips":[],"robust":true,"memberSupport":0},"explanation":null,"skipped":[]})));
+    let rows = decide::render(&v);
+    assert!(
+        rows.iter().any(|s| s == "OPTIONS"),
+        "report must be decoded"
+    );
+    assert_eq!(rows.iter().filter(|s| s.as_str() == "DECIDE").count(), 1);
+}

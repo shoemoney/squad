@@ -19,6 +19,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Present unjudged Forge ballot fallbacks honestly, remove redundant Census estimate effects and static severity colours, and keep mode reports, human-answer progress and tournament fields accurate.
+
 - Keep slow-fixture delays on chat completions, wait for rendered settings acknowledgements in PTY audits, and allow finite CI headroom for six-member decision repairs.
 
 - Create TUI and CLI exports privately (0600), preserving or tightening existing destination permissions.

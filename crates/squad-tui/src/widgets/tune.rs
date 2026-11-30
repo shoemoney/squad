@@ -63,6 +63,9 @@ pub fn render(view: &View) -> Vec<String> {
             }
             "tune.generation" => {
                 if let Ok(g) = validation::decode::<TuneGeneration>(body) {
+                    if g.generation == s.round {
+                        out.retain(|line| line != &format!("GENERATION {}", g.generation));
+                    }
                     for (id, score) in &g.scores {
                         out.push(format!(
                             "Generation {} · {} · {:.2}{}",
@@ -99,9 +102,6 @@ pub fn render(view: &View) -> Vec<String> {
         TuneStatus::Executing | TuneStatus::HoldoutExecuting
     ) {
         out.push(format!("Executions complete: {executions}"));
-    }
-    if s.state == TuneStatus::Stopped {
-        out.push("Stopped".into());
     }
     out
 }
