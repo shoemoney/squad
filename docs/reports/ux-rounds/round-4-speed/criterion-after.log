@@ -1,0 +1,358 @@
+run=1 date=2026-11-29T20:25:15-06:00 host=dev3
+cargo_rustc_processes=14
+ 20:25:15 up 11 days,  5:33,  1 user,  load average: 13.93, 24.33, 25.33
+command=target/release/deps/fx_frame-32f20de43a8b8a15 --bench --sample-size 10 --measurement-time 1 --warm-up-time 1 
+Gnuplot not found, using plotters backend
+Benchmarking long_session/search_500/evidence
+Benchmarking long_session/search_500/evidence: Warming up for 1.0000 s
+Benchmarking long_session/search_500/evidence: Collecting 10 samples in estimated 1.4363 s (165 iterations)
+Benchmarking long_session/search_500/evidence: Analyzing
+long_session/search_500/evidence
+                        time:   [8.5738 ms 8.6830 ms 8.8889 ms]
+                        change: [+9.9269% +13.014% +16.054%] (p = 0.00 < 0.05)
+                        Performance has regressed.
+
+Benchmarking long_session/search_500/absent
+Benchmarking long_session/search_500/absent: Warming up for 1.0000 s
+Benchmarking long_session/search_500/absent: Collecting 10 samples in estimated 1.4413 s (165 iterations)
+Benchmarking long_session/search_500/absent: Analyzing
+long_session/search_500/absent
+                        time:   [8.4477 ms 8.5804 ms 8.9384 ms]
+                        change: [+9.4374% +13.276% +19.974%] (p = 0.00 < 0.05)
+                        Performance has regressed.
+Found 1 outliers among 10 measurements (10.00%)
+  1 (10.00%) high severe
+
+Benchmarking long_session/page_500/80x24
+Benchmarking long_session/page_500/80x24: Warming up for 1.0000 s
+Benchmarking long_session/page_500/80x24: Collecting 10 samples in estimated 1.0000 s (16k iterations)
+Benchmarking long_session/page_500/80x24: Analyzing
+long_session/page_500/80x24
+                        time:   [61.956 µs 62.559 µs 63.486 µs]
+                        change: [−2.1987% +0.5581% +4.3068%] (p = 0.78 > 0.05)
+                        No change in performance detected.
+Found 3 outliers among 10 measurements (30.00%)
+  1 (10.00%) low mild
+  1 (10.00%) high mild
+  1 (10.00%) high severe
+
+Benchmarking long_session/end_500/80x24
+Benchmarking long_session/end_500/80x24: Warming up for 1.0000 s
+Benchmarking long_session/end_500/80x24: Collecting 10 samples in estimated 1.0015 s (20k iterations)
+Benchmarking long_session/end_500/80x24: Analyzing
+long_session/end_500/80x24
+                        time:   [48.752 µs 49.056 µs 49.231 µs]
+                        change: [−24.075% −18.481% −12.703%] (p = 0.00 < 0.05)
+                        Performance has improved.
+
+Benchmarking long_session/page_500/140x42
+Benchmarking long_session/page_500/140x42: Warming up for 1.0000 s
+Benchmarking long_session/page_500/140x42: Collecting 10 samples in estimated 1.0054 s (8690 iterations)
+Benchmarking long_session/page_500/140x42: Analyzing
+long_session/page_500/140x42
+                        time:   [115.36 µs 116.44 µs 117.85 µs]
+                        change: [+5.0614% +6.9991% +8.8942%] (p = 0.00 < 0.05)
+                        Performance has regressed.
+Found 1 outliers among 10 measurements (10.00%)
+  1 (10.00%) high mild
+
+Benchmarking long_session/end_500/140x42
+Benchmarking long_session/end_500/140x42: Warming up for 1.0000 s
+Benchmarking long_session/end_500/140x42: Collecting 10 samples in estimated 1.0038 s (11k iterations)
+Benchmarking long_session/end_500/140x42: Analyzing
+long_session/end_500/140x42
+                        time:   [91.595 µs 91.800 µs 92.150 µs]
+                        change: [−9.9005% −6.9849% −3.9252%] (p = 0.00 < 0.05)
+                        Performance has improved.
+
+full catalogue warm frame mean: 6.357382ms
+
+thread 'main' (2817250) panicked at crates/squad-tui/benches/fx_frame.rs:127:5:
+fx_frame core gate exceeded 6 ms: 6.357382ms
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+exit_code=101
+run=2 date=2026-11-29T20:25:37-06:00 host=dev3
+cargo_rustc_processes=16
+ 20:25:37 up 11 days,  5:33,  1 user,  load average: 12.61, 23.35, 24.98
+command=target/release/deps/fx_frame-32f20de43a8b8a15 --bench --sample-size 10 --measurement-time 1 --warm-up-time 1 
+Gnuplot not found, using plotters backend
+Benchmarking long_session/search_500/evidence
+Benchmarking long_session/search_500/evidence: Warming up for 1.0000 s
+Benchmarking long_session/search_500/evidence: Collecting 10 samples in estimated 1.3702 s (165 iterations)
+Benchmarking long_session/search_500/evidence: Analyzing
+long_session/search_500/evidence
+                        time:   [8.3585 ms 8.5767 ms 8.7662 ms]
+                        change: [−6.5293% −4.0546% −1.5309%] (p = 0.01 < 0.05)
+                        Performance has improved.
+
+Benchmarking long_session/search_500/absent
+Benchmarking long_session/search_500/absent: Warming up for 1.0000 s
+Benchmarking long_session/search_500/absent: Collecting 10 samples in estimated 1.3498 s (165 iterations)
+Benchmarking long_session/search_500/absent: Analyzing
+long_session/search_500/absent
+                        time:   [9.5840 ms 11.451 ms 12.482 ms]
+                        change: [+0.4751% +14.601% +28.804%] (p = 0.08 > 0.05)
+                        No change in performance detected.
+
+Benchmarking long_session/page_500/80x24
+Benchmarking long_session/page_500/80x24: Warming up for 1.0000 s
+Benchmarking long_session/page_500/80x24: Collecting 10 samples in estimated 1.0031 s (12k iterations)
+Benchmarking long_session/page_500/80x24: Analyzing
+long_session/page_500/80x24
+                        time:   [76.848 µs 80.546 µs 86.028 µs]
+                        change: [+26.768% +35.006% +43.415%] (p = 0.00 < 0.05)
+                        Performance has regressed.
+
+Benchmarking long_session/end_500/80x24
+Benchmarking long_session/end_500/80x24: Warming up for 1.0000 s
+Benchmarking long_session/end_500/80x24: Collecting 10 samples in estimated 1.0000 s (20k iterations)
+Benchmarking long_session/end_500/80x24: Analyzing
+long_session/end_500/80x24
+                        time:   [48.087 µs 48.700 µs 50.108 µs]
+                        change: [−1.0526% +2.2832% +6.7971%] (p = 0.34 > 0.05)
+                        No change in performance detected.
+Found 2 outliers among 10 measurements (20.00%)
+  2 (20.00%) high severe
+
+Benchmarking long_session/page_500/140x42
+Benchmarking long_session/page_500/140x42: Warming up for 1.0000 s
+Benchmarking long_session/page_500/140x42: Collecting 10 samples in estimated 1.0024 s (8085 iterations)
+Benchmarking long_session/page_500/140x42: Analyzing
+long_session/page_500/140x42
+                        time:   [109.76 µs 112.77 µs 119.31 µs]
+                        change: [−7.9434% −4.8423% −0.5529%] (p = 0.03 < 0.05)
+                        Change within noise threshold.
+Found 1 outliers among 10 measurements (10.00%)
+  1 (10.00%) high severe
+
+Benchmarking long_session/end_500/140x42
+Benchmarking long_session/end_500/140x42: Warming up for 1.0000 s
+Benchmarking long_session/end_500/140x42: Collecting 10 samples in estimated 1.0005 s (11k iterations)
+Benchmarking long_session/end_500/140x42: Analyzing
+long_session/end_500/140x42
+                        time:   [87.983 µs 88.128 µs 88.289 µs]
+                        change: [−4.7034% −4.2435% −3.8296%] (p = 0.00 < 0.05)
+                        Performance has improved.
+
+full catalogue warm frame mean: 6.348317ms
+
+thread 'main' (2821106) panicked at crates/squad-tui/benches/fx_frame.rs:127:5:
+fx_frame core gate exceeded 6 ms: 6.348317ms
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+exit_code=101
+run=3 date=2026-11-29T20:26:02-06:00 host=dev3
+cargo_rustc_processes=11
+ 20:26:02 up 11 days,  5:34,  1 user,  load average: 14.26, 22.91, 24.80
+command=target/release/deps/fx_frame-32f20de43a8b8a15 --bench --sample-size 10 --measurement-time 1 --warm-up-time 1 
+Gnuplot not found, using plotters backend
+Benchmarking long_session/search_500/evidence
+Benchmarking long_session/search_500/evidence: Warming up for 1.0000 s
+Benchmarking long_session/search_500/evidence: Collecting 10 samples in estimated 1.3723 s (165 iterations)
+Benchmarking long_session/search_500/evidence: Analyzing
+long_session/search_500/evidence
+                        time:   [8.3566 ms 8.4164 ms 8.5206 ms]
+                        change: [−2.0668% +0.0018% +1.9684%] (p = 1.00 > 0.05)
+                        No change in performance detected.
+
+Benchmarking long_session/search_500/absent
+Benchmarking long_session/search_500/absent: Warming up for 1.0000 s
+Benchmarking long_session/search_500/absent: Collecting 10 samples in estimated 1.3796 s (165 iterations)
+Benchmarking long_session/search_500/absent: Analyzing
+long_session/search_500/absent
+                        time:   [8.6440 ms 9.2148 ms 9.7194 ms]
+                        change: [−21.538% −11.078% +1.0320%] (p = 0.12 > 0.05)
+                        No change in performance detected.
+Found 2 outliers among 10 measurements (20.00%)
+  1 (10.00%) high mild
+  1 (10.00%) high severe
+
+Benchmarking long_session/page_500/80x24
+Benchmarking long_session/page_500/80x24: Warming up for 1.0000 s
+Benchmarking long_session/page_500/80x24: Collecting 10 samples in estimated 1.0003 s (16k iterations)
+Benchmarking long_session/page_500/80x24: Analyzing
+long_session/page_500/80x24
+                        time:   [59.811 µs 60.892 µs 61.493 µs]
+                        change: [−33.525% −29.609% −25.374%] (p = 0.00 < 0.05)
+                        Performance has improved.
+
+Benchmarking long_session/end_500/80x24
+Benchmarking long_session/end_500/80x24: Warming up for 1.0000 s
+Benchmarking long_session/end_500/80x24: Collecting 10 samples in estimated 1.0011 s (20k iterations)
+Benchmarking long_session/end_500/80x24: Analyzing
+long_session/end_500/80x24
+                        time:   [48.639 µs 52.593 µs 57.023 µs]
+                        change: [−3.1602% +3.8305% +11.900%] (p = 0.38 > 0.05)
+                        No change in performance detected.
+Found 2 outliers among 10 measurements (20.00%)
+  2 (20.00%) high mild
+
+Benchmarking long_session/page_500/140x42
+Benchmarking long_session/page_500/140x42: Warming up for 1.0000 s
+Benchmarking long_session/page_500/140x42: Collecting 10 samples in estimated 1.0036 s (8470 iterations)
+Benchmarking long_session/page_500/140x42: Analyzing
+long_session/page_500/140x42
+                        time:   [102.60 µs 103.68 µs 106.13 µs]
+                        change: [−9.5306% −3.4798% +4.5774%] (p = 0.35 > 0.05)
+                        No change in performance detected.
+Found 2 outliers among 10 measurements (20.00%)
+  1 (10.00%) high mild
+  1 (10.00%) high severe
+
+Benchmarking long_session/end_500/140x42
+Benchmarking long_session/end_500/140x42: Warming up for 1.0000 s
+Benchmarking long_session/end_500/140x42: Collecting 10 samples in estimated 1.0015 s (11k iterations)
+Benchmarking long_session/end_500/140x42: Analyzing
+long_session/end_500/140x42
+                        time:   [87.767 µs 91.936 µs 97.500 µs]
+                        change: [+3.1183% +17.248% +37.569%] (p = 0.07 > 0.05)
+                        No change in performance detected.
+Found 2 outliers among 10 measurements (20.00%)
+  1 (10.00%) high mild
+  1 (10.00%) high severe
+
+full catalogue warm frame mean: 7.466542ms
+
+thread 'main' (2826786) panicked at crates/squad-tui/benches/fx_frame.rs:127:5:
+fx_frame core gate exceeded 6 ms: 7.466542ms
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+exit_code=101
+run=4 date=2026-11-29T20:26:30-06:00 host=dev3
+cargo_rustc_processes=18
+ 20:26:30 up 11 days,  5:34,  1 user,  load average: 15.33, 22.26, 24.51
+command=target/release/deps/fx_frame-32f20de43a8b8a15 --bench --sample-size 10 --measurement-time 1 --warm-up-time 1 
+Gnuplot not found, using plotters backend
+Benchmarking long_session/search_500/evidence
+Benchmarking long_session/search_500/evidence: Warming up for 1.0000 s
+Benchmarking long_session/search_500/evidence: Collecting 10 samples in estimated 1.0417 s (110 iterations)
+Benchmarking long_session/search_500/evidence: Analyzing
+long_session/search_500/evidence
+                        time:   [8.2055 ms 8.8373 ms 10.067 ms]
+                        change: [+1.7457% +10.468% +18.048%] (p = 0.04 < 0.05)
+                        Performance has regressed.
+
+Benchmarking long_session/search_500/absent
+Benchmarking long_session/search_500/absent: Warming up for 1.0000 s
+Benchmarking long_session/search_500/absent: Collecting 10 samples in estimated 1.4296 s (165 iterations)
+Benchmarking long_session/search_500/absent: Analyzing
+long_session/search_500/absent
+                        time:   [7.8565 ms 7.8639 ms 7.8679 ms]
+                        change: [−15.002% −11.434% −8.3022%] (p = 0.00 < 0.05)
+                        Performance has improved.
+Found 2 outliers among 10 measurements (20.00%)
+  2 (20.00%) low severe
+
+Benchmarking long_session/page_500/80x24
+Benchmarking long_session/page_500/80x24: Warming up for 1.0000 s
+Benchmarking long_session/page_500/80x24: Collecting 10 samples in estimated 1.0005 s (18k iterations)
+Benchmarking long_session/page_500/80x24: Analyzing
+long_session/page_500/80x24
+                        time:   [53.895 µs 67.655 µs 81.331 µs]
+                        change: [−10.082% −0.9635% +13.675%] (p = 0.91 > 0.05)
+                        No change in performance detected.
+Found 2 outliers among 10 measurements (20.00%)
+  2 (20.00%) high severe
+
+Benchmarking long_session/end_500/80x24
+Benchmarking long_session/end_500/80x24: Warming up for 1.0000 s
+Benchmarking long_session/end_500/80x24: Collecting 10 samples in estimated 1.0031 s (18k iterations)
+Benchmarking long_session/end_500/80x24: Analyzing
+long_session/end_500/80x24
+                        time:   [47.066 µs 47.409 µs 48.009 µs]
+                        change: [−13.849% −7.6742% −1.9497%] (p = 0.02 < 0.05)
+                        Performance has improved.
+Found 1 outliers among 10 measurements (10.00%)
+  1 (10.00%) high mild
+
+Benchmarking long_session/page_500/140x42
+Benchmarking long_session/page_500/140x42: Warming up for 1.0000 s
+Benchmarking long_session/page_500/140x42: Collecting 10 samples in estimated 1.0042 s (8030 iterations)
+Benchmarking long_session/page_500/140x42: Analyzing
+long_session/page_500/140x42
+                        time:   [120.65 µs 128.79 µs 141.16 µs]
+                        change: [+9.6539% +20.405% +31.002%] (p = 0.00 < 0.05)
+                        Performance has regressed.
+
+Benchmarking long_session/end_500/140x42
+Benchmarking long_session/end_500/140x42: Warming up for 1.0000 s
+Benchmarking long_session/end_500/140x42: Collecting 10 samples in estimated 1.0022 s (9790 iterations)
+Benchmarking long_session/end_500/140x42: Analyzing
+long_session/end_500/140x42
+                        time:   [91.423 µs 92.097 µs 92.712 µs]
+                        change: [−24.009% −10.245% +3.0584%] (p = 0.27 > 0.05)
+                        No change in performance detected.
+Found 1 outliers among 10 measurements (10.00%)
+  1 (10.00%) high mild
+
+full catalogue warm frame mean: 8.034742ms
+
+thread 'main' (2833547) panicked at crates/squad-tui/benches/fx_frame.rs:127:5:
+fx_frame core gate exceeded 6 ms: 8.034742ms
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+exit_code=101
+run=5 date=2026-11-29T20:27:33-06:00 host=dev3
+cargo_rustc_processes=36
+ 20:27:33 up 11 days,  5:35,  1 user,  load average: 30.37, 25.42, 25.47
+command=target/release/deps/fx_frame-32f20de43a8b8a15 --bench --sample-size 10 --measurement-time 1 --warm-up-time 1 
+Gnuplot not found, using plotters backend
+Benchmarking long_session/search_500/evidence
+Benchmarking long_session/search_500/evidence: Warming up for 1.0000 s
+Benchmarking long_session/search_500/evidence: Collecting 10 samples in estimated 1.1871 s (110 iterations)
+Benchmarking long_session/search_500/evidence: Analyzing
+long_session/search_500/evidence
+                        time:   [11.745 ms 12.633 ms 13.764 ms]
+                        change: [+25.188% +39.436% +54.397%] (p = 0.00 < 0.05)
+                        Performance has regressed.
+
+Benchmarking long_session/search_500/absent
+Benchmarking long_session/search_500/absent: Warming up for 1.0000 s
+Benchmarking long_session/search_500/absent: Collecting 10 samples in estimated 1.1895 s (110 iterations)
+Benchmarking long_session/search_500/absent: Analyzing
+long_session/search_500/absent
+                        time:   [8.8292 ms 9.7010 ms 10.442 ms]
+                        change: [+13.970% +21.884% +31.342%] (p = 0.00 < 0.05)
+                        Performance has regressed.
+
+Benchmarking long_session/page_500/80x24
+Benchmarking long_session/page_500/80x24: Warming up for 1.0000 s
+Benchmarking long_session/page_500/80x24: Collecting 10 samples in estimated 1.0011 s (17k iterations)
+Benchmarking long_session/page_500/80x24: Analyzing
+long_session/page_500/80x24
+                        time:   [54.364 µs 54.545 µs 54.806 µs]
+                        change: [−19.405% −7.8557% +1.6362%] (p = 0.30 > 0.05)
+                        No change in performance detected.
+
+Benchmarking long_session/end_500/80x24
+Benchmarking long_session/end_500/80x24: Warming up for 1.0000 s
+Benchmarking long_session/end_500/80x24: Collecting 10 samples in estimated 1.0026 s (21k iterations)
+Benchmarking long_session/end_500/80x24: Analyzing
+long_session/end_500/80x24
+                        time:   [48.660 µs 53.837 µs 58.532 µs]
+                        change: [+0.6053% +5.8466% +13.107%] (p = 0.06 > 0.05)
+                        No change in performance detected.
+Found 1 outliers among 10 measurements (10.00%)
+  1 (10.00%) high severe
+
+Benchmarking long_session/page_500/140x42
+Benchmarking long_session/page_500/140x42: Warming up for 1.0000 s
+Benchmarking long_session/page_500/140x42: Collecting 10 samples in estimated 1.0044 s (8195 iterations)
+Benchmarking long_session/page_500/140x42: Analyzing
+long_session/page_500/140x42
+                        time:   [126.23 µs 137.69 µs 155.33 µs]
+                        change: [−0.0745% +13.004% +28.637%] (p = 0.10 > 0.05)
+                        No change in performance detected.
+
+Benchmarking long_session/end_500/140x42
+Benchmarking long_session/end_500/140x42: Warming up for 1.0000 s
+Benchmarking long_session/end_500/140x42: Collecting 10 samples in estimated 1.0039 s (11k iterations)
+Benchmarking long_session/end_500/140x42: Analyzing
+long_session/end_500/140x42
+                        time:   [85.783 µs 90.016 µs 93.015 µs]
+                        change: [−7.6046% −5.1560% −2.1613%] (p = 0.00 < 0.05)
+                        Performance has improved.
+
+full catalogue warm frame mean: 6.100399ms
+
+thread 'main' (2844138) panicked at crates/squad-tui/benches/fx_frame.rs:127:5:
+fx_frame core gate exceeded 6 ms: 6.100399ms
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+exit_code=101
