@@ -580,6 +580,13 @@ async fn explicit_loopback_catalog_urls_update_cache_and_reject_bad_schema_witho
         a.status,
         squad_agents::catalog::Status::Updated { .. }
     ));
+    #[cfg(unix)]
+    let previous_inode = {
+        use std::os::unix::fs::MetadataExt;
+        std::fs::metadata(root.path().join("catalog/previous.json"))
+            .unwrap()
+            .ino()
+    };
     let mut session_options = options.clone();
     session_options.data_dir = Some(root.path().join("sessions/session-a"));
     let b = squad_cli::catalog::for_setup(&session_options, &env, "http://127.0.0.1:9").await;
@@ -587,6 +594,17 @@ async fn explicit_loopback_catalog_urls_update_cache_and_reject_bad_schema_witho
         b.status,
         squad_agents::catalog::Status::Unchanged { .. }
     ));
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        assert_eq!(
+            previous_inode,
+            std::fs::metadata(root.path().join("catalog/previous.json"))
+                .unwrap()
+                .ino(),
+            "unchanged inventory must not rewrite/fsync the baseline"
+        );
+    }
     for request in server.received_requests().await.unwrap() {
         assert!(!request.headers.contains_key("authorization"));
     }

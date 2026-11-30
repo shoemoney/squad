@@ -506,6 +506,7 @@ pub async fn load_with(options: &LoadOptions, fetcher: &impl Fetcher, now: u64) 
     };
     // Failed/disabled refreshes must not replace the comparison baseline with stale built-ins.
     if options.enabled
+        && previous.as_ref() != Some(&ids)
         && models.fallback.is_none()
         && let Ok(bytes) = serde_json::to_vec(&ids)
     {

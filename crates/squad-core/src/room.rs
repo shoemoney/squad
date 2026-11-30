@@ -805,6 +805,7 @@ pub(crate) fn open_configured_store(
     let prd_human_review = config.defaults.prd_human_review;
 
     store.call(move |db| {
+        let tx = db.transaction()?;
         for (name, value) in [
             ("ROUNDS", rounds),
             ("GRILL_ROUNDS", grill),
@@ -816,12 +817,13 @@ pub(crate) fn open_configured_store(
             ("PRD_HUMAN_REVIEW", prd_human_review),
         ] {
             if !existing_vars.iter().any(|stored| stored == name) {
-                db.execute(
+                tx.execute(
                     "UPDATE vars SET value=? WHERE name=?",
                     rusqlite::params![value, name],
                 )?;
             }
         }
+        tx.commit()?;
         Ok(())
     })?;
     Ok(store)

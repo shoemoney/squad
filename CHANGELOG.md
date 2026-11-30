@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Startup leaves unchanged catalog files alone and saves initial room settings together, avoiding extra disk syncs.
+
 - Default model selections stop at 12, including funded keys. The picker says when more choices are available and visibly shortens long model IDs.
 - Catalog screens distinguish loading, disabled updates, successful updates, unchanged inventories and fallback reasons. Offline acceptance tests can use explicit loopback catalog endpoints.
 - Free fixture replies and judge results report zero synthetic cost, matching the advertised free model prices.
