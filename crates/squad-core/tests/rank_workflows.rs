@@ -608,23 +608,27 @@ async fn public_run(f: &Fixture, expected_calls: usize) {
         matches!(result, RequestResult::Accepted { .. }),
         "{result:?}"
     );
-    let state = tokio::time::timeout(std::time::Duration::from_secs(30), async {
-        loop {
-            let db = rusqlite::Connection::open(f.config.data_dir.join("squad.db")).unwrap();
-            let raw: String = db
-                .query_row(
-                    "SELECT state_json FROM contests WHERE kind='rank'",
-                    [],
-                    |r| r.get(0),
-                )
-                .unwrap();
-            let state: RankState = serde_json::from_str(&raw).unwrap();
-            if state.state.is_terminal() {
-                break state;
+    let state = squad_test_support::timeout(
+        std::time::Duration::from_secs(30),
+        "rank_workflows.rs::public_run",
+        async {
+            loop {
+                let db = rusqlite::Connection::open(f.config.data_dir.join("squad.db")).unwrap();
+                let raw: String = db
+                    .query_row(
+                        "SELECT state_json FROM contests WHERE kind='rank'",
+                        [],
+                        |r| r.get(0),
+                    )
+                    .unwrap();
+                let state: RankState = serde_json::from_str(&raw).unwrap();
+                if state.state.is_terminal() {
+                    break state;
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
             }
-            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
-        }
-    })
+        },
+    )
     .await
     .expect("public Rank workflow stalled");
     assert_eq!(state.state, RankStatus::Complete, "{state:?}");

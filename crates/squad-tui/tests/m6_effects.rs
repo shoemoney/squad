@@ -25,9 +25,14 @@ async fn fx_off_and_no_color_idle_rooms_disarm_every_animation_timer() {
             drop(tx);
         });
         let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
-        event_loop::run(&mut app, Arc::new(FakeRoom::new()), &mut terminal, &mut rx)
-            .await
-            .unwrap();
+        squad_test_support::timeout(
+            Duration::from_secs(15),
+            "m6_effects event loop exits after fixture input closes",
+            event_loop::run(&mut app, Arc::new(FakeRoom::new()), &mut terminal, &mut rx),
+        )
+        .await
+        .expect("event loop completion")
+        .unwrap();
         assert_eq!(app.draws, 1, "idle frames for {name}");
     }
 }

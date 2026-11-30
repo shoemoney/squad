@@ -3726,6 +3726,7 @@ dependencies = [
  "serde",
  "serde_json",
  "squad-protocol",
+ "squad-test-support",
  "tokio",
  "tokio-util",
  "tracing",
@@ -3757,6 +3758,7 @@ dependencies = [
  "squad-core",
  "squad-protocol",
  "squad-store",
+ "squad-test-support",
  "squad-tui",
  "subtle",
  "tempfile",
@@ -3785,6 +3787,7 @@ dependencies = [
  "squad-agents",
  "squad-protocol",
  "squad-store",
+ "squad-test-support",
  "tempfile",
  "tokio",
  "tokio-util",
@@ -3810,6 +3813,7 @@ dependencies = [
  "serde",
  "serde_json",
  "serde_path_to_error",
+ "squad-test-support",
  "tempfile",
  "tokio",
  "tokio-util",
@@ -3827,7 +3831,15 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "squad-protocol",
+ "squad-test-support",
  "tempfile",
+]
+
+[[package]]
+name = "squad-test-support"
+version = "0.5.0"
+dependencies = [
+ "tokio",
 ]
 
 [[package]]
@@ -3846,6 +3858,7 @@ dependencies = [
  "squad-core",
  "squad-protocol",
  "squad-store",
+ "squad-test-support",
  "syntect",
  "tachyonfx",
  "tempfile",

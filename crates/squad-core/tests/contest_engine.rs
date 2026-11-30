@@ -478,15 +478,19 @@ async fn tournament() -> (room::Fixture, squad_core::room::RoomHandle) {
     );
     // A database-visible champion precedes the router's final budget refresh.
     // Publication happens only after the entire router operation has committed.
-    tokio::time::timeout(std::time::Duration::from_secs(15), async {
-        loop {
-            if let FeedItem::Committed(event) = feed.recv().await.unwrap()
-                && matches!(event.content, EnvelopePayload::TournamentChampion(_))
-            {
-                break;
+    squad_test_support::timeout(
+        std::time::Duration::from_secs(15),
+        "contest_engine.rs::tournament",
+        async {
+            loop {
+                if let FeedItem::Committed(event) = feed.recv().await.unwrap()
+                    && matches!(event.content, EnvelopePayload::TournamentChampion(_))
+                {
+                    break;
+                }
             }
-        }
-    })
+        },
+    )
     .await
     .expect("champion was not published");
     (f, handle)

@@ -63,8 +63,9 @@ async fn send_history_live_and_offline_export() {
     let config = config(root.path());
     let (room, server) = open(config.clone(), OpenMode::OneShot).await;
     let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
-    let code = tokio::time::timeout(
+    let code = squad_test_support::timeout(
         Duration::from_secs(10),
+        "real_room.rs::send_history_live_and_offline_export",
         squad_cli::send::run_until(
             &room,
             &send(false),
@@ -131,19 +132,23 @@ async fn no_wait_does_not_dispatch_and_interactive_restart_resumes() {
     );
     assert!(server.captured_bodies().await.is_empty());
     let (room, server) = open(config, OpenMode::Interactive).await;
-    tokio::time::timeout(Duration::from_secs(10), async {
-        loop {
-            if squad_tui::room_adapter::history(&room)
-                .await
-                .unwrap()
-                .iter()
-                .any(|e| matches!(e.content, EnvelopePayload::MessageFinal(_)))
-            {
-                break;
+    squad_test_support::timeout(
+        Duration::from_secs(10),
+        "real_room.rs::no_wait_does_not_dispatch_and_interactive_restart_resumes",
+        async {
+            loop {
+                if squad_tui::room_adapter::history(&room)
+                    .await
+                    .unwrap()
+                    .iter()
+                    .any(|e| matches!(e.content, EnvelopePayload::MessageFinal(_)))
+                {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(10)).await;
             }
-            tokio::time::sleep(Duration::from_millis(10)).await;
-        }
-    })
+        },
+    )
     .await
     .unwrap();
     assert_eq!(server.captured_bodies().await.len(), 1);
@@ -168,7 +173,7 @@ async fn real_room_feed_reduces_into_tui_session() {
         room.submit(request).await,
         RequestResult::Accepted { .. }
     ));
-    tokio::time::timeout(Duration::from_secs(10), async {
+    squad_test_support::timeout(Duration::from_secs(10), "real_room.rs::real_room_feed_reduces_into_tui_session", async {
         let mut queue = FxQueue::new();
         loop {
             let delivery = feed.recv().await.unwrap();
@@ -364,8 +369,9 @@ async fn readback_answer_after_restart_waits_for_rewrite_and_fresh_round() {
         args.message = message;
         args.yes = true;
         let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
-        let exit = tokio::time::timeout(
+        let exit = squad_test_support::timeout(
             Duration::from_secs(15),
+            "real_room.rs::readback_answer_after_restart_waits_for_rewrite_and_fresh_round",
             squad_cli::send::run_until(
                 &room,
                 &args,

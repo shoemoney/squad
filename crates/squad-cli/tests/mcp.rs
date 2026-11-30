@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 use tokio::{
     io::{AsyncBufReadExt, AsyncWriteExt, BufReader, Lines},
     process::{Child, ChildStdin, ChildStdout, Command},
-    time::{sleep, timeout},
+    time::sleep,
 };
 use wiremock::{
     Mock, Request, ResponseTemplate,
@@ -122,8 +122,9 @@ impl StdioMcp {
 
     async fn write(&mut self, message: Value) {
         let line = format!("{message}\n");
-        timeout(
+        squad_test_support::timeout(
             Duration::from_secs(5),
+            "mcp.rs::write",
             self.input.write_all(line.as_bytes()),
         )
         .await
@@ -135,7 +136,7 @@ impl StdioMcp {
         self.next_id += 1;
         let id = self.next_id;
         self.write(request(id, method, params)).await;
-        timeout(Duration::from_secs(10), async {
+        squad_test_support::timeout(Duration::from_secs(10), "mcp.rs::call", async {
             loop {
                 let line = self
                     .output
@@ -159,7 +160,7 @@ impl StdioMcp {
             }
         })
         .await
-        .unwrap_or_else(|_| panic!("timed out waiting for {method}"))
+        .unwrap_or_else(|timeout| panic!("{timeout}; RPC method: {method}"))
     }
 
     async fn tool_response(&mut self, name: &str, arguments: Value) -> Value {
@@ -200,17 +201,22 @@ impl StdioMcp {
         } = self;
         drop(input);
         assert_eq!(
-            timeout(Duration::from_secs(5), output.next_line())
-                .await
-                .unwrap()
-                .unwrap(),
+            squad_test_support::timeout(
+                Duration::from_secs(5),
+                "mcp.rs::finish",
+                output.next_line()
+            )
+            .await
+            .unwrap()
+            .unwrap(),
             None,
             "stdout must contain only MCP messages"
         );
-        let status = timeout(Duration::from_secs(5), child.wait())
-            .await
-            .unwrap()
-            .unwrap();
+        let status =
+            squad_test_support::timeout(Duration::from_secs(5), "mcp.rs::finish", child.wait())
+                .await
+                .unwrap()
+                .unwrap();
         assert!(status.success(), "{status}");
     }
 }
@@ -415,16 +421,20 @@ async fn stdio_tournament_confirms_runs_and_retries_once_per_request() {
     session
         .tool("squad_contest_confirm", approval.clone())
         .await;
-    let status = timeout(Duration::from_secs(15), async {
-        loop {
-            let status = session.tool("squad_contest_status", run.clone()).await;
-            if status["status"] == "complete" {
-                break status;
+    let status = squad_test_support::timeout(
+        Duration::from_secs(15),
+        "mcp.rs::stdio_tournament_confirms_runs_and_retries_once_per_request",
+        async {
+            loop {
+                let status = session.tool("squad_contest_status", run.clone()).await;
+                if status["status"] == "complete" {
+                    break status;
+                }
+                assert_eq!(status["status"], "running", "{status}");
+                sleep(Duration::from_millis(25)).await;
             }
-            assert_eq!(status["status"], "running", "{status}");
-            sleep(Duration::from_millis(25)).await;
-        }
-    })
+        },
+    )
     .await
     .expect("tournament never completed");
     assert_eq!(status["contestId"], start["contestId"]);
@@ -724,35 +734,32 @@ async fn streamable_http_requires_bearer_for_discovery_and_calls() {
         .stderr(Stdio::inherit())
         .spawn()
         .unwrap();
-    let client = reqwest::Client::builder()
-        .no_proxy()
-        .timeout(Duration::from_secs(5))
-        .build()
-        .unwrap();
+    let client = reqwest::Client::builder().no_proxy().build().unwrap();
     let post = || {
         client
             .post(&endpoint)
             .header("Accept", "application/json, text/event-stream")
     };
     let initialize = request(1, "initialize", initialize_params());
-    let denied = timeout(Duration::from_secs(10), async {
-        loop {
-            match post().json(&initialize).send().await {
-                Ok(response) => break response,
-                Err(error) if error.is_connect() => sleep(Duration::from_millis(25)).await,
-                Err(error) => panic!("MCP HTTP request failed: {error}"),
+    let denied = squad_test_support::timeout(
+        Duration::from_secs(10),
+        "mcp.rs::streamable_http_requires_bearer_for_discovery_and_calls",
+        async {
+            loop {
+                match http_send(post().json(&initialize)).await {
+                    Ok(response) => break response,
+                    Err(error) if error.is_connect() => sleep(Duration::from_millis(25)).await,
+                    Err(error) => panic!("MCP HTTP request failed: {error}"),
+                }
             }
-        }
-    })
+        },
+    )
     .await
     .expect("Squad never started listening");
     assert_eq!(denied.status(), reqwest::StatusCode::UNAUTHORIZED);
     assert_eq!(denied.headers()["WWW-Authenticate"], "Bearer");
 
-    let response = post()
-        .bearer_auth(token)
-        .json(&initialize)
-        .send()
+    let response = http_send(post().bearer_auth(token).json(&initialize))
         .await
         .unwrap();
     let session_id = response.headers().get("Mcp-Session-Id").unwrap().clone();
@@ -763,25 +770,16 @@ async fn streamable_http_requires_bearer_for_discovery_and_calls() {
             .header("Mcp-Session-Id", session_id.clone())
             .header("MCP-Protocol-Version", version)
     };
-    let notification = session_post()
-        .bearer_auth(token)
-        .json(&initialized())
-        .send()
+    let notification = http_send(session_post().bearer_auth(token).json(&initialized()))
         .await
         .unwrap();
     assert_eq!(notification.status(), reqwest::StatusCode::ACCEPTED);
     let list = request(2, "tools/list", json!({}));
-    let denied = session_post()
-        .bearer_auth("incorrect-token")
-        .json(&list)
-        .send()
+    let denied = http_send(session_post().bearer_auth("incorrect-token").json(&list))
         .await
         .unwrap();
     assert_eq!(denied.status(), reqwest::StatusCode::UNAUTHORIZED);
-    let response = session_post()
-        .bearer_auth(token)
-        .json(&list)
-        .send()
+    let response = http_send(session_post().bearer_auth(token).json(&list))
         .await
         .unwrap();
     check_tools(&rpc_result(http_message(response).await, 2));
@@ -801,10 +799,7 @@ async fn streamable_http_requires_bearer_for_discovery_and_calls() {
             "name": "squad_contests_list", "arguments": {}
         }),
     );
-    let response = session_post()
-        .bearer_auth(token)
-        .json(&call)
-        .send()
+    let response = http_send(session_post().bearer_auth(token).json(&call))
         .await
         .unwrap();
     let result = rpc_result(http_message(response).await, 3);
@@ -815,7 +810,29 @@ async fn streamable_http_requires_bearer_for_discovery_and_calls() {
 }
 
 #[cfg(unix)]
+async fn http_send(request: reqwest::RequestBuilder) -> reqwest::Result<reqwest::Response> {
+    squad_test_support::timeout(
+        Duration::from_secs(5),
+        "MCP HTTP response headers",
+        request.send(),
+    )
+    .await
+    .unwrap()
+}
+
+#[cfg(unix)]
 async fn http_message(response: reqwest::Response) -> Value {
+    squad_test_support::timeout(
+        Duration::from_secs(5),
+        "MCP HTTP JSON-RPC response body",
+        http_message_inner(response),
+    )
+    .await
+    .unwrap()
+}
+
+#[cfg(unix)]
+async fn http_message_inner(response: reqwest::Response) -> Value {
     let mut response = response.error_for_status().unwrap();
     let content_type = response.headers()["Content-Type"].to_str().unwrap();
     if content_type.starts_with("application/json") {

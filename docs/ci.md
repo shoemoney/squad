@@ -1,6 +1,7 @@
 # Automatic CI on project machines
 
-Every push runs `.github/workflows/ci.yml`. The same workflow also runs for pull
+Pushes to `main`, `release-*`, `integration-*`, and version tags run
+`.github/workflows/ci.yml`. The same workflow also runs for pull
 requests and manual dispatch. Checks remain visible in GitHub and keep their
 existing names. There is no inbound webhook or public listener to configure:
 the Actions runner connects outbound to GitHub.
@@ -108,12 +109,13 @@ Stop it with `sudo launchctl bootout system/ai.shoemoney.squad-ci`; start it wit
 ## Checks and credentials
 
 All Rust checks use `rust-toolchain.toml` and the committed lockfile: formatting,
-Clippy with warnings denied, build, workspace tests, Nextest and documentation
-tests. Installer fixtures, shellcheck and full Debian/Fedora installs also run.
+Clippy with warnings denied, Nextest (which builds and runs unit/integration
+tests once), and separate documentation tests. Installer fixtures, shellcheck
+and full Debian/Fedora installs also run.
 `CARGO_BUILD_JOBS=4` reaches both native builds and installer subprocesses.
 `RUST_TEST_THREADS=1` and `NEXTEST_TEST_THREADS=1` serialize test fixtures.
 Each room fixture already starts multiple workers; concurrent fixtures can
-exceed their bounded lifecycle deadlines on the four-CPU Linux runner.
+compete for CPU and SQLite time on the four-CPU Linux runner.
 Jobs on each runner execute sequentially; newer pushes cancel older non-main,
 non-tag runs of the same branch.
 
@@ -121,3 +123,49 @@ CI uses loopback model fixtures and an empty API key. Container installer checks
 use a dummy key. No live OpenRouter key or real `.env` belongs on either worker.
 Registration tokens must never be printed, committed or passed on command lines.
 Keep runner credential files private; do not include them in support archives.
+
+## Completion deadlines under load
+
+Tests share `squad-test-support` (a development dependency only). Set
+`SQUAD_TEST_TIMEOUT_MULTIPLIER` to a positive integer to scale completion guards.
+It defaults to **1**; malformed, zero, negative, non-Unicode and overflowing values
+fail instead of silently disabling a deadline. Poll intervals, assertions,
+provider timeout contracts, fixture delays and performance limits are unchanged.
+Conditions are checked immediately, so a larger budget does not slow passing tests.
+`Deadline` bounds synchronous polling; `timeout` bounds asynchronous work;
+`wait_until` also reports the last observed condition state. Async timeout errors
+identify the waiting test/helper, budget, multiplier and pending-completion state;
+contest helpers retain their detailed work/contest dumps.
+
+The Rust job sets **10** only for non-PR Linux jobs routed via `CI_LINUX_RUNNER`.
+Hosted PR jobs and macOS keep **1**. A 15s guard becomes 150s; the largest 90s guard
+becomes 900s. This accommodates scheduler and SQLite delays on dev2 without
+changing product deadlines. It cannot make OOM or unlimited overload reliable.
+
+Both test-thread settings remain **1**, with no retries. Nextest's `ci` profile
+also fixes one worker, reports slow tests every 60s and terminates a test after
+20 periods (20 minutes). Previously only the default slow-test warning applied;
+there was no configured nextest terminating timeout causing these failures.
+The outer limit leaves room above the largest 900s guard and catches blocked
+native calls or a task that cannot yield to its asynchronous timeout.
+
+`cargo test --workspace` duplicated the unit/integration suite already run by
+nextest, and also ran doctests before the separate doctest step. CI now runs
+nextest once plus `cargo test --workspace --doc`. Nextest builds the binaries;
+the separate full build step was redundant too. Clippy still checks all targets.
+
+The unmerged `origin/todo/2026-11-28-ci-speed` branch proposed this same removal
+of duplicate gates. Its dependency/protocol optimization overrides and two-worker
+Linux pool with exclusive heavyweight fixtures were left out: those are speed
+experiments, while this change retains serial fixtures and debug behavior.
+
+See [the wait audit](ci-wait-audit.md) for individual guards, observation windows,
+and contention evidence. To reproduce the stalled-contest diagnostic, run:
+
+```bash
+SQUAD_TEST_TIMEOUT_MULTIPLIER=1 cargo test --offline -p squad-core --test tune_workflows stalled_contest_deadline_diagnostic -- --nocapture
+```
+
+This test supervises a deliberately failing child with a real OneShot tune contest
+that is never woken. It asserts the timeout text, multiplier and queued work state.
+The parent's success means the child's expected failure was verified.

@@ -21,7 +21,7 @@ env:
   OPENROUTER_API_KEY: ''
   CARGO_BUILD_JOBS: '4'
   # Each room fixture already runs multiple workers. Keep fixture fan-out
-  # within the quota-limited runner without relaxing lifecycle deadlines.
+  # within the quota-limited runner. Completion budgets are scaled below.
   RUST_TEST_THREADS: '1'
   NEXTEST_TEST_THREADS: '1'
 
@@ -38,6 +38,9 @@ jobs:
     name: rust (${{ matrix.os }})
     # Public PR code stays on hosted machines, including same-repository PRs.
     runs-on: ${{ fromJSON(github.event_name != 'pull_request' && vars[matrix.runner_variable] || format('["{0}"]', matrix.os)) }}
+    env:
+      # Only the shared self-hosted Linux runner needs load tolerance.
+      SQUAD_TEST_TIMEOUT_MULTIPLIER: ${{ matrix.os == 'ubuntu-latest' && github.event_name != 'pull_request' && vars.CI_LINUX_RUNNER != '' && '10' || '1' }}
     steps:
       - uses: actions/checkout@v4
       - name: Install pinned toolchain and development tools
@@ -52,12 +55,8 @@ jobs:
         run: cargo fmt --all -- --check
       - name: Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      - name: Build
-        run: cargo build --workspace --locked
-      - name: Test
-        run: cargo test --workspace --locked
       - name: Nextest
-        run: cargo nextest run --workspace --locked
+        run: cargo nextest run --workspace --locked --profile ci
       - name: Documentation tests
         run: cargo test --workspace --doc --locked
 

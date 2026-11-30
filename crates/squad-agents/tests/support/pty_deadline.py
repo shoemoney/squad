@@ -47,7 +47,7 @@ def main():
             time.sleep(min(0.02, max(0, deadline - time.monotonic())))
         timed_out = child.poll() is None
         if timed_out:
-            print("PTY overall deadline exceeded (" + str(timeout) + "s): " + repr(command), file=sys.stderr, flush=True)
+            print("PTY overall deadline exceeded: timed out waiting for PTY test completion (" + str(timeout) + "s; multiplier=" + os.environ.get("SQUAD_PTY_DEADLINE_MULTIPLIER", "1") + "); state: child still running, pid=" + str(child.pid) + "; command=" + repr(command), file=sys.stderr, flush=True)
             try:
                 kill_tree(child.pid)
             finally:

@@ -206,7 +206,13 @@ async fn answer(rig: &Rig, room: &RoomHandle, text: Option<&str>) {
 
 async fn crash(room: RoomHandle) {
     // A real crash leaves no goodbye; the shutdown only stops this process's tasks.
-    let _ = tokio::time::timeout(Duration::from_secs(8), room.shutdown()).await;
+    let _ = squad_test_support::timeout(
+        Duration::from_secs(8),
+        "mode_recovery.rs::crash",
+        room.shutdown(),
+    )
+    .await
+    .expect("recovery fixture shutdown must finish");
 }
 
 fn assert_ledger(config: &SquadConfig, label: &str) {
@@ -291,13 +297,19 @@ async fn execute(make: &impl Fn() -> Local<Rig>, crash_at: Option<Crash>, label:
         };
         assert!(accepted, "{label}: {text}: {result:?}");
     }
-    let deadline = Instant::now() + Duration::from_secs(90);
+    let deadline =
+        squad_test_support::Deadline::new(Duration::from_secs(90), "mode_recovery.rs completion");
     let mut crash_at = crash_at;
     let mut before = None;
     let mut reached = None;
     let mut answered = BTreeSet::new();
     loop {
-        assert!(Instant::now() < deadline, "{label}: no terminal state");
+        deadline.check((
+            label,
+            "no terminal state",
+            state.served.load(SeqCst),
+            state.seen.load(SeqCst),
+        ));
         tokio::time::sleep(Duration::from_millis(15)).await;
         let due = match crash_at {
             Some(Crash::AfterCalls(k)) => {
@@ -345,7 +357,13 @@ async fn execute(make: &impl Fn() -> Local<Rig>, crash_at: Option<Crash>, label:
             break;
         }
     }
-    let _ = tokio::time::timeout(Duration::from_secs(8), room.shutdown()).await;
+    let _ = squad_test_support::timeout(
+        Duration::from_secs(8),
+        "mode_recovery.rs::execute",
+        room.shutdown(),
+    )
+    .await
+    .expect("recovery fixture shutdown must finish");
     assert_ledger(&rig.config, label);
     let db = db(&rig.config);
     let mut kinds = BTreeMap::new();

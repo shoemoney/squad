@@ -167,22 +167,23 @@ impl Pty {
 
     /// Poll the rendered screen until `ready` accepts it, else fail with the screen.
     fn wait_for(&self, what: &str, ready: impl Fn(&str) -> bool) {
-        let deadline = Instant::now() + WAIT;
+        let deadline = squad_test_support::Deadline::new(WAIT, "pty.rs completion");
         loop {
             let contents = self.contents();
             if ready(&contents) {
                 return;
             }
             assert!(
-                Instant::now() < deadline,
-                "timed out waiting for {what}; screen was:\n{contents}"
+                !deadline.expired(),
+                "{}; {what}; screen was:\n{contents}",
+                deadline.error()
             );
             std::thread::sleep(POLL);
         }
     }
 
     fn wait_exit(&mut self) -> portable_pty::ExitStatus {
-        let deadline = Instant::now() + WAIT;
+        let deadline = squad_test_support::Deadline::new(WAIT, "pty.rs completion");
         loop {
             if let Some(status) = self.child.try_wait().unwrap() {
                 // Let the reader drain what the child wrote before it exited.
@@ -190,8 +191,9 @@ impl Pty {
                 return status;
             }
             assert!(
-                Instant::now() < deadline,
-                "process did not exit; screen was:\n{}",
+                !deadline.expired(),
+                "{}; process did not exit; screen was:\n{}",
+                deadline.error(),
                 self.contents()
             );
             std::thread::sleep(POLL);
@@ -200,10 +202,11 @@ impl Pty {
 
     /// Wait until the raw byte count stops changing across consecutive polls.
     fn drain(&self) {
-        let deadline = Instant::now() + Duration::from_secs(2);
+        let deadline =
+            squad_test_support::Deadline::new(Duration::from_secs(2), "pty.rs completion");
         let mut last = usize::MAX;
         let mut stable = 0;
-        while Instant::now() < deadline && stable < 5 {
+        while !deadline.expired() && stable < 5 {
             let len = self.raw.lock().unwrap().len();
             stable = if len == last { stable + 1 } else { 0 };
             last = len;
@@ -408,11 +411,12 @@ async fn hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recov
     let mut pty = Pty::spawn(root.path(), Some(&server), &[]);
     pty.wait_for("the room to render", ready_screen);
     pty.send(b"@all hello\r");
-    let deadline = Instant::now() + WAIT;
+    let deadline = squad_test_support::Deadline::new(WAIT, "pty.rs completion");
     while server.captured_bodies().await.len() < 2 {
         assert!(
-            Instant::now() < deadline,
-            "provider never received both requests; screen:\n{}",
+            !deadline.expired(),
+            "{}; provider never received both requests; screen:\n{}",
+            deadline.error(),
             pty.contents()
         );
         std::thread::sleep(POLL);
@@ -766,12 +770,15 @@ async fn a_terminal_reporting_a_white_background_gets_the_light_theme_unless_ove
         // The background reply is read asynchronously, so an auto theme settles
         // after the first frame; an explicit override never probes and is exact.
         let overridden = extra.iter().any(|(key, _)| *key == "SQUAD_THEME");
-        let deadline = Instant::now() + WAIT;
+        let deadline = squad_test_support::Deadline::new(WAIT, "pty.rs completion");
         while !overridden
             && divider_cell(&pty).map(|(colour, _)| colour) != Some(expected)
-            && Instant::now() < deadline
+            && !deadline.expired()
         {
             std::thread::sleep(POLL);
+        }
+        if !overridden && divider_cell(&pty).map(|(colour, _)| colour) != Some(expected) {
+            deadline.check(("divider colour", divider_cell(&pty), expected, &extra));
         }
         let (colour, _) = divider_cell(&pty).expect("divider");
         assert_eq!(colour, expected, "{extra:?}");

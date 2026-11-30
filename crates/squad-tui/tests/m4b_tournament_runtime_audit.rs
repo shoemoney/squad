@@ -67,7 +67,7 @@ async fn fake_provider_tournament_reaches_the_static_tui_and_exports_the_same_ch
         matches!(result, RequestResult::Accepted { .. }),
         "{result:?}"
     );
-    let (state, events) = tokio::time::timeout(Duration::from_secs(15), async {
+    let (state, events) = squad_test_support::timeout(Duration::from_secs(15), "m4b_tournament_runtime_audit.rs::fake_provider_tournament_reaches_the_static_tui_and_exports_the_same_champion", async {
         loop {
             let events = support::page_all(&room, 256).await;
             let state = room.state().await;

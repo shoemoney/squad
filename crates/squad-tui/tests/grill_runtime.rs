@@ -41,18 +41,22 @@ async fn events(room: &RoomHandle) -> Vec<CommittedEnvelope> {
     room.page_events(None, 500).await.unwrap()
 }
 async fn wait_for(room: &RoomHandle, kind: &str) {
-    tokio::time::timeout(Duration::from_secs(10), async {
-        loop {
-            if events(room)
-                .await
-                .iter()
-                .any(|e| serde_json::to_value(&e.content).unwrap()["kind"] == kind)
-            {
-                break;
+    squad_test_support::timeout(
+        Duration::from_secs(10),
+        "grill_runtime.rs::wait_for",
+        async {
+            loop {
+                if events(room)
+                    .await
+                    .iter()
+                    .any(|e| serde_json::to_value(&e.content).unwrap()["kind"] == kind)
+                {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
             }
-            tokio::time::sleep(Duration::from_millis(20)).await;
-        }
-    })
+        },
+    )
     .await
     .unwrap();
 }

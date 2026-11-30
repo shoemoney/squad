@@ -66,7 +66,7 @@ async fn run_expected(command: &str, scenario: &str, malformed: bool) {
     );
     let db = rusqlite::Connection::open(config.data_dir.join("squad.db")).unwrap();
     let mut human_steps = 0;
-    let done=tokio::time::timeout(Duration::from_secs(90),async {
+    let done=squad_test_support::timeout(Duration::from_secs(90), "offline_fixture.rs::run_expected",async {
         loop {
             let status: Option<(bool,String)>=db.query_row("SELECT active=0,COALESCE(json_extract(state_json,'$.state'),json_extract(state_json,'$.status')) FROM contests ORDER BY rowid DESC LIMIT 1",[],|r|Ok((r.get(0)?,r.get(1)?))).ok();
             if let Some((true,status))=status { let expected=if malformed {"FAILED"} else if command.contains("$debate") {"COMPLETED"} else {"COMPLETE"};
@@ -94,7 +94,7 @@ async fn run_expected(command: &str, scenario: &str, malformed: bool) {
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
     }).await;
-    if done.is_err() {
+    if let Err(timeout) = done {
         let state: String = db
             .query_row(
                 "SELECT state_json FROM contests ORDER BY rowid DESC LIMIT 1",
@@ -109,7 +109,7 @@ async fn run_expected(command: &str, scenario: &str, malformed: bool) {
             .unwrap()
             .map(Result::unwrap)
             .collect();
-        panic!("{command}: {state}; {errors:?}");
+        panic!("{timeout}; {command}: {state}; {errors:?}");
     }
     let failures: Vec<(String, String)> = db
         .prepare("SELECT kind,error_json FROM work WHERE error_json IS NOT NULL")
@@ -134,35 +134,39 @@ async fn run_expected(command: &str, scenario: &str, malformed: bool) {
     if scenario == "human-steps" {
         assert!(human_steps > 0);
     }
-    tokio::time::timeout(Duration::from_secs(3), async {
-        loop {
-            let state = room.state().await;
-            let mut events = Vec::new();
-            let mut cursor = None;
+    squad_test_support::timeout(
+        Duration::from_secs(3),
+        "offline_fixture.rs::run_expected",
+        async {
             loop {
-                let page = room.events_after(cursor, 500).await.unwrap();
-                if page.is_empty() {
+                let state = room.state().await;
+                let mut events = Vec::new();
+                let mut cursor = None;
+                loop {
+                    let page = room.events_after(cursor, 500).await.unwrap();
+                    if page.is_empty() {
+                        break;
+                    }
+                    cursor = page.last().map(|e| e.commit.seq);
+                    events.extend(page);
+                }
+                let budget = events
+                    .iter()
+                    .rev()
+                    .find_map(|event| match &event.content {
+                        EnvelopePayload::BudgetState(b) => Some(b),
+                        _ => None,
+                    })
+                    .expect("published accounting");
+                if budget.reserved_usd == state.daily_spend.reserved_usd
+                    && budget.spent_usd == state.daily_spend.spent_usd
+                {
                     break;
                 }
-                cursor = page.last().map(|e| e.commit.seq);
-                events.extend(page);
+                tokio::time::sleep(Duration::from_millis(10)).await;
             }
-            let budget = events
-                .iter()
-                .rev()
-                .find_map(|event| match &event.content {
-                    EnvelopePayload::BudgetState(b) => Some(b),
-                    _ => None,
-                })
-                .expect("published accounting");
-            if budget.reserved_usd == state.daily_spend.reserved_usd
-                && budget.spent_usd == state.daily_spend.spent_usd
-            {
-                break;
-            }
-            tokio::time::sleep(Duration::from_millis(10)).await;
-        }
-    })
+        },
+    )
     .await
     .expect("live balance must converge to the durable reservation release");
     room.shutdown().await.unwrap();
@@ -257,16 +261,20 @@ async fn transport_failure(scenario: &str) -> squad_agents::openrouter::Transpor
         },
         tokio_util::sync::CancellationToken::new(),
     );
-    tokio::time::timeout(Duration::from_secs(5), async {
-        while let Some(event) = std::future::poll_fn(|cx| stream.as_mut().poll_next(cx)).await {
-            match event {
-                StreamEvent::AttemptFailed { error, .. } => return error,
-                StreamEvent::Complete { .. } => panic!("{scenario} unexpectedly completed"),
-                _ => {}
+    squad_test_support::timeout(
+        Duration::from_secs(5),
+        "offline_fixture.rs::transport_failure",
+        async {
+            while let Some(event) = std::future::poll_fn(|cx| stream.as_mut().poll_next(cx)).await {
+                match event {
+                    StreamEvent::AttemptFailed { error, .. } => return error,
+                    StreamEvent::Complete { .. } => panic!("{scenario} unexpectedly completed"),
+                    _ => {}
+                }
             }
-        }
-        panic!("{scenario} ended without a classified failure")
-    })
+            panic!("{scenario} ended without a classified failure")
+        },
+    )
     .await
     .expect("fixture failure must arrive promptly")
 }

@@ -6,7 +6,6 @@ use serde_json::{Value, json};
 use tokio::{
     io::{AsyncBufReadExt, AsyncRead, AsyncWriteExt, BufReader},
     process::Command,
-    time::timeout,
 };
 
 const DEADLINE: Duration = Duration::from_secs(5);
@@ -39,31 +38,35 @@ async fn shutdown_with_open_input(signal: &str, socket_stdout: bool) {
         None => Box::new(child.stdout.take().unwrap()),
     };
     let mut lines = BufReader::new(output).lines();
-    timeout(DEADLINE, async {
-        for message in [
-            json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
-                "protocolVersion": "2025-11-25", "capabilities": {},
-                "clientInfo": {"name": "Squad shutdown test", "version": "1"}
-            }}),
-            json!({"jsonrpc": "2.0", "method": "notifications/initialized"}),
-            json!({"jsonrpc": "2.0", "id": 2, "method": "ping"}),
-        ] {
-            input
-                .write_all(format!("{message}\n").as_bytes())
-                .await
-                .unwrap();
-        }
-        for id in [1, 2] {
-            let line = lines
-                .next_line()
-                .await
-                .unwrap()
-                .expect("Squad closed stdout");
-            let response: Value = serde_json::from_str(&line).unwrap();
-            assert_eq!(response["id"], id, "{response}");
-            assert!(response.get("result").is_some(), "{response}");
-        }
-    })
+    squad_test_support::timeout(
+        DEADLINE,
+        "mcp_shutdown.rs::shutdown_with_open_input",
+        async {
+            for message in [
+                json!({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+                    "protocolVersion": "2025-11-25", "capabilities": {},
+                    "clientInfo": {"name": "Squad shutdown test", "version": "1"}
+                }}),
+                json!({"jsonrpc": "2.0", "method": "notifications/initialized"}),
+                json!({"jsonrpc": "2.0", "id": 2, "method": "ping"}),
+            ] {
+                input
+                    .write_all(format!("{message}\n").as_bytes())
+                    .await
+                    .unwrap();
+            }
+            for id in [1, 2] {
+                let line = lines
+                    .next_line()
+                    .await
+                    .unwrap()
+                    .expect("Squad closed stdout");
+                let response: Value = serde_json::from_str(&line).unwrap();
+                assert_eq!(response["id"], id, "{response}");
+                assert!(response.get("result").is_some(), "{response}");
+            }
+        },
+    )
     .await
     .expect("MCP handshake and ping timed out");
 
@@ -74,10 +77,14 @@ async fn shutdown_with_open_input(signal: &str, socket_stdout: bool) {
         .unwrap();
     assert!(signalled.success());
     // Keeping ownership outside Child makes wait leave the writer open.
-    let status = timeout(DEADLINE, child.wait())
-        .await
-        .expect("Squad did not exit while MCP client kept stdin open")
-        .unwrap();
+    let status = squad_test_support::timeout(
+        DEADLINE,
+        "mcp_shutdown.rs::shutdown_with_open_input",
+        child.wait(),
+    )
+    .await
+    .expect("Squad did not exit while MCP client kept stdin open")
+    .unwrap();
     assert!(status.success(), "{status}");
     drop(input);
 }

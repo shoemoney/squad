@@ -104,17 +104,30 @@ async fn targeted_stop_cancels_only_that_member() {
     // Let both replies begin streaming, then fold them into the room's cards.
     let mut session = squad_tui::session::Session::default();
     let mut q = squad_tui::fx::FxQueue::new();
-    let deadline = tokio::time::Instant::now() + Duration::from_millis(900);
-    while tokio::time::Instant::now() < deadline {
-        if let Ok(Ok(d)) = tokio::time::timeout(Duration::from_millis(50), feed.recv()).await {
-            session.reduce(
-                d.item,
-                squad_tui::fx::FeedOrigin::Live,
-                Duration::ZERO,
-                &mut q,
-            );
-        }
-    }
+    squad_test_support::timeout(
+        Duration::from_secs(2),
+        "both reply cards streaming",
+        async {
+            while session
+                .transcript
+                .cards
+                .values()
+                .filter(|c| !c.complete)
+                .count()
+                < 2
+            {
+                let d = feed.recv().await.unwrap();
+                session.reduce(
+                    d.item,
+                    squad_tui::fx::FeedOrigin::Live,
+                    Duration::ZERO,
+                    &mut q,
+                );
+            }
+        },
+    )
+    .await
+    .unwrap();
     assert!(session.transcript.cards.values().any(|c| !c.complete));
     let result = room
         .submit(actions::stop_target(Some(Nick::new("grok").unwrap())))

@@ -49,9 +49,14 @@ async fn idle_room_draws_once_and_stays_disarmed_for_five_seconds() {
         drop(tx);
     });
     let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
-    event_loop::run(&mut app, room, &mut terminal, &mut rx)
-        .await
-        .unwrap();
+    squad_test_support::timeout(
+        Duration::from_secs(15),
+        "event_loop_shell event loop exits after fixture input closes",
+        event_loop::run(&mut app, room, &mut terminal, &mut rx),
+    )
+    .await
+    .expect("event loop completion")
+    .unwrap();
     assert_eq!(app.draws, 1);
 }
 #[tokio::test]
@@ -60,9 +65,14 @@ async fn ready_input_precedes_initial_draw() {
     let (tx, mut rx) = mpsc::channel(8);
     drop(tx);
     let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
-    event_loop::run(&mut app, Arc::new(FakeRoom::new()), &mut terminal, &mut rx)
-        .await
-        .unwrap();
+    squad_test_support::timeout(
+        Duration::from_secs(15),
+        "event_loop_shell event loop exits after fixture input closes",
+        event_loop::run(&mut app, Arc::new(FakeRoom::new()), &mut terminal, &mut rx),
+    )
+    .await
+    .expect("event loop completion")
+    .unwrap();
     assert_eq!(app.draws, 0);
 }
 
@@ -105,9 +115,14 @@ async fn sustained_feed_draws_between_bounded_batches_and_quit_stays_responsive(
         drop(tx);
     });
     let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
-    event_loop::run(&mut app, room, &mut terminal, &mut rx)
-        .await
-        .unwrap();
+    squad_test_support::timeout(
+        Duration::from_secs(15),
+        "event_loop_shell event loop exits after fixture input closes",
+        event_loop::run(&mut app, room, &mut terminal, &mut rx),
+    )
+    .await
+    .expect("event loop completion")
+    .unwrap();
     producer.await.unwrap();
     assert!(app.feed_items > 512, "feed was exercised");
     assert_eq!(app.max_feed_batch, 256);
@@ -137,9 +152,14 @@ async fn effects_finish_then_idle_timer_stays_disarmed() {
         drop(tx);
     });
     let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
-    event_loop::run(&mut app, Arc::new(FakeRoom::new()), &mut terminal, &mut rx)
-        .await
-        .unwrap();
+    squad_test_support::timeout(
+        Duration::from_secs(15),
+        "event_loop_shell event loop exits after fixture input closes",
+        event_loop::run(&mut app, Arc::new(FakeRoom::new()), &mut terminal, &mut rx),
+    )
+    .await
+    .expect("event loop completion")
+    .unwrap();
     assert!(
         (2..=12).contains(&app.draws),
         "draws should end with the 100ms effect, got {}",
@@ -200,9 +220,14 @@ async fn feed_lag_recovers_authoritative_state_without_losing_draft() {
         drop(tx);
     });
     let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
-    event_loop::run(&mut app, room, &mut terminal, &mut rx)
-        .await
-        .unwrap();
+    squad_test_support::timeout(
+        Duration::from_secs(15),
+        "event_loop_shell event loop exits after fixture input closes",
+        event_loop::run(&mut app, room, &mut terminal, &mut rx),
+    )
+    .await
+    .expect("event loop completion")
+    .unwrap();
     assert_eq!(app.input.text(), "unfinished");
     assert_eq!(app.session.snapshot.daily_spend.spent_usd, 3.);
     assert_eq!(app.notice.as_deref(), Some("Room feed restored."));
@@ -261,9 +286,14 @@ async fn working_indicator_observes_replies_through_the_real_event_loop() {
             drop(tx);
         });
         let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
-        event_loop::run(&mut app, room, &mut terminal, &mut rx)
-            .await
-            .unwrap();
+        squad_test_support::timeout(
+            Duration::from_secs(15),
+            "event_loop_shell event loop exits after fixture input closes",
+            event_loop::run(&mut app, room, &mut terminal, &mut rx),
+        )
+        .await
+        .expect("event loop completion")
+        .unwrap();
         task.await.unwrap();
         assert_eq!(app.feed_items, 1, "the live feed must reach the reducer");
         assert_eq!(
