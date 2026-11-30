@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- PRD hides empty sections and nonexistent trees, marks unknown decisions and rejects stale state.
+
 - Tune counts completed executions within the active step and generation and labels reporting as reporting.
 
 - Grill distinguishes missing setup from zero counters, humanizes wire labels and retains later valid updates.

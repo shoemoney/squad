@@ -274,3 +274,39 @@ fn tune_counts_current_step_and_does_not_claim_result_while_reporting() {
     v.state.as_mut().unwrap().state = TuneStatus::Reporting;
     assert!(!tune::render(&v).contains(&"RESULT".into()));
 }
+#[test]
+fn prd_omits_empty_sections_and_ignores_stale_state() {
+    assert!(
+        bass_ackwards_prd::render(&Default::default())
+            .iter()
+            .all(
+                |s| !["DONE FIRST", "MERGED PRD", "CHECKS", "0 trees (collapsed)"]
+                    .contains(&s.as_str())
+            )
+    );
+    let s: BassAckwardsPrdState = serde_json::from_value(state_json("PREFLIGHT")).unwrap();
+    let mut v = bass_ackwards_prd::View::default();
+    v.apply(
+        EventId::new(),
+        &EnvelopePayload::BassAckwardsPrdState(s.clone()),
+    );
+    let mut old = s.clone();
+    old.state_version = 1;
+    v.apply(EventId::new(), &EnvelopePayload::BassAckwardsPrdState(old));
+    assert_eq!(v.state.unwrap().state_version, 2);
+}
+#[test]
+fn prd_unknown_decision_is_not_a_rejection() {
+    let mut v = bass_ackwards_prd::View::default();
+    v.artifacts.insert(
+        EventId::new(),
+        artifact(
+            ContestId::new(),
+            "bass_ackwards_prd.revise",
+            json!({"decisions":[{"verdict":"defer","ref":"R1","reason":"unsure"}]}),
+        ),
+    );
+    let rows = bass_ackwards_prd::render(&v).join("\n");
+    assert!(rows.contains("unknown"));
+    assert!(!rows.contains('✗'));
+}

@@ -16,7 +16,11 @@ impl View {
         match payload {
             EnvelopePayload::BassAckwardsPrdState(s)
             | EnvelopePayload::ContestState(ContestState::BassAckwardsPrd(s)) => {
-                self.state = Some(s.clone())
+                if self.state.as_ref().is_none_or(|old| {
+                    old.contest_id != s.contest_id || old.state_version < s.state_version
+                }) {
+                    self.state = Some(s.clone());
+                }
             }
             EnvelopePayload::ContestArtifact(a) if a.kind == Some(ContestKind::BassAckwardsPrd) => {
                 self.artifacts.insert(event, a.clone());
@@ -26,7 +30,11 @@ impl View {
     }
 }
 pub fn render(view: &View) -> Vec<String> {
-    let mut out = view.state.as_ref().map(lines).unwrap_or_default();
+    let mut out = view
+        .state
+        .as_ref()
+        .map(lines)
+        .unwrap_or_else(|| vec!["BASS ACKWARDS".into()]);
     for divider in [
         "DONE FIRST",
         "BACKWARD TREES",
@@ -36,7 +44,7 @@ pub fn render(view: &View) -> Vec<String> {
         "CHECKS",
         "SAVED",
     ] {
-        out.push(divider.into());
+        let start = out.len();
         match divider {
             "BACKWARD TREES" => {
                 let count = view
@@ -44,7 +52,9 @@ pub fn render(view: &View) -> Vec<String> {
                     .values()
                     .filter(|a| a.artifact_kind.as_str() == "bass_ackwards_prd.tree")
                     .count();
-                out.push(format!("{count} trees (collapsed)"));
+                if count > 0 {
+                    out.push(format!("{count} trees (collapsed)"));
+                }
             }
             "REVIEW" | "LAST MUST-HAVES" => {
                 for a in view.artifacts.values() {
@@ -61,10 +71,10 @@ pub fn render(view: &View) -> Vec<String> {
                         for d in entries {
                             out.push(format!(
                                 "{} | {} | {}",
-                                if d["verdict"] == "accept" {
-                                    "✓"
-                                } else {
-                                    "✗"
+                                match d["verdict"].as_str() {
+                                    Some("accept") => "✓",
+                                    Some("reject") => "✗",
+                                    _ => "? unknown",
                                 },
                                 d["ref"].as_str().unwrap_or(""),
                                 d["reason"].as_str().unwrap_or("")
@@ -84,6 +94,9 @@ pub fn render(view: &View) -> Vec<String> {
             }
             _ => {}
         }
+        if out.len() > start {
+            out.insert(start, divider.into());
+        }
     }
     if view
         .state
@@ -92,6 +105,9 @@ pub fn render(view: &View) -> Vec<String> {
     {
         out.push("LAST LOOK".into());
         out.push("/answer <note>, or /continue to save".into());
+    }
+    if out.len() == 1 {
+        out.push("Waiting for committed state".into());
     }
     out
 }

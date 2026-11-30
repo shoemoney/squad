@@ -34,17 +34,21 @@ fn view_has_house_dividers_collapsed_trees_last_look_and_saved_path() {
     let text = render(&v).join("\n");
     for marker in [
         "BASS ACKWARDS",
+        "SAVED",
+        "LAST LOOK",
+        "PRD saved to /private/exports/prd-test.md",
+    ] {
+        assert!(text.contains(marker), "{marker}");
+    }
+    for empty in [
         "DONE FIRST",
         "BACKWARD TREES",
         "MERGED PRD",
         "REVIEW",
         "LAST MUST-HAVES",
         "CHECKS",
-        "SAVED",
-        "LAST LOOK",
-        "collapsed",
-        "PRD saved to /private/exports/prd-test.md",
+        "0 trees",
     ] {
-        assert!(text.contains(marker), "{marker}");
+        assert!(!text.contains(empty));
     }
 }
