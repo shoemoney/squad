@@ -36,6 +36,7 @@ expression: records
       "seq": "2",
       "version": 1
     },
+    "schemaVersion": 1,
     "type": "event"
   },
   {
@@ -70,6 +71,7 @@ expression: records
       "seq": "3",
       "version": 1
     },
+    "schemaVersion": 1,
     "type": "event"
   },
   {
@@ -77,6 +79,7 @@ expression: records
     "id": "01900000-0000-7000-8000-000000000001",
     "path": "<export path>",
     "requestId": "<request>",
+    "schemaVersion": 1,
     "scope": "census",
     "type": "export.ready"
   },
@@ -113,6 +116,7 @@ expression: records
       "seq": "2",
       "version": 1
     },
+    "schemaVersion": 1,
     "type": "event"
   },
   {
@@ -147,6 +151,7 @@ expression: records
       "seq": "3",
       "version": 1
     },
+    "schemaVersion": 1,
     "type": "event"
   },
   {
@@ -154,6 +159,7 @@ expression: records
     "id": "01900000-0000-7000-8000-000000000001",
     "path": "<export path>",
     "requestId": "<request>",
+    "schemaVersion": 1,
     "scope": "crosscheck",
     "type": "export.ready"
   },
@@ -190,6 +196,7 @@ expression: records
       "seq": "2",
       "version": 1
     },
+    "schemaVersion": 1,
     "type": "event"
   },
   {
@@ -224,6 +231,7 @@ expression: records
       "seq": "3",
       "version": 1
     },
+    "schemaVersion": 1,
     "type": "event"
   },
   {
@@ -231,6 +239,7 @@ expression: records
     "id": "01900000-0000-7000-8000-000000000001",
     "path": "<export path>",
     "requestId": "<request>",
+    "schemaVersion": 1,
     "scope": "survey",
     "type": "export.ready"
   },
@@ -267,6 +276,7 @@ expression: records
       "seq": "2",
       "version": 1
     },
+    "schemaVersion": 1,
     "type": "event"
   },
   {
@@ -301,6 +311,7 @@ expression: records
       "seq": "3",
       "version": 1
     },
+    "schemaVersion": 1,
     "type": "event"
   },
   {
@@ -308,6 +319,7 @@ expression: records
     "id": "01900000-0000-7000-8000-000000000001",
     "path": "<export path>",
     "requestId": "<request>",
+    "schemaVersion": 1,
     "scope": "probe",
     "type": "export.ready"
   }
