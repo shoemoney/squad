@@ -231,7 +231,7 @@ pub struct Send {
     /// Preconfirm the contest plan derived from this submission
     #[arg(long)]
     pub yes: bool,
-    /// Write JSON lines (ack, event, preflight, usage.total, error); never prompt
+    /// Write JSON lines with schemaVersion 1 (ack, event, preflight, usage.total, error); never prompt
     #[arg(long)]
     pub json: bool,
     /// Print raw accounting updates instead of coalesced call summaries

@@ -812,12 +812,12 @@ fn shared_nick_serde_preserves_validation() {
 }
 
 #[test]
-fn invalid_authorization_header_errors_are_redacted() {
+fn invalid_credentials_are_rejected_and_redacted_before_header_creation() {
     let f = Fixture::new();
     let key = "fixture-invalid-credential\n";
-    let c = f.load(&[("OPENROUTER_API_KEY", key)]).unwrap();
-    let error = c.openrouter_api_key.authorization_header().unwrap_err();
-    assert!(!format!("{error:?} {error} {c:?}").contains(key));
+    let error = f.load(&[("OPENROUTER_API_KEY", key)]).unwrap_err();
+    assert_eq!(error, squad_protocol::config::ConfigError::InvalidApiKey);
+    assert!(!format!("{error:?} {error}").contains(key));
     assert!(!format!("{error:?} {error}").contains("fixture-invalid-credential"));
 }
 
