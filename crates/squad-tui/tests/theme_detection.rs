@@ -226,6 +226,12 @@ mod reply_filter {
         for other in [
             Event::Paste("pasted".into()),
             Event::Resize(100, 30),
+            Event::Mouse(crossterm::event::MouseEvent {
+                kind: crossterm::event::MouseEventKind::Moved,
+                column: 3,
+                row: 4,
+                modifiers: M::NONE,
+            }),
             Event::FocusGained,
         ] {
             let mut filter = BackgroundReplies::default();
@@ -283,4 +289,25 @@ mod reply_filter {
         assert_eq!(filter.expire_at(later), vec![alt_bracket()]);
         assert!(filter.deadline().is_none());
     }
+}
+
+#[test]
+fn the_reply_hold_timeout_is_part_of_ui_deadline_and_expire_releases_held_keys() {
+    use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers as M};
+    use squad_tui::app::App;
+    let mut a = App::new(caps(&[("TERM", "xterm-256color")]));
+    a.tips_enabled = false;
+    assert_eq!(a.ui_deadline(), None, "nothing is held");
+    a.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char(']'), M::ALT)),
+        a.now(),
+    );
+    let deadline = a
+        .ui_deadline()
+        .expect("a held key schedules its own wake-up");
+    assert!(deadline > a.now(), "the hold has not run out yet");
+    assert!(deadline <= a.now() + Duration::from_millis(300));
+    std::thread::sleep(Duration::from_millis(300));
+    a.expire(a.now());
+    assert_eq!(a.ui_deadline(), None, "expire released the held key");
 }

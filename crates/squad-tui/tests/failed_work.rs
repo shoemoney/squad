@@ -867,6 +867,15 @@ fn rate_limit_card_teaches_retry_once() {
 const RETRY_STEPS: &str = "F6, then ↑/↓ to this reply, then t";
 
 fn failed_card_text(code: &str, status_code: Option<u16>, retry_pending: bool) -> String {
+    outcome_card_text(code, status_code, retry_pending, WorkStatus::Failed)
+}
+
+fn outcome_card_text(
+    code: &str,
+    status_code: Option<u16>,
+    retry_pending: bool,
+    outcome: WorkStatus,
+) -> String {
     let mut a = app();
     let g = generation();
     if retry_pending {
@@ -890,7 +899,7 @@ fn failed_card_text(code: &str, status_code: Option<u16>, retry_pending: bool) -
             target: Target::Member(Nick::new("claude").unwrap()),
             context_id: ContextId("main".into()),
             attempt: g.attempt,
-            status: WorkStatus::Failed,
+            status: outcome,
             error: Some(error),
             debate_id: None,
             case_id: None,
@@ -949,5 +958,63 @@ fn no_failure_class_teaches_retry_when_a_retry_is_already_pending() {
         assert!(!text.contains(RETRY_STEPS), "{code}: {text}");
         assert!(!text.to_lowercase().contains("contest"), "{code}: {text}");
         assert!(text.contains("fixture failure"), "{code}: {text}");
+    }
+}
+
+#[test]
+fn cancelled_work_never_teaches_the_failed_reply_retry_steps() {
+    for (code, status_code) in [
+        ("PROVIDER_ERROR", Some(401)),
+        ("PROVIDER_ERROR", Some(429)),
+        ("INTERNAL_ERROR", None),
+    ] {
+        let text = outcome_card_text(code, status_code, false, WorkStatus::Cancelled);
+        assert!(!text.contains(RETRY_STEPS), "{code}: {text}");
+        assert!(text.contains("send again: Up recalls it"), "{code}: {text}");
+    }
+}
+
+#[test]
+fn contest_work_is_never_retryable_and_its_failures_say_to_rerun_the_contest() {
+    for (code, status_code) in [
+        ("PROVIDER_ERROR", Some(401)),
+        ("PROVIDER_ERROR", Some(429)),
+        ("MODE_INVALID_OUTPUT", None),
+        ("INTERNAL_ERROR", None),
+    ] {
+        let mut a = app();
+        let g = generation();
+        let error: ErrorPayload = serde_json::from_value(serde_json::json!({
+            "code": code, "text": "fixture failure", "retryable": true,
+            "workId": g.work_id, "relatedEventId": g.trigger_event_id,
+            "providerStatus": status_code
+        }))
+        .unwrap();
+        commit(
+            &mut a.session,
+            &g,
+            EnvelopePayload::WorkState(WorkStateEvent {
+                work_id: g.work_id,
+                trigger_event_id: g.trigger_event_id,
+                target: Target::Member(Nick::new("claude").unwrap()),
+                context_id: ContextId("main".into()),
+                attempt: g.attempt,
+                status: WorkStatus::Failed,
+                error: Some(error),
+                debate_id: None,
+                case_id: None,
+                contest_id: Some(ContestId::new()),
+            }),
+        );
+        assert!(!a.session.can_retry(g.work_id), "{code}");
+        assert_eq!(a.session.retry_next_action(g.work_id), "rerun the contest");
+        assert!(
+            a.session
+                .transcript
+                .cards
+                .values()
+                .all(|c| !c.text.contains(RETRY_STEPS)),
+            "{code}"
+        );
     }
 }
