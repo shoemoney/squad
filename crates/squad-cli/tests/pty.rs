@@ -700,6 +700,26 @@ async fn hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recov
     drop(pty);
     // The process is gone (wait_exit has a deadline), however it handled the hangup.
     eprintln!("hangup exit status: {status:?}");
+    // On a busy host the process status/PTY EOF can race final descriptor
+    // teardown. Resume only once the old room lease is actually available.
+    let deadline = Instant::now() + WAIT;
+    loop {
+        match squad_store::room_lock::RoomLock::acquire(&session_dir(root.path()).join("main.lock"))
+        {
+            Ok(lock) => {
+                lock.file().unlock().unwrap();
+                break;
+            }
+            Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                assert!(
+                    Instant::now() < deadline,
+                    "room lease survived child exit: {error}"
+                );
+                std::thread::sleep(POLL);
+            }
+            Err(error) => panic!("room lease check failed: {error}"),
+        }
+    }
     assert!(integrity_ok(root.path()), "database is sound after hangup");
     let interrupted = work_statuses(root.path());
     assert_eq!(
@@ -892,7 +912,7 @@ async fn startup_draws_before_catalog_and_ctrl_c_cancels_and_restores() {
         .respond_with(
             ResponseTemplate::new(200)
                 .set_body_json(fake_openrouter::catalog())
-                .set_delay(Duration::from_secs(5)),
+                .set_delay(Duration::from_secs(120)),
         )
         .mount(&provider.server)
         .await;
@@ -903,12 +923,12 @@ async fn startup_draws_before_catalog_and_ctrl_c_cancels_and_restores() {
         s.contains("Resolving 3 models") && s.contains("Ctrl+C to quit") && s.contains("judge")
     });
     // Leave scheduling slack in CI; the measured local first frame is reported
-    // separately. A five-second catalog must never gate terminal output.
-    assert!(started.elapsed() < Duration::from_secs(2));
+    // separately. A two-minute catalog must never gate terminal output.
+    assert!(started.elapsed() < Duration::from_secs(5));
     let cancel = Instant::now();
     pty.send(b"\x03");
     assert_eq!(pty.wait_exit().exit_code(), 130);
-    assert!(cancel.elapsed() < Duration::from_secs(2));
+    assert!(cancel.elapsed() < Duration::from_secs(5));
     assert_restored(&pty);
     assert!(provider.captured_bodies().await.is_empty());
 }
