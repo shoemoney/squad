@@ -341,7 +341,7 @@ pub fn merge(models: &[u8], catalog: &Catalog) -> Result<Vec<Candidate>, &'stati
         });
     }
     // Stable sort preserves endpoint order among unranked/equally ranked models.
-    candidates.sort_by_key(|c| c.order.unwrap_or(u32::MAX));
+    candidates.sort_by_key(|c| (c.order.is_none(), c.order.unwrap_or(0)));
     Ok(candidates)
 }
 

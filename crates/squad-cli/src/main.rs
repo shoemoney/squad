@@ -77,6 +77,12 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
     effective.errors.extend(environment_errors);
     // Catalog discovery needs neither credentials nor a room/session allocation.
     if let Some(Command::Catalog { refresh }) = &cli.command {
+        if !effective.errors.is_empty() {
+            return Err(CliFailure::config(squad_cli::onboarding::config_errors(
+                &effective.errors,
+                &options,
+            )));
+        }
         let root = effective.data_dir(&options).map_err(|e| e.to_string())?;
         let mut catalog_options = squad_agents::catalog::LoadOptions::new(root);
         catalog_options.enabled = effective.catalog_enabled() && !cli.no_catalog_update;
@@ -311,20 +317,21 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
                         effective.catalog_enabled() && !cli.no_catalog_update,
                     ));
                 report.code |= checks.code;
-                report.text = report
-                    .text
-                    .replace("Overall: PASS\n", "")
-                    .replace("Overall: FAIL\n", "");
                 report.text.push_str(&checks.text);
-                report.text.push_str(if report.code == 0 {
-                    "Overall: PASS\n"
-                } else {
-                    "Overall: FAIL\n"
-                });
             } else {
                 report.text.push_str("Online checks: SKIPPED - fix invalid configuration first, then run squad doctor --online.\n");
             }
         }
+        // Keep the verdict immediately before closing guidance after every check.
+        report.text = report
+            .text
+            .replace("Overall: PASS\n", "")
+            .replace("Overall: FAIL\n", "");
+        report.text.push_str(if report.code == 0 {
+            "Overall: PASS\n"
+        } else {
+            "Overall: FAIL\n"
+        });
         report
             .text
             .push_str(&doctor::summary(&report.text, report.code));

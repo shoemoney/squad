@@ -6,6 +6,8 @@ fn run(root: &Path, args: &[&str], env: &[(&str, &str)]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_squad"))
         .env_clear()
         .env("HOME", root)
+        // Keep accidental HTTPS fetches on loopback even if a switch regresses.
+        .env("HTTPS_PROXY", "http://127.0.0.1:9")
         .envs(env.iter().copied())
         .current_dir(root)
         .stdin(Stdio::null())
@@ -115,4 +117,25 @@ async fn doctor_online_off_switch_makes_no_catalog_requests() {
     assert!(text.contains("catalog updates disabled"), "{text}");
     assert!(text.contains("OpenRouter key validity: PASS"), "{text}");
     assert_eq!(server.received_requests().await.unwrap().len(), 1);
+}
+
+#[test]
+fn explicit_missing_config_uses_the_existing_configuration_exit_code() {
+    let root = tempfile::tempdir().unwrap();
+    let out = run(
+        root.path(),
+        &[
+            "catalog",
+            "--no-catalog-update",
+            "--env-file",
+            "missing.env",
+        ],
+        &[],
+    );
+    assert_eq!(out.status.code(), Some(3));
+    assert!(
+        String::from_utf8(out.stderr)
+            .unwrap()
+            .contains("missing.env")
+    );
 }

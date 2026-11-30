@@ -72,7 +72,7 @@ fn hostile_hints_cannot_promote_paid_models_rebind_ids_or_change_accounting() {
 #[test]
 fn merge_keeps_new_models_and_endpoint_order_after_ranked_hints() {
     let hints = parse_catalog(
-        br#"{"schema_version":1,"models":{"p/hidden":{"order":0},"p/gone":{"note":"old"}}}"#,
+        br#"{"schema_version":1,"models":{"p/hidden":{"order":4294967295},"p/gone":{"note":"old"}}}"#,
     )
     .unwrap();
     let list = merge(MODELS, &hints).unwrap();
