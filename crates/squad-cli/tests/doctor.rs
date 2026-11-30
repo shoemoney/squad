@@ -428,6 +428,64 @@ fn setup_status_contract_uses_real_doctor_and_never_defers_other_failures() {
     }
 }
 
+fn tree(root: &std::path::Path) -> Vec<String> {
+    let mut found = Vec::new();
+    let mut pending = vec![root.to_path_buf()];
+    while let Some(dir) = pending.pop() {
+        for entry in std::fs::read_dir(&dir).unwrap() {
+            let path = entry.unwrap().path();
+            found.push(path.strip_prefix(root).unwrap().display().to_string());
+            if path.is_dir() {
+                pending.push(path);
+            }
+        }
+    }
+    found.sort();
+    found
+}
+
+/// `setup.sh` reads `doctor --setup-status`: it must never spend money, touch the network
+/// or create a session, database, lock or ping cache, whatever the ping setting says.
+#[tokio::test]
+async fn setup_status_makes_no_requests_and_creates_no_state() {
+    let server = wiremock::MockServer::start().await;
+    for (key, expected) in [("DOCTOR-SENTINEL-KEY", "ready"), ("", "missing_api_key")] {
+        for ping in ["on", "force"] {
+            let temp = tempfile::tempdir().unwrap();
+            let before = tree(temp.path());
+            let (_, text) = doctor(
+                temp.path(),
+                &[
+                    ("SQUAD_PING", ping),
+                    ("OPENROUTER_API_KEY", key),
+                    ("OPENROUTER_BASE_URL", &server.uri()),
+                ],
+                &["--setup-status"],
+            );
+            assert!(
+                text.lines()
+                    .any(|l| l == format!("SQUAD_DOCTOR_STATUS={expected}")),
+                "{text}"
+            );
+            // The diagnostic log is written by every command; no session, database,
+            // lock or ping cache may appear.
+            let created: Vec<_> = tree(temp.path())
+                .into_iter()
+                .filter(|p| !before.contains(p))
+                .filter(|p| p.ends_with(".db") || p.contains("lock") || p.contains("session"))
+                .collect();
+            assert!(
+                created.is_empty(),
+                "doctor created state {created:?}: {text}"
+            );
+        }
+    }
+    assert!(
+        server.received_requests().await.unwrap().is_empty(),
+        "setup status made a network request"
+    );
+}
+
 #[tokio::test]
 async fn review_plain_doctor_with_ping_enabled_makes_no_requests() {
     let server = wiremock::MockServer::start().await;
