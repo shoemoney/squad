@@ -527,6 +527,15 @@ impl EffectiveEnvironment {
             .cloned()
             .unwrap_or(VariableSource::Default)
     }
+    /// Catalog-only switch, resolved from the selected config file and process override.
+    pub fn catalog_enabled(&self) -> bool {
+        !self.values.get("SQUAD_CATALOG").is_some_and(|v| {
+            matches!(
+                v.trim().to_ascii_lowercase().as_str(),
+                "off" | "0" | "false"
+            )
+        })
+    }
     pub fn credential_present(&self) -> bool {
         self.values
             .get("OPENROUTER_API_KEY")

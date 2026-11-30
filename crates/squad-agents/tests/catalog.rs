@@ -1,0 +1,284 @@
+use squad_agents::catalog::*;
+use std::sync::{
+    Mutex,
+    atomic::{AtomicUsize, Ordering},
+};
+const MODELS: &[u8] = include_bytes!("fixtures/catalog/models.json");
+const HOSTILE: &[u8] = include_bytes!("fixtures/catalog/hostile.json");
+const EMPTY_HINTS: &[u8] = br#"{"schema_version":1,"models":{}}"#;
+struct Fake {
+    calls: AtomicUsize,
+    models: Mutex<Vec<u8>>,
+    hints: Mutex<Vec<u8>>,
+    fail: bool,
+    hang: bool,
+}
+impl Fake {
+    fn new() -> Self {
+        Self {
+            calls: AtomicUsize::new(0),
+            models: Mutex::new(MODELS.to_vec()),
+            hints: Mutex::new(HOSTILE.to_vec()),
+            fail: false,
+            hang: false,
+        }
+    }
+}
+impl Fetcher for Fake {
+    async fn fetch(&self, source: Source) -> Result<Vec<u8>, &'static str> {
+        self.calls.fetch_add(1, Ordering::SeqCst);
+        if self.hang {
+            std::future::pending::<()>().await;
+        }
+        if self.fail {
+            return Err("HTTP 404/offline");
+        }
+        Ok(match source {
+            Source::Models => self.models.lock().unwrap().clone(),
+            Source::Hints => self.hints.lock().unwrap().clone(),
+        })
+    }
+}
+#[test]
+fn hostile_hints_cannot_promote_paid_models_rebind_ids_or_change_accounting() {
+    let hints = parse_catalog(HOSTILE).unwrap();
+    let candidates = merge(MODELS, &hints).unwrap();
+    assert_eq!(
+        candidates
+            .iter()
+            .map(|c| c.model_id.as_str())
+            .collect::<Vec<_>>(),
+        ["p/first", "p/new"]
+    );
+    assert!(candidates.iter().all(|c| c.free && !c.hidden));
+    assert_eq!(candidates[0].note.as_deref(), Some("smart"));
+    assert!(candidates[0].recommended_judge);
+    assert_eq!(candidates[1].note, None);
+    // No accounting/config capability is accepted by parse/merge; unknown payloads are dropped.
+    // Changing hostile price, identity, roster, or budget keys has no effect on the result.
+    let mut value: serde_json::Value = serde_json::from_slice(HOSTILE).unwrap();
+    value["budget"] = serde_json::json!({"daily_max_usd": 0});
+    value["models"]["p/first"]["model_id"] = "p/other".into();
+    value["models"]["p/paid"]["price"] = 999.into();
+    assert_eq!(
+        candidates,
+        merge(
+            MODELS,
+            &parse_catalog(&serde_json::to_vec(&value).unwrap()).unwrap()
+        )
+        .unwrap()
+    );
+}
+#[test]
+fn merge_keeps_new_models_and_endpoint_order_after_ranked_hints() {
+    let hints = parse_catalog(
+        br#"{"schema_version":1,"models":{"p/hidden":{"order":4294967295},"p/gone":{"note":"old"}}}"#,
+    )
+    .unwrap();
+    let list = merge(MODELS, &hints).unwrap();
+    assert_eq!(
+        list.iter().map(|c| c.model_id.as_str()).collect::<Vec<_>>(),
+        ["p/hidden", "p/new", "p/first"]
+    );
+    assert!(list.iter().all(|c| c.note.is_none()));
+}
+#[test]
+fn size_entry_note_and_schema_limits_are_enforced() {
+    assert!(parse_catalog(&vec![b' '; MAX_CATALOG_BYTES + 1]).is_err());
+    let models: serde_json::Map<String, serde_json::Value> = (0..=MAX_ENTRIES)
+        .map(|i| (format!("p/{i}"), serde_json::json!({})))
+        .collect();
+    assert!(
+        parse_catalog(
+            &serde_json::to_vec(&serde_json::json!({"schema_version":1,"models":models})).unwrap()
+        )
+        .is_err()
+    );
+    assert!(parse_catalog(br#"{"schema_version":2,"models":"future shape"}"#).is_err());
+    let hints =
+        serde_json::json!({"schema_version":1,"models":{"p/new":{"note":"界".repeat(200)}}});
+    let list = merge(
+        MODELS,
+        &parse_catalog(&serde_json::to_vec(&hints).unwrap()).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        list[0].note.as_ref().unwrap().chars().count(),
+        MAX_NOTE_CHARS
+    );
+    for note in [
+        "a\u{1b}]8;;https://bad\u{1b}\\b\u{1b}]8;;\u{1b}\\",
+        "a\u{9d}clipboard\u{9c}b",
+        "a\u{1b}[2Jb",
+        "a\u{1b}Ppayload\u{1b}\\b",
+    ] {
+        assert_eq!(sanitize_note(note), "ab");
+    }
+    assert_eq!(sanitize_note("hello\u{1b}]unclosed"), "hello");
+}
+#[tokio::test]
+async fn cache_refresh_expiry_and_delta_are_offline_and_deterministic() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut options = LoadOptions::new(dir.path());
+    let fake = Fake::new();
+    let first = load_with(&options, &fake, 100).await;
+    assert_eq!(
+        first.status,
+        Status::Updated {
+            count: 2,
+            new: 0,
+            gone: 0
+        }
+    );
+    assert_eq!(fake.calls.load(Ordering::SeqCst), 2);
+    assert_eq!(
+        load_with(&options, &fake, 101).await.status,
+        Status::Unchanged { count: 2 }
+    );
+    assert_eq!(fake.calls.load(Ordering::SeqCst), 2);
+    *fake.models.lock().unwrap() = br#"{"data":[{"id":"p/newer","pricing":{"prompt":"0","completion":"0"},"supported_parameters":["tools"]}]}"#.to_vec();
+    options.refresh = true;
+    let refreshed = load_with(&options, &fake, 102).await;
+    assert_eq!(
+        refreshed.status,
+        Status::Updated {
+            count: 1,
+            new: 1,
+            gone: 2
+        }
+    );
+    assert_eq!(fake.calls.load(Ordering::SeqCst), 4);
+    options.refresh = false;
+    load_with(&options, &fake, 102 + TTL.as_secs()).await;
+    assert_eq!(fake.calls.load(Ordering::SeqCst), 6);
+}
+#[tokio::test(start_paused = true)]
+async fn timeout_is_bounded_and_uses_builtin_without_error() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut fake = Fake::new();
+    fake.hang = true;
+    let start = tokio::time::Instant::now();
+    let result = load_with(&LoadOptions::new(dir.path()), &fake, 10).await;
+    assert!(tokio::time::Instant::now() - start <= FETCH_TIMEOUT);
+    assert!(matches!(
+        result.status,
+        Status::Fallback { built_in: true, .. }
+    ));
+    assert!(!result.candidates.is_empty());
+}
+#[tokio::test]
+async fn bad_json_http_failure_new_schema_and_oversize_preserve_last_good() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut options = LoadOptions::new(dir.path());
+    let mut fake = Fake::new();
+    let good = load_with(&options, &fake, 10).await.candidates;
+    options.refresh = true;
+    for payload in [
+        b"bad JSON".to_vec(),
+        br#"{"schema_version":99,"models":[]}"#.to_vec(),
+        vec![b' '; MAX_CATALOG_BYTES + 1],
+    ] {
+        *fake.hints.lock().unwrap() = payload;
+        let result = load_with(&options, &fake, 11).await;
+        assert_eq!(result.candidates, good);
+        assert!(matches!(
+            result.status,
+            Status::Fallback {
+                built_in: false,
+                ..
+            }
+        ));
+    }
+    fake.fail = true;
+    let result = load_with(&options, &fake, 12).await;
+    assert_eq!(result.candidates, good);
+    assert!(matches!(
+        result.status,
+        Status::Fallback {
+            built_in: false,
+            ..
+        }
+    ));
+    let fresh = tempfile::tempdir().unwrap();
+    let result = load_with(&LoadOptions::new(fresh.path()), &fake, 13).await;
+    assert!(matches!(
+        result.status,
+        Status::Fallback { built_in: true, .. }
+    ));
+}
+#[tokio::test]
+async fn disable_beats_refresh_with_zero_fetches_even_without_cache() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut options = LoadOptions::new(dir.path());
+    options.enabled = false;
+    options.refresh = true;
+    let fake = Fake::new();
+    let result = load_with(&options, &fake, 1).await;
+    assert_eq!(fake.calls.load(Ordering::SeqCst), 0);
+    assert!(matches!(result.status, Status::Disabled { .. }));
+    assert!(!dir.path().join("catalog").exists());
+    options.enabled = true;
+    options.refresh = false;
+    load_with(&options, &fake, 1).await;
+    options.enabled = false;
+    let before = fake.calls.load(Ordering::SeqCst);
+    load_with(&options, &fake, 1 + TTL.as_secs()).await;
+    assert_eq!(fake.calls.load(Ordering::SeqCst), before);
+}
+#[tokio::test]
+async fn corrupt_cache_unwritable_path_and_independent_source_fallback_do_not_fail() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut fake = Fake::new();
+    *fake.hints.lock().unwrap() = b"bad".to_vec();
+    let options = LoadOptions::new(dir.path());
+    let result = load_with(&options, &fake, 1).await;
+    assert!(result.candidates.iter().any(|c| c.model_id == "p/new"));
+    assert!(matches!(
+        result.status,
+        Status::Fallback { built_in: true, .. }
+    ));
+    std::fs::write(dir.path().join("catalog/models.json"), "corrupt").unwrap();
+    fake.fail = true;
+    assert!(matches!(
+        load_with(&options, &fake, 2).await.status,
+        Status::Fallback { built_in: true, .. }
+    ));
+    let file = dir.path().join("file");
+    std::fs::write(&file, "blocker").unwrap();
+    fake.fail = false;
+    *fake.hints.lock().unwrap() = EMPTY_HINTS.to_vec();
+    let result = load_with(&LoadOptions::new(file), &fake, 3).await;
+    assert!(!result.candidates.is_empty());
+}
+
+#[test]
+fn free_is_exact_for_both_prices_and_not_a_slug_convention() {
+    for (prompt, completion, free) in [
+        (serde_json::json!(0), serde_json::json!(0.0), true),
+        (serde_json::json!("0.000e-7"), serde_json::json!("0"), true),
+        (serde_json::json!("0"), serde_json::json!("0.01"), false),
+        (serde_json::json!("-0"), serde_json::json!("0"), false),
+        (serde_json::json!(null), serde_json::json!("0"), false),
+        (serde_json::json!(false), serde_json::json!("0"), false),
+        (serde_json::json!("NaN"), serde_json::json!("0"), false),
+        (serde_json::json!("1e-9999"), serde_json::json!("0"), false),
+    ] {
+        let data = serde_json::json!({"data":[{"id":"p/model:free","pricing":{"prompt":prompt,"completion":completion},"supported_parameters":["tools"]}]});
+        assert_eq!(
+            merge(
+                &serde_json::to_vec(&data).unwrap(),
+                &parse_catalog(EMPTY_HINTS).unwrap()
+            )
+            .unwrap()
+            .len(),
+            usize::from(free)
+        );
+    }
+    assert!(
+        merge(
+            &vec![b' '; MAX_MODELS_BYTES + 1],
+            &parse_catalog(EMPTY_HINTS).unwrap()
+        )
+        .is_err()
+    );
+}

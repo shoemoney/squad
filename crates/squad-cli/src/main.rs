@@ -81,6 +81,25 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
     options.data_dir = cli.data_dir;
     let mut effective = squad_protocol::config::EffectiveEnvironment::load(&options, &environment);
     effective.errors.extend(environment_errors);
+    // Catalog discovery needs neither credentials nor a room/session allocation.
+    if let Some(Command::Catalog { refresh }) = &cli.command {
+        if !effective.errors.is_empty() {
+            return Err(CliFailure::config(squad_cli::onboarding::config_errors(
+                &effective.errors,
+                &options,
+            )));
+        }
+        let root = effective.data_dir(&options).map_err(|e| e.to_string())?;
+        let mut catalog_options = squad_agents::catalog::LoadOptions::new(root);
+        catalog_options.enabled = effective.catalog_enabled() && !cli.no_catalog_update;
+        catalog_options.refresh = *refresh;
+        println!("{}", squad_agents::catalog::UPDATING);
+        let catalog = tokio::runtime::Runtime::new()
+            .map_err(|_| "Cannot start async runtime.")?
+            .block_on(squad_agents::catalog::load(&catalog_options));
+        print!("{}", squad_cli::catalog::render(&catalog));
+        return Ok(0);
+    }
     let mut config = effective.validate(&options).map_err(|mut errors| {
         // The snapshot blanks invalid UTF-8 values to keep them out of diagnostics.
         // Preserve the specific encoding error without claiming the key is missing.
@@ -350,6 +369,27 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                 ));
             }
         }
+        if let Ok(root) = effective.data_dir(&options) {
+            let mut catalog_options = squad_agents::catalog::LoadOptions::new(root);
+            catalog_options.enabled = false; // Doctor inspects local copies; catalog --refresh fetches.
+            let catalog = tokio::runtime::Runtime::new()
+                .map_err(|_| "Cannot start async runtime.")?
+                .block_on(squad_agents::catalog::load(&catalog_options));
+            let status = if effective.catalog_enabled() && !cli.no_catalog_update {
+                format!(
+                    "{} free models available locally (updates not checked)",
+                    catalog.candidates.len()
+                )
+            } else {
+                catalog.status.to_string()
+            };
+            report.text.push_str(&format!("Model catalog: {status}\n"));
+            if effective.catalog_enabled() && !cli.no_catalog_update {
+                report
+                    .text
+                    .push_str("Catalog network check not run; use squad catalog --refresh.\n");
+            }
+        }
         if online || config.as_ref().is_ok_and(|c| c.ping.enabled) {
             report.text = report
                 .text
@@ -357,22 +397,26 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             if let Ok(config) = &config {
                 let checks = tokio::runtime::Runtime::new()
                     .map_err(|_| "Cannot start async runtime.")?
-                    .block_on(doctor::online(config));
+                    .block_on(doctor::online(
+                        config,
+                        effective.catalog_enabled() && !cli.no_catalog_update,
+                    ));
                 report.code |= checks.code;
-                report.text = report
-                    .text
-                    .replace("Overall: PASS\n", "")
-                    .replace("Overall: FAIL\n", "");
                 report.text.push_str(&checks.text);
-                report.text.push_str(if report.code == 0 {
-                    "Overall: PASS\n"
-                } else {
-                    "Overall: FAIL\n"
-                });
             } else {
                 report.text.push_str("Online checks: SKIPPED - fix invalid configuration first, then run squad doctor --online.\n");
             }
         }
+        // Keep the verdict immediately before closing guidance after every check.
+        report.text = report
+            .text
+            .replace("Overall: PASS\n", "")
+            .replace("Overall: FAIL\n", "");
+        report.text.push_str(if report.code == 0 {
+            "Overall: PASS\n"
+        } else {
+            "Overall: FAIL\n"
+        });
         report
             .text
             .push_str(&doctor::summary(&report.text, report.code));

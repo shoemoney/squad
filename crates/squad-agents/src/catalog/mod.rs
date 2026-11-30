@@ -1,0 +1,557 @@
+//! Public, credential-free free-model discovery. Repo hints never carry prices or roster state.
+//! Call [`load`] with the application's root data directory, before constructing a picker.
+use serde::{Deserialize, Serialize};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fmt,
+    io::{Read, Write},
+    path::{Path, PathBuf},
+    time::{Duration, SystemTime, UNIX_EPOCH},
+};
+
+pub const MODELS_URL: &str = "https://openrouter.ai/api/v1/models";
+pub const CATALOG_URL: &str = "https://raw.githubusercontent.com/shoemoney/squad/main/catalog.json";
+pub const UPDATING: &str = "Updating model catalog from repo";
+pub const TTL: Duration = Duration::from_secs(86_400);
+pub const FETCH_TIMEOUT: Duration = Duration::from_secs(3);
+pub const MAX_CATALOG_BYTES: usize = 256 * 1024;
+pub const MAX_MODELS_BYTES: usize = 8 * 1024 * 1024;
+pub const MAX_ENTRIES: usize = 512;
+pub const MAX_NOTE_CHARS: usize = 120;
+const BUILTIN_CATALOG: &[u8] = include_bytes!("builtin-catalog.json");
+const BUILTIN_MODELS: &[u8] = include_bytes!("builtin-models.json");
+
+/// Only presentation hints, keyed by an existing OpenRouter ID. Unknown fields are ignored.
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+pub struct Hint {
+    #[serde(default)]
+    pub note: String,
+    #[serde(default)]
+    pub order: Option<u32>,
+    #[serde(default)]
+    pub hidden: bool,
+    #[serde(default)]
+    pub recommended_judge: bool,
+}
+#[derive(Deserialize)]
+pub struct Catalog {
+    schema_version: u64,
+    models: BTreeMap<String, Hint>,
+}
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Candidate {
+    pub model_id: String,
+    /// Derived exclusively from OpenRouter prompt AND completion prices.
+    pub free: bool,
+    pub note: Option<String>,
+    pub order: Option<u32>,
+    pub hidden: bool,
+    pub recommended_judge: bool,
+}
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Status {
+    Updated {
+        count: usize,
+        new: usize,
+        gone: usize,
+    },
+    Unchanged {
+        count: usize,
+    },
+    Fallback {
+        count: usize,
+        built_in: bool,
+        reason: String,
+    },
+    Disabled {
+        count: usize,
+    },
+}
+impl fmt::Display for Status {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Updated { count, new, gone } => write!(
+                f,
+                "{count} free models, {new} new, {gone} gone since last run"
+            ),
+            Self::Unchanged { count } => write!(f, "{count} free models, unchanged"),
+            Self::Fallback {
+                count,
+                built_in,
+                reason,
+            } => write!(
+                f,
+                "{count} free models, using {} catalog: {reason}",
+                if *built_in { "built-in" } else { "cached" }
+            ),
+            Self::Disabled { count } => write!(f, "{count} free models, catalog updates disabled"),
+        }
+    }
+}
+#[derive(Debug)]
+pub struct LoadedCatalog {
+    /// Already excludes hidden, vanished, paid and non-tool models; safe picker input.
+    pub candidates: Vec<Candidate>,
+    pub status: Status,
+}
+#[derive(Clone, Debug)]
+pub struct LoadOptions {
+    pub data_dir: PathBuf,
+    pub enabled: bool,
+    pub refresh: bool,
+}
+impl LoadOptions {
+    pub fn new(data_dir: impl Into<PathBuf>) -> Self {
+        Self {
+            data_dir: data_dir.into(),
+            enabled: true,
+            refresh: false,
+        }
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Source {
+    Models,
+    Hints,
+}
+impl Source {
+    fn limit(self) -> usize {
+        match self {
+            Self::Models => MAX_MODELS_BYTES,
+            Self::Hints => MAX_CATALOG_BYTES,
+        }
+    }
+    fn name(self) -> &'static str {
+        match self {
+            Self::Models => "models",
+            Self::Hints => "hints",
+        }
+    }
+    fn builtin(self) -> &'static [u8] {
+        match self {
+            Self::Models => BUILTIN_MODELS,
+            Self::Hints => BUILTIN_CATALOG,
+        }
+    }
+    fn valid(self, bytes: &[u8]) -> bool {
+        match self {
+            Self::Models => parse_models(bytes).is_ok(),
+            Self::Hints => parse_catalog(bytes).is_ok(),
+        }
+    }
+}
+/// Inject for offline tests. Errors must be static diagnostics, never response bodies or URLs.
+pub trait Fetcher {
+    fn fetch(
+        &self,
+        source: Source,
+    ) -> impl std::future::Future<Output = Result<Vec<u8>, &'static str>> + Send;
+}
+struct HttpFetcher;
+impl Fetcher for HttpFetcher {
+    async fn fetch(&self, source: Source) -> Result<Vec<u8>, &'static str> {
+        let url = match source {
+            Source::Models => MODELS_URL,
+            Source::Hints => CATALOG_URL,
+        };
+        fetch_url(url, source).await
+    }
+}
+async fn fetch_url(url: &str, source: Source) -> Result<Vec<u8>, &'static str> {
+    // Separate client: no key, app headers, cookies, identifiers or redirect forwarding.
+    let client = reqwest::Client::builder()
+        .user_agent("squad-catalog")
+        .redirect(reqwest::redirect::Policy::none())
+        .connect_timeout(Duration::from_secs(2))
+        .timeout(FETCH_TIMEOUT)
+        .build()
+        .map_err(|_| "HTTP unavailable")?;
+    let mut response = client
+        .get(url)
+        .send()
+        .await
+        .map_err(|_| "network unavailable")?
+        .error_for_status()
+        .map_err(|_| "HTTP error")?;
+    if !response.status().is_success() {
+        return Err("HTTP error");
+    }
+    if response
+        .content_length()
+        .is_some_and(|n| n > source.limit() as u64)
+    {
+        return Err("file too large");
+    }
+    let mut bytes = Vec::new();
+    while let Some(chunk) = response.chunk().await.map_err(|_| "incomplete response")? {
+        if bytes.len() + chunk.len() > source.limit() {
+            return Err("file too large");
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    Ok(bytes)
+}
+
+#[derive(Deserialize)]
+struct Models {
+    data: Vec<Model>,
+}
+#[derive(Deserialize)]
+struct Model {
+    id: String,
+    #[serde(default)]
+    pricing: BTreeMap<String, serde_json::Value>,
+    #[serde(default)]
+    supported_parameters: Vec<String>,
+}
+fn valid_id(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= 256
+        && id
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || b"._:/+-".contains(&c))
+}
+fn zero(value: Option<&serde_json::Value>) -> bool {
+    // A missing, negative, nonfinite, or unparseable price is never free.
+    let Some(value) = value else {
+        return false;
+    };
+    let text = match value {
+        serde_json::Value::String(s) => s.clone(),
+        serde_json::Value::Number(n) => n.to_string(),
+        _ => return false,
+    };
+    // Check the decimal significand directly: floating underflow must not turn a paid price into zero.
+    let mantissa = text.split(['e', 'E']).next().unwrap_or("");
+    text.parse::<f64>().is_ok_and(|n| n == 0.0)
+        && !text.starts_with('-')
+        && mantissa.bytes().any(|c| c == b'0')
+        && mantissa.bytes().all(|c| b"0.+".contains(&c))
+}
+fn parse_models(bytes: &[u8]) -> Result<Models, &'static str> {
+    if bytes.len() > MAX_MODELS_BYTES {
+        return Err("file too large");
+    }
+    let models: Models = serde_json::from_slice(bytes).map_err(|_| "invalid models JSON")?;
+    if models.data.len() > 10_000 {
+        return Err("too many models");
+    }
+    Ok(models)
+}
+pub fn parse_catalog(bytes: &[u8]) -> Result<Catalog, &'static str> {
+    if bytes.len() > MAX_CATALOG_BYTES {
+        return Err("file too large");
+    }
+    // Read the version before the entries: future shapes are ignored as a whole.
+    let value: serde_json::Value =
+        serde_json::from_slice(bytes).map_err(|_| "invalid catalog JSON")?;
+    if value
+        .get("schema_version")
+        .and_then(serde_json::Value::as_u64)
+        != Some(1)
+    {
+        return Err("unsupported schema");
+    }
+    let mut catalog: Catalog =
+        serde_json::from_value(value).map_err(|_| "invalid catalog entries")?;
+    if catalog.models.len() > MAX_ENTRIES {
+        return Err("too many entries");
+    }
+    catalog.models.retain(|id, _| valid_id(id));
+    for hint in catalog.models.values_mut() {
+        hint.note = sanitize_note(&hint.note);
+    }
+    Ok(catalog)
+}
+/// Removes terminal control strings (CSI, OSC, DCS and their C1 forms) and controls.
+pub fn sanitize_note(note: &str) -> String {
+    let mut chars = note.chars().peekable();
+    let mut output = String::new();
+    while let Some(c) = chars.next() {
+        let code = if c == '\u{1b}' { chars.next() } else { Some(c) };
+        match code {
+            Some('[') if c == '\u{1b}' => {
+                for x in chars.by_ref() {
+                    if ('@'..='~').contains(&x) {
+                        break;
+                    }
+                }
+            }
+            Some('\u{9b}') => {
+                for x in chars.by_ref() {
+                    if ('@'..='~').contains(&x) {
+                        break;
+                    }
+                }
+            }
+            Some(']' | 'P' | 'X' | '^' | '_') if c == '\u{1b}' => skip_string(&mut chars),
+            Some('\u{90}' | '\u{98}' | '\u{9d}' | '\u{9e}' | '\u{9f}') => skip_string(&mut chars),
+            _ if c == '\u{1b}' => {
+                // Consume any remaining intermediate bytes of other ESC sequences.
+                if code.is_some_and(|x| (' '..='/').contains(&x)) {
+                    while chars.peek().is_some_and(|x| (' '..='/').contains(x)) {
+                        chars.next();
+                    }
+                    chars.next();
+                }
+            }
+            _ if c.is_control()
+                || matches!(c, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}' | '\u{2028}' | '\u{2029}') =>
+                {}
+            _ => output.push(c),
+        }
+    }
+    output.trim().chars().take(MAX_NOTE_CHARS).collect()
+}
+fn skip_string(chars: &mut std::iter::Peekable<std::str::Chars<'_>>) {
+    while let Some(c) = chars.next() {
+        if c == '\u{7}' || c == '\u{9c}' {
+            break;
+        }
+        if c == '\u{1b}' && chars.peek() == Some(&'\\') {
+            chars.next();
+            break;
+        }
+    }
+}
+pub fn merge(models: &[u8], catalog: &Catalog) -> Result<Vec<Candidate>, &'static str> {
+    debug_assert_eq!(catalog.schema_version, 1);
+    let mut seen = BTreeSet::new();
+    let mut candidates = Vec::new();
+    for model in parse_models(models)?.data {
+        if !valid_id(&model.id)
+            || !zero(model.pricing.get("prompt"))
+            || !zero(model.pricing.get("completion"))
+            || !model.supported_parameters.iter().any(|p| p == "tools")
+            || !seen.insert(model.id.clone())
+        {
+            continue;
+        }
+        let hint = catalog.models.get(&model.id).cloned().unwrap_or_default();
+        if hint.hidden {
+            continue;
+        }
+        candidates.push(Candidate {
+            model_id: model.id,
+            free: true,
+            note: (!hint.note.is_empty()).then_some(hint.note),
+            order: hint.order,
+            hidden: false,
+            recommended_judge: hint.recommended_judge,
+        });
+    }
+    // Stable sort preserves endpoint order among unranked/equally ranked models.
+    candidates.sort_by_key(|c| (c.order.is_none(), c.order.unwrap_or(0)));
+    Ok(candidates)
+}
+
+#[derive(Serialize, Deserialize)]
+struct Cache {
+    fetched_at: u64,
+    body: String,
+}
+fn read_bounded(path: &Path, limit: usize) -> Option<Vec<u8>> {
+    let mut bytes = Vec::new();
+    std::fs::File::open(path)
+        .ok()?
+        .take(limit as u64 + 1)
+        .read_to_end(&mut bytes)
+        .ok()?;
+    (bytes.len() <= limit).then_some(bytes)
+}
+fn read_cache(dir: &Path, source: Source) -> Option<Cache> {
+    let bytes = read_bounded(
+        &dir.join(format!("{}.json", source.name())),
+        source.limit() * 6 + 1024,
+    )?;
+    let cache: Cache = serde_json::from_slice(&bytes).ok()?;
+    source.valid(cache.body.as_bytes()).then_some(cache)
+}
+fn save(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    std::fs::create_dir_all(path.parent().expect("cache parent"))?;
+    // Unique sibling temporary file; rename keeps a failed write from poisoning last good data.
+    let mut tmp = tempfile::NamedTempFile::new_in(path.parent().expect("cache parent"))?;
+    tmp.write_all(bytes)?;
+    tmp.as_file().sync_all()?;
+    tmp.persist(path).map_err(|e| e.error)?;
+    Ok(())
+}
+struct Resolved {
+    bytes: Vec<u8>,
+    fallback: Option<(&'static str, bool)>,
+}
+async fn resolve(
+    options: &LoadOptions,
+    dir: &Path,
+    source: Source,
+    now: u64,
+    fetcher: &impl Fetcher,
+) -> Resolved {
+    let cache = read_cache(dir, source);
+    if let Some(cache) = &cache
+        && (!options.enabled
+            || (!options.refresh
+                && now >= cache.fetched_at
+                && now - cache.fetched_at < TTL.as_secs()))
+    {
+        return Resolved {
+            bytes: cache.body.as_bytes().to_vec(),
+            fallback: None,
+        };
+    }
+    let reason = if options.enabled {
+        match tokio::time::timeout(FETCH_TIMEOUT, fetcher.fetch(source)).await {
+            Ok(Ok(bytes)) if source.valid(&bytes) => {
+                let cache = Cache {
+                    fetched_at: now,
+                    body: String::from_utf8_lossy(&bytes).into_owned(),
+                };
+                if let Ok(encoded) = serde_json::to_vec(&cache) {
+                    let _ = save(&dir.join(format!("{}.json", source.name())), &encoded);
+                }
+                return Resolved {
+                    bytes,
+                    fallback: None,
+                };
+            }
+            Ok(Ok(bytes)) => match source {
+                Source::Models => parse_models(&bytes).err(),
+                Source::Hints => parse_catalog(&bytes).err(),
+            }
+            .unwrap_or("invalid data"),
+            Ok(Err(_)) => "fetch failed",
+            Err(_) => "timed out",
+        }
+    } else {
+        "updates disabled"
+    };
+    match cache {
+        Some(cache) => Resolved {
+            bytes: cache.body.into_bytes(),
+            fallback: Some((reason, false)),
+        },
+        None => Resolved {
+            bytes: source.builtin().to_vec(),
+            fallback: Some((reason, true)),
+        },
+    }
+}
+/// Bounded concurrent GETs with per-source last-good / built-in fallback. Never returns an error.
+pub async fn load(options: &LoadOptions) -> LoadedCatalog {
+    load_with(
+        options,
+        &HttpFetcher,
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs(),
+    )
+    .await
+}
+/// Deterministic clock and transport seam; no process environment is read here.
+pub async fn load_with(options: &LoadOptions, fetcher: &impl Fetcher, now: u64) -> LoadedCatalog {
+    let dir = options.data_dir.join("catalog");
+    let previous = read_bounded(&dir.join("previous.json"), MAX_CATALOG_BYTES)
+        .and_then(|bytes| serde_json::from_slice::<BTreeSet<String>>(&bytes).ok());
+    let (models, hints) = tokio::join!(
+        resolve(options, &dir, Source::Models, now, fetcher),
+        resolve(options, &dir, Source::Hints, now, fetcher)
+    );
+    let catalog = parse_catalog(&hints.bytes).expect("validated source or built-in catalog");
+    let candidates = merge(&models.bytes, &catalog).expect("validated source or built-in models");
+    let ids: BTreeSet<_> = candidates.iter().map(|c| c.model_id.clone()).collect();
+    let count = ids.len();
+    let status = if !options.enabled {
+        Status::Disabled { count }
+    } else if models.fallback.is_some() || hints.fallback.is_some() {
+        let reasons: Vec<_> = [
+            (Source::Models, models.fallback),
+            (Source::Hints, hints.fallback),
+        ]
+        .into_iter()
+        .filter_map(|(s, f)| f.map(|(reason, _)| format!("{} {reason}", s.name())))
+        .collect();
+        Status::Fallback {
+            count,
+            built_in: models.fallback.is_some_and(|(_, b)| b)
+                || hints.fallback.is_some_and(|(_, b)| b),
+            reason: reasons.join(", "),
+        }
+    } else if previous.as_ref() == Some(&ids) {
+        Status::Unchanged { count }
+    } else {
+        Status::Updated {
+            count,
+            new: previous
+                .as_ref()
+                .map_or(0, |old| ids.difference(old).count()),
+            gone: previous
+                .as_ref()
+                .map_or(0, |old| old.difference(&ids).count()),
+        }
+    };
+    // Failed/disabled refreshes must not replace the comparison baseline with stale built-ins.
+    if options.enabled
+        && models.fallback.is_none()
+        && let Ok(bytes) = serde_json::to_vec(&ids)
+    {
+        let _ = save(&dir.join("previous.json"), &bytes);
+    }
+    LoadedCatalog { candidates, status }
+}
+
+#[cfg(test)]
+mod transport_tests {
+    use super::*;
+    use wiremock::{
+        Mock, MockServer, ResponseTemplate,
+        matchers::{method, path},
+    };
+    #[tokio::test]
+    async fn public_get_has_only_generic_headers_and_rejects_http_redirects_and_oversize() {
+        let server = MockServer::start().await;
+        Mock::given(method("GET"))
+            .and(path("/models"))
+            .respond_with(ResponseTemplate::new(200).set_body_string("{\"data\":[]}"))
+            .mount(&server)
+            .await;
+        let bytes = fetch_url(&format!("{}/models", server.uri()), Source::Models)
+            .await
+            .unwrap();
+        assert!(parse_models(&bytes).is_ok());
+        let requests = server.received_requests().await.unwrap();
+        let request = &requests[0];
+        assert!(request.body.is_empty());
+        assert!(request.url.query().is_none());
+        assert_eq!(request.headers.get("user-agent").unwrap(), "squad-catalog");
+        for header in [
+            "authorization",
+            "cookie",
+            "referer",
+            "x-title",
+            "http-referer",
+        ] {
+            assert!(!request.headers.contains_key(header));
+        }
+        for (endpoint, template) in [
+            ("/missing", ResponseTemplate::new(404)),
+            (
+                "/redirect",
+                ResponseTemplate::new(302)
+                    .insert_header("location", format!("{}/models", server.uri())),
+            ),
+            (
+                "/large",
+                ResponseTemplate::new(200).set_body_bytes(vec![b' '; MAX_CATALOG_BYTES + 1]),
+            ),
+        ] {
+            Mock::given(path(endpoint))
+                .respond_with(template)
+                .mount(&server)
+                .await;
+            let result = fetch_url(&format!("{}{endpoint}", server.uri()), Source::Hints).await;
+            assert!(result.is_err() || parse_catalog(&result.unwrap()).is_err());
+        }
+        assert_eq!(server.received_requests().await.unwrap().len(), 4);
+    }
+}

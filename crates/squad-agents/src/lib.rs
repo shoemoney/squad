@@ -74,6 +74,7 @@
 //! [`accounting::AttemptAttribution`].
 pub mod accounting;
 pub mod agents;
+pub mod catalog;
 pub mod context;
 pub mod judge;
 pub mod openrouter;

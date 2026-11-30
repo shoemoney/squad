@@ -89,6 +89,27 @@ All notable changes to Squad will be documented in this file, following
   showing a zero-of-zero dollar meter.
 - Headless startup failures return model details as structured data and never
   ask interactive recovery questions.
+### Added
+
+- Discover free tool-capable models from OpenRouter's public endpoint, merged with
+  versioned repo notes, display order, judge recommendations and hides. Newly
+  eligible models appear without waiting for a catalog edit; vanished and paid
+  models are excluded. Repo metadata cannot set prices, rebind IDs, edit rosters
+  or budgets. Hostile-input regressions cover unknown fields, future schemas,
+  terminal escape stripping, size caps and nonzero price underflow.
+- Add `squad catalog` and `--refresh`, local catalog status in `squad doctor`,
+  and a startup integration API exposing ordered candidates and update/delta/
+  fallback status. Concurrent three-second public GETs send no credentials or
+  user data. Independent one-day caches fall back to last-good then built-in
+  snapshots; cache failures do not block startup.
+- Add `SQUAD_CATALOG=off` in config/environment and global
+  `--no-catalog-update`; disabling wins over refresh and makes zero catalog
+  requests. Doctor remains a local inspection unless explicitly checking the
+  existing credential/reachability endpoints with `--online`.
+- Add a daily/manual catalog workflow that proposes new models with empty notes
+  and hides vanished models through a PR on a dedicated branch. Offline fixture
+  tests, duplicate suppression, no-change behavior and a saved live dry-run diff
+  accompany the workflow. Startup screen/picker wiring belongs to integration.
 
 ## [0.6.0] - 2026-11-30
 

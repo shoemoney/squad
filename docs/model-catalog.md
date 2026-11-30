@@ -1,0 +1,110 @@
+# Free model catalog
+
+OpenRouter's public `https://openrouter.ai/api/v1/models` endpoint decides which
+models exist, support `tools`, and have **both** prompt and completion prices
+exactly zero. No suffix or repo hint can override that decision. A vanished,
+non-tool or paid model disappears from discovery. This catalog does not modify
+an existing roster or any budget; configured models still use normal resolution
+and accounting.
+
+Squad fetches `https://raw.githubusercontent.com/shoemoney/squad/main/catalog.json`
+for presentation hints only: a short note, optional display order, recommended
+judge and hide flag, keyed by exact OpenRouter ID. The JSON Schema is
+[`catalog.schema.json`](../catalog.schema.json); the current schema version is 1.
+Unknown fields are ignored at runtime. Unsupported versions fall back to the last
+good hints or built-in hints. New eligible models need no repo entry: they appear
+without a note. Hidden models are excluded. Ranked hints come first, followed by
+OpenRouter's order. Equal ranks preserve endpoint order. Judge hints are suggestions,
+not changes to a configured judge.
+
+## Commands and privacy
+
+- `squad catalog`: show candidates and status, without credentials or a session.
+- `squad catalog --refresh`: ignore the caches for both sources.
+- `squad --no-catalog-update catalog`: inspect local copies only.
+- `squad doctor`: include local catalog status; this inspection never refreshes it.
+
+Both sources are cached for 86,400 seconds under `<data-dir>/catalog/` using the
+existing data-dir/config precedence. Each GET runs concurrently with a three-second
+total deadline and a two-second connection timeout. A failed, timed-out, oversized,
+malformed or unsupported fetch uses that source's last good copy, then the compiled
+snapshot. Cache write failures never prevent discovery. Status reports updated counts,
+unchanged, disabled, or fallback with its reason. New/gone counts compare offered IDs
+with the previous saved selection from live OpenRouter data; first discovery has no
+baseline and reports zero new/gone. Disabling or falling back to stale model data does
+not overwrite that baseline.
+
+No key, user identifier, request body, app headers or other user data is sent in
+either GET; the user agent is `squad-catalog`, and redirects are not followed.
+Set `SQUAD_CATALOG=off` in the selected config file (`--env-file` also works) or
+process environment, or pass `--no-catalog-update`. Process settings override file
+settings; the CLI off flag wins over both and over `--refresh`. `off`, `0`, and
+`false` disable updates. Local caches/built-ins remain usable. The unrelated
+credential check in `doctor --online` still runs; its models reachability check is
+skipped when catalog updates are disabled.
+
+Repo hints are limited to 256 KiB, 512 entries and 120 displayed note characters.
+OpenRouter responses are limited to 8 MiB and 10,000 entries. Terminal escapes,
+control strings and bidi overrides are stripped from notes, and invalid IDs are
+excluded. Last-good data is validated again on every read. Compiled snapshots are
+release-time fallbacks and can be stale: the normal startup ping should check the
+selected models before use.
+
+## Integration seam
+
+The startup/picker worker owns the actual screen and roster. This branch leaves
+those files untouched. In the integration pass, print `squad_agents::catalog::UPDATING`
+while awaiting the load, then use `loaded.status.to_string()` as the optional startup
+line. The exported status text and plain CLI output do not depend on theme or screen
+size. This branch introduces no interactive screens, prompts or palette commands.
+
+```rust,ignore
+let mut options = squad_agents::catalog::LoadOptions::new(root_data_dir);
+options.enabled = effective_environment.catalog_enabled() && !cli.no_catalog_update;
+options.refresh = force_refresh;
+let loaded = squad_agents::catalog::load(&options).await;
+// Picker candidates are already filtered and ordered.
+for candidate in loaded.candidates {
+    // model_id, free, note, order, hidden, recommended_judge
+}
+```
+
+`Status` is `Updated { count, new, gone }`, `Unchanged { count }`,
+`Fallback { count, built_in, reason }` or `Disabled { count }`.
+`load_with(options, fetcher, now_epoch_seconds)` and the `Fetcher` trait provide an
+offline transport/clock seam. `parse_catalog(bytes)` and `merge(model_bytes, hints)`
+are pure validation/merge helpers. No function takes credentials, roster or budget
+capabilities. This is a discovery catalog; the existing alias resolver is separate.
+
+## Maintenance workflow
+
+`.github/workflows/model-catalog.yml` runs daily at 09:23 UTC and via manual dispatch.
+It tests the comparison, fetches the public endpoint once, and runs
+`scripts/update-model-catalog.py`. Newly eligible models get an empty note; vanished,
+paid or no-longer-tool-capable entries get `hidden: true`. Intentional hides and
+opinions are preserved, including when a hidden model reappears. Reviewers can unhide
+it explicitly. The script never changes prices or picks roster members.
+
+Only the `automation/model-catalog` branch is pushed. An existing open PR from that
+branch suppresses another run; no diff means no commit or PR. PR creation requires
+GitHub Actions to be permitted to create pull requests in repository settings.
+The repo and packaged fallback hints are updated together. The fallback models are
+an independently captured release snapshot, not generated from the opinion catalog.
+
+Run locally, with a **saved** endpoint response:
+
+```sh
+python3 scripts/test-model-catalog.py
+python3 scripts/update-model-catalog.py --models response.json
+# Optional: --write --body pr-body.md
+```
+
+The checked-in endpoint fixture retains only IDs, pricing and supported parameters
+from the public 2026-11-30 response. It has 472 models, 13 with zero prompt/completion
+prices, 11 supporting tools, and 9 offered after hides. The live dry run adds
+`nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free` and
+`google/gemma-4-26b-a4b-it:free`, each with an empty note; nothing vanishes.
+The raw catalog returned HTTP 404 before this branch landed, exercising the expected
+need for fallback. The initial brief's 473 model count had already drifted to 472.
+
+The exact dry-run patch is saved in [the report](reports/model-catalog-dry-run.diff).

@@ -3727,6 +3727,7 @@ dependencies = [
  "serde_json",
  "squad-protocol",
  "squad-test-support",
+ "tempfile",
  "tokio",
  "tokio-util",
  "tracing",

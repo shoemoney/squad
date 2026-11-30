@@ -2626,3 +2626,18 @@ selected explicitly. `/models` in a room opens the same picker after saving and
 closing active room workers, then reopens the room with the selected roster.
 Non-interactive commands never run setup: configure the key with `squad setup`
 in a terminal first. `squad models` remains the read-only cache inspector.
+### Free model catalog
+
+`squad catalog` lists free models that support tools; `squad catalog --refresh`
+ignores the one-day cache. It fetches OpenRouter's public
+[models list](https://openrouter.ai/api/v1/models) for availability and zero prompt
+and completion prices, and [Squad's catalog](https://github.com/shoemoney/squad/blob/main/catalog.json)
+for notes, ordering, judge suggestions and hides. New eligible models appear even
+without a repo entry. Neither GET sends a key or user data; the user agent is
+`squad-catalog`. Each fetch has a three-second deadline. Offline, Squad uses the
+last good copy, then its built-in snapshot. `squad doctor` shows the local status.
+
+Set `SQUAD_CATALOG=off` in your selected config file or environment, or pass
+`--no-catalog-update`, for zero catalog update requests, including with `--refresh`.
+A daily GitHub Action proposes catalog changes as a PR for review.
+See [catalog behavior and integration](docs/model-catalog.md).
