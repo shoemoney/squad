@@ -2614,8 +2614,9 @@ Squad pings every resolved model before opening a room. Successful responses
 need visible content, not an exact spelling of “ping”. Paid pings count toward
 spend and the daily budget. Passes are cached for 15 minutes per provider,
 credential and model, across sessions; failed checks are never cached.
-Use `/ping` in a room or `squad doctor` to check again.
-Doctor now checks models by default; use `--no-ping` for local-only checks.
+Use `/ping` in a room to check model reachability again.
+Plain `squad doctor` stays offline; `doctor --online` checks only the read-only
+catalog and key endpoints, without generating billed requests.
 `SQUAD_PING=off` or `--no-ping` skips the check;
 `SQUAD_PING=force` or `--ping` ignores cached passes.
 `SQUAD_PING_CACHE_TTL_SECONDS=900` changes the cache window and

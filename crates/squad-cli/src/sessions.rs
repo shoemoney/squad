@@ -998,6 +998,7 @@ mod tests {
     fn hard_startup_exit_is_pruned_after_the_room_lock_is_released() {
         let root = tempfile::tempdir().unwrap();
         let session = select(root.path(), None, true).unwrap();
+        // Simulate a dead owner: its marker survives, but no startup lease does.
         std::fs::write(session.data_dir.join(".startup-pending"), []).unwrap();
         let lock = RoomLock::acquire(&session.data_dir.join("main.lock")).unwrap();
         assert_eq!(

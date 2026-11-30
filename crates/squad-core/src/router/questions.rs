@@ -315,6 +315,22 @@ fn selected(db: &Connection, run: Option<EventId>) -> Result<Vec<serde_json::Val
 mod review_tests {
     use super::*;
     #[test]
+    fn review_reply_lookup_uses_trigger_index() {
+        let mut db = Connection::open_in_memory().unwrap();
+        squad_store::schema::migrate(&mut db).unwrap();
+        let mut q=db.prepare("EXPLAIN QUERY PLAN SELECT payload,sender FROM events WHERE kind='message.final' AND json_extract(payload,'$.triggerEventId')=? ORDER BY seq").unwrap();
+        let plan = q
+            .query_map([EventId::new().to_string()], |r| r.get::<_, String>(3))
+            .unwrap()
+            .collect::<rusqlite::Result<Vec<_>>>()
+            .unwrap();
+        assert!(
+            plan.iter()
+                .any(|p| p.contains("SEARCH events USING INDEX question_reply_trigger")),
+            "{plan:?}"
+        );
+    }
+    #[test]
     fn review_single_question_does_not_decode_unrelated_runs() {
         let mut db = Connection::open_in_memory().unwrap();
         squad_store::schema::migrate(&mut db).unwrap();
