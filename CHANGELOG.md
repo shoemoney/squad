@@ -6,6 +6,63 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-11-30
+
+Squad now starts you on a free path. With no key it walks you through getting one, checks every model before the room opens, and picks free models that actually answer. It also gains a live catalog of free models, a peer-voted tournament, an in-room session picker, ordinary questions over MCP, and a fix for the vanished-terminal problem that was the known issue in 0.6.0.
+
+### Upgrade notes
+
+Read these if you are coming from 0.6.0.
+
+- **A new schema, and no way back.** The first start of 0.7.0 upgrades an existing 0.6.0 database (schema version 20) in one step to version 23, keeping all of its sessions, replies and spend records. A 0.6.0 build cannot open an upgraded database, so copy your data directory first if you may go back. A database written by a development build at version 21 is refused with a message that says how to back it up and start a new directory.
+- **Model checks run before the room opens.** Squad sends one tiny request (a few tokens; more for reasoning models) to every member and the judge and shows each result with its latency. Free models cost nothing; paid ones are charged against your daily cap like any other call. Passing checks are remembered for 15 minutes, so a quick restart does not repeat them. To skip them for one run use `squad --no-ping`; to turn them off set `SQUAD_PING=off`; to force fresh checks use `squad --ping` or `SQUAD_PING=force`. `SQUAD_PING_CACHE_TTL_SECONDS` (default 900) and `SQUAD_PING_TIMEOUT_SECONDS` (default 15, 1 to 60) tune them. `squad doctor` stays offline and never sends model requests: use `/ping` in a room for an explicit check.
+- **A first-run wizard.** If no key is found, or the one found is malformed, `squad` opens a guided setup instead of printing an error. It takes a masked paste of your key, validates it, can open the OpenRouter key page (and prints a link to copy when it cannot), and then shows a model checklist. Free-tier keys start with working free models selected. Scanning paid models happens only when you ask for it. `squad setup` and `/models` bring the wizard and the picker back later. Setup saves the key and your choices together, privately and atomically, and leaves your other settings alone; quitting leaves your files untouched.
+- **A new network request at startup: the public free-model catalog.** Squad fetches OpenRouter's public model list (no key, no account data, no user data) to learn which free models exist, with a three-second limit and a one-day cache, then falls back to the last good copy and a copy built into the program. Turn it off with `SQUAD_CATALOG=off` in your environment or `.env`, or per run with `--no-catalog-update`; either one makes zero catalog requests. `squad catalog` lists the free models it knows about and `squad catalog --refresh` updates the cache by hand. Neither changes your roster or your budget.
+- **Cost confirmation compares the forecast, not the worst case.** Squad now compares the calibrated expected cost of a request, including MCP requests, with your confirmation threshold. Your approval is permission to start at that forecast, not a promise that the full worst case fits. A tournament can therefore start when its worst case is above what is left of the daily cap and stop at the cap before it finishes. Every provider call must still fit the daily cap, and unknown charges keep their reservations.
+- **Headless runs keep going with the members that work.** `squad send` and MCP now start with the available members when another member's check fails, and say which failed and why. A rate-limited check is reported but does not remove the model. Asking for a member that is unavailable, or for more entrants than are available, still fails.
+- **Free means free.** A model is labelled FREE only when every advertised price is zero, including any fee per request. A paid-looking model that is free in the catalog keeps its free hint, and models whose price could not be resolved say so instead of showing a misleading credits warning.
+- **If you came from 0.5.x, the 0.6.0 notes still apply:** the room has a seventh default member, `@perplexity`, and the note under 0.6.0 explains how to keep six.
+
+### Fixed in this release from 0.6.0
+
+- **The vanished-terminal problem (the 0.6.0 known issue) is fixed.** When a terminal closes, hangs up, or a terminating signal arrives, Squad now exits promptly, even in the middle of a stalled shutdown, restores the terminal, keeps unfinished replies recoverable and no longer burns a CPU core. Only a truly disconnected terminal takes that exit path: an ordinary error in the room now shows its message instead of quietly exiting as if the terminal had gone. A slow ordinary quit or model-picker switch still succeeds after its shutdown deadline, and a stalled quit restores the terminal, prints a resume hint and exits successfully.
+
+### Added
+
+- **Guided setup and model checks** as described above, with plain-language failures, per-model latency and recorded answers. After a failed check you can retry, explicitly continue without the failed members, or quit; a working judge and at least one member are always required.
+- **Free models.** A ready-to-copy `.env.example.free` (seven free members and a free judge, request-limit guidance and a zero-dollar paid budget), a start-up notice about free models, a persistent FREE mark on members and the judge, and free flags in `squad doctor` and MCP roster output. Free rosters can finish judged debates with every member: when the usual judge is also debating, another configured member judges instead.
+- **A live catalog of free models** (`squad catalog`, `squad catalog --refresh`, `SQUAD_CATALOG`, `--no-catalog-update`), merged with notes, display order, judge suggestions and hides kept in the repository. New free tool-capable models appear without a release; vanished and paid models are excluded. The catalog can never set prices, rebind model IDs or change rosters or budgets, and hostile input (unknown fields, future schemas, terminal escapes, oversized files) is rejected. The picker and the startup screen show whether the catalog is loading, disabled, updated, unchanged or on a fallback copy and why. `docs/model-catalog.md` describes it and the daily maintenance workflow that proposes new entries by pull request.
+- **Peer-voted tournaments.** `@peers` (and MCP `jury: "peers"`) lets the entrants themselves vote with blind ballots instead of a separate judge. Votes are durable, feedback to revising entrants is anonymised and redacted like the answers voters saw, a quorum fallback applies when voters drop out, and exports show every vote. There is a recording at `docs/media/tournament-peers.gif`.
+- **`squad_ask` over MCP** asks one question of selected members or everyone, with no tournament and no judge. It returns every reply and failure, shares the confirmation, status, result, cancel and list tools, remembers pending approvals and retries across restarts, and cancels only that question's work. Normal billing and the daily cap apply before any provider call.
+- **An in-room session picker** (`/sessions`, or Ctrl+P then Sessions) with IDs, opening times, message counts and previews, paging and help. Each room keeps its own draft while Squad is open, active work must finish or be stopped first, and a failed switch keeps your current room alive.
+- **Provider-wait feedback:** elapsed queue and work time, first-token and idle limits, bounded retries of replies and contests, and the visible `/stop`.
+- **A Homebrew tap updater** that, after a stable release, opens a pull request on the tap from the published assets and checksums (with a dry run and retries; prereleases never replace the stable formula). `docs/homebrew.md` explains it.
+- **Evidence and test tooling:** `scripts/onramp-evidence.py` drives the real first-run screens at 80 by 24 and 120 by 40 in every theme and records panes, images and storage under `docs/reports/onramp-evidence/`; the offline fixture gained scenarios for failed, busy, slow, rate-limited and free pings, free and paid setup keys, a stream barrier and a peer-vote showcase; and regression tests submit all 18 help examples to the seven-member room.
+
+### Changed
+
+- **Model checks and billing.** Startup and model-check reservations now carry their attempt identity. A call that fails without a generation ID, or a scan you cancel, releases its hold immediately; an unknown receipt that has a generation ID keeps its budget protection and settles once when the receipt arrives. A zero-dollar paid cap no longer blocks a debate whose complete reservation costs zero, while plans that need paid credit are still refused. Free fixture replies and judge results report zero cost.
+- **Tournament cost previews** forecast a normal first pass across the real roster instead of charging every slot at the most expensive member's limit, calibrated from recent successful calls for the same model; the all-retry upper bound is a separate `worstCaseUsd`. Admission reserves the forecast plus one full bounded attempt and grows the reservation only after checking the daily cap. Daily-budget refusals over MCP now say the expected cost, the reservation, the limit and what to do next.
+- **Default selections** stop at 12 models, even with a funded key; the picker says when more are available and shortens long model IDs visibly instead of cutting them silently.
+- **Setup behaves under real conditions:** a replacement key is used for model checks and room requests the moment it is accepted; first-run checks honour configured round counts while keeping choices saved in existing sessions; opening the key page never freezes setup even when the browser launcher keeps running; scan help opens and closes with the keys it advertises; recovery help fits at 80 columns.
+- **Start-up is lighter:** unchanged catalog files are left alone and initial room settings are saved together, avoiding extra disk syncs. Typing, paging and search edits are painted as soon as input arrives, and search text is prepared once per search.
+- **Store errors are explained:** full-disk, read-only, permission and other SQLite failures keep their cause, path and repair advice without exposing SQL, and the diagnostic reaches the room even when an error event cannot be saved. Rejected drafts stay editable and the store reopens after repair.
+- **Help and navigation:** the commands help lists every export scope, participant selection says "Waiting for you" and names how many to choose, accounting help points to `/help participants`, the palette groups Help's alternate keys, calls F12 Diagnostics and drops mouse-only entries, and Help, Models and Diagnostics share one Escape or q way out. `squad help --help` works with global options and no key. Installer help uses `TAG` placeholders so examples never name an old release.
+- **Catalog maintenance** removes vanished entries, keeps intentional hides for current models and refuses to publish over the client size limit.
+- **Question reads are cheaper:** MCP reads only the question you ask about, and question lists batch their reads through an index.
+- **Test suite:** waits go through the shared deadline helper; the PTY test helper kills and reaps a leftover child and then fails the test, because Squad now has to exit on its own when its terminal goes away.
+
+### Fixed
+
+- Startup locks release as soon as their owner exits, even when another subprocess briefly inherited a duplicate descriptor, and session leases release the same way.
+- Input polling stops after a stream error instead of spinning.
+- An interrupted start discards its empty new session.
+- Discovery keeps a live empty startup allocation while its catalog fetch is still running, using a lease separate from the room lock.
+- Migration 0023 restores one judge case per round for judge-mode tournaments while keeping separate peer cases, and the peer-feedback and free-label rules above close two gaps found in review.
+- Budget refusal messages own their text instead of leaking one allocation per distinct forecast.
+- Offline PRD, Tune, Readback, Census, Forecast and Trace fixtures handle the shipped Perplexity seat and unstructured member calls without hidden failures.
+- README installation guidance describes the latest published stable release, independent of the development checkout, and installer messages say which version they resolved.
+
 ## [0.6.0] - 2026-11-30
 
 ### Upgrade note

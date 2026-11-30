@@ -7,7 +7,7 @@
 [![Rust](https://img.shields.io/badge/Rust-Ratatui%20TUI-e57f84?style=flat-square&logo=rust&logoColor=white&labelColor=1e1e2e)](rust-toolchain.toml)
 ![Modes](https://img.shields.io/badge/contest%20modes-18%20shipping-4fae82?style=flat-square&labelColor=1e1e2e)
 ![Models](https://img.shields.io/badge/models-1%20to%2012-8b9cf0?style=flat-square&labelColor=1e1e2e)
-![Status](https://img.shields.io/badge/status-early%20beta%200.7%20candidate-e0916f?style=flat-square&labelColor=1e1e2e)
+![Status](https://img.shields.io/badge/status-early%20beta%200.7.x-e0916f?style=flat-square&labelColor=1e1e2e)
 
 </div>
 
@@ -16,22 +16,31 @@
 > 💸 **It spends real money on your own OpenRouter key,** guarded by a daily cap (default `$150`) and a cost preview before anything runs.
 > 🐛 **Found a bug?** [Open an issue](https://github.com/shoemoney/Squad/issues). More in [Known limitations](#-known-limitations-beta).
 
-## Start free (v0.7 candidate)
+## Start free
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
 squad
 ```
 
-The installer fetches the latest published release; this v0.7 path is available
-in the candidate build until the release is published. With no key, Squad asks
-for a free-to-create [OpenRouter key](https://openrouter.ai/keys), checks models,
-and offers a checklist. Choose the working free models and Enter opens the room.
-Or copy [`.env.example.free`](.env.example.free) to `.env` and add your key.
-Free models are limited and not reliable; paid scans require explicit approval.
-Catalog updates fetch public model availability and repository notes without
-sending credentials or user data. `--no-catalog-update` disables those fetches.
-Use `squad setup` or `/models` to choose again later.
+That is the whole path. With no key, `squad` opens a guided setup: paste a free-to-create
+[OpenRouter key](https://openrouter.ai/keys) (masked; `o` opens the key page, and over SSH
+Squad prints a link to copy instead), and it checks every model before the room opens. Free
+accounts start with the free models that answered already ticked; press Enter and the room
+opens. Paid models are never scanned or billed until you approve it. Free models are rate
+limited and not always reliable; `Space` toggles models, `r` retries a check and `Esc`
+goes back. `squad setup` or `/models` reopens the same picker later.
+
+Two things reach the network before the room opens, and both have an off switch:
+
+- **Model checks:** one tiny request per member and the judge, remembered for 15 minutes.
+  Skip them with `squad --no-ping` or `SQUAD_PING=off`. See [Guided setup and model selection](#guided-setup-and-model-selection).
+- **The free-model catalog:** a public, keyless fetch of OpenRouter's model list and
+  Squad's own notes, with a three-second limit and a one-day cache. It sends no credentials
+  or user data. Turn it off with `SQUAD_CATALOG=off` or `--no-catalog-update`.
+
+Prefer a file? Copy [`.env.example.free`](.env.example.free) to `.env` and add your key:
+seven free members, a free judge and a zero-dollar paid cap.
 
 ## ⚡ TL;DR
 
@@ -52,7 +61,7 @@ Use `squad setup` or `/models` to choose again later.
 curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
 ```
 
-The one-line installer installs the latest **published stable release**, which may be older than this development README. Run `squad --version` and `squad --help` to see your installed version and its supported features. For that version’s documentation, select its tag in GitHub; candidate features arrive only after publication.
+The one-line installer installs the latest **published stable release**, which may be older than this development README. Run `squad --version` and `squad --help` to see your installed version and its supported features. For that version’s documentation, select its tag in GitHub.
 
 No `curl`? Use `wget`:
 
@@ -64,7 +73,7 @@ It downloads the latest release for your platform, verifies its SHA-256 checksum
 
 Then three steps:
 
-1. **Set your key.** Create an [OpenRouter key](https://openrouter.ai/keys), put some credit on it, and save it as `OPENROUTER_API_KEY` ([copy-paste blocks for Linux and macOS](#key-update)).
+1. **Set your key.** Run `squad` and paste it into the guided setup, or create an [OpenRouter key](https://openrouter.ai/keys) yourself and save it as `OPENROUTER_API_KEY` ([copy-paste blocks for Linux and macOS](#key-update)). Free models need no credit; paid models need some on the key.
 2. **Check the setup:** `squad doctor`
 3. **Open the room:** `squad`
 
@@ -97,7 +106,7 @@ curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh \
 
 </details>
 
-> 🚧 **Honest status:** Squad is an **early beta** (**this checkout describes the v0.7.0 development candidate**; see the banner at the top). All **eighteen** contest modes, the seven originals and the [eleven added in v0.2.0](#-new-modes-in-v020), run end to end against OpenRouter. You need your own [OpenRouter key](https://openrouter.ai/keys) with credit on it. Every cost is measured and sourced in [docs/costs.md](docs/costs.md).
+> 🚧 **Honest status:** Squad is an **early beta** (**this README describes v0.7.0**). All **eighteen** contest modes, the seven originals and the [eleven added in v0.2.0](#-new-modes-in-v020), run end to end against OpenRouter. You need your own [OpenRouter key](https://openrouter.ai/keys); it needs credit only for paid models, and free models work without it. Every cost is measured and sourced in [docs/costs.md](docs/costs.md).
 
 **Jump to:** [Install](#-quick-start) · [Contest modes](#-the-arena-eighteen-contest-modes) · [New modes](#-new-modes-in-v020) · [The room](#-the-room) · [Costs](#-costs-and-the-safety-net) · [MCP](#-mcp-server) · [CLI](#-cli-one-shot-use) · [Config](#-configuration) · [Architecture](#-architecture) · [Manual](#-reference-manual) · [Troubleshooting](#-troubleshooting) · [Known limitations](#-known-limitations-beta) · [Roadmap](#-roadmap)
 
@@ -1784,7 +1793,8 @@ Local clients use stdio. Remote clients use Streamable HTTP through an HTTPS pro
 | Tool | What it does |
 |:--|:--|
 | `squad_roster` | Configured roster to use when selecting entrants. |
-| `squad_tournament_start` | Starts or prepares a tournament; returns `runId`, `contestId`, status and cost estimates. |
+| `squad_ask` | Asks selected members, or everyone, one question. No judging and no elimination; returns a durable `runId`, and the result tool returns each member's reply or failure. |
+| `squad_tournament_start` | Starts or prepares a tournament, with an optional `jury: "peers"`; returns `runId`, `contestId`, status and cost estimates. |
 | `squad_contest_confirm` | Approves or declines a pending estimate. Approving needs `--allow-self-confirm`. |
 | `squad_contest_status` | Current status, phase, work and usage. |
 | `squad_contest_result` | Champion, winning plan, rankings, placements and Markdown. |
@@ -1903,14 +1913,15 @@ It does not open the room and makes no billed probes. If nothing is cached yet, 
 #### `squad doctor`
 
 ```text
-squad doctor [--env] [--online]
+squad doctor [--env] [--online] [--setup-status]
 ```
 
 | Flag | What it does |
 |---|---|
 | (none) | Offline checks: configuration, credential presence, data directory, terminal, cost accounting, storage use, and cached model resolution. Makes no network calls. |
-| `--online` | Adds two free checks: OpenRouter reachability (`models`) and key validity (`key`). It never generates text. |
+| `--online` | Adds two free checks: OpenRouter reachability (`models`, skipped when catalog updates are off) and key validity (`key`). It never generates text and never sends a model check. |
 | `--env` | Also prints every supported variable with its default and meaning. |
+| `--setup-status` | Adds a final `SQUAD_DOCTOR_STATUS=ready`, `missing_api_key` or `failed` line for scripts such as `setup.sh`. It changes nothing else: no requests, no billed calls, no new files. |
 
 `doctor` does not open the room. It prints a `Storage: <used> MiB used of 1024.0 MiB (<percent>%)` line, read-only from the database, and adds `WARNING - near the ceiling` from 90% and `WARNING - at the ceiling` at the limit. A storage warning does not fail doctor. It ends with `Overall: PASS` or `Overall: FAIL`, then one summary line: `Most important next step: <fix>. Then rerun `squad doctor`.` when anything fails (the first failing check's `Fix:`), or ``You're ready: run `squad`.`` when everything passes. A failed required check exits with code 1.
 
@@ -1934,7 +1945,7 @@ Every failing command prints what happened in one sentence, then a `Fix:` line w
 
 <p align="center"><img src="docs/media/divider.svg" alt="" width="100%"></p>
 
-### Session switching and recovery in the development candidate
+### Session switching and recovery
 
 Use `/sessions`, or Ctrl+P → Sessions, to list rooms by short ID, last opened time,
 message count and first prompt. Up/Down selects, PgUp/PgDn pages, Enter switches,
@@ -2007,7 +2018,7 @@ SQUAD_MODEL_<NICK>=<OpenRouter model slug>
 
 The seven default members span Anthropic, OpenAI, Google, xAI, Meta and Perplexity. If you already list `SQUAD_MODEL_*` entries in your environment file, add `SQUAD_MODEL_PERPLEXITY=perplexity/sonar-pro-search` to include the new member; explicit rosters keep their configured membership.
 
-On your first 0.6.0 run with the default roster, a notice explains that `@all` now includes Perplexity. Its listed price is $0.018 per request (including internal searches), plus $3/M input and $15/M output tokens. To remove it, explicitly list the previous six `SQUAD_MODEL_*` entries and omit `SQUAD_MODEL_PERPLEXITY`; a partial explicit roster contains only the entries you list. The notice supplies those six assignments.
+Coming from 0.5.x, the first run with the default roster shows a notice that explains that `@all` now includes Perplexity. Its listed price is $0.018 per request (including internal searches), plus $3/M input and $15/M output tokens. To remove it, explicitly list the previous six `SQUAD_MODEL_*` entries and omit `SQUAD_MODEL_PERPLEXITY`; a partial explicit roster contains only the entries you list. The notice supplies those six assignments.
 
 Streamed citations and search results are saved with the reply and shown as Sources. Repeated provider routing fields do not create per-chunk accounting events.
 
@@ -2105,7 +2116,11 @@ Every variable below is optional, except `OPENROUTER_API_KEY`. Run `squad doctor
 | `SQUAD_ROUNDS` | `10` | Seeds the stored `ROUNDS` (1 to 20) when none is stored. |
 | `SQUAD_GRILL_ROUNDS` | `2` | Seeds the stored `GRILL_ROUNDS` (1 to 10) when none is stored. |
 | `SQUAD_CENSUS_PASSES` | `2` | Seeds the stored `CENSUS_PASSES` (1 to 5) when none is stored. |
-| `SQUAD_DAILY_MAX_USD` | `150` | Daily spending cap in US dollars. Must be a positive number. |
+| `SQUAD_DAILY_MAX_USD` | `150` | Daily spending cap in US dollars. A nonnegative number; `0` allows free models only. |
+| `SQUAD_PING` | `on` | `on`, `off` or `force`. Checks every member and the judge before the room opens; `force` ignores cached passes. `--no-ping` and `--ping` override it for one run. |
+| `SQUAD_PING_CACHE_TTL_SECONDS` | `900` | How long a passing model check is reused, across sessions. `0` checks every time. |
+| `SQUAD_PING_TIMEOUT_SECONDS` | `15` | Per-model check limit, 1 to 60 seconds. |
+| `SQUAD_CATALOG` | `on` | `off` (also `0` or `false`) stops every free-model catalog fetch, including `squad catalog --refresh`. `--no-catalog-update` does the same for one run. |
 | `SQUAD_DEBATE_CONFIRM_USD` | `2` | Estimated cost above which Squad asks you to confirm. `0` or more. |
 | `SQUAD_ALIAS_CACHE_TTL_SECONDS` | `86400` | How long alias resolutions are reused, in seconds. `0` forces a refresh. |
 | `SQUAD_ROOM_WORDS` | `500` | Word limit for the room prompt. Must be a positive integer. |
@@ -2521,14 +2536,14 @@ Logs are written to `<data directory>/logs/squad.jsonl`. The file is created wit
 
 ## 🧪 Known limitations (beta)
 
-Reviewed against v0.6.0 on 2026-11-30. The first three are the ones most likely to surprise you.
+Reviewed against v0.7.0 on 2026-11-30. The first three are the ones most likely to surprise you.
 
 - **Terminals:** builds exist for macOS arm64 and Linux x64 only. Real-terminal checks cover kitty and xterm on Linux and tmux on Linux; everything else (macOS Terminal.app and iTerm2, other Linux terminals, Windows, SSH, screen readers) is **unverified**. The per-feature matrix, with how and when each cell was checked, is in [docs/terminal-support.md](docs/terminal-support.md). Key bindings follow the table in [Keyboard](#-keyboard-tui) and may differ in terminals that do not pass Ctrl, Alt or function keys through.
 - **Clipboard is not confirmed:** `Ctrl+Y` sends an OSC 52 copy request and says so; whether text reaches your clipboard depends on your terminal. `/save` and `/export` write files instead. No host clipboard delivery has been tested in any terminal.
 - **Shift+Enter** inserts a newline only in terminals with the kitty keyboard protocol. Elsewhere it sends the message; use `Ctrl+J` or `Alt+Enter`.
-- **A vanished terminal can leave Squad spinning:** if the terminal goes away (window closed, SSH dropped) and Squad is not sent a hangup signal, for example because it has no controlling terminal, the process stays alive and uses one full CPU core until it is killed. The normal closed-window hangup exits cleanly. Quit with `Ctrl+C` before closing the terminal, and run `pkill squad` if one is left behind. Fixed in the next version.
+- **Free models are limited:** OpenRouter rate-limits free models and some answer slowly or not at all. Squad checks them before the room opens and shows rate limits as temporary, but a model that passed can still fail later. Retry the reply, or pick another model with `/models`.
 - **`/set NAME value` leaves its notice open** and it swallows typing until you press `Esc` once.
-- **Recordings:** the hero, debate, tournament, palette, help and light-theme clips are v0.5.0 **offline-fixture** output (synthetic answers, dated 2026-11-29). The other mode clips are live recordings on v0.1.x and v0.2.x (each caption names its version) and the scripted-rehearsal clips predate v0.3.0, so the screens differ from the current UI. Index: [docs/demo.md](docs/demo.md).
+- **Recordings:** the peer-voted tournament clip is v0.7.0 and the hero, debate, tournament, palette, help and light-theme clips are v0.5.0, all **offline-fixture** output (synthetic answers, dated 2026-11-29 for the v0.5.0 ones). The other mode clips are live recordings on v0.1.x and v0.2.x (each caption names its version) and the scripted-rehearsal clips predate v0.3.0, so the screens differ from the current UI. Index: [docs/demo.md](docs/demo.md).
 - **Costs are estimates until the provider reports usage.** The reserve is an upper bound, and a call whose cost never arrives stays reserved and is marked unknown (`~`); see [Unknown costs](#-unknown-costs).
 - **One self-contained SQLite store per session** under `sessions/<session-id>/`. An older Squad binary cannot see sessions created by 0.3.0 or later, and the store is capped at 1 GiB; see [Storage](#-storage).
 - **Breaking changes can land before 1.0.** Read [CHANGELOG.md](CHANGELOG.md) when you upgrade.
@@ -2551,6 +2566,7 @@ Reviewed against v0.6.0 on 2026-11-30. The first three are the ones most likely 
 | ✅ | **v0.4.0** | Retryable failed-reply cards, pinned outcome bar, `squad sessions`, readline keys, typed recovery text, paste to the focused field | 2026-11-29 |
 | ✅ | **v0.5.0** | `Ctrl+P` command palette, help that answers first, `SQUAD_THEME` (auto, dark, light, mono) with colour-depth and `NO_COLOR` handling, a composer that grows with its draft, one lifecycle per contest, answer-first `/save` files for all eighteen modes | 2026-11-29 |
 | ✅ | **v0.6.0** | `@perplexity` as the seventh default member with search-aware budgets and cited sources, one panel frame for every screen, retry and recovery fixes, versioned CLI JSON records, private exports | 2026-11-30 |
+| ✅ | **v0.7.0** | Guided free first run, model checks before the room opens, a live free-model catalog, peer-voted tournaments, `squad_ask` over MCP, an in-room session picker, and the fix for a vanished terminal leaving Squad spinning | 2026-11-30 |
 
 The full history is in [CHANGELOG.md](CHANGELOG.md).
 
