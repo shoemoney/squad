@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Forge labels unordered ballots accurately and suppresses the fusion verdict claim until a judge verdict exists.
+
 - Probe deduplicates committed evidence by event ID, renders checks before branches and explains incomplete trees.
 
 - Forecast clamps and orders finite range endpoints, omits invalid bands and waits for pooled evidence before showing its heading.

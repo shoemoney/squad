@@ -693,3 +693,32 @@ fn probe_check_precedes_its_result_rows() {
     let text = screen(&b);
     assert!(text.find("check ").unwrap() < text.find("Result yes").unwrap());
 }
+#[test]
+fn forge_does_not_call_unordered_receipts_ranking_or_show_empty_sections() {
+    assert_eq!(
+        forge::render(&Default::default()),
+        ["FORGE", "Waiting for committed state"]
+    );
+    let mut v = forge::View::default();
+    v.artifacts.insert(
+        EventId::new(),
+        artifact(ContestId::new(), "forge.rank", json!({})),
+    );
+    let rows = forge::render(&v);
+    assert!(!rows.contains(&"RANKING".into()));
+    assert!(rows.contains(&"BALLOTS".into()));
+}
+#[test]
+fn forge_no_judge_means_no_fusion_claim() {
+    let mut v = forge::View::default();
+    let body = json!({"winner":"alpha","reason":"unjudged","body":"Draft retained","tally":{"scores":[],"bestOriginal":"alpha","fusers":[],"maxWords":200},"provenance":[],"sources":{},"handledFlaws":[],"notes":[],"verdict":null,"skipped":[],"ballotMaps":{}});
+    let report = validation::decode::<squad_protocol::forge::ForgeReport>(&body);
+    assert!(report.is_ok(), "{report:?}");
+    v.artifacts.insert(
+        EventId::new(),
+        artifact(ContestId::new(), "forge.report", body),
+    );
+    let text = forge::render(&v).join("\n");
+    assert!(text.contains("Draft retained"));
+    assert!(!text.contains("No fusion beat it"));
+}
