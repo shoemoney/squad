@@ -358,7 +358,8 @@ pub fn prepare(
     let mut expected_steps = Vec::new();
     let mut estimated = 0.;
     for step in &planned {
-        let cost = super::expected_cost::expected(tx, &priced_bindings, std::slice::from_ref(step))?;
+        let cost =
+            super::expected_cost::expected(tx, &priced_bindings, std::slice::from_ref(step))?;
         estimated += cost;
         expected_steps
             .push(serde_json::json!({"kind":step.kind,"calls":step.calls,"expectedUsd":cost}));

@@ -257,7 +257,7 @@ impl RuntimeLauncher for DefaultLauncher {
 pub fn default_launcher() -> impl RuntimeLauncher {
     DefaultLauncher
 }
-fn configured_client(config: &SquadConfig) -> Result<OpenRouterClient, RoomError> {
+pub(crate) fn configured_client(config: &SquadConfig) -> Result<OpenRouterClient, RoomError> {
     OpenRouterClient::from_config(config)
         .map_err(|e| RoomError::new(ErrorCode::CONFIG_INVALID, e.to_string()))
 }
@@ -275,6 +275,9 @@ struct Resources {
     _lock: RoomLease,
 }
 pub struct RoomHandle {
+    ping_config: SquadConfig,
+    ping_client: OpenRouterClient,
+    ping_snapshot: ResolutionSnapshot,
     resources: Mutex<Option<Resources>>,
     gate: tokio::sync::RwLock<()>,
     submissions: tokio::sync::Mutex<()>,
@@ -403,6 +406,22 @@ impl RoomHandle {
             };
             RoomError::new(code, e.to_string())
         })?;
+        if !config.ping.enabled
+            && resolution
+                .members
+                .iter()
+                .chain(std::iter::once(&resolution.judge))
+                .any(|s| s.model.is_none() && !s.configured.starts_with('~'))
+        {
+            return Err(RoomError::new(
+                ErrorCode::CONFIG_INVALID,
+                "Unknown configured model; replace it in your environment file.",
+            ));
+        }
+        let report = crate::ping::check(&client, &config, &resolution, &store, progress).await?;
+        if report.failed() {
+            return Err(report.error());
+        }
         launcher.recover_on_open_mode(&store, mode.clone(), chrono::Utc::now())?;
         let mut bindings = BTreeMap::new();
         for (index, pinned) in resolution
@@ -473,8 +492,8 @@ impl RoomHandle {
             &config,
             store.clone(),
             bus.clone(),
-            client,
-            resolution,
+            client.clone(),
+            resolution.clone(),
             mode.clone(),
         )?;
         if let Err(error) = runtime.ready().await {
@@ -482,6 +501,9 @@ impl RoomHandle {
             return Err(error);
         }
         Ok(Self {
+            ping_config: config.clone(),
+            ping_client: client.clone(),
+            ping_snapshot: resolution.clone(),
             mode,
             submissions: tokio::sync::Mutex::new(()),
             resources: Mutex::new(Some(Resources {
@@ -505,6 +527,20 @@ impl RoomHandle {
             .as_ref()
             .map(|resources| resources.store.errors())
     }
+    pub async fn ping(&self, force: bool) -> Result<crate::ping::PingReport, RoomError> {
+        let _guard = self.gate.read().await;
+        let mut config = self.ping_config.clone();
+        config.ping.enabled = true;
+        config.ping.force = force;
+        crate::ping::check(
+            &self.ping_client,
+            &config,
+            &self.ping_snapshot,
+            &self.store()?,
+            &|_| {},
+        )
+        .await
+    }
     pub async fn submit(&self, request: Request) -> RequestResult {
         self.submit_scheduled(request, true).await
     }
@@ -514,6 +550,34 @@ impl RoomHandle {
         self.submit_scheduled(request, false).await
     }
     async fn submit_scheduled(&self, request: Request, dispatch: bool) -> RequestResult {
+        if matches!(request, Request::Models) || (!dispatch && matches!(request, Request::Ping)) {
+            return RequestResult::Rejected {
+                request_id: EventId::new(),
+                error: crate::router::error(
+                    ErrorCode::INVALID_COMMAND,
+                    if matches!(request, Request::Models) {
+                        "The model picker needs a terminal. Run squad setup, or use /models in the room."
+                    } else {
+                        "Model checks require waiting. Use squad doctor, or send /ping without --no-wait."
+                    },
+                ),
+            };
+        }
+        if matches!(request, Request::Ping) {
+            return match self.ping(false).await {
+                Ok(report) => RequestResult::Internal(InternalResult::Text {
+                    text: std::iter::once("Model ping check".into())
+                        .chain(report.models.iter().map(crate::ping::PingResult::line))
+                        .chain(report.notice)
+                        .collect::<Vec<_>>()
+                        .join("\n"),
+                }),
+                Err(error) => RequestResult::Rejected {
+                    request_id: EventId::new(),
+                    error: crate::router::error(error.code, error.message),
+                },
+            };
+        }
         let _guard = self.gate.read().await;
         let _serial = self.submissions.lock().await;
         let id = crate::router::request_id(&request);

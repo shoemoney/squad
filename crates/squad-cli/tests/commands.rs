@@ -36,6 +36,7 @@ async fn invoke_provider(root: &Path, args: &[&str], server: &FakeOpenRouter) ->
     let mut command = Command::new(env!("CARGO_BIN_EXE_squad"));
     command
         .env_clear()
+        .env("SQUAD_PING", "off")
         .env("HOME", root)
         .current_dir(root)
         .env("OPENROUTER_API_KEY", "fixture")
@@ -93,6 +94,7 @@ fn invoke(root: &Path, args: &[&str], key: Option<&str>) -> Output {
     let mut command = Command::new(env!("CARGO_BIN_EXE_squad"));
     command
         .env_clear()
+        .env("SQUAD_PING", "off")
         .env("HOME", root)
         .env("HTTPS_PROXY", "http://127.0.0.1:9")
         .env("HTTP_PROXY", "http://127.0.0.1:9")
@@ -331,6 +333,8 @@ fn non_utf8_environment_never_panics_or_prints_values() {
         let temp = tempfile::tempdir().unwrap();
         let output = Command::new(env!("CARGO_BIN_EXE_squad"))
             .env_clear()
+            .env("SQUAD_PING", "off")
+            .env("SQUAD_PING", "off")
             .env("HOME", temp.path())
             .env("OPENROUTER_API_KEY", "fixture")
             .env(
@@ -465,6 +469,8 @@ fn no_home_requires_explicit_data_directory() {
     let invoke = |args: &[&str]| {
         Command::new(env!("CARGO_BIN_EXE_squad"))
             .env_clear()
+            .env("SQUAD_PING", "off")
+            .env("SQUAD_PING", "off")
             .env("OPENROUTER_API_KEY", "fixture")
             .current_dir(temp.path())
             .args(args)
@@ -577,6 +583,8 @@ fn invalid_utf8_key_has_only_the_encoding_diagnostic_for_every_command() {
     for args in [vec![], vec!["doctor"], vec!["send", "hello"]] {
         let output = Command::new(env!("CARGO_BIN_EXE_squad"))
             .env_clear()
+            .env("SQUAD_PING", "off")
+            .env("SQUAD_PING", "off")
             .env("HOME", temp.path())
             .env(
                 "OPENROUTER_API_KEY",

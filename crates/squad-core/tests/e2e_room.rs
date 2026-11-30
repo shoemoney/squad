@@ -441,6 +441,7 @@ async fn daily_max_refuses_new_calls_and_new_contest_reservations() {
 async fn alias_failure_degrades_one_member_and_persists_billed_probes_and_catalog_cache() {
     use wiremock::matchers::body_partial_json;
     let mut f = Fixture::new().await;
+    f.config.ping.enabled = false; // Explicitly exercise the opt-out legacy degradation path.
     f.config.agents[0].model = "~fixture/offline-latest".into();
     Mock::given(method("POST"))
         .and(path("/api/v1/chat/completions"))
@@ -532,7 +533,11 @@ async fn admitted_debate_restarts_before_dispatch_and_finishes_without_duplicate
     assert_eq!(f.fake.captured_bodies().await.len(), 9);
     assert_eq!(
         f.db()
-            .query_row("SELECT COUNT(*) FROM attempts", [], |r| r.get::<_, i64>(0))
+            .query_row(
+                "SELECT COUNT(*) FROM attempts WHERE target NOT LIKE 'ping:%'",
+                [],
+                |r| r.get::<_, i64>(0)
+            )
             .unwrap(),
         9
     );

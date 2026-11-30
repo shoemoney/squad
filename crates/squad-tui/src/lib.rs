@@ -35,3 +35,4 @@ pub mod help;
 pub mod palette;
 
 pub mod session_picker;
+pub mod wizard;

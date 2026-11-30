@@ -8,7 +8,7 @@ pub fn run(data_dir: &Path, config: Option<&SquadConfig>) -> Result<String, Stri
         return Ok("No startup snapshot. Open the room to resolve models.\n".into());
     }
     let db = open_readonly(data_dir).map_err(|_| "Could not read model cache.".to_owned())?;
-    let mut query = db.prepare("SELECT nick,requested_slug,resolved_slug,role FROM models ORDER BY CASE role WHEN 'member' THEN 0 ELSE 1 END,roster_order").map_err(|_| "Could not read model cache.".to_owned())?;
+    let mut query = db.prepare("SELECT nick,requested_slug,resolved_slug,role,pricing_json FROM models ORDER BY CASE role WHEN 'member' THEN 0 ELSE 1 END,roster_order").map_err(|_| "Could not read model cache.".to_owned())?;
     let rows = query
         .query_map([], |row| {
             Ok((
@@ -16,14 +16,25 @@ pub fn run(data_dir: &Path, config: Option<&SquadConfig>) -> Result<String, Stri
                 row.get::<_, String>(1)?,
                 row.get::<_, String>(2)?,
                 row.get::<_, String>(3)?,
+                row.get::<_, String>(4)?,
             ))
         })
         .map_err(|_| "Could not read model cache.".to_owned())?;
     let mut text = String::new();
+    let mut any_free = false;
     for row in rows {
-        let (nick, configured, resolved, role) =
+        let (nick, configured, resolved, role, pricing) =
             row.map_err(|_| "Could not read model cache.".to_owned())?;
-        let _ = writeln!(text, "{nick} ({role}): {configured} -> {resolved}");
+        let free =
+            squad_protocol::pricing_is_free(&serde_json::from_str(&pricing).unwrap_or_default());
+        any_free |= free;
+        let _ = writeln!(
+            text,
+            "{nick} ({role}): {configured} -> {resolved} free={free}"
+        );
+    }
+    if any_free {
+        let _ = writeln!(text, "{}", squad_core::ping::FREE_NOTICE);
     }
     if text.is_empty() {
         text.push_str("No startup snapshot. Open the room to resolve models.\n");

@@ -58,7 +58,9 @@ impl Palette {
             }
             // Aliases are real bindings; retain their key and contextual dispatch.
             let mut unavailable = None;
-            if matches!(
+            if binding.context == Some(HelpContext::ScanConsent) {
+                unavailable = Some("Use squad setup to choose model scan options".into());
+            } else if matches!(
                 binding.action,
                 Action::Retry | Action::Regenerate | Action::Confirm
             ) {

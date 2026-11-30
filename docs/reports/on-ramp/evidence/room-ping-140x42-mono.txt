@@ -1,0 +1,42 @@
+╭ Model ping · Esc Close · ? Help ─────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Model ping check                                                                                                                         │
+│ ernie [free]: ok (checked 0 min ago)                                                                                                     │
+│ super [free]: ok (checked 0 min ago)                                                                                                     │
+│ ultra [free]: ok (checked 0 min ago)                                                                                                     │
+│ lightning [free]: ok (checked 0 min ago)                                                                                                 │
+│ gemma [free]: ok (checked 0 min ago)                                                                                                     │
+│ particle [free]: ok (checked 0 min ago)                                                                                                  │
+│ flint [free]: ok (checked 0 min ago)                                                                                                     │
+│ judge [free]: ok (checked 0 min ago)                                                                                                     │
+│ Using free models. Have fun, but they are limited and not reliable.                                                                      │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

@@ -90,6 +90,7 @@ fn doctor(root: &std::path::Path, extra: &[(&str, &str)], args: &[&str]) -> (boo
     let mut command = Command::new(env!("CARGO_BIN_EXE_squad"));
     command
         .env_clear()
+        .env("SQUAD_PING", "off")
         .env("HOME", root)
         .current_dir(root)
         .env("OPENROUTER_API_KEY", "DOCTOR-SENTINEL-KEY")
@@ -226,7 +227,7 @@ fn invalid_values_report_exact_diagnostics_and_independent_checks_continue() {
     for expected in [
         "Configuration: FAIL - SQUAD_BANNERS must be on, compact, or off.",
         "Configuration: FAIL - SQUAD_FX must be full, lite, or off.",
-        "Configuration: FAIL - SQUAD_DAILY_MAX_USD must be a positive finite number.",
+        "Configuration: FAIL - SQUAD_DAILY_MAX_USD must be a nonnegative finite number.",
         "Configuration: FAIL - SQUAD_GRILL_ROUNDS must be an integer from 1 to 10.",
         "Configuration: FAIL - SQUAD_PLAN_WORDS must be a positive integer.",
     ] {
@@ -293,6 +294,7 @@ async fn contest_diagnostics_keep_trace_identities_and_exclude_private_context()
             reasoning_effort: None,
         })
         .collect();
+    config.ping.enabled = false;
     config.judge.model = "m/x".into();
     config.budget.debate_confirm_usd = 0.;
     config.budget.daily_max_usd = 100.;

@@ -3,6 +3,7 @@ pub mod banner;
 pub mod bus;
 pub mod export;
 pub mod orchestrator;
+pub mod ping;
 pub mod prompts;
 pub mod room;
 pub mod router;

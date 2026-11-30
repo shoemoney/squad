@@ -166,6 +166,23 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         ))
         .render(geometry.status, buffer);
     }
+    let free: Vec<_> = app
+        .session
+        .snapshot
+        .models
+        .iter()
+        .filter(|m| m.free())
+        .map(|m| match &m.nick {
+            squad_protocol::Actor::Member(n) => n.to_string(),
+            squad_protocol::Actor::Judge => "judge".into(),
+            _ => String::new(),
+        })
+        .collect();
+    if !free.is_empty() {
+        Paragraph::new(format!(" SQUAD · FREE: {}", free.join(", ")))
+            .style(theme.quiet_chrome())
+            .render(geometry.status, buffer);
+    }
     let spend = &app.session.snapshot.daily_spend;
     let budget = crate::widgets::budget::DailySpendView {
         day: spend.day.clone(),
@@ -176,14 +193,28 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         refusal: None,
     };
     let spend_area = geometry.spend;
-    let budget_rects = crate::widgets::budget::render_effect(
-        &budget,
-        spend_area,
-        buffer,
-        &theme.palette,
-        app.fx.caps().level,
-        now,
-    );
+    let budget_rects = if !app.session.snapshot.models.is_empty()
+        && app
+            .session
+            .snapshot
+            .models
+            .iter()
+            .all(squad_protocol::Model::free)
+        && spend.spent_usd == 0.0
+        && spend.reserved_usd == 0.0
+        && spend.unknown_calls == 0
+    {
+        crate::widgets::budget::render_free(spend_area, buffer)
+    } else {
+        crate::widgets::budget::render_effect(
+            &budget,
+            spend_area,
+            buffer,
+            &theme.palette,
+            app.fx.caps().level,
+            now,
+        )
+    };
     let mut transcript_area = geometry.transcript;
     let participants_area = geometry.participants;
     let active = app.session.debates.values().find(|v| {
@@ -552,16 +583,29 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         preflight::render_themed(&view, &source, rect, frame.buffer_mut(), &theme);
     }
     if let Some(text) = &app.transient {
-        dialog = Some(geometry.transcript);
-        Clear.render(geometry.transcript, frame.buffer_mut());
-        // Command output is often a Markdown report: draw it, never its literal markers.
-        Paragraph::new(crate::markdown::rendered_lines(
-            text,
-            usize::from(geometry.transcript.width.saturating_sub(4)),
-        ))
-        .wrap(Wrap { trim: false })
-        .block(theme.overlay("Esc / q close"))
-        .render(geometry.transcript, frame.buffer_mut());
+        let ping = text.starts_with("Model ping check\n");
+        let target = if ping { area } else { geometry.transcript };
+        Clear.render(target, frame.buffer_mut());
+        let content = if ping {
+            text.lines()
+                .map(|line| {
+                    line.chars()
+                        .take(usize::from(area.width.saturating_sub(2)))
+                        .collect::<String>()
+                })
+                .collect::<Vec<_>>()
+                .join("\n")
+        } else {
+            text.clone()
+        };
+        Paragraph::new(content)
+            .wrap(Wrap { trim: false })
+            .block(theme.overlay(if ping {
+                "Model ping · Esc Close · ? Help"
+            } else {
+                "Esc Close"
+            }))
+            .render(target, frame.buffer_mut());
     }
     if let Some(path) = &mut app.export_path {
         dialog = Some(geometry.transcript.union(geometry.input));
@@ -813,7 +857,17 @@ fn participant_models(app: &App) -> Vec<crate::widgets::participants::Participan
                 .find(|m| m.nick == squad_protocol::Actor::Member(nick.clone()))
                 .map(|m| m.resolved_slug.to_string())
                 .unwrap_or_else(|| latest.as_ref().map_or(String::new(), |v| v.0.clone()));
-            let version = crate::widgets::participants::short_version(&model);
+            let version = if app
+                .session
+                .snapshot
+                .models
+                .iter()
+                .any(|m| m.nick == squad_protocol::Actor::Member(nick.clone()) && m.free())
+            {
+                "FREE".into()
+            } else {
+                crate::widgets::participants::short_version(&model)
+            };
             crate::widgets::participants::ParticipantView {
                 nick: nick.to_string(),
                 version,

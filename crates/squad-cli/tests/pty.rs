@@ -1,3 +1,4 @@
+#![allow(clippy::duplicate_mod)] // The offline and streamed fixtures share wire helpers.
 //! Real-binary tests inside a pseudo-terminal: startup, a streamed round trip,
 //! terminal restoration, hangup mid-stream and degraded terminals. Every wait is
 //! a deadline on rendered screen content, never a fixed sleep.
@@ -86,12 +87,18 @@ impl Pty {
             CommandBuilder::new(env!("CARGO_BIN_EXE_squad"))
         };
         command.env_clear();
+        if provider.is_some() {
+            command.env("SQUAD_PING", "off");
+        }
         command.env("HOME", root);
         command.env("TERM", "xterm-256color");
         command.env("PATH", "/usr/bin:/bin");
         command.cwd(root);
         command.arg("--data-dir");
         command.arg(root.join("data"));
+        if let Some((_, subcommand)) = extra.iter().find(|(key, _)| *key == "SQUAD_PTY_COMMAND") {
+            command.arg(*subcommand);
+        }
         // Recovery tests explicitly resume the last session after the first launch.
         if root.join("data/sessions.db").exists() {
             command.arg("-r");
@@ -768,39 +775,27 @@ async fn hangup_mid_stream_exits_leaves_the_store_sound_and_the_next_start_recov
 }
 
 #[test]
-fn missing_key_prints_the_message_and_never_enters_the_alternate_screen() {
+fn missing_key_starts_masked_wizard_and_quit_restores_terminal_without_saving() {
     if pty_deadline::run_test(
-        "missing_key_prints_the_message_and_never_enters_the_alternate_screen",
+        "missing_key_starts_masked_wizard_and_quit_restores_terminal_without_saving",
     ) {
         return;
     }
     let root = tempfile::tempdir().unwrap();
     let mut pty = Pty::spawn(root.path(), None, &[]);
+    pty.wait_for("setup key screen", |screen| {
+        screen.contains("Creating a key is free") && screen.contains("Esc Quit")
+    });
+    pty.send(b"offline-masked-value");
+    pty.wait_for("masked field", |screen| screen.contains("•••"));
+    assert!(!String::from_utf8_lossy(&pty.raw()).contains("offline-masked-value"));
+    pty.send(b"\x1b");
     let status = pty.wait_exit();
-    assert_eq!(status.exit_code(), 3);
-    let screen = pty.contents();
-    assert!(
-        screen
-            .contains("OPENROUTER_API_KEY is required. Add it to .env or the process environment."),
-        "screen was:\n{screen}"
-    );
-    for expected in [
-        "https://openrouter.ai/keys",
-        "OS config file:",
-        "Setup file:",
-        "set -C",
-        "squad doctor",
-    ] {
-        assert!(
-            String::from_utf8_lossy(&pty.raw()).contains(expected),
-            "missing {expected}"
-        );
-    }
+    assert_eq!(status.exit_code(), 130);
+    assert!(!root.path().join(".config/squad/.env").exists());
     let raw = pty.raw();
-    assert!(
-        last(&raw, b"\x1b[?1049h").is_none(),
-        "alternate screen never entered"
-    );
+    assert!(last(&raw, b"\x1b[?1049h").is_some());
+    assert!(last(&raw, b"\x1b[?1049l").is_some());
     assert!(pty.cooked(), "terminal left in cooked mode");
 }
 
@@ -1217,6 +1212,338 @@ async fn signal_mid_stream_restart_accounts_each_provider_call_once() {
         1,
         "one recovery dispatch"
     );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn default_roster_upgrade_notice_stays_visible_before_any_provider_call() {
+    if pty_deadline::run_test(
+        "default_roster_upgrade_notice_stays_visible_before_any_provider_call",
+    ) {
+        return;
+    }
+    let server = provider(vec![]).await;
+    let root = tempfile::tempdir().unwrap();
+    let base = server.base_url();
+}
+
+#[path = "../../squad-agents/tests/support/offline/mod.rs"]
+mod onramp_provider;
+
+fn onramp_capture(name: &str, pty: &Pty) {
+    if let Some(directory) = std::env::var_os("SQUAD_ONRAMP_EVIDENCE") {
+        let path = std::path::PathBuf::from(directory);
+        std::fs::create_dir_all(&path).unwrap();
+        std::fs::write(
+            path.join(format!("{name}.txt")),
+            pty.contents()
+                .lines()
+                .map(str::trim_end)
+                .collect::<Vec<_>>()
+                .join("\n")
+                + "\n",
+        )
+        .unwrap();
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn wizard_free_path_and_room_picker_work_at_both_sizes() {
+    if pty_deadline::run_test("wizard_free_path_and_room_picker_work_at_both_sizes") {
+        return;
+    }
+    for (width, height, theme) in [
+        (80, 24, "dark"),
+        (140, 42, "dark"),
+        (80, 24, "light"),
+        (140, 42, "light"),
+        (80, 24, "mono"),
+        (140, 42, "mono"),
+    ] {
+        let server = onramp_provider::OfflineServer::start("wizard-free", 0, 0)
+            .await
+            .unwrap();
+        let root = tempfile::tempdir().unwrap();
+        let mut pty = Pty::spawn_sized(
+            root.path(),
+            None,
+            &[
+                ("OPENROUTER_BASE_URL", &server.base_url),
+                ("SQUAD_THEME", theme),
+                ("SQUAD_FX", "off"),
+            ],
+            width,
+            height,
+        );
+        pty.wait_for("key wizard", |s| s.contains("Creating a key is free"));
+        onramp_capture(&format!("wizard-key-{width}x{height}-{theme}"), &pty);
+        pty.send(b"fixture-key\r");
+        pty.wait_for("free model checklist", |s| {
+            s.contains("Choose models")
+                && s.contains("smartest free one")
+                && s.contains("FREE")
+                && s.contains("paid models need credits")
+        });
+        let screen = pty.contents();
+        assert!(screen.contains("FREE") && screen.contains("paid models need credits"));
+        assert!(server.ping_requests().iter().all(|m| m.ends_with(":free")));
+        onramp_capture(&format!("wizard-picker-{width}x{height}-{theme}"), &pty);
+        pty.send(b"\r");
+        pty.wait_for("free room", |s| s.contains("FREE:") && s.contains("Input"));
+        onramp_capture(&format!("free-room-{width}x{height}-{theme}"), &pty);
+        let config = root.path().join(".config/squad/.env");
+        assert!(config.is_file());
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(
+                std::fs::metadata(&config).unwrap().permissions().mode() & 0o777,
+                0o600
+            );
+        }
+        pty.send(b"/ping\r");
+        pty.wait_for("room ping table", |s| {
+            s.contains("Model ping check") && s.contains("judge") && s.contains("checked 0 min ago")
+        });
+        onramp_capture(&format!("room-ping-{width}x{height}-{theme}"), &pty);
+        pty.send(b"\x1b");
+        pty.wait_for("ping table closed", |s| {
+            !s.contains("Model ping check") && s.contains("Input")
+        });
+        pty.send(b"/models\r");
+        pty.wait_for("room model picker", |s| s.contains("Choose models"));
+        pty.send(b"q");
+        pty.wait_for("room after picker cancel", |s| {
+            s.contains("FREE:") && s.contains("Input")
+        });
+        pty.send(b"\x03");
+        assert_eq!(pty.wait_exit().exit_code(), 0);
+        assert!(pty.cooked());
+        assert!(!String::from_utf8_lossy(&pty.raw()).contains("fixture-key"));
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn wizard_rejected_key_retries_and_quit_leaves_no_config() {
+    if pty_deadline::run_test("wizard_rejected_key_retries_and_quit_leaves_no_config") {
+        return;
+    }
+    let server = onramp_provider::OfflineServer::start("wizard-free", 0, 0)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let mut pty = Pty::spawn(
+        root.path(),
+        None,
+        &[
+            ("OPENROUTER_BASE_URL", &server.base_url),
+            ("SSH_CONNECTION", "fixture"),
+        ],
+    );
+    pty.wait_for("key wizard", |s| s.contains("Creating a key is free"));
+    pty.send(b"o");
+    pty.wait_for("browser fallback", |s| s.contains("Copy this link"));
+    pty.send(b"bad-fixture-key\r");
+    pty.wait_for("rejected key", |s| s.contains("Key rejected"));
+    pty.send(b"fixture-key\r");
+    pty.wait_for("model picker", |s| s.contains("Choose models"));
+    pty.send(b"q");
+    assert_eq!(pty.wait_exit().exit_code(), 130);
+    assert!(!root.path().join(".config/squad/.env").exists());
+    let raw = pty.raw();
+    let output = String::from_utf8_lossy(&raw);
+    assert!(!output.contains("bad-fixture-key") && !output.contains("fixture-key"));
+    assert!(pty.cooked());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn wizard_all_failed_picker_has_retry_back_and_quit() {
+    if pty_deadline::run_test("wizard_all_failed_picker_has_retry_back_and_quit") {
+        return;
+    }
+    let server = onramp_provider::OfflineServer::start("wizard-all-fail", 0, 0)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let mut pty = Pty::spawn_sized(
+        root.path(),
+        None,
+        &[("OPENROUTER_BASE_URL", &server.base_url)],
+        80,
+        24,
+    );
+    pty.wait_for("key wizard", |s| s.contains("Creating a key is free"));
+    pty.send(b"fixture-key\r");
+    pty.wait_for("failed picker", |s| {
+        s.contains("Choose models") && s.contains("not found")
+    });
+    pty.send(b"\r");
+    pty.wait_for("minimum selection remedy", |s| s.contains("choose 1 to 12"));
+    onramp_capture("wizard-all-failed-80x24", &pty);
+    pty.send(b"\x1b");
+    pty.wait_for("back to key", |s| {
+        s.contains("OpenRouter key") && s.contains("Nothing saved")
+    });
+    pty.send(b"\x1b");
+    assert_eq!(pty.wait_exit().exit_code(), 130);
+    assert!(!root.path().join(".config/squad/.env").exists());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn wizard_paid_scan_needs_consent_and_enforces_twelve_seats() {
+    if pty_deadline::run_test("wizard_paid_scan_needs_consent_and_enforces_twelve_seats") {
+        return;
+    }
+    let server = onramp_provider::OfflineServer::start("wizard-paid", 0, 0)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let mut pty = Pty::spawn_sized(
+        root.path(),
+        None,
+        &[("OPENROUTER_BASE_URL", &server.base_url)],
+        80,
+        24,
+    );
+    pty.wait_for("key wizard", |s| s.contains("Creating a key is free"));
+    pty.send(b"fixture-key\r");
+    pty.wait_for("paid scan consent", |s| s.contains("Include paid defaults"));
+    assert!(server.ping_requests().is_empty());
+    onramp_capture("paid-scan-consent-80x24", &pty);
+    pty.send(b"a");
+    pty.wait_for("paid candidates", |s| {
+        s.contains("Choose models") && s.contains("PAID")
+    });
+    pty.send(b"\r");
+    pty.wait_for("maximum remedy", |s| {
+        s.contains("Selected 14") && s.contains("1 to 12")
+    });
+    onramp_capture("picker-too-many-80x24", &pty);
+    pty.send(b"f\r");
+    pty.wait_for("free room after paid scan", |s| {
+        s.contains("FREE:") && s.contains("Input")
+    });
+    let session = squad_cli::sessions::select(&root.path().join("data"), Some(""), false).unwrap();
+    let db = rusqlite::Connection::open(session.data_dir.join("squad.db")).unwrap();
+    let paid: i64 = db
+        .query_row("SELECT SUM(spent_micros) FROM spend_daily", [], |r| {
+            r.get(0)
+        })
+        .unwrap();
+    assert!(
+        paid > 0,
+        "approved paid scans remain in this room's spend totals"
+    );
+    pty.send(b"\x03");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    let fresh = tempfile::tempdir().unwrap();
+    let mut quit = Pty::spawn_sized(
+        fresh.path(),
+        None,
+        &[("OPENROUTER_BASE_URL", &server.base_url)],
+        140,
+        42,
+    );
+    quit.wait_for("key", |s| s.contains("Creating a key is free"));
+    quit.send(b"fixture-key\r");
+    quit.wait_for("consent", |s| s.contains("Include paid defaults"));
+    quit.send(b"q");
+    assert_eq!(quit.wait_exit().exit_code(), 130);
+    assert!(!fresh.path().join(".config/squad/.env").exists());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn startup_ping_recovery_cases_at_both_sizes() {
+    if pty_deadline::run_test("startup_ping_recovery_cases_at_both_sizes") {
+        return;
+    }
+    for (scenario, reason, theme, can_continue) in [
+        ("ping-member-failed", "not found", "dark", true),
+        ("ping-rate-limited", "rate limited", "light", true),
+        ("ping-timeout", "timed out", "mono", true),
+        ("wizard-all-fail", "not found", "dark", false),
+    ] {
+        for (width, height) in [(80, 24), (140, 42)] {
+            let server = onramp_provider::OfflineServer::start(scenario, 0, 0)
+                .await
+                .unwrap();
+            let root = tempfile::tempdir().unwrap();
+            let mut owned = server
+                .environment()
+                .lines()
+                .filter_map(|s| s.strip_prefix("export ")?.split_once('='))
+                .map(|(k, v)| (k.to_owned(), v.trim_matches('\'').to_owned()))
+                .collect::<Vec<_>>();
+            owned.extend([
+                ("SQUAD_PING".into(), "on".into()),
+                ("SQUAD_PING_TIMEOUT_SECONDS".into(), "1".into()),
+                ("SQUAD_THEME".into(), theme.into()),
+            ]);
+            let extra = owned
+                .iter()
+                .map(|(k, v)| (k.as_str(), v.as_str()))
+                .collect::<Vec<_>>();
+            let mut pty = Pty::spawn_sized(root.path(), None, &extra, width, height);
+            pty.wait_for("ping recovery", |s| {
+                s.contains("Model check needs attention")
+                    && s.contains(reason)
+                    && s.contains("r Retry")
+                    && s.contains("q Quit")
+            });
+            let text = pty.contents();
+            assert_eq!(text.contains("c Continue"), can_continue);
+            assert!(text.contains("r Retry") && text.contains("q Quit"));
+            if !can_continue {
+                assert!(text.contains("at least 1 working member"));
+            }
+            onramp_capture(&format!("{scenario}-{width}x{height}-{theme}"), &pty);
+            if scenario == "ping-member-failed" {
+                pty.send(b"c");
+                pty.wait_for("explicit continue without failed member", |s| {
+                    s.contains("Input") && !s.contains("Model check needs attention")
+                });
+                pty.send(b"\x03");
+                assert_eq!(pty.wait_exit().exit_code(), 0);
+            } else {
+                pty.send(b"q");
+                assert_eq!(pty.wait_exit().exit_code(), 130);
+            }
+            assert!(pty.cooked());
+        }
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn setup_command_with_a_valid_key_opens_the_picker_then_the_room() {
+    if pty_deadline::run_test("setup_command_with_a_valid_key_opens_the_picker_then_the_room") {
+        return;
+    }
+    let server = onramp_provider::OfflineServer::start("wizard-free", 0, 0)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let mut pty = Pty::spawn_sized(
+        root.path(),
+        None,
+        &[
+            ("OPENROUTER_BASE_URL", &server.base_url),
+            ("OPENROUTER_API_KEY", "fixture-key"),
+            ("SQUAD_PTY_COMMAND", "setup"),
+        ],
+        80,
+        24,
+    );
+    pty.wait_for("CLI model picker", |s| {
+        s.contains("Choose models") && s.contains("FREE")
+    });
+    pty.send(b"\r");
+    pty.wait_for("room after squad setup", |s| {
+        s.contains("FREE:") && s.contains("Input")
+    });
+    assert_eq!(server.ping_requests().len(), 8);
+    onramp_capture("setup-command-room-80x24", &pty);
+    pty.send(b"\x03");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert!(pty.cooked());
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

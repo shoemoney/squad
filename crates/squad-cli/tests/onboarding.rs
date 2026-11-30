@@ -8,6 +8,7 @@ use std::{
 fn invoke(root: &Path, args: &[&str], key: bool) -> Output {
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_squad"));
     cmd.env_clear()
+        .env("SQUAD_PING", "off")
         .env("HOME", root)
         .current_dir(root)
         .args(args);
@@ -113,6 +114,7 @@ fn doctor_failures_have_adjacent_fixes() {
     std::fs::write(&blocked, "block").unwrap();
     let output = Command::new(env!("CARGO_BIN_EXE_squad"))
         .env_clear()
+        .env("SQUAD_PING", "off")
         .env("HOME", root.path())
         .env("SQUAD_ROUNDS", "0")
         .current_dir(root.path())
@@ -270,6 +272,7 @@ async fn online_doctor_failures_each_have_a_fix() {
         let output = tokio::task::spawn_blocking(move || {
             Command::new(env!("CARGO_BIN_EXE_squad"))
                 .env_clear()
+                .env("SQUAD_PING", "off")
                 .env("HOME", root.path())
                 .env("OPENROUTER_API_KEY", "offline-fixture-key")
                 .env("OPENROUTER_BASE_URL", url)

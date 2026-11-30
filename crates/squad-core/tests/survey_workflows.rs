@@ -544,6 +544,7 @@ async fn restart_after_assignment_reuses_sources_and_completes_each_call_once() 
 async fn daily_max_refuses_survey_before_any_provider_call() {
     let mut f = Fixture::new().await;
     f.config.budget.daily_max_usd = 0.001;
+    f.config.ping.enabled = false;
     let room = f.open(OpenMode::Interactive).await;
     let result = room
         .submit(request(&f.config, "@all $survey Which checks help?"))

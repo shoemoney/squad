@@ -448,10 +448,8 @@ impl TerminalGuard {
             ..self.capabilities
         }
     }
-    pub(crate) fn filter_event(
-        &mut self,
-        event: crossterm::event::Event,
-    ) -> Vec<crossterm::event::Event> {
+    /// Route terminal capability replies before startup or wizard input sees them.
+    pub fn filter_event(&mut self, event: crossterm::event::Event) -> Vec<crossterm::event::Event> {
         self.replies.push(event)
     }
     pub(crate) fn take_replies(&mut self) -> BackgroundReplies {

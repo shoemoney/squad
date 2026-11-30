@@ -31,6 +31,16 @@ mod tune;
 
 pub const SCENARIOS: &[&str] = &[
     "happy",
+    "ping-all-pass",
+    "ping-member-failed",
+    "ping-rate-limited",
+    "ping-timeout",
+    "wizard-free",
+    "wizard-paid",
+    "wizard-bad-key",
+    "wizard-all-fail",
+    "ping-free",
+    "ping-mixed",
     "slow",
     "auth-401",
     "rate-429",
@@ -120,7 +130,12 @@ struct Contracts {
 
 /// Completion traffic seen by the fixture: `(model, HTTP status served)` in arrival order.
 #[derive(Default)]
-struct Traffic(std::sync::Mutex<Vec<(String, u16)>>);
+struct Traffic(
+    std::sync::Mutex<Vec<(String, u16)>>,
+    std::sync::Mutex<Vec<String>>,
+    std::sync::atomic::AtomicUsize,
+    std::sync::atomic::AtomicUsize,
+);
 
 pub struct OfflineServer {
     pub base_url: String,
@@ -183,6 +198,12 @@ impl OfflineServer {
             .count()
     }
     /// Every completion request so far as `(model, status served)`, oldest first.
+    pub fn max_ping_concurrency(&self) -> usize {
+        self.traffic.3.load(std::sync::atomic::Ordering::Relaxed)
+    }
+    pub fn ping_requests(&self) -> Vec<String> {
+        self.traffic.1.lock().unwrap().clone()
+    }
     pub fn chat_log(&self) -> Vec<(String, u16)> {
         self.traffic.0.lock().unwrap().clone()
     }
@@ -216,6 +237,25 @@ pub fn catalog_for(members: usize) -> Value {
             "supported_parameters":["reasoning","include_reasoning","max_tokens","temperature","structured_outputs","web_search_options"],
             "pricing":{"prompt":"0.000003","completion":"0.000015","web_search":"0.018","request":"0"}
         }));
+    }
+    json!({"data":data})
+}
+
+fn setup_catalog(members: usize) -> Value {
+    let mut data = catalog_for(members)["data"].as_array().unwrap().clone();
+    for c in squad_protocol::roster::picker_candidates() {
+        let id = c.id.trim_start_matches('~');
+        let slugs = if c.id == id {
+            vec![id]
+        } else {
+            vec![c.id.as_str(), id]
+        };
+        for slug in slugs {
+            if data.iter().any(|v| v["id"] == slug) {
+                continue;
+            }
+            data.push(json!({"id":slug,"name":"Setup fixture","context_length":1000000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning","tools"],"pricing":{"prompt":if c.free {"0"}else{"0.000001"},"completion":if c.free {"0"}else{"0.000002"}}}));
+        }
     }
     json!({"data":data})
 }
@@ -339,7 +379,7 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
 }
 /// `soak`: the happy contracts, but an ordinary member reply is a substantial Markdown answer.
 fn soak_answer(body: &[u8], contracts: &Contracts, nth: u32) -> ResponseTemplate {
-    let reply = answer(body, contracts);
+    let reply = answer(body, contracts, "soak");
     if !(reply.sse && reply.body.contains("SOURCE_fixture/")) {
         return reply;
     }
@@ -408,13 +448,29 @@ async fn serve(
         ResponseTemplate::new(200).set_body_json(
             json!({"reached":contracts.barrier_reached.load(std::sync::atomic::Ordering::SeqCst)}),
         )
-    } else if path == "/api/v1/key" {
-        ResponseTemplate::new(if scenario == "auth-401" { 401 } else { 200 }).set_body_json(
-            json!({"data":{"label":"Offline fixture","is_free_tier":false,"limit":200,"usage":0}}),
-        )
     } else if path.starts_with("/api/v1/models") {
-        ResponseTemplate::new(if scenario == "catalog-down" { 503 } else { 200 })
-            .set_body_json(catalog_for(members))
+        ResponseTemplate::new(if scenario == "catalog-down" { 503 } else { 200 }).set_body_json({
+            let mut catalog = if scenario.starts_with("wizard-") {
+                setup_catalog(members)
+            } else {
+                catalog_for(members)
+            };
+            if scenario == "ping-free" || scenario == "ping-mixed" {
+                for model in catalog["data"].as_array_mut().unwrap() {
+                    if scenario == "ping-free" || model["id"] == "fixture/member0" {
+                        model["pricing"] =
+                            json!({"prompt":"0","completion":"0","request":"0","web_search":"0"});
+                    }
+                }
+            }
+            catalog
+        })
+    } else if path.starts_with("/api/v1/key") {
+        if scenario == "wizard-bad-key" || headers.contains("bad-fixture-key") {
+            provider_error(401)
+        } else {
+            ResponseTemplate::new(200).set_body_json(json!({"data":{"is_free_tier":scenario!="wizard-paid","limit_remaining":if scenario=="wizard-paid" {100.0}else{0.0}}}))
+        }
     } else if path.starts_with("/api/v1/generation") {
         if scenario == "accounting-timeout" {
             tokio::time::sleep(Duration::from_secs(3600)).await;
@@ -423,6 +479,50 @@ async fn serve(
     } else if path == "/api/v1/chat/completions" {
         let v: Value = serde_json::from_slice(body).unwrap_or(Value::Null);
         let model = v["model"].as_str().unwrap_or("").to_owned();
+        if v["stream"] == false {
+            if v["messages"][0]["content"]
+                .as_str()
+                .is_some_and(|s| s.starts_with("Answer with one word"))
+            {
+                traffic.1.lock().unwrap().push(model.clone());
+            }
+            let active = traffic.2.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
+            traffic
+                .3
+                .fetch_max(active, std::sync::atomic::Ordering::Relaxed);
+            let target = model == "fixture/member0";
+            let visible = if v["messages"][0]["content"]
+                .as_str()
+                .is_some_and(|s| s.starts_with("Answer with one word"))
+                && v["max_tokens"].as_u64().unwrap_or(0) < 2048
+            {
+                ""
+            } else {
+                "Ping!"
+            };
+            let mut ping_usage = usage();
+            if scenario == "ping-free"
+                || (scenario == "ping-mixed" && target)
+                || model.ends_with(":free")
+                || model == "openrouter/free"
+            {
+                ping_usage["cost"] = json!(0.0);
+            }
+
+            let response = if scenario == "wizard-all-fail"
+                || (target && scenario == "ping-member-failed")
+            {
+                provider_error(404)
+            } else if target && scenario == "ping-rate-limited" {
+                provider_error(429)
+            } else {
+                ResponseTemplate::new(200).set_body_json(json!({"id":GENERATION,"model":model.trim_start_matches('~'),"choices":[{"message":{"content":visible}}],"usage":ping_usage})).set_delay(if target && scenario == "ping-timeout" { Duration::from_secs(60) } else if scenario=="ping-all-pass" {Duration::from_millis(delay_ms)} else { Duration::ZERO })
+            };
+            tokio::time::sleep(response.delay).await;
+            traffic.2.fetch_sub(1, std::sync::atomic::Ordering::Relaxed);
+            socket.write_all(format!("HTTP/1.1 {} Fixture\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{}",response.status,response.body.len(),response.body).as_bytes()).await?;
+            return Ok(());
+        }
         // Claim the slot now so concurrent requests are counted in arrival order.
         let (slot, nth) = {
             let mut seen = traffic.0.lock().unwrap();

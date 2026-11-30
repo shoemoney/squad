@@ -16,6 +16,7 @@ pub type StartupTerminal = Terminal<CrosstermBackend<crate::terminal::TerminalOu
 #[derive(Clone, Debug)]
 pub struct SeatProgress {
     pub nick: String,
+    pub free: bool,
     pub result: Result<String, String>,
 }
 
@@ -28,11 +29,15 @@ struct StartupSeat {
 pub struct StartupScreen {
     notice: Option<String>,
     seats: Vec<StartupSeat>,
+    free: Vec<String>,
+    catalog_status: Option<String>,
 }
 impl StartupScreen {
     pub fn new(config: &SquadConfig) -> Self {
         Self {
             notice: None,
+            free: Vec::new(),
+            catalog_status: None,
             seats: config
                 .agents
                 .iter()
@@ -49,7 +54,14 @@ impl StartupScreen {
                 .collect(),
         }
     }
+    /// Integration seam for the independently supplied catalog status.
+    pub fn set_catalog_status(&mut self, status: Option<String>) {
+        self.catalog_status = status;
+    }
     pub fn update(&mut self, progress: SeatProgress) {
+        if progress.free && !self.free.contains(&progress.nick) {
+            self.free.push(progress.nick.clone());
+        }
         if let Some(seat) = self
             .seats
             .iter_mut()
@@ -66,7 +78,7 @@ impl StartupScreen {
                 .render(area, buffer);
             return;
         }
-        let mode = if usize::from(area.height) >= self.seats.len() + 10 {
+        let mode = if usize::from(area.height) >= self.seats.len() + 12 {
             squad_core::banner::BannerMode::Compact
         } else {
             squad_core::banner::BannerMode::Off
@@ -82,6 +94,10 @@ impl StartupScreen {
             )),
             Line::from(""),
         ]);
+        // Catalog status slot: no row is rendered when no status was supplied.
+        if let Some(status) = &self.catalog_status {
+            lines.push(Line::from(status.clone()));
+        }
         for StartupSeat {
             nick,
             configured,
@@ -89,6 +105,7 @@ impl StartupScreen {
         } in &self.seats
         {
             lines.push(Line::from(match result {
+                Some(Ok(slug)) if slug.starts_with("waiting") => format!(" ⏳ {nick} → {slug}"),
                 Some(Ok(slug)) => format!(" ✓ {nick} → {slug}"),
                 Some(Err(reason)) => {
                     // Provider diagnostics contain no response text; keep the
@@ -98,6 +115,9 @@ impl StartupScreen {
                 }
                 None => format!(" ⏳ {nick} → {configured}"),
             }));
+        }
+        if !self.free.is_empty() {
+            lines.push(Line::from(squad_core::ping::FREE_NOTICE));
         }
         let content = Rect {
             height: area.height.saturating_sub(1),
@@ -120,6 +140,10 @@ pub struct StartupSession {
     started: Instant,
 }
 impl StartupSession {
+    /// Optional catalog status, supplied before handing the session to `wait`.
+    pub fn set_catalog_status(&mut self, status: Option<String>) {
+        self.screen.set_catalog_status(status);
+    }
     pub fn begin(config: &SquadConfig) -> io::Result<Self> {
         Self::begin_with_notice(config, None)
     }
@@ -203,7 +227,12 @@ pub async fn wait<T>(
                 })?;
             }
             signal = signals.wait() => { return Err(io::Error::new(io::ErrorKind::Interrupted, Interrupted(signal))); },
-            result = &mut opening, if screen.notice.is_none() => return Ok(Some((result, guard, terminal))),
+            result = &mut opening, if screen.notice.is_none() => {
+                while let Ok(update) = progress.try_recv() { screen.update(update); }
+                terminal.draw(|frame| screen.render(frame.area(),frame.buffer_mut(),started.elapsed()))?;
+                tokio::time::sleep(Duration::from_millis(750)).await;
+                return Ok(Some((result, guard, terminal)));
+            },
         }
     }
 }
@@ -215,6 +244,8 @@ mod tests {
     fn startup_checklist() {
         let mut screen = StartupScreen {
             notice: None,
+            free: vec![],
+            catalog_status: None,
             seats: vec![
                 StartupSeat {
                     nick: "claude".into(),
@@ -234,10 +265,12 @@ mod tests {
             ],
         };
         screen.update(SeatProgress {
+            free: false,
             nick: "openai".into(),
             result: Ok("openai/resolved".into()),
         });
         screen.update(SeatProgress {
+            free: false,
             nick: "judge".into(),
             result: Err("Probe dispatch refused".into()),
         });
@@ -252,5 +285,127 @@ mod tests {
             })
             .unwrap();
         insta::assert_snapshot!(terminal.backend());
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Recovery {
+    Retry,
+    Continue,
+    Quit,
+}
+
+pub fn render_ping_failure(
+    report: &squad_core::ping::PingReport,
+    area: Rect,
+    buffer: &mut ratatui::buffer::Buffer,
+) {
+    use ratatui::widgets::{Widget, Wrap};
+    let mut lines = vec![Line::from(" Model check needs attention"), Line::from("")];
+    if let Some(notice) = &report.notice {
+        lines.push(Line::from(notice.clone()));
+    }
+    for model in &report.models {
+        let line = format!(" {} {}", if model.ok { "✓" } else { "✗" }, model.line());
+        lines.push(Line::from(
+            line.chars()
+                .take(usize::from(area.width))
+                .collect::<String>(),
+        ));
+    }
+    lines.push(Line::from(""));
+    if report.can_continue() {
+        lines.push(Line::from(
+            " c Continue without failed members (rate limits may be temporary)",
+        ));
+    } else {
+        lines.push(Line::from(
+            " Need at least 1 working member and 1 working judge. Retry or quit.",
+        ));
+    }
+    lines.push(Line::from(" r Retry check · q Quit · ? Help"));
+    lines.push(Line::from(
+        " To change models or keys after quitting: squad setup",
+    ));
+    Paragraph::new(lines)
+        .wrap(Wrap { trim: false })
+        .render(area, buffer);
+}
+
+pub async fn recover(
+    report: &squad_core::ping::PingReport,
+    mut guard: TerminalGuard,
+    mut terminal: StartupTerminal,
+    config: &SquadConfig,
+) -> io::Result<(Recovery, StartupSession)> {
+    let mut help = false;
+    loop {
+        terminal.draw(|frame| {
+            render_ping_failure(report, frame.area(), frame.buffer_mut());
+            if help {
+                use ratatui::widgets::Widget;
+                Paragraph::new(" Retry after waiting for a rate limit; replace retired models in your env file.\n Continue explicitly removes failed members for this session only.\n A working judge and at least one member are required.\n Free models are limited and unreliable; /ping rechecks in the room.\n ? Close help · q Quit").wrap(ratatui::widgets::Wrap { trim: false }).render(frame.area(),frame.buffer_mut());
+            }
+        })?;
+        tokio::time::sleep(Duration::from_millis(30)).await;
+        if !event::poll(Duration::ZERO)? {
+            continue;
+        }
+        for event in guard.filter_event(event::read()?) {
+            if let Event::Key(key) = event
+                && key.kind != KeyEventKind::Release
+            {
+                match key.code {
+                    KeyCode::Char('q') => (),
+                    KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => {
+                        return Ok((
+                            Recovery::Quit,
+                            StartupSession {
+                                guard,
+                                terminal,
+                                screen: StartupScreen::new(config),
+                                started: Instant::now(),
+                            },
+                        ));
+                    }
+                    KeyCode::Char('?') | KeyCode::F(1) => {
+                        help = !help;
+                        continue;
+                    }
+                    KeyCode::Char('r') if !help => {
+                        return Ok((
+                            Recovery::Retry,
+                            StartupSession {
+                                guard,
+                                terminal,
+                                screen: StartupScreen::new(config),
+                                started: Instant::now(),
+                            },
+                        ));
+                    }
+                    KeyCode::Char('c') if !help && report.can_continue() => {
+                        return Ok((
+                            Recovery::Continue,
+                            StartupSession {
+                                guard,
+                                terminal,
+                                screen: StartupScreen::new(config),
+                                started: Instant::now(),
+                            },
+                        ));
+                    }
+                    _ => continue,
+                }
+                return Ok((
+                    Recovery::Quit,
+                    StartupSession {
+                        guard,
+                        terminal,
+                        screen: StartupScreen::new(config),
+                        started: Instant::now(),
+                    },
+                ));
+            }
+        }
     }
 }

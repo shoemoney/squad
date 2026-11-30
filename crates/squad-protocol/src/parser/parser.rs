@@ -708,6 +708,8 @@ pub const SLASH_COMMANDS: &[(&str, &str)] = &[
     ("/regen", "[messageId]"),
     ("/clear", ""),
     ("/who", ""),
+    ("/ping", ""),
+    ("/models", ""),
     ("/help", ""),
     ("/export", "<scope> [contestId] (see scopes below)"),
     ("/save", "[path]"),
@@ -912,13 +914,15 @@ fn slash(raw: &str, ctx: &ParserSnapshot) -> Result<SlashAction, ParseError> {
                 .first()
                 .map(|first| raw[first.start..].trim_end().to_owned()),
         },
-        "clear" | "who" | "help" => {
+        "clear" | "who" | "help" | "ping" | "models" => {
             if !args.is_empty() && !(name == "help" && args == ["export"]) {
                 return Err(usage(&format!("/{name}")));
             }
             match name {
                 "clear" => SlashAction::Clear,
                 "who" => SlashAction::Who,
+                "ping" => SlashAction::Ping,
+                "models" => SlashAction::Models,
                 _ => SlashAction::Help,
             }
         }

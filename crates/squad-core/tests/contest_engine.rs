@@ -335,6 +335,7 @@ mod room {
                     reasoning_effort: None,
                 })
                 .collect();
+            config.ping.enabled = false;
             config.judge.model = "fixture/judge".into();
             config.budget.daily_max_usd = 20.;
             config.budget.debate_confirm_usd = 10.;

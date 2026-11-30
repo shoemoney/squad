@@ -20,6 +20,16 @@ pub struct Fixture {
     pub snapshot: ResolutionSnapshot,
 }
 impl Fixture {
+    pub fn use_paid_prices(&self) {
+        self.store
+            .call(|db| {
+                let price = r#"{"prompt":"0.000000000001","completion":"0.000000000001"}"#;
+                db.execute("UPDATE catalog SET pricing_json=?", [price])?;
+                db.execute("UPDATE models SET pricing_json=?", [price])?;
+                Ok(())
+            })
+            .unwrap();
+    }
     pub async fn new(count: usize, max: i64) -> Self {
         let dir = tempfile::tempdir().unwrap();
         let env = BTreeMap::from([("OPENROUTER_API_KEY".into(), "SENTINEL-PRIVATE-KEY".into())]);
@@ -49,6 +59,7 @@ impl Fixture {
             pricing: serde_json::json!({"prompt":"0", "completion":"0"}),
         };
         let pinned = |name: String| PinnedModel {
+            free: false,
             nick: name,
             configured: MODEL.into(),
             model: Some(model.clone()),

@@ -302,8 +302,7 @@ async fn execute(
         };
         assert!(accepted, "{label}: {text}: {result:?}");
     }
-    let deadline =
-        squad_test_support::Deadline::new(allowance, "mode_recovery.rs completion");
+    let deadline = squad_test_support::Deadline::new(allowance, "mode_recovery.rs completion");
     let mut crash_at = crash_at;
     let mut before = None;
     let mut reached = None;

@@ -53,7 +53,26 @@ impl DailySpendView {
     pub fn heat(&self) -> Option<Heat> {
         self.spend().map(Spend::heat)
     }
+    pub fn free_only(&self) -> bool {
+        self.max == Some(0)
+            && self.actual == Some(0)
+            && self.pending == Some(0)
+            && self.unknown_calls == 0
+    }
     pub fn labels(&self) -> String {
+        if self.max == Some(0)
+            && self.actual == Some(0)
+            && self.pending == Some(0)
+            && self.unknown_calls > 0
+        {
+            return format!(
+                "No paid budget · {} calls awaiting accounting",
+                self.unknown_calls
+            );
+        }
+        if self.free_only() {
+            return "Free · paid requests disabled · request limits apply".into();
+        }
         format!(
             "{}{} / {} · pending {} · remaining {}{}",
             if self.unknown_calls > 0 { "~" } else { "" },
@@ -108,6 +127,16 @@ pub fn render_effect(
         labels: Rect::new(area.x, area.y, area.width, 1),
         ..BudgetRects::default()
     };
+    if view.max == Some(0) && view.actual == Some(0) && view.pending == Some(0) {
+        buf.set_stringn(
+            area.x,
+            area.y,
+            view.labels(),
+            usize::from(area.width),
+            Style::default(),
+        );
+        return rects;
+    }
     // In a one-row status line keep a dedicated, disjoint graphic between
     // actual and max; the rest of the amounts remain exact text.
     if area.height == 1 {
@@ -271,4 +300,20 @@ pub fn render_effect(
         }
     }
     rects
+}
+
+/// Zero-price rosters need request-limit guidance rather than a dollar meter.
+pub fn render_free(area: Rect, buf: &mut Buffer) -> BudgetRects {
+    let area = area.intersection(buf.area);
+    buf.set_stringn(
+        area.x,
+        area.y,
+        "Free models · no spend · request limits apply",
+        usize::from(area.width),
+        Style::default(),
+    );
+    BudgetRects {
+        labels: area,
+        ..Default::default()
+    }
 }

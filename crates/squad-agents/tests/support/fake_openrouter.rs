@@ -27,9 +27,12 @@ pub struct FakeOpenRouter {
 }
 impl FakeOpenRouter {
     pub async fn start() -> Self {
-        Self {
-            server: MockServer::start().await,
-        }
+        let server = MockServer::start().await;
+        Mock::given(method("POST")).and(path("/api/v1/chat/completions"))
+            .and(wiremock::matchers::body_partial_json(json!({"messages":[{"role":"user","content":"Answer with one word \"ping\"."}]})))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({"choices":[{"message":{"content":"Ping."}}],"usage":{"prompt_tokens":8,"completion_tokens":2,"total_tokens":10,"cost":0.0}})))
+            .with_priority(1).mount(&server).await;
+        Self { server }
     }
     pub fn base_url(&self) -> String {
         format!("{}/api/v1/", self.server.uri())
@@ -76,7 +79,10 @@ impl FakeOpenRouter {
             .await
             .unwrap()
             .iter()
-            .filter(|r| r.method == "POST")
+            .filter(|r| {
+                r.method == "POST"
+                    && !String::from_utf8_lossy(&r.body).contains("Answer with one word")
+            })
             .map(|r| serde_json::from_slice(&r.body).unwrap())
             .collect()
     }

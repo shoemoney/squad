@@ -10,6 +10,36 @@ use fake_openrouter::{FakeOpenRouter, MODEL};
 mod support;
 use squad_protocol::*;
 
+// Concurrent forks can briefly inherit a writer for another test's private binary.
+// ETXTBSY means exec never started; retry only this transient launch error.
+fn executable_ready<T>(mut run: impl FnMut() -> std::io::Result<T>) -> std::io::Result<T> {
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(1);
+    loop {
+        match run() {
+            Err(error)
+                if cfg!(unix)
+                    && error.raw_os_error() == Some(26)
+                    && std::time::Instant::now() < deadline =>
+            {
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+            result => return result,
+        }
+    }
+}
+trait CommandReady {
+    fn output_when_ready(&mut self) -> std::io::Result<Output>;
+    fn spawn_when_ready(&mut self) -> std::io::Result<std::process::Child>;
+}
+impl CommandReady for Command {
+    fn output_when_ready(&mut self) -> std::io::Result<Output> {
+        executable_ready(|| self.output())
+    }
+    fn spawn_when_ready(&mut self) -> std::io::Result<std::process::Child> {
+        executable_ready(|| self.spawn())
+    }
+}
+
 fn workspace() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../..")
@@ -40,7 +70,7 @@ fn release_binary() -> PathBuf {
                         "--offline",
                     ])
                     .current_dir(workspace())
-                    .output()
+                    .output_when_ready()
                     .unwrap();
                 assert!(metadata.status.success(), "{}", stderr(&metadata));
                 let metadata: serde_json::Value = serde_json::from_slice(&metadata.stdout).unwrap();
@@ -93,9 +123,10 @@ fn release_binary_snapshot_survives_source_replacement_and_removal() {
     let output = Command::new(&binary)
         .arg("--version")
         .env_clear()
+        .env("SQUAD_PING", "off")
         .env("HOME", root.path())
         .current_dir(root.path())
-        .output()
+        .output_when_ready()
         .unwrap();
     assert!(output.status.success(), "{output:?}");
     assert_eq!(
@@ -108,6 +139,7 @@ fn squad(root: &Path) -> Command {
     let mut command = Command::new(release_binary());
     command
         .env_clear()
+        .env("SQUAD_PING", "off")
         .env("HOME", root)
         .env("HTTPS_PROXY", "http://127.0.0.1:9")
         .env("HTTP_PROXY", "http://127.0.0.1:9")
@@ -178,7 +210,7 @@ async fn spawn_and_collect(command: &mut Command, seconds: u64) -> (Output, bool
     let mut child = command
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
-        .spawn()
+        .spawn_when_ready()
         .unwrap();
     let mut out = child.stdout.take().unwrap();
     let mut err = child.stderr.take().unwrap();
@@ -296,7 +328,10 @@ fn count(root: &Path, kind: &str) -> i64 {
 #[test]
 fn release_binary_reports_the_workspace_version_and_help_has_no_side_effects() {
     let root = tempfile::tempdir().unwrap();
-    let version = squad(root.path()).arg("--version").output().unwrap();
+    let version = squad(root.path())
+        .arg("--version")
+        .output_when_ready()
+        .unwrap();
     assert!(version.status.success());
     assert_eq!(
         text(&version),
@@ -322,11 +357,14 @@ fn release_binary_reports_the_workspace_version_and_help_has_no_side_effects() {
         helps.push(vec!["export", scope, "--help"]);
     }
     for args in helps {
-        let output = squad(root.path()).args(&args).output().unwrap();
+        let output = squad(root.path()).args(&args).output_when_ready().unwrap();
         assert!(output.status.success(), "{args:?}: {output:?}");
         assert!(output.stderr.is_empty(), "{args:?}");
     }
-    let overview = squad(root.path()).arg("--help").output().unwrap();
+    let overview = squad(root.path())
+        .arg("--help")
+        .output_when_ready()
+        .unwrap();
     for command in ["send", "export", "models", "doctor"] {
         assert!(text(&overview).contains(command), "{}", text(&overview));
     }
@@ -344,7 +382,7 @@ fn workspace_crates_carry_release_metadata_and_versioned_internal_dependencies()
             "--offline",
         ])
         .current_dir(workspace())
-        .output()
+        .output_when_ready()
         .unwrap();
     assert!(output.status.success(), "{}", stderr(&output));
     let metadata: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
@@ -446,7 +484,7 @@ fn every_crate_packages_without_secrets_and_the_cli_ships_its_sources() {
                 "--offline",
             ])
             .current_dir(workspace())
-            .output()
+            .output_when_ready()
             .unwrap();
         assert!(output.status.success(), "{krate}: {}", stderr(&output));
         let files = text(&output);
@@ -490,7 +528,7 @@ fn packaged_squad_core_contains_every_embedded_prompt() {
             "--offline",
         ])
         .current_dir(workspace())
-        .output()
+        .output_when_ready()
         .unwrap();
     let files = text(&output);
     let embedded =
@@ -610,11 +648,14 @@ fn bus_log_bodies_flag_requires_bus_log_and_is_documented() {
     let root = tempfile::tempdir().unwrap();
     let output = squad(root.path())
         .args(["send", "@a hi", "--bus-log-bodies"])
-        .output()
+        .output_when_ready()
         .unwrap();
     assert_eq!(output.status.code(), Some(2));
     assert!(stderr(&output).contains("--bus-log"));
-    let help = squad(root.path()).arg("--help").output().unwrap();
+    let help = squad(root.path())
+        .arg("--help")
+        .output_when_ready()
+        .unwrap();
     assert!(text(&help).contains("--bus-log <file>") && text(&help).contains("--bus-log-bodies"));
     assert_eq!(std::fs::read_dir(root.path()).unwrap().count(), 0);
 }
@@ -854,7 +895,7 @@ async fn room_export_works_offline_while_the_room_is_locked_and_other_commands_r
 
     let exported = squad(root.path())
         .args(["export", "room", "--data-dir", "data"])
-        .output()
+        .output_when_ready()
         .unwrap();
     assert_eq!(exported.status.code(), Some(0), "{exported:?}");
     let markdown = text(&exported);
@@ -873,7 +914,7 @@ async fn room_export_works_offline_while_the_room_is_locked_and_other_commands_r
             "-o",
             file.to_str().unwrap(),
         ])
-        .output()
+        .output_when_ready()
         .unwrap();
     assert_eq!(to_file.status.code(), Some(0));
     assert_eq!(text(&to_file).trim(), file.to_str().unwrap());
@@ -889,7 +930,7 @@ async fn room_export_works_offline_while_the_room_is_locked_and_other_commands_r
             .env("OPENROUTER_API_KEY", "fixture")
             .env("SQUAD_MODEL_A", MODEL)
             .args([command, "--data-dir", "data"])
-            .output()
+            .output_when_ready()
             .unwrap();
         assert!(output.status.success(), "{command}: {output:?}");
     }
@@ -948,7 +989,7 @@ async fn every_contest_scope_exports_from_the_release_binary_while_locked() {
         let _guard = lock(root.path());
         let exported = squad(root.path())
             .args(["export", scope, &id, "--data-dir", "data"])
-            .output()
+            .output_when_ready()
             .unwrap();
         assert_eq!(
             exported.status.code(),
@@ -983,7 +1024,7 @@ async fn every_contest_scope_exports_from_the_release_binary_while_locked() {
                 "--data-dir",
                 "data",
             ])
-            .output()
+            .output_when_ready()
             .unwrap();
         assert_eq!(text(&to_file).trim(), file.to_str().unwrap(), "{scope}");
         assert_eq!(
@@ -999,7 +1040,7 @@ async fn every_contest_scope_exports_from_the_release_binary_while_locked() {
         };
         let mismatch = squad(root.path())
             .args(["export", other, &id, "--data-dir", "data"])
-            .output()
+            .output_when_ready()
             .unwrap();
         assert_eq!(mismatch.status.code(), Some(2), "{scope} as {other}");
         assert!(mismatch.stdout.is_empty());
@@ -1038,7 +1079,7 @@ async fn grill_scope_exports_after_a_plan_is_grilled_while_locked() {
     let _guard = lock(root.path());
     let exported = squad(root.path())
         .args(["export", "grill", &id, "--data-dir", "data"])
-        .output()
+        .output_when_ready()
         .unwrap();
     assert_eq!(
         exported.status.code(),
@@ -1056,7 +1097,7 @@ async fn grill_scope_exports_after_a_plan_is_grilled_while_locked() {
     );
     let mismatch = squad(root.path())
         .args(["export", "tournament", &id, "--data-dir", "data"])
-        .output()
+        .output_when_ready()
         .unwrap();
     assert_eq!(mismatch.status.code(), Some(2));
 }
@@ -1085,7 +1126,7 @@ async fn question_first_grill_collects_answers_and_the_room_stays_exportable() {
     assert!(count(root.path(), "contest.pick_requested") <= 1);
     let room = squad(root.path())
         .args(["export", "room", "--data-dir", "data"])
-        .output()
+        .output_when_ready()
         .unwrap();
     assert_eq!(room.status.code(), Some(0));
     assert!(text(&room).contains("Which database?"));
@@ -1109,7 +1150,7 @@ fn doctor_reports_unknown_cost_calls_and_never_rounds_them_to_zero() {
     let output = squad(root.path())
         .env("OPENROUTER_API_KEY", "fixture")
         .args(["doctor", "--data-dir", "data"])
-        .output()
+        .output_when_ready()
         .unwrap();
     assert_eq!(output.status.code(), Some(0), "{output:?}");
     let out = text(&output);
@@ -1134,7 +1175,7 @@ async fn census_passes_is_a_persistent_room_variable_that_overrides_the_environm
             .env("OPENROUTER_API_KEY", "fixture")
             .env("SQUAD_CENSUS_PASSES", seed)
             .args(["doctor", "--data-dir", "data"])
-            .output()
+            .output_when_ready()
             .unwrap();
         text(&output)
     };
@@ -1257,7 +1298,7 @@ async fn interrupting_a_running_contest_cleans_up_and_leaves_exportable_state() 
         tokio::time::sleep(std::time::Duration::from_millis(500)).await;
         let pid = std::process::Command::new("pgrep")
             .args(["-n", "-f", "indicator only interrupt-test"])
-            .output()
+            .output_when_ready()
             .unwrap();
         let pid = String::from_utf8(pid.stdout).unwrap().trim().to_owned();
         assert!(!pid.is_empty(), "contest process not found");
@@ -1283,7 +1324,7 @@ async fn interrupting_a_running_contest_cleans_up_and_leaves_exportable_state() 
         .unwrap();
     let exported = squad(root.path())
         .args(["export", "probe", &id, "--data-dir", "data"])
-        .output()
+        .output_when_ready()
         .unwrap();
     assert_eq!(exported.status.code(), Some(0), "{}", stderr(&exported));
     // A fresh one-shot open can take the lock again (the interrupted process cleaned up).
@@ -1326,7 +1367,7 @@ fn seeded_debate_exports_fixed_banners_while_the_room_is_locked() {
     let _guard = lock(root.path());
     let output = squad(root.path())
         .args(["export", "debate", support::ID, "--data-dir", "data"])
-        .output()
+        .output_when_ready()
         .unwrap();
     assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
     for title in ["OPENING", "ROUND 1", "FINAL ROUND", "VERDICT"] {
@@ -1422,7 +1463,7 @@ fn seeded_census_report_exports_offline_and_a_stopped_census_carries_its_caveat(
         let _guard = lock(root.path());
         let output = squad(root.path())
             .args(["export", "census", &id.to_string(), "--data-dir", "data"])
-            .output()
+            .output_when_ready()
             .unwrap();
         assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
         let markdown = text(&output);
@@ -1444,7 +1485,7 @@ fn seeded_census_report_exports_offline_and_a_stopped_census_carries_its_caveat(
         }
         let wrong = squad(root.path())
             .args(["export", "debate", &id.to_string(), "--data-dir", "data"])
-            .output()
+            .output_when_ready()
             .unwrap();
         assert_eq!(wrong.status.code(), Some(2));
     }

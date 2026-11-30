@@ -77,6 +77,7 @@ pub fn config(root: &Path) -> SquadConfig {
         },
         &BTreeMap::from([
             ("OPENROUTER_API_KEY".into(), "fake-room-key".into()),
+            ("SQUAD_PING".into(), "off".into()),
             ("SQUAD_MODEL_A".into(), "test/model".into()),
             ("SQUAD_MODEL_B".into(), "test/model".into()),
             ("SQUAD_JUDGE_MODEL".into(), "test/model".into()),

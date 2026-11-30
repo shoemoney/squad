@@ -238,7 +238,7 @@ pub async fn run_started_navigable(
     mut terminal: crate::startup::StartupTerminal,
     session_id: Option<String>,
     navigation: Option<Arc<dyn crate::session_picker::SessionNavigation>>,
-) -> Result<Option<String>, Box<dyn std::error::Error>> {
+) -> Result<(bool, Option<String>), Box<dyn std::error::Error>> {
     guard.detect_background();
     guard.negotiate_keyboard()?;
     let mut caps = crate::fx::TerminalCaps::detect(guard.capabilities().synchronized_output)?;
@@ -375,7 +375,7 @@ pub async fn run_started_navigable(
     drop(reader);
     drop(terminal);
     guard.restore()?;
-    result
+    result.map(|id| (app.picker_requested, id))
 }
 
 /// Keep the current room alive on a navigation exit until the destination opens.

@@ -38,6 +38,7 @@ impl Fixture {
                 reasoning_effort: None,
             })
             .collect();
+        config.ping.enabled = false;
         config.judge.model = "fixture/judge".into();
         config.budget.debate_confirm_usd = 10.;
         let fake = FakeOpenRouter::start().await;

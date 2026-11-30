@@ -364,6 +364,8 @@ fn every_binding_drives_real_dispatch() {
     for binding in BINDINGS
         .iter()
         .filter(|b| !matches!(b.action, Action::Editor | Action::Globals))
+        // Setup runs before App exists; its consent keys are exercised by CLI PTYs.
+        .filter(|b| b.context != Some(HelpContext::ScanConsent))
     {
         let mut a = app();
         a.focus_input = false;
@@ -1335,4 +1337,12 @@ fn sessions_reference_teaches_open_switch_and_back() {
     assert!(app.preview.is_ok());
     app.submit();
     assert!(app.session_picker.is_some() && app.pending.is_none());
+}
+
+#[test]
+fn startup_teaches_ping_recovery_and_free_notice() {
+    let topic = squad_tui::help::topic(squad_tui::help::HelpContext::Startup);
+    for text in ["/ping", "Retry", "quit", "Free", "Rate limits"] {
+        assert!(topic.summary.contains(text), "{text}");
+    }
 }

@@ -363,6 +363,32 @@ pub async fn online(config: &SquadConfig) -> Report {
             failed = true;
         }
     }
+    if config.ping.enabled && !failed {
+        match squad_core::ping::diagnose(config).await {
+            Ok(report) => {
+                for model in &report.models {
+                    let _ = writeln!(
+                        text,
+                        "Model ping: {} free={} {}",
+                        model.nick, model.free, model.detail
+                    );
+                }
+                if let Some(notice) = report.notice {
+                    let _ = writeln!(text, "{notice}");
+                }
+                failed |= report.models.iter().any(|m| !m.ok);
+            }
+            Err(error) => {
+                let _ = writeln!(
+                    text,
+                    "Model ping: FAIL - {error}\nFix: check the room lock, provider and daily budget, then retry."
+                );
+                failed = true;
+            }
+        }
+    } else {
+        text.push_str("Model ping: SKIPPED - disabled or key/connectivity check failed.\n");
+    }
     Report {
         text,
         code: u8::from(failed),
@@ -377,6 +403,19 @@ fn environment_lines(config: &SquadConfig, effective: &EffectiveEnvironment) -> 
         VariableSource::File(path) => format!("environment file {}", path.display()),
         VariableSource::Process => "process environment".to_owned(),
     };
+    let ping = if !config.ping.enabled {
+        "off"
+    } else if config.ping.force {
+        "force"
+    } else {
+        "on"
+    };
+    let ping_lines = format!(
+        "SQUAD_PING: effective {ping}; source {}; default on; accepted on, off, force\nSQUAD_PING_CACHE_TTL_SECONDS: effective {}; default 900\nSQUAD_PING_TIMEOUT_SECONDS: effective {}; default 15; accepted 1..=60\n",
+        source("SQUAD_PING"),
+        config.ping.cache_ttl_seconds,
+        config.ping.timeout_seconds
+    );
     let banners = match config.banners {
         BannerMode::On => "on",
         BannerMode::Compact => "compact",
@@ -388,6 +427,7 @@ fn environment_lines(config: &SquadConfig, effective: &EffectiveEnvironment) -> 
         EffectsMode::Off => "off",
     };
     let mut text = String::new();
+    text.push_str(&ping_lines);
     for (name, effective_value, default, accepted) in [
         (
             "SQUAD_BANNERS",
@@ -406,7 +446,7 @@ fn environment_lines(config: &SquadConfig, effective: &EffectiveEnvironment) -> 
             "SQUAD_DAILY_MAX_USD",
             config.budget.daily_max_usd.to_string(),
             "150",
-            "positive finite number",
+            "nonnegative finite number",
         ),
         (
             "SQUAD_PLAN_WORDS",

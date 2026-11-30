@@ -480,6 +480,7 @@ async fn tournament_restart_mid_judging_retains_entries_and_only_one_champion() 
 async fn tournament_daily_max_refuses_without_dispatch() {
     let mut f = Fixture::new().await;
     f.config.budget.daily_max_usd = 0.0001;
+    f.config.ping.enabled = false;
     let room = f.open(OpenMode::Interactive).await;
     let result = room.submit(request(&f.config, COMMAND)).await;
     assert!(
@@ -910,6 +911,7 @@ async fn tournament_daily_cap_interruption_fails_and_releases_unused_plan_reserv
     assert!(f.terminal("WAITING_FOR_ENTRANTS"));
     room.shutdown().await.unwrap();
     f.config.budget.daily_max_usd = 0.0001;
+    f.config.ping.enabled = false;
     let room = f.open(OpenMode::Interactive).await;
     f.wait(|| f.terminal("FAILED")).await;
     let reason:String=f.db().query_row("SELECT json_extract(state_json,'$.terminalReason') FROM contests WHERE kind='tournament'",[],|r|r.get(0)).unwrap();

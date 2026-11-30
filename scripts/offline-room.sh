@@ -23,7 +23,7 @@ done
 cd -- "$repo"
 # CARGO_TARGET_DIR is deliberately ignored: use this worktree's artifacts.
 if ! $run; then
-    CARGO_BUILD_JOBS=8 CARGO_TARGET_DIR="$repo/target" cargo build -p squad-cli --bin squad --example mock_openrouter
+    CARGO_BUILD_JOBS=12 CARGO_TARGET_DIR="$repo/target" cargo build -p squad-cli --bin squad --example mock_openrouter
 fi
 if [[ -n $size ]]; then
     [[ $size =~ ^([0-9]+)x([0-9]+)$ ]] || { echo 'Expected --tmux WxH' >&2; exit 2; }

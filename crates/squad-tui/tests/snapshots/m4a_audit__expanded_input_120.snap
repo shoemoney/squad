@@ -3,7 +3,7 @@ source: crates/squad-tui/tests/m4a_audit.rs
 expression: "draw(&mut app, width, height)"
 ---
  SQUAD   /   main   ·   many minds, one room
-$0.00 ???????? $0.00 · pending $0.00 · remaining $0.00
+Free · paid requests disabled · request limits apply
 alpha                ╭ Start here ──────────────────────────────────────────────────────────────╮
 idle W0 L0           │ Ask everyone: @all <question>                                            │
 n/a tok · n/a        │ Ask one: @alpha …                                                        │

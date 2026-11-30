@@ -303,11 +303,17 @@ impl PreflightView {
         let mut lines = vec![
             people.join(" vs "),
             extra,
-            format!(
-                "{} calls · estimate ${:.4} · reserve ${:.4} · remaining ${:.4}",
-                e.model_calls, e.estimated_usd, e.reserved_usd, e.remaining_usd
-            ),
-            "Search fees: Sonar Pro Search per request; unbounded fees refused.".into(),
+            if e.estimated_usd == 0.0 && e.reserved_usd == 0.0 {
+                format!(
+                    "{} calls · Free (provider request limits apply)",
+                    e.model_calls
+                )
+            } else {
+                format!(
+                    "{} calls · estimate ${:.4} · reserve ${:.4} · remaining ${:.4}",
+                    e.model_calls, e.estimated_usd, e.reserved_usd, e.remaining_usd
+                )
+            },
             self.breakdown(),
         ];
         lines.extend(self.sources());

@@ -18,6 +18,22 @@ fn advisory_lock_uses_live_ownership_and_records_pid() {
 }
 #[cfg(unix)]
 #[test]
+fn dropping_lock_releases_ownership_with_a_duplicated_descriptor() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("main.lock");
+    let lock = squad_store::room_lock::RoomLock::acquire(&path).unwrap();
+    let duplicate = lock.file().try_clone().unwrap();
+    drop(lock);
+    // A concurrent fork can briefly inherit this duplicate before exec closes it.
+    let next = squad_store::room_lock::RoomLock::acquire(&path);
+    assert!(
+        next.is_ok(),
+        "the original owner has already dropped its lock"
+    );
+    drop(duplicate);
+}
+#[cfg(unix)]
+#[test]
 fn database_wal_and_lock_are_private_on_creation_and_reopen() {
     use std::os::unix::fs::PermissionsExt;
     let dir = tempfile::tempdir().unwrap();

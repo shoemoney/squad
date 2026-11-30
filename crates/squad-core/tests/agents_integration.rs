@@ -71,6 +71,7 @@ async fn six_and_twelve_members_stream_independently_without_foreign_history() {
 #[tokio::test]
 async fn actual_inflight_stream_finishes_after_other_call_reaches_daily_max() {
     let f = Fixture::new(2, 45).await;
+    f.use_paid_prices();
     f.fake
         .completions(vec![
             streaming("first", "stop").set_delay(Duration::from_millis(150)),

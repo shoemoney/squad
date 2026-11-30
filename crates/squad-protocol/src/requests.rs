@@ -136,6 +136,8 @@ pub enum Request {
         path: Option<String>,
     },
     Who,
+    Ping,
+    Models,
     Help,
     Internal(InternalRequest),
 }
@@ -391,6 +393,8 @@ impl Request {
                     },
                     SlashAction::Clear => Self::Clear { request_id },
                     SlashAction::Who => Self::Who,
+                    SlashAction::Ping => Self::Ping,
+                    SlashAction::Models => Self::Models,
                     SlashAction::Help => Self::Help,
                     SlashAction::Save { path } => Self::Save { path: path.clone() },
                     SlashAction::Export { scope, id } => Self::Export {
