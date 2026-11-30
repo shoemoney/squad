@@ -98,7 +98,9 @@ fn every_scope_delegates_to_core_and_preserves_errors() {
             output: None,
         };
         assert_eq!(
-            squad_cli::export::run(temp.path(), &options, &mut Vec::new()).unwrap_err(),
+            squad_cli::export::run(temp.path(), &options, &mut Vec::new())
+                .unwrap_err()
+                .message,
             "contest export requires an ID"
         );
         let options = Export {

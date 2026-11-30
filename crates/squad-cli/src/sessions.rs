@@ -656,6 +656,55 @@ fn first_prompt(dir: &Path) -> Result<String, RoomError> {
         .collect())
 }
 
+/// Roll back a newly allocated interactive session when startup fails before any messages.
+pub fn discard_failed_start(root: &Path, session: &Session) {
+    let Ok(_index_lock) = RoomLock::acquire(&root.join("sessions.lock")) else {
+        return;
+    };
+    let Ok(_room_lock) = RoomLock::acquire(&session.data_dir.join("main.lock")) else {
+        return;
+    };
+    let empty = crate::export::open_readonly(&session.data_dir)
+        .and_then(|db| db.query_row("SELECT COUNT(*) FROM events", [], |r| r.get::<_, i64>(0)))
+        == Ok(0);
+    if !empty {
+        return;
+    }
+    // Keep the index entry if deletion fails: discovery must retain damaged stores.
+    if std::fs::remove_dir_all(&session.data_dir).is_ok()
+        && let Ok(index) = Connection::open(root.join("sessions.db"))
+    {
+        let _ = index.execute("DELETE FROM sessions WHERE id=?", [&session.id]);
+    }
+}
+
+/// Own a new allocation until interactive startup and shutdown succeed.
+/// Every early return (logging, terminal or runtime failure) rolls it back.
+pub struct StartupAllocation {
+    root: PathBuf,
+    session: Session,
+    preserve: bool,
+}
+impl StartupAllocation {
+    pub fn new(root: &Path, session: &Session) -> Self {
+        Self {
+            root: root.into(),
+            session: session.clone(),
+            preserve: false,
+        }
+    }
+    pub fn preserve(&mut self) {
+        self.preserve = true;
+    }
+}
+impl Drop for StartupAllocation {
+    fn drop(&mut self) {
+        if !self.preserve {
+            discard_failed_start(&self.root, &self.session);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -789,54 +838,5 @@ mod tests {
         assert_eq!(session.id, id);
         assert!(!root.path().join("squad.db").exists());
         assert_eq!(select(root.path(), Some(""), false).unwrap().id, id);
-    }
-}
-
-/// Roll back a newly allocated interactive session when startup fails before any messages.
-pub fn discard_failed_start(root: &Path, session: &Session) {
-    let Ok(_index_lock) = RoomLock::acquire(&root.join("sessions.lock")) else {
-        return;
-    };
-    let Ok(_room_lock) = RoomLock::acquire(&session.data_dir.join("main.lock")) else {
-        return;
-    };
-    let empty = crate::export::open_readonly(&session.data_dir)
-        .and_then(|db| db.query_row("SELECT COUNT(*) FROM events", [], |r| r.get::<_, i64>(0)))
-        == Ok(0);
-    if !empty {
-        return;
-    }
-    // Keep the index entry if deletion fails: discovery must retain damaged stores.
-    if std::fs::remove_dir_all(&session.data_dir).is_ok()
-        && let Ok(index) = Connection::open(root.join("sessions.db"))
-    {
-        let _ = index.execute("DELETE FROM sessions WHERE id=?", [&session.id]);
-    }
-}
-
-/// Own a new allocation until interactive startup and shutdown succeed.
-/// Every early return (logging, terminal or runtime failure) rolls it back.
-pub struct StartupAllocation {
-    root: PathBuf,
-    session: Session,
-    preserve: bool,
-}
-impl StartupAllocation {
-    pub fn new(root: &Path, session: &Session) -> Self {
-        Self {
-            root: root.into(),
-            session: session.clone(),
-            preserve: false,
-        }
-    }
-    pub fn preserve(&mut self) {
-        self.preserve = true;
-    }
-}
-impl Drop for StartupAllocation {
-    fn drop(&mut self) {
-        if !self.preserve {
-            discard_failed_start(&self.root, &self.session);
-        }
     }
 }

@@ -1,3 +1,4 @@
+#![cfg(unix)]
 use std::process::Command;
 const SCRIPT: &str = include_str!("../../../setup.sh");
 #[test]
