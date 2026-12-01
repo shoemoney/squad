@@ -106,7 +106,13 @@ pub async fn stream_attempt(
         WorkKind::NegotiateCounter => DeadlineClass::DebateTurn,
         WorkKind::NegotiatePlaybook => DeadlineClass::FinalJudge,
         WorkKind::BlowItUpAttack => DeadlineClass::DebateTurn,
+        WorkKind::NegativeNancyAttack => DeadlineClass::TournamentEntry {
+            visible_tokens: grant.work.max_output_tokens.unwrap_or(2048),
+        },
         WorkKind::BlowItUpChallenge => DeadlineClass::DebateTurn,
+        WorkKind::NegativeNancyRevision => DeadlineClass::TournamentEntry {
+            visible_tokens: grant.work.max_output_tokens.unwrap_or(8192),
+        },
         WorkKind::BlowItUpRule => DeadlineClass::FinalJudge,
         WorkKind::ReadbackInterpret => DeadlineClass::DebateTurn,
         WorkKind::ReadbackDiff => DeadlineClass::FinalJudge,
@@ -469,6 +475,7 @@ pub mod decide;
 pub mod negotiate;
 
 pub mod blow_it_up;
+pub mod negative_nancy;
 
 pub mod readback;
 

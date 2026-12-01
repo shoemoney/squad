@@ -7,28 +7,28 @@ Free · paid requests disabled · request limits apply
 ╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │ Break something                                                                                                                          │
 │                                                                                                                                          │
-│ > 1. [a] blow it up · preview                                                                                                            │
+│ > 1. [a] blow it up · quote at start                                                                                                     │
 │     Attack a plan and rank its holes                                                                                                     │
-│   2. [b] grill · preview                                                                                                                 │
+│   2. [b] negative nancy · quote at start                                                                                                 │
+│     Repeated attacks, one rewrite, then more attacks                                                                                     │
+│   3. [c] grill · quote at start                                                                                                          │
 │     Cross-examine one model's plan                                                                                                       │
-│   3. [c] debug · preview                                                                                                                 │
+│   4. [d] debug · quote at start                                                                                                          │
 │     Narrow a failure with tests you run                                                                                                  │
-│   4. [d] trace · preview                                                                                                                 │
+│   5. [e] trace · quote at start                                                                                                          │
 │     Check claims against source text                                                                                                     │
-│   5. [e] probe · preview                                                                                                                 │
+│   6. [f] probe · quote at start                                                                                                          │
 │     Investigate evidence and hypotheses                                                                                                  │
-│   6. [f] crosscheck · preview                                                                                                            │
+│   7. [g] crosscheck · quote at start                                                                                                     │
 │     Audit a plan for gaps and risks                                                                                                      │
-│   7. [g] readback · preview                                                                                                              │
+│   8. [h] readback · quote at start                                                                                                       │
 │     Find ambiguity in a specification                                                                                                    │
-│   8. [h] tune · preview                                                                                                                  │
+│   9. [i] tune · quote at start                                                                                                           │
 │     Improve a prompt against test cases                                                                                                  │
-│   9. [q] Back                                                                                                                            │
+│   -. [q] Back                                                                                                                            │
 │                                                                                                                                          │
 │ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                                                                                     │
 │ $ / @ / Ctrl+P / F1: normal prompt · Ctrl+G: expert/guided                                                                               │
-│                                                                                                                                          │
-│                                                                                                                                          │
 │                                                                                                                                          │
 │                                                                                                                                          │
 │                                                                                                                                          │

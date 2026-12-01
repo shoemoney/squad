@@ -529,7 +529,15 @@ def guided_matrix(c, size, theme):
     c.shot('23-guided-attack-result')
     c.send('C-g'); c.wait(lambda t: '[p]atch' in t, stable=True)
     c.shot('23-expert-attack-result')
-    c.send('q'); c.wait(lambda t: '[p]atch' not in t and 'What are you here to do?' not in t, stable=True)
+    c.send('n')
+    c.wait(lambda t: 'Continue to admission' in t or ('negative nancy' in t.lower() and '[q]uit' in t), timeout=90)
+    if 'Continue to admission' in c.pane(): c.send('y')
+    c.wait(lambda t: 'negative nancy' in t.lower() and '[q]uit' in t, timeout=90, stable=True)
+    c.shot('23-expert-nancy-result')
+    c.send('C-g'); c.wait(lambda t: 'Now what?' in t and '-nancy.md' in t, stable=True)
+    c.shot('23-guided-nancy-result')
+    c.send('q'); c.wait(lambda t: 'Switch to expert mode?' in t, stable=True)
+    c.send('n'); c.wait(lambda t: 'What are you here to do?' in t, stable=True)
 
 
 def matrix(c, size, theme, full):

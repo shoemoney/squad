@@ -173,7 +173,37 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
                 "integration-guided-attack"
             },
         );
+        pty.send(b"n");
+        pty.wait_for("Nancy admitted or estimated", |s| {
+            s.contains("Continue to admission")
+                || s.lines()
+                    .any(|line| line.to_lowercase().starts_with("negative nancy ·"))
+        });
+        if pty.contents().contains("Continue to admission") {
+            pty.send(b"y");
+        }
+        pty.wait_for("saved Nancy decision", |s| {
+            if expert {
+                s.to_lowercase().contains("negative nancy") && s.contains("[q]uit")
+            } else {
+                s.contains("Now what?") && s.contains("-nancy.md")
+            }
+        });
+        capture(
+            &pty,
+            if expert {
+                "integration-expert-nancy"
+            } else {
+                "integration-guided-nancy"
+            },
+        );
         pty.send(b"q");
+        if !expert {
+            pty.wait_for("expert offer after third successful contest", |s| {
+                s.contains("Switch to expert mode?")
+            });
+            pty.send(b"n");
+        }
         pty.wait_for("return destination", |s| {
             if expert {
                 !s.contains("[b]low it up") && !s.contains("What are you here to do?")

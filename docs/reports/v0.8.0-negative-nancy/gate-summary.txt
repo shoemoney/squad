@@ -1,0 +1,14 @@
+Negative Nancy M1 final-source gate
+Host: dev3
+Build jobs: 6
+Test mode: default parallel
+
+CARGO_BUILD_JOBS=6 env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'
+
+Exit: 0
+Format: passed
+Clippy: passed, warnings denied
+Workspace: 2,605 passed; 0 failed; 14 ignored; 369 test targets
+Focused core workflow suite: 13 passed
+Focused Nancy TUI suite: 3 passed
+No real provider calls. Demo tape provided, video not rendered.

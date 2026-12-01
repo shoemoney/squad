@@ -800,3 +800,17 @@ async fn session_navigation_uses_real_index_and_failed_destination_keeps_current
     next.shutdown().await.unwrap();
     current.shutdown().await.unwrap();
 }
+
+mode!(
+    happy_negative_nancy_1,
+    "@all $negative_nancy --rounds 1 All requests are accepted without authentication."
+);
+mode!(
+    happy_negative_nancy_3,
+    "@all $negative_nancy --rounds 3 All requests are accepted without authentication."
+);
+mode!(
+    happy_negative_nancy_5,
+    "@all $negative_nancy --rounds 5 All requests are accepted without authentication."
+);
+help_mode!(help_example_negative_nancy, NegativeNancy);

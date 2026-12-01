@@ -6,17 +6,19 @@ expression: text
 Saved to shoe-marketplace-plan.md                                                                                                           
 Now what?                                                                                                                                   
                                                                                                                                             
-> 1. [b] Blow it up 💣  · estimate at admission                                                                                              
+> 1. [b] Blow it up 💣  · quote at start                                                                                                     
     Everyone attacks the plan; keep the holes that survive                                                                                  
-  2. [f] Forge it · estimate at admission                                                                                                   
+  2. [n] Negative Nancy · quote at start                                                                                                    
+    3 attack rounds, revise, then 3 more                                                                                                    
+  3. [f] Forge it · quote at start                                                                                                          
     Merge the best of every entry into one plan                                                                                             
-  3. [d] Turn it into a PRD · estimate at admission                                                                                         
+  4. [d] Turn it into a PRD · quote at start                                                                                                
     Work backwards from the plan to a build spec                                                                                            
-  4. [r] Rematch · estimate at admission                                                                                                    
+  5. [r] Rematch · quote at start                                                                                                           
     Same prompt, same models, run it again                                                                                                  
-  5. [a] Ask the champion · estimate at admission                                                                                           
+  6. [a] Ask the champion · quote at start                                                                                                  
     One-on-one chat about the plan                                                                                                          
-  6. [q] I'm leaving with my winner as is                                                                                                   
+  7. [q] I'm leaving with my winner as is                                                                                                   
                                                                                                                                             
 ↑/↓ j/k · number/letter · Enter · Esc leave                                                                                                 
 $ / @ / F1 / palette: normal prompt; result kept

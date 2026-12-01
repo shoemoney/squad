@@ -3,5 +3,5 @@ source: crates/squad-tui/tests/now_what.rs
 expression: text
 ---
 🏆  Congratulations! member0 is your champion.                                   
->[b]low it up  [f]orge  [d]PRD  [r]ematch  [a]sk  [q]uit                        
-estimate at admission · Enter choose · Esc leave · $/@/F1 prompt
+>[b]low it up  [n]ancy  [f]orge  [d]PRD  [r]ematch  [a]sk  [q]uit               
+quote at start · Enter choose · Esc leave · $/@/F1 prompt

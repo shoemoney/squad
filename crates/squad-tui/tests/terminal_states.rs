@@ -7,7 +7,7 @@ use squad_tui::{
 };
 use std::time::Duration;
 
-const MODES: [&str; 18] = [
+const MODES: [&str; 19] = [
     "debate",
     "tournament",
     "grill",
@@ -22,6 +22,7 @@ const MODES: [&str; 18] = [
     "decide",
     "negotiate",
     "blow_it_up",
+    "negative_nancy",
     "readback",
     "debug",
     "trace",
@@ -115,6 +116,7 @@ fn payload(state: ContestState) -> EnvelopePayload {
         ContestState::Decide(s) => EnvelopePayload::DecideState(s),
         ContestState::Negotiate(s) => EnvelopePayload::NegotiateState(s),
         ContestState::BlowItUp(s) => EnvelopePayload::BlowItUpState(s),
+        ContestState::NegativeNancy(s) => EnvelopePayload::NegativeNancyState(s),
         ContestState::Readback(s) => EnvelopePayload::ReadbackState(s),
         ContestState::Debugging(s) => EnvelopePayload::DebuggingState(s),
         ContestState::Trace(s) => EnvelopePayload::TraceState(s),

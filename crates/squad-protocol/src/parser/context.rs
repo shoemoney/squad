@@ -59,6 +59,7 @@ impl ParseContext {
             ContestState::Decide(_) => ContestKind::Decide,
             ContestState::Negotiate(_) => ContestKind::Negotiate,
             ContestState::BlowItUp(_) => ContestKind::BlowItUp,
+            ContestState::NegativeNancy(_) => ContestKind::NegativeNancy,
             ContestState::Readback(_) => ContestKind::Readback,
             ContestState::Debugging(_) => ContestKind::Debugging,
             ContestState::Trace(_) => ContestKind::Trace,

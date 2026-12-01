@@ -172,10 +172,9 @@ impl WorkExecutor for MemberExecutor {
                                 let mut reminder = grant.clone();
                                 reminder.work.attempt += 1;
                                 let input_tokens = self.estimate_input(context, &reminder).await;
-                                grant = start_attempt_sized(
+                                grant = super::tournament::remind_completed_answer(
                                     context,
                                     &grant,
-                                    reminder.work.attempt,
                                     input_tokens,
                                 )
                                 .await?;

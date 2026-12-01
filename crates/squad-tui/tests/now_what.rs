@@ -90,7 +90,10 @@ fn help_coverage_commands_and_palette_leave_the_menu_without_losing_result() {
         assert!(app.now_what.menu.is_none());
         assert!(app.now_what.result.as_ref().unwrap().saved.is_some());
         if code == KeyCode::F(1) {
-            assert!(app.help.is_some());
+            assert_eq!(
+                app.help.as_ref().unwrap().context,
+                squad_tui::help::HelpContext::GuidedMenus
+            );
         } else {
             assert!(app.input.text().contains(match code {
                 KeyCode::Char(c) => c,
@@ -146,7 +149,7 @@ fn followups_have_only_the_saved_material_and_original_question() {
             .any(|o| o.action == Action::Patch)
     );
     assert!(
-        !app.now_what
+        app.now_what
             .menu
             .as_ref()
             .unwrap()
@@ -492,4 +495,175 @@ fn expert_paid_confirmation_names_the_approval_and_keeps_its_price() {
     assert!(menu.compact().contains("[y]Continue to admission"));
     assert_eq!(menu.options[0].price, estimate);
     assert!(app.pending.is_none());
+}
+
+#[path = "support/nancy_view.rs"]
+mod nancy_view;
+
+#[test]
+fn nancy_is_live_in_both_result_menu_and_break_door() {
+    let mut app = app();
+    app.now_what.result = Some(plan(ContestKind::Tournament, LifecycleStatus::Complete));
+    app.rebuild_now_what();
+    assert!(
+        app.now_what
+            .menu
+            .as_ref()
+            .unwrap()
+            .options
+            .iter()
+            .any(|o| o.action == Action::Nancy)
+    );
+    app.now_what.menu = None;
+    app.open_start_menu();
+    app.handle(key(KeyCode::Char('b')), std::time::Duration::ZERO);
+    let modes = squad_tui::guided::modes(squad_tui::guided::Door::Break);
+    let at = modes
+        .iter()
+        .position(|(m, _)| *m == "$negative_nancy")
+        .unwrap();
+    for _ in 0..at {
+        app.handle(key(KeyCode::Down), std::time::Duration::ZERO);
+    }
+    app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+    assert!(
+        matches!(&app.guided.screen, Some(squad_tui::guided::Screen::Input(_, mode)) if mode == "$negative_nancy")
+    );
+    app.handle(
+        Event::Paste("Accept every request with no capacity bound.".into()),
+        std::time::Duration::ZERO,
+    );
+    app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+    app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+    assert!(
+        matches!(&app.pending, Some(Request::UserMessage { input, .. }) if input.text.as_str().contains("$negative_nancy"))
+    );
+}
+
+#[test]
+fn nancy_patch_uses_its_revised_plan_and_only_surviving_reasons() {
+    for survivors in [false, true] {
+        let mut app = app();
+        app.session.contests = nancy_view::session(NegativeNancyStatus::Complete).contests;
+        let id = *app.session.contests.keys().next().unwrap();
+        if !survivors {
+            let Some(ContestState::NegativeNancy(state)) =
+                &mut app.session.contests.get_mut(&id).unwrap().state
+            else {
+                panic!("Nancy state");
+            };
+            state.finished.as_mut().unwrap().surviving_reasons.clear();
+        }
+        let mut result = plan(ContestKind::NegativeNancy, LifecycleStatus::Complete);
+        result.id = id;
+        result.action = Some(Action::Nancy);
+        result.plan = Some("ORIGINAL_PLAN_BEFORE_NANCY".into());
+        result.findings = Some("OLD_FINDINGS_BEFORE_REVISION".into());
+        let saved = result.saved.clone().unwrap();
+        app.now_what.result = Some(result);
+        app.rebuild_now_what();
+        app.finish_now_what_save(id, Ok(saved));
+        let result = app.now_what.result.as_ref().unwrap();
+        assert_eq!(
+            result.plan.as_deref(),
+            Some("Authenticate requests; stage release; monitor capacity.")
+        );
+        assert_eq!(result.findings.is_some(), survivors);
+        assert_eq!(
+            app.now_what
+                .menu
+                .as_ref()
+                .unwrap()
+                .options
+                .iter()
+                .any(|o| o.action == Action::Patch),
+            survivors
+        );
+        if survivors {
+            let request =
+                followup_request(result, Action::Patch, &app.session.snapshot.context).unwrap();
+            let Request::FreshMessage { input, .. } = request else {
+                panic!("fresh patch");
+            };
+            assert!(input.text.as_str().contains("Authenticate requests"));
+            assert!(input.text.as_str().contains("Capacity fails under bursts"));
+            assert!(!input.text.as_str().contains("ORIGINAL_PLAN_BEFORE_NANCY"));
+            assert!(!input.text.as_str().contains("OLD_FINDINGS_BEFORE_REVISION"));
+        }
+    }
+}
+
+#[test]
+fn leaving_a_result_waits_for_presence_then_returns_with_the_draft_intact() {
+    let mut app = app();
+    app.session.snapshot.participants.push(Presence {
+        nick: "member0".parse().unwrap(),
+        status: PresenceStatus::Idle,
+        work_id: None,
+        queue_depth: 1,
+        error_code: None,
+        observed_at: "2026-12-01T00:00:00Z".parse().unwrap(),
+    });
+    app.input
+        .apply(squad_tui::widgets::input::EditorAction::Insert(
+            "a retained draft".into(),
+        ))
+        .unwrap();
+    app.now_what.result = Some(plan(ContestKind::Tournament, LifecycleStatus::Complete));
+    app.rebuild_now_what();
+    app.handle(key(KeyCode::Esc), std::time::Duration::ZERO);
+    assert!(app.now_what.return_to_start);
+    assert!(app.guided.screen.is_none());
+    assert!(app.notice.as_ref().unwrap().contains("Ctrl+C exit"));
+    app.session.snapshot.participants[0].queue_depth = 0;
+    app.track_completed_contests();
+    assert!(!app.now_what.return_to_start);
+    assert_eq!(app.guided.screen, Some(squad_tui::guided::Screen::Start));
+    assert_eq!(app.input.text(), "a retained draft");
+    assert!(app.now_what.result.as_ref().unwrap().saved.is_some());
+    assert!(!app.quit);
+}
+
+#[test]
+fn startup_shows_catalog_price_before_enter_and_keeps_normal_admission() {
+    for free in [false, true] {
+        let mut app = app();
+        let mut selected = model();
+        if free {
+            selected.pricing = serde_json::json!({"prompt":"0","completion":"0"});
+        }
+        app.session.snapshot.models = vec![selected];
+        app.guided.screen = Some(squad_tui::guided::Screen::Participants(
+            squad_tui::guided::Door::Build,
+            "$tournament".into(),
+            "Build a queue service".into(),
+        ));
+        let mut term = ratatui::Terminal::new(ratatui::backend::TestBackend::new(80, 24)).unwrap();
+        term.draw(|f| squad_tui::ui::render(&mut app, f, std::time::Duration::ZERO))
+            .unwrap();
+        let text = term
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect::<String>();
+        assert!(
+            text.contains(if free {
+                "Who takes part in $tournament? · free"
+            } else {
+                "Who takes part in $tournament? · ~$"
+            }),
+            "{text}"
+        );
+        assert!(app.pending.is_none());
+        app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+        assert!(matches!(
+            app.pending,
+            Some(Request::UserMessage {
+                preconfirmed: false,
+                ..
+            })
+        ));
+    }
 }

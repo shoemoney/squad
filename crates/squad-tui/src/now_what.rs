@@ -66,6 +66,7 @@ pub struct NowWhat {
     pub lineage: Option<(ResultPlan, Action)>,
     pub confirmation: Option<Action>,
     pub saving: bool,
+    pub return_to_start: bool,
     pub pending_reply: Option<(MessageId, EventId)>,
     pub retry_save: Option<(ContestId, SaveJob)>,
     pub retry_save_requested: bool,
@@ -128,15 +129,27 @@ pub fn price_preview(app: &App, action: Action, bytes: usize) -> String {
                 .and_then(|v| v.as_f64().or_else(|| v.as_str()?.parse().ok()))
         };
         let (Some(input), Some(output)) = (price("prompt"), price("completion")) else {
-            return "estimate at admission".into();
+            return "quote at start".into();
         };
         total += (bytes as f64 / 4. + 4096.) * input + 8192. * output;
     }
     if total.is_finite() && total > 0. {
         format!("~${:.2}", (total * calls * 100.).ceil() / 100.)
     } else {
-        "estimate at admission".into()
+        "quote at start".into()
     }
+}
+/// Startup and result actions use the same catalog-preview calculation.
+/// Core admission still computes the authoritative forecast and hard reservation.
+pub fn mode_price_preview(app: &App, mode: &str, bytes: usize) -> String {
+    let action = match mode.trim_start_matches('$') {
+        "blow_it_up" => Action::BlowUp,
+        "negative_nancy" => Action::Nancy,
+        "forge" => Action::Forge,
+        "bass_ackwards_prd" => Action::Prd,
+        _ => Action::Rematch,
+    };
+    price_preview(app, action, bytes)
 }
 impl App {
     /// Called after committed feed reduction, also on resume. Exactly once per contest.
@@ -383,6 +396,14 @@ impl App {
         Some((id, job))
     }
     pub fn finish_now_what_save(&mut self, id: ContestId, saved: Result<SavedResult, String>) {
+        let nancy_finished = self
+            .session
+            .contests
+            .get(&id)
+            .and_then(|view| match &view.state {
+                Some(ContestState::NegativeNancy(state)) => state.finished.clone(),
+                _ => None,
+            });
         let visible = self.now_what.menu.is_some();
         let guided_screen = self.guided.screen.clone();
         self.now_what.saving = false;
@@ -402,7 +423,7 @@ impl App {
                         result.findings = None;
                     }
                     if attack_result
-                        && ((matches!(result.kind, ContestKind::BlowItUp)
+                        && (matches!(result.kind, ContestKind::BlowItUp)
                             && self.session.contests.get(&id).is_some_and(|v| {
                                 v.artifacts.values().any(|a| {
                                     a.body
@@ -416,9 +437,15 @@ impl App {
                                         .is_some_and(|r| !r.findings.is_empty())
                                 })
                             }))
-                            || result.kind.as_str() == "negative_nancy")
                     {
                         result.findings = Some(saved.markdown.clone());
+                    }
+                    if attack_result && let Some(finished) = nancy_finished {
+                        result.plan = Some(finished.revised_plan);
+                        result.findings = (!finished.surviving_reasons.is_empty()).then(|| {
+                            serde_json::to_string_pretty(&finished.surviving_reasons)
+                                .expect("serializable Nancy findings")
+                        });
                     }
                     self.now_what.saved.insert(id, saved.clone());
                     result.saved = Some(saved);
@@ -502,7 +529,16 @@ impl App {
         {
             title.extend(lines.into_iter().skip(1));
             if !self.input.text().is_empty() {
-                title.push(format!("> {}", self.input.text()));
+                let draft = self
+                    .input
+                    .text()
+                    .lines()
+                    .next()
+                    .unwrap_or_default()
+                    .chars()
+                    .take(60)
+                    .collect::<String>();
+                title.push(format!("> {draft}"));
             }
         }
         title.push("Now what?".into());
@@ -685,10 +721,18 @@ impl App {
             return;
         }
         if action == Action::Leave {
+            self.focus_input = true;
             self.now_what.menu = None;
             self.now_what.confirmation = None;
             if self.guided_menus_enabled() {
+                self.now_what.return_to_start = true;
                 self.open_start_menu();
+                if self.guided.screen.is_none() {
+                    self.notice = Some(
+                        "> Wait: returning to start when the room is idle · $ prompt · Ctrl+C exit"
+                            .into(),
+                    );
+                }
             } else {
                 self.focus_input = true;
             }
@@ -787,7 +831,7 @@ pub fn followup_request(
         .map(|s| s.markdown.as_str())
         .or(result.plan.as_deref())
         .unwrap_or("");
-    let content = if action == Action::Patch {
+    let content = if matches!(action, Action::Patch | Action::Nancy) {
         result.plan.as_deref().unwrap_or(content)
     } else {
         content

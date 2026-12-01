@@ -864,6 +864,22 @@
         "mode_data_json",
         "mode_schema_json"
       ]
+    },
+    {
+      "id": "negative_nancy.attack",
+      "file": "negative_nancy.attack.md",
+      "placeholders": [
+        "mode_data_json",
+        "mode_schema_json"
+      ]
+    },
+    {
+      "id": "negative_nancy.revision",
+      "file": "negative_nancy.revision.md",
+      "placeholders": [
+        "mode_data_json",
+        "mode_schema_json"
+      ]
     }
   ],
   "compositions": [
@@ -2514,6 +2530,30 @@
         "replacement_template": "judge.system.blind-prefix",
         "required_matches": 1
       }
+    },
+    {
+      "id": "negative_nancy.attack",
+      "system": [
+        "room.system"
+      ],
+      "user": [
+        "negative_nancy.attack"
+      ],
+      "provider_user_name": "squad",
+      "step": "negative_nancy.attack",
+      "repair_suffix": "mode.repair"
+    },
+    {
+      "id": "negative_nancy.revision",
+      "system": [
+        "room.system"
+      ],
+      "user": [
+        "negative_nancy.revision"
+      ],
+      "provider_user_name": "squad",
+      "step": "negative_nancy.revision",
+      "repair_suffix": "mode.repair"
     }
   ],
   "rules": {

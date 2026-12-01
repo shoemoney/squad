@@ -150,6 +150,9 @@ pub fn resolve(
     if squad_store::schema::validate_contest_kind(tx, debate, ContestKind::BlowItUp)? {
         return super::blow_it_up::resolve(tx, group, id, debate, plan_id, cancel);
     }
+    if squad_store::schema::validate_contest_kind(tx, debate, ContestKind::NegativeNancy)? {
+        return super::negative_nancy::resolve(tx, group, id, debate, plan_id, cancel);
+    }
     if squad_store::schema::validate_contest_kind(tx, debate, ContestKind::Readback)? {
         return super::readback::resolve(tx, group, id, debate, plan_id, cancel);
     }

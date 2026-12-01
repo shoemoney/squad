@@ -2,7 +2,7 @@
 use rusqlite::{Connection, TransactionBehavior};
 pub const INITIAL: &str = include_str!("../migrations/0001_initial.sql");
 /// Newest schema version this build writes.
-const CURRENT_VERSION: i64 = 24;
+const CURRENT_VERSION: i64 = 25;
 /// How long a statement waits for another connection's write lock.
 const BUSY_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
 /// Apply the shared durability and integrity settings to one connection.
@@ -99,6 +99,36 @@ pub fn migrate(connection: &mut Connection) -> rusqlite::Result<()> {
         }
         if version < 24 {
             migrate_followup_contexts(&tx)?;
+        }
+        if version < 25 {
+            // Both v0.8 feature branches wrote v24: detect the Nancy layout,
+            // then preserve the other branch's contexts and local work objects.
+            let nancy: bool = tx.query_row(
+                "SELECT EXISTS(SELECT 1 FROM sqlite_schema WHERE type='table' AND name='negative_nancy_runs')", [], |r| r.get(0),
+            )?;
+            if nancy {
+                migrate_followup_contexts(&tx)?;
+            } else {
+                let mut statement = tx.prepare("SELECT type,name,sql FROM sqlite_schema WHERE tbl_name='work' AND type IN ('index','trigger') AND sql IS NOT NULL ORDER BY type,name")?;
+                let dependents = statement
+                    .query_map([], |r| {
+                        Ok((
+                            r.get::<_, String>(0)?,
+                            r.get::<_, String>(1)?,
+                            r.get::<_, String>(2)?,
+                        ))
+                    })?
+                    .collect::<rusqlite::Result<Vec<_>>>()?;
+                drop(statement);
+                tx.execute_batch(include_str!("../migrations/0025_negative_nancy.sql"))?;
+                for (kind, name, sql) in dependents {
+                    tx.execute_batch(&format!(
+                        "DROP {kind} IF EXISTS \"{}\";",
+                        name.replace('"', "\"\"")
+                    ))?;
+                    tx.execute_batch(&sql)?;
+                }
+            }
         }
         let invalid: bool = tx.query_row(
             "SELECT EXISTS(SELECT 1 FROM pragma_foreign_key_check)",

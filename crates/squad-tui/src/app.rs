@@ -1324,11 +1324,30 @@ impl App {
         }
     }
     fn handle_filtered(&mut self, event: Event, now: Duration) {
+        if matches!(&event, Event::Paste(_))
+            || matches!(&event, Event::Key(key) if key.kind == KeyEventKind::Press)
+        {
+            self.now_what.return_to_start = false;
+        }
         if let Event::Key(key) = &event
             && key.kind == KeyEventKind::Press
             && bindings::matches(key, Action::Guidance)
         {
             self.toggle_guidance();
+            return;
+        }
+        if matches!(&event, Event::Key(key) if key.kind == KeyEventKind::Press && key.code == KeyCode::F(1))
+            && self.help.is_none()
+            && self.palette.is_none()
+            && (self.guided.screen.is_some() || self.now_what.menu.is_some())
+        {
+            let mut help = crate::widgets::help::HelpState::from_app(self, self.help_context());
+            self.add_recovery_help(&mut help);
+            self.guided.screen = None;
+            self.now_what.menu = None;
+            self.now_what.confirmation = None;
+            self.help = Some(help);
+            self.dirty = true;
             return;
         }
         if self.help.is_none() && self.palette.is_none() && self.guided_event(&event) {

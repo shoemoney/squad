@@ -193,6 +193,13 @@ impl PreflightView {
                             .as_u64()
                             .map_or("pending".into(), |v| v.to_string())
                     ),
+                    ContestKind::NegativeNancy => format!(
+                        "{n} participants · {} model calls · {} reserved attempts",
+                        p.estimate.model_calls,
+                        p.settings["reservedAttempts"]
+                            .as_u64()
+                            .map_or("pending".into(), |v| v.to_string())
+                    ),
                     ContestKind::Readback => format!(
                         "{n} participants · {} model calls · {} reserved attempts",
                         p.estimate.model_calls,

@@ -218,7 +218,7 @@ pub fn start(
         // Extend before checking the old execution deadline; lease, owner, epoch
         // and fence checks still apply, and a failed check rolls this back.
         let reminder = attempt == 2 && record.attempt == 1
-            && tx.query_row("SELECT EXISTS(SELECT 1 FROM work w JOIN attempts a ON a.work_id=w.work_id AND a.attempt=1 WHERE w.work_id=? AND w.kind='reply' AND w.contest_id IS NOT NULL AND w.round IS NOT NULL AND a.ended_at IS NOT NULL AND a.outcome='completed')", [work_id.to_string()], |r| r.get::<_, bool>(0))?;
+            && tx.query_row("SELECT EXISTS(SELECT 1 FROM work w JOIN attempts a ON a.work_id=w.work_id AND a.attempt=1 WHERE w.work_id=? AND w.kind IN ('reply','negative_nancy.attack') AND w.contest_id IS NOT NULL AND w.round IS NOT NULL AND a.ended_at IS NOT NULL AND a.outcome='completed')", [work_id.to_string()], |r| r.get::<_, bool>(0))?;
         if reminder {
             let work = squad_store::work::template(tx, work_id)?.ok_or(StoreError::Unavailable)?.0;
             let ms = squad_agents::agents::tournament::generation_timeout_ms(work.max_output_tokens.unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS));
@@ -230,13 +230,13 @@ pub fn start(
         if attempt != work.attempt {
             // Completed replies may advance only for the single tournament reminder.
             let prior_ended: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE work_id=? AND attempt=? AND ended_at IS NOT NULL AND outcome='failed')", params![work_id.to_string(), work.attempt], |r| r.get(0))?;
-            if work.kind != WorkKind::Reply || attempt != work.attempt + 1 || attempt > u32::from(constants::REPLY_ATTEMPTS) || !(prior_ended || reminder) {
+            if !matches!(work.kind, WorkKind::Reply|WorkKind::NegativeNancyAttack) || attempt != work.attempt + 1 || attempt > u32::from(constants::REPLY_ATTEMPTS) || !(prior_ended || reminder) {
                 return Err(StoreError::Domain(ErrorCode::STALE_WORK_ATTEMPT, "Unauthorized attempt"));
             }
             tx.execute("UPDATE work SET attempt=? WHERE work_id=?", params![attempt, work_id.to_string()])?;
             work.attempt = attempt;
         }
-        if work.kind==WorkKind::JudgeTournament || (work.kind==WorkKind::Reply && work.round.is_some()) {
+        if matches!(work.kind,WorkKind::NegativeNancyAttack|WorkKind::NegativeNancyRevision) || work.kind==WorkKind::JudgeTournament || (work.kind==WorkKind::Reply && work.round.is_some()) {
             let ms=if work.kind==WorkKind::JudgeTournament {constants::TOURNAMENT_JUDGE_DEADLINE_MS}else{squad_agents::agents::tournament::generation_timeout_ms(work.max_output_tokens.unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS))};
             let deadline=record.deadline.unwrap_or(group.accepted_at+chrono::Duration::milliseconds(ms as i64));
             tx.execute("UPDATE work SET execution_deadline=COALESCE(execution_deadline,?) WHERE work_id=?",params![deadline.to_rfc3339(),work_id.to_string()])?;record.deadline=Some(deadline);
@@ -333,7 +333,7 @@ pub fn credit_rate_limit_wait(
     store.commit(id, serde_json::to_string(&owner)?, digest, move |tx, group| {
         let work = squad_store::work::check_fence(tx, work_id, &owner, attempt, fence, epoch, group.accepted_at)?;
         let started: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE work_id=? AND attempt=? AND epoch=? AND ended_at IS NULL)", params![work_id.to_string(), attempt, epoch as i64], |r| r.get(0))?;
-        if work.kind != WorkKind::Reply || work.contest_id.is_none() || work.round.is_none() || !started {
+        if !matches!(work.kind,WorkKind::Reply|WorkKind::NegativeNancyAttack|WorkKind::NegativeNancyRevision) || work.contest_id.is_none() || work.round.is_none() || !started {
             return Err(super::authorization::forbidden());
         }
         let (deadline, prior): (String, u32) = tx.query_row(

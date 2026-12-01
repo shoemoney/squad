@@ -64,7 +64,9 @@ pub mod negotiate;
 pub use negotiate::{NegotiateCaseMaterial, NegotiateState, NegotiateStatus, NegotiateTransition};
 
 pub mod blow_it_up;
+pub mod negative_nancy;
 pub use blow_it_up::{BlowItUpCaseMaterial, BlowItUpState, BlowItUpStatus, BlowItUpTransition};
+pub use negative_nancy::{NegativeNancyState, NegativeNancyStatus, NegativeNancyTransition};
 
 pub mod readback;
 pub use readback::{ReadbackCaseMaterial, ReadbackState, ReadbackStatus, ReadbackTransition};

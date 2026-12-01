@@ -160,6 +160,9 @@ pub fn render(
         ExportScope::BlowItUp => {
             return blow_it_up::render(snapshot, id.ok_or(ExportError::ContestIdRequired)?);
         }
+        ExportScope::NegativeNancy => {
+            return negative_nancy::render(snapshot, id.ok_or(ExportError::ContestIdRequired)?);
+        }
         ExportScope::Readback => {
             return readback::render(snapshot, id.ok_or(ExportError::ContestIdRequired)?);
         }
@@ -238,6 +241,7 @@ pub fn render(
             ExportScope::Decide => ContestKind::Decide,
             ExportScope::Negotiate => ContestKind::Negotiate,
             ExportScope::BlowItUp => ContestKind::BlowItUp,
+            ExportScope::NegativeNancy => ContestKind::NegativeNancy,
             ExportScope::Readback => ContestKind::Readback,
             ExportScope::Debugging => ContestKind::Debugging,
             ExportScope::Trace => ContestKind::Trace,
@@ -883,8 +887,11 @@ fn contest_id(p: &EnvelopePayload) -> Option<ContestId> {
         EnvelopePayload::NegotiateState(s) => Some(s.contest_id),
         EnvelopePayload::NegotiatePreflight(s) => Some(s.contest_id),
         EnvelopePayload::BlowItUpSetup(s) => Some(s.contest_id),
+        EnvelopePayload::NegativeNancySetup(s) => Some(s.contest_id),
         EnvelopePayload::BlowItUpState(s) => Some(s.contest_id),
+        EnvelopePayload::NegativeNancyState(s) => Some(s.contest_id),
         EnvelopePayload::BlowItUpPreflight(s) => Some(s.contest_id),
+        EnvelopePayload::NegativeNancyPreflight(s) => Some(s.contest_id),
         EnvelopePayload::ReadbackSetup(s) => Some(s.contest_id),
         EnvelopePayload::ReadbackState(s) => Some(s.contest_id),
         EnvelopePayload::ReadbackPreflight(s) => Some(s.contest_id),
@@ -1061,6 +1068,7 @@ pub mod decide;
 pub mod negotiate;
 
 pub mod blow_it_up;
+pub mod negative_nancy;
 
 pub mod readback;
 

@@ -1,0 +1,128 @@
+//! Full human report with provenance and the complete rewritten plan.
+use squad_protocol::{negative_nancy::*, *};
+use std::fmt::Write;
+pub fn report_text(r: &NegativeNancyReport, _expanded: bool) -> String {
+    let mut out = format!("NEGATIVE NANCY\n\nWHAT SURVIVED\n\n{}\n\n", r.summary);
+    for reason in &r.reasons {
+        let _ = writeln!(
+            out,
+            "### {} · {} · {} · {} members · {}\nAlready raised: {}\n",
+            human::label(&reason.severity),
+            reason.reason_id,
+            reason.title,
+            reason.member_count,
+            human::label(&reason.status),
+            reason.already_raised
+        );
+        for o in &reason.occurrences {
+            let _ = writeln!(
+                out,
+                "- @{}, {} round {}: {}",
+                o.member,
+                if o.after_revision {
+                    "after revision"
+                } else {
+                    "before revision"
+                },
+                o.round,
+                o.evidence
+            );
+        }
+    }
+    out.push_str("\nREVISED PLAN\n\n");
+    out.push_str(r.revision.plan.as_str());
+    out.push_str("\n\nRevision decisions\n");
+    for d in &r.revision.dispositions {
+        let _ = writeln!(
+            out,
+            "- {} · {}: {}",
+            d.reason_id,
+            if d.addressed { "addressed" } else { "rejected" },
+            d.why
+        );
+    }
+    for line in r.labelled_replies.iter().chain(&r.forfeits) {
+        let _ = writeln!(out, "\n{line}");
+    }
+    let _ = writeln!(
+        out,
+        "\n{}\nSaved report: {}\nNext: > /save keep result · /export negative_nancy full evidence · /quit leave",
+        r.summary,
+        r.finished
+            .saved_result_path
+            .as_deref()
+            .unwrap_or("not written; use /save to keep the result")
+    );
+    out
+}
+pub fn render(
+    snapshot: &super::ExportSnapshot,
+    id: ContestId,
+) -> Result<String, super::ExportError> {
+    let mut out = String::new();
+    let mut evidence = String::new();
+    let mut found = false;
+    let mut status = None;
+    for e in &snapshot.events {
+        match &e.content {
+            EnvelopePayload::NegativeNancySetup(s) if s.contest_id == id => {
+                found = true;
+                let setup: NegativeNancySetup = serde_json::from_value(s.settings.clone())
+                    .map_err(|_| super::ExportError::InvalidSnapshot)?;
+                let _ = writeln!(
+                    evidence,
+                    "## Target snapshot\n\n{}\n\nScope: {}\n\n## Review setup\n",
+                    setup.target, setup.scope
+                );
+            }
+            EnvelopePayload::NegativeNancyState(s) if s.contest_id == id => {
+                found = true;
+                status = Some(format!(
+                    "Status: {}{}\n\n",
+                    squad_protocol::human::label(&s.state),
+                    s.terminal_reason
+                        .as_ref()
+                        .map(|r| format!(" · {r}"))
+                        .unwrap_or_default()
+                ));
+            }
+            EnvelopePayload::ContestArtifact(a)
+                if a.contest_id == id && a.kind == Some(ContestKind::NegativeNancy) =>
+            {
+                found = true;
+                let body = a.body.as_ref().ok_or(super::ExportError::InvalidSnapshot)?;
+                if a.artifact_kind.as_str() == "negative_nancy.report" {
+                    let report: NegativeNancyReport = serde_json::from_value(body.clone())
+                        .map_err(|_| super::ExportError::InvalidSnapshot)?;
+                    out = report_text(&report, true);
+                } else if a.artifact_kind.as_str() != "negative_nancy.case" {
+                    let _ = writeln!(
+                        evidence,
+                        "\n## {} · {}\n\n```json\n{}\n```\n",
+                        a.artifact_kind,
+                        a.actor
+                            .as_ref()
+                            .map(ToString::to_string)
+                            .unwrap_or_default(),
+                        serde_json::to_string_pretty(body)
+                            .map_err(|_| super::ExportError::InvalidSnapshot)?
+                    );
+                }
+            }
+            _ => {}
+        }
+    }
+    if !found {
+        return Err(super::ExportError::ContestNotFound);
+    }
+    if out.is_empty() {
+        out.push_str(
+            "# NEGATIVE NANCY\n\nPartial evidence; the contest has no completed report.\n\n",
+        );
+    }
+    if let Some(status) = status {
+        out.push_str(&status);
+    }
+    out.push_str(&evidence);
+    Ok(out)
+}

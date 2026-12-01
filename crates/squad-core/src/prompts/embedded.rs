@@ -1,6 +1,14 @@
 // Explicit build-time inventory; keep in sync with prompts/manifest.json.
 pub(super) const MANIFEST: &str = include_str!("../../prompts/manifest.json");
 pub(super) const TEMPLATES: &[(&str, &str)] = &[
+    (
+        "negative_nancy.attack",
+        include_str!("../../prompts/negative_nancy.attack.md"),
+    ),
+    (
+        "negative_nancy.revision",
+        include_str!("../../prompts/negative_nancy.revision.md"),
+    ),
     ("tune.cases", include_str!("../../prompts/tune.cases.md")),
     ("tune.freeze", include_str!("../../prompts/tune.freeze.md")),
     ("tune.score", include_str!("../../prompts/tune.score.md")),

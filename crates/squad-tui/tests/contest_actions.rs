@@ -196,6 +196,7 @@ async fn export_scopes_name_files_and_new_reports_are_flagged() {
             ContestKind::Decide,
             ContestKind::Negotiate,
             ContestKind::BlowItUp,
+            ContestKind::NegativeNancy,
             ContestKind::Readback,
             ContestKind::Debugging,
             ContestKind::Trace,

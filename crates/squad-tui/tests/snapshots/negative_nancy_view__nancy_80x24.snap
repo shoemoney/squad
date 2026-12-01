@@ -1,0 +1,28 @@
+---
+source: crates/squad-tui/tests/negative_nancy_view.rs
+expression: screen
+---
+ SQUAD   /   main   ·   many minds, one room
+Free · paid requests disabled · request limits apply
+                 │
+                 │- @alpha, before revision round 1: The plan has no peak-demand
+                 │limit.
+                 │- @beta, after revision round 2: The revision still leaves
+                 │overload unbounded.
+                 │
+                 │REVISED PLAN
+                 │
+                 │Authenticate requests; stage release; monitor capacity.
+                 │
+                 │Revision decisions
+                 │- R1 · rejected: Capacity evidence is not yet available.
+                 │
+                 │1 failure reason remains. Review capacity before release.
+                 │Saved report: plan-nancy.md
+                 │Next: > /save keep result · /export negative_nancy full
+                 │evidence · /quit leave
+                 │  /save · /export negative_nancy · F7 details
+
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -269,6 +269,8 @@ pub fn snapshot(
                 serde_json::from_str(&json).map(ContestState::Negotiate)
             } else if kind == "blow_it_up" {
                 serde_json::from_str(&json).map(ContestState::BlowItUp)
+            } else if kind == "negative_nancy" {
+                serde_json::from_str(&json).map(ContestState::NegativeNancy)
             } else if kind == "readback" {
                 serde_json::from_str(&json).map(ContestState::Readback)
             } else if kind == "debug" {

@@ -158,6 +158,7 @@ pub struct ContestView {
     pub decide: crate::widgets::decide::View,
     pub negotiate: crate::widgets::negotiate::View,
     pub blow_it_up: crate::widgets::blow_it_up::View,
+    pub negative_nancy: crate::widgets::negative_nancy::View,
     pub readback: crate::widgets::readback::View,
     pub debugging: crate::widgets::debugging::View,
     pub trace: crate::widgets::trace::View,
@@ -196,6 +197,7 @@ impl ContestView {
             ContestState::Decide(s) => s.state_version,
             ContestState::Negotiate(s) => s.state_version,
             ContestState::BlowItUp(s) => s.state_version,
+            ContestState::NegativeNancy(s) => s.state_version,
             ContestState::Readback(s) => s.state_version,
             ContestState::Debugging(s) => s.state_version,
             ContestState::Trace(s) => s.state_version,
@@ -512,6 +514,7 @@ impl Session {
             ContestState::Decide(s) => s.contest_id,
             ContestState::Negotiate(s) => s.contest_id,
             ContestState::BlowItUp(s) => s.contest_id,
+            ContestState::NegativeNancy(s) => s.contest_id,
             ContestState::Readback(s) => s.contest_id,
             ContestState::Debugging(s) => s.contest_id,
             ContestState::Trace(s) => s.contest_id,
@@ -1151,6 +1154,12 @@ impl Session {
                 .or_default()
                 .blow_it_up
                 .apply(base.id, content),
+            EnvelopePayload::NegativeNancyState(s) => self
+                .contests
+                .entry(s.contest_id)
+                .or_default()
+                .negative_nancy
+                .apply(base.id, content),
             EnvelopePayload::ReadbackState(s) => self
                 .contests
                 .entry(s.contest_id)
@@ -1217,6 +1226,12 @@ impl Session {
                     .entry(a.contest_id)
                     .or_default()
                     .blow_it_up
+                    .apply(base.id, content),
+                Some(ContestKind::NegativeNancy) => self
+                    .contests
+                    .entry(a.contest_id)
+                    .or_default()
+                    .negative_nancy
                     .apply(base.id, content),
                 Some(ContestKind::Readback) => self
                     .contests
@@ -2091,6 +2106,12 @@ impl Session {
                     contest_active(&state).then(|| state.clone());
                 self.restore_contest(state);
             }
+            EnvelopePayload::NegativeNancyState(s) => {
+                let state = ContestState::NegativeNancy(s.clone());
+                self.snapshot.context.active_contest =
+                    contest_active(&state).then(|| state.clone());
+                self.restore_contest(state);
+            }
             EnvelopePayload::ReadbackState(s) => {
                 self.restore_contest(ContestState::Readback(s.clone()));
             }
@@ -2418,6 +2439,7 @@ pub fn contest_active(s: &ContestState) -> bool {
         ContestState::Decide(s) => !s.state.is_terminal(),
         ContestState::Negotiate(s) => !s.state.is_terminal(),
         ContestState::BlowItUp(s) => !s.state.is_terminal(),
+        ContestState::NegativeNancy(s) => !s.state.is_terminal(),
         ContestState::Readback(s) => !s.state.is_terminal(),
         ContestState::Debugging(s) => !s.state.is_terminal(),
         ContestState::Trace(s) => !s.state.is_terminal(),

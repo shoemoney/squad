@@ -81,7 +81,7 @@ async fn settle(app: &mut App, room: &RoomHandle) {
             }
             let busy=app.session.snapshot.events.iter().filter_map(|e|if let EnvelopePayload::WorkState(w)=&e.content{Some((w.work_id,w.status.clone()))}else{None}).collect::<BTreeMap<_,_>>().values().any(|s|matches!(s,WorkStatus::Queued|WorkStatus::Running));
             let reply_seen=app.now_what.pending_reply.is_none_or(|(_,trigger)|app.session.snapshot.events.iter().any(|e|matches!(&e.content,EnvelopePayload::WorkState(w) if w.trigger_event_id==trigger)));
-            if !app.session.active_contest() && !busy && reply_seen{return;}
+            if !app.session.active_contest() && !busy && reply_seen && app.replies_in_progress()==0 && app.session.snapshot.participants.iter().all(|p|p.queue_depth==0){return;}
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
     }).await.unwrap();
@@ -204,6 +204,7 @@ async fn offline_each_menu_option_chains_saves_and_uses_fresh_provider_context()
         ('d', "prd"),
         ('a', "chat"),
         ('r', "rematch"),
+        ('n', "nancy"),
     ] {
         app.now_what.result = Some(initial.clone());
         app.rebuild_now_what();
@@ -211,6 +212,16 @@ async fn offline_each_menu_option_chains_saves_and_uses_fresh_provider_context()
         settle(&mut app, &room).await;
         save(&mut app, &room, root.path()).await;
         let result = app.now_what.result.as_ref().unwrap();
+        if letter == 'n' {
+            let Some(ContestState::NegativeNancy(state)) = &app.session.contests[&result.id].state
+            else {
+                panic!("Nancy state");
+            };
+            assert_eq!(
+                result.plan.as_deref(),
+                Some(state.finished.as_ref().unwrap().revised_plan.as_str())
+            );
+        }
         assert!(
             result
                 .saved

@@ -9,12 +9,21 @@ All notable changes to Squad will be documented in this file, following
 ### 0.8.0 (unreleased)
 
 - Show a preselected “Now what?” menu when any contest completes, fails, stops or is cancelled. Save results automatically, reuse prior saves, and offer applicable follow-ups with catalog price previews and normal budget admission.
-- Chain attacks, champion revisions, Forge, PRD, rematches and champion chat using isolated contexts and suffixed result files. Negative Nancy appears when its command is registered.
-- Add a reusable numbered menu with letter keys, nested choices, text input and a compact expert renderer. Existing commands, help and the palette remain available from the result menu.
+- Chain attacks, champion revisions, Forge, PRD, rematches and champion chat using isolated contexts and suffixed result files. Negative Nancy is available in the Break door and after saved results.
+- Use the same numbered choices, letter keys, back controls and compact expert lines throughout guidance. Existing commands, help and the palette remain available.
 
 - Guided start menu: Build a plan, Break something, or Just chat, followed by mode descriptions, material input and participant selection through the existing admission path. Every step has a back control and a route to normal commands.
 - Persisted expert mode with Ctrl+G, a command-palette entry, `--expert` / `--guided` overrides, a compact startup line and a one-time offer after three completed contests.
-- Purpose-grouped `$` suggestions, 80×24 and 140×42 menu snapshots in dark/light/mono, offline PTY coverage and guided on-ramp evidence captures.
+- Group `$` suggestions by purpose. Leaving a result returns to the start menu in guided mode or the prompt in expert mode; Ctrl+C exits.
+- Add Negative Nancy: the room lists only reasons a plan will fail, rewrites it once,
+  then attacks it again. Choose one to five rounds per half (three by default).
+- Keep repeated reasons together with who raised them and when. Show which reasons
+  the rewrite addressed, which survived, and which appeared afterward. Save the
+  complete rewritten plan and report beside a saved input, or in the session results.
+- Show the cost estimate and reservation, retain off-task replies after one reminder,
+  explain missing replies, and resume unfinished reviews after quitting.
+- Patch Nancy’s revised plan against its surviving findings. Keep existing rooms and queued follow-ups when upgrading either v0.8 development database.
+
 
 ## [0.7.0] - 2026-11-30
 

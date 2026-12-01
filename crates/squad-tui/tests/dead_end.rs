@@ -739,3 +739,22 @@ fn dead_end_guided_screens_always_show_next_back_and_exit() {
         );
     }
 }
+
+#[path = "support/nancy_view.rs"]
+mod nancy_view;
+#[test]
+fn dead_end_nancy_complete_failed_stopped_show_options_and_exit() {
+    use squad_protocol::*;
+    for status in [
+        NegativeNancyStatus::Complete,
+        NegativeNancyStatus::Failed,
+        NegativeNancyStatus::Stopped,
+    ] {
+        let session = nancy_view::session(status);
+        let view = &session.contests.values().next().unwrap().negative_nancy;
+        let text = squad_tui::widgets::negative_nancy::render(view).join("\n");
+        for option in ["Next:", "> /save", "/export negative_nancy", "/quit"] {
+            assert!(text.contains(option), "{status:?}: {text}");
+        }
+    }
+}

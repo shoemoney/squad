@@ -199,13 +199,24 @@ impl App {
                 .participants
                 .iter()
                 .all(|p| p.queue_depth == 0)
-            && self.input.text().is_empty()
+            && (self.input.text().is_empty() || self.now_what.return_to_start)
         {
             self.guided.screen = Some(Screen::Start);
             self.guided.selected = 0;
+            self.now_what.return_to_start = false;
+            if self
+                .notice
+                .as_deref()
+                .is_some_and(|n| n.starts_with("> Wait: returning to start"))
+            {
+                self.notice = None;
+            }
         }
     }
     pub fn track_completed_contests(&mut self) {
+        if self.now_what.return_to_start && self.guided.enabled {
+            self.open_start_menu();
+        }
         let mut changed = false;
         for (id, view) in &self.session.contests {
             if view.outcome() == Some(crate::widgets::contest_status::RunOutcome::Complete) {
@@ -490,8 +501,15 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
             if matches!(screen, Screen::Modes(_)) {
                 for option in &mut menu.options {
                     if option.key != 'q' {
-                        option.price =
-                            Some(if app.free_room() { "FREE" } else { "preview" }.into());
+                        let Screen::Modes(door) = screen else {
+                            unreachable!()
+                        };
+                        let inventory = modes(*door);
+                        option.price = Some(crate::now_what::mode_price_preview(
+                            app,
+                            inventory[option.action].0,
+                            app.input.text().len(),
+                        ));
                     }
                 }
             }
@@ -504,11 +522,12 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
         return;
     }
     let mut lines = Vec::new();
-    let price = if app.free_room() {
-        "FREE"
-    } else {
-        "cost preview before start"
+    let (mode, bytes) = match screen {
+        Screen::Input(_, mode) => (mode.as_str(), app.input.text().len()),
+        Screen::Participants(_, mode, material) => (mode.as_str(), material.len()),
+        _ => unreachable!("decision menus rendered above"),
     };
+    let price = crate::now_what::mode_price_preview(app, mode, bytes);
     match screen {
         Screen::Input(_, m) => {
             lines.push(format!("{m} · {price}"));

@@ -209,6 +209,9 @@ impl Router {
                 if let EnvelopePayload::BlowItUpState(s) = &event.content {
                     scope.insert(s.contest_id);
                 }
+                if let EnvelopePayload::NegativeNancyState(s) = &event.content {
+                    scope.insert(s.contest_id);
+                }
                 if let EnvelopePayload::ReadbackState(s) = &event.content {
                     scope.insert(s.contest_id);
                 }
@@ -307,6 +310,7 @@ impl Router {
                         | EnvelopePayload::DecideState(_)
                         | EnvelopePayload::NegotiateState(_)
                         | EnvelopePayload::BlowItUpState(_)
+                        | EnvelopePayload::NegativeNancyState(_)
                         | EnvelopePayload::ReadbackState(_)
                         | EnvelopePayload::DebuggingState(_)
                         | EnvelopePayload::TraceState(_)
@@ -1172,6 +1176,9 @@ pub(crate) fn load_new_mode_state(
         ContestKind::Decide => Ok(ContestState::Decide(decide::load_state(db, id)?)),
         ContestKind::Negotiate => Ok(ContestState::Negotiate(negotiate::load_state(db, id)?)),
         ContestKind::BlowItUp => Ok(ContestState::BlowItUp(blow_it_up::load_state(db, id)?)),
+        ContestKind::NegativeNancy => Ok(ContestState::NegativeNancy(negative_nancy::load_state(
+            db, id,
+        )?)),
         ContestKind::Readback => Ok(ContestState::Readback(readback::load_state(db, id)?)),
         ContestKind::Debugging => Ok(ContestState::Debugging(debugging::load_state(db, id)?)),
         ContestKind::Trace => Ok(ContestState::Trace(trace::load_state(db, id)?)),
@@ -1300,6 +1307,7 @@ fn snapshot(db: &rusqlite::Connection, roster: Vec<MemberNick>) -> Result<parser
                 | ContestKind::Decide
                 | ContestKind::Negotiate
                 | ContestKind::BlowItUp
+                | ContestKind::NegativeNancy
                 | ContestKind::Readback
                 | ContestKind::Debugging
                 | ContestKind::Trace
@@ -1333,6 +1341,8 @@ fn snapshot(db: &rusqlite::Connection, roster: Vec<MemberNick>) -> Result<parser
             ctx.active_contest = Some(ContestState::Negotiate(state));
         } else if let Ok(state) = serde_json::from_str::<BlowItUpState>(&raw) {
             ctx.active_contest = Some(ContestState::BlowItUp(state));
+        } else if let Ok(state) = serde_json::from_str::<NegativeNancyState>(&raw) {
+            ctx.active_contest = Some(ContestState::NegativeNancy(state));
         } else if let Ok(state) = serde_json::from_str::<ReadbackState>(&raw) {
             ctx.active_contest = Some(ContestState::Readback(state));
         } else if let Ok(state) = serde_json::from_str::<DebuggingState>(&raw) {
@@ -1422,6 +1432,7 @@ pub mod decide;
 pub mod negotiate;
 
 pub mod blow_it_up;
+pub mod negative_nancy;
 
 pub mod readback;
 
@@ -1450,6 +1461,9 @@ pub(crate) fn new_mode_prepare(
         ContestKind::Decide => decide::prepare(tx, group, id, input, parsed, admission),
         ContestKind::Negotiate => negotiate::prepare(tx, group, id, input, parsed, admission),
         ContestKind::BlowItUp => blow_it_up::prepare(tx, group, id, input, parsed, admission),
+        ContestKind::NegativeNancy => {
+            negative_nancy::prepare(tx, group, id, input, parsed, admission)
+        }
         ContestKind::Readback => readback::prepare(tx, group, id, input, parsed, admission),
         ContestKind::Debugging => debugging::prepare(tx, group, id, input, parsed, admission),
         ContestKind::Trace => trace::prepare(tx, group, id, input, parsed, admission),
@@ -1473,6 +1487,7 @@ pub(crate) fn new_mode_accepted_work(
         ContestKind::Decide => decide::accepted_work(tx, work, artifact, seq),
         ContestKind::Negotiate => negotiate::accepted_work(tx, work, artifact, seq),
         ContestKind::BlowItUp => blow_it_up::accepted_work(tx, work, artifact, seq),
+        ContestKind::NegativeNancy => negative_nancy::accepted_work(tx, work, artifact, seq),
         ContestKind::Readback => readback::accepted_work(tx, work, artifact, seq),
         ContestKind::Debugging => debugging::accepted_work(tx, work, artifact, seq),
         ContestKind::Trace => trace::accepted_work(tx, work, artifact, seq),
@@ -1495,6 +1510,7 @@ pub(crate) fn new_mode_human_answer(
         ContestKind::Decide => decide::human_answer(tx, pending, complete),
         ContestKind::Negotiate => negotiate::human_answer(tx, pending, complete),
         ContestKind::BlowItUp => blow_it_up::human_answer(tx, pending, complete),
+        ContestKind::NegativeNancy => negative_nancy::human_answer(tx, pending, complete),
         ContestKind::Readback => readback::human_answer(tx, pending, complete),
         ContestKind::Debugging => debugging::human_answer(tx, pending, complete),
         ContestKind::Trace => trace::human_answer(tx, pending, complete),
@@ -1518,6 +1534,7 @@ pub(crate) fn new_mode_stop(
         ContestKind::Decide => decide::stop(tx, group, id, contest),
         ContestKind::Negotiate => negotiate::stop(tx, group, id, contest),
         ContestKind::BlowItUp => blow_it_up::stop(tx, group, id, contest),
+        ContestKind::NegativeNancy => negative_nancy::stop(tx, group, id, contest),
         ContestKind::Readback => readback::stop(tx, group, id, contest),
         ContestKind::Debugging => debugging::stop(tx, group, id, contest),
         ContestKind::Trace => trace::stop(tx, group, id, contest),
@@ -1539,6 +1556,7 @@ pub(crate) fn new_mode_recover(
         ContestKind::Decide => decide::recover(tx, contest),
         ContestKind::Negotiate => negotiate::recover(tx, contest),
         ContestKind::BlowItUp => blow_it_up::recover(tx, contest),
+        ContestKind::NegativeNancy => negative_nancy::recover(tx, contest),
         ContestKind::Readback => readback::recover(tx, contest),
         ContestKind::Debugging => debugging::recover(tx, contest),
         ContestKind::Trace => trace::recover(tx, contest),
@@ -1556,6 +1574,7 @@ pub(crate) fn new_mode_parsed_kind(parsed: &ParsedInput) -> Option<ContestKind> 
         ParsedInput::Decide { .. } => Some(ContestKind::Decide),
         ParsedInput::Negotiate { .. } => Some(ContestKind::Negotiate),
         ParsedInput::BlowItUp { .. } => Some(ContestKind::BlowItUp),
+        ParsedInput::NegativeNancy { .. } => Some(ContestKind::NegativeNancy),
         ParsedInput::Readback { .. } => Some(ContestKind::Readback),
         ParsedInput::Debugging { .. } => Some(ContestKind::Debugging),
         ParsedInput::Trace { .. } => Some(ContestKind::Trace),

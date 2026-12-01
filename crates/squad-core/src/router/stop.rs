@@ -31,6 +31,7 @@ pub fn apply(
                 | ContestKind::Decide
                 | ContestKind::Negotiate
                 | ContestKind::BlowItUp
+                | ContestKind::NegativeNancy
                 | ContestKind::Readback
                 | ContestKind::Debugging
                 | ContestKind::Trace
