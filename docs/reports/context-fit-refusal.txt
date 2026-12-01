@@ -253,3 +253,7 @@ refused by the byte estimator; both computed runnable alternatives are tested.
 The branch is for release review; no merge, tag or force push was performed.
 
 Final cargo clean removed 121,371 files / 181.4 GiB from this worktree.
+
+Provider rejection follow-up: docs/reports/provider-rejection-followup.txt
+records the later Reflection 400 investigation, changed-request recovery and
+final validation of that related repair on this same branch.

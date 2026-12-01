@@ -133,6 +133,16 @@ pub fn failed(
         if failure.work_id != Some(work_id) || failure.case_id != work.case_id || failure.contest_id != work.contest_id || failure.debate_id != work.debate_id {
             return Err(super::authorization::forbidden());
         }
+        // Request rejections cannot succeed unchanged. An executor may admit
+        // a genuinely smaller input before reporting failure; never requeue it here.
+        if matches!(failure.provider_status, Some(400 | 404 | 413 | 422)) || failure.code == ErrorCode::CONTEXT_TOO_LARGE {
+            failure.retryable = false;
+            failure.retry_action = None;
+            terminal(tx, group, id, &work, failure)?;
+            super::tournaments::publish_forfeit(tx, group, id, &work)?;
+            super::picks::refresh(tx,group,id)?;
+            return Ok(group.accepted(id));
+        }
         let repair_used: bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM judge_repairs WHERE work_id=?1 UNION ALL SELECT 1 FROM mode_repairs WHERE work_id=?1)",[work_id.to_string()],|r|r.get(0))?;
         let failure_class=if matches!(failure.code,ErrorCode::JUDGE_INVALID_VERDICT|ErrorCode::JUDGE_INVALID_MODE_OUTPUT|ErrorCode::MODE_INVALID_OUTPUT) { crate::orchestrator::types::FailureClass::InvalidOutput } else if failure.code==ErrorCode::PROVIDER_TIMEOUT { crate::orchestrator::types::FailureClass::Timeout } else { crate::orchestrator::types::FailureClass::Transport };
         // Judge transport/deadline failures are terminal; only invalid output

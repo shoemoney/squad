@@ -550,6 +550,95 @@ async fn exhausted_entrant_is_published_before_siblings_finish_and_only_once() {
 }
 
 #[tokio::test]
+async fn rejected_entrant_is_published_immediately_with_provider_reason_and_no_retry() {
+    for status in [400, 404, 413, 422] {
+        let (f, mut router, works) = tournament().await;
+        let (work, owner) = &works[0];
+        let sibling = start(&mut router, &works[1].0, &works[1].1);
+        let grant = start(&mut router, work, owner);
+        let error = serde_json::from_value(serde_json::json!({
+            "code":"PROVIDER_ERROR",
+            "text":"member0's provider rejected the request: unsupported message role",
+            "retryable":true,"workId":work.work_id,"contestId":work.contest_id,
+            "relatedEventId":work.trigger_event_id,"providerStatus":status,
+            "providerMessage":"{\"error\":\"unsupported message role\",\"provider_name\":\"fixture\"}"
+        })).unwrap();
+        let out = router
+            .process(
+                Request::Internal(InternalRequest::Executor(ExecutorRequest::Failed {
+                    work_id: work.work_id,
+                    attempt: 1,
+                    fence: grant.fence,
+                    epoch: grant.epoch,
+                    error,
+                    repair: None,
+                })),
+                Some(owner.clone()),
+            )
+            .unwrap();
+        let entries: Vec<_> = out
+            .events
+            .iter()
+            .filter_map(|e| {
+                if let EnvelopePayload::TournamentEntry(entry) = &e.content {
+                    Some(entry)
+                } else {
+                    None
+                }
+            })
+            .collect();
+        assert_eq!(
+            entries.len(),
+            1,
+            "HTTP {status}: terminal failure must publish immediately"
+        );
+        let DebateTurnOutcome::Forfeit { text, .. } = &entries[0].outcome else {
+            panic!("forfeit")
+        };
+        assert!(text.as_str().contains("is out of this round"), "{text}");
+        assert!(
+            text.as_str()
+                .contains("its provider rejected the request: unsupported message role"),
+            "{text}"
+        );
+        assert!(!text.as_str().contains("PROVIDER_ERROR"), "{text}");
+        let contest = work.contest_id.unwrap();
+        let work_id = work.work_id;
+        let sibling_id = sibling.work.work_id;
+        router.drive_contests().unwrap();
+        f.store
+            .call(move |db| {
+                assert_eq!(
+                    squad_store::tournaments::entries(db, contest, 1, 0)?.len(),
+                    1
+                );
+                let (state, attempt, raw): (String, u32, String) = db.query_row(
+                    "SELECT status,attempt,error_json FROM work WHERE work_id=?",
+                    [work_id.to_string()],
+                    |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+                )?;
+                assert_eq!(state, "failed");
+                assert_eq!(attempt, 1);
+                let failure: ErrorPayload = serde_json::from_str(&raw)?;
+                assert!(!failure.retryable);
+                assert_eq!(failure.provider_status, Some(status));
+                assert!(failure.provider_message.unwrap().contains("provider_name"));
+                let sibling_state: String = db.query_row(
+                    "SELECT status FROM work WHERE work_id=?",
+                    [sibling_id.to_string()],
+                    |r| r.get(0),
+                )?;
+                assert_eq!(sibling_state, "running");
+                Ok(())
+            })
+            .unwrap();
+        let saved =
+            squad_core::export::export(&f.store, ExportScope::Tournament, Some(contest)).unwrap();
+        assert!(saved.contains("unsupported message role") && saved.contains("provider_name"));
+    }
+}
+
+#[tokio::test]
 async fn spending_stop_does_not_claim_the_tournament_continues() {
     let (f, mut router, works) = tournament().await;
     let (work, owner) = &works[0];

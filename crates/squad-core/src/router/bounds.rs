@@ -167,10 +167,10 @@ pub fn price(
                 ErrorCode::MODEL_UNAVAILABLE,
                 "Missing contest model",
             ))?;
-            let (length, pricing, supported): (i64, String, String) = tx.query_row(
-                "SELECT context_length,pricing_json,supported_params_json FROM catalog WHERE slug=?",
+            let (length, pricing, supported, output_limit): (i64, String, String, Option<u32>) = tx.query_row(
+                "SELECT context_length,pricing_json,supported_params_json,max_output FROM catalog WHERE slug=?",
                 [binding.model.as_str()],
-                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
             )?;
             let supported: Vec<String> = serde_json::from_str(&supported)?;
             let reasoning_model = supported.iter().any(|p| p == "reasoning");
@@ -207,7 +207,15 @@ pub fn price(
                 reasoning_budget(binding.effort)
             };
             let own_input = step.template + MESSAGE_FRAME + step.schema + step.data;
-            let output = u64::from(step.visible) + u64::from(reasoning);
+            let visible = if matches!(step.kind, WorkKind::Reply | WorkKind::JudgeTournament) {
+                let limit = output_limit.unwrap_or(u32::MAX);
+                let remaining = limit.checked_sub(reasoning).filter(|n| *n > 0)
+                    .ok_or_else(||StoreError::DomainOwned(ErrorCode::MODEL_PARAMETER_UNSUPPORTED,format!("{target} ({}) allows {limit} completion tokens, but {:?} reserves {reasoning} reasoning tokens and needs visible output. Choose a model with a larger output limit, or cancel.",binding.model,step.kind)))?;
+                step.visible.min(remaining)
+            } else {
+                step.visible
+            };
+            let output = u64::from(visible) + u64::from(reasoning);
             let repair_input =
                 if let Some(extra) = step.repair_extra.filter(|_| !step.kind.is_executor()) {
                     own_input + artifact(step.visible) + extra
@@ -225,7 +233,7 @@ pub fn price(
                     "templateBytes": step.template, "messageFrameBytes": MESSAGE_FRAME,
                     "schemaBytes": step.schema, "dataBytes": step.data,
                     "repairBytes": repair_input - own_input,
-                    "visibleOutputTokens": step.visible, "reasoningTokens": reasoning,
+                    "visibleOutputTokens": visible, "reasoningTokens": reasoning,
                     "safetyTokens": safety,
                 }));
             }
@@ -316,9 +324,9 @@ mod fee_tests {
     #[test]
     fn planned_calls_and_repair_shares_include_fixed_fees() {
         let db = Connection::open_in_memory().unwrap();
-        db.execute_batch("CREATE TABLE catalog (slug TEXT, context_length INTEGER, pricing_json TEXT, supported_params_json TEXT);").unwrap();
+        db.execute_batch("CREATE TABLE catalog (slug TEXT, context_length INTEGER, pricing_json TEXT, supported_params_json TEXT, max_output INTEGER);").unwrap();
         db.execute(
-            "INSERT INTO catalog VALUES ('perplexity/sonar-pro-search',1000000,?,?)",
+            "INSERT INTO catalog VALUES ('perplexity/sonar-pro-search',1000000,?,?,NULL)",
             rusqlite::params![
                 r#"{"prompt":"0","completion":"0","request":"0.002","web_search":"0.018"}"#,
                 r#"["web_search_options"]"#

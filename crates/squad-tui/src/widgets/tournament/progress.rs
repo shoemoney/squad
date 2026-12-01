@@ -10,6 +10,26 @@ pub(crate) fn is_peer(session: &Session, id: ContestId) -> bool {
         .is_some_and(|v| v.judge_model == "peers")
 }
 pub(crate) fn prepare(view: &mut TournamentView, session: &Session, expanded: bool) {
+    view.provider_details_expanded = expanded;
+    let mut diagnostics = std::collections::BTreeMap::new();
+    for event in &session.snapshot.events {
+        if let EnvelopePayload::UsageRecord(u) = &event.content
+            && u.contest_id == view.id
+            && let Some(raw) = u
+                .provider_metadata
+                .get("provider_error")
+                .and_then(|e| e["raw"].as_str())
+        {
+            diagnostics.insert(
+                (u.work_id, u.attempt),
+                format!(
+                    "{} · work {} · attempt {}\n{raw}",
+                    u.model, u.work_id, u.attempt
+                ),
+            );
+        }
+    }
+    view.provider_details = diagnostics.into_values().collect();
     if view.judge_model != "peers" {
         return;
     }

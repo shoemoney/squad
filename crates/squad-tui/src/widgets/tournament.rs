@@ -52,6 +52,8 @@ pub struct TournamentView {
     pub reason: Option<String>,
     pub judge_model: String,
     pub jury_rule: Option<String>,
+    pub provider_details: Vec<String>,
+    pub provider_details_expanded: bool,
     pub entrants: Vec<Entrant>,
     pub survivors: Vec<String>,
     pub current_round: u32,
@@ -197,6 +199,17 @@ pub fn render(
         );
         if entrant.eliminated && !r.is_empty() {
             rects.eliminations.push((entrant.nick.clone(), r));
+        }
+    }
+    if !view.provider_details.is_empty() {
+        p.text(
+            "Provider diagnostics · F7 show/hide details",
+            heading(palette),
+        );
+        if view.provider_details_expanded {
+            for diagnostic in &view.provider_details {
+                p.text(diagnostic, Style::default());
+            }
         }
     }
     for round in &view.rounds {

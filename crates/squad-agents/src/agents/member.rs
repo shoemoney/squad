@@ -82,6 +82,7 @@ impl WorkExecutor for MemberExecutor {
             let ordinary_deadline = tokio::time::Instant::now()
                 + std::time::Duration::from_millis(constants::TOTAL_TIMEOUT_MS);
             let mut fallback = None;
+            let mut shorter_feedback = false;
             let result = async {
                 loop {
                     if cancel.is_cancelled() {
@@ -93,13 +94,14 @@ impl WorkExecutor for MemberExecutor {
                     let reservation = body["max_tokens"]
                         .as_u64()
                         .ok_or(ReaderError::NotRunnable)?;
-                    request.messages = match member_messages_with_visible_limit(
+                    request.messages = match crate::context::member_messages_with_feedback_limit(
                         context,
                         &grant,
                         &self.prompt,
                         self.context_length,
                         reservation,
                         visible_tokens(&request),
+                        shorter_feedback.then_some(256),
                     )
                     .await
                     {
@@ -121,6 +123,7 @@ impl WorkExecutor for MemberExecutor {
                             return Err(ReaderError::NotRunnable);
                         }
                     };
+                    let input_size = crate::context::estimate(&request.messages);
                     let outcome = {
                         let attempt_cancel = cancel.child_token();
                         let call = stream_attempt(
@@ -242,7 +245,31 @@ impl WorkExecutor for MemberExecutor {
                         Err(ExecutionError::Reader(error)) => return Err(error),
                         Err(ExecutionError::RetryAfter(_, _)) => unreachable!("normalized retry delay"),
                         Err(ExecutionError::Transport(error)) => {
-                            if fallback.is_some() { return Err(ReaderError::NotRunnable); }
+                            if fallback.is_some() {
+                                if error.request_rejected() {
+                                    provider_status(context, &grant, false, format!("{}'s provider rejected the request: {}. Keeping the first answer; provider details are retained.", grant.work.target, error.provider_reason().unwrap_or("invalid provider request"))).await?;
+                                }
+                                return Err(ReaderError::NotRunnable);
+                            }
+                            if error.size_rejected() && grant.work.kind == WorkKind::Reply && grant.work.round.is_some()
+                                && !shorter_feedback && grant.work.attempt < u32::from(constants::REPLY_ATTEMPTS)
+                            {
+                                let mut next = grant.clone();
+                                next.work.attempt += 1;
+                                if let Ok(messages) = crate::context::member_messages_with_feedback_limit(
+                                    context, &next, &self.prompt, self.context_length, reservation,
+                                    visible_tokens(&self.shaped(&next)), Some(256),
+                                ).await && crate::context::estimate(&messages) < input_size {
+                                    let smaller = crate::context::estimate(&messages);
+                                    provider_status(context, &grant, false, format!(
+                                        "{}'s provider rejected the oversized request: {}. Retrying once with critiques shortened to 256 JSON bytes (input bound {input_size} to {smaller}); question and own plans kept. Full feedback remains in the report.",
+                                        grant.work.target, error.provider_reason().unwrap_or("provider size limit"),
+                                    )).await?;
+                                    grant = start_attempt_sized(context, &grant, next.work.attempt, Some(smaller)).await?;
+                                    shorter_feedback = true;
+                                    continue;
+                                }
+                            }
                             if grant.work.kind == WorkKind::Reply
                                 && grant.work.attempt < u32::from(constants::REPLY_ATTEMPTS)
                                 && error.retryable()
@@ -275,6 +302,7 @@ impl WorkExecutor for MemberExecutor {
                                     | TransportError::IdleTimeout
                                     | TransportError::FirstTokenTimeout { .. } => ErrorCode::PROVIDER_TIMEOUT,
                                     TransportError::Network => ErrorCode::PROVIDER_NETWORK_ERROR,
+                                    _ if error.size_rejected() => ErrorCode::CONTEXT_TOO_LARGE,
                                     _ => ErrorCode::PROVIDER_ERROR,
                                 };
                                 failed_with(context, &grant, code, Some(&error)).await?;

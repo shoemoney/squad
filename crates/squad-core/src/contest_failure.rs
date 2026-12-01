@@ -1,6 +1,16 @@
 //! Plain display causes; original ErrorPayload stays in committed evidence.
 use squad_protocol::{ErrorCode, ErrorPayload};
 pub fn reason(error: &ErrorPayload) -> String {
+    // The bounded summary contains the provider's readable reason. Keep it in
+    // the room while the original raw diagnostic stays in F7 and reports.
+    if matches!(error.provider_status, Some(400 | 404 | 413 | 422))
+        && let Some((_, reason)) = error
+            .text
+            .as_str()
+            .split_once("provider rejected the request: ")
+    {
+        return format!("its provider rejected the request: {reason}");
+    }
     let message = error.provider_message.as_deref().unwrap_or("");
     let lower = message.to_lowercase();
     if error.code == ErrorCode::PROVIDER_TIMEOUT {

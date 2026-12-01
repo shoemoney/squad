@@ -1077,12 +1077,8 @@ async fn judge_503_is_final_and_not_retried_by_rate_limit_policy() {
             .stream(req, CancellationToken::new())
             .collect::<Vec<_>>()
             .await;
-        assert!(events.iter().any(|e| matches!(
-            e,
-            StreamEvent::AttemptFailed {
-                error: TransportError::Http(503) | TransportError::Provider(Some(503)),
-                ..
-            }
+        assert!(events.iter().any(|e| matches!(e,
+            StreamEvent::AttemptFailed { error, .. } if error.http_status() == Some(503)
         )));
         assert!(!events.iter().any(|e| matches!(
             e,
@@ -1467,5 +1463,57 @@ fn footer_values_are_the_enforced_policy_and_fit_80_columns() {
                 <= 80
         );
         assert!(!footer.contains('≤'));
+    }
+}
+
+#[tokio::test]
+async fn rejected_requests_keep_nested_provider_reason_and_never_replay_http_or_sse() {
+    for status in [400, 404, 413, 422] {
+        for sse in [false, true] {
+            let fake = fake::FakeOpenRouter::start().await;
+            let payload = json!({"error":{"code":status,"message":"Provider returned error","metadata":{"provider_name":"FixtureCloud","raw":json!({"error":{"message":"prompt too long for this provider (limit 64,000 tokens) sentinel-key-never-log"}}).to_string()}}});
+            let response = if sse {
+                ResponseTemplate::new(200)
+                    .insert_header("Content-Type", "text/event-stream")
+                    .set_body_string(format!("data: {payload}\n\n"))
+            } else {
+                ResponseTemplate::new(status).set_body_json(payload)
+            };
+            fake.completions(vec![response, fake::streaming("MUST NOT RUN", "stop")])
+                .await;
+            let mut req = request();
+            req.policy = ExecutionPolicy::OrdinaryReply;
+            let events = client(&fake)
+                .stream(req, CancellationToken::new())
+                .collect::<Vec<_>>()
+                .await;
+            let failure = events
+                .iter()
+                .find_map(|e| {
+                    if let StreamEvent::AttemptFailed { error, .. } = e {
+                        Some(error)
+                    } else {
+                        None
+                    }
+                })
+                .unwrap();
+            assert_eq!(failure.http_status(), Some(status));
+            assert!(!failure.retryable());
+            assert!(failure.size_rejected());
+            assert!(
+                failure
+                    .provider_reason()
+                    .unwrap()
+                    .starts_with("prompt too long for this provider")
+            );
+            assert!(failure.provider_raw().unwrap().contains("FixtureCloud"));
+            assert!(
+                !failure
+                    .provider_raw()
+                    .unwrap()
+                    .contains("sentinel-key-never-log")
+            );
+            assert_eq!(fake.captured_bodies().await.len(), 1);
+        }
     }
 }
