@@ -73,7 +73,7 @@ mkdir -p -- "$(dirname -- "$output")"
 status=0
 for run in 1 2 3 4 5; do
     {
-        echo "run=$run date=$(date -Is) host=$(hostname)"
+        echo "run=$run date=$(date -u +%Y-%m-%dT%H:%M:%SZ) host=$(hostname)"
         printf 'cargo_rustc_processes='; { pgrep -x 'cargo|rustc' || true; } | wc -l
         uptime
         printf 'command='; printf '%q ' "$@"; echo

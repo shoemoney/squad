@@ -16,6 +16,12 @@
 # `tmux capture-pane` until it is drawn, so every figure includes tmux's own cost; a baseline
 # against a pane running `cat` measures that floor and is reported beside the TUI figures.
 set -euo pipefail
+# This measurement harness uses procfs, procps and pidstat. The application and
+# the offline launcher support macOS; these Linux CPU/RSS measurements do not.
+if [[ $(uname -s) != Linux ]]; then
+    echo 'This CPU/RSS harness requires Linux. Run it on a Linux dev box, or use scripts/offline-room.sh for an interactive macOS fixture; exit status 2.' >&2
+    exit 2
+fi
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 minutes=30 members=12 interval=20 size=140x42 fx=on max_load=6 wait_quiet=20 force=false out=
 while (($#)); do
