@@ -1901,6 +1901,15 @@ async fn modes_grill_preserves_native_ten_round_limit() {
     let (round,total):(u32,u32)=db.query_row("SELECT json_extract(state_json,'$.round'),json_extract(state_json,'$.totalRounds') FROM contests WHERE kind='grill'",[],|r|Ok((r.get(0)?,r.get(1)?))).unwrap();
     assert_eq!((round, total), (10, 10));
     assert!(result["cost"]["calls"].as_u64().unwrap() >= 10);
+    assert_eq!(result["options"][0]["call"]["name"], "squad_grill");
+    assert_eq!(result["options"][0]["call"]["arguments"]["rounds"], 10);
+    assert_eq!(
+        result["options"][0]["call"]["arguments"]["members"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
     session.finish().await;
 }
 

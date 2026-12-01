@@ -44,7 +44,7 @@ pub fn material(args: &ModeArgs, cwd: &Path, allow: &[PathBuf]) -> Result<String
             #[cfg(unix)]
             {
                 use std::os::unix::fs::OpenOptionsExt;
-                open.custom_flags(libc::O_NOFOLLOW);
+                open.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
             }
             let file = open.open(&path).map_err(|_| {
                 BackendError::new(ErrorCode::INVALID_REFERENCE, "File cannot be read.")
@@ -81,6 +81,29 @@ pub fn material(args: &ModeArgs, cwd: &Path, allow: &[PathBuf]) -> Result<String
             "Supply exactly 1 nonempty subject or path, at most 1048576 bytes.",
         )),
     }
+}
+
+pub fn fix(code: ErrorCode) -> Option<&'static str> {
+    Some(match code {
+        ErrorCode::DAILY_MAX_REACHED => {
+            "Use verified free members, reduce rounds, or supply an authorized max_usd covering the quoted bound. The daily cap still applies."
+        }
+        ErrorCode::CONTEXT_TOO_LARGE => {
+            "Shorten the material, reduce rounds where supported, or inspect larger-context members with squad_roster."
+        }
+        ErrorCode::CONFIG_INVALID => {
+            "Configure the server with squad setup and restart it. Never put credentials in tool arguments."
+        }
+        ErrorCode::INVALID_REFERENCE | ErrorCode::MESSAGE_TOO_LARGE => {
+            "Use a nonempty regular UTF-8 plan file of at most 1048576 bytes within the working directory or an allowed root, or pass plan text as subject."
+        }
+        ErrorCode::INVALID_COMMAND
+        | ErrorCode::UNKNOWN_RECIPIENT
+        | ErrorCode::TOURNAMENT_ENTRANTS_REQUIRED => {
+            "Supply exactly one subject or path, choose distinct nicknames from squad_roster, and use the tool's documented rounds range."
+        }
+        _ => return None,
+    })
 }
 
 pub fn alias_options() -> Value {
@@ -495,7 +518,7 @@ impl Backend {
         output["worst_case_usd"] = json!(bound);
         output["contest_id"] = json!(contest);
         output["options"] = json!([
-            {"label":"Review this result again","selected":true,"call":{"name":"squad_negative_nancy","arguments":{"path":"REPORT_PATH"}}},
+            {"label":if tool=="squad_grill" {"Cross-examine this result again"} else {"Review this result again"},"selected":true,"call":{"name":if tool=="squad_grill" {"squad_grill"} else {"squad_negative_nancy"},"arguments":{"path":"REPORT_PATH"}}},
             {"label":"Inspect roster","call":{"name":"squad_roster","arguments":{}}},
             {"label":"Finish","action":"Return result to caller"}
         ]);
@@ -546,6 +569,15 @@ impl Backend {
         if let Some(members) = &args.members {
             output["options"][0]["call"]["arguments"]["members"] = json!(members);
         }
+        if matches!(tool, "squad_negative_nancy" | "squad_grill")
+            && let Some(rounds) = args.rounds
+        {
+            output["options"][0]["call"]["arguments"]["rounds"] = json!(rounds);
+        }
+        if let Some(focus) = &args.focus {
+            output["options"][0]["call"]["arguments"]["focus"] = json!(focus);
+        }
+
         let clean = key.redact(&output.to_string());
         serde_json::from_str(&clean).map_err(|_| {
             BackendError::new(ErrorCode::INTERNAL_ERROR, "Cannot encode redacted result.")
@@ -775,6 +807,30 @@ mod tests {
             Some(ErrorCode::INVALID_COMMAND),
         );
         assert_eq!(choices[0]["call"]["arguments"]["rounds"], 1);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn named_pipe_is_refused_without_waiting_for_a_writer() {
+        let root = tempfile::tempdir().unwrap();
+        assert!(
+            std::process::Command::new("mkfifo")
+                .arg(root.path().join("pipe"))
+                .status()
+                .unwrap()
+                .success()
+        );
+        let cwd = root.path().to_path_buf();
+        let (send, receive) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let _ = send.send(material(&args(json!({"path":"pipe"})), &cwd, &[]));
+        });
+        assert!(
+            receive
+                .recv_timeout(std::time::Duration::from_secs(2))
+                .expect("non-regular files must not block material validation")
+                .is_err()
+        );
     }
 
     #[test]

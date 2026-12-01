@@ -103,6 +103,11 @@ impl SquadMcp {
         {
             Ok(Ok(value)) => CallToolResult::structured(value),
             Ok(Err(error)) => {
+                let fix = if error.message.starts_with(backend::ALIAS_PIN_REQUIRED) {
+                    None
+                } else {
+                    backend::modes::fix(error.code)
+                };
                 let options = if error.message.starts_with(backend::ALIAS_PIN_REQUIRED) {
                     backend::modes::alias_options()
                 } else {
@@ -111,6 +116,9 @@ impl SquadMcp {
                 let response = result(Err(error));
                 let mut value = response.structured_content.unwrap_or_default();
                 value["options"] = options.clone();
+                if let Some(fix) = fix {
+                    value["fix"] = json!(fix);
+                }
                 CallToolResult::structured_error(value)
             }
             Err(_) => CallToolResult::structured_error(
@@ -311,7 +319,7 @@ impl ServerHandler for SquadMcp {
             ));
             if let Err(error) = decoded {
                 return Ok(CallToolResponse::Complete(self.backend.redact_result(CallToolResult::structured_error(json!({
-                    "code":"INVALID_COMMAND", "message":format!("Invalid review arguments (0 calls started): {error}"),
+                    "code":"INVALID_COMMAND", "message":format!("Invalid review arguments (0 calls started): {error}"), "fix":"Use the documented fields and types, with exactly one subject or path.",
                     "options":[
                         {"label":"Retry with literal plan text", "selected":true,"call":{"name":request.name,"arguments":{"subject":"Paste the plan to review here"}}},
                         {"label":"Inspect roster and prices","call":{"name":"squad_roster","arguments":{}}},
