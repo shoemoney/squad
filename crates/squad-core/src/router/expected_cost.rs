@@ -71,6 +71,7 @@ mod tests {
             },
         )]);
         let steps = vec![Step {
+            repair_appends_output: true,
             kind: WorkKind::Reply,
             target: "a".into(),
             alternatives: vec![],

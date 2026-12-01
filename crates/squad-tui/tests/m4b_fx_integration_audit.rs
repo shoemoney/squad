@@ -65,6 +65,7 @@ async fn new_effects_do_not_gate_moves_barriers_or_change_deliveries_and_export(
             Actor::Me,
             EnvelopePayload::UserMessage(UserMessage {
                 input: UserMessageInput {
+                    tournament_entry_tokens: None,
                     message_id: MessageId::new(),
                     text: Text::new("@claude durable evidence").unwrap(),
                     quote: None,

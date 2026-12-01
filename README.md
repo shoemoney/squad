@@ -552,6 +552,22 @@ against spend. If the reminder is refused or fails, the original answer remains
 labelled “Did not answer”. The room summary and saved report preserve the winner's
 accepted answer and label.
 
+If a model cannot fit the planned requests, the decision names each affected
+model and step with its context, required bound and excess. It offers a smaller
+roster or shorter plans only when that choice passes context and budget checks.
+Choosing one opens a fresh cost confirmation. You can also choose different
+models or cancel and keep the draft. Context bounds use UTF-8 bytes as a safe
+token overestimate; they are not tokenizer counts. A normal English answer will
+often be much smaller than this worst case.
+
+Accepted plans have a serialized-text allowance of four bytes per visible
+output token, including anonymization; critiques have a 1,024-byte allowance.
+An oversized plan is labelled as a non-answer and its usage remains charged.
+An oversized critique must be repaired. CLI JSON and MCP refusals include the
+same recovery choices without prompting. For a smaller allowance, use
+`squad send --tournament-entry-tokens 4096 '@all $tournament Your brief'`
+or MCP `start_tournament` with `entry_tokens: 4096`.
+
 Tournament entries and reminders get five to ten minutes of generation time,
 scaled to their output allowance: 4,096 tokens get five minutes, 6,144 get seven
 minutes thirty seconds, and 8,192 get ten minutes. Actual rate-limit cooldowns

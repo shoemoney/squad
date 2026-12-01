@@ -51,6 +51,7 @@ pub fn prepare(
         let history = super::bounds::history_bytes(tx, nick)?;
         names.push(nick.clone());
         steps.push(Step {
+            repair_appends_output: true,
             kind: WorkKind::Reply,
             target: nick.to_string(),
             alternatives: vec![],

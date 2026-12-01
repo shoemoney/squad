@@ -367,7 +367,12 @@ pub(crate) fn parse_snapshot(raw: &str, ctx: &ParserSnapshot) -> ParseResult {
         }
         Some(Verb::Tournament) => {
             if recipients.len() < 3 {
-                return Err(fail(Rule::TournamentCount));
+                let mut error = fail(Rule::TournamentCount);
+                error.message = format!(
+                    "Tournament needs at least 3 entrants; {} selected. Add @members or choose them in /models; Esc cancels and keeps your draft.",
+                    recipients.len()
+                );
+                return Err(error);
             }
             if clean.is_empty() {
                 return Err(fail(Rule::TournamentPrompt));

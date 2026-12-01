@@ -29,7 +29,7 @@ fn result(value: Result<Value, BackendError>) -> CallToolResult {
             if let Ok(report) = serde_json::from_str::<squad_core::ping::PingReport>(&error.message)
             {
                 return CallToolResult::structured_error(
-                    json!({"code":error.code,"message":"Model ping check failed. Run squad doctor or squad setup in a terminal.","models":report.models,"freeModelsNotice":report.notice}),
+                    json!({"code":error.code,"message":"Model ping check failed. Run squad doctor or squad setup in a terminal.","models":report.models,"freeModelsNotice":report.notice,"recovery":error.recovery}),
                 );
             }
             let message = squad_tui::markdown::sanitize(&crate::explain::human(
@@ -43,7 +43,7 @@ fn result(value: Result<Value, BackendError>) -> CallToolResult {
                 .map(str::to_owned)
                 .unwrap_or_else(|| crate::explain::fix(error.code));
             CallToolResult::structured_error(json!({
-                "code": error.code, "message": squad_tui::markdown::sanitize(&crate::explain::scrub(&error.message)), "fix": fix,
+                "code": error.code, "message": squad_tui::markdown::sanitize(&crate::explain::scrub(&error.message)), "fix": fix, "recovery": error.recovery,
             }))
         }
     }
@@ -278,11 +278,40 @@ mod ping_error_tests {
             notice: Some(squad_core::ping::FREE_NOTICE.into()),
         };
         let value = serde_json::to_value(super::result(Err(super::backend::BackendError {
+            recovery: None,
             code: squad_protocol::ErrorCode::MODEL_UNAVAILABLE,
             message: serde_json::to_string(&report).unwrap(),
         })))
         .unwrap();
         assert_eq!(value["structuredContent"]["models"][0]["nick"], "a");
         assert_eq!(value["structuredContent"]["models"][0]["free"], true);
+    }
+}
+
+#[cfg(test)]
+mod context_recovery_tests {
+    #[test]
+    fn structured_admission_refusal_preserves_numbers_and_options() {
+        let error = super::backend::BackendError {
+            code: squad_protocol::ErrorCode::CONTEXT_TOO_LARGE,
+            message: "mistralai/mistral-nemo: context 131072; needs up to 158000; over by 26928"
+                .into(),
+            recovery: squad_core::router::error(
+                squad_protocol::ErrorCode::CONTEXT_TOO_LARGE,
+                "test",
+            )
+            .recovery,
+        };
+        let wire = serde_json::to_value(super::result(Err(error))).unwrap();
+        let data = &wire["structuredContent"];
+        assert!(data["message"].as_str().unwrap().contains("131072"));
+        assert!(
+            data["message"]
+                .as_str()
+                .unwrap()
+                .contains("mistralai/mistral-nemo")
+        );
+        assert_eq!(data["recovery"]["options"][0]["selected"], true);
+        assert_eq!(data["recovery"]["options"][1]["action"], "cancel");
     }
 }

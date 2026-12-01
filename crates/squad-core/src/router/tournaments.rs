@@ -1,7 +1,7 @@
 //! Transactional tournament admission, versioned state and accepted outcomes.
 use super::{envelope, error};
 use crate::prompts::PromptPack;
-use rusqlite::{Transaction, params};
+use rusqlite::{OptionalExtension, Transaction, params};
 use squad_protocol::*;
 use squad_store::{Result, StoreError, commit::CommitGroup};
 use std::collections::BTreeMap;
@@ -84,44 +84,136 @@ pub fn steps(
     prompt: &str,
     history: u64,
 ) -> Result<Vec<super::bounds::Step>> {
-    use super::bounds::{
-        Step, artifact, json_text, project, raw_templates, schema_bytes, template,
-    };
+    steps_with_limit(
+        pack,
+        entrants,
+        prompt,
+        history,
+        constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS,
+    )
+}
+fn steps_with_limit(
+    pack: &PromptPack,
+    entrants: &[MemberNick],
+    prompt: &str,
+    history: u64,
+    visible: u32,
+) -> Result<Vec<super::bounds::Step>> {
+    use super::bounds::{Step, artifact, json_text, raw_templates, schema_bytes, template};
     let k = entrants.len() as u32;
-    let reply = constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS;
+    let reply = visible;
     let judge = constants::FINAL_JUDGE_VISIBLE_TOKENS;
     let prompt = json_text(prompt) + 512;
     let entry = template(pack, "tournament.entry")?;
     let judge_template = raw_templates(pack, &["judge.system", "tournament.judge"])?;
     let judge_schema = schema_bytes(validation::schema::<TournamentJudgeResponse>());
+    let result_frame = pack
+        .template("tournament.result")
+        .map_err(|_| invalid())?
+        .len() as u64
+        + 512;
     let mut out = vec![];
     for round in 1..k {
         let remaining = k - round + 1;
         out.push(Step {
+            repair_appends_output: false,
             kind: WorkKind::Reply,
             target: entrants[0].to_string(),
             alternatives: entrants[1..].iter().map(ToString::to_string).collect(),
             template: entry,
             schema: 0,
             // Setup history and the final user task both carry the original question.
-            data: history + 2 * prompt + u64::from(round - 1) * (artifact(reply) + 1024),
+            data: history
+                + 2 * prompt
+                + u64::from(round - 1) * artifact(reply)
+                + if round > 1 { result_frame + 1024 } else { 0 },
             visible: reply,
             calls: remaining,
             attempts: 4,
         });
         out.push(Step {
+            repair_appends_output: true,
             kind: WorkKind::JudgeTournament,
             target: "judge".into(),
             alternatives: vec![],
             template: judge_template,
             schema: judge_schema,
-            data: prompt + u64::from(remaining) * project(artifact(reply)),
+            data: prompt + u64::from(remaining) * artifact(reply),
             visible: judge,
             calls: 1,
             attempts: 6,
         });
     }
     Ok(out)
+}
+/// Compose exactly the steps used for pricing and alternative admission.
+pub fn planned_steps(
+    pack: &PromptPack,
+    entrants: &[MemberNick],
+    prompt: &str,
+    history: u64,
+    jury: TournamentJury,
+) -> Result<Vec<super::bounds::Step>> {
+    planned_steps_with_limit(
+        pack,
+        entrants,
+        prompt,
+        history,
+        jury,
+        constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS,
+    )
+}
+fn planned_steps_with_limit(
+    pack: &PromptPack,
+    entrants: &[MemberNick],
+    prompt: &str,
+    history: u64,
+    jury: TournamentJury,
+    visible: u32,
+) -> Result<Vec<super::bounds::Step>> {
+    let mut planned = steps_with_limit(pack, entrants, prompt, history, visible)?;
+    if jury == TournamentJury::Peers {
+        for step in planned.iter_mut().filter(|s| s.kind == WorkKind::Reply) {
+            step.attempts = 2;
+            // The capability retains only the immediately preceding own result;
+            // that entry can receive k-1 voter outputs plus an optional judge output.
+            if step.data > history + 2 * super::bounds::json_text(prompt) + 1024 {
+                // Base steps already allow one 1024-byte critique. Replace
+                // that with k critiques (k-1 voters and a possible judge),
+                // each with up to 64 bytes of labels/separators.
+                step.data += (entrants.len() as u64 - 1) * 1088 + 64;
+            }
+        }
+        for step in planned
+            .iter_mut()
+            .filter(|s| s.kind == WorkKind::JudgeTournament)
+        {
+            step.attempts = 3;
+        }
+        let votes = planned
+            .iter()
+            .filter(|s| s.kind == WorkKind::JudgeTournament)
+            .cloned()
+            .collect::<Vec<_>>();
+        let first_vote_data = votes.first().map_or(0, |s| s.data);
+        for vote in votes {
+            for voter in entrants {
+                let mut v = vote.clone();
+                v.target = voter.to_string();
+                v.calls = 1;
+                v.attempts = 3;
+                if vote.data == first_vote_data {
+                    v.data -= super::bounds::artifact(visible);
+                }
+                v.template += pack
+                    .template("tournament.voter")
+                    .map_err(|_| invalid())?
+                    .len() as u64;
+                planned.push(v);
+            }
+        }
+    }
+    Ok(planned)
 }
 #[allow(clippy::too_many_arguments)]
 pub fn prepare(
@@ -150,24 +242,47 @@ pub fn prepare(
         ));
     }
     if entrants.len() < 3 || !validation::unique(entrants) {
-        return Err(StoreError::Domain(
+        return Err(StoreError::DomainOwned(
             ErrorCode::TOURNAMENT_ENTRANTS_REQUIRED,
-            "$tournament needs at least three entrants.",
+            format!(
+                "Tournament requires at least 3 distinct entrants; {} selected. Add entrants or choose different models; cancel to keep your draft.",
+                entrants.len()
+            ),
         ));
     }
     super::variables::apply(tx, group, id, &conversation.variable_updates)?;
     let judge = bindings.get("judge").ok_or(StoreError::Domain(
         ErrorCode::MODEL_UNAVAILABLE,
-        "Judge unavailable",
+        "No judge is available (0 configured); this tournament needs 1 separate judge, including peer fallback. Choose a judge in /models, or cancel and keep your draft.",
     ))?;
-    if entrants.iter().any(|n| !bindings.contains_key(n.as_str())) {
-        return Err(StoreError::Domain(
+    let missing = entrants
+        .iter()
+        .filter(|n| !bindings.contains_key(n.as_str()))
+        .map(ToString::to_string)
+        .collect::<Vec<_>>();
+    if !missing.is_empty() {
+        return Err(StoreError::DomainOwned(
             ErrorCode::MODEL_UNAVAILABLE,
-            "Entrant unavailable",
+            format!(
+                "{} of {} entrants are unavailable: {}. Choose available models in /models, or cancel and keep your draft.",
+                missing.len(),
+                entrants.len(),
+                missing.join(", ")
+            ),
+        ));
+    }
+    let entry_tokens = input
+        .tournament_entry_tokens
+        .unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS);
+    if !(256..=constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS).contains(&entry_tokens) {
+        return Err(StoreError::Domain(
+            ErrorCode::CONFIG_INVALID,
+            "Tournament entry tokens must be between 256 and 8192. Retry with a ceiling in that range, or cancel.",
         ));
     }
     let contest = ContestId::new();
     let setup = TournamentSetup {
+        entry_tokens: Some(entry_tokens),
         jury: if parser::lexer::tokenize(&conversation.raw)
             .map_err(|_| invalid())?
             .iter()
@@ -315,54 +430,129 @@ pub fn prepare(
     }
     let mut history = 0_u64;
     for n in entrants {
-        history = history.max(super::bounds::history_bytes(tx, n)?);
+        let frames: i64 = tx.query_row(
+            "SELECT COUNT(*) * 80 FROM history WHERE context_id=?",
+            [n.as_str()],
+            |r| r.get(0),
+        )?;
+        history = history.max(super::bounds::history_bytes(tx, n)? + frames as u64);
     }
-    let mut planned = steps(&pack, entrants, setup.prompt.as_str(), history)?;
-    if setup.jury == TournamentJury::Peers {
-        for step in planned.iter_mut().filter(|s| s.kind == WorkKind::Reply) {
-            step.attempts = 2;
-            // The capability retains only the immediately preceding own result;
-            // that entry can receive k-1 voter outputs plus an optional judge output.
-            step.data += entrants.len() as u64
-                * super::bounds::artifact(constants::FINAL_JUDGE_VISIBLE_TOKENS);
+    let frozen: Option<String> = tx.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='tournament.member_prompts'", [contest.to_string()], |r| r.get(0)).optional()?;
+    let system_extra = frozen
+        .as_deref()
+        .and_then(|raw| serde_json::from_str::<serde_json::Value>(raw).ok())
+        .and_then(|v| {
+            v["systems"].as_object().map(|systems| {
+                systems
+                    .values()
+                    .filter_map(|v| v.as_str())
+                    .map(str::len)
+                    .max()
+                    .unwrap_or(0)
+            })
+        })
+        .unwrap_or(0)
+        .saturating_sub(pack.template("room.system").map_err(|_| invalid())?.len())
+        as u64;
+    let blind_prompt = crate::orchestrator::tournament::redact(setup.prompt.as_str(), &tokens);
+    let blind_extra = super::bounds::json_text(&blind_prompt)
+        .saturating_sub(super::bounds::json_text(setup.prompt.as_str()));
+    let plan_for = |roster: &[MemberNick], visible: u32| -> Result<Vec<super::bounds::Step>> {
+        let mut steps = planned_steps_with_limit(
+            &pack,
+            roster,
+            setup.prompt.as_str(),
+            history,
+            setup.jury,
+            visible,
+        )?;
+        for step in &mut steps {
+            step.data += if step.kind == WorkKind::Reply {
+                system_extra
+            } else {
+                blind_extra
+            };
         }
-        for step in planned
-            .iter_mut()
-            .filter(|s| s.kind == WorkKind::JudgeTournament)
-        {
-            step.attempts = 3;
-        }
-        let votes = planned
-            .iter()
-            .filter(|s| s.kind == WorkKind::JudgeTournament)
-            .cloned()
-            .collect::<Vec<_>>();
-        for vote in votes {
-            for voter in entrants {
-                let mut v = vote.clone();
-                v.target = voter.to_string();
-                v.calls = 1;
-                v.attempts = 3;
-                v.template += pack
-                    .template("tournament.voter")
-                    .map_err(|_| invalid())?
-                    .len() as u64;
-                planned.push(v);
+        Ok(steps)
+    };
+    let planned = plan_for(entrants, entry_tokens)?;
+    // Entries use each entrant's frozen effort. JudgeTournament already prices
+    // high reasoning for both peer ballots and the separate fallback judge.
+    let priced = match super::bounds::price(tx, bindings, &planned) {
+        Ok(priced) => priced,
+        Err(StoreError::Refusal(mut error)) => {
+            // Removing all members whose work cannot fit is a real alternative
+            // only if the remaining roster, judge and daily budget all admit.
+            let failures =
+                &error.recovery.as_ref().expect("context choices").details["contextFailures"];
+            let survivors = entrants
+                .iter()
+                .filter(|n| {
+                    !failures
+                        .as_array()
+                        .expect("failures")
+                        .iter()
+                        .any(|f| f["member"].as_str() == Some(n.as_str()))
+                })
+                .cloned()
+                .collect::<Vec<_>>();
+            if survivors.len() >= 3 && survivors.len() < entrants.len() {
+                let alternate = plan_for(&survivors, entry_tokens)?;
+                if let Ok(priced) = super::bounds::price(tx, bindings, &alternate) {
+                    let forecast = super::expected_cost::expected(tx, bindings, &alternate)?;
+                    let reserve = squad_store::accounting::reservation_micros(forecast * 1.5)
+                        .map_err(|_| invalid())?
+                        .max(priced.shares.values().copied().max().unwrap_or(0))
+                        .min(priced.reserved_micros);
+                    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+                    if squad_store::accounting::admit(tx, &day, reserve, max).is_ok() {
+                        let draft = recovery_draft(&survivors, setup.jury, setup.prompt.as_str());
+                        let recovery = error.recovery.as_mut().expect("context choices");
+                        recovery.options[0].selected = false;
+                        recovery.options[0].key = "2".into();
+                        recovery.options.insert(0, RecoveryOption { entry_tokens: Some(entry_tokens), key: "1".into(), label: format!("Run with {} fitting entrants (forecast ${forecast:.4}, reserve ${:.4})", survivors.len(), reserve as f64 / 1e6), selected: true, action: RecoveryAction::Submit, draft: Some(draft) });
+                    }
+                }
             }
+            // Find the largest whole 256-token entry allowance which admits
+            // every entrant, every round and the actual rolling reservation.
+            for shorter in (1..entry_tokens.div_ceil(256)).rev().map(|n| n * 256) {
+                let alternate = plan_for(entrants, shorter)?;
+                if let Ok(priced) = super::bounds::price(tx, bindings, &alternate) {
+                    let forecast = super::expected_cost::expected(tx, bindings, &alternate)?;
+                    let reserve = squad_store::accounting::reservation_micros(forecast * 1.5)
+                        .map_err(|_| invalid())?
+                        .max(priced.shares.values().copied().max().unwrap_or(0))
+                        .min(priced.reserved_micros);
+                    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+                    if squad_store::accounting::admit(tx, &day, reserve, max).is_ok() {
+                        let recovery = error.recovery.as_mut().expect("context choices");
+                        let index = recovery
+                            .options
+                            .iter()
+                            .position(|o| o.action == RecoveryAction::Models)
+                            .unwrap_or(0);
+                        recovery.options.insert(index, RecoveryOption { entry_tokens: Some(shorter), key: String::new(), label: format!("Shorter plans for all {} entrants ({} tokens, about {} words; forecast ${forecast:.4})", entrants.len(), shorter, shorter / 2), selected: false, action: RecoveryAction::Submit, draft: Some(conversation.raw.clone()) });
+                        recovery.details["shorterEntryTokens"] = shorter.into();
+                        break;
+                    }
+                }
+            }
+            let recovery = error.recovery.as_mut().expect("context choices");
+            for (i, option) in recovery.options.iter_mut().enumerate() {
+                option.selected = i == 0;
+                if option.action != RecoveryAction::Cancel {
+                    option.key = (i + 1).to_string();
+                }
+            }
+            return Err(StoreError::Refusal(error));
         }
-    }
-    let mut priced_bindings = bindings.clone();
-    if setup.jury == TournamentJury::Peers {
-        for b in priced_bindings.values_mut() {
-            b.effort = ReasoningEffort::High;
-        }
-    }
-    let priced = super::bounds::price(tx, &priced_bindings, &planned)?;
+        Err(other) => return Err(other),
+    };
     let mut expected_steps = Vec::new();
     let mut estimated = 0.;
     for step in &planned {
-        let cost =
-            super::expected_cost::expected(tx, &priced_bindings, std::slice::from_ref(step))?;
+        let cost = super::expected_cost::expected(tx, bindings, std::slice::from_ref(step))?;
         estimated += cost;
         expected_steps
             .push(serde_json::json!({"kind":step.kind,"calls":step.calls,"expectedUsd":cost}));
@@ -392,7 +582,7 @@ pub fn prepare(
                 model_calls: normal,
             },
             participants: entrants.to_vec(),
-            confirmation_required: estimated > threshold,
+            confirmation_required: estimated > threshold || input.tournament_entry_tokens.is_some(),
             warning: Some(Text::new("Expected cost is a forecast. Reservations grow before bounded calls; the tournament can stop at the daily cap.").expect("static warning")),
             settings: {
                 let mut settings = priced.settings();
@@ -411,6 +601,7 @@ pub fn prepare(
                 } else {
                     1.into()
                 };
+                settings["entryVisibleTokens"] = entry_tokens.into();
                 settings["entryAttempts"] = 2.into();
                 settings["judgeAttempts"] = 3.into();
                 settings
@@ -425,7 +616,7 @@ pub fn prepare(
             1
         },
     };
-    tx.execute("UPDATE contests SET plan_id=?,plan_json=?,pending_request_json=?,expires_at=? WHERE contest_id=?",params![plan.base.plan_id.to_string(),serde_json::to_string(&plan)?,serde_json::json!({"input":input,"admissionMaxMicros":max,"confirmation":if preconfirmed {Confirmation::Preconfirmed}else if estimated>threshold {Confirmation::Explicit}else{Confirmation::Automatic}}).to_string(),plan.base.expires_at.to_rfc3339(),contest.to_string()])?;
+    tx.execute("UPDATE contests SET plan_id=?,plan_json=?,pending_request_json=?,expires_at=? WHERE contest_id=?",params![plan.base.plan_id.to_string(),serde_json::to_string(&plan)?,serde_json::json!({"input":input,"admissionMaxMicros":max,"confirmation":if preconfirmed {Confirmation::Preconfirmed}else if estimated>threshold || input.tournament_entry_tokens.is_some() {Confirmation::Explicit}else{Confirmation::Automatic}}).to_string(),plan.base.expires_at.to_rfc3339(),contest.to_string()])?;
     let e = emit(
         tx,
         group,
@@ -941,4 +1132,176 @@ pub(super) fn entry_timeout_text(work: &Work) -> String {
         "{} ran out of time after {duration} of generation time.",
         work.target
     )
+}
+
+fn recovery_draft(entrants: &[MemberNick], jury: TournamentJury, prompt: &str) -> String {
+    let mut literal = String::new();
+    for ch in prompt.chars() {
+        if matches!(ch, '@' | '$' | '\\' | '`') {
+            literal.push('\\');
+        }
+        literal.push(ch);
+    }
+    format!(
+        "{} {}$tournament {}",
+        entrants
+            .iter()
+            .map(|n| format!("@{n}"))
+            .collect::<Vec<_>>()
+            .join(" "),
+        if jury == TournamentJury::Peers {
+            "@peers "
+        } else {
+            ""
+        },
+        literal
+    )
+}
+
+/// Accepted entries have a finite serialized-byte allowance, including identity
+/// redaction. Oversized provider output remains fully billed; it becomes an
+/// explicit non-answer, never a silently shortened plan sent to other models.
+pub(crate) fn bound_entry(
+    db: &rusqlite::Connection,
+    work: &Work,
+    entry: &mut TournamentEntry,
+) -> Result<()> {
+    let DebateTurnOutcome::Completed { content, .. } = &mut entry.outcome else {
+        return Ok(());
+    };
+    let raw: String = db.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='tournament.identities'", [entry.contest_id.to_string()], |r| r.get(0))?;
+    let tokens: Vec<String> =
+        serde_json::from_value(serde_json::from_str::<serde_json::Value>(&raw)?["tokens"].clone())?;
+    let judge_blind = crate::orchestrator::tournament::redact(content, &tokens);
+    let blind = super::tournament_jury::redact_author(content, &entry.entrant, &tokens);
+    let limit = u64::from(
+        work.max_output_tokens
+            .unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS),
+    ) * super::bounds::OUTPUT_BYTES_PER_TOKEN;
+    if super::bounds::json_text(content) > limit
+        || super::bounds::json_text(&judge_blind) > limit
+        || super::bounds::json_text(&blind) > limit
+    {
+        *content = format!(
+            "Did not answer: {} exceeded the tournament plan length allowance (up to {limit} encoded bytes). Choose shorter plans for another run.",
+            entry.entrant
+        );
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod bound_tests {
+    use super::*;
+    #[test]
+    fn recovery_roster_change_preserves_literal_brief_control_characters() {
+        let entrants = ["one", "two", "three"].map(|n| n.parse().unwrap()).to_vec();
+        let prompt = "Review `x` @all $tournament \\server and a@b.com; cost $5.";
+        let context = parser::ParseContext {
+            roster: entrants.clone(),
+            ..Default::default()
+        };
+        for jury in [TournamentJury::Judge, TournamentJury::Peers] {
+            let raw = recovery_draft(&entrants, jury, prompt);
+            let ParsedInput::Tournament {
+                entrants: parsed_entrants,
+                prompt: parsed_prompt,
+                ..
+            } = parse(&raw, &Default::default(), &context).unwrap()
+            else {
+                panic!()
+            };
+            assert_eq!(parsed_entrants, entrants);
+            assert_eq!(parsed_prompt, prompt);
+        }
+    }
+    #[test]
+    fn accepted_entry_cap_covers_json_escaping_redaction_and_keeps_usage() {
+        let db = rusqlite::Connection::open_in_memory().unwrap();
+        db.execute_batch(
+            "CREATE TABLE contest_private_maps(contest_id TEXT,scope_key TEXT,map_json TEXT);",
+        )
+        .unwrap();
+        let contest = ContestId::new();
+        db.execute(
+            "INSERT INTO contest_private_maps VALUES (?,'tournament.identities',?)",
+            params![contest.to_string(), r#"{"tokens":["a"]}"#],
+        )
+        .unwrap();
+        let state = TournamentState {
+            contest_id: contest,
+            state: TournamentStatus::Answering,
+            state_version: 0,
+            round: 1,
+            replay: 0,
+            survivors: vec!["member0".parse().unwrap()],
+            eliminated: vec![],
+            terminal_reason: None,
+        };
+        let setup = TournamentSetup {
+            entry_tokens: Some(256),
+            jury: TournamentJury::Peers,
+            contest_id: contest,
+            prompt_message_id: MessageId::new(),
+            prompt: "question".into(),
+            entrants: state.survivors.clone(),
+            judge_model: "fixture/judge".into(),
+            total_rounds: 2,
+        };
+        let pack = PromptPack::from_override_dir(None).unwrap();
+        let work = crate::orchestrator::tournament::work(
+            &state,
+            &setup,
+            EventId::new(),
+            Target::Member("member0".parse().unwrap()),
+            None,
+            &pack,
+        );
+        let usage = Usage {
+            input_tokens: 25,
+            output_tokens: 256,
+            cost_usd: Some(0.125),
+        };
+        for (text, replaced) in [
+            ("x".repeat(1022), false),
+            ("\"".repeat(511), false),
+            ("a ".repeat(200), true),
+            ("\u{0001}".repeat(200), true),
+        ] {
+            let mut entry = TournamentEntry {
+                generation: GenerationIdentity {
+                    message_id: work.message_id,
+                    work_id: work.work_id,
+                    trigger_event_id: work.trigger_event_id,
+                    attempt: 1,
+                },
+                contest_id: contest,
+                round: 1,
+                replay: 0,
+                entrant: setup.entrants[0].clone(),
+                outcome: DebateTurnOutcome::Completed {
+                    content: text.clone(),
+                    model: Text::new("fixture/member").unwrap(),
+                    finish_reason: FinishReason::Stop,
+                    usage: Some(usage.clone()),
+                },
+            };
+            bound_entry(&db, &work, &mut entry).unwrap();
+            let DebateTurnOutcome::Completed {
+                content,
+                usage: retained_usage,
+                ..
+            } = entry.outcome
+            else {
+                panic!()
+            };
+            assert_eq!(retained_usage, Some(usage.clone()));
+            if replaced {
+                assert!(content.starts_with("Did not answer:"));
+            } else {
+                assert_eq!(content, text);
+            }
+            assert!(super::super::bounds::json_text(&content) <= 1024);
+        }
+    }
 }

@@ -401,6 +401,7 @@ pub fn steps(setup: &RankSetup, templates: &[u64]) -> Result<Vec<super::bounds::
     let mut out = vec![];
     for nick in &setup.participants {
         out.push(Step {
+            repair_appends_output: true,
             kind: WorkKind::RankCompare,
             target: nick.to_string(),
             alternatives: vec![],
@@ -413,6 +414,7 @@ pub fn steps(setup: &RankSetup, templates: &[u64]) -> Result<Vec<super::bounds::
         });
     }
     out.push(Step {
+        repair_appends_output: true,
         kind: WorkKind::RankExplain,
         target: "judge".into(),
         alternatives: vec![],

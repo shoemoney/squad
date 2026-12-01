@@ -112,6 +112,7 @@ pub fn steps(setup: &ForecastSetup, pack: &PromptPack) -> Result<Vec<bounds::Ste
         };
         for target in targets {
             out.push(Step {
+                repair_appends_output: true,
                 kind: kind.clone(),
                 target,
                 alternatives: vec![],

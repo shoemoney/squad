@@ -78,6 +78,7 @@ pub fn steps(
             (WorkKind::BlowItUpChallenge, challenge, 4096),
         ] {
             out.push(Step {
+                repair_appends_output: true,
                 template: template(
                     pack,
                     squad_protocol::blow_it_up::composition(&kind).ok_or_else(invalid)?,
@@ -96,6 +97,7 @@ pub fn steps(
         }
     }
     out.push(Step {
+        repair_appends_output: true,
         kind: WorkKind::BlowItUpRule,
         target: "judge".into(),
         alternatives: vec![],

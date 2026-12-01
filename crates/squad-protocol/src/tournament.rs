@@ -18,6 +18,8 @@ pub enum TournamentStatus {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct TournamentSetup {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub entry_tokens: Option<u32>,
     #[serde(default, skip_serializing_if = "TournamentJury::is_judge")]
     pub jury: TournamentJury,
     pub contest_id: ContestId,
@@ -192,6 +194,10 @@ impl TournamentJudgeResponse {
             ensure(
                 !e.critique.trim().is_empty() && !e.critique.contains(['\n', '\r']),
                 "critique must be one nonempty line",
+            )?;
+            ensure(
+                serde_json::to_string(&e.critique).is_ok_and(|s| s.len() <= 1024),
+                "critique must fit 1024 encoded bytes",
             )?;
         }
         Ok(())

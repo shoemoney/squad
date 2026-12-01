@@ -122,6 +122,7 @@ pub fn steps(
         .map(|(i, kind)| {
             let judge = matches!(kind, WorkKind::NegotiateBrief | WorkKind::NegotiatePlaybook);
             Step {
+                repair_appends_output: true,
                 schema: schema_bytes(output_schema(&kind).expect("schema")),
                 kind,
                 target: if judge {

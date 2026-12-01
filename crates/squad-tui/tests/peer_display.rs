@@ -110,6 +110,7 @@ fn peer_round_progress_and_grouped_verdict_use_committed_ballots() {
         contest_id: Some(id),
     };
     let setup = EnvelopePayload::TournamentSetup(TournamentSetup {
+        entry_tokens: None,
         contest_id: id,
         prompt_message_id: MessageId::new(),
         prompt: "Plan recovery".into(),

@@ -173,6 +173,12 @@ pub fn failed(
                 let raw:String=tx.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='tournament.identities'",[work.contest_id.ok_or(StoreError::Unavailable)?.to_string()],|r|r.get(0))?;
                 let value:serde_json::Value=serde_json::from_str(&raw)?;let tokens:Vec<String>=serde_json::from_value(value["tokens"].clone())?;
                 repair.rejected_output=crate::orchestrator::tournament::redact(&repair.rejected_output,&tokens);
+                if super::bounds::json_text(&repair.rejected_output) > u64::from(constants::FINAL_JUDGE_VISIBLE_TOKENS) * super::bounds::OUTPUT_BYTES_PER_TOKEN {
+                    repair.rejected_output = "Previous output exceeded the repair evidence allowance. Return a fresh complete ranking.".into();
+                }
+                if serde_json::to_string(&repair.validation_errors)?.len() > 1024 {
+                    repair.validation_errors = vec!["Ranking failed validation. Follow the supplied schema and include every label exactly once.".into()];
+                }
             }
 
             if !matches!(decision, crate::orchestrator::types::AttemptDecision::Retry { repair: true, .. }) { return Err(super::authorization::forbidden()); }

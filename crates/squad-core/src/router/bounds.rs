@@ -81,6 +81,8 @@ pub fn reasoning_budget(effort: ReasoningEffort) -> u32 {
 /// `calls` invocations of one planned step with the same bound.
 #[derive(Debug, Clone)]
 pub struct Step {
+    /// Whether a retry embeds rejected output (reply reminders do not).
+    pub repair_appends_output: bool,
     pub kind: WorkKind,
     /// Member nick or `judge`.
     pub target: String,
@@ -147,6 +149,7 @@ pub fn price(
     steps: &[Step],
 ) -> Result<Priced> {
     let mut out = Priced::default();
+    let mut failures = Vec::new();
     let mut attempts_by_kind: BTreeMap<String, i64> = BTreeMap::new();
     for step in steps {
         if step.kind.is_executor()
@@ -178,17 +181,27 @@ pub fn price(
                 binding.model.as_str(),
                 &pricing,
                 &supported,
-            )?;
+            ).map_err(|e| if e.domain_code() == Some(ErrorCode::COST_UNKNOWN) {
+                StoreError::DomainOwned(ErrorCode::COST_UNKNOWN, format!("Cannot price {target} ({}) for {:?}: {}. A worst-case reservation requires both input and output prices. Choose a model with published prices, or cancel.", binding.model, step.kind, e))
+            } else { e })?;
             // An executor call reserves the same reasoning allowance as its request
             // (visible tokens stay V1), and only when the model reasons.
-            let reasoning = if step.kind.is_executor() {
+            let reasoning = if !reasoning_model
+                && matches!(step.kind, WorkKind::Reply | WorkKind::JudgeTournament)
+            {
+                0
+            } else if step.kind.is_executor() {
                 if reasoning_model {
                     reasoning_budget(constants::effective_effort(&step.kind, binding.effort))
                 } else {
                     0
                 }
             } else if step.kind == WorkKind::JudgeTournament {
-                reasoning_budget(constants::DEFAULT_FINAL_JUDGE_REASONING_EFFORT)
+                if reasoning_model {
+                    reasoning_budget(constants::DEFAULT_FINAL_JUDGE_REASONING_EFFORT)
+                } else {
+                    0
+                }
             } else if target == "judge" {
                 reasoning_budget(binding.effort)
                     .max(reasoning_budget(constants::NEW_MODE_JUDGE_REASONING_EFFORT))
@@ -197,16 +210,25 @@ pub fn price(
             };
             let own_input = step.template + MESSAGE_FRAME + step.schema + step.data;
             let output = u64::from(step.visible) + u64::from(reasoning);
-            let repair_input = if step.kind.is_executor() {
+            let repair_input = if step.kind.is_executor() || !step.repair_appends_output {
                 own_input
             } else {
                 own_input + artifact(step.visible) + REPAIR_FRAME
             };
-            if repair_input + output + 1024.max((length as u64).div_ceil(20)) > length as u64 {
-                return Err(StoreError::Domain(
-                    ErrorCode::CONTEXT_TOO_LARGE,
-                    "Contest step does not fit the model context",
-                ));
+            let safety = 1024.max((length as u64).div_ceil(20));
+            let required = repair_input + output + safety;
+            if required > length as u64 {
+                failures.push(serde_json::json!({
+                    "member": target, "model": binding.model, "step": step.kind,
+                    "contextTokens": length, "requiredUpperBound": required,
+                    "overBy": required - length as u64,
+                    "estimator": "utf8-bytes-plus-16",
+                    "templateBytes": step.template, "messageFrameBytes": MESSAGE_FRAME,
+                    "schemaBytes": step.schema, "dataBytes": step.data,
+                    "repairBytes": repair_input - own_input,
+                    "visibleOutputTokens": step.visible, "reasoningTokens": reasoning,
+                    "safetyTokens": safety,
+                }));
             }
             let cost = |tokens: u64| prices.cost(tokens, output);
             first = first.max(cost(own_input));
@@ -224,6 +246,39 @@ pub fn price(
         *attempts_by_kind.entry(kind).or_insert(0) +=
             i64::from(step.calls) * i64::from(step.attempts);
         out.calls += step.calls;
+    }
+    if !failures.is_empty() {
+        // Report every affected model and step, rather than hiding the rest behind
+        // whichever loop iteration happened to fail first.
+        let mut text = String::from(
+            "Contest requests exceed these model contexts (conservative UTF-8 byte bound, not a tokenizer count):",
+        );
+        let mut largest = BTreeMap::<String, &serde_json::Value>::new();
+        for failure in &failures {
+            let key = format!(
+                "{} / {}",
+                failure["member"].as_str().unwrap_or("?"),
+                failure["step"].as_str().unwrap_or("?")
+            );
+            if largest.get(&key).is_none_or(|old| {
+                old["requiredUpperBound"].as_u64() < failure["requiredUpperBound"].as_u64()
+            }) {
+                largest.insert(key, failure);
+            }
+        }
+        for (key, f) in largest {
+            text.push_str(&format!(
+                "\n{key} ({}): context {}; needs up to {} including output and safety; over by {}.",
+                f["model"].as_str().unwrap_or("?"),
+                f["contextTokens"],
+                f["requiredUpperBound"],
+                f["overBy"]
+            ));
+        }
+        let mut error = super::error(ErrorCode::CONTEXT_TOO_LARGE, text);
+        error.recovery.as_mut().expect("context recovery").details =
+            serde_json::json!({"contextFailures": failures});
+        return Err(StoreError::Refusal(Box::new(error)));
     }
     for (kind, share) in &out.shares {
         out.reserved_micros = out
@@ -279,6 +334,7 @@ mod fee_tests {
             },
         )]);
         let steps = [Step {
+            repair_appends_output: true,
             kind: WorkKind::RankCompare,
             target: "perplexity".into(),
             alternatives: vec![],
@@ -297,9 +353,8 @@ mod fee_tests {
             [r#"{"prompt":"0","completion":"0"}"#],
         )
         .unwrap();
-        assert!(matches!(
-            price(&db, &bindings, &steps),
-            Err(StoreError::Domain(ErrorCode::COST_UNKNOWN, _))
-        ));
+        let failure = price(&db, &bindings, &steps).unwrap_err();
+        assert_eq!(failure.domain_code(), Some(ErrorCode::COST_UNKNOWN));
+        assert!(failure.to_string().contains("perplexity/sonar-pro-search"));
     }
 }

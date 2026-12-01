@@ -1,0 +1,179 @@
+//! A pre-start refusal owns an explicit choice surface; headless clients receive
+//! the same options in ErrorPayload and never enter this input loop.
+use crate::{app::App, widgets::input::EditorAction};
+use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
+use ratatui::{
+    Frame,
+    layout::Rect,
+    text::Line,
+    widgets::{Clear, Paragraph, Widget, Wrap},
+};
+use squad_protocol::{RecoveryAction, RecoveryDecision, constants};
+
+pub fn decision(app: &App) -> Option<&RecoveryDecision> {
+    let error = app.session.error_payload.as_ref()?;
+    if error.work_id.is_some() || error.contest_id.is_some() {
+        return None;
+    }
+    error.recovery.as_ref()
+}
+
+pub fn key(app: &mut App, key: &KeyEvent) -> bool {
+    let Some(recovery) = decision(app) else {
+        return false;
+    };
+    if key.kind != KeyEventKind::Press {
+        return true;
+    }
+    if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c') {
+        app.quit = true;
+        return true;
+    }
+    let selected = recovery
+        .options
+        .iter()
+        .position(|o| o.selected)
+        .unwrap_or(0);
+    if matches!(key.code, KeyCode::Up | KeyCode::Down) {
+        let len = recovery.options.len();
+        if len == 0 {
+            return true;
+        }
+        let next = if key.code == KeyCode::Up {
+            (selected + len - 1) % len
+        } else {
+            (selected + 1) % len
+        };
+        for (i, o) in app
+            .session
+            .error_payload
+            .as_mut()
+            .unwrap()
+            .recovery
+            .as_mut()
+            .unwrap()
+            .options
+            .iter_mut()
+            .enumerate()
+        {
+            o.selected = i == next;
+        }
+    } else if matches!(key.code, KeyCode::PageUp | KeyCode::PageDown) {
+        app.recovery_scroll = if key.code == KeyCode::PageUp {
+            app.recovery_scroll.saturating_sub(5)
+        } else {
+            app.recovery_scroll.saturating_add(5)
+        };
+    } else {
+        let option = match key.code {
+            KeyCode::Enter => recovery.options.get(selected),
+            KeyCode::Esc => recovery
+                .options
+                .iter()
+                .find(|o| o.action == RecoveryAction::Cancel),
+            KeyCode::Char(c) if key.modifiers.is_empty() => {
+                recovery.options.iter().find(|o| o.key == c.to_string())
+            }
+            _ => None,
+        }
+        .cloned();
+        if let Some(option) = option {
+            app.session.dismiss_error();
+            app.notice = None;
+            app.recovery_scroll = 0;
+            match option.action {
+                RecoveryAction::Models => {
+                    app.recovery_entry_tokens = Some(
+                        option
+                            .entry_tokens
+                            .unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS),
+                    );
+                    app.picker_requested = true;
+                    app.quit = true;
+                }
+                RecoveryAction::Edit | RecoveryAction::Cancel => {
+                    app.focus_input = true;
+                }
+                RecoveryAction::Submit => {
+                    if let Some(draft) = option.draft {
+                        app.input.save_for_replacement();
+                        let _ = app.input.apply(EditorAction::Insert(draft));
+                        app.refresh_preview();
+                        app.submit();
+                        if let Some(squad_protocol::Request::UserMessage { input, .. }) =
+                            &mut app.pending
+                        {
+                            input.tournament_entry_tokens = option.entry_tokens;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    app.dirty = true;
+    true
+}
+
+pub fn render(app: &App, frame: &mut Frame<'_>) {
+    let Some(recovery) = decision(app) else {
+        return;
+    };
+    let area = frame.area();
+    Clear.render(area, frame.buffer_mut());
+    let inner = Rect::new(
+        area.x + 1,
+        area.y + 1,
+        area.width.saturating_sub(2),
+        area.height.saturating_sub(2),
+    );
+    let options = recovery
+        .options
+        .iter()
+        .map(|o| {
+            Line::from(format!(
+                "{} {}. {}",
+                if o.selected { ">" } else { " " },
+                o.key,
+                o.label
+            ))
+        })
+        .collect::<Vec<_>>();
+    let options = Paragraph::new(options).wrap(Wrap { trim: false });
+    let rows = options.line_count(inner.width) as u16;
+    let text_rows = inner.height.saturating_sub(rows + 3);
+    Paragraph::new("Request cannot start as configured")
+        .style(app.theme.accent())
+        .render(Rect { height: 1, ..inner }, frame.buffer_mut());
+    let text = app.session.error_payload.as_ref().unwrap().text.as_str();
+    let details = Rect {
+        y: inner.y + 2,
+        height: text_rows,
+        ..inner
+    };
+    let lines = Paragraph::new(text)
+        .wrap(Wrap { trim: false })
+        .line_count(inner.width);
+    let scroll =
+        usize::from(app.recovery_scroll).min(lines.saturating_sub(usize::from(text_rows))) as u16;
+    Paragraph::new(text)
+        .wrap(Wrap { trim: false })
+        .scroll((scroll, 0))
+        .render(details, frame.buffer_mut());
+    options.render(
+        Rect {
+            y: details.bottom(),
+            height: rows,
+            ..inner
+        },
+        frame.buffer_mut(),
+    );
+    Paragraph::new("↑/↓ select · Enter choose · PgUp/PgDn details · Esc cancel · Ctrl+C exit")
+        .render(
+            Rect {
+                y: inner.bottom() - 1,
+                height: 1,
+                ..inner
+            },
+            frame.buffer_mut(),
+        );
+}

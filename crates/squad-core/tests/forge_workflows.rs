@@ -653,6 +653,7 @@ async fn controlled_run(s: Scenario, stop: Option<WorkKind>, recover: bool) -> F
         constraints: Some("Keep it direct".into()),
     };
     let input = UserMessageInput {
+        tournament_entry_tokens: None,
         message_id: MessageId::new(),
         text: BRIEF.parse().unwrap(),
         quote: None,

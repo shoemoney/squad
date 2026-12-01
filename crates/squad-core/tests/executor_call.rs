@@ -123,7 +123,7 @@ fn reservation_prices_exactly_two_plain_executor_attempts_per_call() {
     store.call(|db|{
   db.execute("INSERT INTO catalog VALUES('frozen/executor',131072,65536,'{\"prompt\":\"0\",\"completion\":\"0.0009765625\"}','[]','2026-11-26T00:00:00Z')",[])?;
   let bindings=std::collections::BTreeMap::from([("judge".into(),ExecutorBinding{model:Text::new("frozen/executor").unwrap(),effort:ReasoningEffort::High})]);
-  let mut step=Step{kind:WorkKind::TuneExecute,target:"judge".into(),alternatives:vec![],template:0,schema:0,data:20,visible:1024,calls:3,attempts:2};
+  let mut step=Step{repair_appends_output:true,kind:WorkKind::TuneExecute,target:"judge".into(),alternatives:vec![],template:0,schema:0,data:20,visible:1024,calls:3,attempts:2};
   let priced=price(db,&bindings,&[step.clone()])?;assert_eq!(priced.calls,3);assert_eq!(priced.estimated_usd,3.0);assert_eq!(priced.reserved_micros,6_000_000);
   step.attempts=3;assert!(price(db,&bindings,&[step]).is_err());Ok(())
  }).unwrap();
@@ -136,9 +136,9 @@ fn plan_pricing_refuses_a_missing_catalog_price_instead_of_treating_it_as_free()
     store.call(|db|{
   db.execute("INSERT INTO catalog VALUES('frozen/unpriced',131072,65536,'{}','[]','2026-11-26T00:00:00Z')",[])?;
   let bindings=std::collections::BTreeMap::from([("judge".into(),ExecutorBinding{model:Text::new("frozen/unpriced").unwrap(),effort:ReasoningEffort::High})]);
-  let step=Step{kind:WorkKind::TuneExecute,target:"judge".into(),alternatives:vec![],template:0,schema:0,data:20,visible:1024,calls:3,attempts:2};
+  let step=Step{repair_appends_output:true,kind:WorkKind::TuneExecute,target:"judge".into(),alternatives:vec![],template:0,schema:0,data:20,visible:1024,calls:3,attempts:2};
   let err=price(db,&bindings,&[step]).unwrap_err();
-  assert!(matches!(err,squad_store::StoreError::Domain(ErrorCode::COST_UNKNOWN,_)),"{err:?}");Ok(())
+  assert_eq!(err.domain_code(),Some(ErrorCode::COST_UNKNOWN));assert!(err.to_string().contains("frozen/unpriced"));Ok(())
  }).unwrap();
 }
 
@@ -170,7 +170,7 @@ fn executor_reservation_includes_the_reasoning_allowance_only_for_reasoning_mode
   }
   let reserved=|slug:&str|{
     let bindings=std::collections::BTreeMap::from([("judge".into(),ExecutorBinding{model:Text::new(slug).unwrap(),effort:ReasoningEffort::High})]);
-    let step=Step{kind:WorkKind::TuneExecute,target:"judge".into(),alternatives:vec![],template:0,schema:0,data:20,visible:1024,calls:3,attempts:2};
+    let step=Step{repair_appends_output:true,kind:WorkKind::TuneExecute,target:"judge".into(),alternatives:vec![],template:0,schema:0,data:20,visible:1024,calls:3,attempts:2};
     price(db,&bindings,&[step]).unwrap().reserved_micros
   };
   assert_eq!(reserved("frozen/plain"),6_000_000);

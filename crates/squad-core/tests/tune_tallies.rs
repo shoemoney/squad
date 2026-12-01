@@ -223,6 +223,7 @@ fn admission_preserves_exact_prompt_refusals_without_reserving_spend() {
                     generations: 1,
                 };
                 let input = UserMessageInput {
+                    tournament_entry_tokens: None,
                     message_id: id.to_string().parse().unwrap(),
                     text: Text::new("command").unwrap(),
                     quote: None,

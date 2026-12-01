@@ -77,8 +77,64 @@ pub fn error(code: ErrorCode, text: impl Into<String>) -> ErrorPayload {
         retry_action: None,
         contest_id: None,
         provider_status: None,
+        recovery: admission_recovery(code),
         provider_message: None,
     }
+}
+/// All pre-start business refusals expose the same choices to TUI, CLI and MCP.
+fn admission_recovery(code: ErrorCode) -> Option<RecoveryDecision> {
+    use ErrorCode::*;
+    let models = matches!(
+        code,
+        CONTEXT_TOO_LARGE | MODEL_UNAVAILABLE | COST_UNKNOWN | MODEL_PARAMETER_UNSUPPORTED
+    );
+    let edit = matches!(
+        code,
+        DAILY_MAX_REACHED
+            | UNKNOWN_RECIPIENT
+            | TOURNAMENT_ENTRANTS_REQUIRED
+            | GRILL_PARTICIPANTS_REQUIRED
+            | CENSUS_PARTICIPANTS_REQUIRED
+            | CROSSCHECK_PARTICIPANTS_REQUIRED
+            | SURVEY_PARTICIPANTS_REQUIRED
+            | PROBE_PARTICIPANTS_REQUIRED
+            | RATE_LIMITED
+            | CONTEST_BUSY
+            | DEBATE_BUSY
+    );
+    if !models && !edit {
+        return None;
+    }
+    Some(RecoveryDecision {
+        options: vec![
+            RecoveryOption {
+                entry_tokens: None,
+                key: "1".into(),
+                label: if models {
+                    "Choose different models"
+                } else {
+                    "Edit the draft and retry"
+                }
+                .into(),
+                selected: true,
+                action: if models {
+                    RecoveryAction::Models
+                } else {
+                    RecoveryAction::Edit
+                },
+                draft: None,
+            },
+            RecoveryOption {
+                entry_tokens: None,
+                key: "Esc".into(),
+                label: "Cancel; keep the draft".into(),
+                selected: false,
+                action: RecoveryAction::Cancel,
+                draft: None,
+            },
+        ],
+        details: serde_json::Value::Null,
+    })
 }
 /// Text for a daily-cap refusal that names what was spent, the cap and the
 /// reservation the request would have needed (all in micro-dollars).
@@ -101,10 +157,13 @@ pub fn daily_cap_error(
     )
 }
 pub fn rejected(id: EventId, err: StoreError) -> RequestResult {
-    let code = match &err {
-        StoreError::Domain(code, _) | StoreError::DomainOwned(code, _) => *code,
-        _ => ErrorCode::INTERNAL_ERROR,
-    };
+    if let StoreError::Refusal(error) = err {
+        return RequestResult::Rejected {
+            request_id: id,
+            error: *error,
+        };
+    }
+    let code = err.domain_code().unwrap_or(ErrorCode::INTERNAL_ERROR);
     RequestResult::Rejected {
         request_id: id,
         error: error(code, err.to_string()),
@@ -772,6 +831,9 @@ impl Router {
                         group.accepted_at,
                     )?;
                     authorization::output(&work, &owner, &output)?;
+                    if let EnvelopePayload::TournamentEntry(entry) = &mut output {
+                        tournaments::bound_entry(tx, &work, entry)?;
+                    }
                     if work.kind == WorkKind::JudgeTournament || (work.kind==WorkKind::Reply && work.round.is_some()) { squad_store::tournaments::validate_execution(tx,&work)?; } else { squad_store::cases::validate_invocation(tx,&work,&output)?; }
                     if let EnvelopePayload::TournamentJudgment(j) = &output {
                         tournaments::accept(tx,group,id,&work,j,&tournament_pack)?;

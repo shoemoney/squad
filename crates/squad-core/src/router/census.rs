@@ -128,6 +128,7 @@ pub fn steps(
     let rating = project(limited(member, words.0));
     let step =
         |kind, target: &str, template, schema: serde_json::Value, data, visible, attempts| Step {
+            repair_appends_output: true,
             kind,
             target: target.into(),
             alternatives: vec![],
