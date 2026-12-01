@@ -1,0 +1,55 @@
+[2m SQUAD · FREE: ernie, super, ultra, lightning, particle, flint, nano, judge
+[0mFree models · no spend · request limits apply
+[1m[38;2;224;130;90mernie · FREE        [0m │[1mme · complete
+[0;2midle W0 L0[0m           │  Reply in one short sentence: what makes a useful command-line tool?
+[2mn/a tok · n/a       [0m
+[1m[38;2;167;139;250msuper · FREE        [0m [38;2;230;233;239m│[1mparticle · complete
+[0;2midle W0 L0[0m           [38;2;230;233;239m│[39m  A useful command-line tool does one job predictably, composes cleanly with other tools via standard input/output, and fails with clear
+[2m820 tok · $0.000    [0m [38;2;230;233;239m│[39m  , actionable errors.
+[1m[38;2;25;195;154multra · FREE        [0m [38;2;230;233;239m [39m
+[2midle W0 L0[0m           [38;2;167;139;250m│[1msuper · complete
+[0;2m835 tok · $0.000    [0m [38;2;167;139;250m│[39m  A useful command-line tool does one thing well, accepts clear input, produces predictable output, and works smoothly with other tools
+[1m[38;2;91;155;255mlightning · FREE    [0m [38;2;167;139;250m│[39m  via stdin, stdout, and exit codes.
+[2midle W0 L0[0m           [38;2;167;139;250m [39m
+[2m1157 tok · $0.000   [0m [38;2;25;195;154m│[1multra · complete
+[38;2;230;233;239mparticle · FREE     [0m [38;2;25;195;154m│[39m  A useful command-line tool does one thing well, accepts input and produces output via standard streams, is scriptable and composable,
+[2midle W0 L0[0m           [38;2;25;195;154m│[39m  provides clear help and error messages, and respects user time with sensible defaults and fast startup.
+[2m846 tok · $0.000    [0m [38;2;25;195;154m [39m
+[1m[38;2;255;79;163mflint · FREE        [0m [38;2;172;214;76m│[1mnano · complete
+[0;2midle W0 L0[0m           [38;2;172;214;76m│[39m  A useful command-line tool is clear, concise, and provides reliable, discoverable functionality.
+[2m859 tok · $0.000    [0m [38;2;172;214;76m [39m
+[1m[38;2;172;214;76mnano · FREE         [0m [38;2;224;130;90m│[1mernie · incomplete · failed
+[0;2midle W0 L0[0m           [38;2;224;130;90m│[39m  Error: PROVIDER_ERROR (HTTP 429): Provider returned error
+[2m906 tok · $0.000    [0m [38;2;224;130;90m│[39m  Rate limited. Wait for the provider retry-after time, then F6, then ↑/↓ to this reply, then t to retry.
+                     [38;2;224;130;90m│[39m  — Output stopped: this reply did not finish.
+                     [38;2;224;130;90m [39m
+                     [38;2;91;155;255m│[1mlightning · complete
+[0m                     [38;2;91;155;255m│[39m  A useful CLI tool is concise, does one thing well, and provides clear, predictable output.
+                     [38;2;91;155;255m [39m
+                     [38;2;255;79;163m│[1mflint · complete
+[0m                     [38;2;255;79;163m│[39m  A useful command-line tool makes a task easier, faster, and more reliable with clear input, output, and helpful errors.
+                     [38;2;255;79;163m [39m
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+@ernie failed: PROVIDER_ERROR (HTTP 429): Provider returned error
+Next: Rate limited. Wait for the provider retry-after time, then F6, then ↑/↓ to this reply, then t to retry.
+
+[38;2;255;210;63mEsc close
+[1m─ Input · To squad · quotes 0 [0;2m──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+[0m> [2m@all your question…  ·  F1 help[0m
+[2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

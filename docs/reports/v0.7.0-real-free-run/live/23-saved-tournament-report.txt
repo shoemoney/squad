@@ -1,0 +1,55 @@
+ SQUAD · FREE: ernie, super, ultra, lightning, particle, flint, nano, judge
+Free models · no spend · request limits apply
+ernie · FREE         │  Material revision: added the --help clause. Honest concession: discoverability matters, and my original sentence missed it.
+idle W0 L0           │  Round 10 · @ultra
+n/a tok · n/a        │  Strongest unresolved criticism (conceded with smallest correction): @super argues my hierarchy “gives no rule when a contextful,
+super · FREE         │  hinted error is too verbose for a script parsing stderr.” Correction: add “one-line” to layer 2: “errors on stderr: one line, context,
+idle W0 L0           │  hint.” Trade‑off: one extra word; verbosity now bounded by the pipe itself. Material change: conflicts resolve downward and by line
+12178 tok · $0.000   │  limit—channel discipline (layer 1) stays absolute, clarity (layer 2) is concise by definition.
+ultra · FREE         │  Refuted: That “channel discipline trumps both” makes clarity a mere convention. dd has perfect channel discipline and is hostile; the
+idle W0 L0           │  GNU standard (one‑line, context, hint) is what makes errors usable without breaking pipes. My hierarchy puts channel discipline first
+11359 tok · $0.000   │  (layer 1) and the clarity invariant second (layer 2)—exactly the priority @super claims. The difference: I name the invariant; @super
+lightning · FREE     │  leaves it to tradition.
+idle W0 L0           │  Refuted: That --help is “operational hygiene.” Composability in practice requires correct invocation. A tool with perfect streams but
+1157 tok · $0.000    │  no --help gets wrapped in scripts that hard‑code fragile flags; when the tool changes, the wrapper breaks. Self‑documentation
+particle · FREE      │  publishes the contract. Evidence: aws, kubectl, terraform invest heavily in --help because operator error breaks automation more than
+idle W0 L0           │  stream format does.
+846 tok · $0.000     │  Conceded (unchanged): “One thing well” remains unquantified. No shared metric in delivered material. Genuine gap for any single‑
+flint · FREE         │  sentence definition.
+idle W0 L0           │  Unresolved flaw in my position: “Fast startup for the common path” still cannot bind JVM/Python CLIs without qualification. The
+859 tok · $0.000     │  correction is the definition for those runtimes.
+nano · FREE          │  Closing statement
+idle W0 L0           │  My strongest surviving case: a useful CLI definition must decide, not just list. The hierarchy—1) channel discipline (stdin/stdout/
+906 tok · $0.000     │  stderr/exit codes), 2) predictable contracts (one‑line, contextful, hinted errors on stderr; terse, pipeable --help on stdout), 3)
+                     │  respect user time (fast startup for the common path)—resolves the instruction’s trade‑off by making clear errors and terse output the
+                     │  same invariant at layer 2, guarded by channel discipline at layer 1.
+                     │  Most important comparison: @super’s flat “predictable channels” leaves the clarity standard to convention, which is why tar and dd
+                     │  still need cheat sheets after 40 years. My hierarchy names the standard that makes channel discipline usable.
+                     │  Remaining uncertainty: “one thing well” has no delivered metric; neither side can quantify it.
+                     │  One element worth borrowing: @super’s clause “self-documents via --help on stdout” — now integrated into layer 2.
+                     │  Material revisions: added “one-line” bound to error invariant; adopted discoverability clause; restructured flat list into hierarchy.
+                     │  Honest concessions: original sentence violated “one short sentence”; startup qualification is runtime-dependent; “one thing well”
+                     │  unquantified. The overall idea stands: a definition that decides beats a mechanism that defers.
+                     │  /save · /export debate · F7 details
+
+                     │▾ Judging failed · @judge · baidu/ernie-5.5-flash-preview:free
+                     │Debate · Should a CLI prioritize clear errors over terse output? @judge
+                     │Judging failed: PROVIDER_ERROR (HTTP 429): Provider returned error
+
+                     │me · complete
+                     │  Propose one useful CLI error-message rule.
+
+                     │TOURNAMENT
+                     │  Complete
+                     │  The contest has finished.
+                     │  Save the result: /save
+                     │  Champion: @super 1.5/10 over @lightning 1.0/10 · entrants voted
+                     │  /save · /export tournament · F7 details
+
+Saved Tournament result (75 lines) → /tmp/squad-real-free-ss9g2uh3/state/home/propose-one-useful-c-1.md
+
+
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

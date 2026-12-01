@@ -1,0 +1,30 @@
+[
+  {
+    "capture": "01-picker",
+    "elapsed_seconds": 15.554794265073724,
+    "since_launch_seconds": 10.779508697101846,
+    "window_id": "48234508",
+    "product_commit": "f3b627939d383a3b66726cf0633d55e110decdf4"
+  },
+  {
+    "capture": "02-debate",
+    "elapsed_seconds": 20.744095829082653,
+    "since_launch_seconds": 15.96881009102799,
+    "window_id": "48234508",
+    "product_commit": "f3b627939d383a3b66726cf0633d55e110decdf4"
+  },
+  {
+    "capture": "03-tournament",
+    "elapsed_seconds": 22.7653795160586,
+    "since_launch_seconds": 17.99009311606642,
+    "window_id": "48234508",
+    "product_commit": "f3b627939d383a3b66726cf0633d55e110decdf4"
+  },
+  {
+    "capture": "04-save",
+    "elapsed_seconds": 24.279511521104723,
+    "since_launch_seconds": 19.50422508106567,
+    "window_id": "48234508",
+    "product_commit": "f3b627939d383a3b66726cf0633d55e110decdf4"
+  }
+]

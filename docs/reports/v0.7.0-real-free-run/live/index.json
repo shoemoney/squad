@@ -1,0 +1,191 @@
+[
+  {
+    "capture": "01-first-run-key",
+    "elapsed_seconds": 7.042390309041366,
+    "since_launch_seconds": 0.5739610809832811,
+    "window_id": "48234508",
+    "product_commit": "f3b627939d383a3b66726cf0633d55e110decdf4"
+  },
+  {
+    "capture": "02-masked-key",
+    "elapsed_seconds": 7.448893966036849,
+    "since_launch_seconds": 0.9804642669623718,
+    "window_id": "48234508",
+    "product_commit": "f3b627939d383a3b66726cf0633d55e110decdf4"
+  },
+  {
+    "capture": "03-free-scan-consent",
+    "elapsed_seconds": 7.997119024046697,
+    "since_launch_seconds": 1.5286891449941322,
+    "window_id": "48234508",
+    "product_commit": "f3b627939d383a3b66726cf0633d55e110decdf4"
+  },
+  {
+    "capture": "04-catalog-or-scan",
+    "elapsed_seconds": 8.6870104650734,
+    "since_launch_seconds": 2.218580685905181,
+    "window_id": "48234508",
+    "product_commit": "f3b627939d383a3b66726cf0633d55e110decdf4"
+  },
+  {
+    "capture": "05-real-scan-picker",
+    "elapsed_seconds": 13.629995846073143,
+    "since_launch_seconds": 7.161565906950273,
+    "window_id": "48234508",
+    "product_commit": "f3b627939d383a3b66726cf0633d55e110decdf4"
+  },
+  {
+    "capture": "06-gemma-rate-limit-detail",
+    "elapsed_seconds": 34.248132251086645,
+    "since_launch_seconds": 27.779702831991017,
+    "window_id": "48234508",
+    "product_commit": "f3b627939d383a3b66726cf0633d55e110decdf4"
+  },
+  {
+    "capture": "07-gemma-26b-rate-limit-detail",
+    "elapsed_seconds": 35.15502889303025,
+    "since_launch_seconds": 28.686599183944054,
+    "window_id": "48234508",
+    "product_commit": "f3b627939d383a3b66726cf0633d55e110decdf4"
+  },
+  {
+    "capture": "08-single-retry-picker",
+    "elapsed_seconds": 96.7804486110108,
+    "since_launch_seconds": 90.31201924197376,
+    "window_id": "48234508",
+    "product_commit": "f3b627939d383a3b66726cf0633d55e110decdf4"
+  },
+  {
+    "capture": "09-default-free-room",
+    "elapsed_seconds": 106.36867190303747,
+    "since_launch_seconds": 99.90024225390516,
+    "window_id": "48234508",
+    "product_commit": "f3b627939d383a3b66726cf0633d55e110decdf4"
+  },
+  {
+    "capture": "10-question-start",
+    "elapsed_seconds": 107.42742010601796,
+    "since_launch_seconds": 100.95899020694196,
+    "window_id": "48234508",
+    "product_commit": "f3b627939d383a3b66726cf0633d55e110decdf4"
+  },
+  {
+    "capture": "11-question-results",
+    "elapsed_seconds": 116.53747455100529,
+    "since_launch_seconds": 110.06904492294416,
+    "window_id": "48234508",
+    "product_commit": "f3b627939d383a3b66726cf0633d55e110decdf4"
+  },
+  {
+    "capture": "12-default-debate-start",
+    "elapsed_seconds": 198.24905170907732,
+    "since_launch_seconds": 191.78062183992006,
+    "window_id": "48234508",
+    "product_commit": "f3b627939d383a3b66726cf0633d55e110decdf4"
+  },
+  {
+    "capture": "13-default-debate-progress",
+    "elapsed_seconds": 207.2155915000476,
+    "since_launch_seconds": 200.74716167990118,
+    "window_id": "48234508",
+    "product_commit": "f3b627939d383a3b66726cf0633d55e110decdf4"
+  },
+  {
+    "capture": "14-debate-outcome",
+    "elapsed_seconds": 266.6253184780944,
+    "since_launch_seconds": 260.1568888989277,
+    "window_id": "48234508",
+    "product_commit": "f3b627939d383a3b66726cf0633d55e110decdf4"
+  },
+  {
+    "capture": "15-debate-round-progress",
+    "elapsed_seconds": 295.29233864007983,
+    "since_launch_seconds": 288.823908790946,
+    "window_id": "48234508",
+    "product_commit": "f3b627939d383a3b66726cf0633d55e110decdf4"
+  },
+  {
+    "capture": "16-debate-midway",
+    "elapsed_seconds": 341.8180332230404,
+    "since_launch_seconds": 335.3496034638956,
+    "window_id": "48234508",
+    "product_commit": "f3b627939d383a3b66726cf0633d55e110decdf4"
+  },
+  {
+    "capture": "17-debate-latest",
+    "elapsed_seconds": 470.1968474650057,
+    "since_launch_seconds": 463.7284176249523,
+    "window_id": "48234508",
+    "product_commit": "f3b627939d383a3b66726cf0633d55e110decdf4"
+  },
+  {
+    "capture": "18-final-debate-outcome",
+    "elapsed_seconds": 491.10638267407194,
+    "since_launch_seconds": 484.63795283494983,
+    "window_id": "48234508",
+    "product_commit": "f3b627939d383a3b66726cf0633d55e110decdf4"
+  },
+  {
+    "capture": "19-save-debate-report",
+    "elapsed_seconds": 493.2518815450603,
+    "since_launch_seconds": 486.7834517658921,
+    "window_id": "48234508",
+    "product_commit": "f3b627939d383a3b66726cf0633d55e110decdf4"
+  },
+  {
+    "capture": "20-peer-tournament-start",
+    "elapsed_seconds": 584.4693619020982,
+    "since_launch_seconds": 578.0009321329417,
+    "window_id": "48234508",
+    "product_commit": "f3b627939d383a3b66726cf0633d55e110decdf4"
+  },
+  {
+    "capture": "21-tournament-latest",
+    "elapsed_seconds": 638.1163211850217,
+    "since_launch_seconds": 631.6478915659245,
+    "window_id": "48234508",
+    "product_commit": "f3b627939d383a3b66726cf0633d55e110decdf4"
+  },
+  {
+    "capture": "22-final-peer-tournament",
+    "elapsed_seconds": 669.7910637860186,
+    "since_launch_seconds": 663.322634126991,
+    "window_id": "48234508",
+    "product_commit": "f3b627939d383a3b66726cf0633d55e110decdf4"
+  },
+  {
+    "capture": "23-saved-tournament-report",
+    "elapsed_seconds": 672.1787509430433,
+    "since_launch_seconds": 665.7103213339578,
+    "window_id": "48234508",
+    "product_commit": "f3b627939d383a3b66726cf0633d55e110decdf4"
+  },
+  {
+    "capture": "24-warm-resumed-room",
+    "elapsed_seconds": 675.985492306063,
+    "since_launch_seconds": 3.6385501379845664,
+    "window_id": "48234508",
+    "product_commit": "f3b627939d383a3b66726cf0633d55e110decdf4"
+  },
+  {
+    "capture": "25-doctor-offline",
+    "elapsed_seconds": 681.7857761640335,
+    "since_launch_seconds": 2.2365624939557165,
+    "window_id": "48234508",
+    "product_commit": "f3b627939d383a3b66726cf0633d55e110decdf4"
+  },
+  {
+    "capture": "26-doctor-online",
+    "elapsed_seconds": 683.9291410070146,
+    "since_launch_seconds": 2.133689261972904,
+    "window_id": "48234508",
+    "product_commit": "f3b627939d383a3b66726cf0633d55e110decdf4"
+  },
+  {
+    "capture": "27-disabled-baseline-room",
+    "elapsed_seconds": 687.0175565161044,
+    "since_launch_seconds": 3.0615260200574994,
+    "window_id": "48234508",
+    "product_commit": "f3b627939d383a3b66726cf0633d55e110decdf4"
+  }
+]

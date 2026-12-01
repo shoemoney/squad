@@ -1,0 +1,55 @@
+┏ Squad setup · 3 of 3 · Choose models ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ FREE  no cost; limited and not always reliable                                                                                                               ┃
+┃   [x] ernie      FREE ✓ ok          smartest free one                                                                                                        ┃
+┃   [x] super      FREE ✓ ok          reads images and video                                                                                                   ┃
+┃   [x] ultra      FREE ✓ ok          big open model, popular                                                                                                  ┃
+┃   [x] lightning  FREE ✓ ok          open model, fast                                                                                                         ┃
+┃ > [ ] gemma      FREE ✗ busy        Google open model, good chat                                                                                             ┃
+┃   [x] particle   FREE ✓ ok          new, quick, lightly tested                                                                                               ┃
+┃   [x] flint      FREE ✓ ok          built for coding                                                                                                         ┃
+┃   [x] nano       FREE ✓ ok          nemotron-3-nano-omni-30b-a3b-reasoning                                                                                   ┃
+┃   [ ] gemma_26b  FREE ✗ busy        gemma-4-26b-a4b-it                                                                                                       ┃
+┃ PAID  each message is charged to your OpenRouter credits                                                                                                     ┃
+┃   [ ] claude     PAID ○ not checked claude-opus-latest                                                                                                       ┃
+┃   [ ] fable      PAID ○ not checked claude-fable-latest                                                                                                      ┃
+┃   [ ] openai     PAID ○ not checked gpt-sol-latest                                                                                                           ┃
+┃   [ ] gemini     PAID ○ not checked gemini-4-neon                                                                                                            ┃
+┃   [ ] grok       PAID ○ not checked grok-latest                                                                                                              ┃
+┃   [ ] muse       PAID ○ not checked muse-wonder                                                                                                              ┃
+┃   [ ] perplexity PAID ○ not checked sonar-pro-search                                                                                                         ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃ gemma  google/gemma-4-31b-it:free                                                                                                                            ┃
+┃ Busy (rate limited) right now. You can still tick it; it clears soon.                                                                                        ┃
+┃ Selected 7 of 12 (maximum 12)                                                                                                                                ┃
+┃ Using free models. Have fun, but they are limited and not reliable.                                                                                          ┃
+┃                                                                                                                                                              ┃
+┃ ↑/↓ Move · Space Tick · f All free · Enter Save and open · r Retry scan · Esc Back · q Quit · ? Help                                                         ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

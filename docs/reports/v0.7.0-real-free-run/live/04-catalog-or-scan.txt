@@ -1,0 +1,55 @@
+┏ Squad setup · 2 of 3 · Checking which models answer ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃                                                                  ___  ___  _   _  _   ___                                                                    ┃
+┃                                                                 / __|/ _ \| | | |/_\ |   \                                                                   ┃
+┃                                                                 \__ \ (_) | |_| / _ \| |) |                                                                  ┃
+┃                                                                 |___/\__\_\\___/_/ \_\___/                                                                   ┃
+┃                                                                                                                                                              ┃
+┃ Asking each model for a one-word reply…  0 of 10 · 0.1s                                                                                                      ┃
+┃                                                                                                                                                              ┃
+┃ Could not reach the model list, so using the list that shipped with this version (9 free models). Some newer free models may be missing.                     ┃
+┃                                                                                                                                                              ┃
+┃ · ernie           waiting · baidu/ernie-5.5-flash-preview:free                                                                                               ┃
+┃ · super           waiting · nvidia/nemotron-3.5-super-vl:free                                                                                                ┃
+┃ · ultra           waiting · nvidia/nemotron-3-ultra-550b-a55b:free                                                                                           ┃
+┃ · lightning       waiting · nvidia/nemotron-3.5-lightning:free                                                                                               ┃
+┃ · gemma           waiting · google/gemma-4-31b-it:free                                                                                                       ┃
+┃ · particle        waiting · particle-ai/particle-1:free                                                                                                      ┃
+┃ · flint           waiting · recursive/flint-v1.0:free                                                                                                        ┃
+┃ · nano            waiting · nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free                                                                               ┃
+┃ · gemma_26b       waiting · google/gemma-4-26b-a4b-it:free                                                                                                   ┃
+┃ · judge           waiting · baidu/ernie-5.5-flash-preview:free                                                                                               ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃                                                                                                                                                              ┃
+┃ Esc Quit · ? Help                                                                                                                                            ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

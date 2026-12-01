@@ -1,0 +1,17 @@
+{
+  "started_epoch": 1796096415.4918234,
+  "checked_epoch": 1796096777.8636947,
+  "elapsed_seconds": 362.3718717098236,
+  "candidate": "f3b627939d383a3b66726cf0633d55e110decdf4",
+  "contains": {
+    "ux/onramp-r1-fixes": true,
+    "fix/v0.7.0-recheck": true
+  },
+  "product_commit": "f3b627939d383a3b66726cf0633d55e110decdf4",
+  "host": "dev2",
+  "build_command": "CARGO_BUILD_JOBS=8 cargo build -p squad-cli --bin squad --example mock_openrouter",
+  "build_seconds": 22.77,
+  "available_gib_before_build": 21,
+  "profile": "dev",
+  "product_modified": false
+}

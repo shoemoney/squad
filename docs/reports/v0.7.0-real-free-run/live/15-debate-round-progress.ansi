@@ -1,0 +1,55 @@
+[2m SQUAD · FREE: ernie, super, ultra, lightning, particle, flint, nano, judge
+[0mNo paid budget · 1 calls awaiting accounting
+[1m[38;2;224;130;90mernie · FREE        [0m [1m[38;2;255;210;63msuper vs ultra · Round 4 of 10 · total 16 : 15
+[0;2midle W0 L0[0m           [38;2;224;130;90m│[38;2;167;139;250m▌[39m  streams but no [38;5;3m--help[39m gets wrapped in scripts that hard-code fragile flags; when the tool changes, the wrapper breaks. Self-
+[2mn/a tok · n/a       [0m [38;2;224;130;90m│[38;2;167;139;250m▌[39m  documentation reduces wrapper churn. Evidence: [38;5;3maws cli[39m, [38;5;3mkubectl[39m, [38;5;3mterraform[39m all invest heavily in [38;5;3m--help[39m because operator error breaks
+[1m[38;2;167;139;250msuper · FREE        [0m [38;2;224;130;90m│[38;2;167;139;250m▌[39m  automation more than stream format does.
+[2midle W0 L0[0m           [38;2;224;130;90m│[38;2;167;139;250m▌[39m  [1mConceded (unchanged):[0m "One thing well" remains unquantified. No shared metric exists in the delivered material. This is a genuine gap
+[2m5647 tok · $0.000   [0m [38;2;224;130;90m│[38;2;167;139;250m▌[39m  for any single-sentence definition.
+[1m[38;2;25;195;154multra · FREE        [0m [38;2;224;130;90m│[38;2;167;139;250m▌[39m  [1mUnresolved flaw in my position:[0m I cannot prove "fast startup" is universally achievable without qualifying "for the common path" (
+[1m[38;2;25;195;154mthink [0;2mW0 L0[0m          [38;2;224;130;90m│[38;2;167;139;250m▌[39m  already corrected). For JVM/Python CLIs, the correction is the definition.
+[2m4250 tok · $0.000   [0m [38;2;224;130;90m│[38;2;167;139;250m▌[39m  [1mWhy this matters to the instruction:[0m The human asked whether clear errors trump terse output. My corrected one-sentence definition
+[1m[38;2;91;155;255mlightning · FREE    [0m [38;2;224;130;90m│[38;2;167;139;250m▌[39m  shows they are the [3msame[0m design discipline: terse, actionable errors on stderr; self-documentation on stdout; data on stdout. @super's
+[2midle W0 L0[0m           [38;2;224;130;90m│[38;2;167;139;250m▌[39m  mechanism-only answer leaves the human side to convention, which is why [38;5;3mtar[39m and [38;5;3mdd[39m still need cheat sheets after 40 years.
+[2m1157 tok · $0.000   [0m [38;2;224;130;90m│[39m
+[1m[38;2;230;233;239mparticle · FREE     [0m [38;2;224;130;90m│[39mRound score: unscored
+[2midle W0 L0[0m           [38;2;224;130;90m│[1mRound 4 / 10 [0;2m─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+846 tok · $0.000    [0m [38;2;224;130;90m│▌[39m  [1m[38;2;224;130;90m@super[0;2m · complete[0m
+[1m[38;2;255;79;163mflint · FREE        [0m [38;2;224;130;90m│▌[39m  @ultra is right that my sentence omitted discoverability. The smallest correction:
+[2midle W0 L0[0m           [38;2;224;130;90m│▌[39m  “A useful command-line tool does one thing well, accepts clear input, produces predictable output on stdout, reports errors
+[2m859 tok · $0.000    [0m [38;2;224;130;90m│▌[39m  predictably on stderr with exit codes, self-documents via [38;5;3m--help[39m on stdout, and works smoothly with other tools via stdin, stdout,
+[1m[38;2;172;214;76mnano · FREE         [0m [38;2;224;130;90m│▌[39m  and exit codes.”
+[2midle W0 L0[0m           [38;2;224;130;90m│▌[39m  Trade-off: one more clause, still one sentence. Material change: it now covers how users learn the tool’s contract without turning
+[2m906 tok · $0.000    [0m [38;2;224;130;90m│▌[39m  the definition into a virtue list.
+                     [38;2;224;130;90m│▌[39m  I refute @ultra’s claim that terse equals clear. [38;5;3mexit 2[39m is terse and opaque; a clear error may need context and a hint. Channel
+                     [38;2;224;130;90m│▌[39m  discipline—diagnostics on stderr, data on stdout, help on stdout only when asked—separates the streams but does not erase the tension
+                     [38;2;224;130;90m│▌[39m  : optimizing for human-friendly clarity can push diagnostics toward verbosity that scripts must ignore. The human’s instruction asks
+                     [38;2;224;130;90m│▌[39m  whether clear errors should be prioritized over terse output. My answer remains no: prioritize predictable channels, not headline
+                     [38;2;224;130;90m│▌[39m  clarity. Make errors predictable on stderr; terseness belongs on stdout.
+                     [38;2;224;130;90m│▌[39m  I refute that help text is definitional to composability. Composability is stdin, stdout, and exit codes. [38;5;3m@ultra[39m is right that [38;5;3m--help[39m
+                     [38;2;224;130;90m│▌[39m  reduces wrapper churn (as with [38;5;3maws[39m and [38;5;3mkubectl[39m), but that is operational hygiene, not the mechanism that lets programs chain. [38;5;3mdd[39m
+                     [38;2;224;130;90m│▌[39m  proves a tool can have streams and still be hostile; the fix is clearer error contracts on stderr, not more listed virtues.
+                     [38;2;224;130;90m│▌[39m  I cannot resolve what “one thing well” quantifies to; no delivered evidence supplies a metric. That gap remains. My corrected
+                     [38;2;224;130;90m│▌[39m  sentence also still does not say how to choose when discoverability conflicts with terseness.
+                     [38;2;224;130;90m│▌[39m  Why this matters: the topic demanded one short sentence. My correction adds a clause without surrendering to a wish list. The overall
+                     [38;2;224;130;90m│▌[39m  idea stands: mechanism first—stdin, stdout, stderr, exit codes. A CLI is defined by its streams and exit codes; everything else is
+                     [38;2;224;130;90m│▌[39m  convention layered on top.
+                     [38;2;224;130;90m│[39m
+                     [38;2;224;130;90m│[38;2;167;139;250m▌[39m  [38;2;167;139;250m@ultra · waiting[39m
+                     [38;2;224;130;90m│[39m
+                     [38;2;224;130;90m│[39mRound score: unscored
+                     [38;2;224;130;90m│[2m[39mRound tally[0m
+                     [38;2;224;130;90m│[39msuper 16 [[38;2;224;130;90m━━━━━━━━━━━━[38;2;167;139;250m━━━━━━━━━━━━[39m] 15 ultra
+                     [38;2;224;130;90m [39m
+                     [38;2;224;130;90m│[1m[38;2;255;210;63m▾ Judging failed · @judge · baidu/ernie-5.5-flash-preview:free[0m
+                     [38;2;224;130;90m│[39mDebate · Should a CLI prioritize clear errors over terse output? @judge
+                     [38;2;224;130;90m│[39mJudging failed: PROVIDER_ERROR: OpenRouter: provider exhausted its output limit on reasoning without a visible answer
+                     [38;2;224;130;90m [39m
+Provider work: 15s elapsed (includes queue). /stop cancels.
+First token ≤90s; idle ≤30s. Reply calls ≤300s including 2 tries; contest calls ≤300s/try, up to 3 tries.
+Next: Wait for accounting to settle, or press Esc to dismiss this notice. Cost unknown: pending is a held reserve, unknown counts calls without a final cost.
+Use /help participants for the budget terms before another run.
+[38;2;255;210;63m
+[1m─ Input · To squad · quotes 0 [0;2m──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+[0m> [2m@all your question…  ·  F1 help[0m
+[2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

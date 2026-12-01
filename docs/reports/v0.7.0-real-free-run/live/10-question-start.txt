@@ -1,0 +1,55 @@
+ SQUAD · FREE: ernie, super, ultra, lightning, particle, flint, nano, judge
+No paid budget · 7 calls awaiting accounting
+ernie · FREE         │me · complete
+think W0 L0          │  Reply in one short sentence: what makes a useful command-line tool?
+n/a tok · n/a
+super · FREE
+think W0 L0
+n/a tok · n/a
+ultra · FREE
+think W0 L0
+n/a tok · n/a
+lightning · FREE
+think W0 L0
+n/a tok · n/a
+particle · FREE
+think W0 L0
+n/a tok · n/a
+flint · FREE
+think W0 L0
+n/a tok · n/a
+nano · FREE
+think W0 L0
+n/a tok · n/a
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Provider work: 0s elapsed (includes queue). /stop cancels.
+First token ≤90s; idle ≤30s. Reply calls ≤300s including 2 tries; contest calls ≤300s/try, up to 3 tries.
+Next: Wait for accounting to settle, or press Esc to dismiss this notice. Cost unknown: pending is a held reserve, unknown counts calls without a final cost.
+Use /help participants for the budget terms before another run.
+Esc stop
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

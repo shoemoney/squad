@@ -1,0 +1,55 @@
+ SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b, judge
+Free models · no spend · request limits apply
+ernie · FREE         │  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
+idle W1 L0           │  Round 7 · @ernie
+28 tok · $0.000      │  CURRENT_TURN_baidu/ernie-5.5-flash-preview:free
+super · FREE         │  Round 7 · @super
+idle W0 L1           │  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
+28 tok · $0.000      │  Round 8 · @ernie
+ultra · FREE         │  CURRENT_TURN_baidu/ernie-5.5-flash-preview:free
+idle W0 L0           │  Round 8 · @super
+28 tok · $0.000      │  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
+lightning · FREE     │  Round 9 · @ernie
+idle W0 L0           │  CURRENT_TURN_baidu/ernie-5.5-flash-preview:free
+28 tok · $0.000      │  Round 9 · @super
+gemma · FREE         │  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
+idle W0 L0           │  Round 10 · @ernie
+28 tok · $0.000      │  CURRENT_TURN_baidu/ernie-5.5-flash-preview:free
+particle · FREE      │  Round 10 · @super
+idle W0 L0           │  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
+28 tok · $0.000      │  /save · /export debate · F7 details
+flint · FREE
+idle W0 L0           │▾ Accepted verdict · @judge · nvidia/nemotron-3-ultra-550b-a55b:free
+28 tok · $0.000      │Follow-up to accepted verdict
+nano · FREE          │Debate · Should a CLI prioritize clear errors over terse output? @judge
+idle W0 L0           │Ask a follow-up with @judge
+28 tok · $0.000      │[Follow up] · quotes this verdict to @judge only
+gemma_26b · FREE
+idle W0 L0           │╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+28 tok · $0.000      ││VERDICT                                                                                                                                 │
+                     ││Tie on score · judge picked @ernie                                                                                                      │
+                     ││Weighted score                                                                                                                          │
+                     ││ernie 5.00 : 5.00 super                                                                                                                 │
+                     ││Round tally 70 : 70 · Judge nvidia/nemotron-3-ultra-550b-a55b:free                                                                      │
+                     ││Judge model changed to nvidia/nemotron-3-ultra-550b-a55b:free because @ernie is debating.                                               │
+                     ││Decision                                                                                                                                │
+                     ││Tie breaker                                                                                                                             │
+                     ││Takeaway · What to steal from the loser                                                                                                 │
+                     ││F7 Expand scores & reasons · Follow up with @judge                                                                                      │
+                     │╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+                     │me · complete
+                     │  Propose one useful CLI error-message rule.
+
+                     │TOURNAMENT
+                     │  Complete
+                     │  The contest has finished.
+                     │  Save the result: /save
+                     │  Champion: @ernie 8.0/10 over @super 8.0/10 · entrants voted
+                     │  /save · /export tournament · F7 details
+
+tournament · Complete · Champion: @ernie 8.0 over @super 8.0 · entrants voted
+/save · /export tournament · F7 details · Esc dismiss
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

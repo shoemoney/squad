@@ -1,0 +1,55 @@
+[2m SQUAD · FREE: ernie, super, ultra, lightning, particle, flint, nano, judge
+[0mNo paid budget · 2 calls awaiting accounting
+[1m[38;2;224;130;90mernie · FREE        [0m [1m[38;2;255;210;63msuper vs ultra · Round 6 of 10 · total 32 : 22
+[0;2midle W0 L0[0m           [38;2;224;130;90m│[38;2;167;139;250m▌[39m  automation more than stream format does.
+[2mn/a tok · n/a       [0m [38;2;224;130;90m│[38;2;167;139;250m▌[39m  [1mConceded (unchanged):[0m "One thing well" remains unquantified. No shared metric exists in delivered material. Genuine gap for any
+[1m[38;2;167;139;250msuper · FREE        [0m [38;2;224;130;90m│[38;2;167;139;250m▌[39m  single-sentence definition.
+[1m[38;2;167;139;250mlive [0;2mW0 L0[0m           [38;2;224;130;90m│[38;2;167;139;250m▌[39m  [1mUnresolved flaw in my position:[0m I cannot prove "fast startup" is universally achievable without "for the common path" (already
+[2m254.0 tok/s · q0    [0m [38;2;224;130;90m│[38;2;167;139;250m▌[39m  corrected). For JVM/Python CLIs, the correction [3mis[0m the definition.
+[1m[38;2;25;195;154multra · FREE        [0m [38;2;224;130;90m│[38;2;167;139;250m▌[39m  [1mWhy this matters to the instruction:[0m The human asked whether clear errors trump terse output. My corrected one-sentence definition
+[1m[38;2;25;195;154mlive [0;2mW0 L0[0m           [38;2;224;130;90m│[38;2;167;139;250m▌[39m  shows they are the [3msame[0m design discipline: terse, actionable errors on stderr; self-documentation on stdout; data on stdout. @super's
+[2m47.8 tok/s · q0     [0m [38;2;224;130;90m│[38;2;167;139;250m▌[39m  mechanism-only answer leaves the human side to convention, which is why [38;5;3mtar[39m and [38;5;3mdd[39m still need cheat sheets after 40 years.
+[1m[38;2;91;155;255mlightning · FREE    [0m [38;2;224;130;90m│[39m
+[2midle W0 L0[0m           [38;2;224;130;90m│[2m[39mRound 5 · super [1m[38;2;224;130;90m 8[0;2m : [1m[38;2;167;139;250m 3[0;2m ultra · tally 32 : 22[0m
+[2m1157 tok · $0.000   [0m [38;2;224;130;90m│[1mRound 6 / 10 [0;2m─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+[0;1m[38;2;230;233;239mparticle · FREE     [0m [38;2;224;130;90m│▌[39m  [1m[38;2;224;130;90m@super[0;2m · streaming[0m
+[2midle W0 L0[0m           [38;2;224;130;90m│▌[39m  @ultra is right that my sentence omitted discoverability. The smallest correction is:
+[2m846 tok · $0.000    [0m [38;2;224;130;90m│▌[39m  “A useful command-line tool does one thing well, accepts clear input, produces predictable output on stdout, reports errors
+[1m[38;2;255;79;163mflint · FREE        [0m [38;2;224;130;90m│▌[39m  predictably on stderr with exit codes, self-documents via [38;5;3m--help[39m on stdout, and works smoothly with other tools via stdin, stdout,
+[2midle W0 L0[0m           [38;2;224;130;90m│▌[39m  and exit codes.”
+[2m859 tok · $0.000    [0m [38;2;224;130;90m│▌[39m  Trade-off: one more clause, still one sentence. Material change: it now covers how users learn the contract without becoming a wish
+[1m[38;2;172;214;76mnano · FREE         [0m [38;2;224;130;90m│▌[39m  list.
+[2midle W0 L0[0m           [38;2;224;130;90m│▌[39m  I refute @ultra’s claim that terse equals clear on stderr. [38;5;3mexit 2[39m is terse but opaque; a clear error may need context and a hint.
+[2m906 tok · $0.000    [0m [38;2;224;130;90m│▌[39m  Channel discipline—diagnostics on stderr, data on stdout, help only when asked—separates streams but does not erase the tension:
+                     [38;2;224;130;90m│▌[39m  optimizing for human-friendly clarity can push diagnostics toward verbosity that scripts must ignore. The human asked whether clear
+                     [38;2;224;130;90m│▌[39m  errors trump terse output. No: prioritize predictable channels, not headline clarity. Make errors predictable on stderr; terseness
+                     [38;2;224;130;90m│▌[39m  belongs on stdout.
+                     [38;2;224;130;90m│▌[39m  I refute that piling virtues into one sentence defines anything. The Unix philosophy is composite, but @ultra’s list gives no rule
+                     [38;2;224;130;90m│▌[39m  for when help text conflicts with terseness or startup speed. [38;5;3mdd[39m has streams and exit codes and is hostile; the fix is predictable
+                     [38;2;224;130;90m│▌[39m  error contracts on stderr, not more
+                     [38;2;224;130;90m│[39m
+                     [38;2;224;130;90m│[38;2;167;139;250m▌[39m  [1m[38;2;167;139;250m@ultra[0;2m · streaming[0m
+                     [38;2;224;130;90m│[38;2;167;139;250m▌[39m  [1mStrongest unresolved criticism (conceded with smallest correction):[0m @super's latest sentence now includes discoverability ([38;5;3m--help[39m on
+                     [38;2;224;130;90m│[38;2;167;139;250m▌[39m  stdout)—a genuine improvement over round 1. [3mMy correction:[0m adopt their clause. Trade-off: my sentence grows by one clause but stays
+                     [38;2;224;130;90m│[38;2;167;139;250m▌[39m  one sentence. Material change: the definition now covers the full lifecycle (invoke → discover → run → compose → debug) without
+                     [38;2;224;130;90m│[38;2;167;139;250m▌[39m  becoming a wish list.
+                     [38;2;224;130;90m│[38;2;167;139;250m▌[39m  [1mRefuted:[0m That "predictable errors on stderr" resolves the clear-vs-terse tension. "Predictable" ≠ "actionable." [38;5;3mtar: cowardly[39m
+                     [38;2;224;130;90m│[38;2;167;139;250m▌[39m  [38;5;3mrefusing to create empty archive[39m is predictable but terse to the point of opacity; `tar: refusing to create empty archive (use --
+                     [38;2;224;130;90m│[38;2;167;139;250m▌[39m  force to
+                     [38;2;224;130;90m│[39m
+                     [38;2;224;130;90m│[39mRound score: unscored
+                     [38;2;224;130;90m│[2m[39mRound tally[0m
+                     [38;2;224;130;90m│[39msuper 32 [[38;2;224;130;90m━━━━━━━━━━━━━━[38;2;167;139;250m━━━━━━━━━━[39m] 22 ultra
+                     [38;2;224;130;90m [39m
+                     [38;2;224;130;90m│[1m[38;2;255;210;63m▾ Judging failed · @judge · baidu/ernie-5.5-flash-preview:free[0m
+                     [38;2;224;130;90m│[39mDebate · Should a CLI prioritize clear errors over terse output? @judge
+                     [38;2;224;130;90m│[39mJudging failed: PROVIDER_ERROR: OpenRouter: provider exhausted its output limit on reasoning without a visible answer
+                     [38;2;224;130;90m [39m
+Provider work: 12s elapsed (includes queue). /stop cancels.
+First token ≤90s; idle ≤30s. Reply calls ≤300s including 2 tries; contest calls ≤300s/try, up to 3 tries.
+Next: Wait for accounting to settle, or press Esc to dismiss this notice. Cost unknown: pending is a held reserve, unknown counts calls without a final cost.
+Use /help participants for the budget terms before another run.
+[38;2;255;210;63m
+[1m─ Input · To squad · quotes 0 [0;2m──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+[0m> [2m@all your question…  ·  F1 help[0m
+[2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

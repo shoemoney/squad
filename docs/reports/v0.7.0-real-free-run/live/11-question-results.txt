@@ -1,0 +1,55 @@
+ SQUAD · FREE: ernie, super, ultra, lightning, particle, flint, nano, judge
+Free models · no spend · request limits apply
+ernie · FREE         │me · complete
+idle W0 L0           │  Reply in one short sentence: what makes a useful command-line tool?
+n/a tok · n/a
+super · FREE         │particle · complete
+idle W0 L0           │  A useful command-line tool does one job predictably, composes cleanly with other tools via standard input/output, and fails with clear
+820 tok · $0.000     │  , actionable errors.
+ultra · FREE
+idle W0 L0           │super · complete
+835 tok · $0.000     │  A useful command-line tool does one thing well, accepts clear input, produces predictable output, and works smoothly with other tools
+lightning · FREE     │  via stdin, stdout, and exit codes.
+idle W0 L0
+1157 tok · $0.000    │ultra · complete
+particle · FREE      │  A useful command-line tool does one thing well, accepts input and produces output via standard streams, is scriptable and composable,
+idle W0 L0           │  provides clear help and error messages, and respects user time with sensible defaults and fast startup.
+846 tok · $0.000
+flint · FREE         │nano · complete
+idle W0 L0           │  A useful command-line tool is clear, concise, and provides reliable, discoverable functionality.
+859 tok · $0.000
+nano · FREE          │ernie · incomplete · failed
+idle W0 L0           │  Error: PROVIDER_ERROR (HTTP 429): Provider returned error
+906 tok · $0.000     │  Rate limited. Wait for the provider retry-after time, then F6, then ↑/↓ to this reply, then t to retry.
+                     │  — Output stopped: this reply did not finish.
+
+                     │lightning · complete
+                     │  A useful CLI tool is concise, does one thing well, and provides clear, predictable output.
+
+                     │flint · complete
+                     │  A useful command-line tool makes a task easier, faster, and more reliable with clear input, output, and helpful errors.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+@ernie failed: PROVIDER_ERROR (HTTP 429): Provider returned error
+Next: Rate limited. Wait for the provider retry-after time, then F6, then ↑/↓ to this reply, then t to retry.
+
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

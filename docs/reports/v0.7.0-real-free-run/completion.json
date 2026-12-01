@@ -1,0 +1,10 @@
+{
+  "cargo_clean": {
+    "exit_code": 0,
+    "removed_files": 7085,
+    "removed_gib": 8.8
+  },
+  "target_debug_squad_exists": false,
+  "temporary_live_home_exists": false,
+  "product_diff": ""
+}

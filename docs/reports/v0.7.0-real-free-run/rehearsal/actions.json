@@ -1,0 +1,129 @@
+[
+  {
+    "elapsed_seconds": 4.873,
+    "action": "launch",
+    "argv": [
+      "env",
+      "-i",
+      "PATH=/usr/local/bin:/usr/bin:/bin",
+      "HOME=/tmp/squad-real-free-djav8ow_/state/home",
+      "XDG_CONFIG_HOME=/tmp/squad-real-free-djav8ow_/state/home/config",
+      "XDG_DATA_HOME=/tmp/squad-real-free-djav8ow_/state/home/data",
+      "TERM=xterm-256color",
+      "LANG=C.UTF-8",
+      "COLORTERM=truecolor",
+      "SQUAD_DAILY_MAX_USD=0",
+      "OPENROUTER_BASE_URL=http://127.0.0.1:42797/api/v1/",
+      "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:42797/test-catalog/models",
+      "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:42797/test-catalog/catalog.json",
+      "/home/shoemoney/.t3/worktrees/Squad/test-v0.7.0-real-free-r-8fd13fd7bfbac74a/target/debug/squad",
+      "--env-file",
+      "/tmp/squad-real-free-djav8ow_/state/settings.conf",
+      "--data-dir",
+      "/tmp/squad-real-free-djav8ow_/state/data"
+    ],
+    "window_id": "48234508",
+    "flags": []
+  },
+  {
+    "elapsed_seconds": 4.889,
+    "action": "paste",
+    "placeholder": "<OPENROUTER_KEY>"
+  },
+  {
+    "elapsed_seconds": 5.042,
+    "action": "input",
+    "keys": [
+      "Enter"
+    ],
+    "literal": null
+  },
+  {
+    "elapsed_seconds": 14.449,
+    "action": "input",
+    "keys": [
+      "f"
+    ],
+    "literal": null
+  },
+  {
+    "elapsed_seconds": 15.707,
+    "action": "input",
+    "keys": [
+      "Enter"
+    ],
+    "literal": null
+  },
+  {
+    "elapsed_seconds": 16.764,
+    "action": "input",
+    "keys": [],
+    "literal": "@all Reply in one short sentence: what makes a useful command-line tool?"
+  },
+  {
+    "elapsed_seconds": 16.917,
+    "action": "input",
+    "keys": [
+      "Enter"
+    ],
+    "literal": null
+  },
+  {
+    "elapsed_seconds": 17.226,
+    "action": "input",
+    "keys": [],
+    "literal": "@ernie @super $debate Should a CLI prioritize clear errors over terse output? @judge"
+  },
+  {
+    "elapsed_seconds": 17.379,
+    "action": "input",
+    "keys": [
+      "Enter"
+    ],
+    "literal": null
+  },
+  {
+    "elapsed_seconds": 20.897,
+    "action": "input",
+    "keys": [
+      "Escape"
+    ],
+    "literal": null
+  },
+  {
+    "elapsed_seconds": 21.201,
+    "action": "input",
+    "keys": [],
+    "literal": "@ernie @super @ultra $tournament Propose one useful CLI error-message rule. @peers"
+  },
+  {
+    "elapsed_seconds": 21.354,
+    "action": "input",
+    "keys": [
+      "Enter"
+    ],
+    "literal": null
+  },
+  {
+    "elapsed_seconds": 22.919,
+    "action": "input",
+    "keys": [
+      "Escape"
+    ],
+    "literal": null
+  },
+  {
+    "elapsed_seconds": 23.223,
+    "action": "input",
+    "keys": [],
+    "literal": "/save"
+  },
+  {
+    "elapsed_seconds": 23.376,
+    "action": "input",
+    "keys": [
+      "Enter"
+    ],
+    "literal": null
+  }
+]

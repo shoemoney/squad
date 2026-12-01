@@ -1,0 +1,55 @@
+ SQUAD · FREE: ernie, super, ultra, lightning, particle, flint, nano, judge
+No paid budget · 2 calls awaiting accounting
+ernie · FREE         super vs ultra · Round 1 of 10
+idle W0 L0           │  A useful command-line tool is clear, concise, and provides reliable, discoverable functionality.
+n/a tok · n/a
+super · FREE         │ernie · incomplete · failed
+think W0 L0          │  Error: PROVIDER_ERROR (HTTP 429): Provider returned error
+820 tok · $0.000     │  Rate limited. Wait for the provider retry-after time, then F6, then ↑/↓ to this reply, then t to retry.
+ultra · FREE         │  — Output stopped: this reply did not finish.
+live W0 L0
+46.5 tok/s · q0      │lightning · complete
+lightning · FREE     │  A useful CLI tool is concise, does one thing well, and provides clear, predictable output.
+idle W0 L0
+1157 tok · $0.000    │flint · complete
+particle · FREE      │  A useful command-line tool makes a task easier, faster, and more reliable with clear input, output, and helpful errors.
+idle W0 L0
+846 tok · $0.000     │me · complete
+flint · FREE         │  Should a CLI prioritize clear errors over terse output? @judge
+idle W0 L0
+859 tok · $0.000     │▾ Debate 1 · super vs ultra · Round 1 of 10
+nano · FREE          │Should a CLI prioritize clear errors over terse output? @judge
+idle W0 L0           │@super solution: A useful command-line tool does one thing well, accepts clear input, produces predictable output, and works smoothly with
+906 tok · $0.000     │other tools via stdin, stdout, and exit codes.
+                     │@ultra solution: A useful command-line tool does one thing well, accepts input and produces output via standard streams, is scriptable and
+                     │composable, provides clear help and error messages, and respects user time with sensible defaults and fast startup.
+                     │Instruction: Should a CLI prioritize clear errors over terse output? @judge
+                     │Opening ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                     │▌  @super · waiting
+                     │
+                     │▌  @ultra · waiting
+                     │
+                     │Round 1 / 10 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                     │▌  @super · waiting
+                     │
+                     │▌  @ultra · streaming
+                     │▌  Critique of @super's solution: It omits explicit mention of error handling, help text, and startup performance—factors that directly
+                     │▌  affect whether a tool is usable in practice, not just composable. A tool that "works smoothly with other tools" but emits cryptic
+                     │▌  errors or lacks --help forces users to read source or search docs, breaking flow. The claim that "clear input" and "predictable
+                     │▌  output" suffice assumes users never make mistakes or need discovery; that assumption fails for any tool beyond the trivial.
+                     │▌  **Defence
+                     │
+                     │Round score: unscored
+
+                     │▾ Debate in progress · @judge · baidu/ernie-5.5-flash-preview:free
+                     │Debate · Should a CLI prioritize clear errors over terse output? @judge
+                     │Debate in progress; judging has not started
+
+Provider work: 9s elapsed (includes queue). /stop cancels.
+First token ≤90s; idle ≤30s. Reply calls ≤300s including 2 tries; contest calls ≤300s/try, up to 3 tries.
+@ernie failed: PROVIDER_ERROR (HTTP 429): Provider returned error
+Next: Rate limited. Wait for the provider retry-after time, then F6, then ↑/↓ to this reply, then t to retry.
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

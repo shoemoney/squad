@@ -1,0 +1,55 @@
+ SQUAD · FREE: ernie, super, ultra, lightning, particle, flint, nano, judge
+No paid budget · 1 calls awaiting accounting
+ernie · FREE         super vs ultra · Round 4 of 10 · total 16 : 15
+idle W0 L0           │▌  streams but no --help gets wrapped in scripts that hard-code fragile flags; when the tool changes, the wrapper breaks. Self-
+n/a tok · n/a        │▌  documentation reduces wrapper churn. Evidence: aws cli, kubectl, terraform all invest heavily in --help because operator error breaks
+super · FREE         │▌  automation more than stream format does.
+idle W0 L0           │▌  Conceded (unchanged): "One thing well" remains unquantified. No shared metric exists in the delivered material. This is a genuine gap
+5647 tok · $0.000    │▌  for any single-sentence definition.
+ultra · FREE         │▌  Unresolved flaw in my position: I cannot prove "fast startup" is universally achievable without qualifying "for the common path" (
+think W0 L0          │▌  already corrected). For JVM/Python CLIs, the correction is the definition.
+4250 tok · $0.000    │▌  Why this matters to the instruction: The human asked whether clear errors trump terse output. My corrected one-sentence definition
+lightning · FREE     │▌  shows they are the same design discipline: terse, actionable errors on stderr; self-documentation on stdout; data on stdout. @super's
+idle W0 L0           │▌  mechanism-only answer leaves the human side to convention, which is why tar and dd still need cheat sheets after 40 years.
+1157 tok · $0.000    │
+particle · FREE      │Round score: unscored
+idle W0 L0           │Round 4 / 10 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+846 tok · $0.000     │▌  @super · complete
+flint · FREE         │▌  @ultra is right that my sentence omitted discoverability. The smallest correction:
+idle W0 L0           │▌  “A useful command-line tool does one thing well, accepts clear input, produces predictable output on stdout, reports errors
+859 tok · $0.000     │▌  predictably on stderr with exit codes, self-documents via --help on stdout, and works smoothly with other tools via stdin, stdout,
+nano · FREE          │▌  and exit codes.”
+idle W0 L0           │▌  Trade-off: one more clause, still one sentence. Material change: it now covers how users learn the tool’s contract without turning
+906 tok · $0.000     │▌  the definition into a virtue list.
+                     │▌  I refute @ultra’s claim that terse equals clear. exit 2 is terse and opaque; a clear error may need context and a hint. Channel
+                     │▌  discipline—diagnostics on stderr, data on stdout, help on stdout only when asked—separates the streams but does not erase the tension
+                     │▌  : optimizing for human-friendly clarity can push diagnostics toward verbosity that scripts must ignore. The human’s instruction asks
+                     │▌  whether clear errors should be prioritized over terse output. My answer remains no: prioritize predictable channels, not headline
+                     │▌  clarity. Make errors predictable on stderr; terseness belongs on stdout.
+                     │▌  I refute that help text is definitional to composability. Composability is stdin, stdout, and exit codes. @ultra is right that --help
+                     │▌  reduces wrapper churn (as with aws and kubectl), but that is operational hygiene, not the mechanism that lets programs chain. dd
+                     │▌  proves a tool can have streams and still be hostile; the fix is clearer error contracts on stderr, not more listed virtues.
+                     │▌  I cannot resolve what “one thing well” quantifies to; no delivered evidence supplies a metric. That gap remains. My corrected
+                     │▌  sentence also still does not say how to choose when discoverability conflicts with terseness.
+                     │▌  Why this matters: the topic demanded one short sentence. My correction adds a clause without surrendering to a wish list. The overall
+                     │▌  idea stands: mechanism first—stdin, stdout, stderr, exit codes. A CLI is defined by its streams and exit codes; everything else is
+                     │▌  convention layered on top.
+                     │
+                     │▌  @ultra · waiting
+                     │
+                     │Round score: unscored
+                     │Round tally
+                     │super 16 [━━━━━━━━━━━━━━━━━━━━━━━━] 15 ultra
+
+                     │▾ Judging failed · @judge · baidu/ernie-5.5-flash-preview:free
+                     │Debate · Should a CLI prioritize clear errors over terse output? @judge
+                     │Judging failed: PROVIDER_ERROR: OpenRouter: provider exhausted its output limit on reasoning without a visible answer
+
+Provider work: 15s elapsed (includes queue). /stop cancels.
+First token ≤90s; idle ≤30s. Reply calls ≤300s including 2 tries; contest calls ≤300s/try, up to 3 tries.
+Next: Wait for accounting to settle, or press Esc to dismiss this notice. Cost unknown: pending is a held reserve, unknown counts calls without a final cost.
+Use /help participants for the budget terms before another run.
+
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

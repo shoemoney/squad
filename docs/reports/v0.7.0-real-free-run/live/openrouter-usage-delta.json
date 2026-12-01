@@ -1,0 +1,10 @@
+{
+  "difference_usd": {
+    "usage": 0.0,
+    "usage_daily": 0.0,
+    "usage_weekly": 0.0,
+    "usage_monthly": 0.0
+  },
+  "seconds_since_driver_start": 687.2242381840479,
+  "scope": "Owner key; concurrent use elsewhere cannot be excluded. Absolute values intentionally omitted."
+}

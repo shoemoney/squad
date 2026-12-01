@@ -1,0 +1,1034 @@
+{
+  "product_commit": "f3b627939d383a3b66726cf0633d55e110decdf4",
+  "cold": {
+    "catalog_phase_seconds": 0.1588574080960825,
+    "scan_including_resolution_seconds": 4.692609811900184,
+    "catalog_plus_scan_seconds": 4.851467219996266,
+    "launch_to_initial_picker_seconds": 6.4398855929030105,
+    "note": "First observed screen transitions, 50 ms target sampling. Human key-entry and picker waits excluded from network phase. No second forced live scan for baseline."
+  },
+  "warm": {
+    "launch_to_room_seconds": 1.6572978229960427,
+    "disabled_baseline_launch_to_room_seconds": 1.3128496430581436,
+    "added_seconds": 0.3444481799378991,
+    "new_probe_attempts": 0,
+    "note": "One paired resumed-session comparison. Includes catalog fallback, model metadata resolution, local cache and UI timing. Cannot isolate individual warm HTTP latencies."
+  },
+  "scan": [
+    {
+      "nick": "ernie",
+      "model": "baidu/ernie-5.5-flash-preview:free",
+      "seconds": 1.75,
+      "result": "completed",
+      "usage": {
+        "inputTokens": 32,
+        "outputTokens": 21,
+        "costUsd": 0.0
+      }
+    },
+    {
+      "nick": "super",
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "seconds": 0.501,
+      "result": "completed",
+      "usage": {
+        "inputTokens": 23,
+        "outputTokens": 28,
+        "costUsd": 0.0
+      }
+    },
+    {
+      "nick": "ultra",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "seconds": 1.154,
+      "result": "completed",
+      "usage": {
+        "inputTokens": 23,
+        "outputTokens": 16,
+        "costUsd": 0.0
+      }
+    },
+    {
+      "nick": "lightning",
+      "model": "nvidia/nemotron-3.5-lightning:free",
+      "seconds": 0.861,
+      "result": "completed",
+      "usage": {
+        "inputTokens": 23,
+        "outputTokens": 120,
+        "costUsd": 0.0
+      }
+    },
+    {
+      "nick": "gemma",
+      "model": "google/gemma-4-31b-it:free",
+      "seconds": 0.123,
+      "result": "failed",
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "costUsd": 0.0
+      }
+    },
+    {
+      "nick": "particle",
+      "model": "particle-ai/particle-1:free",
+      "seconds": 0.409,
+      "result": "completed",
+      "usage": {
+        "inputTokens": 89,
+        "outputTokens": 13,
+        "costUsd": 0.0
+      }
+    },
+    {
+      "nick": "flint",
+      "model": "recursive/flint-v1.0:free",
+      "seconds": 4.319,
+      "result": "completed",
+      "usage": {
+        "inputTokens": 9,
+        "outputTokens": 44,
+        "costUsd": 0.0
+      }
+    },
+    {
+      "nick": "nano",
+      "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "seconds": 0.404,
+      "result": "completed",
+      "usage": {
+        "inputTokens": 23,
+        "outputTokens": 33,
+        "costUsd": 0.0
+      }
+    },
+    {
+      "nick": "gemma_26b",
+      "model": "google/gemma-4-26b-a4b-it:free",
+      "seconds": 0.118,
+      "result": "failed",
+      "usage": {
+        "inputTokens": 0,
+        "outputTokens": 0,
+        "costUsd": 0.0
+      }
+    },
+    {
+      "nick": "judge",
+      "model": "baidu/ernie-5.5-flash-preview:free",
+      "seconds": 0.807,
+      "result": "completed",
+      "usage": {
+        "inputTokens": 32,
+        "outputTokens": 16,
+        "costUsd": 0.0
+      }
+    }
+  ],
+  "scan_retry": [
+    {
+      "nick": "gemma",
+      "seconds": 0.091,
+      "result": "failed"
+    },
+    {
+      "nick": "gemma_26b",
+      "seconds": 0.203,
+      "result": "failed"
+    }
+  ],
+  "requests": {
+    "total_generation_attempts": 62,
+    "initial_scan": 10,
+    "scan_retry": 2,
+    "maximum_starts_in_rolling_60_seconds": 12
+  },
+  "spend": [
+    {
+      "day": "2026-11-30",
+      "spent_micros": 0,
+      "reserved_micros": 0,
+      "unknown_calls": 0
+    }
+  ],
+  "openrouter_usage_delta": {
+    "usage": 0.0,
+    "usage_daily": 0.0,
+    "usage_weekly": 0.0,
+    "usage_monthly": 0.0
+  },
+  "contests": [
+    {
+      "kind": "debate",
+      "contest_id": "01a22fb9-9df3-76c3-bf55-755290081552",
+      "state": {
+        "debateId": "01a22fb9-9df3-76c3-bf55-755290081552",
+        "state": "FAILED",
+        "debaters": [
+          "super",
+          "ultra"
+        ],
+        "round": 10,
+        "totalRounds": 10,
+        "judgeModel": "baidu/ernie-5.5-flash-preview:free",
+        "judgeRequested": true,
+        "stateVersion": 26,
+        "terminalReason": null,
+        "caseId": "01a22fb9-9e2e-7107-8058-a12d4151c6e4",
+        "caseIds": [
+          "01a22fb9-9e2e-7107-8058-a12d4151c6e4"
+        ]
+      },
+      "generation_attempts": 31,
+      "seconds_first_call_to_last_call": 272.66926288604736,
+      "attempts": [
+        {
+          "model": "nvidia/nemotron-3.5-super-vl:free",
+          "kind": "debate.turn",
+          "round": 1,
+          "seconds": 17.474,
+          "outcome": "completed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:50:23.559427390+00:00"
+        },
+        {
+          "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+          "kind": "debate.turn",
+          "round": 1,
+          "seconds": 19.438,
+          "outcome": "completed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:50:23.560440974+00:00"
+        },
+        {
+          "model": "nvidia/nemotron-3.5-super-vl:free",
+          "kind": "debate.turn",
+          "round": 2,
+          "seconds": 21.785,
+          "outcome": "completed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:50:43.020663193+00:00"
+        },
+        {
+          "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+          "kind": "debate.turn",
+          "round": 2,
+          "seconds": 24.169,
+          "outcome": "completed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:50:43.021485256+00:00"
+        },
+        {
+          "model": "baidu/ernie-5.5-flash-preview:free",
+          "kind": "judge.round",
+          "round": 1,
+          "seconds": 3.72,
+          "outcome": "completed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:50:43.041778051+00:00"
+        },
+        {
+          "model": "nvidia/nemotron-3.5-super-vl:free",
+          "kind": "debate.turn",
+          "round": 3,
+          "seconds": 10.113,
+          "outcome": "completed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:51:07.228378251+00:00"
+        },
+        {
+          "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+          "kind": "debate.turn",
+          "round": 3,
+          "seconds": 37.634,
+          "outcome": "completed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:51:07.229376886+00:00"
+        },
+        {
+          "model": "baidu/ernie-5.5-flash-preview:free",
+          "kind": "judge.round",
+          "round": 2,
+          "seconds": 5.94,
+          "outcome": "completed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:51:07.266015838+00:00"
+        },
+        {
+          "model": "nvidia/nemotron-3.5-super-vl:free",
+          "kind": "debate.turn",
+          "round": 4,
+          "seconds": 15.024,
+          "outcome": "completed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:51:44.910261779+00:00"
+        },
+        {
+          "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+          "kind": "debate.turn",
+          "round": 4,
+          "seconds": 32.898,
+          "outcome": "completed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:51:44.911272308+00:00"
+        },
+        {
+          "model": "baidu/ernie-5.5-flash-preview:free",
+          "kind": "judge.round",
+          "round": 3,
+          "seconds": 8.175,
+          "outcome": "failed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:51:44.956029752+00:00"
+        },
+        {
+          "model": "nvidia/nemotron-3.5-super-vl:free",
+          "kind": "debate.turn",
+          "round": 5,
+          "seconds": 14.332,
+          "outcome": "completed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:52:17.861748589+00:00"
+        },
+        {
+          "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+          "kind": "debate.turn",
+          "round": 5,
+          "seconds": 16.793,
+          "outcome": "completed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:52:17.862980376+00:00"
+        },
+        {
+          "model": "baidu/ernie-5.5-flash-preview:free",
+          "kind": "judge.round",
+          "round": 4,
+          "seconds": 3.962,
+          "outcome": "completed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:52:17.905767963+00:00"
+        },
+        {
+          "model": "nvidia/nemotron-3.5-super-vl:free",
+          "kind": "debate.turn",
+          "round": 6,
+          "seconds": 13.133,
+          "outcome": "completed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:52:34.701931731+00:00"
+        },
+        {
+          "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+          "kind": "debate.turn",
+          "round": 6,
+          "seconds": 17.724,
+          "outcome": "completed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:52:34.702687205+00:00"
+        },
+        {
+          "model": "baidu/ernie-5.5-flash-preview:free",
+          "kind": "judge.round",
+          "round": 5,
+          "seconds": 5.408,
+          "outcome": "completed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:52:34.747689525+00:00"
+        },
+        {
+          "model": "nvidia/nemotron-3.5-super-vl:free",
+          "kind": "debate.turn",
+          "round": 7,
+          "seconds": 14.105,
+          "outcome": "completed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:52:52.477891697+00:00"
+        },
+        {
+          "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+          "kind": "debate.turn",
+          "round": 7,
+          "seconds": 20.977,
+          "outcome": "completed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:52:52.478621622+00:00"
+        },
+        {
+          "model": "baidu/ernie-5.5-flash-preview:free",
+          "kind": "judge.round",
+          "round": 6,
+          "seconds": 0.495,
+          "outcome": "failed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:52:52.529394923+00:00"
+        },
+        {
+          "model": "nvidia/nemotron-3.5-super-vl:free",
+          "kind": "debate.turn",
+          "round": 8,
+          "seconds": 13.454,
+          "outcome": "completed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:53:13.533934586+00:00"
+        },
+        {
+          "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+          "kind": "debate.turn",
+          "round": 8,
+          "seconds": 44.96,
+          "outcome": "completed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:53:13.535000503+00:00"
+        },
+        {
+          "model": "baidu/ernie-5.5-flash-preview:free",
+          "kind": "judge.round",
+          "round": 7,
+          "seconds": 4.886,
+          "outcome": "completed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:53:13.606646125+00:00"
+        },
+        {
+          "model": "nvidia/nemotron-3.5-super-vl:free",
+          "kind": "debate.turn",
+          "round": 9,
+          "seconds": 12.922,
+          "outcome": "completed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:53:58.556234399+00:00"
+        },
+        {
+          "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+          "kind": "debate.turn",
+          "round": 9,
+          "seconds": 36.902,
+          "outcome": "completed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:53:58.556999312+00:00"
+        },
+        {
+          "model": "baidu/ernie-5.5-flash-preview:free",
+          "kind": "judge.round",
+          "round": 8,
+          "seconds": 0.543,
+          "outcome": "failed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:53:58.625924449+00:00"
+        },
+        {
+          "model": "nvidia/nemotron-3.5-super-vl:free",
+          "kind": "debate.turn",
+          "round": 10,
+          "seconds": 14.21,
+          "outcome": "completed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:54:35.547475562+00:00"
+        },
+        {
+          "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+          "kind": "debate.turn",
+          "round": 10,
+          "seconds": 18.425,
+          "outcome": "completed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:54:35.548403461+00:00"
+        },
+        {
+          "model": "baidu/ernie-5.5-flash-preview:free",
+          "kind": "judge.round",
+          "round": 9,
+          "seconds": 4.676,
+          "outcome": "completed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:54:35.638242720+00:00"
+        },
+        {
+          "model": "baidu/ernie-5.5-flash-preview:free",
+          "kind": "judge.round",
+          "round": 10,
+          "seconds": 1.136,
+          "outcome": "failed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:54:54.066319308+00:00"
+        },
+        {
+          "model": "baidu/ernie-5.5-flash-preview:free",
+          "kind": "judge",
+          "round": null,
+          "seconds": 0.928,
+          "outcome": "failed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:54:55.300970052+00:00"
+        }
+      ]
+    },
+    {
+      "kind": "tournament",
+      "contest_id": "01a22fbf-80cd-7398-8ac9-fc07db179d0b",
+      "state": {
+        "contestId": "01a22fbf-80cd-7398-8ac9-fc07db179d0b",
+        "state": "COMPLETE",
+        "stateVersion": 8,
+        "round": 2,
+        "replay": 0,
+        "survivors": [
+          "super"
+        ],
+        "eliminated": [
+          "ultra",
+          "lightning"
+        ],
+        "terminalReason": null
+      },
+      "generation_attempts": 11,
+      "seconds_first_call_to_last_call": 70.79019594192505,
+      "attempts": [
+        {
+          "model": "nvidia/nemotron-3.5-super-vl:free",
+          "kind": "reply",
+          "round": 1,
+          "seconds": 3.987,
+          "outcome": "completed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:56:49.261264330+00:00"
+        },
+        {
+          "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+          "kind": "reply",
+          "round": 1,
+          "seconds": 4.288,
+          "outcome": "completed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:56:49.262279318+00:00"
+        },
+        {
+          "model": "nvidia/nemotron-3.5-lightning:free",
+          "kind": "reply",
+          "round": 1,
+          "seconds": 4.539,
+          "outcome": "completed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:56:49.263153924+00:00"
+        },
+        {
+          "model": "nvidia/nemotron-3.5-super-vl:free",
+          "kind": "judge.tournament",
+          "round": 1,
+          "seconds": 5.224,
+          "outcome": "completed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:56:53.825195314+00:00"
+        },
+        {
+          "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+          "kind": "judge.tournament",
+          "round": 1,
+          "seconds": 10.035,
+          "outcome": "completed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:56:59.055711875+00:00"
+        },
+        {
+          "model": "nvidia/nemotron-3.5-lightning:free",
+          "kind": "judge.tournament",
+          "round": 1,
+          "seconds": 20.006,
+          "outcome": "completed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:57:09.098279188+00:00"
+        },
+        {
+          "model": "nvidia/nemotron-3.5-super-vl:free",
+          "kind": "reply",
+          "round": 2,
+          "seconds": 5.649,
+          "outcome": "completed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:57:29.118161989+00:00"
+        },
+        {
+          "model": "nvidia/nemotron-3.5-lightning:free",
+          "kind": "reply",
+          "round": 2,
+          "seconds": 4.595,
+          "outcome": "completed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:57:29.119218518+00:00"
+        },
+        {
+          "model": "nvidia/nemotron-3.5-super-vl:free",
+          "kind": "judge.tournament",
+          "round": 2,
+          "seconds": 3.694,
+          "outcome": "completed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:57:34.793998993+00:00"
+        },
+        {
+          "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+          "kind": "judge.tournament",
+          "round": 2,
+          "seconds": 5.702,
+          "outcome": "completed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:57:38.492489576+00:00"
+        },
+        {
+          "model": "nvidia/nemotron-3.5-lightning:free",
+          "kind": "judge.tournament",
+          "round": 2,
+          "seconds": 15.85,
+          "outcome": "completed",
+          "attempt": 1,
+          "started_at": "2026-12-01T03:57:44.201887054+00:00"
+        }
+      ]
+    }
+  ],
+  "question": [
+    {
+      "model": "baidu/ernie-5.5-flash-preview:free",
+      "target": "ernie",
+      "seconds": 1.019,
+      "outcome": "failed",
+      "attempt": 1
+    },
+    {
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "target": "ultra",
+      "seconds": 1.871,
+      "outcome": "completed",
+      "attempt": 1
+    },
+    {
+      "model": "nvidia/nemotron-3.5-super-vl:free",
+      "target": "super",
+      "seconds": 0.925,
+      "outcome": "completed",
+      "attempt": 1
+    },
+    {
+      "model": "nvidia/nemotron-3.5-lightning:free",
+      "target": "lightning",
+      "seconds": 2.637,
+      "outcome": "completed",
+      "attempt": 1
+    },
+    {
+      "model": "particle-ai/particle-1:free",
+      "target": "particle",
+      "seconds": 0.413,
+      "outcome": "completed",
+      "attempt": 1
+    },
+    {
+      "model": "recursive/flint-v1.0:free",
+      "target": "flint",
+      "seconds": 3.971,
+      "outcome": "completed",
+      "attempt": 1
+    },
+    {
+      "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+      "target": "nano",
+      "seconds": 1.261,
+      "outcome": "completed",
+      "attempt": 1
+    },
+    {
+      "model": "baidu/ernie-5.5-flash-preview:free",
+      "target": "ernie",
+      "seconds": 0.324,
+      "outcome": "failed",
+      "attempt": 2
+    }
+  ],
+  "failures": [
+    {
+      "work_id": "01a22fb8-3d16-727a-b691-5b5f5a8c135a",
+      "kind": "reply",
+      "target": "ernie",
+      "round": null,
+      "error": {
+        "code": "PROVIDER_ERROR",
+        "text": "PROVIDER_ERROR (HTTP 429): Provider returned error",
+        "retryable": true,
+        "relatedEventId": "01a22fb8-3d15-7136-9d5e-6a24aa107ef5",
+        "workId": "01a22fb8-3d16-727a-b691-5b5f5a8c135a",
+        "retryAction": {
+          "kind": "retry",
+          "workId": "01a22fb8-3d16-727a-b691-5b5f5a8c135a"
+        },
+        "providerStatus": 429,
+        "providerMessage": "Provider returned error"
+      }
+    },
+    {
+      "work_id": "01a22fba-dc1d-7647-8b97-9ebfdad83e10",
+      "kind": "judge.round",
+      "target": "judge",
+      "round": 3,
+      "error": {
+        "code": "PROVIDER_ERROR",
+        "text": "PROVIDER_ERROR: OpenRouter: provider exhausted its output limit on reasoning without a visible answer",
+        "retryable": false,
+        "relatedEventId": "01a22fba-dbf2-76c9-8a11-c48aeb2920a6",
+        "workId": "01a22fba-dc1d-7647-8b97-9ebfdad83e10",
+        "debateId": "01a22fb9-9df3-76c3-bf55-755290081552",
+        "caseId": "01a22fb9-9e2e-7107-8058-a12d4151c6e4",
+        "contestId": "01a22fb9-9df3-76c3-bf55-755290081552",
+        "providerMessage": "OpenRouter: provider exhausted its output limit on reasoning without a visible answer"
+      }
+    },
+    {
+      "work_id": "01a22fbb-e40d-71e3-8bcb-d5d601c84ac7",
+      "kind": "judge.round",
+      "target": "judge",
+      "round": 6,
+      "error": {
+        "code": "PROVIDER_ERROR",
+        "text": "PROVIDER_ERROR (HTTP 429): Provider returned error",
+        "retryable": false,
+        "relatedEventId": "01a22fbb-e3df-7019-9065-6b78d6b70ac7",
+        "workId": "01a22fbb-e40d-71e3-8bcb-d5d601c84ac7",
+        "debateId": "01a22fb9-9df3-76c3-bf55-755290081552",
+        "caseId": "01a22fb9-9e2e-7107-8058-a12d4151c6e4",
+        "contestId": "01a22fb9-9df3-76c3-bf55-755290081552",
+        "providerStatus": 429,
+        "providerMessage": "Provider returned error"
+      }
+    },
+    {
+      "work_id": "01a22fbc-e630-7650-a427-b9ba875f0fad",
+      "kind": "judge.round",
+      "target": "judge",
+      "round": 8,
+      "error": {
+        "code": "PROVIDER_ERROR",
+        "text": "PROVIDER_ERROR (HTTP 429): Provider returned error",
+        "retryable": false,
+        "relatedEventId": "01a22fbc-e5f7-77e6-8f69-66ab90fc4161",
+        "workId": "01a22fbc-e630-7650-a427-b9ba875f0fad",
+        "debateId": "01a22fb9-9df3-76c3-bf55-755290081552",
+        "caseId": "01a22fb9-9e2e-7107-8058-a12d4151c6e4",
+        "contestId": "01a22fb9-9df3-76c3-bf55-755290081552",
+        "providerStatus": 429,
+        "providerMessage": "Provider returned error"
+      }
+    },
+    {
+      "work_id": "01a22fbd-bec5-74c0-9f98-f6c1adc5646f",
+      "kind": "judge.round",
+      "target": "judge",
+      "round": 10,
+      "error": {
+        "code": "PROVIDER_ERROR",
+        "text": "PROVIDER_ERROR (HTTP 429): Provider returned error",
+        "retryable": false,
+        "relatedEventId": "01a22fbd-beb3-7075-90b3-ce9aabed3d68",
+        "workId": "01a22fbd-bec5-74c0-9f98-f6c1adc5646f",
+        "debateId": "01a22fb9-9df3-76c3-bf55-755290081552",
+        "caseId": "01a22fb9-9e2e-7107-8058-a12d4151c6e4",
+        "contestId": "01a22fb9-9df3-76c3-bf55-755290081552",
+        "providerStatus": 429,
+        "providerMessage": "Provider returned error"
+      }
+    },
+    {
+      "work_id": "01a22fbd-c395-7213-aa6e-8fc73664cc3e",
+      "kind": "judge",
+      "target": "judge",
+      "round": null,
+      "error": {
+        "code": "PROVIDER_ERROR",
+        "text": "PROVIDER_ERROR (HTTP 429): Provider returned error",
+        "retryable": false,
+        "relatedEventId": "01a22fbd-c383-7607-8e34-fbbb63e33561",
+        "workId": "01a22fbd-c395-7213-aa6e-8fc73664cc3e",
+        "debateId": "01a22fb9-9df3-76c3-bf55-755290081552",
+        "caseId": "01a22fb9-9e2e-7107-8058-a12d4151c6e4",
+        "contestId": "01a22fb9-9df3-76c3-bf55-755290081552",
+        "providerStatus": 429,
+        "providerMessage": "Provider returned error"
+      }
+    }
+  ],
+  "judge_repairs": 0,
+  "peer_rankings": [
+    {
+      "caseId": "01a22fbf-ce5f-7410-a6ec-45a1fa549442",
+      "contestId": "01a22fbf-80cd-7398-8ac9-fc07db179d0b",
+      "peer": {
+        "actualVoters": 3,
+        "ballots": [
+          {
+            "failure": null,
+            "labels": [
+              [
+                "A",
+                "lightning"
+              ],
+              [
+                "B",
+                "ultra"
+              ]
+            ],
+            "response": {
+              "ranking": [
+                {
+                  "critique": "Specific and actionable, covering stderr, tool name, non-zero exit, and a concrete consistent format.",
+                  "label": "A",
+                  "score": 8
+                },
+                {
+                  "critique": "Useful context/cause/hint structure but less concrete on format and omits the tool name detail.",
+                  "label": "B",
+                  "score": 7
+                }
+              ]
+            },
+            "voter": "super"
+          },
+          {
+            "failure": null,
+            "labels": [
+              [
+                "A",
+                "super"
+              ],
+              [
+                "B",
+                "lightning"
+              ]
+            ],
+            "response": {
+              "ranking": [
+                {
+                  "critique": "Clear, single-line rule covering what failed, why, and next step; enforces stderr-only output.",
+                  "label": "A",
+                  "score": 9
+                },
+                {
+                  "critique": "Good stderr rule with tool name and exit code, but lacks explicit next-step guidance.",
+                  "label": "B",
+                  "score": 8
+                }
+              ]
+            },
+            "voter": "ultra"
+          },
+          {
+            "failure": null,
+            "labels": [
+              [
+                "A",
+                "ultra"
+              ],
+              [
+                "B",
+                "super"
+              ]
+            ],
+            "response": {
+              "ranking": [
+                {
+                  "critique": "Structures errors as one-line stderr with clear what/why/next-step components and explicitly avoids stdout pollution.",
+                  "label": "B",
+                  "score": 8
+                },
+                {
+                  "critique": "Concise rule covering context, cause and hint on stderr with non-zero exit, but 'hint' is ambiguous and lacks explicit next-step guidance.",
+                  "label": "A",
+                  "score": 7
+                }
+              ]
+            },
+            "voter": "lightning"
+          }
+        ],
+        "rule": "median",
+        "scores": [
+          {
+            "ballots": 2,
+            "entrant": "super",
+            "lastPlaceVotes": 0,
+            "median": 8.5,
+            "score": 8.5
+          },
+          {
+            "ballots": 2,
+            "entrant": "lightning",
+            "lastPlaceVotes": 1,
+            "median": 8.0,
+            "score": 8.0
+          },
+          {
+            "ballots": 2,
+            "entrant": "ultra",
+            "lastPlaceVotes": 2,
+            "median": 7.0,
+            "score": 7.0
+          }
+        ]
+      },
+      "ranking": [
+        {
+          "critique": "median; score 8.500/10; 2 ballots.\nVoter 1: Clear, single-line rule covering what failed, why, and next step; enforces stderr-only output.\nVoter 2: Structures errors as one-line stderr with clear what/why/next-step components and explicitly avoids stdout pollution.",
+          "forfeited": false,
+          "nick": "super",
+          "rank": 1,
+          "score": null
+        },
+        {
+          "critique": "median; score 8.000/10; 2 ballots.\nVoter 1: Specific and actionable, covering stderr, tool name, non-zero exit, and a concrete consistent format.\nVoter 2: Good stderr rule with tool name and exit code, but lacks explicit next-step guidance.",
+          "forfeited": false,
+          "nick": "lightning",
+          "rank": 2,
+          "score": null
+        },
+        {
+          "critique": "median; score 7.000/10; 2 ballots.\nVoter 1: Concise rule covering context, cause and hint on stderr with non-zero exit, but 'hint' is ambiguous and lacks explicit next-step guidance.\nVoter 2: Useful context/cause/hint structure but less concrete on format and omits the tool name detail.",
+          "forfeited": false,
+          "nick": "ultra",
+          "rank": 3,
+          "score": null
+        }
+      ],
+      "replay": 0,
+      "round": 1
+    },
+    {
+      "caseId": "01a22fc0-577f-77ed-a65b-ffe3ee68fa25",
+      "contestId": "01a22fbf-80cd-7398-8ac9-fc07db179d0b",
+      "peer": {
+        "actualVoters": 3,
+        "ballots": [
+          {
+            "failure": null,
+            "labels": [
+              [
+                "A",
+                "lightning"
+              ]
+            ],
+            "response": {
+              "ranking": [
+                {
+                  "critique": "Does not propose a CLI error-message rule; only acknowledges round 2 readiness.",
+                  "label": "A",
+                  "score": 1
+                }
+              ]
+            },
+            "voter": "super"
+          },
+          {
+            "failure": null,
+            "labels": [
+              [
+                "A",
+                "lightning"
+              ],
+              [
+                "B",
+                "super"
+              ]
+            ],
+            "response": {
+              "ranking": [
+                {
+                  "critique": "Acknowledges feedback and intent to adapt, but does not propose a CLI error-message rule.",
+                  "label": "B",
+                  "score": 2
+                },
+                {
+                  "critique": "Only confirms readiness for next round; no rule proposed.",
+                  "label": "A",
+                  "score": 1
+                }
+              ]
+            },
+            "voter": "ultra"
+          },
+          {
+            "failure": null,
+            "labels": [
+              [
+                "A",
+                "super"
+              ]
+            ],
+            "response": {
+              "ranking": [
+                {
+                  "critique": "Does not address the prompt; fails to propose a CLI error-message rule.",
+                  "label": "A",
+                  "score": 1
+                }
+              ]
+            },
+            "voter": "lightning"
+          }
+        ],
+        "rule": "median",
+        "scores": [
+          {
+            "ballots": 2,
+            "entrant": "super",
+            "lastPlaceVotes": 1,
+            "median": 1.5,
+            "score": 1.5
+          },
+          {
+            "ballots": 2,
+            "entrant": "lightning",
+            "lastPlaceVotes": 2,
+            "median": 1.0,
+            "score": 1.0
+          }
+        ]
+      },
+      "ranking": [
+        {
+          "critique": "median; score 1.500/10; 2 ballots.\nVoter 1: Does not address the prompt; fails to propose a CLI error-message rule.\nVoter 2: Acknowledges feedback and intent to adapt, but does not propose a CLI error-message rule.",
+          "forfeited": false,
+          "nick": "super",
+          "rank": 1,
+          "score": null
+        },
+        {
+          "critique": "median; score 1.000/10; 2 ballots.\nVoter 1: Only confirms readiness for next round; no rule proposed.\nVoter 2: Does not propose a CLI error-message rule; only acknowledges round 2 readiness.",
+          "forfeited": false,
+          "nick": "lightning",
+          "rank": 2,
+          "score": null
+        }
+      ],
+      "replay": 0,
+      "round": 2
+    }
+  ],
+  "champion": [
+    {
+      "champion": "super",
+      "contestId": "01a22fbf-80cd-7398-8ac9-fc07db179d0b",
+      "placements": [
+        {
+          "nick": "super",
+          "placement": 1
+        },
+        {
+          "nick": "lightning",
+          "placement": 2
+        },
+        {
+          "nick": "ultra",
+          "placement": 3
+        }
+      ],
+      "trophies": 1
+    }
+  ]
+}

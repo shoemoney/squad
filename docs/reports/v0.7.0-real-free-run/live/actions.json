@@ -1,0 +1,411 @@
+[
+  {
+    "elapsed_seconds": 6.465,
+    "action": "usage_before_read"
+  },
+  {
+    "elapsed_seconds": 6.563,
+    "action": "launch",
+    "argv": [
+      "env",
+      "-i",
+      "PATH=/usr/local/bin:/usr/bin:/bin",
+      "HOME=/tmp/squad-real-free-ss9g2uh3/state/home",
+      "XDG_CONFIG_HOME=/tmp/squad-real-free-ss9g2uh3/state/home/config",
+      "XDG_DATA_HOME=/tmp/squad-real-free-ss9g2uh3/state/home/data",
+      "TERM=xterm-256color",
+      "LANG=C.UTF-8",
+      "COLORTERM=truecolor",
+      "SQUAD_DAILY_MAX_USD=0",
+      "/home/shoemoney/.t3/worktrees/Squad/test-v0.7.0-real-free-r-8fd13fd7bfbac74a/target/debug/squad",
+      "--env-file",
+      "/tmp/squad-real-free-ss9g2uh3/state/settings.conf",
+      "--data-dir",
+      "/tmp/squad-real-free-ss9g2uh3/state/data"
+    ],
+    "window_id": "48234508",
+    "flags": []
+  },
+  {
+    "elapsed_seconds": 6.568,
+    "action": "screen-reached",
+    "text": "Enter Check key",
+    "since_launch_seconds": 0.09989534493070096
+  },
+  {
+    "elapsed_seconds": 7.05,
+    "action": "paste",
+    "placeholder": "<OPENROUTER_KEY>"
+  },
+  {
+    "elapsed_seconds": 7.601,
+    "action": "input",
+    "keys": [
+      "Enter"
+    ],
+    "literal": null
+  },
+  {
+    "elapsed_seconds": 7.604,
+    "action": "screen-reached",
+    "text": "Check free models",
+    "since_launch_seconds": 1.1355976079357788
+  },
+  {
+    "elapsed_seconds": 7.997,
+    "action": "mark",
+    "label": "cold-network-start"
+  },
+  {
+    "elapsed_seconds": 8.15,
+    "action": "input",
+    "keys": [
+      "f"
+    ],
+    "literal": null
+  },
+  {
+    "elapsed_seconds": 12.908,
+    "action": "screen-reached",
+    "text": "Choose models",
+    "since_launch_seconds": 6.439222908928059
+  },
+  {
+    "elapsed_seconds": 33.499,
+    "action": "input",
+    "keys": [
+      "Down",
+      "Down",
+      "Down",
+      "Down"
+    ],
+    "literal": null
+  },
+  {
+    "elapsed_seconds": 34.409,
+    "action": "input",
+    "keys": [
+      "Down",
+      "Down",
+      "Down",
+      "Down"
+    ],
+    "literal": null
+  },
+  {
+    "elapsed_seconds": 84.529,
+    "action": "mark",
+    "label": "single-429-retry-after-one-minute"
+  },
+  {
+    "elapsed_seconds": 84.683,
+    "action": "input",
+    "keys": [
+      "r"
+    ],
+    "literal": null
+  },
+  {
+    "elapsed_seconds": 95.427,
+    "action": "input",
+    "keys": [
+      "f"
+    ],
+    "literal": null
+  },
+  {
+    "elapsed_seconds": 96.004,
+    "action": "screen-reached",
+    "text": "Choose models",
+    "since_launch_seconds": 89.53594148193952
+  },
+  {
+    "elapsed_seconds": 104.939,
+    "action": "input",
+    "keys": [
+      "Enter"
+    ],
+    "literal": null
+  },
+  {
+    "elapsed_seconds": 105.823,
+    "action": "screen-reached",
+    "text": "F1 help",
+    "since_launch_seconds": 99.35454943298828
+  },
+  {
+    "elapsed_seconds": 106.374,
+    "action": "mark",
+    "label": "question-start"
+  },
+  {
+    "elapsed_seconds": 106.679,
+    "action": "input",
+    "keys": [],
+    "literal": "@all Reply in one short sentence: what makes a useful command-line tool?"
+  },
+  {
+    "elapsed_seconds": 106.832,
+    "action": "input",
+    "keys": [
+      "Enter"
+    ],
+    "literal": null
+  },
+  {
+    "elapsed_seconds": 196.696,
+    "action": "mark",
+    "label": "default-debate-start"
+  },
+  {
+    "elapsed_seconds": 197.003,
+    "action": "input",
+    "keys": [],
+    "literal": "@super @ultra $debate Should a CLI prioritize clear errors over terse output? @judge"
+  },
+  {
+    "elapsed_seconds": 197.156,
+    "action": "input",
+    "keys": [
+      "Enter"
+    ],
+    "literal": null
+  },
+  {
+    "elapsed_seconds": 293.723,
+    "action": "input",
+    "keys": [
+      "Escape"
+    ],
+    "literal": null
+  },
+  {
+    "elapsed_seconds": 491.119,
+    "action": "mark",
+    "label": "debate-terminal"
+  },
+  {
+    "elapsed_seconds": 491.425,
+    "action": "input",
+    "keys": [],
+    "literal": "/save"
+  },
+  {
+    "elapsed_seconds": 491.578,
+    "action": "input",
+    "keys": [
+      "Enter"
+    ],
+    "literal": null
+  },
+  {
+    "elapsed_seconds": 582.423,
+    "action": "input",
+    "keys": [
+      "Escape"
+    ],
+    "literal": null
+  },
+  {
+    "elapsed_seconds": 582.424,
+    "action": "mark",
+    "label": "peer-tournament-start"
+  },
+  {
+    "elapsed_seconds": 582.729,
+    "action": "input",
+    "keys": [],
+    "literal": "@super @ultra @lightning $tournament Propose one useful CLI error-message rule. @peers"
+  },
+  {
+    "elapsed_seconds": 582.882,
+    "action": "input",
+    "keys": [
+      "Enter"
+    ],
+    "literal": null
+  },
+  {
+    "elapsed_seconds": 669.809,
+    "action": "mark",
+    "label": "tournament-terminal"
+  },
+  {
+    "elapsed_seconds": 669.962,
+    "action": "input",
+    "keys": [
+      "Escape"
+    ],
+    "literal": null
+  },
+  {
+    "elapsed_seconds": 670.268,
+    "action": "input",
+    "keys": [],
+    "literal": "/save"
+  },
+  {
+    "elapsed_seconds": 670.421,
+    "action": "input",
+    "keys": [
+      "Enter"
+    ],
+    "literal": null
+  },
+  {
+    "elapsed_seconds": 672.337,
+    "action": "input",
+    "keys": [
+      "Escape",
+      "C-c"
+    ],
+    "literal": null
+  },
+  {
+    "elapsed_seconds": 672.452,
+    "action": "launch",
+    "argv": [
+      "env",
+      "-i",
+      "PATH=/usr/local/bin:/usr/bin:/bin",
+      "HOME=/tmp/squad-real-free-ss9g2uh3/state/home",
+      "XDG_CONFIG_HOME=/tmp/squad-real-free-ss9g2uh3/state/home/config",
+      "XDG_DATA_HOME=/tmp/squad-real-free-ss9g2uh3/state/home/data",
+      "TERM=xterm-256color",
+      "LANG=C.UTF-8",
+      "COLORTERM=truecolor",
+      "SQUAD_DAILY_MAX_USD=0",
+      "/home/shoemoney/.t3/worktrees/Squad/test-v0.7.0-real-free-r-8fd13fd7bfbac74a/target/debug/squad",
+      "--env-file",
+      "/tmp/squad-real-free-ss9g2uh3/state/settings.conf",
+      "--data-dir",
+      "/tmp/squad-real-free-ss9g2uh3/state/data",
+      "-r"
+    ],
+    "window_id": "48234508",
+    "flags": [
+      "-r"
+    ]
+  },
+  {
+    "elapsed_seconds": 674.017,
+    "action": "screen-reached",
+    "text": "F1 help",
+    "since_launch_seconds": 1.6698386599309742
+  },
+  {
+    "elapsed_seconds": 679.539,
+    "action": "input",
+    "keys": [
+      "C-c"
+    ],
+    "literal": null
+  },
+  {
+    "elapsed_seconds": 679.648,
+    "action": "launch",
+    "argv": [
+      "env",
+      "-i",
+      "PATH=/usr/local/bin:/usr/bin:/bin",
+      "HOME=/tmp/squad-real-free-ss9g2uh3/state/home",
+      "XDG_CONFIG_HOME=/tmp/squad-real-free-ss9g2uh3/state/home/config",
+      "XDG_DATA_HOME=/tmp/squad-real-free-ss9g2uh3/state/home/data",
+      "TERM=xterm-256color",
+      "LANG=C.UTF-8",
+      "COLORTERM=truecolor",
+      "SQUAD_DAILY_MAX_USD=0",
+      "/home/shoemoney/.t3/worktrees/Squad/test-v0.7.0-real-free-r-8fd13fd7bfbac74a/target/debug/squad",
+      "--env-file",
+      "/tmp/squad-real-free-ss9g2uh3/state/settings.conf",
+      "--data-dir",
+      "/tmp/squad-real-free-ss9g2uh3/state/data",
+      "doctor"
+    ],
+    "window_id": "48234508",
+    "flags": []
+  },
+  {
+    "elapsed_seconds": 679.653,
+    "action": "screen-reached",
+    "text": "PROCESS EXIT",
+    "since_launch_seconds": 0.1040817559696734
+  },
+  {
+    "elapsed_seconds": 681.894,
+    "action": "launch",
+    "argv": [
+      "env",
+      "-i",
+      "PATH=/usr/local/bin:/usr/bin:/bin",
+      "HOME=/tmp/squad-real-free-ss9g2uh3/state/home",
+      "XDG_CONFIG_HOME=/tmp/squad-real-free-ss9g2uh3/state/home/config",
+      "XDG_DATA_HOME=/tmp/squad-real-free-ss9g2uh3/state/home/data",
+      "TERM=xterm-256color",
+      "LANG=C.UTF-8",
+      "COLORTERM=truecolor",
+      "SQUAD_DAILY_MAX_USD=0",
+      "/home/shoemoney/.t3/worktrees/Squad/test-v0.7.0-real-free-r-8fd13fd7bfbac74a/target/debug/squad",
+      "--env-file",
+      "/tmp/squad-real-free-ss9g2uh3/state/settings.conf",
+      "--data-dir",
+      "/tmp/squad-real-free-ss9g2uh3/state/data",
+      "doctor",
+      "--online"
+    ],
+    "window_id": "48234508",
+    "flags": [
+      "--online"
+    ]
+  },
+  {
+    "elapsed_seconds": 681.988,
+    "action": "screen-reached",
+    "text": "PROCESS EXIT",
+    "since_launch_seconds": 0.19215973000973463
+  },
+  {
+    "elapsed_seconds": 684.049,
+    "action": "launch",
+    "argv": [
+      "env",
+      "-i",
+      "PATH=/usr/local/bin:/usr/bin:/bin",
+      "HOME=/tmp/squad-real-free-ss9g2uh3/state/home",
+      "XDG_CONFIG_HOME=/tmp/squad-real-free-ss9g2uh3/state/home/config",
+      "XDG_DATA_HOME=/tmp/squad-real-free-ss9g2uh3/state/home/data",
+      "TERM=xterm-256color",
+      "LANG=C.UTF-8",
+      "COLORTERM=truecolor",
+      "SQUAD_DAILY_MAX_USD=0",
+      "/home/shoemoney/.t3/worktrees/Squad/test-v0.7.0-real-free-r-8fd13fd7bfbac74a/target/debug/squad",
+      "--env-file",
+      "/tmp/squad-real-free-ss9g2uh3/state/settings.conf",
+      "--data-dir",
+      "/tmp/squad-real-free-ss9g2uh3/state/data",
+      "-r",
+      "--no-ping",
+      "--no-catalog-update"
+    ],
+    "window_id": "48234508",
+    "flags": [
+      "-r",
+      "--no-ping",
+      "--no-catalog-update"
+    ]
+  },
+  {
+    "elapsed_seconds": 685.278,
+    "action": "screen-reached",
+    "text": "F1 help",
+    "since_launch_seconds": 1.321711236028932
+  },
+  {
+    "elapsed_seconds": 687.171,
+    "action": "input",
+    "keys": [
+      "C-c"
+    ],
+    "literal": null
+  }
+]

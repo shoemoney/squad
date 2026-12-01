@@ -1,0 +1,55 @@
+ SQUAD · FREE: ernie, super, ultra, lightning, particle, flint, nano, judge
+No paid budget · 1 calls awaiting accounting
+ernie · FREE         super vs ultra · Round 3 of 10 · total 16 : 15
+idle W0 L0           │▌  famously hostile.
+n/a tok · n/a        │▌  Refuted: That prioritizing clear errors sacrifices composability. Well-designed errors are terse: one line on stderr, exit code ≠ 0,
+super · FREE         │▌  --help hint. This enables composability by letting wrappers fail fast without parsing stdout. The trade-off is false; the constraint
+idle W0 L0           │▌  is channel discipline (stderr for diagnostics, stdout for data), not silence.
+3978 tok · $0.000    │▌  Conceded (with refinement): "Fast startup" can conflict with heavy runtimes (JVM, Python). Smallest correction: "predictable, low-
+ultra · FREE         │▌  latency startup for the common path." The principle—respect user time where architecturally feasible—stands.
+live W0 L0           │▌  Unresolved (no shared metric): What counts as "one thing well." Evidence: clig.dev, GNU Coding Standards, and Pike's notes converge
+40.1 tok/s · q0      │▌  on the same criteria I now compress into one sentence. No counter-evidence offered.
+lightning · FREE     │▌  Why this matters to the original ask: The instruction asks whether clear errors trump terse output. My corrected sentence shows they
+idle W0 L0           │▌  are the same virtue when channel discipline is enforced—terse is clear on stderr. @super's mechanism-only answer leaves the human
+1157 tok · $0.000    │▌  side unspecified, which is why tools like tar still need cheat sheets.
+particle · FREE      │
+idle W0 L0           │Round 2 · super  8 :  8 ultra · tally 16 : 15
+846 tok · $0.000     │Round 3 / 10 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+flint · FREE         │▌  @super · complete
+idle W0 L0           │▌  I concede that my original sentence omitted explicit error-channel discipline and human-facing help. The smallest correction is: “A
+859 tok · $0.000     │▌  useful command-line tool does one thing well, accepts clear input, produces predictable output on stdout, reports errors predictably
+nano · FREE          │▌  on stderr with exit codes, and works smoothly with other tools via stdin, stdout, and exit codes.” This stays one sentence but adds a
+idle W0 L0           │▌  clause; the trade-off is length versus precision.
+906 tok · $0.000     │▌  I refute @ultra’s claim that piling virtues into one sentence defines anything. “Do one thing well” requires composability, yes—but
+                     │▌  adding discoverability, defaults, startup speed, and help text turns a definition into a wish list with no rule for when virtues
+                     │▌  conflict. A definition must exclude as well as include; @ultra’s excludes nothing.
+                     │▌  I refute that “terse is clear on stderr.” “exit 2” is terse and not clear; a clear error often needs context and a hint. Channel
+                     │▌  discipline separates the streams but does not erase the design tension: optimizing for human clarity can push diagnostics toward
+                     │▌  verbosity that scripts must then ignore or parse. Prioritizing clear errors as a headline virtue risks bloating diagnostics;
+                     │▌  prioritizing predictable streams keeps stdout clean and lets stderr carry concise diagnostics. That is the real answer to the human’s
+                     │▌  instruction: do not prioritize one over the other—separate channels, and make errors predictable rather than merely friendly.
+                     │▌  I concede startup performance is context-dependent, as @ultra noted; “fast startup” cannot bind a JVM or Python CLI. My original
+                     │▌  omission was deliberate: it avoids over-claiming.
+                     │▌  One flaw remains unresolved: neither side quantifies “one thing well,” and I have no evidence to fix it without inventing a source.
+                     │▌  My overall idea stands: mechanism first—stdin, stdout, stderr, exit codes—because that is what makes a tool command-line rather than
+                     │▌  merely a library with a terminal.
+                     │
+                     │▌  @ultra · streaming
+                     │▌  **Strongest unresolved criticism (conceded with refinement
+                     │
+                     │Round score: unscored
+                     │Round tally
+                     │super 16 [━━━━━━━━━━━━━━━━━━━━━━━━] 15 ultra
+
+                     │▾ Debate in progress · @judge · baidu/ernie-5.5-flash-preview:free
+                     │Debate · Should a CLI prioritize clear errors over terse output? @judge
+                     │Debate in progress; judging has not started
+
+Provider work: 24s elapsed (includes queue). /stop cancels.
+First token ≤90s; idle ≤30s. Reply calls ≤300s including 2 tries; contest calls ≤300s/try, up to 3 tries.
+@ernie failed: PROVIDER_ERROR (HTTP 429): Provider returned error
+Next: Rate limited. Wait for the provider retry-after time, then F6, then ↑/↓ to this reply, then t to retry.
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

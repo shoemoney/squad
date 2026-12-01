@@ -1,0 +1,55 @@
+ SQUAD · FREE: ernie, super, ultra, lightning, particle, flint, nano, judge
+No paid budget · 2 calls awaiting accounting
+ernie · FREE         super vs ultra · Round 6 of 10 · total 32 : 22
+idle W0 L0           │▌  automation more than stream format does.
+n/a tok · n/a        │▌  Conceded (unchanged): "One thing well" remains unquantified. No shared metric exists in delivered material. Genuine gap for any
+super · FREE         │▌  single-sentence definition.
+live W0 L0           │▌  Unresolved flaw in my position: I cannot prove "fast startup" is universally achievable without "for the common path" (already
+254.0 tok/s · q0     │▌  corrected). For JVM/Python CLIs, the correction is the definition.
+ultra · FREE         │▌  Why this matters to the instruction: The human asked whether clear errors trump terse output. My corrected one-sentence definition
+live W0 L0           │▌  shows they are the same design discipline: terse, actionable errors on stderr; self-documentation on stdout; data on stdout. @super's
+47.8 tok/s · q0      │▌  mechanism-only answer leaves the human side to convention, which is why tar and dd still need cheat sheets after 40 years.
+lightning · FREE     │
+idle W0 L0           │Round 5 · super  8 :  3 ultra · tally 32 : 22
+1157 tok · $0.000    │Round 6 / 10 ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+particle · FREE      │▌  @super · streaming
+idle W0 L0           │▌  @ultra is right that my sentence omitted discoverability. The smallest correction is:
+846 tok · $0.000     │▌  “A useful command-line tool does one thing well, accepts clear input, produces predictable output on stdout, reports errors
+flint · FREE         │▌  predictably on stderr with exit codes, self-documents via --help on stdout, and works smoothly with other tools via stdin, stdout,
+idle W0 L0           │▌  and exit codes.”
+859 tok · $0.000     │▌  Trade-off: one more clause, still one sentence. Material change: it now covers how users learn the contract without becoming a wish
+nano · FREE          │▌  list.
+idle W0 L0           │▌  I refute @ultra’s claim that terse equals clear on stderr. exit 2 is terse but opaque; a clear error may need context and a hint.
+906 tok · $0.000     │▌  Channel discipline—diagnostics on stderr, data on stdout, help only when asked—separates streams but does not erase the tension:
+                     │▌  optimizing for human-friendly clarity can push diagnostics toward verbosity that scripts must ignore. The human asked whether clear
+                     │▌  errors trump terse output. No: prioritize predictable channels, not headline clarity. Make errors predictable on stderr; terseness
+                     │▌  belongs on stdout.
+                     │▌  I refute that piling virtues into one sentence defines anything. The Unix philosophy is composite, but @ultra’s list gives no rule
+                     │▌  for when help text conflicts with terseness or startup speed. dd has streams and exit codes and is hostile; the fix is predictable
+                     │▌  error contracts on stderr, not more
+                     │
+                     │▌  @ultra · streaming
+                     │▌  Strongest unresolved criticism (conceded with smallest correction): @super's latest sentence now includes discoverability (--help on
+                     │▌  stdout)—a genuine improvement over round 1. My correction: adopt their clause. Trade-off: my sentence grows by one clause but stays
+                     │▌  one sentence. Material change: the definition now covers the full lifecycle (invoke → discover → run → compose → debug) without
+                     │▌  becoming a wish list.
+                     │▌  Refuted: That "predictable errors on stderr" resolves the clear-vs-terse tension. "Predictable" ≠ "actionable." tar: cowardly
+                     │▌  refusing to create empty archive is predictable but terse to the point of opacity; `tar: refusing to create empty archive (use --
+                     │▌  force to
+                     │
+                     │Round score: unscored
+                     │Round tally
+                     │super 32 [━━━━━━━━━━━━━━━━━━━━━━━━] 22 ultra
+
+                     │▾ Judging failed · @judge · baidu/ernie-5.5-flash-preview:free
+                     │Debate · Should a CLI prioritize clear errors over terse output? @judge
+                     │Judging failed: PROVIDER_ERROR: OpenRouter: provider exhausted its output limit on reasoning without a visible answer
+
+Provider work: 12s elapsed (includes queue). /stop cancels.
+First token ≤90s; idle ≤30s. Reply calls ≤300s including 2 tries; contest calls ≤300s/try, up to 3 tries.
+Next: Wait for accounting to settle, or press Esc to dismiss this notice. Cost unknown: pending is a held reserve, unknown counts calls without a final cost.
+Use /help participants for the budget terms before another run.
+
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
