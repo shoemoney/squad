@@ -51,6 +51,7 @@ def stamp(value):
 
 def meaningful(text):
     text=re.sub(r'Provider work: \d+s elapsed','Provider work: [elapsed]s elapsed',text)
+    text=re.sub(r'(?m)^(\s*)\d+s (?=(?:Entry|Call|Reply)≤|Waiting for provider)',r'\1[elapsed]s ',text)
     text=re.sub(r'Next retry in \d+ s','Next retry in [countdown] s',text)
     return '\n'.join(line.rstrip() for line in text.splitlines()).strip()
 
@@ -369,7 +370,7 @@ def generate(out):
     for label,path in [('Cast',cast),('Video',out/(cast.stem+'.mp4')),('Plans',out/'plans'),('Ballots',out/'ballots.json'),
         ('Native saved report',out/(cast.stem+'-report.md')),('Run write-up',out/(cast.stem+'-result.md')),
         ('Cost forecast',out/'estimate.json'),('Squad ledger and attempts',out/'database.json'),('OpenRouter usage difference',out/'openrouter-usage-delta.json'),('Cost reconciliation',out/'free-cost-reconciliation.json'),('Native admission estimate/reservation',out/'native-preflight.json'),
-        ('All waiting wording and timestamps',out/'visible-waits.json'),('Recorded keys and launch settings',out/'actions.json')]:
+        ('All waiting wording and timestamps',out/'visible-waits.json'),('Entry stream timing',out/'entry-stream-timings.json'),('Recorded keys and launch settings',out/'actions.json')]:
         if path.exists():lines.append(f'- [{label}](../{path.name})')
     lines+=['','## Coverage limits','',
         'Only recorded choices and follow-ups are evidence. Missing menus/actions/sizes/themes are not assessed. Esc cancellation and non-answer reminders must not be marked successful merely because hints or code exist. A missing cast or report is an evidence gap, not a successful run.','']

@@ -311,6 +311,52 @@ class RetryLoopGuard:
                     'text':f'Product fault: {model} received more than 6 requests within 60 seconds after HTTP 429'}
 
 
+class StreamTiming:
+    """Payload-free timings; transient SSE parsing never persists private text."""
+    def __init__(self,record,sse):
+        self.record=record;self.sse=sse;self.pending=b'';self.data=[]
+
+    def received(self,chunk,now):
+        r=self.record;r.setdefault('first_body_byte_at',now)
+        previous=r.get('last_body_byte_at')
+        if previous is not None:r['max_body_gap_seconds']=max(r.get('max_body_gap_seconds',0),now-previous)
+        r['last_body_byte_at']=now;r['body_bytes']=r.get('body_bytes',0)+len(chunk)
+        r['body_chunks']=r.get('body_chunks',0)+1
+
+    def forwarded(self,chunk,now):
+        r=self.record;r.setdefault('first_forwarded_at',now);r['last_forwarded_at']=now
+        if not self.sse:return
+        self.pending+=chunk
+        while b'\n' in self.pending:
+            line,self.pending=self.pending.split(b'\n',1);line=line.rstrip(b'\r')
+            if line.startswith(b':'):
+                r.setdefault('first_keepalive_at',now);r['keepalive_lines']=r.get('keepalive_lines',0)+1
+            elif line.startswith(b'data:'):self.data.append(line[5:].lstrip())
+            elif not line and self.data:
+                raw=b'\n'.join(self.data);self.data=[]
+                if raw==b'[DONE]':continue
+                try:value=json.loads(raw)
+                except (ValueError,UnicodeDecodeError):
+                    r['unparsed_events']=r.get('unparsed_events',0)+1;continue
+                if not isinstance(value,dict):continue
+                r.setdefault('first_sse_event_at',now);r['sse_events']=r.get('sse_events',0)+1
+                choices=value.get('choices') or []
+                if not isinstance(choices,list):continue
+                for choice in choices:
+                    if not isinstance(choice,dict):continue
+                    delta=choice.get('delta') or choice.get('message') or {}
+                    if not isinstance(delta,dict):continue
+                    reasoning=bool(delta.get('reasoning') or delta.get('reasoning_content') or delta.get('reasoning_details'))
+                    content=delta.get('content');visible=isinstance(content,str) and bool(content)
+                    if isinstance(content,list):
+                        visible=any(isinstance(p,dict) and p.get('type') in ('text','output_text') and p.get('text') for p in content)
+                        reasoning=reasoning or any(isinstance(p,dict) and p.get('type') in ('thinking','reasoning') for p in content)
+                    if visible:r.setdefault('first_visible_output_at',now)
+                    if reasoning:r.setdefault('first_reasoning_output_at',now)
+        if len(self.pending)>1_048_576 or sum(map(len,self.data))>1_048_576:
+            self.pending=b'';self.data=[];r['oversize_events']=r.get('oversize_events',0)+1
+
+
 class LiveProvider:
     """Credential-preserving loopback relay; forwards real HTTPS, never logs bodies.
 
@@ -358,6 +404,7 @@ class LiveProvider:
                     try:response=urllib.request.urlopen(req,timeout=None)
                     except urllib.error.HTTPError as e:response=e
                     record['status']=response.status
+                    record['response_headers_at']=time.time()
                     if chat and response.status==429:owner.guard.rate_limited(record['model'])
                     record['retry_after']=response.headers.get('Retry-After')
                     self.send_response(response.status)
@@ -365,10 +412,11 @@ class LiveProvider:
                     self.send_header('Content-Type',response.headers.get('Content-Type','application/json'))
                     self.end_headers()
                     with response:
-                        if 'text/event-stream' in response.headers.get('Content-Type',''):
-                            for line in response:
-                                self.wfile.write(line);self.wfile.flush()
-                        else:self.wfile.write(response.read());self.wfile.flush()
+                        timing=StreamTiming(record,'text/event-stream' in response.headers.get('Content-Type',''))
+                        while chunk:=response.read1(65536):
+                            now=time.time();timing.received(chunk,now)
+                            self.wfile.write(chunk);self.wfile.flush()
+                            timing.forwarded(chunk,now)
                 except (BrokenPipeError,ConnectionResetError):record['client_disconnected']=True
                 except Exception as e:
                     record['error_type']=type(e).__name__
@@ -659,12 +707,48 @@ def waiting_experience_markdown(experience):
     return lines
 
 
+def entry_stream_timings(data,network):
+    from datetime import datetime
+    def at(value):return datetime.fromisoformat(value.replace('Z','+00:00')).timestamp()
+    rows=[]
+    for event in data.get('events',[]):
+        if event['kind']!='tournament.entry':continue
+        e=json.loads(event['payload']);outcome=e['outcome']
+        work=next((w for w in data.get('work',[]) if w['work_id']==e['workId']),None)
+        calls=sorted([a for a in data.get('attempts',[]) if a['work_id']==e['workId']],key=lambda a:a['attempt'])
+        if not calls:continue
+        start=at(calls[0]['started_at']);published=at(event['accepted_at']);attempts=[];all_requests=[]
+        for i,a in enumerate(calls):
+            first=at(a['started_at']);last=at(a['ended_at']) if a.get('ended_at') else published
+            upper=min(last+.01,at(calls[i+1]['started_at'])-.000001) if i+1<len(calls) else last+.01
+            requests=[r for r in network if r.get('stream') and r.get('model')==a['model'] and first-.01<=r.get('received_at',r.get('queued_at',0))<=upper]
+            all_requests+=requests
+            entry={'attempt':a['attempt'],'started_at':a['started_at'],'ended_at':a.get('ended_at'),'outcome':a['outcome'],'seconds':last-first,'requests':requests}
+            for key in ('first_body_byte_at','first_reasoning_output_at','first_visible_output_at','first_keepalive_at'):
+                values=[r[key] for r in requests if r.get('status')==200 and r.get(key) is not None and r[key]<=last+.01]
+                entry[key.replace('_at','_seconds')]=min(values)-first if values else None
+            attempts.append(entry)
+        last=max((at(a['ended_at']) for a in calls if a.get('ended_at')),default=published)
+        row={'round':e['round'],'entrant':e['entrant'],'work_id':e['workId'],'status':outcome['status'],
+             'started_at':calls[0]['started_at'],'accepted_at':event['accepted_at'],'total_to_native_entry_seconds':published-start,
+             'attempt_span_seconds':last-start,'native_publication_delay_seconds':published-last,'attempts':attempts,
+             'native_forfeit_text':outcome.get('text') if outcome['status']=='forfeit' else None,
+             'native_reason_code':outcome.get('reasonCode'),'work_error':json.loads(work['error_json']) if work and work.get('error_json') else None}
+        for key in ('first_body_byte_at','first_reasoning_output_at','first_visible_output_at','first_keepalive_at'):
+            values=[r[key] for r in all_requests if r.get('status')==200 and r.get(key) is not None and r[key]<=last+.01]
+            row[key.replace('_at','_seconds')]=min(values)-start if values else None
+        rows.append(row)
+    return rows
+
+
 def render_result(out,summary):
     from datetime import datetime
     def read(name,default):
         p=out/name
         return json.loads(p.read_text()) if p.exists() else default
     data=read('database.json',{});network=read('network-requests.json',[])
+    stream_times=entry_stream_timings(data,network)
+    (out/'entry-stream-timings.json').write_text(json.dumps({'measurement':'Relay receipt/forwarding timestamps; no payload or private reasoning retained. First visible text is provider output, not proof the TUI displayed it. Missing means no observed output. Totals include retries/waits; native publication may follow attempt termination.','entries':stream_times},indent=2)+'\n')
     events=[{**r,'payload':json.loads(r['payload'])} for r in data.get('events',[])]
     cast=out/'session.cast';origin=None
     if cast.exists():
@@ -703,6 +787,14 @@ def render_result(out,summary):
                 '|---:|---|---:|---|---|---|---|---|']
         for e in summary['entry_metrics']:
             lines.append(f"| {e['round']} | {e['entrant']} | {e['words']} | {e['real_plan']} | {e['reminded']} | {e['labelled_did_not_answer']} | {e['labelled_cut_off']} | {timestamp(e['accepted_at'])} |")
+    if stream_times:
+        lines+=['','## Entry stream timing','',
+            'Seconds from the first native attempt start. Activity includes body bytes/keep-alives; visible means nonempty text, with private reasoning timed separately. A blank value means no observed output. [Per-attempt requests and exact native forfeit causes](entry-stream-timings.json).','',
+            '| Round | Entrant | First activity | First reasoning | First visible text | Attempt span | Total to entry | Outcome |',
+            '|---:|---|---:|---:|---:|---:|---:|---|']
+        def seconds(value):return '—' if value is None else f'{value:.3f}'
+        for e in stream_times:
+            lines.append(f"| {e['round']} | {e['entrant']} | {seconds(e['first_body_byte_seconds'])} | {seconds(e['first_reasoning_output_seconds'])} | {seconds(e['first_visible_output_seconds'])} | {seconds(e['attempt_span_seconds'])} | {seconds(e['total_to_native_entry_seconds'])} | {e['status']} |")
 
     lines+=['Observed errors and odd behavior:','']
     short=summary.get('short_entries',[])
