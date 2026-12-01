@@ -500,6 +500,19 @@ impl Composed {
                                 && matches!(m.nick, Actor::Member(_))
                         })
                         .map(|m| m.nick.to_string())
+                        .or_else(|| {
+                            squad_protocol::roster::picker_candidates()
+                                .into_iter()
+                                .find(|candidate| {
+                                    candidate.id == value.completed.model.as_str()
+                                        || session.snapshot.models.iter().any(|m| {
+                                            m.resolved_slug.as_str()
+                                                == value.completed.model.as_str()
+                                                && m.requested_slug.as_str() == candidate.id
+                                        })
+                                })
+                                .map(|candidate| candidate.nick)
+                        })
                         .unwrap_or_else(|| "judge".into());
                     verdict.judge_model = judge_name.clone();
                     if let Some(warning) = &mut verdict.substitution_warning {

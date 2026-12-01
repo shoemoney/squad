@@ -319,12 +319,16 @@ impl Picker {
                 choose
             })
             .collect();
+        let selected = results
+            .iter()
+            .position(|r| Self::selectable(r) && r.price_known && (!free_only || r.free))
+            .unwrap_or(0);
         Self {
             judge: report.models.iter().find(|r| r.nick == "judge").cloned(),
             candidates,
             results,
             checked,
-            selected: 0,
+            selected,
             message: String::new(),
             free_only,
             top: Cell::new(0),
@@ -466,7 +470,10 @@ impl Picker {
         {
             bottom.push(Line::styled(judge.to_owned(), theme.quiet_chrome()));
         }
-        if count == 0 && !self.results.iter().any(|r| r.ok && r.free) {
+        if count == 0
+            && !self.results.iter().any(|r| self.tickable(r) && r.free)
+            && self.results.iter().any(|r| self.tickable(r) && !r.free)
+        {
             bottom.push(Line::styled(
                 "No free model answered. Paid models cost money.",
                 theme.warning(),
@@ -508,7 +515,7 @@ impl Picker {
             .map(|r| &r.model)
             .collect::<std::collections::BTreeSet<_>>()
             .len();
-        if count != 1 && available < 3 {
+        if count >= 2 && available < 3 {
             bottom.push(Line::raw(format!(
                 "Chat works with {}. Tournaments need three entrants;",
                 if available == 1 { "one" } else { "two" }

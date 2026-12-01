@@ -77,7 +77,7 @@ impl FailureKind {
         match self {
             Self::Busy => "OpenRouter says this model is busy (rate limited) right now.",
             Self::NoAccess => "OpenRouter would not let your key use this model.",
-            Self::NeedsCredits => "This model is paid and your OpenRouter account has no credits.",
+            Self::NeedsCredits => "OpenRouter says your account needs credits.",
             Self::NotFound => "OpenRouter has no model by this name any more.",
             Self::TimedOut => "The model did not answer in time.",
             Self::NotChecked => "Paid models were not checked, so nothing is known about this one.",

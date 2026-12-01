@@ -834,7 +834,7 @@ pub async fn recover(
     loop {
         let theme = crate::wizard::setup_theme(guard.capabilities().background);
         terminal.draw(|frame| {
-            if !help {
+            if !help && !credits_link {
                 render_ping_failure_themed(&theme, report, frame.area(), frame.buffer_mut());
             }
             if credits_link {

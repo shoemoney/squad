@@ -863,8 +863,8 @@ async fn leftover_invalid_verdict_is_visible_and_known_substitution_reaches_card
     };
     session.snapshot.models.push(Model {
         nick: Actor::Member("ultra".parse().unwrap()),
-        requested_slug: "fixture/replacement".into(),
-        resolved_slug: "fixture/replacement".into(),
+        requested_slug: Text::new("fixture/replacement").unwrap(),
+        resolved_slug: Text::new("fixture/replacement").unwrap(),
         roster_order: None,
         context_length: 1000,
         pricing: serde_json::json!({"prompt":"0", "completion":"0"}),

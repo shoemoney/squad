@@ -123,6 +123,12 @@ class Provider:
                                 catalog['data'].append({'context_length':1000000,
                                     'top_provider':{'max_completion_tokens':65536}, **model_data})
                         data = json.dumps(catalog).encode()
+                if self.path.endswith('/chat/completions') and not ping and status == 200:
+                    # The upstream fixture's ordinary chat routing marker embeds its slug.
+                    # Supply a natural fixture reply, without changing any structured mode answer.
+                    # Only the exact SOURCE marker is replaced in provider bytes, never terminal output.
+                    nick = 'super' if 'nemotron-3.5-super' in model else 'lightning' if 'lightning' in model else 'the selected member'
+                    data = data.replace(('SOURCE_'+model).encode(), ('Reply from '+nick+'.').encode())
                 stamp.update(end=time.monotonic(), status=status)
                 try:
                     self.send_response(status)
@@ -270,6 +276,14 @@ class Capture:
         assert self.tm('display-message', '-p', '-t', 'evidence', '#{pane_width}x#{pane_height}').strip() == size
     def shot(self, name, reached=True, reason='', stable=True):
         text = self.wait(lambda t: bool(t.strip()), stable=stable)
+        if reached and any(word in name for word in ('picker', 'ping-progress', 'catalog', 'failure', 'credits', 'default-debate', 'models-debate', 'debate-refused')):
+            for row in text.splitlines():
+                for token in row.split():
+                    if ':free' in token or token.startswith(('SOURCE_', 'CURRENT_TURN_')):
+                        # The highlighted picker detail explicitly shows the complete identifier.
+                        detail = 'picker' in name and any(part in token for part in ('/', '~'))
+                        if not detail:
+                            raise RuntimeError(f'Model identifier outside detail in {name}: {row}')
         stem = f'{self.size}-{self.theme}-{name}'
         (self.out/(stem+'.txt')).write_text(text)
         ansi = self.tm('capture-pane', '-p', '-e', '-t', 'evidence')
@@ -561,8 +575,8 @@ def matrix(c, size, theme, full):
     c.wait(lambda t: 'Add credits' in t, stable=True)
     c.shot('21-credits-failure')
     c.send('a')
-    c.wait(lambda t: 'https://openrouter.ai/credits' in t, stable=True)
-    c.shot('21-credits-link')
+    text = c.wait(lambda t: 'https://openrouter.ai/credits' in t, stable=True)
+    c.shot('21-credits-link', 'needs credits:' not in text and 'Choose different models' not in text)
     c.send('Enter')
     c.wait(lambda t: 'Model check needs attention' in t, stable=True)
     c.shot('21-credits-back')
@@ -693,7 +707,7 @@ def finalize(out):
     if any('$150.00' in (out/r['files'][0]).read_text() for r in debate_failures):
         lines.append('In the failed debate capture, the free-room status changes from “no spend” to a dollar budget display. The Rust fixture returns synthetic nonzero streamed usage even for free models; this is a fixture/accounting interaction, not evidence of a real charge.')
     lines += ['',
-              'The adapter extends only test behavior: successful mode contracts come from the existing `wizard-paid` Rust fixture. It supplies synthetic free/paid key metadata, injects selected or all model failures, and delays pings. Missing model entries come from this exact checkout’s `builtin-models.json` because the older static wizard fixture omits newer built-in IDs. No screen is altered, blurred, reconstructed, or filtered.', '',
+              'The adapter gives ordinary chat replies member names instead of raw SOURCE routing markers. This changes provider fixture content, never captured screen output. Structured mode answers are unchanged. The adapter extends only test behavior: successful mode contracts come from the existing `wizard-paid` Rust fixture. It supplies synthetic free/paid key metadata, injects selected or all model failures, and delays pings. Missing model entries come from this exact checkout’s `builtin-models.json` because the older static wizard fixture omits newer built-in IDs. No screen is altered, blurred, reconstructed, or filtered.', '',
               'Each independent case gets fresh HOME, XDG config/data and application data. A later-run case first completes genuine setup in that home, then relaunches. Product processes receive a cleared environment, loopback provider, explicit synthetic settings file and no inherited key. The driver never reads `.env`. The app has no display environment, so browser opening prints a link without touching another desktop window. Only the driver’s uniquely titled xterm is captured by window ID. Pane text, ANSI cells, history and PNG OCR are checked for the synthetic keys; an unmasked key aborts the run without blurring it.', '',
               '## Happy-path frame strips', '']
     for size in ('80x24','140x42'):
