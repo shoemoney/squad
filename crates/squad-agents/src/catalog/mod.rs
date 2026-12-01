@@ -12,6 +12,7 @@ use std::{
 pub const MODELS_URL: &str = "https://openrouter.ai/api/v1/models";
 pub const CATALOG_URL: &str = "https://raw.githubusercontent.com/shoemoney/squad/main/catalog.json";
 pub const UPDATING: &str = "Updating model catalog from repo";
+pub const FAILURE_TTL: Duration = Duration::from_secs(6 * 60 * 60);
 pub const TTL: Duration = Duration::from_secs(86_400);
 pub const FETCH_TIMEOUT: Duration = Duration::from_secs(3);
 pub const MAX_CATALOG_BYTES: usize = 256 * 1024;
@@ -55,6 +56,11 @@ pub enum Status {
         new: usize,
         gone: usize,
     },
+    NotesFallback {
+        count: usize,
+        built_in: bool,
+        reason: String,
+    },
     Unchanged {
         count: usize,
     },
@@ -69,59 +75,46 @@ pub enum Status {
         count: usize,
     },
 }
-/// Where the list comes from, said once and in ordinary words.
-pub const SOURCE_NOTE: &str = "from OpenRouter and the Squad repository";
 impl fmt::Display for Status {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            // With no earlier list there is nothing to compare against: a first fetch has no
-            // "new" or "gone", so it says where the list came from instead.
-            Self::Updated {
-                count,
-                new: 0,
-                gone: 0,
-            } => write!(
+            Self::Updated { .. } => write!(
                 f,
-                "Fetched the free-model list {SOURCE_NOTE}: {count} free models."
+                "Updated model list (OpenRouter) and Squad's notes (Squad repo on GitHub)."
             ),
-            Self::Updated { count, new, gone } => write!(
+            Self::NotesFallback { built_in: true, .. } => write!(
                 f,
-                "Updated the free-model list {SOURCE_NOTE}: {count} free models ({new} new, {gone} retired since last time)."
+                "Model list is current; Squad's notes shipped with this version."
             ),
-            Self::Unchanged { count } => write!(
-                f,
-                "The free-model list is up to date: {count} free models, same as last time."
-            ),
+            Self::NotesFallback { .. } => {
+                write!(f, "Model list is current; using Squad's last saved notes.")
+            }
+            Self::Unchanged { .. } => write!(f, "Model list is up to date."),
             Self::Fallback {
-                count,
                 built_in,
                 unreadable,
                 reason,
+                ..
             } => {
                 let trouble = if reason.contains("512-entry limit") {
-                    "The downloaded model list is too long (over the 512-entry limit)"
+                    "Model list over 512 entries"
                 } else if reason.contains("too large") || reason.contains("too many") {
-                    "The downloaded model list is too large"
+                    "Model list is too large"
                 } else if *unreadable {
-                    "The downloaded model list is in a format this version cannot read"
+                    "Cannot read model list"
                 } else {
-                    "Could not reach the model list"
+                    "Cannot fetch model list"
                 };
-                if *built_in {
-                    write!(
-                        f,
-                        "{trouble}, so using the list that shipped with this version ({count} free models). Some newer free models may be missing."
-                    )
+                let copy = if *built_in {
+                    "shipped list"
                 } else {
-                    write!(
-                        f,
-                        "{trouble}, so using the copy saved on this computer ({count} free models). It may be slightly out of date."
-                    )
-                }
+                    "last saved list"
+                };
+                write!(f, "{trouble}; using {copy}. Models may have changed.")
             }
-            Self::Disabled { count } => write!(
+            Self::Disabled { .. } => write!(
                 f,
-                "Model list updates are turned off, so using the list on this computer ({count} free models)."
+                "Model list updates are turned off; using the list on this computer."
             ),
         }
     }
@@ -421,6 +414,8 @@ fn save(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
 struct Resolved {
     bytes: Vec<u8>,
     fallback: Option<(&'static str, bool)>,
+    fetched: bool,
+    attempted: bool,
 }
 async fn resolve(
     options: &LoadOptions,
@@ -439,9 +434,18 @@ async fn resolve(
         return Resolved {
             bytes: cache.body.as_bytes().to_vec(),
             fallback: None,
+            fetched: false,
+            attempted: false,
         };
     }
-    let reason = if options.enabled {
+    let failure_path = dir.join("hints-failed.json");
+    let recent_failure = source == Source::Hints
+        && !options.refresh
+        && read_bounded(&failure_path, 64)
+            .and_then(|bytes| serde_json::from_slice::<u64>(&bytes).ok())
+            .is_some_and(|failed_at| now >= failed_at && now - failed_at < FAILURE_TTL.as_secs());
+    let attempted = options.enabled && !recent_failure;
+    let reason = if attempted {
         match tokio::time::timeout(FETCH_TIMEOUT, fetcher.fetch(source)).await {
             Ok(Ok(bytes)) if source.valid(&bytes) => {
                 let cache = Cache {
@@ -451,9 +455,14 @@ async fn resolve(
                 if let Ok(encoded) = serde_json::to_vec(&cache) {
                     let _ = save(&dir.join(format!("{}.json", source.name())), &encoded);
                 }
+                if source == Source::Hints {
+                    let _ = std::fs::remove_file(&failure_path);
+                }
                 return Resolved {
                     bytes,
                     fallback: None,
+                    fetched: true,
+                    attempted: true,
                 };
             }
             Ok(Ok(bytes)) => match source {
@@ -467,14 +476,21 @@ async fn resolve(
     } else {
         "updates disabled"
     };
+    if attempted && source == Source::Hints {
+        let _ = save(&failure_path, now.to_string().as_bytes());
+    }
     match cache {
         Some(cache) => Resolved {
             bytes: cache.body.into_bytes(),
             fallback: Some((reason, false)),
+            fetched: false,
+            attempted,
         },
         None => Resolved {
             bytes: source.builtin().to_vec(),
             fallback: Some((reason, true)),
+            fetched: false,
+            attempted,
         },
     }
 }
@@ -516,31 +532,24 @@ pub async fn load_with(options: &LoadOptions, fetcher: &impl Fetcher, now: u64) 
     let count = ids.len();
     let status = if !options.enabled {
         Status::Disabled { count }
-    } else if models.fallback.is_some() || hints.fallback.is_some() {
-        let reasons: Vec<_> = [
-            (Source::Models, models.fallback),
-            (Source::Hints, hints.fallback),
-        ]
-        .into_iter()
-        .filter_map(|(s, f)| f.map(|(reason, _)| format!("{} {reason}", s.name())))
-        .collect();
-        // Only a failed download is "could not reach"; anything that arrived and failed to
-        // parse is "cannot read".
-        let unreadable =
-            [models.fallback, hints.fallback]
-                .into_iter()
-                .flatten()
-                .any(|(reason, _)| {
-                    !matches!(reason, "fetch failed" | "timed out" | "updates disabled")
-                });
+    } else if let Some((reason, built_in)) = models.fallback {
         Status::Fallback {
             count,
-            built_in: models.fallback.is_some_and(|(_, b)| b)
-                || hints.fallback.is_some_and(|(_, b)| b),
-            reason: reasons.join(", "),
-            unreadable,
+            built_in,
+            reason: reason.into(),
+            unreadable: !matches!(reason, "fetch failed" | "timed out" | "updates disabled"),
         }
-    } else if previous.as_ref() == Some(&ids) {
+    } else if let Some((reason, built_in)) = hints.fallback {
+        if hints.attempted || models.fetched {
+            Status::NotesFallback {
+                count,
+                built_in,
+                reason: reason.into(),
+            }
+        } else {
+            Status::Unchanged { count }
+        }
+    } else if !models.fetched && !hints.fetched && previous.as_ref() == Some(&ids) {
         Status::Unchanged { count }
     } else {
         Status::Updated {

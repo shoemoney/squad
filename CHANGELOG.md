@@ -25,6 +25,9 @@ Read these if you are coming from 0.6.0.
 
 ### Fixed in this release from 0.6.0
 
+- Startup reports the OpenRouter model list separately from Squad's notes on GitHub, uses honest saved or shipped fallback wording, and remembers a failed notes download for six hours.
+- Rooms containing only free models say “Free models: no charge” and show replies in progress without paid-budget or unknown-cost advice. The FREE member list leaves out the separate judge.
+
 - A failed paid model check may count a fraction of a cent against the day's budget. If the provider may have received the request but supplies no receipt, Squad counts the reserved estimate. Connection failures before sending cost zero. Interrupted scans recover old unfinished holds on the next start instead of leaving money reserved for the day.
 - Empty startup sessions can be removed during a forced exit while their owner is still alive. Error shutdowns also keep an emergency deadline after the terminal has been restored.
 - Models with unconfirmed prices start unticked, even when model checks are disabled and the catalog hints that they are free. Retry the scan to confirm their price.
@@ -62,7 +65,7 @@ Read these if you are coming from 0.6.0.
 
 - **The first-run screens now look like the rest of Squad.** The key screen, the model check, the picker, the "needs attention" screen and their help use the same framed surface, title, accent colour and key-hint line as the help overlay and the confirmation panel. Free and paid, ok and failed are told apart by words and symbols (`FREE`, `PAID`, `✓ ok`, `✗ not found`, `○ needs credits`) and also by colour, so the mono and 16-colour themes lose nothing. The first screens show "1 of 3", "2 of 3" and "3 of 3".
 - **A clearer picker.** Free models are listed first and paid models below, never mixed. Each row shows a tick, the name, FREE or PAID, a status and a short note; the full model name, its note and what to do about a failure show for the highlighted row. Paid rows say `PAID` and why they are unticked ("needs credits"), and the `?` and `FREE?` marks and their legend are gone. The count and limit are always shown, with "showing 1–13 of 16 ▼" when the list continues. Ticking paid models tells you that every message to them is charged to your OpenRouter credits.
-- **Plain words for the model list.** "Fetched the free-model list from OpenRouter and the Squad repository: 9 free models." on a first run, with no "since last run" when there is no earlier run; "Could not reach the model list, so using the list that shipped with this version. Some newer free models may be missing." when the download fails; and a separate sentence when it downloads but cannot be read.
+- **Plain words for the model list.** Startup names the model list from OpenRouter and Squad's notes from the Squad repo on GitHub separately. It says when the list is current but the notes are bundled, or when it must use a saved or shipped list and models may have changed. First runs never claim changes since a previous run.
 - **Each failed model gets its own true sentence and a next step** you can take from that screen, instead of "replace this model in your environment file" and a rate-limit hint on every failure. Busy models say they are busy and usually clear; missing models say OpenRouter no longer has them and point to the picker through `squad setup`.
 - **Readable nicknames** for catalog models that have no curated one (`nano`, `gemma_26b`) instead of `free8` and `free9`.
 - **Paid members are visible in a mixed room.** Paid members are tagged `PAID` and listed first in the sidebar, and the first guide panel names them and says each reply is charged to your OpenRouter credits.

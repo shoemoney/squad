@@ -566,15 +566,21 @@ mod tests {
         let mut screen = StartupScreen {
             notice: None,
             free: vec![],
-            catalog_status: Some("Could not reach the model list, so using the list that shipped with this version (9 free models). Some newer free models may be missing.".into()),
-            saved: Some("Key and members saved to ~/.config/squad/.env. Only you can read it.".into()),
+            catalog_status: Some(
+                "Cannot fetch model list; using shipped list. Models may have changed.".into(),
+            ),
+            saved: Some(
+                "Key and members saved to ~/.config/squad/.env. Only you can read it.".into(),
+            ),
             setup: true,
             theme: crate::wizard::setup_theme(None),
             seats: ["ernie", "super", "judge"]
                 .into_iter()
                 .map(|nick| StartupSeat {
                     nick: nick.into(),
-                    configured: format!("vendor/{nick}-a-very-long-model-name-that-must-be-clipped:free"),
+                    configured: format!(
+                        "vendor/{nick}-a-very-long-model-name-that-must-be-clipped:free"
+                    ),
                     result: None,
                 })
                 .collect(),
@@ -616,7 +622,7 @@ mod tests {
             "✗ super",
             "not found",
             "waiting",
-            "Could not reach the model list",
+            "Cannot fetch model list",
         ] {
             assert!(text.contains(needle), "{needle}: {text}");
         }

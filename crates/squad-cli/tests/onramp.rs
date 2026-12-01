@@ -677,8 +677,13 @@ async fn explicit_loopback_catalog_urls_update_cache_and_reject_bad_schema_witho
     let bad = squad_cli::catalog::for_setup(&invalid_options, &env, "http://127.0.0.1:9").await;
     let said = bad.status.to_string();
     assert!(
-        said.contains("cannot read") && said.contains("shipped with this version"),
+        said.contains("Model list is current") && said.contains("shipped with this version"),
         "{said}"
+    );
+    assert!(
+        matches!(&bad.status, squad_agents::catalog::Status::NotesFallback {
+        built_in: true, reason, ..
+    } if reason == "unsupported schema")
     );
     assert!(!said.contains("hints") && !said.contains("schema"));
     env.insert("SQUAD_CATALOG".into(), "off".into());
@@ -1025,18 +1030,14 @@ async fn rejected_catalog_reason_reaches_startup_status_line() {
         (
             "models catalog exceeds 512-entry limit",
             true,
-            "too long (over the 512-entry limit)",
+            "Model list over 512 entries",
         ),
         (
             "models invalid catalog JSON",
             true,
-            "in a format this version cannot read",
+            "Cannot read model list",
         ),
-        (
-            "models fetch failed",
-            false,
-            "Could not reach the model list",
-        ),
+        ("models fetch failed", false, "Cannot fetch model list"),
     ] {
         let catalog = LoadedCatalog {
             candidates: vec![],
@@ -1057,8 +1058,8 @@ async fn rejected_catalog_reason_reaches_startup_status_line() {
         let shown = text(&buffer);
         assert!(shown.contains(said), "{reason}: {shown}");
         assert_eq!(
-            shown.contains("Could not reach the model list"),
-            said.starts_with("Could not reach"),
+            shown.contains("Cannot fetch model list"),
+            said.starts_with("Cannot fetch"),
             "{reason}: {shown}"
         );
     }
