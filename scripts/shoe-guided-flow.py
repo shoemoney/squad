@@ -195,7 +195,7 @@ def audit(out,flow,payloads,data,question):
 
 
 def report(out):
-    flow=json.loads((out/'guided-flow.json').read_text());audits=json.loads((out/'followup-context-audit.json').read_text());saved=json.loads((out/'app-saved-files.json').read_text())
+    flow=json.loads((out/'guided-flow.json').read_text());audits=json.loads((out/'followup-context-audit.json').read_text());saved=json.loads((out/'app-saved-files.json').read_text()) if (out/'app-saved-files.json').exists() else []
     lines=['## Guided journey','', 'This run entered its task through the menu input. Follow-up choices use the saved result without retyping. Full decision screens, exact labels, prices and action times are in [guided-flow.json](guided-flow.json). [Stored requests](requests.json) omit authentication headers. [Context audit](followup-context-audit.json).','',
         '| Step | Finished | Labelled options and way out | Re-entered task | Paid price shown | Saved files |','|---|---|---|---|---|---|']
     for row in flow['steps']:
