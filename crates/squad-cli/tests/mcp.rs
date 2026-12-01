@@ -1798,3 +1798,78 @@ async fn modes_read_only_roster_does_not_spend_on_configured_startup_pings() {
     );
     session.finish().await;
 }
+
+#[cfg(unix)]
+#[tokio::test]
+async fn modes_http_generates_private_token_once_and_reuses_it() {
+    use std::os::unix::fs::PermissionsExt;
+    let root = tempfile::tempdir().unwrap();
+    let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let mut original = None;
+    for attempt in 0..2 {
+        let mut child = offline_squad(root.path(), &provider)
+            .args(["--mcp-http", "127.0.0.1:0"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut lines = BufReader::new(child.stderr.take().unwrap()).lines();
+        let (address, token_shown) = squad_test_support::timeout(
+            Duration::from_secs(10),
+            "HTTP generated token startup",
+            async {
+                let mut shown = false;
+                loop {
+                    let line = lines
+                        .next_line()
+                        .await
+                        .unwrap()
+                        .expect("Server exited before listening");
+                    shown |= line.contains("bearer token (shown once)");
+                    if let Some(address) = line.strip_prefix("Squad MCP HTTP listening on ") {
+                        break (address.to_owned(), shown);
+                    }
+                }
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(token_shown, attempt == 0);
+        let session =
+            squad_cli::sessions::select(&root.path().join("room"), Some(""), false).unwrap();
+        let path = session.data_dir.join("mcp-http.token");
+        assert_eq!(
+            std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
+        let token = std::fs::read_to_string(&path).unwrap();
+        if let Some(previous) = &original {
+            assert_eq!(&token, previous);
+        } else {
+            original = Some(token.clone());
+        }
+        let client = reqwest::Client::builder().no_proxy().build().unwrap();
+        let endpoint = format!("http://{address}");
+        let denied = client
+            .post(&endpoint)
+            .header("Accept", "application/json, text/event-stream")
+            .json(&request(1, "initialize", initialize_params()))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(denied.status(), 401);
+        let allowed = client
+            .post(&endpoint)
+            .header("Accept", "application/json, text/event-stream")
+            .bearer_auth(token)
+            .json(&request(1, "initialize", initialize_params()))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(allowed.status(), 200);
+        check_initialize(&rpc_result(http_message(allowed).await, 1));
+        child.kill().await.unwrap();
+    }
+    assert!(provider.chat_bodies().is_empty());
+}

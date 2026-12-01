@@ -85,8 +85,14 @@ fn every_failing_exit_has_a_sentence_a_fix_and_no_debug_text() {
         ),
         ("unknown command", vec!["frobnicate"], vec![]),
         (
-            "mcp, no auth over http",
-            vec!["mcp", "--http", "127.0.0.1:0"],
+            "mcp, missing bearer file over http",
+            vec![
+                "mcp",
+                "--http",
+                "127.0.0.1:0",
+                "--token-file",
+                "missing-token",
+            ],
             key.to_vec(),
         ),
     ];
