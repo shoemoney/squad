@@ -924,7 +924,14 @@ fn picker_that_can_tick_nothing_never_offers_save() {
         .iter()
         .map(|c| answered(&c.nick, &c.id, false, false))
         .collect();
-    let mut picker = Picker::new(candidates, PingReport { models, notice: None }, false);
+    let mut picker = Picker::new(
+        candidates,
+        PingReport {
+            models,
+            notice: None,
+        },
+        false,
+    );
     assert!(picker.nothing_works());
     assert!(!picker.valid());
     for (width, height) in [(80, 24), (140, 42)] {
@@ -935,7 +942,10 @@ fn picker_that_can_tick_nothing_never_offers_save() {
         for needle in ["could not confirm the price", "Retry scan", "Esc Back"] {
             assert!(frame.contains(needle), "{needle}: {frame}");
         }
-        assert!(!frame.contains("Save and open") && !frame.contains("All free"), "{frame}");
+        assert!(
+            !frame.contains("Save and open") && !frame.contains("All free"),
+            "{frame}"
+        );
     }
 }
 
@@ -952,7 +962,14 @@ fn a_judge_outside_the_room_is_named_on_the_picker_at_both_sizes() {
             .iter()
             .map(|c| answered(&c.nick, &c.id, true, true))
             .collect();
-        let mut picker = Picker::new(candidates, PingReport { models, notice: None }, true);
+        let mut picker = Picker::new(
+            candidates,
+            PingReport {
+                models,
+                notice: None,
+            },
+            true,
+        );
         // Two ticked, one left over to judge.
         picker.checked = vec![false, true, true];
         let (judge, notice) = squad_cli::wizard::debate_judge(&picker).unwrap();
@@ -977,7 +994,12 @@ fn a_judge_outside_the_room_is_named_on_the_picker_at_both_sizes() {
         }
         // A room that holds the judge needs no line.
         picker.checked = vec![true, true, true];
-        assert!(squad_cli::wizard::debate_judge(&picker).unwrap().1.is_none());
+        assert!(
+            squad_cli::wizard::debate_judge(&picker)
+                .unwrap()
+                .1
+                .is_none()
+        );
     }
 }
 
@@ -1010,7 +1032,11 @@ async fn rejected_catalog_reason_reaches_startup_status_line() {
             true,
             "in a format this version cannot read",
         ),
-        ("models fetch failed", false, "Could not reach the model list"),
+        (
+            "models fetch failed",
+            false,
+            "Could not reach the model list",
+        ),
     ] {
         let catalog = LoadedCatalog {
             candidates: vec![],

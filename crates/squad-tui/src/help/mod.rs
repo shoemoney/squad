@@ -85,7 +85,7 @@ macro_rules! dead_ends { ($($v:ident),+ $(,)?) => {
     pub enum DeadEnd { $($v),+ }
     impl DeadEnd { pub const ALL: &'static [Self] = &[$(Self::$v),+]; }
 }; }
-dead_ends! { ScanConsent, WizardKey, ModelPicker, PingFailure, ContestFailure, CancelledReply, Error, Recipient, Validation, EmptyRoom, MissingKey, CapRefusal, Stopped, Failed, UnknownCommand, OfflineMember, Credentials, RateLimit, Provider, InvalidOutput, Accounting }
+dead_ends! { ScanConsent, WizardKey, ModelPicker, PingFailure, ContestFailure, NoJudge, CancelledReply, Error, Recipient, Validation, EmptyRoom, MissingKey, CapRefusal, Stopped, Failed, UnknownCommand, OfflineMember, Credentials, RateLimit, Provider, InvalidOutput, Accounting }
 pub struct NextAction {
     pub message: String,
     pub keys: &'static [(&'static str, &'static str)],
@@ -105,6 +105,7 @@ pub fn next_action(state: DeadEnd) -> NextAction {
             "Retry with r, continue without failed members with c when available, or quit with q."
         }
         DeadEnd::ContestFailure => "Rerun the contest.",
+        DeadEnd::NoJudge => "Open /models, tick a third model, then run the debate again.",
         DeadEnd::CancelledReply => "Send again: Up recalls it.",
         DeadEnd::Credentials => {
             "The key is wrong or revoked. Run squad doctor; check OPENROUTER_API_KEY in your selected --env-file (default .env), or environment."
@@ -201,7 +202,12 @@ pub fn contest_context(state: &squad_protocol::ContestState) -> HelpContext {
 
 pub fn classify_error(error: &squad_protocol::ErrorPayload) -> DeadEnd {
     if error.contest_id.is_some() {
-        return DeadEnd::ContestFailure;
+        // Rerunning cannot help when the room has nobody left to judge.
+        return if error.code == squad_protocol::ErrorCode::MODEL_UNAVAILABLE {
+            DeadEnd::NoJudge
+        } else {
+            DeadEnd::ContestFailure
+        };
     }
     use squad_protocol::ErrorCode as E;
     match error.code {

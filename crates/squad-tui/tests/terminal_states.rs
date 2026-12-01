@@ -484,6 +484,26 @@ fn unjudged_debate_is_complete_and_offers_save() {
     assert!(lines[2].contains("/save"));
 }
 
+#[test]
+fn a_debate_with_no_judge_outside_it_says_so_in_plain_words() {
+    let failed = state("debate", ContestId::new(), "FAILED", 2);
+    let mut value = serde_json::to_value(&failed).unwrap();
+    value["state"]["terminalReason"] = json!("MODEL_UNAVAILABLE");
+    let failed: ContestState = serde_json::from_value(value).unwrap();
+    let lines = squad_tui::widgets::contest_status::terminal_lines(&failed).unwrap();
+    assert_eq!(lines[0], "Failed");
+    // The card and the core's refusal tell the same sentence.
+    assert_eq!(
+        format!("{} {}", lines[1], lines[2]),
+        squad_core::orchestrator::judge::NO_ELIGIBLE_JUDGE
+    );
+    assert!(!lines.join(" ").contains("MODEL UNAVAILABLE") && !lines[2].contains("Run it again"));
+    // Another reason on the same kind of card is unchanged.
+    let other = state("debate", ContestId::new(), "FAILED", 2);
+    let other = squad_tui::widgets::contest_status::terminal_lines(&other).unwrap();
+    assert!(other[2].starts_with("Run it again"));
+}
+
 #[tokio::test]
 async fn terminal_cleanup_preserves_explicit_judge_conversations() {
     use squad_tui::widgets::case::CaseEntry;

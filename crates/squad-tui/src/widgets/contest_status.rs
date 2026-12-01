@@ -205,7 +205,10 @@ pub fn terminal_lines(state: &ContestState) -> Option<Vec<String>> {
     // All state variants share this public field; selection states have no reason.
     let value = serde_json::to_value(state).expect("serializable contest state");
     let reason = value["state"]["terminalReason"].as_str().unwrap_or("");
+    let no_judge = reason == "MODEL_UNAVAILABLE" && matches!(state, ContestState::Debate(_));
     let explanation = match reason {
+        // The core refuses a debate with this reason only when no model outside it can judge.
+        _ if no_judge => "A debate needs a judge that is not debating.".into(),
         "insufficient_comparisons" => {
             "Too few valid comparisons were returned to rank the items.".into()
         }
@@ -220,6 +223,8 @@ pub fn terminal_lines(state: &ContestState) -> Option<Vec<String>> {
     };
     let action = if result == RunOutcome::Complete {
         format!("Save the result: {}", command("/save"))
+    } else if no_judge {
+        format!("Add a third model with {}.", command("/models"))
     } else {
         action.into()
     };

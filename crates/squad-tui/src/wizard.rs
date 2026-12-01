@@ -714,7 +714,11 @@ impl Picker {
             .render(body, buffer);
             return;
         }
-        let unpriced = self.results.iter().filter(|r| r.ok && !r.price_known).count();
+        let unpriced = self
+            .results
+            .iter()
+            .filter(|r| r.ok && !r.price_known)
+            .count();
         let headline = if unpriced > 0 {
             format!(
                 "Squad could not confirm the price of {unpriced} model{}, so it cannot tell which are free and ticks none.",

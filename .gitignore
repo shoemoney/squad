@@ -9,6 +9,8 @@
 *.lock.pid
 .DS_Store
 
+__pycache__/
+
 # insta scratch
 .*.pending-snap
 *.snap.new
