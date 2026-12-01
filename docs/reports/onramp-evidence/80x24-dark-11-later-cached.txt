@@ -3,7 +3,7 @@
 ┃                                                                              ┃
 ┃ Checking that each model answers…  10 of 10 · 0.1s                           ┃
 ┃                                                                              ┃
-┃ The free-model list is up to date: 9 free models, same as last time.         ┃
+┃ Model list is up to date.                                                    ┃
 ┃                                                                              ┃
 ┃   [ ] ernie          FREE ✓ answered (checked 0 min ago)                     ┃
 ┃   [ ] super          FREE ✓ answered (checked 0 min ago)                     ┃

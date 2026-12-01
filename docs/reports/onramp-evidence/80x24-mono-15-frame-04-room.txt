@@ -1,8 +1,8 @@
- SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, +3 more
-Free models · no spend · request limits apply
+ SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, +2 more
+Free models: no charge
 ernie · FREE     ╭ Start here ─────────────────────────────────────────────────╮
 idle W0 L0       │ Key and members saved to                                    │
-super · FREE     │ /tmp/squad-onramp-_hgucfbu/case-32/settings.conf. Only you  │
+super · FREE     │ /tmp/squad-onramp-aa5llsh5/case-32/settings.conf. Only you  │
 idle W0 L0       │ can read it.                                                │
 ultra · FREE     │ Ask everyone: @all <question>                               │
 idle W0 L0       │ Ask one: @ernie …                                           │

@@ -6,8 +6,7 @@
 ┃                                                                                                                                          ┃
 ┃ Asking each model for a one-word reply…  0 of 10 · 0.0s                                                                                  ┃
 ┃                                                                                                                                          ┃
-┃ The downloaded model list is in a format this version cannot read, so using the list that shipped with this version (9 free models).     ┃
-┃ Some newer free models may be missing.                                                                                                   ┃
+┃ Model list is current; Squad's notes shipped with this version.                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃   [ ] ernie          FREE · waiting for an answer                                                                                        ┃
 ┃   [ ] super          FREE · waiting for an answer                                                                                        ┃
@@ -20,6 +19,7 @@
 ┃   [ ] gemma_26b      FREE · waiting for an answer                                                                                        ┃
 ┃   [ ] judge          FREE · waiting for an answer                                                                                        ┃
 ┃ Using free models. Have fun, but they are limited and not reliable.                                                                      ┃
+┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃

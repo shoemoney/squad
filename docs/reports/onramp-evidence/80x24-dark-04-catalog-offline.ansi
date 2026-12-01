@@ -3,8 +3,7 @@
 ┃[0m                                                                              [1m[38;2;255;210;63m┃
 ┃[0m [1m[38;2;255;210;63mAsking each model for a one-word reply…[0;2m  0 of 10 · 0.0s[0m                      [1m[38;2;255;210;63m┃
 ┃[0m                                                                              [1m[38;2;255;210;63m┃
-┃[0m [1m[38;2;255;150;50mCould not reach the model list, so using the list that shipped with this[0m     [1m[38;2;255;210;63m┃
-┃[0m [1m[38;2;255;150;50mversion (9 free models). Some newer free models may be missing.[0m              [1m[38;2;255;210;63m┃
+┃[0m [2mCannot fetch model list; using shipped list. Models may have changed.[0m        [1m[38;2;255;210;63m┃
 ┃[0m                                                                              [1m[38;2;255;210;63m┃
 ┃[0m   [ ] [1m[38;2;224;130;90mernie          [38;2;80;220;140mFREE[0m [2m· waiting for an answer[0m                            [1m[38;2;255;210;63m┃
 ┃[0m   [ ] [1m[38;2;167;139;250msuper          [38;2;80;220;140mFREE[0m [2m· waiting for an answer[0m                            [1m[38;2;255;210;63m┃
@@ -17,6 +16,7 @@
 ┃[0m   [ ] [1m[38;2;215;161;12mgemma_26b      [38;2;80;220;140mFREE[0m [2m· waiting for an answer[0m                            [1m[38;2;255;210;63m┃
 ┃[0m   [ ] [1m[38;2;217;136;224mjudge          [38;2;80;220;140mFREE[0m [2m· waiting for an answer[0m                            [1m[38;2;255;210;63m┃
 ┃[0m [2mUsing free models. Have fun, but they are limited and not reliable.         [0m [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
 ┃[0m                                                                              [1m[38;2;255;210;63m┃
 ┃[0m                                                                              [1m[38;2;255;210;63m┃
 ┃[0m                                                                              [1m[38;2;255;210;63m┃

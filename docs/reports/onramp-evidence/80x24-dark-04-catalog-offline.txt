@@ -3,8 +3,7 @@
 ┃                                                                              ┃
 ┃ Asking each model for a one-word reply…  0 of 10 · 0.0s                      ┃
 ┃                                                                              ┃
-┃ Could not reach the model list, so using the list that shipped with this     ┃
-┃ version (9 free models). Some newer free models may be missing.              ┃
+┃ Cannot fetch model list; using shipped list. Models may have changed.        ┃
 ┃                                                                              ┃
 ┃   [ ] ernie          FREE · waiting for an answer                            ┃
 ┃   [ ] super          FREE · waiting for an answer                            ┃
@@ -17,6 +16,7 @@
 ┃   [ ] gemma_26b      FREE · waiting for an answer                            ┃
 ┃   [ ] judge          FREE · waiting for an answer                            ┃
 ┃ Using free models. Have fun, but they are limited and not reliable.          ┃
+┃                                                                              ┃
 ┃                                                                              ┃
 ┃                                                                              ┃
 ┃                                                                              ┃

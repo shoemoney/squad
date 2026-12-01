@@ -6,11 +6,11 @@ SQUAD_REASONING_EFFORT_NANO: effective unset; source built-in default; default u
 SQUAD_REASONING_EFFORT_GEMMA_26B: effective unset; source built-in default; default unset; accepted low, medium, high
 Credential presence: present
 Credential format: WARN - key lacks the usual sk-or- prefix; squad doctor --online tests whether it is accepted.
-Data directory: writable - /tmp/squad-onramp-_hgucfbu/case-61/data/sessions/01a23008-587e-70f9-953f-b97eba9d4815
+Data directory: writable - /tmp/squad-onramp-aa5llsh5/case-61/data/sessions/01a2303c-708e-7690-ae24-289d0b342f1e
 Data directory mode: 0700
 Terminal capabilities: available; colour: true colour; size: 140x42
 Store integrity: ok.
-Daily accounting: 2026-11-30; actual $0.00; reserved $0.00; effective max $150.00; unknown-cost calls: 0
+Daily accounting: 2026-12-01; actual $0.00; reserved $0.00; effective max $150.00; unknown-cost calls: 0
 Model identity: no recorded response-model mismatches.
 Storage: 0.8 MiB used of 1024.0 MiB (0.1%)
 CENSUS_PASSES: effective 2; source persisted room value; SQUAD_CENSUS_PASSES seed 2; default 2; range 1..=5; persisted room value takes prec

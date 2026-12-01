@@ -3,8 +3,7 @@
 ┃[0m                                                                              [1m┃
 ┃[0m [1mAsking each model for a one-word reply…[0;2m  0 of 10 · 0.0s[0m                      [1m┃
 ┃[0m                                                                              [1m┃
-┃[0m [2mFetched the free-model list from OpenRouter and the Squad repository: 9 free[0m [1m┃
-┃[0m [2mmodels.[0m                                                                      [1m┃
+┃[0m [2mUpdated model list (OpenRouter) and Squad's notes (Squad repo on GitHub).[0m    [1m┃
 ┃[0m                                                                              [1m┃
 ┃[0m   [ ] [1mernie          FREE[0m [2m· waiting for an answer[0m                            [1m┃
 ┃[0m   [ ] [1msuper          FREE[0m [2m· waiting for an answer[0m                            [1m┃
@@ -17,6 +16,7 @@
 ┃[0m   [ ] [1mgemma_26b      FREE[0m [2m· waiting for an answer[0m                            [1m┃
 ┃[0m   [ ] [1mjudge          FREE[0m [2m· waiting for an answer[0m                            [1m┃
 ┃[0m [2mUsing free models. Have fun, but they are limited and not reliable.         [0m [1m┃
+┃[0m                                                                              [1m┃
 ┃[0m                                                                              [1m┃
 ┃[0m                                                                              [1m┃
 ┃[0m                                                                              [1m┃

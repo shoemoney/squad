@@ -1,17 +1,17 @@
- SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, +3 more
-Free models · no spend · request limits apply
+ SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, +2 more
+Free models: no charge
 ernie · FREE     ▌gemma_26b · complete
 idle W0 L0       ▌  SOURCE_google/gemma-4-26b-a4b-it:free
 super · FREE     ▌
 idle W0 L0       ▌CHOOSE YOUR DEBATE BROS
 ultra · FREE     ▌Select: @ernie @super · names only · Esc to cancel
 idle W0 L0       ▌Adding text sends an ordinary message; quotes are not picks.
-lightning · FREE ▌pick pending
-idle W0 L0       ▌▸ @ernie · answered · eligible
+lightning · FREE │pick pending
+idle W0 L0       │▸ @ernie · answered · eligible
 gemma · FREE     ▌▸ @super · answered · eligible
 idle W0 L0       ▌▸ @ultra · answered · eligible
 particle · FREE  ▌▸ @lightning · answered · eligible
-idle W0 L0       ▌▸ @gemma · answered · eligible
+idle W0 L0       │▸ @gemma · answered · eligible
 flint · FREE     │▸ @particle · answered · eligible
 idle W0 L0       │▸ @flint · answered · eligible
 nano · FREE      │▸ @nano · answered · eligible
