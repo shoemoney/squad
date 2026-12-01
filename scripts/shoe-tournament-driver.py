@@ -18,6 +18,7 @@ import shlex
 import signal
 import sqlite3
 import subprocess as sp
+import sys
 import tempfile
 import time
 import threading
@@ -825,7 +826,8 @@ def run_one(args,mode):
                 if rounds!=last_round:
                     print(json.dumps({'mode':mode,'round_records':rounds,'calls':len(attempts)}),flush=True);last_round=rounds
                 time.sleep(.05)
-            d.stop_watch();d.shot('05-terminal')
+            # Keep the screen timeline through result/menu and local follow-ups.
+            d.shot('05-terminal')
             if database(d).get('contests'):
                 d.send('Escape');submit(d,'/save');time.sleep(2);d.shot('06-saved')
                 saved=list((d.state/'home').glob('*.md'))
@@ -856,6 +858,9 @@ def run_one(args,mode):
                 render_video(out)
             render_result(out,summary)
             name_artifacts(out)
+            sp.run([sys.executable,str(Path(__file__).with_name('tournament-review-bundle.py')),str(out)],check=True)
+            for path in (out/'review').glob('*.md'):d.check_key(path.read_text())
+            d.check_key((out/'review/transcript.txt').read_text())
             print(json.dumps({'output':str(out),'summary':summary}),flush=True)
     return summary
 
@@ -908,6 +913,7 @@ def main():
     if not args.prompt_file.is_file():p.error('Prompt file does not exist')
     for cmd in ('asciinema','agg','ffmpeg','tmux','xterm','xdotool','import','tesseract'):
         if not __import__('shutil').which(cmd):p.error('Required tool missing: '+cmd)
+    sp.run([sys.executable,str(Path(__file__).with_name('tournament-review-bundle.py')),'--check'],check=True)
     commit=BASE.run('git','-C',ROOT,'rev-parse','HEAD').strip()
     stamp=ROOT/'target/shoe-tournament-build.txt'
     if not stamp.exists() or stamp.read_text().strip()!=commit or not (ROOT/'target/debug/squad').exists():
