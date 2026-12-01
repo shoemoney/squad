@@ -61,7 +61,7 @@ def run(d,args,chosen,database,submit):
             new=any(row['before_saved'].get(str(p))!=hashlib.sha256(p.read_bytes()).hexdigest() for p in files())
             menu=('[q]uit' in screen or '[b]low it up' in screen) if expert else ('Now what?' in screen and 'Saved to' in screen)
             return new and menu
-        screen,data=wait(ready)
+        screen,data=wait(ready,timeout=90)
         row.update(ended_at_unix=time.time(),end_event_seq=max((e['seq'] for e in data.get('events',[])),default=0),menu_text=screen,completed=True)
         collect(row['step']);write();return screen,data
     def choose_followup(key,name):
@@ -86,7 +86,7 @@ def run(d,args,chosen,database,submit):
             if changed and 'Now what?' in screen and 'Saved to' in screen:break
             if '[PROCESS EXIT' in screen:raise RuntimeError('App exited during '+name)
             # A refused follow-up returns choices and the error rather than a new save.
-            if time.time()-row['started_at_unix']>20 and 'Now what?' in screen and not active and not changed:
+            if time.time()-row['started_at_unix']>90 and 'Now what?' in screen and not active and (not changed or 'Saved to' not in screen):
                 row.update(completed=False,error='Follow-up returned to its menu without a new saved result',menu_after=screen);write();shot('guided-'+name+'-refused');return False
             time.sleep(.2)
         menu_ready(row);shot('guided-'+name+'-result');return True
@@ -165,9 +165,9 @@ def audit(out,flow,payloads,data,question):
             for message in messages:
                 content=message.get('content','')
                 if not isinstance(content,str):continue
-                for match in re.finditer(r'(?m)^\s*\{',content):
+                for match in re.finditer(r'\{',content):
                     try:
-                        value,_=json.JSONDecoder().raw_decode(content[match.start():].lstrip())
+                        value,_=json.JSONDecoder().raw_decode(content,match.start())
                         if isinstance(value,dict) and any(k in value for k in ('target','originalQuestion','scope','challenges')):structured.append(value);break
                     except ValueError:pass
             result_present='Saved result:' in unescaped or any(bool(v.get('target')) for v in structured)
