@@ -614,3 +614,29 @@ async fn leftover_export_file_is_private() {
         0o600
     );
 }
+
+#[test]
+fn double_escape_stops_ordinary_reply_while_rate_limited_with_a_notice() {
+    let mut a = app();
+    feed(
+        &mut a,
+        EnvelopePayload::Presence(Presence {
+            nick: MemberNick::new("alice").unwrap(),
+            status: PresenceStatus::Thinking,
+            work_id: Some(WorkId::new()),
+            queue_depth: 0,
+            error_code: None,
+            observed_at: "2026-11-29T00:00:00Z".parse().unwrap(),
+        }),
+    );
+    a.notice = Some("Provider asked us to wait.".into());
+    key(&mut a, KeyCode::Esc);
+    assert!(a.notice.is_none());
+    assert!(a.pending.is_none());
+    key(&mut a, KeyCode::Esc);
+    assert!(matches!(
+        a.pending,
+        Some(Request::Stop { target: None, .. })
+    ));
+    assert_eq!(a.notice.as_deref(), Some("Stopping reply…"));
+}

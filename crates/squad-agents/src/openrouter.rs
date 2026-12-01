@@ -456,7 +456,12 @@ impl OpenRouterClient {
         if let Some(effort) = effort {
             body["reasoning"] = json!({"effort": effort});
         }
-        self.wait_for_model(alias).await?;
+        self.wait_for_model(
+            alias,
+            &CancellationToken::new(),
+            Duration::from_millis(limits::FIRST_TOKEN_TIMEOUT_MS),
+        )
+        .await?;
         // A tiny non-streaming identity probe gets the protocol's first-token
         // budget, rather than the five-minute ordinary completion budget.
         tokio::time::timeout(
@@ -478,20 +483,38 @@ impl OpenRouterClient {
         effort: Option<&str>,
         timeout: Duration,
     ) -> Result<Value, TransportError> {
-        self.wait_for_model(model).await?;
+        self.ping_with_cancel(
+            model,
+            max_tokens,
+            effort,
+            timeout,
+            &CancellationToken::new(),
+        )
+        .await
+    }
+
+    /// A model check whose queueing and HTTP request honour caller cancellation.
+    pub async fn ping_with_cancel(
+        &self,
+        model: &str,
+        max_tokens: u32,
+        effort: Option<&str>,
+        timeout: Duration,
+        cancel: &CancellationToken,
+    ) -> Result<Value, TransportError> {
+        self.wait_for_model(model, cancel, timeout).await?;
         let mut body = json!({"model":model,"messages":[{"role":"user","content":"Answer with one word \"ping\"."}],"stream":false,"max_tokens":max_tokens});
         if let Some(effort) = effort {
             body["reasoning"] = json!({"effort":effort});
         }
-        tokio::time::timeout(
-            timeout,
-            self.json_model_call(
-                self.http.post(self.endpoint.clone()).json(&body),
-                Some(model),
-            ),
-        )
-        .await
-        .unwrap_or(Err(TransportError::Deadline))
+        tokio::select! {
+            biased;
+            _ = cancel.cancelled() => Err(TransportError::Cancelled),
+            response = tokio::time::timeout(
+                timeout,
+                self.json_model_call(self.http.post(self.endpoint.clone()).json(&body), Some(model)),
+            ) => response.unwrap_or(Err(TransportError::Deadline)),
+        }
     }
 
     /// Reconcile a known provider generation without exposing credentials.
@@ -504,15 +527,18 @@ impl OpenRouterClient {
         self.json_call(self.http.get(url)).await
     }
 
-    // A cooldown is queueing time, not a failed reachability request. Start the
-    // check's HTTP timeout after pacing so a busy model remains rate-limited
-    // rather than being misclassified as unreachable.
-    async fn wait_for_model(&self, model: &str) -> Result<(), TransportError> {
-        rate_limit::wait(
+    // Probe queueing is bounded separately from HTTP reachability and stays out
+    // of room notices. Dropping this future also cancels the wait.
+    async fn wait_for_model(
+        &self,
+        model: &str,
+        cancel: &CancellationToken,
+        timeout: Duration,
+    ) -> Result<(), TransportError> {
+        rate_limit::wait_probe(
             &(self.endpoint.to_string(), model.to_owned()),
-            &CancellationToken::new(),
-            1,
-            Instant::now() + Duration::from_millis(limits::TOTAL_TIMEOUT_MS),
+            cancel,
+            Instant::now() + timeout,
         )
         .await
     }
@@ -885,6 +911,48 @@ mod tests {
         assert!(!error.retryable());
     }
 
+    #[tokio::test(start_paused = true)]
+    async fn probes_are_bounded_silent_and_cancellable_even_after_cooldown_extension() {
+        let client = OpenRouterClient::new("http://127.0.0.1:1/", "fixture").unwrap();
+        let key = (client.endpoint.to_string(), "fixture/probe".to_owned());
+        rate_limit::cool_down(key.clone(), Duration::from_secs(60));
+        let start = Instant::now();
+        let error = client
+            .ping(&key.1, 16, None, Duration::from_secs(1))
+            .await
+            .unwrap_err();
+        assert_eq!(error.http_status(), Some(429));
+        assert_eq!(start.elapsed(), Duration::ZERO);
+        let cancel = CancellationToken::new();
+        let mut probe =
+            Box::pin(client.ping_with_cancel(&key.1, 16, None, Duration::from_secs(120), &cancel));
+        assert!(futures::poll!(&mut probe).is_pending());
+        assert!(!rate_limit::has_waiter(&key));
+        cancel.cancel();
+        assert_eq!(probe.await, Err(TransportError::Cancelled));
+
+        // A later caller can extend the cooldown past the probe's own budget.
+        let cancel = CancellationToken::new();
+        let mut probe =
+            Box::pin(client.ping_with_cancel(&key.1, 16, None, Duration::from_secs(90), &cancel));
+        assert!(futures::poll!(&mut probe).is_pending());
+        tokio::time::advance(Duration::from_secs(30)).await;
+        rate_limit::cool_down(key.clone(), Duration::from_secs(80));
+        tokio::time::advance(Duration::from_secs(30)).await;
+        let error = probe.await.unwrap_err();
+        assert_eq!(error.http_status(), Some(429));
+        assert_eq!(start.elapsed(), Duration::from_secs(60));
+        assert!(!rate_limit::has_waiter(&key));
+        cancel.cancel();
+        // Cancellation wins even when the model has no cooldown.
+        assert_eq!(
+            client
+                .ping_with_cancel("fixture/idle", 16, None, Duration::from_secs(1), &cancel)
+                .await,
+            Err(TransportError::Cancelled)
+        );
+    }
+
     #[test]
     fn retry_after_supports_http_dates_and_delta_seconds() {
         assert_eq!(parse_retry_after("13"), Some(Duration::from_secs(13)));
@@ -895,7 +963,14 @@ mod tests {
             parse_retry_after("Wed, 21 Oct 2015 07:28:00 GMT"),
             Some(Duration::ZERO)
         );
-        assert_eq!(parse_retry_after("invalid"), None);
+        for value in ["invalid", "-1", "1.5", "18446744073709551616"] {
+            assert_eq!(parse_retry_after(value), None);
+        }
+        assert_eq!(parse_retry_after("0"), Some(Duration::ZERO));
+        assert_eq!(
+            parse_retry_after("18446744073709551615"),
+            Some(Duration::from_secs(u64::MAX))
+        );
     }
     #[test]
     fn deadlines_are_protocol_constants_and_errors_are_sanitized() {
