@@ -92,7 +92,11 @@ pub struct ChatRequest {
 impl ChatRequest {
     /// Reserve reasoning first, then clamp visible output to the remaining limit.
     pub fn body(&self) -> Result<Value, TransportError> {
-        if self.model.is_empty() || self.model.starts_with('~') || !self.model.contains('/') {
+        if self.model.is_empty()
+            || self.model.starts_with('~')
+            || !self.model.contains('/')
+            || self.model.split(':').any(|v| v == "online")
+        {
             return Err(TransportError::InvalidModel);
         }
         if !self.supports_reasoning && self.reasoning_explicit {
@@ -113,9 +117,13 @@ impl ChatRequest {
         if visible == 0 || self.visible_ceiling > limits::PRD_VISIBLE_TOKENS {
             return Err(TransportError::OutputLimit);
         }
+        // Disable account-default web plugins explicitly. No tools, search
+        // options, provider search settings or online suffix are admitted here.
+        // https://openrouter.ai/docs/guides/features/plugins/overview
         let mut body = json!({"model": self.model, "messages": self.messages,
             "stream": true, "stream_options": {"include_usage": true},
-            "max_tokens": visible + reservation});
+            "max_tokens": visible + reservation,
+            "plugins": [{"id": "web", "enabled": false}]});
         if self.supports_reasoning {
             // OpenRouter rejects effort together with a token budget. Keep the
             // explicit budget so provider limits match admission reservations.
@@ -449,10 +457,14 @@ impl OpenRouterClient {
         max_tokens: u32,
         effort: Option<&str>,
     ) -> Result<Value, TransportError> {
-        if !alias.starts_with('~') || !alias.contains('/') || !matches!(max_tokens, 16 | 2048) {
+        if alias.split(':').any(|v| v == "online")
+            || !alias.starts_with('~')
+            || !alias.contains('/')
+            || !matches!(max_tokens, 16 | 2048)
+        {
             return Err(TransportError::InvalidModel);
         }
-        let mut body = json!({"model": alias, "messages": [{"role": "user", "content": "Reply OK."}], "stream": false, "max_tokens": max_tokens});
+        let mut body = json!({"model": alias, "messages": [{"role": "user", "content": "Reply OK."}], "stream": false, "max_tokens": max_tokens, "plugins": [{"id":"web","enabled":false}]});
         if let Some(effort) = effort {
             body["reasoning"] = json!({"effort": effort});
         }
@@ -478,8 +490,11 @@ impl OpenRouterClient {
         effort: Option<&str>,
         timeout: Duration,
     ) -> Result<Value, TransportError> {
+        if model.split(':').any(|v| v == "online") {
+            return Err(TransportError::InvalidModel);
+        }
         self.wait_for_model(model).await?;
-        let mut body = json!({"model":model,"messages":[{"role":"user","content":"Answer with one word \"ping\"."}],"stream":false,"max_tokens":max_tokens});
+        let mut body = json!({"model":model,"messages":[{"role":"user","content":"Answer with one word \"ping\"."}],"stream":false,"max_tokens":max_tokens,"plugins":[{"id":"web","enabled":false}]});
         if let Some(effort) = effort {
             body["reasoning"] = json!({"effort":effort});
         }

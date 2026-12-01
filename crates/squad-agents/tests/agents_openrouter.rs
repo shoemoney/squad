@@ -989,3 +989,64 @@ async fn rate_limit_after_generation_identity_is_not_replayed() {
     );
     assert_eq!(fake.captured_bodies().await.len(), 1);
 }
+
+fn assert_search_off(body: &serde_json::Value) {
+    assert!(
+        !body["model"]
+            .as_str()
+            .unwrap()
+            .split(':')
+            .any(|v| v == "online")
+    );
+    assert_eq!(body["plugins"], json!([{"id":"web","enabled":false}]));
+    for field in [
+        "web_search_options",
+        "tools",
+        "tool_choice",
+        "provider",
+        "search_parameters",
+        "x_search",
+        "modalities",
+        "audio",
+    ] {
+        assert!(body.get(field).is_none(), "{field}: {body}");
+    }
+}
+
+#[tokio::test]
+async fn every_request_disables_optional_search_including_account_defaults() {
+    let fake = fake::FakeOpenRouter::start().await;
+    fake.completions(vec![fake::streaming("hello", "stop")])
+        .await;
+    client(&fake)
+        .stream(request(), CancellationToken::new())
+        .collect::<Vec<_>>()
+        .await;
+    assert_search_off(&fake.captured_bodies().await[0]);
+    let mut req = request();
+    req.model.push_str(":online");
+    assert_eq!(req.body().unwrap_err(), TransportError::InvalidModel);
+
+    let fake = fake::FakeOpenRouter::start().await;
+    fake.completions(vec![
+        ResponseTemplate::new(200).set_body_json(
+            json!({"model":fake::MODEL,"choices":[{"message":{"content":"OK"}}]}),
+        );
+        2
+    ])
+    .await;
+    client(&fake)
+        .ping(fake::MODEL, 16, None, Duration::from_secs(5))
+        .await
+        .unwrap();
+    client(&fake)
+        .probe_alias("~fixture/alias", 16)
+        .await
+        .unwrap();
+    let requests = fake.server.received_requests().await.unwrap();
+    let posts: Vec<_> = requests.iter().filter(|r| r.method == "POST").collect();
+    assert_eq!(posts.len(), 2);
+    for post in posts {
+        assert_search_off(&serde_json::from_slice::<serde_json::Value>(&post.body).unwrap());
+    }
+}
