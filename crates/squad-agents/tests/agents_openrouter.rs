@@ -1121,3 +1121,153 @@ async fn cooldown_past_authorized_deadline_fails_without_waiting_or_retrying() {
     assert_eq!(fake.captured_bodies().await.len(), 1);
     tokio::time::resume();
 }
+
+#[tokio::test]
+async fn tournament_cooldown_uses_the_extended_generation_deadline() {
+    let fake = fake::FakeOpenRouter::start().await;
+    fake.completions(vec![
+        fake::rate_limited("60"),
+        fake::streaming("answer", "stop"),
+    ])
+    .await;
+    let client = client(&fake);
+    let mut req = rate_request("tournament-extended");
+    req.policy = ExecutionPolicy::SingleAttempt(DeadlineClass::TournamentEntry {
+        visible_tokens: 8192,
+    });
+    tokio::time::pause();
+    let start = tokio::time::Instant::now();
+    let (send, mut receive) = tokio::sync::mpsc::unbounded_channel();
+    let task = tokio::spawn(async move {
+        let mut stream = client.stream_until(
+            req,
+            CancellationToken::new(),
+            Some(start + Duration::from_secs(30)),
+        );
+        let mut events = vec![];
+        while let Some(event) = stream.next().await {
+            if let StreamEvent::RateLimitWait { elapsed_ms } = event {
+                send.send(elapsed_ms).unwrap();
+            }
+            events.push(event);
+        }
+        events
+    });
+    spin_until(|| receive.try_recv().is_ok() || task.is_finished()).await;
+    assert!(
+        !task.is_finished(),
+        "the cooldown fits after bounded credit"
+    );
+    let mut credited = 0;
+    for step in 1..=6 {
+        tokio::time::advance(Duration::from_millis(10_001)).await;
+        spin_until(|| {
+            while let Ok(value) = receive.try_recv() {
+                credited = credited.max(value);
+            }
+            credited >= step * 10_000 || task.is_finished()
+        })
+        .await;
+        if step < 6 {
+            assert!(!task.is_finished());
+        }
+    }
+    spin_until(|| task.is_finished()).await;
+    let events = task.await.unwrap();
+    assert!(complete(&events, 1), "{events:?}");
+    assert!((60_000..61_000).contains(&credited));
+    assert!(start.elapsed() < Duration::from_secs(61));
+    assert_eq!(fake.captured_bodies().await.len(), 2);
+    tokio::time::resume();
+}
+
+#[tokio::test]
+async fn tournament_cooldown_beyond_the_bounded_credit_fails_at_once() {
+    let fake = fake::FakeOpenRouter::start().await;
+    fake.completions(vec![
+        fake::rate_limited("60"),
+        fake::rate_limited("60"),
+        fake::rate_limited("60"),
+        fake::rate_limited("60"),
+        fake::streaming("unexpected", "stop"),
+    ])
+    .await;
+    let client = client(&fake);
+    let mut req = rate_request("tournament-bounded-credit");
+    let mut seed = client.stream(req.clone(), CancellationToken::new());
+    while let Some(event) = seed.next().await {
+        if matches!(event, StreamEvent::RetryAfter { .. }) {
+            break;
+        }
+    }
+    drop(seed);
+    req.policy = ExecutionPolicy::SingleAttempt(DeadlineClass::TournamentEntry {
+        visible_tokens: 8192,
+    });
+    tokio::time::pause();
+    let start = tokio::time::Instant::now();
+    let (send, mut receive) = tokio::sync::mpsc::unbounded_channel();
+    let task = tokio::spawn(async move {
+        let mut stream = client.stream_until(
+            req,
+            CancellationToken::new(),
+            Some(start + Duration::from_secs(10)),
+        );
+        let mut events = vec![];
+        while let Some(event) = stream.next().await {
+            if let StreamEvent::RateLimitWait { elapsed_ms } = event {
+                send.send(elapsed_ms).unwrap();
+            }
+            events.push(event);
+        }
+        events
+    });
+    spin_until(|| receive.try_recv().is_ok() || task.is_finished()).await;
+    assert!(!task.is_finished());
+    let mut credited = 0;
+    let mut last_wait = Some(0);
+    let mut wait_starts = 1;
+    for step in 1..=18 {
+        tokio::time::advance(Duration::from_millis(10_001)).await;
+        spin_until(|| {
+            while let Ok(value) = receive.try_recv() {
+                if last_wait == Some(value) {
+                    wait_starts += 1;
+                }
+                last_wait = Some(value);
+                credited = credited.max(value);
+            }
+            credited >= (step * 10_000).min(180_000) || task.is_finished()
+        })
+        .await;
+        if step < 18 {
+            assert!(!task.is_finished());
+        }
+        if step % 6 == 0 && step < 18 {
+            // A repeated cumulative observation starts the next actual cooldown.
+            spin_until(|| {
+                while let Ok(value) = receive.try_recv() {
+                    if last_wait == Some(value) {
+                        wait_starts += 1;
+                    }
+                    last_wait = Some(value);
+                    credited = credited.max(value);
+                }
+                wait_starts > step / 6 || task.is_finished()
+            })
+            .await;
+            assert!(!task.is_finished());
+        }
+    }
+    spin_until(|| task.is_finished()).await;
+    let events = task.await.unwrap();
+    assert_eq!(credited, 180_000);
+    assert!(
+        start.elapsed() < Duration::from_secs(181),
+        "must fail at once, without consuming the remaining generation time"
+    );
+    assert!(events.iter().any(|event| matches!(event, StreamEvent::AttemptFailed { error, .. } if error.rate_limited() && error.to_string().contains("retry exceeds this call's deadline"))));
+    assert!(!complete(&events, 1));
+    assert_eq!(fake.server.received_requests().await.unwrap().len(), 4);
+    tokio::time::resume();
+}

@@ -873,3 +873,73 @@ pub(crate) fn finish(
     state.state_version += 1;
     save(tx, group, id, state, Some(old))
 }
+
+/// Preserve a plain-language cause in the durable entry, including deadline recovery.
+pub fn entry_forfeit(
+    db: &rusqlite::Connection,
+    work: &Work,
+    now: DateTime,
+) -> Result<DebateTurnOutcome> {
+    let (deadline, failure): (Option<String>, Option<String>) = db.query_row(
+        "SELECT execution_deadline,error_json FROM work WHERE work_id=?",
+        [work.work_id.to_string()],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
+    let failure: Option<ErrorPayload> = failure
+        .map(|value| serde_json::from_str(&value))
+        .transpose()?;
+    let expired = deadline
+        .as_deref()
+        .map(str::parse::<DateTime>)
+        .transpose()
+        .map_err(|_| invalid())?
+        .is_some_and(|deadline| deadline <= now);
+    let timeout = failure
+        .as_ref()
+        .map_or(expired, |error| error.code == ErrorCode::PROVIDER_TIMEOUT);
+    let text = if timeout {
+        entry_timeout_text(work, expired)
+    } else if let Some(failure) = failure {
+        format!(
+            "{} could not finish answering: {}",
+            work.target, failure.text
+        )
+    } else {
+        format!(
+            "{} could not finish answering before the work ended.",
+            work.target
+        )
+    };
+    Ok(DebateTurnOutcome::Forfeit {
+        reason_code: if timeout {
+            ForfeitReason::Timeout
+        } else {
+            ForfeitReason::Error
+        },
+        text: Text::new(text).map_err(|_| invalid())?,
+    })
+}
+
+pub(super) fn entry_timeout_text(work: &Work, expired: bool) -> String {
+    let budget = squad_agents::agents::tournament::generation_timeout_ms(
+        work.max_output_tokens
+            .unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS),
+    );
+    let seconds = budget / 1000;
+    let duration = if seconds.is_multiple_of(60) {
+        format!("{} minutes", seconds / 60)
+    } else {
+        format!("{} minutes {} seconds", seconds / 60, seconds % 60)
+    };
+    if expired {
+        format!(
+            "{} ran out of time after {duration} of generation time.",
+            work.target
+        )
+    } else {
+        format!(
+            "{} ran out of time waiting for the provider (answer limit: {duration}).",
+            work.target
+        )
+    }
+}

@@ -1,5 +1,12 @@
 //! Reply-like tournament entry output preserves the durable execution identity.
 use super::*;
+/// Generation budget grows with the admitted visible allowance: 5–10 minutes.
+pub fn generation_timeout_ms(visible_tokens: u32) -> u64 {
+    (600_000 * u64::from(visible_tokens.min(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS)))
+        .div_ceil(u64::from(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS))
+        .max(constants::TOTAL_TIMEOUT_MS)
+}
+
 pub fn entry(
     grant: &ExecutionGrant,
     entrant: MemberNick,
@@ -13,11 +20,7 @@ pub fn entry(
         entrant,
         outcome: DebateTurnOutcome::Completed {
             content: {
-                let text = if is_acknowledgement(&output.content) {
-                    format!("Did not answer: {}", output.content)
-                } else {
-                    output.content
-                };
+                let text = output.content;
                 if output.finish_reason == FinishReason::Length {
                     format!("Cut off by output limit: {text}")
                 } else {
@@ -213,6 +216,23 @@ mod tests {
             "Received packets must be validated.",
         ] {
             assert!(!is_acknowledgement(text), "{text}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod deadline_tests {
+    use super::*;
+    #[test]
+    fn entry_budget_scales_with_visible_allowance_and_keeps_the_floor() {
+        for (tokens, millis) in [
+            (1, 300_000),
+            (2048, 300_000),
+            (4096, 300_000),
+            (6144, 450_000),
+            (8192, 600_000),
+        ] {
+            assert_eq!(generation_timeout_ms(tokens), millis);
         }
     }
 }

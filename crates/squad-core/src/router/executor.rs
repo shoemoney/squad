@@ -120,13 +120,16 @@ pub fn failed(
     attempt: u32,
     fence: u64,
     epoch: u64,
-    failure: ErrorPayload,
+    mut failure: ErrorPayload,
     repair: Option<JudgeRepairData>,
 ) -> Result<CommitOutcome> {
     let id = EventId::new();
     let digest = squad_store::commit::digest(&(work_id, attempt, fence, epoch, &failure))?;
     store.commit(id, serde_json::to_string(&owner)?, digest, move |tx, group| {
         let work = squad_store::work::check_fence(tx, work_id, &owner, attempt, fence, epoch, group.accepted_at)?;
+        if work.kind == WorkKind::Reply && work.round.is_some() && failure.code == ErrorCode::PROVIDER_TIMEOUT {
+            failure.text = Text::new(super::tournaments::entry_timeout_text(&work, false)).map_err(|_| StoreError::Unavailable)?;
+        }
         if failure.work_id != Some(work_id) || failure.case_id != work.case_id || failure.contest_id != work.contest_id || failure.debate_id != work.debate_id {
             return Err(super::authorization::forbidden());
         }
@@ -202,18 +205,31 @@ pub fn start(
     store.commit(id, serde_json::to_string(&owner)?, squad_store::commit::digest(&(work_id, attempt, fence))?, move |tx, group| {
         let epoch: i64 = tx.query_row("SELECT epoch FROM room_meta", [], |r| r.get(0))?;
         let mut record = squad_store::work::record(tx, work_id)?.ok_or(StoreError::Unavailable)?;
+        // A completed tournament answer needs time to request its one reminder
+        // and to commit the retained answer even if reminder admission is refused.
+        // Extend before checking the old execution deadline; lease, owner, epoch
+        // and fence checks still apply, and a failed check rolls this back.
+        let reminder = attempt == 2 && record.attempt == 1
+            && tx.query_row("SELECT EXISTS(SELECT 1 FROM work w JOIN attempts a ON a.work_id=w.work_id AND a.attempt=1 WHERE w.work_id=? AND w.kind='reply' AND w.contest_id IS NOT NULL AND w.round IS NOT NULL AND a.ended_at IS NOT NULL AND a.outcome='completed')", [work_id.to_string()], |r| r.get::<_, bool>(0))?;
+        if reminder {
+            let work = squad_store::work::template(tx, work_id)?.ok_or(StoreError::Unavailable)?.0;
+            let ms = squad_agents::agents::tournament::generation_timeout_ms(work.max_output_tokens.unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS));
+            record.deadline = Some(group.accepted_at + chrono::Duration::milliseconds(ms as i64));
+            tx.execute("UPDATE work SET execution_deadline=? WHERE work_id=?", params![record.deadline.map(|d| d.to_rfc3339()), work_id.to_string()])?;
+        }
         let mut work = squad_store::work::check_fence(tx, work_id, &owner, record.attempt, fence, epoch as u64, group.accepted_at)?;
+        let original_attempt = work.attempt;
         if attempt != work.attempt {
-            // Only ordinary transport retries can advance through this operation.
+            // Completed replies may advance only for the single tournament reminder.
             let prior_ended: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE work_id=? AND attempt=? AND ended_at IS NOT NULL AND outcome='failed')", params![work_id.to_string(), work.attempt], |r| r.get(0))?;
-            if work.kind != WorkKind::Reply || attempt != work.attempt + 1 || attempt > u32::from(constants::REPLY_ATTEMPTS) || !prior_ended {
+            if work.kind != WorkKind::Reply || attempt != work.attempt + 1 || attempt > u32::from(constants::REPLY_ATTEMPTS) || !(prior_ended || reminder) {
                 return Err(StoreError::Domain(ErrorCode::STALE_WORK_ATTEMPT, "Unauthorized attempt"));
             }
             tx.execute("UPDATE work SET attempt=? WHERE work_id=?", params![attempt, work_id.to_string()])?;
             work.attempt = attempt;
         }
         if work.kind==WorkKind::JudgeTournament || (work.kind==WorkKind::Reply && work.round.is_some()) {
-            let ms=if work.kind==WorkKind::JudgeTournament {constants::TOURNAMENT_JUDGE_DEADLINE_MS}else{constants::TOTAL_TIMEOUT_MS};
+            let ms=if work.kind==WorkKind::JudgeTournament {constants::TOURNAMENT_JUDGE_DEADLINE_MS}else{squad_agents::agents::tournament::generation_timeout_ms(work.max_output_tokens.unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS))};
             let deadline=record.deadline.unwrap_or(group.accepted_at+chrono::Duration::milliseconds(ms as i64));
             tx.execute("UPDATE work SET execution_deadline=COALESCE(execution_deadline,?) WHERE work_id=?",params![deadline.to_rfc3339(),work_id.to_string()])?;record.deadline=Some(deadline);
         }
@@ -227,7 +243,12 @@ pub fn start(
                 let text = refusal.to_string();
                 let mut failure = error(code, text);
                 failure.work_id = Some(work_id);
-                terminal(tx, group, id, &grant.work, failure.clone())?;
+                if reminder {
+                    // Admission failed before a call. Keep the first completed answer runnable.
+                    tx.execute("UPDATE work SET attempt=? WHERE work_id=?", params![original_attempt, work_id.to_string()])?;
+                } else {
+                    terminal(tx, group, id, &grant.work, failure.clone())?;
+                }
                 Ok(RequestResult::Rejected { request_id: id, error: failure })
             },
             Err(e) => Err(e),
@@ -286,4 +307,34 @@ pub fn executor_call_failure(attempt: u32) -> ExecutorCallFailure {
     } else {
         ExecutorCallFailure::Missing
     }
+}
+
+/// Persist actual cooldown time as a bounded, per-attempt deadline extension.
+#[allow(clippy::too_many_arguments)]
+pub fn credit_rate_limit_wait(
+    store: &Store,
+    owner: ExecutorKey,
+    work_id: WorkId,
+    attempt: u32,
+    fence: u64,
+    epoch: u64,
+    waited_ms: u64,
+) -> Result<CommitOutcome> {
+    let id = EventId::new();
+    let digest = squad_store::commit::digest(&(work_id, attempt, fence, epoch, waited_ms))?;
+    store.commit(id, serde_json::to_string(&owner)?, digest, move |tx, group| {
+        let work = squad_store::work::check_fence(tx, work_id, &owner, attempt, fence, epoch, group.accepted_at)?;
+        let started: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE work_id=? AND attempt=? AND epoch=? AND ended_at IS NULL)", params![work_id.to_string(), attempt, epoch as i64], |r| r.get(0))?;
+        if work.kind != WorkKind::Reply || work.contest_id.is_none() || work.round.is_none() || !started {
+            return Err(super::authorization::forbidden());
+        }
+        let (deadline, prior): (String, u32) = tx.query_row(
+            "SELECT execution_deadline,CASE WHEN json_extract(scheduling_meta,'$.tournamentWaitAttempt')=? THEN COALESCE(json_extract(scheduling_meta,'$.tournamentWaitMs'),0) ELSE 0 END FROM work WHERE work_id=?",
+            params![attempt, work_id.to_string()], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        let credited = (waited_ms.min(180_000) as u32).max(prior);
+        let deadline: DateTime = deadline.parse().map_err(|_| StoreError::Unavailable)?;
+        let deadline = deadline + chrono::Duration::milliseconds((credited - prior) as i64);
+        tx.execute("UPDATE work SET execution_deadline=?,scheduling_meta=json_set(scheduling_meta,'$.tournamentWaitAttempt',?,'$.tournamentWaitMs',?) WHERE work_id=?", params![deadline.to_rfc3339(), attempt, credited, work_id.to_string()])?;
+        Ok(group.accepted(id))
+    })
 }

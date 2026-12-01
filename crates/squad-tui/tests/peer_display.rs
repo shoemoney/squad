@@ -214,8 +214,8 @@ fn peer_round_progress_and_grouped_verdict_use_committed_ballots() {
         .iter_mut()
         .find(|e| e.nick == "alpha")
         .unwrap();
-    winner.text = "Noted.".into();
-    assert_eq!(view.champion_answer(), Some("Did not answer"));
+    winner.text = "Did not answer: Noted.".into();
+    assert_eq!(view.champion_answer(), Some("Did not answer: Noted."));
     view.rounds
         .last_mut()
         .unwrap()
@@ -341,7 +341,7 @@ fn failed_ballots_and_judge_tie_critique_are_explicit() {
 }
 
 #[test]
-fn retained_future_work_champion_is_compared_with_its_own_previous_entry() {
+fn retained_champion_text_and_label_are_preserved_without_reclassification() {
     use squad_tui::widgets::tournament::{Entry, Ranking, Round, TournamentView};
     let round = |number, text: String| Round {
         number,
@@ -370,7 +370,11 @@ fn retained_future_work_champion_is_compared_with_its_own_previous_entry() {
         ],
         ..Default::default()
     };
-    assert_eq!(view.champion_answer(), Some("Did not answer"));
+    let accepted = view.rounds[1].entries[0].text.clone();
+    assert_eq!(view.champion_answer(), Some(accepted.as_str()));
+    let labelled = format!("Did not answer: {accepted}");
+    view.rounds[1].entries[0].text = labelled.clone();
+    assert_eq!(view.champion_answer(), Some(labelled.as_str()));
     view.rounds[1].entries[0].text = "Use stderr.".into();
     assert_eq!(view.champion_answer(), Some("Use stderr."));
 }

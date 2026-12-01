@@ -95,23 +95,13 @@ pub struct TournamentRects {
 impl TournamentView {
     pub fn champion_answer(&self) -> Option<&str> {
         let champion = self.champion.as_ref()?;
-        let mut answers = self
-            .rounds
+        self.rounds
             .iter()
             .rev()
             .filter(|r| !r.ranking.is_empty())
-            .filter_map(|r| r.entries.iter().find(|e| &e.nick == champion));
-        let answer = answers.next()?;
-        let previous = answers.next().map(|e| e.text.as_str());
-        Some(
-            if answer.text.is_empty()
-                || squad_core::export::result::is_tournament_non_answer(&answer.text, previous)
-            {
-                "Did not answer"
-            } else {
-                answer.text.as_str()
-            },
-        )
+            .filter_map(|r| r.entries.iter().find(|e| &e.nick == champion))
+            .next()
+            .map(|answer| answer.text.as_str())
     }
     pub fn missing_votes(&self) -> String {
         self.rounds

@@ -206,7 +206,7 @@ impl Router {
                                 let work_id:String=tx.query_row("SELECT work_id FROM work WHERE contest_id=? AND round=? AND replay=? AND target=?",params![contest.to_string(),s.round,s.replay,nick.as_str()],|r|r.get(0))?;
                                 let mut w=squad_store::work::template(tx,work_id.parse().map_err(|_|gate::invalid())?)?.ok_or_else(gate::invalid)?.0;
                                 w.attempt=tx.query_row("SELECT MAX(attempt,1) FROM work WHERE work_id=?",[work_id],|r|r.get(0))?;
-                                let entry=TournamentEntry{generation:GenerationIdentity{work_id:w.work_id,message_id:w.message_id,trigger_event_id:w.trigger_event_id,attempt:w.attempt},contest_id:contest,round:s.round,replay:s.replay,entrant:nick.clone(),outcome:super::rounds::forfeit(ForfeitReason::Error)};
+                                let entry=TournamentEntry{generation:GenerationIdentity{work_id:w.work_id,message_id:w.message_id,trigger_event_id:w.trigger_event_id,attempt:w.attempt},contest_id:contest,round:s.round,replay:s.replay,entrant:nick.clone(),outcome:gate::entry_forfeit(tx,&w,group.accepted_at)?};
                                 let event=gate::emit(tx,group,id,contest,EnvelopePayload::TournamentEntry(entry))?;
                                 tx.execute("UPDATE work SET status='failed',runnable=0,lease_fence=lease_fence+1,completed_event_seq=? WHERE work_id=? AND status IN ('queued','running')",params![event.commit.seq.get(),w.work_id.to_string()])?;
                                 squad_store::accounting::release_unstarted_work(tx,w.work_id)?;

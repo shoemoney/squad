@@ -300,6 +300,7 @@ pub fn repair_exhaustion(attempts: usize) -> Vec<ResponseTemplate> {
 /// Drop aborts its task, so paused or cancelled tests cannot leak background work.
 pub struct FragmentedPeer {
     pub base_url: String,
+    pub requests: Arc<std::sync::atomic::AtomicUsize>,
     task: JoinHandle<()>,
 }
 impl Drop for FragmentedPeer {
@@ -309,33 +310,32 @@ impl Drop for FragmentedPeer {
 }
 impl FragmentedPeer {
     pub async fn start(fragments: Vec<Vec<u8>>, pause: Duration, disconnect: bool) -> Self {
+        Self::start_with_rejections(fragments, pause, disconnect, 0).await
+    }
+    pub async fn start_with_rejections(
+        fragments: Vec<Vec<u8>>,
+        pause: Duration,
+        disconnect: bool,
+        rejections: usize,
+    ) -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let base_url = format!("http://{}/api/v1/", listener.local_addr().unwrap());
+        let requests = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let counted = requests.clone();
         let task = tokio::spawn(async move {
-            let (mut socket, _) = listener.accept().await.unwrap();
-            // Consume headers and request body before responding (avoid TCP reset).
-            let mut received = Vec::new();
-            loop {
-                let mut buf = [0; 4096];
-                let n = socket.read(&mut buf).await.unwrap();
-                if n == 0 {
+            for _ in 0..rejections {
+                let (mut socket, _) = listener.accept().await.unwrap();
+                if !Self::consume_request(&mut socket).await {
                     return;
                 }
-                received.extend_from_slice(&buf[..n]);
-                if let Some(end) = received.windows(4).position(|w| w == b"\r\n\r\n") {
-                    let headers = String::from_utf8_lossy(&received[..end]).to_ascii_lowercase();
-                    let length = headers
-                        .lines()
-                        .find_map(|l| {
-                            l.strip_prefix("content-length:")
-                                .and_then(|n| n.trim().parse::<usize>().ok())
-                        })
-                        .unwrap_or(0);
-                    if received.len() >= end + 4 + length {
-                        break;
-                    }
-                }
+                counted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                if socket.write_all(b"HTTP/1.1 429 Too Many Requests\r\nRetry-After: 60\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").await.is_err() { return; }
             }
+            let (mut socket, _) = listener.accept().await.unwrap();
+            if !Self::consume_request(&mut socket).await {
+                return;
+            }
+            counted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             if socket.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n").await.is_err() { return; }
             for fragment in fragments {
                 if fragment.is_empty() {
@@ -360,6 +360,35 @@ impl FragmentedPeer {
                 let _ = socket.write_all(b"0\r\n\r\n").await;
             }
         });
-        Self { base_url, task }
+        Self {
+            base_url,
+            requests,
+            task,
+        }
+    }
+    async fn consume_request(socket: &mut tokio::net::TcpStream) -> bool {
+        // Consume headers and request body before responding (avoid TCP reset).
+        let mut received = Vec::new();
+        loop {
+            let mut buf = [0; 4096];
+            let n = socket.read(&mut buf).await.unwrap();
+            if n == 0 {
+                return false;
+            }
+            received.extend_from_slice(&buf[..n]);
+            if let Some(end) = received.windows(4).position(|w| w == b"\r\n\r\n") {
+                let headers = String::from_utf8_lossy(&received[..end]).to_ascii_lowercase();
+                let length = headers
+                    .lines()
+                    .find_map(|l| {
+                        l.strip_prefix("content-length:")
+                            .and_then(|n| n.trim().parse::<usize>().ok())
+                    })
+                    .unwrap_or(0);
+                if received.len() >= end + 4 + length {
+                    return true;
+                }
+            }
+        }
     }
 }

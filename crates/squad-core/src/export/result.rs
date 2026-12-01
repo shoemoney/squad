@@ -582,7 +582,13 @@ fn tournament_answer(body: &str) -> String {
             .unwrap_or(answer)
             .trim_end_matches('\n')
             .lines()
-            .map(|line| line.strip_prefix("> ").unwrap_or(line))
+            .map(|line| {
+                if line == ">" {
+                    ""
+                } else {
+                    line.strip_prefix("> ").unwrap_or(line)
+                }
+            })
             .collect::<Vec<_>>()
             .join("\n")
     } else {
@@ -644,25 +650,8 @@ fn tournament(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         .filter(|s| s.title.starts_with("Round ") && s.title.contains(&format!("· {name} ·")))
         .collect::<Vec<_>>();
     let answer = answers.last().copied();
-    let previous = answers
-        .iter()
-        .rev()
-        .nth(1)
-        .map(|s| tournament_answer(&s.body));
-    let final_answer = answer.map_or_else(
-        || "Did not answer".into(),
-        |a| {
-            let text = tournament_answer(&a.body);
-            if (is_tournament_non_answer(&text, previous.as_deref())
-                && !text.starts_with("Did not answer:"))
-                || text.starts_with("Forfeit:")
-            {
-                format!("Did not answer: {text}")
-            } else {
-                text
-            }
-        },
-    );
+    let final_answer =
+        answer.map_or_else(|| "Did not answer".into(), |a| tournament_answer(&a.body));
     let _ = write!(body, "### Champion's final answer\n\n{final_answer}\n");
     let rankings = doc.prefixed("Accepted ranking").count();
     let rounds = doc
