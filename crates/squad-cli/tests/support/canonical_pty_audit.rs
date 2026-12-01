@@ -318,15 +318,13 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
     drop(pty);
     assert!(integrity_ok(root.path()));
     let mut recovered = Pty::spawn(root.path(), Some(&server), &extra);
-    // Durable plan chains restore the prior result choices on reopening. Return
-    // to the composer before checking the ordinary reply resumed underneath it.
-    recovered.wait_for("restored result choices", |screen| {
-        screen.contains("Now what?") && screen.contains("normal prompt")
-    });
-    recovered.send(b"\x01");
+    // The theme branch's authoritative restore keeps historical results from
+    // masking newer ordinary work. Recovery must be visible without dismissing
+    // a stale result menu; the historical chain remains saved.
     recovered.wait_for("recovered work", |screen| {
         screen.contains("AUDIT_RECOVERED")
     });
+    assert!(!recovered.contents().contains("Now what?"));
     recovered.send(b"\x03");
     assert_eq!(recovered.wait_exit().exit_code(), 0);
     assert_restored(&recovered);
