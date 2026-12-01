@@ -12,10 +12,17 @@ pub fn entry(
         replay: grant.work.replay.ok_or(ReaderError::NotRunnable)?,
         entrant,
         outcome: DebateTurnOutcome::Completed {
-            content: if is_acknowledgement(&output.content) {
-                format!("Did not answer: {}", output.content)
-            } else {
-                output.content
+            content: {
+                let text = if is_acknowledgement(&output.content) {
+                    format!("Did not answer: {}", output.content)
+                } else {
+                    output.content
+                };
+                if output.finish_reason == FinishReason::Length {
+                    format!("Cut off by output limit: {text}")
+                } else {
+                    text
+                }
             },
             model: grant.binding.model.clone(),
             finish_reason: output.finish_reason,
@@ -67,9 +74,101 @@ pub fn is_acknowledgement(text: &str) -> bool {
         })
 }
 
+/// A substantial shrink is evidence only when the text also defers the task.
+pub fn is_non_answer(text: &str, previous: Option<&str>) -> bool {
+    if is_acknowledgement(text) {
+        return true;
+    }
+    let words = text.split_whitespace().count();
+    let Some(previous) = previous else {
+        return false;
+    };
+    if words == 0 || words.saturating_mul(3) >= previous.split_whitespace().count() {
+        return false;
+    }
+    let text = text.to_lowercase().replace('’', "'");
+    let future = [
+        "next prompt",
+        "next task",
+        "next entry task",
+        "when the prompt",
+        "when you provide",
+        "once you provide",
+        "when it arrives",
+        "await the",
+        "awaiting the",
+        "next round",
+        "ready for round",
+    ]
+    .iter()
+    .any(|phrase| text.contains(phrase));
+    let acknowledgement = [
+        "noted",
+        "received",
+        "acknowledged",
+        "understood",
+        "ready for round",
+        "ready to",
+        "i will",
+        "i'll",
+        "i am prepared",
+        "i'm prepared",
+    ]
+    .iter()
+    .any(|phrase| text.contains(phrase));
+    // Concrete plan structure is an attempt, even if it promises later refinement.
+    let concrete = ["milestone 1", "phase 1:", "week 1:", "1. ", "- [ ]", "```"]
+        .iter()
+        .any(|phrase| text.contains(phrase));
+    future && acknowledgement && !concrete
+}
+
+pub async fn previous_entry(
+    context: &AgentContext,
+    grant: &ExecutionGrant,
+) -> Result<Option<String>, ReaderError> {
+    let history = crate::context::read_history(context, grant)
+        .await
+        .map_err(|_| ReaderError::NotRunnable)?;
+    Ok(history.iter().rev().find(|entry| matches!(&entry.meta,
+        HistoryMetadata::Attributed { author: Actor::Member(nick), projection_key, .. }
+            if grant.owner == ExecutorKey::Member(nick.clone()) && projection_key.as_str() == "tournament.entry"))
+        .map(|entry| entry.content.clone()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn relative_shrink_requires_future_work_language() {
+        let previous = "A complete deliverable with milestones and verification. ".repeat(100);
+        for words in [9, 35, 93, 189, 23] {
+            let mut text = "Noted; ready for round two; next prompt requested now"
+                .split_whitespace()
+                .take(words)
+                .collect::<Vec<_>>();
+            while text.len() < words {
+                text.push("acknowledged");
+            }
+            let text = text.join(" ");
+            assert_eq!(text.split_whitespace().count(), words);
+            assert!(is_non_answer(&text, Some(&previous)), "{words}: {text}");
+        }
+        for text in [
+            "Use stderr.",
+            "Deploy in stages, verify each stage, and roll back on errors.",
+            "Milestone 1: ship diagnostics. I will refine this when the next prompt arrives.",
+        ] {
+            assert!(!is_non_answer(text, Some(&previous)), "{text}");
+        }
+        let long = format!(
+            "I will answer when the next prompt arrives. {}",
+            "acknowledged ".repeat(100)
+        );
+        let same_size = long.clone();
+        assert!(!is_non_answer(&long, Some(&same_size)));
+        assert!(!is_non_answer(&long, None));
+    }
     #[test]
     fn detects_only_bare_acknowledgements() {
         for text in [

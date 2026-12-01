@@ -121,6 +121,31 @@ pub async fn member_messages(
     context_limit: u64,
     output_reservation: u64,
 ) -> Result<Vec<ChatMessage>, ContextError> {
+    member_messages_with_visible_limit(
+        context,
+        grant,
+        prompt,
+        context_limit,
+        output_reservation,
+        u64::from(
+            grant
+                .work
+                .max_output_tokens
+                .unwrap_or(constants::REPLY_VISIBLE_TOKENS),
+        ),
+    )
+    .await
+}
+
+/// The adapter supplies the model-clamped visible allowance separately from reasoning.
+pub async fn member_messages_with_visible_limit(
+    context: &AgentContext,
+    grant: &ExecutionGrant,
+    prompt: &MemberPrompt,
+    context_limit: u64,
+    output_reservation: u64,
+    visible_limit: u64,
+) -> Result<Vec<ChatMessage>, ContextError> {
     let history = read_history(context, grant).await?;
     if grant.work.kind == WorkKind::Reply
         && grant.work.round.is_none()
@@ -158,6 +183,8 @@ pub async fn member_messages(
             .get("tournament_frozen_instruction")
             .ok_or(ContextError::InvalidWork)?
             .clone();
+        system = without_room_default(system);
+        task = without_room_default(task);
         // Older admitted contests retain instructions frozen before the question
         // was embedded. Their authenticated setup remains in scoped history.
         if let Some(setup) = history.iter().find(|entry| {
@@ -181,6 +208,7 @@ pub async fn member_messages(
                 task.push_str(&entry.content);
             }
         }
+        task.push_str(&format!("\n\nFollow the original task's requested length and depth. This tournament entry has no 500-word room default. Upper bound: {} words, within {} visible output tokens; use fewer words if the task asks for brevity.", (visible_limit / 2).max(1), visible_limit));
         task.push_str("\n\nGive your complete improved answer to the original question now. Do not acknowledge the result or announce readiness.");
         if grant.work.attempt > 1 {
             task.push_str(
@@ -255,6 +283,19 @@ pub async fn member_messages(
     enforce_budget(&messages, allowed)?;
     Ok(messages)
 }
+fn without_room_default(mut text: String) -> String {
+    for (start, end) in [
+        ("Keep ordinary replies within ", " words."),
+        ("Answer the delivered tournament prompt within ", "words."),
+    ] {
+        if let Some(from) = text.find(start)
+            && let Some(length) = text[from..].find(end)
+        {
+            text.replace_range(from..from + length + end.len(), "");
+        }
+    }
+    text
+}
 pub fn enforce_budget(messages: &[ChatMessage], allowed: u64) -> Result<(), ContextError> {
     let estimated = estimate(messages);
     if estimated > allowed {
@@ -284,4 +325,23 @@ pub fn judge_messages(
     ];
     enforce_budget(&messages, input_budget(context_limit, output_reservation))?;
     Ok(messages)
+}
+
+#[cfg(test)]
+mod tournament_length_tests {
+    use super::*;
+    #[test]
+    fn ordinary_room_limit_is_removed_from_retained_tournament_prompts() {
+        let system = "Rules. Keep ordinary replies within 500 words. Contest prompts supply the applicable turn limit. Other rules.";
+        assert_eq!(
+            without_room_default(system.into()),
+            "Rules.  Contest prompts supply the applicable turn limit. Other rules."
+        );
+        assert_eq!(
+            without_room_default(
+                "Answer the delivered tournament prompt within 500\nwords. Answer now.".into()
+            ),
+            " Answer now."
+        );
+    }
 }

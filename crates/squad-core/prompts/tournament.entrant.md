@@ -1,8 +1,9 @@
 You are entering round {{round}} of elimination tournament
 {{contest_id}}. There are {{entrants_remaining}} entrants remaining.
 
-Answer the delivered tournament prompt within {{room_word_limit}}
-words. A judge ranks every answer, and exactly one entrant, the
+Follow the delivered task's requested length and depth. The current entry
+instruction supplies an upper word bound derived from its output-token limit.
+The ordinary room's {{room_word_limit}}-word default does not apply here. A judge ranks every answer, and exactly one entrant, the
 lowest-ranked, is eliminated each round. Continue until one champion
 remains.
 

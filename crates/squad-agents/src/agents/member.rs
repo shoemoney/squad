@@ -1,7 +1,7 @@
 //! Reply and debate-turn adapter; scheduling and transitions remain router-owned.
 use super::*;
 use crate::{
-    context::{ContextError, MemberPrompt, member_messages},
+    context::{ContextError, MemberPrompt, member_messages_with_visible_limit},
     worker::{ExecutionFuture, WorkExecutor, start_attempt_sized},
 };
 
@@ -33,6 +33,18 @@ impl MemberExecutor {
         request
     }
 }
+fn visible_tokens(request: &ChatRequest) -> u64 {
+    let reasoning = if request.supports_reasoning {
+        constants::reasoning_budget(request.reasoning_effort)
+    } else {
+        0
+    };
+    u64::from(
+        request
+            .visible_ceiling
+            .min(request.published_output_limit.saturating_sub(reasoning)),
+    )
+}
 impl WorkExecutor for MemberExecutor {
     fn estimate_input<'a>(
         &'a self,
@@ -45,12 +57,13 @@ impl WorkExecutor for MemberExecutor {
             }
             let request = self.shaped(grant);
             let reservation = request.body().ok()?["max_tokens"].as_u64()?;
-            let messages = member_messages(
+            let messages = member_messages_with_visible_limit(
                 context,
                 grant,
                 &self.prompt,
                 self.context_length,
                 reservation,
+                visible_tokens(&request),
             )
             .await
             .ok()?;
@@ -83,12 +96,13 @@ impl WorkExecutor for MemberExecutor {
                 let reservation = body["max_tokens"]
                     .as_u64()
                     .ok_or(ReaderError::NotRunnable)?;
-                request.messages = match member_messages(
+                request.messages = match member_messages_with_visible_limit(
                     context,
                     &grant,
                     &self.prompt,
                     self.context_length,
                     reservation,
+                    visible_tokens(&request),
                 )
                 .await
                 {
@@ -143,12 +157,17 @@ impl WorkExecutor for MemberExecutor {
                     other => (other, std::time::Duration::ZERO),
                 };
                 match outcome {
-                    Ok(output) => {
-                        if grant.work.kind == WorkKind::Reply
-                            && grant.work.round.is_some()
-                            && grant.work.attempt < u32::from(constants::REPLY_ATTEMPTS)
-                            && super::tournament::is_acknowledgement(&output.content)
-                        {
+                    Ok(mut output) => {
+                        let tournament =
+                            grant.work.kind == WorkKind::Reply && grant.work.round.is_some();
+                        let non_answer = if tournament {
+                            let previous =
+                                super::tournament::previous_entry(context, &grant).await?;
+                            super::tournament::is_non_answer(&output.content, previous.as_deref())
+                        } else {
+                            false
+                        };
+                        if non_answer && grant.work.attempt < u32::from(constants::REPLY_ATTEMPTS) {
                             let mut reminder = grant.clone();
                             reminder.work.attempt += 1;
                             let input_tokens = self.estimate_input(context, &reminder).await;
@@ -160,6 +179,9 @@ impl WorkExecutor for MemberExecutor {
                             )
                             .await?;
                             continue;
+                        }
+                        if non_answer {
+                            output.content = format!("Did not answer: {}", output.content);
                         }
                         let payload = match &grant.work.target {
                             Target::Member(entrant)

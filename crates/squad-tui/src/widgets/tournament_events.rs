@@ -76,9 +76,21 @@ impl TournamentView {
                     .find(|s| s.nick == e.entrant.as_str())
                 {
                     match &e.outcome {
-                        DebateTurnOutcome::Completed { content, .. } => {
-                            slot.text = content.clone();
-                            slot.status = if content.starts_with("Did not answer:") {
+                        DebateTurnOutcome::Completed {
+                            content,
+                            finish_reason,
+                            ..
+                        } => {
+                            slot.text = if *finish_reason == FinishReason::Length
+                                && !content.starts_with("Cut off by output limit:")
+                            {
+                                format!("Cut off by output limit: {content}")
+                            } else {
+                                content.clone()
+                            };
+                            slot.status = if *finish_reason == FinishReason::Length {
+                                "cut off"
+                            } else if content.starts_with("Did not answer:") {
                                 "did not answer"
                             } else {
                                 "complete"
@@ -112,8 +124,17 @@ impl TournamentView {
                     })
                     .collect();
                 if let Some(peer) = &r.peer {
-                    round.peer_summary =
-                        Some(squad_core::export::tournament_votes::participation(peer));
+                    round.peer_summary = Some({
+                        let participation =
+                            squad_core::export::tournament_votes::participation(peer);
+                        let missing =
+                            squad_core::export::tournament_votes::missing_votes(peer, r.round);
+                        if missing.is_empty() {
+                            participation
+                        } else {
+                            format!("{participation} Missing votes: {missing}.")
+                        }
+                    });
                     round.elimination = r.ranking.last().map(|last| {
                         format!(
                             "Eliminated: @{} · {}",

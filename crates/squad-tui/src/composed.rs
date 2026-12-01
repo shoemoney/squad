@@ -1057,10 +1057,15 @@ impl Composed {
                         let mut view = view.clone();
                         widgets::tournament::progress::prepare(&mut view, session, expanded);
                         if !expanded {
-                            lines.push(
-                                view.peer_verdict()
-                                    .unwrap_or_else(|| "Peer tournament".into()),
-                            );
+                            let verdict = view
+                                .peer_verdict()
+                                .unwrap_or_else(|| "Peer tournament".into());
+                            let missing = view.missing_votes();
+                            lines.push(if missing.is_empty() {
+                                verdict
+                            } else {
+                                format!("{verdict} · {missing}")
+                            });
                             if view.champion.is_some() {
                                 lines.push(format!(
                                     "Champion's final answer: {}",

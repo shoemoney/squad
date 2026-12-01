@@ -95,22 +95,31 @@ pub struct TournamentRects {
 impl TournamentView {
     pub fn champion_answer(&self) -> Option<&str> {
         let champion = self.champion.as_ref()?;
-        self.rounds
+        let mut answers = self
+            .rounds
             .iter()
             .rev()
-            .find(|r| !r.ranking.is_empty())?
-            .entries
+            .filter(|r| !r.ranking.is_empty())
+            .filter_map(|r| r.entries.iter().find(|e| &e.nick == champion));
+        let answer = answers.next()?;
+        let previous = answers.next().map(|e| e.text.as_str());
+        Some(
+            if answer.text.is_empty()
+                || squad_core::export::result::is_tournament_non_answer(&answer.text, previous)
+            {
+                "Did not answer"
+            } else {
+                answer.text.as_str()
+            },
+        )
+    }
+    pub fn missing_votes(&self) -> String {
+        self.rounds
             .iter()
-            .find(|e| &e.nick == champion)
-            .map(|e| {
-                if e.text.is_empty()
-                    || squad_core::export::result::is_tournament_acknowledgement(&e.text)
-                {
-                    "Did not answer"
-                } else {
-                    e.text.as_str()
-                }
-            })
+            .filter_map(|r| r.peer_summary.as_deref())
+            .filter_map(|s| s.split_once("Missing votes: ").map(|(_, missing)| missing))
+            .collect::<Vec<_>>()
+            .join(" ")
     }
     pub fn peer_verdict(&self) -> Option<String> {
         if self.judge_model != "peers" {

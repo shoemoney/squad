@@ -82,7 +82,19 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
                 ),
             );
             match &e.outcome {
-                DebateTurnOutcome::Completed { content, .. } => paragraph(out, content),
+                DebateTurnOutcome::Completed {
+                    content,
+                    finish_reason,
+                    ..
+                } => {
+                    if *finish_reason == FinishReason::Length
+                        && !content.starts_with("Cut off by output limit:")
+                    {
+                        paragraph(out, &format!("Cut off by output limit: {content}"));
+                    } else {
+                        paragraph(out, content);
+                    }
+                }
                 DebateTurnOutcome::Forfeit { text, .. } => {
                     paragraph(out, &format!("Forfeit: {text}"))
                 }
@@ -95,6 +107,10 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
             );
             if let Some(peer) = &r.peer {
                 super::tournament_votes::render(out, peer);
+                let missing = super::tournament_votes::missing_votes(peer, r.round);
+                if !missing.is_empty() {
+                    paragraph(out, &format!("Missing votes: {missing}."));
+                }
             }
             if let Some(peer) = &r.peer {
                 for row in &r.ranking {

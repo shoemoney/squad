@@ -7,7 +7,9 @@
 //! appendix. A contest that did not finish is labelled PARTIAL at the top.
 use serde_json::Value;
 /// Shared classification for rendering retained tournament entries.
-pub use squad_agents::agents::tournament::is_acknowledgement as is_tournament_acknowledgement;
+pub use squad_agents::agents::tournament::{
+    is_acknowledgement as is_tournament_acknowledgement, is_non_answer as is_tournament_non_answer,
+};
 use squad_protocol::ContestKind;
 use std::fmt::Write;
 
@@ -589,7 +591,16 @@ fn tournament(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
                 .find(|l| l.starts_with("Entrants voted:") || l.starts_with("Jury: peers"))
         })
         .unwrap_or("");
+    let missing_votes = doc
+        .prefixed("Accepted ranking")
+        .flat_map(|s| s.body.lines())
+        .filter(|line| line.starts_with("Missing votes:"))
+        .collect::<Vec<_>>()
+        .join(" ");
     let mut body = format!("**Champion:** {champ}\n\n");
+    if !missing_votes.is_empty() {
+        let _ = writeln!(body, "{missing_votes}\n");
+    }
     if !jury.is_empty() {
         let _ = writeln!(body, "{jury}\n");
     }
@@ -609,16 +620,21 @@ fn tournament(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     if !table.is_empty() {
         let _ = write!(body, "### Final placements\n\n{table}\n\n");
     }
-    let answer = doc
+    let answers = doc
         .secs
         .iter()
-        .rev()
-        .find(|s| s.title.starts_with("Round ") && s.title.contains(&format!("· {name} ·")));
+        .filter(|s| s.title.starts_with("Round ") && s.title.contains(&format!("· {name} ·")))
+        .collect::<Vec<_>>();
+    let answer = answers.last().copied();
+    let previous = answers.iter().rev().nth(1).map(|s| clean(&s.body));
     let final_answer = answer.map_or_else(
         || "Did not answer".into(),
         |a| {
             let text = clean(&a.body);
-            if is_tournament_acknowledgement(&text) || text.starts_with("Forfeit:") {
+            if (is_tournament_non_answer(&text, previous.as_deref())
+                && !text.starts_with("Did not answer:"))
+                || text.starts_with("Forfeit:")
+            {
                 format!("Did not answer: {text}")
             } else {
                 text
@@ -638,12 +654,17 @@ fn tournament(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     }
     Some(Parts {
         summary: format!(
-            "{name} won the tournament after {} ({rankings} accepted rankings, including replays).{} Champion's final answer: {}",
+            "{name} won the tournament after {} ({rankings} accepted rankings, including replays).{}{} Champion's final answer: {}",
             plural(rounds, "elimination round", "elimination rounds"),
             if jury.is_empty() {
                 String::new()
             } else {
                 format!(" {final_vote}")
+            },
+            if missing_votes.is_empty() {
+                String::new()
+            } else {
+                format!(" {missing_votes}")
             },
             final_answer
         ),

@@ -33,6 +33,15 @@ pub fn participation(p: &TournamentPeerRound) -> String {
         p.rule.split(';').next().unwrap_or(&p.rule)
     )
 }
+/// Public participation gaps belong in the result, including earlier rounds.
+pub fn missing_votes(p: &TournamentPeerRound, round: u32) -> String {
+    p.ballots
+        .iter()
+        .filter(|b| b.response.is_none())
+        .map(|b| format!("{} did not vote in round {round}", b.voter))
+        .collect::<Vec<_>>()
+        .join("; ")
+}
 pub fn elimination(p: &TournamentPeerRound) -> String {
     if p.rule == "mean" || p.rule == "median" {
         format!("lowest {}", p.rule)

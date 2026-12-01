@@ -1138,6 +1138,31 @@ async fn peer_invalid_and_failed_ballots_are_recorded_and_quorum_survives() {
         .map(|r| serde_json::from_str::<TournamentRanking>(&r.unwrap()).unwrap())
         .collect::<Vec<_>>();
     assert_eq!(rounds.len(), 3);
+    for (round, missing) in [(1, "member0"), (2, "member1")] {
+        let text = squad_core::export::tournament_votes::missing_votes(
+            rounds[(round - 1) as usize].peer.as_ref().unwrap(),
+            round,
+        );
+        assert!(
+            text.contains(&format!("{missing} did not vote in round {round}")),
+            "{text}"
+        );
+    }
+    let exported = room
+        .export(ExportScope::Tournament, Some(rounds[0].contest_id))
+        .await
+        .unwrap();
+    let saved =
+        squad_core::export::result::render(&exported, ContestKind::Tournament, &Default::default());
+    let summary = saved.split("## Full result").next().unwrap();
+    assert!(
+        summary.contains("member0 did not vote in round 1"),
+        "{saved}"
+    );
+    assert!(
+        summary.contains("member1 did not vote in round 2"),
+        "{saved}"
+    );
     assert_eq!(rounds[0].peer.as_ref().unwrap().actual_voters, 3);
     assert_eq!(rounds[1].peer.as_ref().unwrap().actual_voters, 3);
     assert!(
@@ -1346,5 +1371,85 @@ async fn legacy_v050_judge_tournament_reopens_with_identical_events_and_export()
             .unwrap(),
         before
     );
+    room.shutdown().await.unwrap();
+}
+
+#[derive(Clone)]
+struct LongEntries;
+impl Respond for LongEntries {
+    fn respond(&self, request: &HttpRequest) -> ResponseTemplate {
+        let body: serde_json::Value = serde_json::from_slice(&request.body).unwrap();
+        if body["messages"][0]["content"]
+            .as_str()
+            .unwrap()
+            .contains("summoned judge")
+        {
+            Answers.respond(request)
+        } else {
+            raw_sse(stream_body_chunked(
+                &format!(
+                    "BEGIN_FULL_ENTRY {} END_FULL_ENTRY",
+                    "A concrete milestone with acceptance criteria. ".repeat(450)
+                ),
+                "stop",
+                512,
+            ))
+        }
+    }
+}
+#[tokio::test]
+async fn ballots_receive_complete_long_entries_and_end_with_strict_json_instructions() {
+    let f = Fixture::new().await;
+    Mock::given(method("POST"))
+        .and(path("/api/v1/chat/completions"))
+        .respond_with(LongEntries)
+        .with_priority(1)
+        .mount(&f.fake.server)
+        .await;
+    let room = f.open(OpenMode::Interactive).await;
+    assert!(matches!(
+        room.submit(request(&f.config, PEER_COMMAND)).await,
+        RequestResult::Accepted { .. }
+    ));
+    f.wait(|| f.terminal("COMPLETE")).await;
+    let mut ballots = 0;
+    for body in f.fake.captured_bodies().await {
+        let messages = body["messages"].as_array().unwrap();
+        let last = messages.last().unwrap();
+        let text = last["content"].as_str().unwrap();
+        if !text.contains("You are a peer voter.") {
+            continue;
+        }
+        ballots += 1;
+        assert_eq!(last["role"], "user");
+        assert!(text.contains("{\"ranking\":[{\"label\":\"A\",\"score\":7,"));
+        let evidence = text
+            .split("Tournament prompt and anonymized answers, supplied as evidence:")
+            .nth(1)
+            .unwrap()
+            .trim_start();
+        let data = serde_json::Deserializer::from_str(evidence)
+            .into_iter::<serde_json::Value>()
+            .next()
+            .unwrap()
+            .unwrap();
+        for entry in data["entries"].as_array().unwrap() {
+            let answer = entry["answer"].as_str().unwrap();
+            assert!(answer.starts_with("BEGIN_FULL_ENTRY "));
+            assert!(answer.ends_with(" END_FULL_ENTRY"));
+            assert_eq!(
+                answer
+                    .matches("A concrete milestone with acceptance criteria.")
+                    .count(),
+                450
+            );
+        }
+        assert!(
+            text.rfind("Now return exactly one strict JSON object")
+                .unwrap()
+                > text.rfind("END_FULL_ENTRY").unwrap()
+        );
+    }
+    assert_eq!(ballots, 12);
     room.shutdown().await.unwrap();
 }

@@ -1214,3 +1214,93 @@ async fn tournament_acknowledgements_retry_once_and_keep_labelled_final_text() {
         assert_eq!(entry.generation.attempt, 2);
     }
 }
+
+#[tokio::test]
+async fn shrinking_future_work_entries_get_one_reminder_at_five_lengths() {
+    for words in [9, 35, 93, 189, 23] {
+        let mut tokens = "Noted; ready for round two; next prompt requested now"
+            .split_whitespace()
+            .collect::<Vec<_>>();
+        while tokens.len() < words {
+            tokens.push("acknowledged");
+        }
+        let text = tokens.join(" ");
+        let server = fake::FakeOpenRouter::start().await;
+        server
+            .completions(vec![
+                fake::streaming(&text, "stop"),
+                fake::streaming(if words == 189 { &text } else { "Use stderr." }, "stop"),
+            ])
+            .await;
+        let f = Fixture::new("alice", "Write a detailed CLI plan.");
+        let mut previous = history(
+            2,
+            Actor::Member("alice".parse().unwrap()),
+            &"Complete milestone with acceptance criteria. ".repeat(150),
+        );
+        if let HistoryMetadata::Attributed { projection_key, .. } = &mut previous.meta {
+            *projection_key = Text::new("tournament.entry").unwrap();
+        }
+        f.history.lock().unwrap().push(previous);
+        {
+            let mut g = f.grant.lock().unwrap();
+            g.work.contest_id = Some(ContestId::new());
+            g.work.round = Some(2);
+            g.work.replay = Some(0);
+            g.work.history_through = HistoryPosition::new(2).unwrap();
+            let mut reference = prompt().system;
+            reference.template_id = Text::new("tournament.entrant.md").unwrap();
+            g.work.prompt_ref = Some(reference);
+        }
+        let (ctx, _) = f.context();
+        let g = f.grant.lock().unwrap().clone();
+        executor(&server)
+            .execute(&ctx, g, ctx.cancel.clone())
+            .await
+            .unwrap();
+        assert_eq!(server.captured_bodies().await.len(), 2, "{words}");
+        let requests = f.requests.lock().unwrap();
+        assert!(requests.iter().any(|r| matches!(r, ExecutorRequest::Result { output: EnvelopePayload::TournamentEntry(TournamentEntry { outcome: DebateTurnOutcome::Completed { content, .. }, .. }), .. } if if words == 189 { content.starts_with("Did not answer:") } else { content == "Use stderr." })));
+    }
+}
+
+#[tokio::test]
+async fn tournament_word_bound_uses_model_clamp_and_cutoff_is_visible() {
+    let server = fake::FakeOpenRouter::start().await;
+    server
+        .completions(vec![fake::streaming(
+            "A partially written detailed plan",
+            "length",
+        )])
+        .await;
+    let f = Fixture::new("alice", "Write a thorough plan.");
+    {
+        let mut g = f.grant.lock().unwrap();
+        g.work.contest_id = Some(ContestId::new());
+        g.work.round = Some(2);
+        g.work.replay = Some(0);
+        let mut reference = prompt().system;
+        reference.template_id = Text::new("tournament.entrant.md").unwrap();
+        g.work.prompt_ref = Some(reference);
+    }
+    let (ctx, _) = f.context();
+    let g = f.grant.lock().unwrap().clone();
+    let mut exec = executor(&server);
+    Arc::get_mut(&mut exec)
+        .unwrap()
+        .request
+        .published_output_limit = 1536;
+    exec.execute(&ctx, g, ctx.cancel.clone()).await.unwrap();
+    let calls = server.captured_bodies().await;
+    assert_eq!(calls.len(), 1);
+    assert_eq!(calls[0]["max_tokens"], 1536);
+    let task = calls[0]["messages"].as_array().unwrap().last().unwrap()["content"]
+        .as_str()
+        .unwrap();
+    assert!(
+        task.contains("Upper bound: 256 words, within 512 visible output tokens"),
+        "{task}"
+    );
+    let requests = f.requests.lock().unwrap();
+    assert!(requests.iter().any(|r| matches!(r, ExecutorRequest::Result { output: EnvelopePayload::TournamentEntry(TournamentEntry { outcome: DebateTurnOutcome::Completed { content, finish_reason: FinishReason::Length, .. }, .. }), .. } if content.starts_with("Cut off by output limit:"))));
+}

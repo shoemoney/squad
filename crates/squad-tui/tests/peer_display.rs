@@ -328,5 +328,49 @@ fn failed_ballots_and_judge_tie_critique_are_explicit() {
     );
     assert!(export::tournament_votes::elimination(&p).contains("quorum"));
     assert!(export::tournament_votes::participation(&p).contains("1 valid ballot."));
+    let missing = export::tournament_votes::missing_votes(&p, 2);
+    assert!(missing.contains(&format!("{} did not vote in round 2", p.ballots[0].voter)));
+    let mut view = squad_tui::widgets::tournament::TournamentView::default();
+    view.rounds.push(squad_tui::widgets::tournament::Round {
+        number: 2,
+        peer_summary: Some(format!("Missing votes: {missing}.")),
+        ..Default::default()
+    });
+    assert!(view.missing_votes().contains("did not vote in round 2"));
     assert!(export::tournament_votes::critiques(&p, &nick("beta")).is_empty());
+}
+
+#[test]
+fn retained_future_work_champion_is_compared_with_its_own_previous_entry() {
+    use squad_tui::widgets::tournament::{Entry, Ranking, Round, TournamentView};
+    let round = |number, text: String| Round {
+        number,
+        entries: vec![Entry {
+            nick: "alpha".into(),
+            text,
+            ..Default::default()
+        }],
+        ranking: vec![Ranking {
+            nick: "alpha".into(),
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    let mut view = TournamentView {
+        champion: Some("alpha".into()),
+        rounds: vec![
+            round(1, "A concrete milestone and acceptance check. ".repeat(100)),
+            round(
+                2,
+                format!(
+                    "Received. I will revise when the next prompt arrives. {}",
+                    "Feedback noted. ".repeat(50)
+                ),
+            ),
+        ],
+        ..Default::default()
+    };
+    assert_eq!(view.champion_answer(), Some("Did not answer"));
+    view.rounds[1].entries[0].text = "Use stderr.".into();
+    assert_eq!(view.champion_answer(), Some("Use stderr."));
 }
