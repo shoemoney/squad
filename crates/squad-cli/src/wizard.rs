@@ -481,6 +481,9 @@ pub async fn run(
         }
         let mut picker = Picker::new(candidates, report, free_only);
         loop {
+            if let Some((_, Some(notice))) = debate_judge(&picker) {
+                picker.message = notice;
+            }
             terminal
                 .draw(|f| picker.render(f.area(), f.buffer_mut()))
                 .map_err(|_| "Cannot draw model picker.")?;
@@ -508,8 +511,7 @@ pub async fn run(
                     KeyCode::Char('?')=>picker.message="Choose 1–12. FREE means zero prompt and completion price. Only busy (rate limited) failures can be selected. Enter saves; q quits.".into(),
                     KeyCode::Enter if picker.valid()=>{
                         let selected:Vec<_>=picker.candidates.iter().zip(&picker.checked).filter_map(|(c,t)|t.then_some(c)).collect();
-                        // Prefer the recommended free judge when it answered, otherwise a selected working model.
-                        let judge=picker.judge.as_ref().filter(|r|r.ok && (!free_only || r.free)).map(|r|r.model.as_str()).unwrap_or(&selected[0].id);
+                        let judge=debate_judge(&picker).expect("valid picker").0;
                         save(&path,&key,&picker.candidates,&picker.checked,judge)?;
                         let selected_names=selected.iter().map(|c|c.nick.to_uppercase()).collect();
                         env.retain(|k,_|!k.starts_with("SQUAD_MODEL_") && k!="SQUAD_JUDGE_FALLBACKS" && member_setting_kept(k,&selected_names));
@@ -540,6 +542,39 @@ fn accepted_scan_config(
     } else {
         accepted
     })
+}
+
+/// Select a scanned judge without adding it to the speaking roster.
+pub fn debate_judge(picker: &Picker) -> Option<(&str, Option<String>)> {
+    let selected: Vec<_> = picker
+        .candidates
+        .iter()
+        .zip(&picker.checked)
+        .filter_map(|(c, checked)| checked.then_some(c))
+        .collect();
+    let outside = |id: &str| !selected.iter().any(|c| c.id == id);
+    let eligible = |r: &&PingResult| r.ok && r.price_known && (!picker.free_only || r.free);
+    let recommended = picker.judge.as_ref().filter(eligible);
+    let spare = recommended.filter(|r| outside(&r.model)).or_else(|| {
+        picker
+            .results
+            .iter()
+            .filter(eligible)
+            .find(|r| outside(&r.model))
+    });
+    let judge = spare
+        .or(recommended)
+        .map(|r| r.model.as_str())
+        .or_else(|| selected.first().map(|c| c.id.as_str()))?;
+    let notice = outside(judge).then(|| {
+        let nick = picker
+            .candidates
+            .iter()
+            .find(|c| c.id == judge)
+            .map_or(judge, |c| c.nick.as_str());
+        format!("{nick} will judge debates; it is not in the room")
+    });
+    Some((judge, notice))
 }
 
 // Fallbacks must be selected seats: configuration resolves these by nick. Never
@@ -717,5 +752,69 @@ mod tests {
         assert_eq!(config.openrouter_base_url, "http://127.0.0.1:9/api/v1/");
         assert_eq!(std::fs::read_to_string(path).unwrap(), original);
         assert_eq!(std::fs::read_dir(root.path()).unwrap().count(), 1);
+    }
+}
+
+#[cfg(test)]
+mod recheck_tests {
+    use super::*;
+    use squad_core::ping::PingReport;
+    #[test]
+    fn small_rosters_prefer_a_working_judge_outside_the_room() {
+        for count in [1, 2, 3, 12] {
+            for recommended in ["ticked", "unticked", "offline"] {
+                let candidates = (0..13)
+                    .map(|i| PickerCandidate {
+                        id: format!("fixture/m{i}"),
+                        nick: format!("m{i}"),
+                        free: true,
+                        note: None,
+                        order: i,
+                        hidden: false,
+                    })
+                    .collect::<Vec<_>>();
+                let mut results = candidates
+                    .iter()
+                    .map(|c| PingResult {
+                        nick: c.nick.clone(),
+                        model: c.id.clone(),
+                        free: true,
+                        price_known: true,
+                        ok: true,
+                        detail: "answered".into(),
+                        response: None,
+                        latency_ms: 0,
+                        cached_age_seconds: None,
+                    })
+                    .collect::<Vec<_>>();
+                let mut judge = results[if recommended == "unticked" { 12 } else { 0 }].clone();
+                judge.nick = "judge".into();
+                judge.ok = recommended != "offline";
+                results.push(judge);
+                let mut picker = Picker::new(
+                    candidates,
+                    PingReport {
+                        models: results,
+                        notice: None,
+                    },
+                    true,
+                );
+                picker.checked = (0..13).map(|i| i < count).collect();
+                let (judge, notice) = debate_judge(&picker).unwrap();
+                assert!(
+                    !picker
+                        .candidates
+                        .iter()
+                        .zip(&picker.checked)
+                        .any(|(c, t)| *t && c.id == judge),
+                    "{count} {recommended}: {judge}"
+                );
+                assert!(
+                    notice
+                        .unwrap()
+                        .contains("will judge debates; it is not in the room")
+                );
+            }
+        }
     }
 }

@@ -76,8 +76,13 @@ async fn shipped_free_config_reaches_a_verdict_for_every_member_pair() {
         ]),
     )
     .unwrap();
+    exercise(cfg, server, true).await;
+}
+
+async fn exercise(mut cfg: config::SquadConfig, server: MockServer, all_pairs: bool) {
+    cfg.openrouter_base_url = format!("{}/api/v1/", server.uri());
     assert_eq!(cfg.budget.daily_max_usd, 0.0);
-    let data=cfg.agents.iter().map(|a|json!({"id":a.model,"name":"Free fixture","context_length":100000,"top_provider":{"max_completion_tokens":4096},"supported_parameters":["response_format","structured_outputs"],"pricing":{"prompt":"0","completion":"0","request":"0"}})).collect::<Vec<_>>();
+    let data=cfg.agents.iter().map(|a| a.model.clone()).chain(std::iter::once(cfg.judge.model.clone())).collect::<std::collections::BTreeSet<_>>().into_iter().map(|model|json!({"id":model,"name":"Free fixture","context_length":100000,"top_provider":{"max_completion_tokens":4096},"supported_parameters":["response_format","structured_outputs"],"pricing":{"prompt":"0","completion":"0","request":"0"}})).collect::<Vec<_>>();
     Mock::given(method("GET"))
         .and(path("/api/v1/models"))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({"data":data})))
@@ -100,6 +105,9 @@ async fn shipped_free_config_reaches_a_verdict_for_every_member_pair() {
     let mut count = 0;
     for (i, a) in cfg.agents.iter().enumerate() {
         for b in cfg.agents.iter().skip(i + 1) {
+            if !all_pairs && (i > 0 || count > 0) {
+                continue;
+            }
             let command = format!("@{} @{} $debate Compare designs @judge", a.nick, b.nick);
             let meta = Default::default();
             let parsed = parse(&command, &meta, &ctx).unwrap();
@@ -109,6 +117,12 @@ async fn shipped_free_config_reaches_a_verdict_for_every_member_pair() {
                         .unwrap(),
                 )
                 .await;
+            if cfg.judge.conflict_fallbacks.is_empty() && cfg.judge.model == a.model {
+                let rendered = format!("{receipt:?}");
+                assert!(rendered.contains("A debate needs a judge that is not debating. Add a third model with /models."), "{rendered}");
+                room.shutdown().await.unwrap();
+                return;
+            }
             assert!(
                 matches!(receipt, RequestResult::Accepted { .. }),
                 "{command}: {receipt:?}"
@@ -141,7 +155,8 @@ async fn shipped_free_config_reaches_a_verdict_for_every_member_pair() {
             count += 1;
         }
     }
-    assert_eq!(count, 21);
+    let expected = if all_pairs { 21 } else { 1 };
+    assert_eq!(count, expected);
     assert_eq!(
         db.query_row(
             "SELECT COUNT(*) FROM events WHERE kind='verdict'",
@@ -149,8 +164,104 @@ async fn shipped_free_config_reaches_a_verdict_for_every_member_pair() {
             |r| r.get::<_, u32>(0)
         )
         .unwrap(),
-        21
+        expected
     );
     assert_eq!(room.state().await.daily_spend.spent_usd, 0.0);
     room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn wizard_two_member_roster_reaches_verdict_with_unticked_judge() {
+    use squad_cli::wizard::{Picker, debate_judge};
+    use squad_core::ping::{PingReport, PingResult};
+    for count in [1, 2, 3, 12] {
+        for recommended in ["ticked", "unticked", "offline"] {
+            let root = tempfile::tempdir().unwrap();
+            let server = MockServer::start().await;
+            let candidates = (0..13)
+                .map(|i| squad_protocol::roster::PickerCandidate {
+                    id: format!("fixture/m{i}"),
+                    nick: format!("m{i}"),
+                    free: true,
+                    note: None,
+                    order: i,
+                    hidden: false,
+                })
+                .collect::<Vec<_>>();
+            let mut results = candidates
+                .iter()
+                .map(|c| PingResult {
+                    nick: c.nick.clone(),
+                    model: c.id.clone(),
+                    free: true,
+                    price_known: true,
+                    ok: true,
+                    detail: "answered".into(),
+                    response: None,
+                    latency_ms: 0,
+                    cached_age_seconds: None,
+                })
+                .collect::<Vec<_>>();
+            let mut judge = results[if recommended == "unticked" { 12 } else { 0 }].clone();
+            judge.nick = "judge".into();
+            judge.ok = recommended != "offline";
+            results.push(judge);
+            let mut picker = Picker::new(
+                candidates,
+                PingReport {
+                    models: results,
+                    notice: None,
+                },
+                true,
+            );
+            picker.checked = (0..13).map(|i| i < count).collect();
+            let (judge, _) = debate_judge(&picker).unwrap();
+            let mut env = BTreeMap::from([
+                ("OPENROUTER_API_KEY".into(), "fixture".into()),
+                (
+                    "OPENROUTER_BASE_URL".into(),
+                    format!("{}/api/v1/", server.uri()),
+                ),
+                ("SQUAD_JUDGE_MODEL".into(), judge.to_owned()),
+                ("SQUAD_ROUNDS".into(), "1".into()),
+                ("SQUAD_DAILY_MAX_USD".into(), "0".into()),
+                (
+                    "SQUAD_JUDGE_FALLBACKS".into(),
+                    (0..count)
+                        .map(|i| format!("m{i}"))
+                        .collect::<Vec<_>>()
+                        .join(","),
+                ),
+            ]);
+            for c in picker.candidates.iter().take(count) {
+                env.insert(
+                    format!("SQUAD_MODEL_{}", c.nick.to_uppercase()),
+                    c.id.clone(),
+                );
+            }
+            let cfg = config::SquadConfig::load_with_env(
+                &config::LoadOptions {
+                    env_file: None,
+                    data_dir: Some(root.path().into()),
+                    working_dir: root.path().into(),
+                    config_dir: Some(root.path().join("config")),
+                    default_data_dir: root.path().into(),
+                },
+                &env,
+            )
+            .unwrap();
+            if count == 1 {
+                assert_eq!(cfg.agents.len(), 1);
+                continue;
+            }
+            if count == 2 {
+                let mut missing = cfg.clone();
+                missing.data_dir = root.path().join("missing-judge");
+                missing.judge.model = missing.agents[0].model.clone();
+                missing.judge.conflict_fallbacks.clear();
+                exercise(missing, MockServer::start().await, false).await;
+            }
+            exercise(cfg, server, false).await;
+        }
+    }
 }
