@@ -1,0 +1,42 @@
+ SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
+Free models: no charge
+ernie · FREE         >[p]lan  [b]reak  [c]hat  ·  $ lists every mode
+idle W0 L0
+n/a tok · n/a
+super · FREE
+idle W0 L0
+n/a tok · n/a
+ultra · FREE
+idle W0 L0
+n/a tok · n/a
+lightning · FREE
+idle W0 L0
+n/a tok · n/a
+gemma · FREE
+idle W0 L0
+n/a tok · n/a
+particle · FREE
+idle W0 L0
+n/a tok · n/a
+flint · FREE
+idle W0 L0
+n/a tok · n/a
+nano · FREE
+idle W0 L0
+n/a tok · n/a
+gemma_26b · FREE
+idle W0 L0
+n/a tok · n/a
+
+
+
+
+
+
+
+
+Expert mode on · Ctrl+G restores guidance
+Esc: back / plain chat · Ctrl+C: exit
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> Propose a service
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

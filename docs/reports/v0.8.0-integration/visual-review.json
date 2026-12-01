@@ -1,0 +1,28 @@
+{
+  "source": "56d03027",
+  "size": "80x24",
+  "themes": [
+    "dark",
+    "light",
+    "mono"
+  ],
+  "screen_types": [
+    "21-guided-start",
+    "21-guided-build",
+    "21-guided-break",
+    "21-guided-input",
+    "21-guided-participants",
+    "21-guided-expert",
+    "21-guided-offer",
+    "19-tournament-now-what",
+    "20-chained-blow-it-up-now-what",
+    "23-guided-tournament-result",
+    "23-expert-tournament-result",
+    "23-guided-attack-result",
+    "23-expert-attack-result",
+    "23-expert-nancy-result",
+    "23-guided-nancy-result"
+  ],
+  "individual_pngs_reviewed": 45,
+  "result": "All options, selection markers, prices and escape controls are visible; no remaining clipping found."
+}

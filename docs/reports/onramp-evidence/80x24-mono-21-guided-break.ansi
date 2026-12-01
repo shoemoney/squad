@@ -1,0 +1,24 @@
+[2m SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, +2 more
+[0mFree models: no charge
+[2m╭[1m Start here [0;2m──────────────────────────────────────────────────────────────────╮
+│[0m Break something                                                              [2m│
+│[0m                                                                              [2m│
+│[0m [1;7m> 1. [a] blow it up · free: Attack a plan and rank its holes[0m                 [2m│
+│[0m   2. [b] negative nancy · free: Attack, rewrite, then attack again           [2m│
+│[0m   3. [c] grill · free: Cross-examine one model's plan                        [2m│
+│[0m   4. [d] debug · free: Narrow a failure with tests you run                   [2m│
+│[0m   5. [e] trace · free: Check claims against source text                      [2m│
+│[0m   6. [f] probe · free: Investigate evidence and hypotheses                   [2m│
+│[0m   7. [g] crosscheck · free: Audit a plan for gaps and risks                  [2m│
+│[0m   8. [h] readback · free: Find ambiguity in a specification                  [2m│
+│[0m   9. [i] tune · free: Improve a prompt against test cases                    [2m│
+│[0m   -. [q] Back                                                                [2m│
+│[0m                                                                              [2m│
+│[0m 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                         [2m│
+│[0m $ / @ / Ctrl+P / F1: normal prompt · Ctrl+G: expert/guided                   [2m│
+│[0m                                                                              [2m│
+│[0m                                                                              [2m│
+╰──────────────────────────────────────────────────────────────────────────────╯
+[0;1;7m─ Input · To squad · quotes 0 [0;2m──────────────────────────────────────────────────
+[0m> Propose a service
+[2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

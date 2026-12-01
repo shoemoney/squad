@@ -1,42 +1,42 @@
- SQUAD · FREE: super, lightning
-Free models: no charge
-super · FREE         │me · complete
-idle W0 L0           │  Compare designs @judge
-28 tok · $0.000
-lightning · FREE     │super · complete
-idle W0 L0           │  Reply from super.
-28 tok · $0.000
-                     │lightning · complete
-                     │  Reply from lightning.
-
-                     │DEBATE
-                     │  Failed
-                     │  A debate needs a judge that is not debating.
-                     │  Draft kept for editing.
-                     │  ▶ Chat: edit the draft, then Enter Send.
-                     │  Models: /models then Enter to retry the scan.
-                     │  Credits: openrouter.ai/credits.
-                     │  Esc Dismiss · Ctrl+C Quit
-                     │  /save · /export debate · F7 details
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-debate · Failed · No verdict produced
-/save · /export debate · F7 details · Esc dismiss
-─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+debate · Failed
+Saved to debate-partial-1.md
+A debate needs a judge that is not debating.
+Draft kept for editing.▶ Chat: edit the draft, then Enter Send.Models: /models then Enter to retry the scan.Credits:
+openrouter.ai/credits.Esc Dismiss · Ctrl+C Quit
 > @super @lightning
-INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+Now what?
+
+> 1. [r] Retry · free
+    Same prompt, same models, run it again
+  2. [m] Change models
+    Open the model picker
+  3. [s] Save what exists
+    Retry saving the result to disk
+  4. [q] Leave with what exists
+
+↑/↓ j/k · number/letter · Enter · Esc leave
+$ / @ / F1 / palette: normal prompt; result kept
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

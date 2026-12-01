@@ -58,6 +58,12 @@ Now what?
   [q] I'm leaving with my winner as is
 ```
 
+<p><img src="docs/reports/onramp-evidence/80x24-dark-21-guided-start.png" alt="Guided startup at 80 by 24: Build a plan is selected, with Break something, Just chat, Enter, Esc and exit controls visible." width="560"></p>
+
+<p><img src="docs/reports/onramp-evidence/80x24-dark-21-guided-break.png" alt="The Break door at 80 by 24, including Negative Nancy, free price previews, back and command controls." width="560"></p>
+
+<p><img src="docs/reports/onramp-evidence/80x24-dark-23-guided-tournament-result.png" alt="Now what after a tournament: the champion and saved file, preselected Blow It Up, Negative Nancy and the leave option." width="560"></p>
+
 The same setting controls expanded menus and compact expert result lines, such as `>[b]low it up  [n]ancy  [f]orge  [d]PRD  [r]ematch  [a]sk  [q]uit`. Patch appears after accepted attack findings; after Nancy it rewrites Nancy’s revised plan against only the reasons that survived.
 
 

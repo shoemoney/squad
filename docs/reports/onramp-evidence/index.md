@@ -1,6 +1,6 @@
 # On-ramp evidence
 
-Product commit: `ea5b161b3b794f317defe362479c5350cc86681e`.
+Product commit: `56d03027926228412e03e09ca43be777f410c1da`.
 
 All answers and charges are synthetic. Each independent case starts in a fresh HOME/data; later-run cases first complete genuine setup in that same disposable home. No inherited credentials or settings. Keys are in index.json in exact order; paste placeholders name the two fixed synthetic values in the driver. PNGs are actual private X11 xterm window captures, not text rendered to images.
 
@@ -20,6 +20,8 @@ All answers and charges are synthetic. Each independent case starts in a fresh H
 | 15-frame-04-room | 80x24 dark | REACHED | [txt](80x24-dark-15-frame-04-room.txt) [png](80x24-dark-15-frame-04-room.png) [ansi](80x24-dark-15-frame-04-room.ansi) |  |
 | 15-frame-05-debate-pick | 80x24 dark | REACHED | [txt](80x24-dark-15-frame-05-debate-pick.txt) [png](80x24-dark-15-frame-05-debate-pick.png) [ansi](80x24-dark-15-frame-05-debate-pick.ansi) |  |
 | 15-frame-05-default-debate | 80x24 dark | REACHED | [txt](80x24-dark-15-frame-05-default-debate.txt) [png](80x24-dark-15-frame-05-default-debate.png) [ansi](80x24-dark-15-frame-05-default-debate.ansi) [json](80x24-dark-15-frame-05-default-debate.debate.json) |  |
+| 19-tournament-now-what | 80x24 dark | REACHED | [txt](80x24-dark-19-tournament-now-what.txt) [png](80x24-dark-19-tournament-now-what.png) [ansi](80x24-dark-19-tournament-now-what.ansi) |  |
+| 20-chained-blow-it-up-now-what | 80x24 dark | REACHED | [txt](80x24-dark-20-chained-blow-it-up-now-what.txt) [png](80x24-dark-20-chained-blow-it-up-now-what.png) [ansi](80x24-dark-20-chained-blow-it-up-now-what.ansi) |  |
 | 07-paid-scan-consent | 80x24 dark | REACHED | [txt](80x24-dark-07-paid-scan-consent.txt) [png](80x24-dark-07-paid-scan-consent.png) [ansi](80x24-dark-07-paid-scan-consent.ansi) |  |
 | 07-paid-picker | 80x24 dark | REACHED | [txt](80x24-dark-07-paid-picker.txt) [png](80x24-dark-07-paid-picker.png) [ansi](80x24-dark-07-paid-picker.ansi) |  |
 | 07-paid-picker-bottom | 80x24 dark | REACHED | [txt](80x24-dark-07-paid-picker-bottom.txt) [png](80x24-dark-07-paid-picker-bottom.png) [ansi](80x24-dark-07-paid-picker-bottom.ansi) |  |
@@ -72,6 +74,8 @@ All answers and charges are synthetic. Each independent case starts in a fresh H
 | 15-frame-04-room | 80x24 light | REACHED | [txt](80x24-light-15-frame-04-room.txt) [png](80x24-light-15-frame-04-room.png) [ansi](80x24-light-15-frame-04-room.ansi) |  |
 | 15-frame-05-debate-pick | 80x24 light | REACHED | [txt](80x24-light-15-frame-05-debate-pick.txt) [png](80x24-light-15-frame-05-debate-pick.png) [ansi](80x24-light-15-frame-05-debate-pick.ansi) |  |
 | 15-frame-05-default-debate | 80x24 light | REACHED | [txt](80x24-light-15-frame-05-default-debate.txt) [png](80x24-light-15-frame-05-default-debate.png) [ansi](80x24-light-15-frame-05-default-debate.ansi) [json](80x24-light-15-frame-05-default-debate.debate.json) |  |
+| 19-tournament-now-what | 80x24 light | REACHED | [txt](80x24-light-19-tournament-now-what.txt) [png](80x24-light-19-tournament-now-what.png) [ansi](80x24-light-19-tournament-now-what.ansi) |  |
+| 20-chained-blow-it-up-now-what | 80x24 light | REACHED | [txt](80x24-light-20-chained-blow-it-up-now-what.txt) [png](80x24-light-20-chained-blow-it-up-now-what.png) [ansi](80x24-light-20-chained-blow-it-up-now-what.ansi) |  |
 | 07-paid-scan-consent | 80x24 light | REACHED | [txt](80x24-light-07-paid-scan-consent.txt) [png](80x24-light-07-paid-scan-consent.png) [ansi](80x24-light-07-paid-scan-consent.ansi) |  |
 | 07-paid-picker | 80x24 light | REACHED | [txt](80x24-light-07-paid-picker.txt) [png](80x24-light-07-paid-picker.png) [ansi](80x24-light-07-paid-picker.ansi) |  |
 | 07-paid-picker-bottom | 80x24 light | REACHED | [txt](80x24-light-07-paid-picker-bottom.txt) [png](80x24-light-07-paid-picker-bottom.png) [ansi](80x24-light-07-paid-picker-bottom.ansi) |  |
@@ -124,6 +128,8 @@ All answers and charges are synthetic. Each independent case starts in a fresh H
 | 15-frame-04-room | 80x24 mono | REACHED | [txt](80x24-mono-15-frame-04-room.txt) [png](80x24-mono-15-frame-04-room.png) [ansi](80x24-mono-15-frame-04-room.ansi) |  |
 | 15-frame-05-debate-pick | 80x24 mono | REACHED | [txt](80x24-mono-15-frame-05-debate-pick.txt) [png](80x24-mono-15-frame-05-debate-pick.png) [ansi](80x24-mono-15-frame-05-debate-pick.ansi) |  |
 | 15-frame-05-default-debate | 80x24 mono | REACHED | [txt](80x24-mono-15-frame-05-default-debate.txt) [png](80x24-mono-15-frame-05-default-debate.png) [ansi](80x24-mono-15-frame-05-default-debate.ansi) [json](80x24-mono-15-frame-05-default-debate.debate.json) |  |
+| 19-tournament-now-what | 80x24 mono | REACHED | [txt](80x24-mono-19-tournament-now-what.txt) [png](80x24-mono-19-tournament-now-what.png) [ansi](80x24-mono-19-tournament-now-what.ansi) |  |
+| 20-chained-blow-it-up-now-what | 80x24 mono | REACHED | [txt](80x24-mono-20-chained-blow-it-up-now-what.txt) [png](80x24-mono-20-chained-blow-it-up-now-what.png) [ansi](80x24-mono-20-chained-blow-it-up-now-what.ansi) |  |
 | 07-paid-scan-consent | 80x24 mono | REACHED | [txt](80x24-mono-07-paid-scan-consent.txt) [png](80x24-mono-07-paid-scan-consent.png) [ansi](80x24-mono-07-paid-scan-consent.ansi) |  |
 | 07-paid-picker | 80x24 mono | REACHED | [txt](80x24-mono-07-paid-picker.txt) [png](80x24-mono-07-paid-picker.png) [ansi](80x24-mono-07-paid-picker.ansi) |  |
 | 07-paid-picker-bottom | 80x24 mono | REACHED | [txt](80x24-mono-07-paid-picker-bottom.txt) [png](80x24-mono-07-paid-picker-bottom.png) [ansi](80x24-mono-07-paid-picker-bottom.ansi) |  |
@@ -162,6 +168,45 @@ All answers and charges are synthetic. Each independent case starts in a fresh H
 | 12-failure-quit-offered | 80x24 mono | REACHED | [txt](80x24-mono-12-failure-quit-offered.txt) [png](80x24-mono-12-failure-quit-offered.png) [ansi](80x24-mono-12-failure-quit-offered.ansi) |  |
 | 12-failure-quit-result | 80x24 mono | REACHED | [txt](80x24-mono-12-failure-quit-result.txt) [png](80x24-mono-12-failure-quit-result.png) [ansi](80x24-mono-12-failure-quit-result.ansi) |  |
 | 14-doctor-sends-no-model-pings | 80x24 mono | REACHED | [txt](80x24-mono-14-doctor-sends-no-model-pings.txt) [png](80x24-mono-14-doctor-sends-no-model-pings.png) [ansi](80x24-mono-14-doctor-sends-no-model-pings.ansi) |  |
+| 21-guided-start | 80x24 dark | REACHED | [txt](80x24-dark-21-guided-start.txt) [png](80x24-dark-21-guided-start.png) [ansi](80x24-dark-21-guided-start.ansi) |  |
+| 21-guided-build | 80x24 dark | REACHED | [txt](80x24-dark-21-guided-build.txt) [png](80x24-dark-21-guided-build.png) [ansi](80x24-dark-21-guided-build.ansi) |  |
+| 21-guided-input | 80x24 dark | REACHED | [txt](80x24-dark-21-guided-input.txt) [png](80x24-dark-21-guided-input.png) [ansi](80x24-dark-21-guided-input.ansi) |  |
+| 21-guided-participants | 80x24 dark | REACHED | [txt](80x24-dark-21-guided-participants.txt) [png](80x24-dark-21-guided-participants.png) [ansi](80x24-dark-21-guided-participants.ansi) |  |
+| 21-guided-break | 80x24 dark | REACHED | [txt](80x24-dark-21-guided-break.txt) [png](80x24-dark-21-guided-break.png) [ansi](80x24-dark-21-guided-break.ansi) |  |
+| 21-guided-expert | 80x24 dark | REACHED | [txt](80x24-dark-21-guided-expert.txt) [png](80x24-dark-21-guided-expert.png) [ansi](80x24-dark-21-guided-expert.ansi) |  |
+| 21-guided-offer | 80x24 dark | REACHED | [txt](80x24-dark-21-guided-offer.txt) [png](80x24-dark-21-guided-offer.png) [ansi](80x24-dark-21-guided-offer.ansi) |  |
+| 23-guided-tournament-result | 80x24 dark | REACHED | [txt](80x24-dark-23-guided-tournament-result.txt) [png](80x24-dark-23-guided-tournament-result.png) [ansi](80x24-dark-23-guided-tournament-result.ansi) |  |
+| 23-expert-tournament-result | 80x24 dark | REACHED | [txt](80x24-dark-23-expert-tournament-result.txt) [png](80x24-dark-23-expert-tournament-result.png) [ansi](80x24-dark-23-expert-tournament-result.ansi) |  |
+| 23-guided-attack-result | 80x24 dark | REACHED | [txt](80x24-dark-23-guided-attack-result.txt) [png](80x24-dark-23-guided-attack-result.png) [ansi](80x24-dark-23-guided-attack-result.ansi) |  |
+| 23-expert-attack-result | 80x24 dark | REACHED | [txt](80x24-dark-23-expert-attack-result.txt) [png](80x24-dark-23-expert-attack-result.png) [ansi](80x24-dark-23-expert-attack-result.ansi) |  |
+| 23-expert-nancy-result | 80x24 dark | REACHED | [txt](80x24-dark-23-expert-nancy-result.txt) [png](80x24-dark-23-expert-nancy-result.png) [ansi](80x24-dark-23-expert-nancy-result.ansi) |  |
+| 23-guided-nancy-result | 80x24 dark | REACHED | [txt](80x24-dark-23-guided-nancy-result.txt) [png](80x24-dark-23-guided-nancy-result.png) [ansi](80x24-dark-23-guided-nancy-result.ansi) |  |
+| 21-guided-start | 80x24 light | REACHED | [txt](80x24-light-21-guided-start.txt) [png](80x24-light-21-guided-start.png) [ansi](80x24-light-21-guided-start.ansi) |  |
+| 21-guided-build | 80x24 light | REACHED | [txt](80x24-light-21-guided-build.txt) [png](80x24-light-21-guided-build.png) [ansi](80x24-light-21-guided-build.ansi) |  |
+| 21-guided-input | 80x24 light | REACHED | [txt](80x24-light-21-guided-input.txt) [png](80x24-light-21-guided-input.png) [ansi](80x24-light-21-guided-input.ansi) |  |
+| 21-guided-participants | 80x24 light | REACHED | [txt](80x24-light-21-guided-participants.txt) [png](80x24-light-21-guided-participants.png) [ansi](80x24-light-21-guided-participants.ansi) |  |
+| 21-guided-break | 80x24 light | REACHED | [txt](80x24-light-21-guided-break.txt) [png](80x24-light-21-guided-break.png) [ansi](80x24-light-21-guided-break.ansi) |  |
+| 21-guided-expert | 80x24 light | REACHED | [txt](80x24-light-21-guided-expert.txt) [png](80x24-light-21-guided-expert.png) [ansi](80x24-light-21-guided-expert.ansi) |  |
+| 21-guided-offer | 80x24 light | REACHED | [txt](80x24-light-21-guided-offer.txt) [png](80x24-light-21-guided-offer.png) [ansi](80x24-light-21-guided-offer.ansi) |  |
+| 23-guided-tournament-result | 80x24 light | REACHED | [txt](80x24-light-23-guided-tournament-result.txt) [png](80x24-light-23-guided-tournament-result.png) [ansi](80x24-light-23-guided-tournament-result.ansi) |  |
+| 23-expert-tournament-result | 80x24 light | REACHED | [txt](80x24-light-23-expert-tournament-result.txt) [png](80x24-light-23-expert-tournament-result.png) [ansi](80x24-light-23-expert-tournament-result.ansi) |  |
+| 23-guided-attack-result | 80x24 light | REACHED | [txt](80x24-light-23-guided-attack-result.txt) [png](80x24-light-23-guided-attack-result.png) [ansi](80x24-light-23-guided-attack-result.ansi) |  |
+| 23-expert-attack-result | 80x24 light | REACHED | [txt](80x24-light-23-expert-attack-result.txt) [png](80x24-light-23-expert-attack-result.png) [ansi](80x24-light-23-expert-attack-result.ansi) |  |
+| 23-expert-nancy-result | 80x24 light | REACHED | [txt](80x24-light-23-expert-nancy-result.txt) [png](80x24-light-23-expert-nancy-result.png) [ansi](80x24-light-23-expert-nancy-result.ansi) |  |
+| 23-guided-nancy-result | 80x24 light | REACHED | [txt](80x24-light-23-guided-nancy-result.txt) [png](80x24-light-23-guided-nancy-result.png) [ansi](80x24-light-23-guided-nancy-result.ansi) |  |
+| 21-guided-start | 80x24 mono | REACHED | [txt](80x24-mono-21-guided-start.txt) [png](80x24-mono-21-guided-start.png) [ansi](80x24-mono-21-guided-start.ansi) |  |
+| 21-guided-build | 80x24 mono | REACHED | [txt](80x24-mono-21-guided-build.txt) [png](80x24-mono-21-guided-build.png) [ansi](80x24-mono-21-guided-build.ansi) |  |
+| 21-guided-input | 80x24 mono | REACHED | [txt](80x24-mono-21-guided-input.txt) [png](80x24-mono-21-guided-input.png) [ansi](80x24-mono-21-guided-input.ansi) |  |
+| 21-guided-participants | 80x24 mono | REACHED | [txt](80x24-mono-21-guided-participants.txt) [png](80x24-mono-21-guided-participants.png) [ansi](80x24-mono-21-guided-participants.ansi) |  |
+| 21-guided-break | 80x24 mono | REACHED | [txt](80x24-mono-21-guided-break.txt) [png](80x24-mono-21-guided-break.png) [ansi](80x24-mono-21-guided-break.ansi) |  |
+| 21-guided-expert | 80x24 mono | REACHED | [txt](80x24-mono-21-guided-expert.txt) [png](80x24-mono-21-guided-expert.png) [ansi](80x24-mono-21-guided-expert.ansi) |  |
+| 21-guided-offer | 80x24 mono | REACHED | [txt](80x24-mono-21-guided-offer.txt) [png](80x24-mono-21-guided-offer.png) [ansi](80x24-mono-21-guided-offer.ansi) |  |
+| 23-guided-tournament-result | 80x24 mono | REACHED | [txt](80x24-mono-23-guided-tournament-result.txt) [png](80x24-mono-23-guided-tournament-result.png) [ansi](80x24-mono-23-guided-tournament-result.ansi) |  |
+| 23-expert-tournament-result | 80x24 mono | REACHED | [txt](80x24-mono-23-expert-tournament-result.txt) [png](80x24-mono-23-expert-tournament-result.png) [ansi](80x24-mono-23-expert-tournament-result.ansi) |  |
+| 23-guided-attack-result | 80x24 mono | REACHED | [txt](80x24-mono-23-guided-attack-result.txt) [png](80x24-mono-23-guided-attack-result.png) [ansi](80x24-mono-23-guided-attack-result.ansi) |  |
+| 23-expert-attack-result | 80x24 mono | REACHED | [txt](80x24-mono-23-expert-attack-result.txt) [png](80x24-mono-23-expert-attack-result.png) [ansi](80x24-mono-23-expert-attack-result.ansi) |  |
+| 23-expert-nancy-result | 80x24 mono | REACHED | [txt](80x24-mono-23-expert-nancy-result.txt) [png](80x24-mono-23-expert-nancy-result.png) [ansi](80x24-mono-23-expert-nancy-result.ansi) |  |
+| 23-guided-nancy-result | 80x24 mono | REACHED | [txt](80x24-mono-23-guided-nancy-result.txt) [png](80x24-mono-23-guided-nancy-result.png) [ansi](80x24-mono-23-guided-nancy-result.ansi) |  |
 | 01-no-key | 140x42 dark | REACHED | [txt](140x42-dark-01-no-key.txt) [png](140x42-dark-01-no-key.png) [ansi](140x42-dark-01-no-key.ansi) |  |
 | 03-browser-unavailable | 140x42 dark | REACHED | [txt](140x42-dark-03-browser-unavailable.txt) [png](140x42-dark-03-browser-unavailable.png) [ansi](140x42-dark-03-browser-unavailable.ansi) |  |
 | 02-rejected-key | 140x42 dark | REACHED | [txt](140x42-dark-02-rejected-key.txt) [png](140x42-dark-02-rejected-key.png) [ansi](140x42-dark-02-rejected-key.ansi) |  |
@@ -176,6 +221,8 @@ All answers and charges are synthetic. Each independent case starts in a fresh H
 | 15-frame-04-room | 140x42 dark | REACHED | [txt](140x42-dark-15-frame-04-room.txt) [png](140x42-dark-15-frame-04-room.png) [ansi](140x42-dark-15-frame-04-room.ansi) |  |
 | 15-frame-05-debate-pick | 140x42 dark | REACHED | [txt](140x42-dark-15-frame-05-debate-pick.txt) [png](140x42-dark-15-frame-05-debate-pick.png) [ansi](140x42-dark-15-frame-05-debate-pick.ansi) |  |
 | 15-frame-05-default-debate | 140x42 dark | REACHED | [txt](140x42-dark-15-frame-05-default-debate.txt) [png](140x42-dark-15-frame-05-default-debate.png) [ansi](140x42-dark-15-frame-05-default-debate.ansi) [json](140x42-dark-15-frame-05-default-debate.debate.json) |  |
+| 19-tournament-now-what | 140x42 dark | REACHED | [txt](140x42-dark-19-tournament-now-what.txt) [png](140x42-dark-19-tournament-now-what.png) [ansi](140x42-dark-19-tournament-now-what.ansi) |  |
+| 20-chained-blow-it-up-now-what | 140x42 dark | REACHED | [txt](140x42-dark-20-chained-blow-it-up-now-what.txt) [png](140x42-dark-20-chained-blow-it-up-now-what.png) [ansi](140x42-dark-20-chained-blow-it-up-now-what.ansi) |  |
 | 07-paid-scan-consent | 140x42 dark | REACHED | [txt](140x42-dark-07-paid-scan-consent.txt) [png](140x42-dark-07-paid-scan-consent.png) [ansi](140x42-dark-07-paid-scan-consent.ansi) |  |
 | 07-paid-picker | 140x42 dark | REACHED | [txt](140x42-dark-07-paid-picker.txt) [png](140x42-dark-07-paid-picker.png) [ansi](140x42-dark-07-paid-picker.ansi) |  |
 | 07-paid-picker-bottom | 140x42 dark | REACHED | [txt](140x42-dark-07-paid-picker-bottom.txt) [png](140x42-dark-07-paid-picker-bottom.png) [ansi](140x42-dark-07-paid-picker-bottom.ansi) |  |
@@ -228,6 +275,8 @@ All answers and charges are synthetic. Each independent case starts in a fresh H
 | 15-frame-04-room | 140x42 light | REACHED | [txt](140x42-light-15-frame-04-room.txt) [png](140x42-light-15-frame-04-room.png) [ansi](140x42-light-15-frame-04-room.ansi) |  |
 | 15-frame-05-debate-pick | 140x42 light | REACHED | [txt](140x42-light-15-frame-05-debate-pick.txt) [png](140x42-light-15-frame-05-debate-pick.png) [ansi](140x42-light-15-frame-05-debate-pick.ansi) |  |
 | 15-frame-05-default-debate | 140x42 light | REACHED | [txt](140x42-light-15-frame-05-default-debate.txt) [png](140x42-light-15-frame-05-default-debate.png) [ansi](140x42-light-15-frame-05-default-debate.ansi) [json](140x42-light-15-frame-05-default-debate.debate.json) |  |
+| 19-tournament-now-what | 140x42 light | REACHED | [txt](140x42-light-19-tournament-now-what.txt) [png](140x42-light-19-tournament-now-what.png) [ansi](140x42-light-19-tournament-now-what.ansi) |  |
+| 20-chained-blow-it-up-now-what | 140x42 light | REACHED | [txt](140x42-light-20-chained-blow-it-up-now-what.txt) [png](140x42-light-20-chained-blow-it-up-now-what.png) [ansi](140x42-light-20-chained-blow-it-up-now-what.ansi) |  |
 | 07-paid-scan-consent | 140x42 light | REACHED | [txt](140x42-light-07-paid-scan-consent.txt) [png](140x42-light-07-paid-scan-consent.png) [ansi](140x42-light-07-paid-scan-consent.ansi) |  |
 | 07-paid-picker | 140x42 light | REACHED | [txt](140x42-light-07-paid-picker.txt) [png](140x42-light-07-paid-picker.png) [ansi](140x42-light-07-paid-picker.ansi) |  |
 | 07-paid-picker-bottom | 140x42 light | REACHED | [txt](140x42-light-07-paid-picker-bottom.txt) [png](140x42-light-07-paid-picker-bottom.png) [ansi](140x42-light-07-paid-picker-bottom.ansi) |  |
@@ -280,6 +329,8 @@ All answers and charges are synthetic. Each independent case starts in a fresh H
 | 15-frame-04-room | 140x42 mono | REACHED | [txt](140x42-mono-15-frame-04-room.txt) [png](140x42-mono-15-frame-04-room.png) [ansi](140x42-mono-15-frame-04-room.ansi) |  |
 | 15-frame-05-debate-pick | 140x42 mono | REACHED | [txt](140x42-mono-15-frame-05-debate-pick.txt) [png](140x42-mono-15-frame-05-debate-pick.png) [ansi](140x42-mono-15-frame-05-debate-pick.ansi) |  |
 | 15-frame-05-default-debate | 140x42 mono | REACHED | [txt](140x42-mono-15-frame-05-default-debate.txt) [png](140x42-mono-15-frame-05-default-debate.png) [ansi](140x42-mono-15-frame-05-default-debate.ansi) [json](140x42-mono-15-frame-05-default-debate.debate.json) |  |
+| 19-tournament-now-what | 140x42 mono | REACHED | [txt](140x42-mono-19-tournament-now-what.txt) [png](140x42-mono-19-tournament-now-what.png) [ansi](140x42-mono-19-tournament-now-what.ansi) |  |
+| 20-chained-blow-it-up-now-what | 140x42 mono | REACHED | [txt](140x42-mono-20-chained-blow-it-up-now-what.txt) [png](140x42-mono-20-chained-blow-it-up-now-what.png) [ansi](140x42-mono-20-chained-blow-it-up-now-what.ansi) |  |
 | 07-paid-scan-consent | 140x42 mono | REACHED | [txt](140x42-mono-07-paid-scan-consent.txt) [png](140x42-mono-07-paid-scan-consent.png) [ansi](140x42-mono-07-paid-scan-consent.ansi) |  |
 | 07-paid-picker | 140x42 mono | REACHED | [txt](140x42-mono-07-paid-picker.txt) [png](140x42-mono-07-paid-picker.png) [ansi](140x42-mono-07-paid-picker.ansi) |  |
 | 07-paid-picker-bottom | 140x42 mono | REACHED | [txt](140x42-mono-07-paid-picker-bottom.txt) [png](140x42-mono-07-paid-picker-bottom.png) [ansi](140x42-mono-07-paid-picker-bottom.ansi) |  |
@@ -318,3 +369,42 @@ All answers and charges are synthetic. Each independent case starts in a fresh H
 | 12-failure-quit-offered | 140x42 mono | REACHED | [txt](140x42-mono-12-failure-quit-offered.txt) [png](140x42-mono-12-failure-quit-offered.png) [ansi](140x42-mono-12-failure-quit-offered.ansi) |  |
 | 12-failure-quit-result | 140x42 mono | REACHED | [txt](140x42-mono-12-failure-quit-result.txt) [png](140x42-mono-12-failure-quit-result.png) [ansi](140x42-mono-12-failure-quit-result.ansi) |  |
 | 14-doctor-sends-no-model-pings | 140x42 mono | REACHED | [txt](140x42-mono-14-doctor-sends-no-model-pings.txt) [png](140x42-mono-14-doctor-sends-no-model-pings.png) [ansi](140x42-mono-14-doctor-sends-no-model-pings.ansi) |  |
+| 21-guided-start | 140x42 dark | REACHED | [txt](140x42-dark-21-guided-start.txt) [png](140x42-dark-21-guided-start.png) [ansi](140x42-dark-21-guided-start.ansi) |  |
+| 21-guided-build | 140x42 dark | REACHED | [txt](140x42-dark-21-guided-build.txt) [png](140x42-dark-21-guided-build.png) [ansi](140x42-dark-21-guided-build.ansi) |  |
+| 21-guided-input | 140x42 dark | REACHED | [txt](140x42-dark-21-guided-input.txt) [png](140x42-dark-21-guided-input.png) [ansi](140x42-dark-21-guided-input.ansi) |  |
+| 21-guided-participants | 140x42 dark | REACHED | [txt](140x42-dark-21-guided-participants.txt) [png](140x42-dark-21-guided-participants.png) [ansi](140x42-dark-21-guided-participants.ansi) |  |
+| 21-guided-break | 140x42 dark | REACHED | [txt](140x42-dark-21-guided-break.txt) [png](140x42-dark-21-guided-break.png) [ansi](140x42-dark-21-guided-break.ansi) |  |
+| 21-guided-expert | 140x42 dark | REACHED | [txt](140x42-dark-21-guided-expert.txt) [png](140x42-dark-21-guided-expert.png) [ansi](140x42-dark-21-guided-expert.ansi) |  |
+| 21-guided-offer | 140x42 dark | REACHED | [txt](140x42-dark-21-guided-offer.txt) [png](140x42-dark-21-guided-offer.png) [ansi](140x42-dark-21-guided-offer.ansi) |  |
+| 23-guided-tournament-result | 140x42 dark | REACHED | [txt](140x42-dark-23-guided-tournament-result.txt) [png](140x42-dark-23-guided-tournament-result.png) [ansi](140x42-dark-23-guided-tournament-result.ansi) |  |
+| 23-expert-tournament-result | 140x42 dark | REACHED | [txt](140x42-dark-23-expert-tournament-result.txt) [png](140x42-dark-23-expert-tournament-result.png) [ansi](140x42-dark-23-expert-tournament-result.ansi) |  |
+| 23-guided-attack-result | 140x42 dark | REACHED | [txt](140x42-dark-23-guided-attack-result.txt) [png](140x42-dark-23-guided-attack-result.png) [ansi](140x42-dark-23-guided-attack-result.ansi) |  |
+| 23-expert-attack-result | 140x42 dark | REACHED | [txt](140x42-dark-23-expert-attack-result.txt) [png](140x42-dark-23-expert-attack-result.png) [ansi](140x42-dark-23-expert-attack-result.ansi) |  |
+| 23-expert-nancy-result | 140x42 dark | REACHED | [txt](140x42-dark-23-expert-nancy-result.txt) [png](140x42-dark-23-expert-nancy-result.png) [ansi](140x42-dark-23-expert-nancy-result.ansi) |  |
+| 23-guided-nancy-result | 140x42 dark | REACHED | [txt](140x42-dark-23-guided-nancy-result.txt) [png](140x42-dark-23-guided-nancy-result.png) [ansi](140x42-dark-23-guided-nancy-result.ansi) |  |
+| 21-guided-start | 140x42 light | REACHED | [txt](140x42-light-21-guided-start.txt) [png](140x42-light-21-guided-start.png) [ansi](140x42-light-21-guided-start.ansi) |  |
+| 21-guided-build | 140x42 light | REACHED | [txt](140x42-light-21-guided-build.txt) [png](140x42-light-21-guided-build.png) [ansi](140x42-light-21-guided-build.ansi) |  |
+| 21-guided-input | 140x42 light | REACHED | [txt](140x42-light-21-guided-input.txt) [png](140x42-light-21-guided-input.png) [ansi](140x42-light-21-guided-input.ansi) |  |
+| 21-guided-participants | 140x42 light | REACHED | [txt](140x42-light-21-guided-participants.txt) [png](140x42-light-21-guided-participants.png) [ansi](140x42-light-21-guided-participants.ansi) |  |
+| 21-guided-break | 140x42 light | REACHED | [txt](140x42-light-21-guided-break.txt) [png](140x42-light-21-guided-break.png) [ansi](140x42-light-21-guided-break.ansi) |  |
+| 21-guided-expert | 140x42 light | REACHED | [txt](140x42-light-21-guided-expert.txt) [png](140x42-light-21-guided-expert.png) [ansi](140x42-light-21-guided-expert.ansi) |  |
+| 21-guided-offer | 140x42 light | REACHED | [txt](140x42-light-21-guided-offer.txt) [png](140x42-light-21-guided-offer.png) [ansi](140x42-light-21-guided-offer.ansi) |  |
+| 23-guided-tournament-result | 140x42 light | REACHED | [txt](140x42-light-23-guided-tournament-result.txt) [png](140x42-light-23-guided-tournament-result.png) [ansi](140x42-light-23-guided-tournament-result.ansi) |  |
+| 23-expert-tournament-result | 140x42 light | REACHED | [txt](140x42-light-23-expert-tournament-result.txt) [png](140x42-light-23-expert-tournament-result.png) [ansi](140x42-light-23-expert-tournament-result.ansi) |  |
+| 23-guided-attack-result | 140x42 light | REACHED | [txt](140x42-light-23-guided-attack-result.txt) [png](140x42-light-23-guided-attack-result.png) [ansi](140x42-light-23-guided-attack-result.ansi) |  |
+| 23-expert-attack-result | 140x42 light | REACHED | [txt](140x42-light-23-expert-attack-result.txt) [png](140x42-light-23-expert-attack-result.png) [ansi](140x42-light-23-expert-attack-result.ansi) |  |
+| 23-expert-nancy-result | 140x42 light | REACHED | [txt](140x42-light-23-expert-nancy-result.txt) [png](140x42-light-23-expert-nancy-result.png) [ansi](140x42-light-23-expert-nancy-result.ansi) |  |
+| 23-guided-nancy-result | 140x42 light | REACHED | [txt](140x42-light-23-guided-nancy-result.txt) [png](140x42-light-23-guided-nancy-result.png) [ansi](140x42-light-23-guided-nancy-result.ansi) |  |
+| 21-guided-start | 140x42 mono | REACHED | [txt](140x42-mono-21-guided-start.txt) [png](140x42-mono-21-guided-start.png) [ansi](140x42-mono-21-guided-start.ansi) |  |
+| 21-guided-build | 140x42 mono | REACHED | [txt](140x42-mono-21-guided-build.txt) [png](140x42-mono-21-guided-build.png) [ansi](140x42-mono-21-guided-build.ansi) |  |
+| 21-guided-input | 140x42 mono | REACHED | [txt](140x42-mono-21-guided-input.txt) [png](140x42-mono-21-guided-input.png) [ansi](140x42-mono-21-guided-input.ansi) |  |
+| 21-guided-participants | 140x42 mono | REACHED | [txt](140x42-mono-21-guided-participants.txt) [png](140x42-mono-21-guided-participants.png) [ansi](140x42-mono-21-guided-participants.ansi) |  |
+| 21-guided-break | 140x42 mono | REACHED | [txt](140x42-mono-21-guided-break.txt) [png](140x42-mono-21-guided-break.png) [ansi](140x42-mono-21-guided-break.ansi) |  |
+| 21-guided-expert | 140x42 mono | REACHED | [txt](140x42-mono-21-guided-expert.txt) [png](140x42-mono-21-guided-expert.png) [ansi](140x42-mono-21-guided-expert.ansi) |  |
+| 21-guided-offer | 140x42 mono | REACHED | [txt](140x42-mono-21-guided-offer.txt) [png](140x42-mono-21-guided-offer.png) [ansi](140x42-mono-21-guided-offer.ansi) |  |
+| 23-guided-tournament-result | 140x42 mono | REACHED | [txt](140x42-mono-23-guided-tournament-result.txt) [png](140x42-mono-23-guided-tournament-result.png) [ansi](140x42-mono-23-guided-tournament-result.ansi) |  |
+| 23-expert-tournament-result | 140x42 mono | REACHED | [txt](140x42-mono-23-expert-tournament-result.txt) [png](140x42-mono-23-expert-tournament-result.png) [ansi](140x42-mono-23-expert-tournament-result.ansi) |  |
+| 23-guided-attack-result | 140x42 mono | REACHED | [txt](140x42-mono-23-guided-attack-result.txt) [png](140x42-mono-23-guided-attack-result.png) [ansi](140x42-mono-23-guided-attack-result.ansi) |  |
+| 23-expert-attack-result | 140x42 mono | REACHED | [txt](140x42-mono-23-expert-attack-result.txt) [png](140x42-mono-23-expert-attack-result.png) [ansi](140x42-mono-23-expert-attack-result.ansi) |  |
+| 23-expert-nancy-result | 140x42 mono | REACHED | [txt](140x42-mono-23-expert-nancy-result.txt) [png](140x42-mono-23-expert-nancy-result.png) [ansi](140x42-mono-23-expert-nancy-result.ansi) |  |
+| 23-guided-nancy-result | 140x42 mono | REACHED | [txt](140x42-mono-23-guided-nancy-result.txt) [png](140x42-mono-23-guided-nancy-result.png) [ansi](140x42-mono-23-guided-nancy-result.ansi) |  |

@@ -1,0 +1,42 @@
+ SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
+Free models: no charge
+ernie · FREE         │  2. flint · 8/10 · Strong proposal; add measurable validation.
+idle W0 L0           │  3. ultra · 8/10 · Strong proposal; add measurable validation.
+n/a tok · n/a        │  4. lightning · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+super · FREE         │  Accepted ranking · round 7 · replay 0
+idle W0 L0           │  1. ernie · 8/10 · Strong proposal; add measurable validation.
+n/a tok · n/a        │  2. ultra · 8/10 · Strong proposal; add measurable validation.
+ultra · FREE         │  3. flint · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+idle W0 L0           │  Accepted ranking · round 8 · replay 0
+n/a tok · n/a        │  1. ernie · 8/10 · Strong proposal; add measurable validation.
+lightning · FREE     │  2. ultra · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+idle W0 L0
+n/a tok · n/a        │  Complete
+gemma · FREE         │  reported
+idle W0 L0           │  Save the result: /save
+n/a tok · n/a        │WHAT SURVIVED
+particle · FREE      │
+idle W0 L0           │### high / likely · Unauthenticated arbitrary requests · score 9
+n/a tok · n/a        │
+flint · FREE         │Any outsider submits requests.
+idle W0 L0           │
+n/a tok · n/a        │Blast radius: All stored data
+nano · FREE          │
+idle W0 L0           │Mitigation: Authenticate and authorize each request.
+n/a tok · n/a        │
+gemma_26b · FREE     │Rebuttal: survived. Residual: Credentials may still be abused.
+idle W0 L0           │
+n/a tok · n/a        │Blind finders: 9
+                     │
+                     │Killed appendix · 0 vectors (collapsed)
+                     │  /save · /export blow_it_up · F7 details
+
+blow_it_up · Complete · Surviving findings: 1
+/save · /export blow_it_up · F7 details · Esc dismiss
+Expert mode on · Ctrl+G restores guidance
+
+
+Esc close
+blow it up · Complete
+>[b]low it up  [n]ancy  [p]atch  [f]orge  [d]PRD  [r]ematch  [a]sk  [q]uit
+free · Enter choose · Esc leave · $/@/F1 prompt

@@ -1,24 +1,24 @@
- SQUAD · FREE: super, ultra
-Free models: no charge
-super · FREE     │Follow-up to accepted verdict
-idle W1 L0       │Debate · Compare designs @judge
-ultra · FREE     │Ask a follow-up with @judge
-idle W0 L1       │[Follow up] · quotes this verdict to @judge only
+🏆 Debate complete! super is your winner.
+Saved to compare-designs-1.md
+Now what?
 
-                 │╭────────────────────────────────────────────────────────────╮
-                 ││VERDICT                                                     │
-                 ││Tie on score · judge picked @super                          │
-                 ││Weighted score                                              │
-                 ││super 5.00 : 5.00 ultra                                     │
-                 ││Round tally 70 : 70 · Judge: ernie                          │
-                 ││Decision                                                    │
-                 ││Tie breaker                                                 │
-                 ││Takeaway · What to steal from the loser                     │
-                 ││F7 Expand scores & reasons · Follow up with @judge          │
-                 │╰────────────────────────────────────────────────────────────╯
+> 1. [r] Rematch · free
+    Same prompt, same models, run it again
+  2. [a] Ask the champion · free
+    One-on-one chat about the plan
+  3. [q] I'm leaving with my winner as is
 
-debate · Complete · Tie on score · judge picked @super
-/save · /export debate · F7 details · Esc dismiss
-─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
-> @all your question…  ·  F1 help
-INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+↑/↓ j/k · number/letter · Enter · Esc leave
+$ / @ / F1 / palette: normal prompt; result kept
+
+
+
+
+
+
+
+
+
+
+
+

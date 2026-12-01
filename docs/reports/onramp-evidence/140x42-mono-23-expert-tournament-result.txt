@@ -1,0 +1,42 @@
+ SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
+Free models: no charge
+ernie · FREE         │me · complete
+idle W0 L0           │  Design an offline shoe marketplace
+n/a tok · n/a
+super · FREE         │TOURNAMENT
+idle W0 L0           │  Complete
+n/a tok · n/a        │  The contest has finished.
+ultra · FREE         │  Save the result: /save
+idle W0 L0           │  Champion: @flint
+n/a tok · n/a        │  Champion's final answer: Reply from flint.
+lightning · FREE     │  Final placements
+idle W0 L0           │  1. @flint
+n/a tok · n/a        │  2. @ultra
+gemma · FREE         │  3. @ernie
+idle W0 L0           │  4. @lightning
+n/a tok · n/a        │  5. @nano
+particle · FREE      │  6. @gemma
+idle W0 L0           │  7. @gemma_26b
+n/a tok · n/a        │  8. @super
+flint · FREE         │  9. @particle
+idle W0 L0           │  /save · /export tournament · F7 details
+n/a tok · n/a
+nano · FREE
+idle W0 L0
+n/a tok · n/a
+gemma_26b · FREE
+idle W0 L0
+n/a tok · n/a
+
+
+
+
+tournament · Complete · Champion: @flint · Reply from flint.
+/save · /export tournament · F7 details · Esc dismiss
+Expert mode on · Ctrl+G restores guidance
+
+
+Esc close
+🏆 Congratulations! flint is your champion.
+>[b]low it up  [n]ancy  [f]orge  [d]PRD  [r]ematch  [a]sk  [q]uit
+free · Enter choose · Esc leave · $/@/F1 prompt

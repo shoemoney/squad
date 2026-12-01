@@ -5,16 +5,16 @@
 ┃                                                                              ┃
 ┃ Model list is up to date.                                                    ┃
 ┃                                                                              ┃
-┃   [ ] ernie          FREE ✓ answered (394 ms)                                ┃
-┃   [ ] super          FREE ✓ answered (375 ms)                                ┃
-┃   [ ] ultra          FREE ✓ answered (377 ms)                                ┃
-┃   [ ] lightning      FREE ✓ answered (377 ms)                                ┃
-┃   [ ] gemma          FREE ✓ answered (377 ms)                                ┃
-┃   [ ] particle       FREE ✓ answered (377 ms)                                ┃
-┃   [ ] flint          FREE ✓ answered (377 ms)                                ┃
-┃   [ ] nano           FREE ✓ answered (377 ms)                                ┃
-┃   [ ] gemma_26b      FREE ✓ answered (377 ms)                                ┃
-┃   [ ] judge          FREE ✓ answered (377 ms)                                ┃
+┃   [ ] ernie          FREE ✓ answered (367 ms)                                ┃
+┃   [ ] super          FREE ✓ answered (368 ms)                                ┃
+┃   [ ] ultra          FREE ✓ answered (368 ms)                                ┃
+┃   [ ] lightning      FREE ✓ answered (368 ms)                                ┃
+┃   [ ] gemma          FREE ✓ answered (368 ms)                                ┃
+┃   [ ] particle       FREE ✓ answered (368 ms)                                ┃
+┃   [ ] flint          FREE ✓ answered (368 ms)                                ┃
+┃   [ ] nano           FREE ✓ answered (368 ms)                                ┃
+┃   [ ] gemma_26b      FREE ✓ answered (368 ms)                                ┃
+┃   [ ] judge          FREE ✓ answered (368 ms)                                ┃
 ┃ Free models cost nothing. They may be busy or unavailable.                   ┃
 ┃                                                                              ┃
 ┃                                                                              ┃

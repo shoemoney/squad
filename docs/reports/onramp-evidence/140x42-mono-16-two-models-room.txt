@@ -1,42 +1,42 @@
  SQUAD · FREE: super, ultra
 Free models: no charge
-super · FREE         ╭ Start here ──────────────────────────────────────────────────────────────╮
-idle W0 L0           │ Key and members saved to                                                 │
-n/a tok · n/a        │ /tmp/squad-onramp-drwdphn7/case-176/settings.conf. Only you can read it. │
-ultra · FREE         │ Ask everyone: @all <question>                                            │
-idle W0 L0           │ Ask one: @super …                                                        │
-n/a tok · n/a        │ Run a contest: type $ to see 18 modes                                    │
-                     │ Ctrl+P commands · F1 help · Ctrl+C quit                                  │
-                     │ TIP: @all what's the most underrated Unix command?                       │
-                     ╰──────────────────────────────────────────────────────────────────────────╯
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-Next: Write @all and a question, then press Enter.
-
-
-
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                                                                                 │
+│                                                                                                                                          │
+│ > 1. [p] Build a plan                                                                                                                    │
+│     Start something new and make it good                                                                                                 │
+│   2. [b] Break something                                                                                                                 │
+│     Test, attack or improve what already exists                                                                                          │
+│   3. [c] Just chat                                                                                                                       │
+│     Open the room                                                                                                                        │
+│                                                                                                                                          │
+│ Enter chooses · Esc opens plain chat · Ctrl+C exits                                                                                      │
+│ $ / @ / Ctrl+P / F1: normal prompt · Ctrl+G: expert/guided                                                                               │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 > @all your question…  ·  F1 help
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

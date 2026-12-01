@@ -1,0 +1,54 @@
+{
+  "source_head": "56d03027926228412e03e09ca43be777f410c1da",
+  "branch": "integration/v0.8.0",
+  "stage_one": {
+    "source": "41276b3e",
+    "exit": 0,
+    "passed": 2633,
+    "failed": 0,
+    "ignored": 14,
+    "summary_groups": 370
+  },
+  "final_gate": {
+    "exit": 0,
+    "passed": 2668,
+    "failed": 0,
+    "ignored": 14,
+    "summary_groups": 374
+  },
+  "build_jobs": 6,
+  "test_parallelism": "default; RUST_TEST_THREADS unset",
+  "snapshot_updating": false,
+  "cleared_environment": [
+    "NO_COLOR",
+    "COLORTERM",
+    "SQUAD_THEME",
+    "COLORFGBG"
+  ],
+  "build_environment": {
+    "CARGO_PROFILE_DEV_DEBUG": "0",
+    "CARGO_PROFILE_TEST_DEBUG": "0",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_NET_OFFLINE": "true"
+  },
+  "command": "cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast",
+  "additional_checks": {
+    "scripts/test-setup.sh": 0,
+    "scripts/test-setup-doctor.sh": 0,
+    "shellcheck setup.sh install.sh scripts/*.sh": 0
+  },
+  "evidence": {
+    "exit": 0,
+    "reached": 402,
+    "total": 402,
+    "pngs": 408,
+    "frame_strips": 6,
+    "new_80x24_images_visually_reviewed": 45,
+    "provider_traffic": "loopback fixtures only",
+    "cleanup": {
+      "private_tmux_gone": true,
+      "fixture_exit": -15,
+      "xterm_reaped": true
+    }
+  }
+}

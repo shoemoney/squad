@@ -33,7 +33,7 @@
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃ ernie  baidu/ernie-5.5-flash-preview:free                                                                                                ┃
-┃ smartest free one. Answered in 5023 ms.                                                                                                  ┃
+┃ smartest free one. Answered in 5015 ms.                                                                                                  ┃
 ┃ Selected 9 of 12 (maximum 12)                                                                                                            ┃
 ┃ Debate judge: ernie (FREE)                                                                                                               ┃
 ┃ Using free models. Have fun, but they are limited and not reliable.                                                                      ┃

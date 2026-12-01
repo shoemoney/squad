@@ -1,0 +1,42 @@
+[2m SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
+[0mFree models: no charge
+[1m[38;2;224;130;90mernie · FREE        [0m [38;2;224;130;90m│[39m- @gemma_26b, after revision round 1: The supplied plan does not bound demand or prove its release checks under load.
+[2midle W0 L0[0m           [38;2;224;130;90m│[39m- @nano, after revision round 1: The supplied plan does not bound demand or prove its release checks under load.
+[2mn/a tok · n/a       [0m [38;2;224;130;90m│[39m- @gemma_26b, after revision round 2: The supplied plan does not bound demand or prove its release checks under load.
+[1m[38;2;167;139;250msuper · FREE        [0m [38;2;224;130;90m│[39m- @super, after revision round 2: The supplied plan does not bound demand or prove its release checks under load.
+[2midle W0 L0[0m           [38;2;224;130;90m│[39m- @gemma, after revision round 2: The supplied plan does not bound demand or prove its release checks under load.
+[2mn/a tok · n/a       [0m [38;2;224;130;90m│[39m- @particle, after revision round 2: The supplied plan does not bound demand or prove its release checks under load.
+[1m[38;2;25;195;154multra · FREE        [0m [38;2;224;130;90m│[39m- @ultra, after revision round 2: The supplied plan does not bound demand or prove its release checks under load.
+[2midle W0 L0[0m           [38;2;224;130;90m│[39m- @ernie, after revision round 2: The supplied plan does not bound demand or prove its release checks under load.
+[2mn/a tok · n/a       [0m [38;2;224;130;90m│[39m- @lightning, after revision round 2: The supplied plan does not bound demand or prove its release checks under load.
+[1m[38;2;91;155;255mlightning · FREE    [0m [38;2;224;130;90m│[39m- @flint, after revision round 2: The supplied plan does not bound demand or prove its release checks under load.
+[2midle W0 L0[0m           [38;2;224;130;90m│[39m- @nano, after revision round 2: The supplied plan does not bound demand or prove its release checks under load.
+[2mn/a tok · n/a       [0m [38;2;224;130;90m│[39m- @lightning, after revision round 3: The supplied plan does not bound demand or prove its release checks under load.
+[1m[38;2;230;233;239mgemma · FREE        [0m [38;2;224;130;90m│[39m- @nano, after revision round 3: The supplied plan does not bound demand or prove its release checks under load.
+[2midle W0 L0[0m           [38;2;224;130;90m│[39m- @ultra, after revision round 3: The supplied plan does not bound demand or prove its release checks under load.
+[2mn/a tok · n/a       [0m [38;2;224;130;90m│[39m- @ernie, after revision round 3: The supplied plan does not bound demand or prove its release checks under load.
+[1m[38;2;255;79;163mparticle · FREE     [0m [38;2;224;130;90m│[39m- @flint, after revision round 3: The supplied plan does not bound demand or prove its release checks under load.
+[2midle W0 L0[0m           [38;2;224;130;90m│[39m- @gemma, after revision round 3: The supplied plan does not bound demand or prove its release checks under load.
+[2mn/a tok · n/a       [0m [38;2;224;130;90m│[39m- @gemma_26b, after revision round 3: The supplied plan does not bound demand or prove its release checks under load.
+[1m[38;2;172;214;76mflint · FREE        [0m [38;2;224;130;90m│[39m- @super, after revision round 3: The supplied plan does not bound demand or prove its release checks under load.
+[2midle W0 L0[0m           [38;2;224;130;90m│[39m- @particle, after revision round 3: The supplied plan does not bound demand or prove its release checks under load.
+[2mn/a tok · n/a       [0m [38;2;224;130;90m│[39m
+[1m[38;2;0;191;222mnano · FREE         [0m [38;2;224;130;90m│[39mREVISED PLAN
+[2midle W0 L0[0m           [38;2;224;130;90m│[39m
+[2mn/a tok · n/a       [0m [38;2;224;130;90m│[39mRequire authenticated requests, staged rollout, capacity checks and a named operator before release.
+[1m[38;2;215;161;12mgemma_26b · FREE    [0m [38;2;224;130;90m│[39m
+[2midle W0 L0[0m           [38;2;224;130;90m│[39mWhat the revision fixed
+[2mn/a tok · n/a       [0m [38;2;224;130;90m│[39m- R1 · addressed: The full revision now requires an explicit release check.
+                     [38;2;224;130;90m│[39m
+                     [38;2;224;130;90m│[39m1 failure reason remains. Review the findings before using the revised plan.
+                     [38;2;224;130;90m│[39mSaved report:
+                     [38;2;224;130;90m│[39m/tmp/squad-onramp-fdvgwhlp/case-206/data/sessions/01a23200-586f-7182-905e-702d9cbbc359/results/01a23200-764f-73e9-b363
+                     [38;2;224;130;90m│[39m-29137dcc27f2-nancy.md
+                     [38;2;224;130;90m│[39mNext: > /save keep result · /export negative_nancy full evidence · /quit leave
+                     [38;2;224;130;90m│[39m  /save · /export negative_nancy · F7 details
+                     [38;2;224;130;90m [39m
+[1m[38;2;255;210;63mnegative_nancy · Complete · 1 failure reason remains. Review the findings before using the revised plan.[0m
+[38;2;255;210;63m/save · /export negative_nancy · F7 details · Esc dismiss[39m
+negative nancy · Complete
+>[b]low it up  [n]ancy  [p]atch  [f]orge  [d]PRD  [r]ematch  [a]sk  [q]uit
+free · Enter choose · Esc leave · $/@/F1 prompt

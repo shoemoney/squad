@@ -1,0 +1,42 @@
+ SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
+Free models: no charge
+╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Break something                                                                                                                          │
+│                                                                                                                                          │
+│ > 1. [a] blow it up · free                                                                                                               │
+│     Attack a plan and rank its holes                                                                                                     │
+│   2. [b] negative nancy · free                                                                                                           │
+│     Attack, rewrite, then attack again                                                                                                   │
+│   3. [c] grill · free                                                                                                                    │
+│     Cross-examine one model's plan                                                                                                       │
+│   4. [d] debug · free                                                                                                                    │
+│     Narrow a failure with tests you run                                                                                                  │
+│   5. [e] trace · free                                                                                                                    │
+│     Check claims against source text                                                                                                     │
+│   6. [f] probe · free                                                                                                                    │
+│     Investigate evidence and hypotheses                                                                                                  │
+│   7. [g] crosscheck · free                                                                                                               │
+│     Audit a plan for gaps and risks                                                                                                      │
+│   8. [h] readback · free                                                                                                                 │
+│     Find ambiguity in a specification                                                                                                    │
+│   9. [i] tune · free                                                                                                                     │
+│     Improve a prompt against test cases                                                                                                  │
+│   -. [q] Back                                                                                                                            │
+│                                                                                                                                          │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                                                                                     │
+│ $ / @ / Ctrl+P / F1: normal prompt · Ctrl+G: expert/guided                                                                               │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+│                                                                                                                                          │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> Propose a service
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

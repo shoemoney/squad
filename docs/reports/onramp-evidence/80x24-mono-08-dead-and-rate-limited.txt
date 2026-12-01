@@ -14,7 +14,7 @@
 ┃   [ ] fable          PAID ○ needs credits    built for coding                ┃
 ┃   [ ] openai         PAID ○ needs credits    general chat and reasoning      ┃
 ┃ ernie  baidu/ernie-5.5-flash-preview:free                                    ┃
-┃ smartest free one. Answered in 360 ms.                                       ┃
+┃ smartest free one. Answered in 362 ms.                                       ┃
 ┃ Selected 7 of 12 (maximum 12)                           showing 1–12 of 16 ▼ ┃
 ┃ Debate judge: ernie (FREE)                                                   ┃
 ┃ Using free models. Have fun, but they are limited and not reliable.          ┃

@@ -1,24 +1,24 @@
  SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, +2 more
 Free models: no charge
-ernie · FREE     ╭ Start here ─────────────────────────────────────────────────╮
-idle W0 L0       │ Key and members saved to                                    │
-super · FREE     │ /tmp/squad-onramp-drwdphn7/case-71/settings.conf. Only you  │
-idle W0 L0       │ can read it.                                                │
-ultra · FREE     │ Ask everyone: @all <question>                               │
-idle W0 L0       │ Ask one: @ernie …                                           │
-lightning · FREE │ Run a contest: type $ to see 18 modes                       │
-idle W0 L0       │ Ctrl+P commands · F1 help · Ctrl+C quit                     │
-gemma · FREE     │ TIP: @all what's the most underrated Unix command?          │
-idle W0 L0       ╰─────────────────────────────────────────────────────────────╯
-particle · FREE
-idle W0 L0
-flint · FREE
-idle W0 L0
-+2 more · scroll
-Next: Write @all and a question, then press Enter.
-
-
-
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ What are you here to do?                                                     │
+│                                                                              │
+│ > 1. [p] Build a plan                                                        │
+│     Start something new and make it good                                     │
+│   2. [b] Break something                                                     │
+│     Test, attack or improve what already exists                              │
+│   3. [c] Just chat                                                           │
+│     Open the room                                                            │
+│                                                                              │
+│ Enter chooses · Esc opens plain chat · Ctrl+C exits                          │
+│ $ / @ / Ctrl+P / F1: normal prompt · Ctrl+G: expert/guided                   │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
 ─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
 > @all your question…  ·  F1 help
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

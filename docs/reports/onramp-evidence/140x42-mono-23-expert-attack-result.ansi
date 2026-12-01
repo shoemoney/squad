@@ -1,0 +1,42 @@
+[2m SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
+[0mFree models: no charge
+[1mernie · FREE        [0m │  2. ernie · 8/10 · Strong proposal; add measurable validation.
+[2midle W0 L0[0m           │  3. flint · 8/10 · Strong proposal; add measurable validation.
+[2mn/a tok · n/a       [0m │  4. lightning · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+[1msuper · FREE        [0m │  [1mAccepted ranking · round 7 · replay 0[0m
+[2midle W0 L0[0m           │  1. flint · 8/10 · Strong proposal; add measurable validation.
+[2mn/a tok · n/a       [0m │  2. ultra · 8/10 · Strong proposal; add measurable validation.
+[1multra · FREE        [0m │  3. ernie · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+[2midle W0 L0[0m           │  [1mAccepted ranking · round 8 · replay 0[0m
+[2mn/a tok · n/a       [0m │  1. flint · 8/10 · Strong proposal; add measurable validation.
+[1mlightning · FREE    [0m │  2. ultra · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+[2midle W0 L0[0m
+[2mn/a tok · n/a       [0m │  Complete
+[1mgemma · FREE        [0m │  reported
+[2midle W0 L0[0m           │  Save the result: /save
+[2mn/a tok · n/a       [0m │WHAT SURVIVED
+[1mparticle · FREE     [0m │
+[2midle W0 L0[0m           │### high / likely · Unauthenticated arbitrary requests · score 9
+[2mn/a tok · n/a       [0m │
+[1mflint · FREE        [0m │Any outsider submits requests.
+[2midle W0 L0[0m           │
+[2mn/a tok · n/a       [0m │Blast radius: All stored data
+[1mnano · FREE         [0m │
+[2midle W0 L0[0m           │Mitigation: Authenticate and authorize each request.
+[2mn/a tok · n/a       [0m │
+[1mgemma_26b · FREE    [0m │Rebuttal: survived. Residual: Credentials may still be abused.
+[2midle W0 L0[0m           │
+[2mn/a tok · n/a       [0m │Blind finders: 9
+                     │
+                     │Killed appendix · 0 vectors (collapsed)
+                     │  /save · /export blow_it_up · F7 details
+
+[1mblow_it_up · Complete · Surviving findings: 1[0m
+/save · /export blow_it_up · F7 details · Esc dismiss
+Expert mode on · Ctrl+G restores guidance
+
+
+Esc close
+blow it up · Complete
+>[b]low it up  [n]ancy  [p]atch  [f]orge  [d]PRD  [r]ematch  [a]sk  [q]uit
+free · Enter choose · Esc leave · $/@/F1 prompt
