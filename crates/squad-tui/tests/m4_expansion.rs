@@ -71,6 +71,7 @@ fn tournament_rankings_expand_through_the_presentation_cache() {
             critique: "Sharp and well argued".into(),
             eliminated: false,
         }],
+        ..Default::default()
     }];
     app.session.tournaments.insert(id, view);
     app.session.snapshot.events.clear();
@@ -715,19 +716,20 @@ fn peer_fractional_score_survives_the_presentation_cache() {
         replay: None,
         entries: vec![],
         ranking: vec![Ranking {
-            peer_score: Some("7.500/10 · 2 ballots".into()),
+            peer_score: Some("7.5/10".into()),
             nick: "claude".into(),
             score: 0,
             critique: "Voter 1: add evidence".into(),
             eliminated: false,
         }],
+        ..Default::default()
     }];
     app.session.tournaments.insert(id, view);
     draw(&mut app);
     f7(&mut app);
     let expanded = draw(&mut app);
-    assert!(expanded.contains("7.500/10"), "{expanded}");
-    assert!(expanded.contains("2 ballots"), "{expanded}");
+    assert!(expanded.contains("7.5/10"), "{expanded}");
+    assert!(!expanded.contains("actual voters"), "{expanded}");
     assert!(!expanded.contains("@claude · 0"));
-    assert!(expanded.contains("tie: judge"), "{expanded}");
+    assert!(expanded.contains("tie-break: judge"), "{expanded}");
 }

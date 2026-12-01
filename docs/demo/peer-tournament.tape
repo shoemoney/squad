@@ -51,4 +51,33 @@ Sleep 3500ms
 PageDown
 Sleep 3500ms
 PageDown
-Sleep 4500ms
+Sleep 3500ms
+PageDown
+Sleep 3500ms
+PageDown
+Sleep 3500ms
+PageDown
+Sleep 80ms
+PageDown
+Sleep 80ms
+PageDown
+Sleep 80ms
+PageDown
+Sleep 80ms
+PageDown
+Sleep 80ms
+PageDown
+Sleep 80ms
+PageDown
+Sleep 80ms
+PageDown
+Sleep 80ms
+PageDown
+Sleep 80ms
+PageDown
+Sleep 80ms
+PageDown
+Sleep 80ms
+PageDown
+Sleep 80ms
+Sleep 4s

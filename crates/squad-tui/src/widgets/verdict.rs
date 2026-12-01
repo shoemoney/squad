@@ -1,6 +1,6 @@
 //! Accepted verdict presentation. Rubric arithmetic is delegated to protocol.
 use super::banner::Canvas;
-use crate::fx::{Palette, Role};
+use crate::fx::{ColorTier, Palette, Role, ThemeMode};
 use ratatui::{
     buffer::Buffer,
     layout::Rect,
@@ -102,7 +102,7 @@ pub fn render(view: &VerdictView, area: Rect, buf: &mut Buffer, palette: &Palett
             .fg(palette.member(winner.as_str(), winner_slot))
             .add_modifier(Modifier::BOLD)
     };
-    c.line("VERDICT", Style::default().add_modifier(Modifier::DIM));
+    c.line("VERDICT", quiet_style(palette));
     let winner_start = c.row;
     if !tied && let Some(art) = &view.winner_art {
         c.art(art, winner_style);
@@ -129,10 +129,7 @@ pub fn render(view: &VerdictView, area: Rect, buf: &mut Buffer, palette: &Palett
         "{} {:.2} : {:.2} {}",
         view.debaters[0], totals[0], totals[1], view.debaters[1]
     );
-    c.line(
-        "Weighted score",
-        Style::default().add_modifier(Modifier::DIM),
-    );
+    c.line("Weighted score", quiet_style(palette));
     let total_row = c.line(&paired, body);
     let offsets = [
         view.debaters[0].as_str().len() + 1,
@@ -178,7 +175,7 @@ pub fn render(view: &VerdictView, area: Rect, buf: &mut Buffer, palette: &Palett
                 .unwrap_or(0),
             view.judge_model
         ),
-        Style::default().add_modifier(Modifier::DIM),
+        quiet_style(palette),
     );
     if let Some(warning) = &view.substitution_warning {
         c.line(warning, body);
@@ -341,7 +338,23 @@ pub fn render(view: &VerdictView, area: Rect, buf: &mut Buffer, palette: &Palett
 fn heading_style(palette: &Palette) -> Style {
     match palette.chrome() {
         Color::Reset => Style::default().add_modifier(Modifier::BOLD),
+        // Normal-weight tan on white reads pale beside black body text; bold carries it. Not in
+        // the 16-colour tier, where bold turns blue into the lighter bright blue.
+        accent if palette.mode == ThemeMode::Light && palette.tier != ColorTier::Ansi16 => {
+            Style::default().fg(accent).add_modifier(Modifier::BOLD)
+        }
         accent => Style::default().fg(accent),
+    }
+}
+/// Quiet labels. Dark and mono dim the default foreground; light themes use a real grey (or
+/// slant in the 16-colour tier), because dimmed black on white falls under text contrast.
+fn quiet_style(palette: &Palette) -> Style {
+    match palette.role(Role::Muted) {
+        Color::Reset if palette.mode == ThemeMode::Light => {
+            Style::default().add_modifier(Modifier::ITALIC)
+        }
+        Color::Reset => Style::default().add_modifier(Modifier::DIM),
+        muted => Style::default().fg(muted),
     }
 }
 fn stacked_scores(
@@ -369,5 +382,47 @@ fn stacked_scores(
             Style::default().fg(palette.member(nick.as_str(), i)),
         );
         out.score_cells.push((nick.clone(), id.clone(), rect));
+    }
+}
+
+#[cfg(test)]
+mod label_style_tests {
+    use super::*;
+
+    fn palette(tier: ColorTier, mode: ThemeMode) -> Palette {
+        Palette::with_mode(tier, mode)
+    }
+
+    #[test]
+    fn light_labels_are_bold_except_in_the_sixteen_colour_tier() {
+        for tier in [ColorTier::TrueColor, ColorTier::Indexed256] {
+            let style = heading_style(&palette(tier, ThemeMode::Light));
+            assert!(style.add_modifier.contains(Modifier::BOLD), "{tier:?}");
+        }
+        let ansi = heading_style(&palette(ColorTier::Ansi16, ThemeMode::Light));
+        assert!(!ansi.add_modifier.contains(Modifier::BOLD));
+    }
+
+    #[test]
+    fn dark_labels_keep_their_weight_and_dim() {
+        for tier in [
+            ColorTier::TrueColor,
+            ColorTier::Indexed256,
+            ColorTier::Ansi16,
+        ] {
+            let dark = palette(tier, ThemeMode::Dark);
+            assert!(!heading_style(&dark).add_modifier.contains(Modifier::BOLD));
+            assert!(quiet_style(&dark).add_modifier.contains(Modifier::DIM));
+        }
+    }
+
+    #[test]
+    fn light_quiet_text_is_a_real_grey_or_slanted_never_dim() {
+        let grey = quiet_style(&palette(ColorTier::TrueColor, ThemeMode::Light));
+        assert_eq!(grey.fg, Some(Color::Rgb(89, 89, 89)));
+        assert!(!grey.add_modifier.contains(Modifier::DIM));
+        let ansi = quiet_style(&palette(ColorTier::Ansi16, ThemeMode::Light));
+        assert!(ansi.add_modifier.contains(Modifier::ITALIC));
+        assert!(!ansi.add_modifier.contains(Modifier::DIM));
     }
 }

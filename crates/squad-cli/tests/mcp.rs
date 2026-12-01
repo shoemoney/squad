@@ -1306,9 +1306,11 @@ async fn stdio_peer_jury_argument_estimate_and_vote_export() {
         result["juryRule"].as_str().is_some_and(|r| !r.is_empty()),
         "{result}"
     );
-    let text = result.to_string();
-    assert!(text.contains("Jury: peers"), "{result}");
-    assert!(text.contains("Blind label"), "{result}");
-    assert!(text.contains("Critique"));
+    let markdown = result["markdown"].as_str().unwrap();
+    assert!(markdown.contains("Entrants voted:"), "{result}");
+    assert!(markdown.contains("Ballot unavailable"), "{result}");
+    assert!(markdown.contains("Judge (fallback):"), "{result}");
+    assert!(markdown.contains("Supported proposal with a rollback drill."));
+    assert!(!markdown.contains("score 9.000/10"));
     session.finish().await;
 }

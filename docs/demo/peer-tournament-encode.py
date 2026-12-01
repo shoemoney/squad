@@ -88,16 +88,15 @@ def first_out(texts, count, start):
 def caption_plan(texts, total):
     t = lambda i: i / SAMPLE_FPS
     a1 = first(texts, r"ROUND\s*1\b")
-    v1 = first(texts, r"Tournament\W+round 1", a1)
+    v1 = first(texts, r"Peer vote", a1)
     e1 = first_out(texts, 1, v1)
-    v2 = first(texts, r"Tournament\W+round 2", e1)
+    v2 = first(texts, r"ROUND\s*2\b", e1)
     e2 = first_out(texts, 2, v2)
-    v3 = first(texts, r"Tournament\W+round 3", e2)
+    v3 = first(texts, r"ROUND\s*3\b", e2)
     e3 = first_out(texts, 3, v3)
-    v4 = first(texts, r"Tournament\W+round 4", e3)
+    v4 = first(texts, r"FINAL", e3)
     done = first(texts, r"Complete", v4)
-    p2 = first(texts, r"score\s*2\.0", done)
-    pages = [t(p2) + PAGE_HOLD * k for k in range(4)]
+    details = min(t(done) + 8, total - 4)
     plan = [
         (0, t(a1), BLUE, "Five AI models, one terminal room", "Start a peer-voted tournament:  @all $tournament <brief> @peers"),
         (t(a1), t(v1), BLUE, "Round 1 · five models each write an entry", "Same brief for everyone. Nobody sees anyone else's work."),
@@ -108,11 +107,9 @@ def caption_plan(texts, total):
         (t(v3), t(e3), YELLOW, "Round 3 · five votes again", "The lowest score goes, however good the rest look."),
         (t(e3), t(v4), RED, "@gemini is out · final: @claude vs @fable", "Both rewrite one last time."),
         (t(v4), t(done), YELLOW, "Final · five models vote", "The higher average score wins."),
-        (t(done), t(p2), GREEN, "Winner: @fable", "Final placements: @fable, @claude, @gemini, @grok, @muse"),
-        (t(p2), pages[1], RED, "Round 1 scores: @muse lowest, 2.0, out", "Each score averages four ballots; every voter wrote a critique."),
-        (pages[1], pages[2], RED, "Round 2 scores: @grok lowest, 4.0, out", "@claude 9 · @fable 8 · @gemini 7 · @grok 4"),
-        (pages[2], pages[3], RED, "Round 3 scores: @gemini lowest, 6.0, out", "@fable 9 · @claude 8 · @gemini 6 · @fable's rewrite added a side-by-side diff"),
-        (pages[3], total, GREEN, "Final: @fable 9.0 beats @claude 8.0", "@fable kept improving from the critiques; @claude stalled in round 3."),
+        (t(done), details, GREEN, "Final: @fable 9.0 beats @claude 8.0", "The entrants voted. Final placements: @fable, @claude, @gemini, @grok, @muse"),
+        (details, total - 4, BLUE, "F7 · round-by-round evidence", "Each entry stays with its score and peer critiques. The lowest score is eliminated."),
+        (total - 4, total, GREEN, "Winner: @fable · 9.0 to 8.0", "The final entries, peer critiques and elimination explain the result."),
     ]
     return hold_eliminations(plan)
 

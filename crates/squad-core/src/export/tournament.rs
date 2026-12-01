@@ -9,16 +9,16 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
             paragraph(
                 out,
                 &format!(
-                    "Entrants: {} · judge {} · {} rounds",
+                    "Entrants: {} · {} · {} rounds",
                     s.entrants
                         .iter()
                         .map(ToString::to_string)
                         .collect::<Vec<_>>()
                         .join(", "),
                     if s.jury == TournamentJury::Peers {
-                        "peers"
+                        "peer voting".to_string()
                     } else {
-                        &s.judge_model
+                        format!("judge {}", s.judge_model)
                     },
                     s.total_rounds
                 ),
@@ -95,6 +95,45 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
             );
             if let Some(peer) = &r.peer {
                 super::tournament_votes::render(out, peer);
+            }
+            if let Some(peer) = &r.peer {
+                for row in &r.ranking {
+                    // A paragraph label keeps all entries inside the accepted-round section
+                    // consumed by /save, while still separating the entry and critiques.
+                    paragraph(
+                        out,
+                        &format!(
+                            "**Round {} · {} · score {}**",
+                            r.round,
+                            row.nick,
+                            super::tournament_votes::score(peer, &row.nick)
+                                .unwrap_or_else(|| "forfeit".into())
+                        ),
+                    );
+                    let critiques = super::tournament_votes::attributed_critiques(peer, &row.nick);
+                    paragraph(
+                        out,
+                        if critiques.is_empty() {
+                            "No peer critiques available."
+                        } else {
+                            &critiques
+                        },
+                    );
+                    if let Some(judge) = super::tournament_votes::judge_critique(row) {
+                        paragraph(out, judge);
+                    }
+                }
+                if let Some(last) = r.ranking.last() {
+                    paragraph(
+                        out,
+                        &format!(
+                            "Eliminated: {} · {}",
+                            last.nick,
+                            super::tournament_votes::elimination(peer)
+                        ),
+                    );
+                }
+                return true;
             }
             for row in &r.ranking {
                 paragraph(

@@ -63,6 +63,7 @@ fn fixture() -> TournamentView {
                     eliminated: true,
                 },
             ],
+            ..Default::default()
         },
     ];
     v.champion = Some("gemini".into());

@@ -540,6 +540,13 @@ impl Composed {
                 models.push(model);
             }
             for (id, source) in &session.cases {
+                if source
+                    .opened
+                    .contest_id
+                    .is_some_and(|owner| widgets::tournament::progress::is_peer(session, owner))
+                {
+                    continue;
+                }
                 let mut view = source.clone();
                 if let Some(owner) = view.opened.contest_id.or(view.opened.debate_id)
                     && let CaseMaterial::Debate { setup, .. } = &mut view.opened.material
@@ -583,6 +590,7 @@ impl Composed {
                     continue;
                 }
                 let mut view = source.clone();
+                widgets::tournament::progress::prepare(&mut view, session, expanded);
                 if expanded {
                     view.rounds
                         .iter_mut()
@@ -926,7 +934,7 @@ impl Composed {
                 {
                     lines.push("[/judge] Final verdict using existing scores".into());
                 }
-                let styled_report = match state {
+                let mut styled_report = match state {
                     ContestState::BlowItUp(_) => {
                         let mut view = contest.blow_it_up.clone();
                         view.killed_expanded = expanded;
@@ -1045,35 +1053,58 @@ impl Composed {
                     }
                 }
                 if let Some(view) = session.tournaments.get(id) {
-                    if let Some(champion) = &view.champion {
-                        lines.push(format!("Champion: @{champion}"));
-                    }
-                    if !view.placements.is_empty() {
-                        lines.push("Final placements".into());
-                        lines.extend(
-                            view.placements
-                                .iter()
-                                .enumerate()
-                                .map(|(i, nick)| format!("{}. @{nick}", i + 1)),
-                        );
-                    }
-                    if let Some(rule) = &view.jury_rule {
-                        lines.push(format!("Last accepted round · peers · {rule}"));
-                    }
-                    for round in view.rounds.iter().filter(|_| expanded) {
-                        for entry in &round.entries {
-                            if !entry.text.is_empty() {
-                                lines.push(format!("@{}: {}", entry.nick, entry.text));
-                            }
+                    if view.judge_model == "peers" {
+                        let mut view = view.clone();
+                        widgets::tournament::progress::prepare(&mut view, session, expanded);
+                        if !expanded {
+                            lines.push(
+                                view.peer_verdict()
+                                    .unwrap_or_else(|| "Peer tournament".into()),
+                            );
                         }
-                        for rank in &round.ranking {
-                            lines.push(format!(
-                                "@{} · {} · {}",
-                                rank.nick,
-                                widgets::tournament::votes::score(rank)
-                                    .unwrap_or_else(|| rank.score.to_string()),
-                                rank.critique
-                            ));
+                        if expanded {
+                            let mut scratch =
+                                Buffer::empty(Rect::new(0, 0, body_width.max(1), 8192));
+                            widgets::tournament::render(&view, scratch.area, &mut scratch, palette);
+                            let height = (0..scratch.area.height)
+                                .rfind(|y| {
+                                    (0..scratch.area.width)
+                                        .any(|x| scratch[(x, *y)].symbol() != " ")
+                                })
+                                .map_or(0, |y| usize::from(y) + 1);
+                            styled_report = rows(&scratch, height);
+                        }
+                    } else {
+                        if let Some(champion) = &view.champion {
+                            lines.push(format!("Champion: @{champion}"));
+                        }
+                        if !view.placements.is_empty() {
+                            lines.push("Final placements".into());
+                            lines.extend(
+                                view.placements
+                                    .iter()
+                                    .enumerate()
+                                    .map(|(i, nick)| format!("{}. @{nick}", i + 1)),
+                            );
+                        }
+                        if let Some(rule) = &view.jury_rule {
+                            lines.push(format!("Last accepted round · peers · {rule}"));
+                        }
+                        for round in view.rounds.iter().filter(|_| expanded) {
+                            for entry in &round.entries {
+                                if !entry.text.is_empty() {
+                                    lines.push(format!("@{}: {}", entry.nick, entry.text));
+                                }
+                            }
+                            for rank in &round.ranking {
+                                lines.push(format!(
+                                    "@{} · {} · {}",
+                                    rank.nick,
+                                    widgets::tournament::votes::score(rank)
+                                        .unwrap_or_else(|| rank.score.to_string()),
+                                    rank.critique
+                                ));
+                            }
                         }
                     }
                 }

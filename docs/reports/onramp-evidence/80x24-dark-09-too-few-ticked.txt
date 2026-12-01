@@ -1,15 +1,15 @@
  Squad setup · Choose models
 
  Free-tier key: paid models need credits and start unticked.
- ( ) super      FREE ok (358 ms) nvid…-3.5-super-vl:free reads images and video
- ( ) ultra      FREE ok (358 ms) nvid…tra-550b-a55b:free big open model, popul…
- ( ) lightning  FREE ok (358 ms) nvidia/nem…3.5-lightning:free open model, fast
+ ( ) super      FREE ok (357 ms) nvid…-3.5-super-vl:free reads images and video
+ ( ) ultra      FREE ok (357 ms) nvid…tra-550b-a55b:free big open model, popul…
+ ( ) lightning  FREE ok (357 ms) nvidia/nem…3.5-lightning:free open model, fast
  ( ) gemma      FREE ok (357 ms) goog…emma-4-31b-it:free Google open model, go…
  ( ) particle   FREE ok (357 ms) part…ai/particle-1:free new, quick, lightly t…
  ( ) flint      FREE ok (357 ms) recursive/flint-v1.0:free built for coding
- ( ) free8      FREE ok (354 ms) nvidia/nemotron-3-nano-omn…a3b-reasoning:free
+ ( ) free8      FREE ok (356 ms) nvidia/nemotron-3-nano-omn…a3b-reasoning:free
  ( ) claude     ?    needs credits ~anthropic/claude-opus-latest
- ( ) free9      FREE ok (354 ms) google/gemma-4-26b-a4b-it:free
+ ( ) free9      FREE ok (356 ms) google/gemma-4-26b-a4b-it:free
  ( ) fable      ?    needs credits ~anthropic/claude-fable-latest
  ( ) openai     ?    needs credits ~openai/gpt-sol-latest
  ( ) gemini     ?    needs credits google/gemini-4-neon

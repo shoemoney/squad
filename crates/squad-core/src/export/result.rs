@@ -581,13 +581,29 @@ fn tournament(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     let jury = doc
         .prefixed("Accepted ranking")
         .last()
-        .and_then(|s| s.body.lines().find(|l| l.starts_with("Jury: peers")))
+        .and_then(|s| {
+            s.body
+                .lines()
+                .find(|l| l.starts_with("Entrants voted:") || l.starts_with("Jury: peers"))
+        })
         .unwrap_or("");
     let mut body = format!("**Champion:** {champ}\n\n");
     if !jury.is_empty() {
         let _ = writeln!(body, "{jury}\n");
     }
-    let table = clean(&doc.secs[at].body);
+    let final_vote = doc.secs[at]
+        .body
+        .lines()
+        .find(|l| l.starts_with("Final:"))
+        .unwrap_or("");
+    let table = clean(
+        &doc.secs[at]
+            .body
+            .lines()
+            .filter(|l| !l.starts_with("Final:"))
+            .collect::<Vec<_>>()
+            .join("\n"),
+    );
     if !table.is_empty() {
         let _ = write!(body, "### Final placements\n\n{table}\n\n");
     }
@@ -616,7 +632,7 @@ fn tournament(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
             if jury.is_empty() {
                 String::new()
             } else {
-                format!(" {jury}.")
+                format!(" {final_vote}")
             }
         ),
         body,
@@ -1342,7 +1358,15 @@ fn compose(parts: Parts, meta: &ResultMeta) -> String {
     };
     let _ = writeln!(out, "- **Members:** {members}");
     if let Some(judge) = &meta.judge {
-        let _ = writeln!(out, "- **Judge:** {judge}");
+        let _ = writeln!(
+            out,
+            "- **{}:** {judge}",
+            if judge == "Entrants (peer voting)" {
+                "Voting"
+            } else {
+                "Judge"
+            }
+        );
     }
     if let Some(rounds) = meta.rounds {
         match meta.scope.as_str() {

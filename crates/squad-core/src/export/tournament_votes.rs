@@ -1,32 +1,94 @@
-use squad_protocol::TournamentPeerRound;
+use squad_protocol::{MemberNick, TournamentPeerRound};
 use std::fmt::Write;
+/// Score precision expands only when one decimal would conceal a difference.
+pub fn score(p: &TournamentPeerRound, nick: &MemberNick) -> Option<String> {
+    let s = p.scores.iter().find(|s| &s.entrant == nick)?;
+    let precision = [1, 2, 3, 6]
+        .into_iter()
+        .find(|digits| {
+            !p.scores.iter().any(|other| {
+                other.score != s.score
+                    && format!("{:.*}", *digits, other.score) == format!("{:.*}", *digits, s.score)
+            })
+        })
+        .unwrap_or(6);
+    Some(format!("{:.*}/10", precision, s.score))
+}
+/// Explain round participation without suggesting every voter scored itself.
+pub fn participation(p: &TournamentPeerRound) -> String {
+    let counts: std::collections::BTreeSet<_> = p.scores.iter().map(|s| s.ballots).collect();
+    let coverage = if counts.len() == 1 {
+        format!(
+            "Each entry received {} score{}; voters never score themselves.",
+            counts.first().unwrap(),
+            if counts.first() == Some(&1) { "" } else { "s" }
+        )
+    } else {
+        "Voters score other entries, never their own; unavailable ballots are excluded.".into()
+    };
+    format!(
+        "Entrants voted: {} valid ballot{}. {coverage} Scores use {}.",
+        p.actual_voters,
+        if p.actual_voters == 1 { "" } else { "s" },
+        p.rule.split(';').next().unwrap_or(&p.rule)
+    )
+}
+pub fn elimination(p: &TournamentPeerRound) -> String {
+    if p.rule == "mean" || p.rule == "median" {
+        format!("lowest {}", p.rule)
+    } else {
+        p.rule.clone()
+    }
+}
+/// Use the committed ballot critiques, omitting the duplicated aggregate prefix.
+pub fn critiques(p: &TournamentPeerRound, nick: &MemberNick) -> String {
+    p.ballots
+        .iter()
+        .enumerate()
+        .filter_map(|(i, b)| {
+            let label = &b.labels.iter().find(|(_, n)| n == nick)?.0;
+            let row = b
+                .response
+                .as_ref()?
+                .ranking
+                .iter()
+                .find(|r| &r.label == label)?;
+            Some(format!("Voter {}: {}", i + 1, row.critique))
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+/// The accepted ranking also carries an optional judge's fallback/tie critique.
+pub fn judge_critique(row: &squad_protocol::TournamentRank) -> Option<&str> {
+    let text = row.critique.as_deref()?;
+    text.find("\nJudge (").map(|at| &text[at + 1..])
+}
+pub(super) fn attributed_critiques(p: &TournamentPeerRound, nick: &MemberNick) -> String {
+    p.ballots
+        .iter()
+        .filter_map(|b| {
+            let label = &b.labels.iter().find(|(_, n)| n == nick)?.0;
+            let row = b
+                .response
+                .as_ref()?
+                .ranking
+                .iter()
+                .find(|r| &r.label == label)?;
+            Some(format!(
+                "- {} · blind Entry {} · {}/10: {}",
+                b.voter, label, row.score, row.critique
+            ))
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
 pub(super) fn render(out: &mut String, p: &TournamentPeerRound) {
-    super::paragraph(
-        out,
-        &format!(
-            "Jury: peers · {} actual voters · {}",
-            p.actual_voters, p.rule
-        ),
-    );
-    out.push_str(
-        "| Entry | Score | Ballots | Median | Last-place votes |\n|---|---:|---:|---:|---:|\n",
-    );
-    for s in &p.scores {
-        let _ = writeln!(
-            out,
-            "| {} | {:.3} | {} | {} | {} |",
-            s.entrant,
-            s.score,
-            s.ballots,
-            s.median.map_or_else(|| "—".into(), |v| format!("{v:.3}")),
-            s.last_place_votes
-        );
-    }
-    out.push_str("\n| Voter | Entry | Blind label | Score | Critique |\n|---|---|---|---:|---|\n");
+    super::paragraph(out, &participation(p));
     for b in &p.ballots {
-        rows(out, b);
+        if let Some(reason) = &b.failure {
+            super::paragraph(out, &format!("Ballot unavailable · {}: {reason}", b.voter));
+        }
     }
-    out.push('\n');
 }
 pub(super) fn ballot(out: &mut String, b: &squad_protocol::TournamentBallot) {
     out.push_str("\n| Voter | Entry | Blind label | Score | Critique |\n|---|---|---|---:|---|\n");

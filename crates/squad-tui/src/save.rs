@@ -384,6 +384,7 @@ fn run_meta(
     }
     if session.snapshot.events.iter().any(|e|matches!(&e.content,EnvelopePayload::TournamentSetup(s) if s.contest_id==id && s.jury==TournamentJury::Peers)) {
         cost=peer::cost(&session.snapshot.events,id);
+        judge = Some("Entrants (peer voting)".into());
     }
     let label = {
         let label = squad_protocol::human::label(&kind);

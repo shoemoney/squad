@@ -3,7 +3,7 @@
                           \__ \ (_) | |_| / _ \| |) |
                           |___/\__\_\\___/_/ \_\___/
 
- Resolving 10 models…  0.5s
+ Resolving 10 models…  0.6s
 
 Model catalog: 9 free models, 0 new, 0 gone since last run
  ⏳ ernie → waiting for ping [free]
