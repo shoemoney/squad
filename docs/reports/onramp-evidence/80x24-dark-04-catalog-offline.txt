@@ -6,17 +6,17 @@
 ┃ Could not reach the model list, so using the list that shipped with this     ┃
 ┃ version (9 free models). Some newer free models may be missing.              ┃
 ┃                                                                              ┃
-┃ · ernie           waiting · baidu/ernie-5.5-flash-preview:free               ┃
-┃ · super           waiting · nvidia/nemotron-3.5-super-vl:free                ┃
-┃ · ultra           waiting · nvidia/nemotron-3-ultra-550b-a55b:free           ┃
-┃ · lightning       waiting · nvidia/nemotron-3.5-lightning:free               ┃
-┃ · gemma           waiting · google/gemma-4-31b-it:free                       ┃
-┃ · particle        waiting · particle-ai/particle-1:free                      ┃
-┃ · flint           waiting · recursive/flint-v1.0:free                        ┃
-┃ · nano            waiting · nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:f… ┃
-┃ · gemma_26b       waiting · google/gemma-4-26b-a4b-it:free                   ┃
-┃ · judge           waiting · baidu/ernie-5.5-flash-preview:free               ┃
-┃                                                                              ┃
+┃   [ ] ernie          FREE · waiting for an answer                            ┃
+┃   [ ] super          FREE · waiting for an answer                            ┃
+┃   [ ] ultra          FREE · waiting for an answer                            ┃
+┃   [ ] lightning      FREE · waiting for an answer                            ┃
+┃   [ ] gemma          FREE · waiting for an answer                            ┃
+┃   [ ] particle       FREE · waiting for an answer                            ┃
+┃   [ ] flint          FREE · waiting for an answer                            ┃
+┃   [ ] nano           FREE · waiting for an answer                            ┃
+┃   [ ] gemma_26b      FREE · waiting for an answer                            ┃
+┃   [ ] judge          FREE · waiting for an answer                            ┃
+┃ Using free models. Have fun, but they are limited and not reliable.          ┃
 ┃                                                                              ┃
 ┃                                                                              ┃
 ┃                                                                              ┃

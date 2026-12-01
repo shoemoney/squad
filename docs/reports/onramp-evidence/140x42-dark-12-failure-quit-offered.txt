@@ -1,16 +1,16 @@
 ┏ Model check needs attention ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ Using free models. Have fun, but they are limited and not reliable.                                                                      ┃
 ┃                                                                                                                                          ┃
-┃ ✓ ernie     FREE  answered                                                                                                               ┃
-┃ ✗ super     FREE  not found                                                                                                              ┃
-┃ ✓ ultra     FREE  answered                                                                                                               ┃
-┃ ✓ lightning FREE  answered                                                                                                               ┃
-┃ ✓ gemma     FREE  answered                                                                                                               ┃
-┃ ✓ particle  FREE  answered                                                                                                               ┃
-┃ ✓ flint     FREE  answered                                                                                                               ┃
-┃ ✓ nano      FREE  answered                                                                                                               ┃
-┃ ✓ gemma_26b FREE  answered                                                                                                               ┃
-┃ ✓ judge     FREE  answered                                                                                                               ┃
+┃   [x] ernie          FREE ✓ answered                                                                                                     ┃
+┃   [ ] super          FREE ✗ not found                                                                                                    ┃
+┃   [x] ultra          FREE ✓ answered                                                                                                     ┃
+┃   [x] lightning      FREE ✓ answered                                                                                                     ┃
+┃   [x] gemma          FREE ✓ answered                                                                                                     ┃
+┃   [x] particle       FREE ✓ answered                                                                                                     ┃
+┃   [x] flint          FREE ✓ answered                                                                                                     ┃
+┃   [x] nano           FREE ✓ answered                                                                                                     ┃
+┃   [x] gemma_26b      FREE ✓ answered                                                                                                     ┃
+┃   [x] judge          FREE ✓ answered                                                                                                     ┃
 ┃                                                                                                                                          ┃
 ┃ not found: OpenRouter has no model by this name any more. Run squad setup and tick a replacement in the picker.                          ┃
 ┃                                                                                                                                          ┃

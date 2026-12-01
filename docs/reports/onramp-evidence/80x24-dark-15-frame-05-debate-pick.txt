@@ -12,7 +12,7 @@ gemma · FREE     ▌▸ @super · answered · eligible
 idle W0 L0       ▌▸ @ultra · answered · eligible
 particle · FREE  ▌▸ @lightning · answered · eligible
 idle W0 L0       ▌▸ @gemma · answered · eligible
-flint · FREE     ▌▸ @particle · answered · eligible
+flint · FREE     │▸ @particle · answered · eligible
 idle W0 L0       │▸ @flint · answered · eligible
 nano · FREE      │▸ @nano · answered · eligible
 idle W0 L0       │▸ @gemma_26b · answered · eligible

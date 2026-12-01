@@ -2,10 +2,10 @@
 ┃ Squad asks each model for a short reply, so you only choose ones that work.                                                              ┃
 ┃                                                                                                                                          ┃
 ┃ f  Check the free models (no charge)                                                                                                     ┃
-┃ a  Check paid models too (tiny test messages are billed; your daily budget applies)                                                      ┃
+┃ a  Check paid models too (billed)                                                                                                        ┃
+┃ Scan: about $0.82 at most at current prices. Daily budget: $150.00.                                                                      ┃
 ┃                                                                                                                                          ┃
 ┃ No paid model is called unless you choose a.                                                                                             ┃
-┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
