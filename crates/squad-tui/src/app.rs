@@ -1328,6 +1328,13 @@ impl App {
             || matches!(&event, Event::Key(key) if key.kind == KeyEventKind::Press)
         {
             self.now_what.return_to_start = false;
+            if self
+                .notice
+                .as_deref()
+                .is_some_and(|n| n.starts_with("> Wait: returning to start"))
+            {
+                self.notice = None;
+            }
         }
         if let Event::Key(key) = &event
             && key.kind == KeyEventKind::Press

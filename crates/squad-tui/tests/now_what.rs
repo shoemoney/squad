@@ -667,3 +667,23 @@ fn startup_shows_catalog_price_before_enter_and_keeps_normal_admission() {
         ));
     }
 }
+
+#[test]
+fn typing_a_command_cancels_deferred_return_and_its_waiting_notice() {
+    let mut app = app();
+    app.now_what.return_to_start = true;
+    app.notice =
+        Some("> Wait: returning to start when the room is idle · $ prompt · Ctrl+C exit".into());
+    app.now_what.result = Some(plan(ContestKind::Tournament, LifecycleStatus::Complete));
+    app.handle(key(KeyCode::Char('$')), std::time::Duration::ZERO);
+    assert!(!app.now_what.return_to_start);
+    assert!(
+        app.notice
+            .as_deref()
+            .is_none_or(|n| !n.contains("returning to start"))
+    );
+    assert_eq!(app.input.text(), "$");
+    assert!(app.now_what.result.as_ref().unwrap().saved.is_some());
+    app.track_completed_contests();
+    assert!(app.guided.screen.is_none());
+}
