@@ -20,6 +20,17 @@ summoned `@judge` scores every round and then picks the winner. Six more modes r
 
 Four of those seven were proposed by the room's own models in blind test runs.
 
+## Standing product rules
+
+These bind every screen, mode and tool, now and later. A change that breaks one is a bug.
+
+1. **The user never has to guess what to do next** (owner rule, 2026-12-01). Whenever the user must make a
+   decision to continue, including the decision to leave the application, the screen always shows the options
+   that are available, organised so they are easy to use: a short labelled list with one option preselected,
+   the key for each, and a way out. Options may open sub-steps or further selections, each held to the same
+   rule. This covers the end of every contest, every refusal and failure, every wait that can be cancelled,
+   and every prompt for input. Checked by the `dead_end` and `help_coverage` tests and by every UX review round.
+
 ## The canonical flow
 
 1. `@all $debate Come up with a good use case for redis pub and sub that will go viral on github.`

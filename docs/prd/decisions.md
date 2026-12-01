@@ -143,3 +143,8 @@ The owner approved two more modes: `$tune`, his first pick from the second brain
 | ID | Decision |
 |---|---|
 | D102 | Rank replication is capped by the number of participants: `v = min(m, max(1, min(3, floor(60m/Q))))`. In the typed two-member design boundary, a pair receives at most two distinct judges. This preserves distinctness, balanced loads and the sixty-judgment cap. The public parser retains the binding grammar's three-member minimum; for all public runs the original formula is unchanged. |
+
+- **2026-12-01, owner: the user never has to guess what to do next.** "If a user must make a decision to continue
+  (which can include exiting the application) the user must always be given the options available in an easy to
+  use organized way which can include sub steps or selections. A user should never have to guess at what to do
+  next." Recorded as standing product rule 1 in `PRD.md`.
