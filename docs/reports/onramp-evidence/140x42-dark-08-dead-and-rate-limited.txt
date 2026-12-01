@@ -1,42 +1,42 @@
- Squad setup · Choose models
-
- Free-tier key: paid models need credits and start unticked.
->(x) ernie      FREE ok (358 ms) baidu/ernie-5.5-flash-preview:free smartest free one
- ( ) super      FREE not found nvidia/nemotron-3.5-super-vl:free reads images and video
- (x) ultra      FREE ok (358 ms) nvidia/nemotron-3-ultra-550b-a55b:free big open model, popular
- ( ) lightning  FREE rate limited nvidia/nemotron-3.5-lightning:free open model, fast
- (x) gemma      FREE ok (357 ms) google/gemma-4-31b-it:free Google open model, good chat
- (x) particle   FREE ok (357 ms) particle-ai/particle-1:free new, quick, lightly tested
- (x) flint      FREE ok (357 ms) recursive/flint-v1.0:free built for coding
- (x) free8      FREE ok (357 ms) nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
- ( ) claude     ?    needs credits ~anthropic/claude-opus-latest
- (x) free9      FREE ok (357 ms) google/gemma-4-26b-a4b-it:free
- ( ) fable      ?    needs credits ~anthropic/claude-fable-latest
- ( ) openai     ?    needs credits ~openai/gpt-sol-latest
- ( ) gemini     ?    needs credits google/gemini-4-neon
- ( ) grok       ?    needs credits ~x-ai/grok-latest
- ( ) muse       ?    needs credits meta/muse-wonder
- ( ) perplexity ?    needs credits perplexity/sonar-pro-search
-
-Using free models. Have fun, but they are limited and not reliable.
- ? = price unresolved; FREE? = catalog free, availability unconfirmed.
- ↑/↓ or j/k Move · Space Toggle · f All free · Enter Save and open
- r Retry scan · Esc Back · q Quit · ? Help
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+┏ Squad setup · 3 of 3 · Choose models ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ FREE  no cost; limited and not always reliable                                                                                           ┃
+┃ > [x] ernie      FREE ✓ ok            smartest free one                                                                                  ┃
+┃   [ ] super      FREE ✗ not found     reads images and video                                                                             ┃
+┃   [x] ultra      FREE ✓ ok            big open model, popular                                                                            ┃
+┃   [ ] lightning  FREE ✗ busy          open model, fast                                                                                   ┃
+┃   [x] gemma      FREE ✓ ok            Google open model, good chat                                                                       ┃
+┃   [x] particle   FREE ✓ ok            new, quick, lightly tested                                                                         ┃
+┃   [x] flint      FREE ✓ ok            built for coding                                                                                   ┃
+┃   [x] nano       FREE ✓ ok            nemotron-3-nano-omni-30b-a3b-reasoning                                                             ┃
+┃   [x] gemma_26b  FREE ✓ ok            gemma-4-26b-a4b-it                                                                                 ┃
+┃ PAID  need credits on your OpenRouter account                                                                                            ┃
+┃   [ ] claude     PAID ○ needs credits claude-opus-latest                                                                                 ┃
+┃   [ ] fable      PAID ○ needs credits claude-fable-latest                                                                                ┃
+┃   [ ] openai     PAID ○ needs credits gpt-sol-latest                                                                                     ┃
+┃   [ ] gemini     PAID ○ needs credits gemini-4-neon                                                                                      ┃
+┃   [ ] grok       PAID ○ needs credits grok-latest                                                                                        ┃
+┃   [ ] muse       PAID ○ needs credits muse-wonder                                                                                        ┃
+┃   [ ] perplexity PAID ○ needs credits sonar-pro-search                                                                                   ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃ ernie  baidu/ernie-5.5-flash-preview:free                                                                                                ┃
+┃ smartest free one. Answered in 357 ms.                                                                                                   ┃
+┃ Selected 7 of 12 (maximum 12)                                                                                                            ┃
+┃ Using free models. Have fun, but they are limited and not reliable.                                                                      ┃
+┃                                                                                                                                          ┃
+┃ ↑/↓ Move · Space Tick · f All free · Enter Save and open · r Retry scan · Esc Back · q Quit · ? Help                                     ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

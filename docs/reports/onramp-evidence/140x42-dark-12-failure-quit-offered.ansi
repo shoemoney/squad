@@ -1,42 +1,42 @@
- Model check needs attention
-
-Using free models. Have fun, but they are limited and not reliable.
- ✓ ernie [free]: ok (390 ms)
- ✗ super [free]: not found; replace this model in your environment file
- ✓ ultra [free]: ok (389 ms)
- ✓ lightning [free]: ok (389 ms)
- ✓ gemma [free]: ok (388 ms)
- ✓ particle [free]: ok (388 ms)
- ✓ flint [free]: ok (388 ms)
- ✓ free8 [free]: ok (388 ms)
- ✓ free9 [free]: ok (388 ms)
- ✓ judge [free]: ok (388 ms)
-
- c Continue without failed members (rate limits may be temporary)
- r Retry check · q Quit · ? Help
- To change models or keys after quitting: squad setup
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+[1m[38;2;255;210;63m┏ Model check needs attention ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m [2mUsing free models. Have fun, but they are limited and not reliable.[0m                                                                      [1m[38;2;255;210;63m┃
+┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;80;220;140m✓ [38;2;224;130;90mernie     [38;2;80;220;140mFREE[0m  answered                                                                                                               [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;95;95m✗ [38;2;167;139;250msuper     [38;2;80;220;140mFREE[0m  [1m[38;2;255;95;95mnot found[0m                                                                                                              [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;80;220;140m✓ [38;2;25;195;154multra     [38;2;80;220;140mFREE[0m  answered                                                                                                               [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;80;220;140m✓ [38;2;91;155;255mlightning [38;2;80;220;140mFREE[0m  answered                                                                                                               [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;80;220;140m✓ [38;2;230;233;239mgemma     [38;2;80;220;140mFREE[0m  answered                                                                                                               [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;80;220;140m✓ [38;2;255;79;163mparticle  [38;2;80;220;140mFREE[0m  answered                                                                                                               [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;80;220;140m✓ [38;2;172;214;76mflint     [38;2;80;220;140mFREE[0m  answered                                                                                                               [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;80;220;140m✓ [38;2;0;191;222mnano      [38;2;80;220;140mFREE[0m  answered                                                                                                               [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;80;220;140m✓ [38;2;215;161;12mgemma_26b [38;2;80;220;140mFREE[0m  answered                                                                                                               [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;80;220;140m✓ [38;2;217;136;224mjudge     [38;2;80;220;140mFREE[0m  answered                                                                                                               [1m[38;2;255;210;63m┃
+┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;95;95mnot found: [0mOpenRouter has no model by this name any more. Run squad setup and tick a replacement in the picker.                          [1m[38;2;255;210;63m┃
+┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
+┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
+┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
+┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
+┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
+┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
+┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
+┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
+┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
+┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
+┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
+┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
+┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
+┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
+┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
+┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
+┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
+┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
+┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
+┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
+┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
+┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
+┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
+┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
+┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;210;63mc[0m Continue without failed members[2m · [0;1m[38;2;255;210;63mr[0m Retry check[2m · [0;1m[38;2;255;210;63mq[0m Quit[2m · [0;1m[38;2;255;210;63m?[0m Help                                                                      [1m[38;2;255;210;63m┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

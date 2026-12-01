@@ -1,24 +1,24 @@
- Squad setup · Choose models
-
- Free-tier key: paid models need credits and start unticked.
->(x) ernie      FREE ok (1208 ms) baidu/er…flash-preview:free smartest free one
- (x) super      FREE ok (1208 ms) nvi…-3.5-super-vl:free reads images and video
- (x) ultra      FREE ok (1208 ms) nvi…tra-550b-a55b:free big open model, popul…
- (x) lightning  FREE ok (1208 ms) nvidia/ne…3.5-lightning:free open model, fast
- (x) gemma      FREE ok (1208 ms) goo…emma-4-31b-it:free Google open model, go…
- (x) particle   FREE ok (1204 ms) par…ai/particle-1:free new, quick, lightly t…
- (x) flint      FREE ok (1207 ms) recursive/flint-v1.0:free built for coding
- (x) free8      FREE ok (1207 ms) nvidia/nemotron-3-nano-om…a3b-reasoning:free
- ( ) claude     ?    needs credits ~anthropic/claude-opus-latest
- (x) free9      FREE ok (1207 ms) google/gemma-4-26b-a4b-it:free
- ( ) fable      ?    needs credits ~anthropic/claude-fable-latest
- ( ) openai     ?    needs credits ~openai/gpt-sol-latest
- ( ) gemini     ?    needs credits google/gemini-4-neon
- ( ) grok       ?    needs credits ~x-ai/grok-latest
- ( ) muse       ?    needs credits meta/muse-wonder
-
-Using free models. Have fun, but they are limited and not reliable.
- ? = price unresolved; FREE? = catalog free, availability unconfirmed.
- ↑/↓ or j/k Move · Space Toggle · f All free · Enter Save and open
- r Retry scan · Esc Back · q Quit · ? Help
-
+[1m[38;2;138;86;0m┏ Squad setup · 3 of 3 · Choose models ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m [1m[38;2;0;104;52mFREE[0m[38;2;89;89;89m  no cost; limited and not always reliable[39m                               [1m[38;2;138;86;0m┃
+┃[0m [7m> [x] ernie      FREE ✓ ok            smartest free one                     [0m [1m[38;2;138;86;0m┃
+┃[0m   [x] [1m[38;2;105;77;175msuper      [38;2;0;104;52mFREE[0m [1m[38;2;0;104;52m✓ ok            [0m[38;2;89;89;89mreads images and video[39m                 [1m[38;2;138;86;0m┃
+┃[0m   [x] [1m[38;2;0;117;91multra      [38;2;0;104;52mFREE[0m [1m[38;2;0;104;52m✓ ok            [0m[38;2;89;89;89mbig open model, popular[39m                [1m[38;2;138;86;0m┃
+┃[0m   [x] [1m[38;2;39;96;183mlightning  [38;2;0;104;52mFREE[0m [1m[38;2;0;104;52m✓ ok            [0m[38;2;89;89;89mopen model, fast[39m                       [1m[38;2;138;86;0m┃
+┃[0m   [x] [1m[38;2;97;99;104mgemma      [38;2;0;104;52mFREE[0m [1m[38;2;0;104;52m✓ ok            [0m[38;2;89;89;89mGoogle open model, good chat[39m           [1m[38;2;138;86;0m┃
+┃[0m   [x] [1m[38;2;161;53;103mparticle   [38;2;0;104;52mFREE[0m [1m[38;2;0;104;52m✓ ok            [0m[38;2;89;89;89mnew, quick, lightly tested[39m             [1m[38;2;138;86;0m┃
+┃[0m   [x] [1m[38;2;84;110;0mflint      [38;2;0;104;52mFREE[0m [1m[38;2;0;104;52m✓ ok            [0m[38;2;89;89;89mbuilt for coding[39m                       [1m[38;2;138;86;0m┃
+┃[0m   [x] [1m[38;2;0;111;131mnano       [38;2;0;104;52mFREE[0m [1m[38;2;0;104;52m✓ ok            [0m[38;2;89;89;89mnemotron-3-nano-omni-30b-a3b-reasoning[39m [1m[38;2;138;86;0m┃
+┃[0m   [x] [1m[38;2;127;93;0mgemma_26b  [38;2;0;104;52mFREE[0m [1m[38;2;0;104;52m✓ ok            [0m[38;2;89;89;89mgemma-4-26b-a4b-it[39m                     [1m[38;2;138;86;0m┃
+┃[0m [1m[38;2;166;72;0mPAID[0m[38;2;89;89;89m  need credits on your OpenRouter account[39m                                [1m[38;2;138;86;0m┃
+┃[0m   [ ] [1m[38;2;157;70;28mclaude     [38;2;166;72;0mPAID[0m [38;2;89;89;89m○ needs credits claude-opus-latest[39m                     [1m[38;2;138;86;0m┃
+┃[0m   [ ] [1m[38;2;105;77;175mfable      [38;2;166;72;0mPAID[0m [38;2;89;89;89m○ needs credits claude-fable-latest[39m                    [1m[38;2;138;86;0m┃
+┃[0m   [ ] [1m[38;2;0;117;91mopenai     [38;2;166;72;0mPAID[0m [38;2;89;89;89m○ needs credits gpt-sol-latest[39m                         [1m[38;2;138;86;0m┃
+┃[0m   [ ] [1m[38;2;39;96;183mgemini     [38;2;166;72;0mPAID[0m [38;2;89;89;89m○ needs credits gemini-4-neon[39m                          [1m[38;2;138;86;0m┃
+┃[0m [1m[38;2;157;70;28mernie[0m[38;2;89;89;89m  baidu/ernie-5.5-flash-preview:free[39m                                    [1m[38;2;138;86;0m┃
+┃[0m smartest free one. Answered in 1214 ms.                                      [1m[38;2;138;86;0m┃
+┃[0m [1m[38;2;138;86;0mSelected 9 of 12 (maximum 12)[0m                           [38;2;89;89;89mshowing 1–13 of 16 ▼[39m [1m[38;2;138;86;0m┃
+┃[0m [38;2;89;89;89mUsing free models. Have fun, but they are limited and not reliable.[39m          [1m[38;2;138;86;0m┃
+┃[0m                                                                              [1m[38;2;138;86;0m┃
+┃[0m [1m[38;2;138;86;0m↑/↓[0m Move[38;2;89;89;89m · [1m[38;2;138;86;0mSpace[0m Tick[38;2;89;89;89m · [1m[38;2;138;86;0mf[0m All free[38;2;89;89;89m · [1m[38;2;138;86;0mEnter[0m Save and open[38;2;89;89;89m · [1m[38;2;138;86;0mr[0m Retry scan      [1m[38;2;138;86;0m┃
+┃[0m [1m[38;2;138;86;0mEsc[0m Back[38;2;89;89;89m · [1m[38;2;138;86;0mq[0m Quit[38;2;89;89;89m · [1m[38;2;138;86;0m?[0m Help                                                   [1m[38;2;138;86;0m┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

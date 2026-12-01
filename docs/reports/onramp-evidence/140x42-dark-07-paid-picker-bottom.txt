@@ -1,42 +1,42 @@
- Squad setup · Choose models
-
- (x) ernie      FREE ok (361 ms) baidu/ernie-5.5-flash-preview:free smartest free one
- (x) super      FREE ok (363 ms) nvidia/nemotron-3.5-super-vl:free reads images and video
- (x) ultra      FREE ok (363 ms) nvidia/nemotron-3-ultra-550b-a55b:free big open model, popular
- (x) lightning  FREE ok (363 ms) nvidia/nemotron-3.5-lightning:free open model, fast
- (x) gemma      FREE ok (363 ms) google/gemma-4-31b-it:free Google open model, good chat
- (x) particle   FREE ok (358 ms) particle-ai/particle-1:free new, quick, lightly tested
- (x) flint      FREE ok (362 ms) recursive/flint-v1.0:free built for coding
- (x) free8      FREE ok (362 ms) nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
- (x) claude     PAID ok (362 ms) ~anthropic/claude-opus-latest
- (x) free9      FREE ok (362 ms) google/gemma-4-26b-a4b-it:free
- (x) fable      PAID ok (362 ms) ~anthropic/claude-fable-latest
- (x) openai     PAID ok (362 ms) ~openai/gpt-sol-latest
- ( ) gemini     PAID ok (356 ms) google/gemini-4-neon
- ( ) grok       PAID ok (356 ms) ~x-ai/grok-latest
- ( ) muse       PAID ok (361 ms) meta/muse-wonder
->( ) perplexity PAID ok (356 ms) perplexity/sonar-pro-search
-
-Using free models. Have fun, but they are limited and not reliable.
-12 selected; 4 more available. Scroll to choose.
- ↑/↓ or j/k Move · Space Toggle · f All free · Enter Save and open
- r Retry scan · Esc Back · q Quit · ? Help
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+┏ Squad setup · 3 of 3 · Choose models ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ FREE  no cost; limited and not always reliable                                                                                           ┃
+┃   [x] ernie      FREE ✓ ok smartest free one                                                                                             ┃
+┃   [x] super      FREE ✓ ok reads images and video                                                                                        ┃
+┃   [x] ultra      FREE ✓ ok big open model, popular                                                                                       ┃
+┃   [x] lightning  FREE ✓ ok open model, fast                                                                                              ┃
+┃   [x] gemma      FREE ✓ ok Google open model, good chat                                                                                  ┃
+┃   [x] particle   FREE ✓ ok new, quick, lightly tested                                                                                    ┃
+┃   [x] flint      FREE ✓ ok built for coding                                                                                              ┃
+┃   [x] nano       FREE ✓ ok nemotron-3-nano-omni-30b-a3b-reasoning                                                                        ┃
+┃   [x] gemma_26b  FREE ✓ ok gemma-4-26b-a4b-it                                                                                            ┃
+┃ PAID  each message is charged to your OpenRouter credits                                                                                 ┃
+┃   [x] claude     PAID ✓ ok claude-opus-latest                                                                                            ┃
+┃   [x] fable      PAID ✓ ok claude-fable-latest                                                                                           ┃
+┃   [x] openai     PAID ✓ ok gpt-sol-latest                                                                                                ┃
+┃   [ ] gemini     PAID ✓ ok gemini-4-neon                                                                                                 ┃
+┃   [ ] grok       PAID ✓ ok grok-latest                                                                                                   ┃
+┃   [ ] muse       PAID ✓ ok muse-wonder                                                                                                   ┃
+┃ > [ ] perplexity PAID ✓ ok sonar-pro-search                                                                                              ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃ perplexity  perplexity/sonar-pro-search                                                                                                  ┃
+┃ Answered in 358 ms.                                                                                                                      ┃
+┃ Selected 12 of 12 (maximum 12) · untick one to add another                                                                               ┃
+┃ 3 paid models ticked: every message to them is charged to your OpenRouter credits.                                                       ┃
+┃                                                                                                                                          ┃
+┃ ↑/↓ Move · Space Tick · f All free · Enter Save and open · r Retry scan · Esc Back · q Quit · ? Help                                     ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

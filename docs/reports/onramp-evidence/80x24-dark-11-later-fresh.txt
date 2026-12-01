@@ -1,24 +1,24 @@
-                           ___  ___  _   _  _   ___
-                          / __|/ _ \| | | |/_\ |   \
-                          \__ \ (_) | |_| / _ \| |) |
-                          |___/\__\_\\___/_/ \_\___/
-
- Resolving 10 models…  0.4s
-
-Model catalog: 9 free models, unchanged
- ✓ ernie → ok (374 ms) [free]
- ✓ super → ok (384 ms) [free]
- ✓ ultra → ok (384 ms) [free]
- ✓ lightning → ok (373 ms) [free]
- ✓ gemma → ok (373 ms) [free]
- ✓ particle → ok (373 ms) [free]
- ✓ flint → ok (373 ms) [free]
- ✓ free8 → ok (372 ms) [free]
- ✓ free9 → ok (372 ms) [free]
- ✓ judge → ok (372 ms) [free]
-Using free models. Have fun, but they are limited and not reliable.
-
-
-
-
- Ctrl+C to quit · ? help
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃                                    SQUAD                                     ┃
+┃                                                                              ┃
+┃ Checking that each model answers…  10 of 10 · 0.4s                           ┃
+┃                                                                              ┃
+┃ The free-model list is up to date: 9 free models, same as last time.         ┃
+┃                                                                              ┃
+┃ ✓ ernie     FREE  answered (387 ms)                                          ┃
+┃ ✓ super     FREE  answered (387 ms)                                          ┃
+┃ ✓ ultra     FREE  answered (378 ms)                                          ┃
+┃ ✓ lightning FREE  answered (386 ms)                                          ┃
+┃ ✓ gemma     FREE  answered (386 ms)                                          ┃
+┃ ✓ particle  FREE  answered (386 ms)                                          ┃
+┃ ✓ flint     FREE  answered (377 ms)                                          ┃
+┃ ✓ nano      FREE  answered (377 ms)                                          ┃
+┃ ✓ gemma_26b FREE  answered (377 ms)                                          ┃
+┃ ✓ judge     FREE  answered (377 ms)                                          ┃
+┃ Using free models. Have fun, but they are limited and not reliable.          ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ Ctrl+C Quit · ? Help                                                         ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

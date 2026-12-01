@@ -1,24 +1,24 @@
-                           ___  ___  _   _  _   ___
-                          / __|/ _ \| | | |/_\ |   \
-                          \__ \ (_) | |_| / _ \| |) |
-                          |___/\__\_\\___/_/ \_\___/
-
- Resolving 10 models…  0.0s
-
-Model catalog: 9 free models, using built-in catalog: hints unsupported schema
- ⏳ ernie → baidu/ernie-5.5-flash-preview:free
- ⏳ super → nvidia/nemotron-3.5-super-vl:free
- ⏳ ultra → nvidia/nemotron-3-ultra-550b-a55b:free
- ⏳ lightning → nvidia/nemotron-3.5-lightning:free
- ⏳ gemma → google/gemma-4-31b-it:free
- ⏳ particle → particle-ai/particle-1:free
- ⏳ flint → recursive/flint-v1.0:free
- ⏳ free8 → nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
- ⏳ free9 → google/gemma-4-26b-a4b-it:free
- ⏳ judge → baidu/ernie-5.5-flash-preview:free
-
-
-
-
-
- Ctrl+C to quit · ? help
+┏ Squad setup · 2 of 3 · Checking which models answer ━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃                                    SQUAD                                     ┃
+┃                                                                              ┃
+┃ Asking each model for a one-word reply…  0 of 10 · 0.0s                      ┃
+┃                                                                              ┃
+┃ The downloaded model list is in a format this version cannot read, so using  ┃
+┃ the list that shipped with this version (9 free models). Some newer free     ┃
+┃ models may be missing.                                                       ┃
+┃                                                                              ┃
+┃ · ernie           waiting · baidu/ernie-5.5-flash-preview:free               ┃
+┃ · super           waiting · nvidia/nemotron-3.5-super-vl:free                ┃
+┃ · ultra           waiting · nvidia/nemotron-3-ultra-550b-a55b:free           ┃
+┃ · lightning       waiting · nvidia/nemotron-3.5-lightning:free               ┃
+┃ · gemma           waiting · google/gemma-4-31b-it:free                       ┃
+┃ · particle        waiting · particle-ai/particle-1:free                      ┃
+┃ · flint           waiting · recursive/flint-v1.0:free                        ┃
+┃ · nano            waiting · nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:f… ┃
+┃ · gemma_26b       waiting · google/gemma-4-26b-a4b-it:free                   ┃
+┃ · judge           waiting · baidu/ernie-5.5-flash-preview:free               ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ Esc Quit · ? Help                                                            ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

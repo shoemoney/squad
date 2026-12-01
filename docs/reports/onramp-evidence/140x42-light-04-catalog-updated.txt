@@ -1,42 +1,42 @@
-                                                         ___  ___  _   _  _   ___
-                                                        / __|/ _ \| | | |/_\ |   \
-                                                        \__ \ (_) | |_| / _ \| |) |
-                                                        |___/\__\_\\___/_/ \_\___/
-
- Resolving 10 models…  0.2s
-
-Model catalog: 9 free models, 0 new, 0 gone since last run
- ⏳ ernie → waiting for ping [free]
- ⏳ super → waiting for ping [free]
- ⏳ ultra → waiting for ping [free]
- ⏳ lightning → waiting for ping [free]
- ⏳ gemma → waiting for ping [free]
- ⏳ particle → waiting for ping [free]
- ⏳ flint → waiting for ping [free]
- ⏳ free8 → waiting for ping [free]
- ⏳ free9 → waiting for ping [free]
- ⏳ judge → waiting for ping [free]
-Using free models. Have fun, but they are limited and not reliable.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
- Ctrl+C to quit · ? help
+┏ Squad setup · 2 of 3 · Checking which models answer ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃                                                        ___  ___  _   _  _   ___                                                          ┃
+┃                                                       / __|/ _ \| | | |/_\ |   \                                                         ┃
+┃                                                       \__ \ (_) | |_| / _ \| |) |                                                        ┃
+┃                                                       |___/\__\_\\___/_/ \_\___/                                                         ┃
+┃                                                                                                                                          ┃
+┃ Asking each model for a one-word reply…  0 of 10 · 0.3s                                                                                  ┃
+┃                                                                                                                                          ┃
+┃ Fetched the free-model list from OpenRouter and the Squad repository: 9 free models.                                                     ┃
+┃                                                                                                                                          ┃
+┃ · ernie     FREE  waiting for an answer                                                                                                  ┃
+┃ · super     FREE  waiting for an answer                                                                                                  ┃
+┃ · ultra     FREE  waiting for an answer                                                                                                  ┃
+┃ · lightning FREE  waiting for an answer                                                                                                  ┃
+┃ · gemma     FREE  waiting for an answer                                                                                                  ┃
+┃ · particle  FREE  waiting for an answer                                                                                                  ┃
+┃ · flint     FREE  waiting for an answer                                                                                                  ┃
+┃ · nano      FREE  waiting for an answer                                                                                                  ┃
+┃ · gemma_26b FREE  waiting for an answer                                                                                                  ┃
+┃ · judge     FREE  waiting for an answer                                                                                                  ┃
+┃ Using free models. Have fun, but they are limited and not reliable.                                                                      ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃ Esc Quit · ? Help                                                                                                                        ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

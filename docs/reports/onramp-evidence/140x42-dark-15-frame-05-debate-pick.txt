@@ -1,30 +1,30 @@
- SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, free8, free9, judge
+ SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b, judge
 Free models · no spend · request limits apply
-ernie · FREE         ▌  SOURCE_nvidia/nemotron-3-ultra-550b-a55b:free
-idle W0 L0           ▌
-28 tok · $0.000      ▌lightning · complete
-super · FREE         ▌  SOURCE_nvidia/nemotron-3.5-lightning:free
-idle W0 L0           ▌
-28 tok · $0.000      ▌gemma · complete
-ultra · FREE         ▌  SOURCE_google/gemma-4-31b-it:free
-idle W0 L0           ▌
-28 tok · $0.000      ▌particle · complete
-lightning · FREE     ▌  SOURCE_particle-ai/particle-1:free
-idle W0 L0           ▌
-28 tok · $0.000      ▌flint · complete
-gemma · FREE         ▌  SOURCE_recursive/flint-v1.0:free
-idle W0 L0           ▌
-28 tok · $0.000      ▌free8 · complete
-particle · FREE      ▌  SOURCE_nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
-idle W0 L0           ▌
-28 tok · $0.000      ▌free9 · complete
-flint · FREE         ▌  SOURCE_google/gemma-4-26b-a4b-it:free
-idle W0 L0           ▌
-28 tok · $0.000      │CHOOSE YOUR DEBATE BROS
-free8 · FREE         │Select: @ernie @super · names only · Esc to cancel
-idle W0 L0           │Adding text sends an ordinary message; quotes are not picks.
-28 tok · $0.000      │CHOOSE YOUR DEBATE BROS
-free9 · FREE         │pick pending
+ernie · FREE         ▌ultra · complete
+idle W0 L0           ▌  SOURCE_nvidia/nemotron-3-ultra-550b-a55b:free
+28 tok · $0.000      ▌
+super · FREE         ▌lightning · complete
+idle W0 L0           ▌  SOURCE_nvidia/nemotron-3.5-lightning:free
+28 tok · $0.000      ▌
+ultra · FREE         ▌gemma · complete
+idle W0 L0           ▌  SOURCE_google/gemma-4-31b-it:free
+28 tok · $0.000      ▌
+lightning · FREE     ▌particle · complete
+idle W0 L0           ▌  SOURCE_particle-ai/particle-1:free
+28 tok · $0.000      ▌
+gemma · FREE         ▌flint · complete
+idle W0 L0           ▌  SOURCE_recursive/flint-v1.0:free
+28 tok · $0.000      ▌
+particle · FREE      ▌nano · complete
+idle W0 L0           ▌  SOURCE_nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
+28 tok · $0.000      ▌
+flint · FREE         ▌gemma_26b · complete
+idle W0 L0           ▌  SOURCE_google/gemma-4-26b-a4b-it:free
+28 tok · $0.000      ▌
+nano · FREE          │CHOOSE YOUR DEBATE BROS
+idle W0 L0           │Select: @ernie @super · names only · Esc to cancel
+28 tok · $0.000      │Adding text sends an ordinary message; quotes are not picks.
+gemma_26b · FREE     │pick pending
 idle W0 L0           │▸ @ernie · answered · eligible
 28 tok · $0.000      │▸ @super · answered · eligible
                      │▸ @ultra · answered · eligible
@@ -32,11 +32,11 @@ idle W0 L0           │▸ @ernie · answered · eligible
                      │▸ @gemma · answered · eligible
                      │▸ @particle · answered · eligible
                      │▸ @flint · answered · eligible
-                     │▸ @free8 · answered · eligible
-                     │▸ @free9 · answered · eligible
+                     │▸ @nano · answered · eligible
+                     │▸ @gemma_26b · answered · eligible
 
 debate · waiting for you · Choose participants
-Choose 2: @ernie @super @ultra @lightning @gemma @particle @flint @free8 @free9 · F1 help
-─ Input · To squad · Pick: @ernie @super @ultra @lightning @gemma @particle @flint @free8 @free9 · quotes 0 ────────────────────────────────
+Choose 2: @ernie @super @ultra @lightning @gemma @particle @flint @nano @gemma_26b · F1 help
+─ Input · To squad · Pick: choose two of 9 · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────
 > @all your question…  ·  F1 help
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

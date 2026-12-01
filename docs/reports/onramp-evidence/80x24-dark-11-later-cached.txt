@@ -1,24 +1,24 @@
-                           ___  ___  _   _  _   ___
-                          / __|/ _ \| | | |/_\ |   \
-                          \__ \ (_) | |_| / _ \| |) |
-                          |___/\__\_\\___/_/ \_\___/
-
- Resolving 10 models…  0.1s
-
-Model catalog: 9 free models, unchanged
- ✓ ernie → ok (checked 0 min ago) [free]
- ✓ super → ok (checked 0 min ago) [free]
- ✓ ultra → ok (checked 0 min ago) [free]
- ✓ lightning → ok (checked 0 min ago) [free]
- ✓ gemma → ok (checked 0 min ago) [free]
- ✓ particle → ok (checked 0 min ago) [free]
- ✓ flint → ok (checked 0 min ago) [free]
- ✓ free8 → ok (checked 0 min ago) [free]
- ✓ free9 → ok (checked 0 min ago) [free]
- ✓ judge → ok (checked 0 min ago) [free]
-Using free models. Have fun, but they are limited and not reliable.
-
-
-
-
- Ctrl+C to quit · ? help
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃                                    SQUAD                                     ┃
+┃                                                                              ┃
+┃ Checking that each model answers…  10 of 10 · 0.0s                           ┃
+┃                                                                              ┃
+┃ The free-model list is up to date: 9 free models, same as last time.         ┃
+┃                                                                              ┃
+┃ ✓ ernie     FREE  answered (checked 0 min ago)                               ┃
+┃ ✓ super     FREE  answered (checked 0 min ago)                               ┃
+┃ ✓ ultra     FREE  answered (checked 0 min ago)                               ┃
+┃ ✓ lightning FREE  answered (checked 0 min ago)                               ┃
+┃ ✓ gemma     FREE  answered (checked 0 min ago)                               ┃
+┃ ✓ particle  FREE  answered (checked 0 min ago)                               ┃
+┃ ✓ flint     FREE  answered (checked 0 min ago)                               ┃
+┃ ✓ nano      FREE  answered (checked 0 min ago)                               ┃
+┃ ✓ gemma_26b FREE  answered (checked 0 min ago)                               ┃
+┃ ✓ judge     FREE  answered (checked 0 min ago)                               ┃
+┃ Using free models. Have fun, but they are limited and not reliable.          ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ Ctrl+C Quit · ? Help                                                         ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
