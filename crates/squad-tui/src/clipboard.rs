@@ -128,20 +128,36 @@ pub fn select_local_tool(env: &dyn Fn(&str) -> Option<String>, os: &str) -> Opti
 
 /// Pipe `text` to the tool and wait for it, up to `timeout`. `Ok` only when it exited 0.
 pub fn copy_with(tool: &LocalTool, text: &str, timeout: Duration) -> Result<(), String> {
-    let mut child = Command::new(&tool.program)
+    let deadline = Instant::now() + timeout;
+    let mut command = Command::new(&tool.program);
+    command
         .args(tool.args)
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .map_err(|e| format!("{} did not start: {e}", tool.name))?;
+        .stderr(Stdio::null());
+    // A concurrent fork can briefly inherit a writer to a just-installed tool.
+    // Retry only ETXTBSY, charging launch time to the existing copy deadline.
+    let mut child = loop {
+        match command.spawn() {
+            Ok(child) => break child,
+            Err(error)
+                if error.kind() == std::io::ErrorKind::ExecutableFileBusy
+                    && Instant::now() < deadline =>
+            {
+                std::thread::sleep(
+                    Duration::from_millis(5)
+                        .min(deadline.saturating_duration_since(Instant::now())),
+                );
+            }
+            Err(error) => return Err(format!("{} did not start: {error}", tool.name)),
+        }
+    };
     let mut stdin = child.stdin.take().expect("piped stdin");
     let payload = text.as_bytes().to_vec();
     // A tool that never reads must not block the writer past the deadline.
     std::thread::spawn(move || {
         let _ = stdin.write_all(&payload);
     });
-    let deadline = Instant::now() + timeout;
     loop {
         match child.try_wait() {
             Ok(Some(status)) if status.success() => return Ok(()),

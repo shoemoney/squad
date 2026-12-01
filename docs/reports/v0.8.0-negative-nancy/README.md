@@ -57,3 +57,13 @@ CARGO_BUILD_JOBS=6 env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash
 
 The focused final-source regressions pass: 13 core workflow tests and three TUI
 rendering tests. The workspace totals are recorded in `gate-summary.txt`.
+
+Naming follow-up: `$why_it_fails` runs the same mode as `$negative_nancy`, with
+identical options and admission. Both spellings appear in `$` completion. Help,
+palette descriptions and README tables use the owner's plain description beside
+the nickname. Results use “Reasons this will fail” and “What the revision fixed”.
+
+`negative_nancy::DESCRIPTION` is the shared exact listing text for the menu worker.
+The alias is registered in the command vocabulary and palette; it does not add a
+second contest kind or export scope. Help example tests compare registered verb
+identity, so aliases must resolve to the documented mode and still parse normally.

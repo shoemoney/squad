@@ -618,6 +618,24 @@ mod local_clipboard {
     }
 
     #[test]
+    fn a_temporarily_busy_executable_starts_when_its_writer_closes() {
+        let dir = tempfile::tempdir().unwrap();
+        fake(dir.path(), "xclip", "cat >/dev/null");
+        let tool = select_local_tool(&env(dir.path(), &[("DISPLAY", ":0")]), "linux").unwrap();
+        let writer = std::fs::OpenOptions::new()
+            .write(true)
+            .open(&tool.program)
+            .unwrap();
+        let closer = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(30));
+            drop(writer);
+        });
+        let result = copy_with(&tool, "copied after launch", Duration::from_secs(1));
+        closer.join().unwrap();
+        assert_eq!(result, Ok(()));
+    }
+
+    #[test]
     fn a_tool_that_hangs_is_given_up_on_and_never_blocks_for_long() {
         let dir = tempfile::tempdir().unwrap();
         fake(dir.path(), "xclip", "sleep 30");

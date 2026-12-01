@@ -2,7 +2,7 @@
 use squad_protocol::*;
 pub fn lines(state: &NegativeNancyState) -> Vec<String> {
     let mut out = vec![
-        "NEGATIVE NANCY".into(),
+        "Reasons this will fail".into(),
         format!(
             "{} · step {}",
             squad_protocol::human::label(&state.state),
@@ -53,7 +53,7 @@ pub fn render(view: &View) -> Vec<String> {
         .state
         .as_ref()
         .map(lines)
-        .unwrap_or_else(|| vec!["NEGATIVE NANCY".into()]);
+        .unwrap_or_else(|| vec!["Reasons this will fail".into()]);
     if let Some(report) = latest_report_artifact(view)
         .and_then(|a| a.body.clone())
         .and_then(|b| {
@@ -66,7 +66,7 @@ pub fn render(view: &View) -> Vec<String> {
         out.extend(
             squad_core::export::negative_nancy::report_text(&report, view.details_expanded)
                 .lines()
-                .skip_while(|line| *line != "WHAT SURVIVED")
+                .skip_while(|line| *line != "Reasons this will fail")
                 .map(str::to_owned),
         );
     }
@@ -97,7 +97,7 @@ pub fn terminal_report(view: &View) -> Vec<ratatui::text::Line<'static>> {
     };
     squad_core::export::negative_nancy::report_text(&report, view.details_expanded)
         .lines()
-        .skip_while(|line| *line != "WHAT SURVIVED")
+        .skip_while(|line| *line != "Reasons this will fail")
         .map(|text| style_line(text.to_owned()))
         .collect()
 }

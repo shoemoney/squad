@@ -38,7 +38,7 @@ pub fn modes(d: Door) -> Vec<(&'static str, &'static str)> {
     crate::typeahead::MODES
         .iter()
         .copied()
-        .filter(|(m, _)| door(m) == d && crate::typeahead::enabled(m))
+        .filter(|(m, _)| *m != "$why_it_fails" && door(m) == d && crate::typeahead::enabled(m))
         .collect()
 }
 #[derive(Clone, Debug, PartialEq, Eq)]

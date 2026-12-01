@@ -10,7 +10,7 @@ Free · paid requests disabled · request limits apply
                  │
                  │Authenticate requests; stage release; monitor capacity.
                  │
-                 │Revision decisions
+                 │What the revision fixed
                  │- R1 · rejected: Capacity evidence is not yet available.
                  │
                  │1 failure reason remains. Review capacity before release.

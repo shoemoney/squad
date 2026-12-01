@@ -72,8 +72,15 @@ fn every_mode_appears_once_and_can_submit_valid_input() {
     let break_modes = squad_tui::guided::modes(Door::Break);
     assert_eq!(
         build.len() + break_modes.len(),
-        squad_tui::typeahead::MODES.len()
+        19,
+        "doors list canonical modes once; aliases stay available in completion"
     );
+    assert!(
+        squad_tui::typeahead::MODES
+            .iter()
+            .any(|(m, _)| *m == "$why_it_fails")
+    );
+    assert!(!break_modes.iter().any(|(m, _)| *m == "$why_it_fails"));
     assert!(build.iter().any(|(m, _)| *m == "$census"));
     for (m, _) in squad_tui::typeahead::MODES {
         let mut a = app();

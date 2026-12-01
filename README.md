@@ -390,7 +390,7 @@ Squad has **nineteen contest modes**: the seven original ones, the [eleven added
 | Get a dated probability with spread and cruxes | 🔮 [`$forecast`](docs/modes/forecast.md) |
 | Choose among two to four options on several criteria | ⚖️ [`$decide`](docs/modes/decide.md) |
 | Prepare and rehearse a negotiation | 🤝 [`$negotiate`](docs/modes/negotiate.md) |
-| Repeatedly attack a plan with one full rewrite | [`$negative_nancy`](docs/modes/negative_nancy.md) |
+| Negative Nancy: every model lists the reasons it will fail, the plan is revised, then they try again | [`$negative_nancy` / `$why_it_fails`](docs/modes/negative_nancy.md) |
 | Attack a plan, spec, prompt, config or diff | 💣 [`$blow_it_up`](docs/modes/blow_it_up.md) |
 | Make a spec read the same to every reader | 📖 [`$readback`](docs/modes/readback.md) |
 | Narrow a failure with tests you actually run | 🐛 [`$debug`](docs/modes/debug.md) |
@@ -443,7 +443,7 @@ The reference matrix is split into four short tables so each fits a phone screen
 | ⚖️ Decide | Compare options against an agreed rubric | Yes |
 | 🤝 Negotiate | Prepare and rehearse a negotiation | Yes |
 | 💣 Blow It Up | Attack a plan once and challenge the attacks | Yes |
-| Negative Nancy | Repeated attack-only rounds with one full rewrite in the middle | No (fresh step context) |
+| Negative Nancy: every model lists the reasons it will fail, the plan is revised, then they try again | Repeated attack-only rounds with one full rewrite in the middle | No (fresh step context) |
 | 📖 Readback | Resolve conflicting readings with the human | Yes |
 | 🔍 Trace | Audit claims against supplied evidence | Yes |
 | 🐛 Debug | Narrow a failure with human-run tests | Yes |
@@ -466,7 +466,7 @@ The reference matrix is split into four short tables so each fits a phone screen
 | 🔮 Forecast | `@all $forecast <dated yes/no question>` plus an optional `-- <context>` |
 | ⚖️ Decide | `@all $decide <decision>` plus `--` and two to four options, one per line |
 | 🤝 Negotiate | `@all $negotiate <our side> -- <counterpart>` |
-| Negative Nancy | `@all $negative_nancy <plan or path> [--rounds 1..5] [--author nick] [-- focus]` |
+| Negative Nancy: every model lists the reasons it will fail, the plan is revised, then they try again | `@all $negative_nancy <plan or path> [--rounds 1..5] [--author nick] [-- focus]` |
 | 💣 Blow It Up | `@all $blow_it_up <paste a plan here>` plus an optional `--` focus |
 | 📖 Readback | `@all $readback <spec text>` |
 | 🔍 Trace | `@all $trace <question> -- <source> [-- <source>]` |
@@ -491,7 +491,7 @@ The reference matrix is split into four short tables so each fits a phone screen
 | ⚖️ Decide | `2m + 2 given options; 3m + 3 generated` |
 | 🤝 Negotiate | `2m - P + 2PR + 2 maximum` |
 | 💣 Blow It Up | `2m + 1` |
-| Negative Nancy | `2Nm + 1` (N=1–5 attack rounds per half, default 3) |
+| Negative Nancy: every model lists the reasons it will fail, the plan is revised, then they try again | `2Nm + 1` (N=1–5 attack rounds per half, default 3) |
 | 📖 Readback | `R(m + 2) maximum` |
 | 🔍 Trace | `2m + 2 maximum` |
 | 🐛 Debug | `(R + 1)(m + 1) + 1 maximum` |
@@ -515,7 +515,7 @@ The reference matrix is split into four short tables so each fits a phone screen
 | ⚖️ Decide | App-computed totals and sensitivity |
 | 🤝 Negotiate | Strategy and hypothetical table playbook |
 | 💣 Blow It Up | Ranked surviving findings |
-| Negative Nancy | Ranked failure reasons, member and round counts, full revision and saved report |
+| Negative Nancy: every model lists the reasons it will fail, the plan is revised, then they try again | Ranked failure reasons, member and round counts, full revision and saved report |
 | 📖 Readback | Revised spec and open ambiguities |
 | 🔍 Trace | Cited brief and source ledger |
 | 🐛 Debug | Evidence differential and patch advice when justified |
@@ -1548,7 +1548,7 @@ Commands start with `$` (contests) or `/` (room controls). `$` commands are only
 | `$decide` | Compare options against an agreed rubric. |
 | `$negotiate` | Prepare and rehearse a negotiation. |
 | `$blow_it_up` | Attack a plan once and challenge the attacks. |
-| `$negative_nancy` | Attack only for N rounds, rewrite once, then attack for N more; default N=3. |
+| `$negative_nancy` / `$why_it_fails` | Negative Nancy: every model lists the reasons it will fail, the plan is revised, then they try again. Default N=3. |
 | `$readback` | Resolve conflicting readings with the human. |
 | `$debug` | Narrow a failure with tests you run. |
 | `$trace` | Build a cited brief from a supplied source packet. |

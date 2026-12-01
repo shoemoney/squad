@@ -615,3 +615,19 @@ fn cap_rejection_restores_text_and_shows_the_exact_reason() {
     let screen = screen(&mut app, 200);
     assert!(screen.contains("Daily max of $150.00 reached."), "{screen}");
 }
+
+#[test]
+fn nancy_spellings_explain_the_mode_in_the_listing() {
+    for spelling in ["$negative_nancy", "$why_it_fails"] {
+        assert!(
+            typeahead::MODES
+                .iter()
+                .any(|(name, description)| *name == spelling
+                    && *description == squad_protocol::negative_nancy::DESCRIPTION)
+        );
+        assert_eq!(
+            typeahead::describe(spelling, &[]),
+            squad_protocol::negative_nancy::DESCRIPTION
+        );
+    }
+}

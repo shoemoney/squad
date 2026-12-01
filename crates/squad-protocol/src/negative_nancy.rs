@@ -7,6 +7,7 @@ use crate::{
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 pub const ENABLED: bool = true;
+pub const DESCRIPTION: &str = "Negative Nancy: every model lists the reasons it will fail, the plan is revised, then they try again";
 pub const ATTACK_WORDS: u32 = 700;
 pub const ATTACK_TOKENS: u32 = 2048;
 pub const REASON_TITLE_BYTES: usize = 64;

@@ -814,3 +814,8 @@ mode!(
     "@all $negative_nancy --rounds 5 All requests are accepted without authentication."
 );
 help_mode!(help_example_negative_nancy, NegativeNancy);
+
+mode!(
+    happy_why_it_fails_alias,
+    "@all $why_it_fails --rounds 1 All requests are accepted without authentication."
+);

@@ -144,7 +144,7 @@ pub fn price_preview(app: &App, action: Action, bytes: usize) -> String {
 pub fn mode_price_preview(app: &App, mode: &str, bytes: usize) -> String {
     let action = match mode.trim_start_matches('$') {
         "blow_it_up" => Action::BlowUp,
-        "negative_nancy" => Action::Nancy,
+        "negative_nancy" | "why_it_fails" => Action::Nancy,
         "forge" => Action::Forge,
         "bass_ackwards_prd" => Action::Prd,
         _ => Action::Rematch,

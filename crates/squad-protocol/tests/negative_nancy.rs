@@ -84,3 +84,38 @@ fn fenced_plan_options_are_literal_and_external_options_still_work() {
     assert_eq!(scope.as_deref(), Some("external focus"));
     assert_eq!(source, PlanSource::Pasted { text: plan.into() });
 }
+
+#[test]
+fn plain_alias_uses_the_same_mode_and_options() {
+    for (suffix, expected_rounds) in [
+        ("plan.md", 3),
+        ("--rounds 1 --author beta plan -- capacity", 1),
+        ("plan --rounds 5", 5),
+    ] {
+        for spelling in ["negative_nancy", "why_it_fails"] {
+            let ParsedInput::NegativeNancy { rounds, source, .. } = parse(
+                &format!("@all ${spelling} {suffix}"),
+                &Default::default(),
+                &ctx(),
+            )
+            .unwrap() else {
+                panic!("alias must use the same mode")
+            };
+            assert_eq!(rounds, expected_rounds);
+            assert!(matches!(source, PlanSource::Pasted { .. }));
+        }
+    }
+    for rounds in [0, 6] {
+        assert!(
+            parse(
+                &format!("@all $why_it_fails plan --rounds {rounds}"),
+                &Default::default(),
+                &ctx()
+            )
+            .is_err()
+        );
+    }
+    let help = command_help();
+    assert!(help.contains("$why_it_fails"));
+    assert!(help.contains(negative_nancy::DESCRIPTION));
+}

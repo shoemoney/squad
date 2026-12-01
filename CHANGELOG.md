@@ -15,6 +15,8 @@ All notable changes to Squad will be documented in this file, following
 - Guided start menu: Build a plan, Break something, or Just chat, followed by mode descriptions, material input and participant selection through the existing admission path. Every step has a back control and a route to normal commands.
 - Persisted expert mode with Ctrl+G, a command-palette entry, `--expert` / `--guided` overrides, a compact startup line and a one-time offer after three completed contests.
 - Group `$` suggestions by purpose. Leaving a result returns to the start menu in guided mode or the prompt in expert mode; Ctrl+C exits.
+- Add `$why_it_fails` as a plain alias for `$negative_nancy`, and explain the mode
+  beside its nickname in listings. Result headings use plain words.
 - Add Negative Nancy: the room lists only reasons a plan will fail, rewrites it once,
   then attacks it again. Choose one to five rounds per half (three by default).
 - Keep repeated reasons together with who raised them and when. Show which reasons

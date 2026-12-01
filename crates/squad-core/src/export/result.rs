@@ -1006,7 +1006,7 @@ fn negotiate(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
 fn negative_nancy(doc: &Doc, _meta: &ResultMeta) -> Option<Parts> {
     let at = doc
         .preamble
-        .find("WHAT SURVIVED")
+        .find("Reasons this will fail")
         .map(|i| &doc.preamble[i..])?;
     let summary = at
         .lines()
