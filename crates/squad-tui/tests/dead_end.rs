@@ -364,6 +364,10 @@ fn ping_recovery_always_names_a_way_forward_at_both_sizes() {
                 text.contains("r Retry check") && text.contains("q Quit") && text.contains("Help")
             );
             assert_eq!(text.contains("c Continue"), can_continue);
+            if !can_continue {
+                assert!(!text.to_lowercase().contains("continue without"), "{text}");
+                assert!(!text.contains("Have fun"), "{text}");
+            }
             // Each failure is named in its own words; models that answered are not described
             // by a leftover failure sentence.
             assert!(text.contains("rate limited"));

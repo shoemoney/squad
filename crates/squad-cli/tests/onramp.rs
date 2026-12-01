@@ -1373,7 +1373,6 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
             check(
                 &buf,
                 &[
-                    FREE_NOTICE,
                     "r Retry check",
                     "q Quit",
                     "? Help",
@@ -1381,8 +1380,9 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
                 ],
             );
             if can_continue {
-                check(&buf, &["c Continue without failed members"]);
+                check(&buf, &[FREE_NOTICE, "c Continue without failed members"]);
             } else {
+                assert!(!text(&buf).contains(FREE_NOTICE));
                 check(
                     &buf,
                     &["Squad needs at least 1 working member and 1 working judge. Retry or quit."],

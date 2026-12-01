@@ -838,10 +838,15 @@ impl Picker {
                 .iter()
                 .filter(|r| r.failure() == Some(*kind))
                 .count();
+            let noun = if n == 1 { "model" } else { "models" };
             let sentence = if *kind == FailureKind::NotFound {
-                format!("{n} models were not found: OpenRouter no longer lists them.")
+                format!(
+                    "{n} {noun} {} not found: OpenRouter no longer lists {}.",
+                    if n == 1 { "was" } else { "were" },
+                    if n == 1 { "it" } else { "them" }
+                )
             } else {
-                format!("{n} models: {}. {}", kind.short(), kind.sentence())
+                format!("{n} {noun}: {}. {}", kind.short(), kind.sentence())
             };
             lines.push(Line::styled(sentence, theme.error()));
         }

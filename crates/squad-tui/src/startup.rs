@@ -698,7 +698,7 @@ pub fn render_ping_failure_themed(
         ])
     };
     let mut lines: Vec<Line<'static>> = Vec::new();
-    if let Some(notice) = &report.notice {
+    if can_continue && let Some(notice) = &report.notice {
         lines.push(Line::styled(notice.clone(), theme.quiet_chrome()));
         lines.push(Line::from(""));
     }
@@ -709,8 +709,14 @@ pub fn render_ping_failure_themed(
         .iter()
         .map(|kind| {
             let next = match kind {
-                FailureKind::Busy => " Check again in a minute, or continue without it for now.",
-                FailureKind::TimedOut => " Check again, or continue without it for now.",
+                FailureKind::Busy if can_continue => {
+                    " Check again in a minute, or continue without it for now."
+                }
+                FailureKind::Busy => " Check again in a minute.",
+                FailureKind::TimedOut if can_continue => {
+                    " Check again, or continue without it for now."
+                }
+                FailureKind::TimedOut => " Check again.",
                 FailureKind::NotFound | FailureKind::NoAccess | FailureKind::Other => {
                     " Run squad setup and tick a replacement in the picker."
                 }

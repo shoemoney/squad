@@ -550,7 +550,7 @@ def matrix(c, size, theme, full):
     p.mode = 'scan-mixed-fail'
     c.launch(size, theme, state=state, flags=['-r', '--ping'])
     text = c.wait(lambda t: 'Model check needs attention' in t, stable=True)
-    c.shot('20-mixed-scan-failures', '1 working judge. retry or quit.' in flat(text))
+    c.shot('20-mixed-scan-failures', '1 working judge. retry or quit.' in flat(text) and 'continue without' not in flat(text) and 'have fun' not in flat(text))
     p.mode = 'catalog-offline'
     c.launch(size, theme)
     c.key_step()
