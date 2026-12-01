@@ -189,6 +189,7 @@ impl CompletionState {
                 squad_protocol::parser::SLASH_COMMANDS
                     .iter()
                     .chain(std::iter::once(&("/sessions", "List and switch sessions")))
+                    .chain(std::iter::once(&("/theme", "Preview colour themes")))
                     .map(|(name, _)| name.to_string()),
             );
         }
@@ -226,6 +227,7 @@ impl CompletionState {
                     squad_protocol::parser::SLASH_COMMANDS
                         .iter()
                         .chain(std::iter::once(&("/sessions", "List and switch sessions")))
+                        .chain(std::iter::once(&("/theme", "Preview colour themes")))
                         .map(|(name, _)| name.to_string()),
                 );
             }

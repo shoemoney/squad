@@ -109,7 +109,7 @@ pub fn paint(effect: CatalogueEffect, b: &mut Buffer, t: Duration, level: FxLeve
                 no_color: false,
                 ansi16: false,
                 gold,
-                rainbow: &palette::SIGNATURES,
+                rainbow: palette::SIGNATURES.to_vec(),
                 seed: 42,
             }
             .logo(b, Rect { width: 5, ..row }, t, &[]);
@@ -406,7 +406,7 @@ pub fn showcase(b: &mut Buffer, rect: Rect, elapsed: Duration, reveal: &verdict:
         no_color: false,
         ansi16: false,
         gold,
-        rainbow: &palette::SIGNATURES,
+        rainbow: palette::SIGNATURES.to_vec(),
         seed: 42,
     };
     let row = |dy, h| Rect::new(rect.x, rect.y + dy, rect.width, h).intersection(rect);

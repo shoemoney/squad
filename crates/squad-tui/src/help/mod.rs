@@ -440,6 +440,8 @@ pub fn reference(
                 .map(|(name, _)| format!("{name} {}", command_hint(name)))
                 .collect::<Vec<_>>();
             lines.push("/sessions: List and switch sessions".into());
+            lines
+                .push("/theme: Preview themes · Up/Down preview · Enter keep · Esc restore".into());
             lines.push(format!(
                 "Export scopes: {}",
                 squad_protocol::parser::export_scopes().join(", ")

@@ -311,3 +311,213 @@ fn session_navigation_without_a_host_is_unavailable_and_keeps_draft() {
     assert_eq!(app.input.text(), DRAFT);
     assert!(app.pending.is_none());
 }
+
+#[test]
+fn all_theme_role_pairs_and_member_colours_meet_contrast_after_downmapping() {
+    use squad_tui::{
+        fx::{
+            ColorTier,
+            palette::{contrast_ratio, to_rgb},
+        },
+        theme::{
+            Theme,
+            data::{BUILTINS, ROLES},
+        },
+    };
+    for (name, _, _) in BUILTINS {
+        for tier in [
+            ColorTier::TrueColor,
+            ColorTier::Indexed256,
+            ColorTier::Ansi16,
+        ] {
+            let theme = Theme::named(tier, name, std::path::Path::new("/unused")).unwrap();
+            let data = &theme.palette.data;
+            for role in ROLES
+                .iter()
+                .copied()
+                .filter(|r| !["background", "surface", "selection"].contains(r))
+            {
+                let fg = data.foreground(role, tier);
+                let backgrounds = if role == "selection_text" {
+                    vec!["selection"]
+                } else {
+                    vec!["background", "surface"]
+                };
+                for background in backgrounds {
+                    let ratio = contrast_ratio(
+                        to_rgb(fg).unwrap(),
+                        to_rgb(data.background(background, tier)).unwrap(),
+                    );
+                    assert!(
+                        ratio + 1e-8 >= if role == "border" { 3.0 } else { 4.5 },
+                        "{name}/{tier:?}: {role} on {background}: {ratio}"
+                    );
+                }
+            }
+            for i in 0..12 {
+                let fg = theme.palette.member("extra", i);
+                for bg in ["background", "surface"] {
+                    assert!(
+                        contrast_ratio(
+                            to_rgb(fg).unwrap(),
+                            to_rgb(data.background(bg, tier)).unwrap()
+                        ) + 1e-8
+                            >= 4.5,
+                        "{name}/{tier:?} member {i}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn custom_theme_inheritance_diagnostics_and_starter_roundtrip() {
+    use squad_tui::theme::data;
+    let temp = tempfile::tempdir().unwrap();
+    let path = data::starter("my-theme", "dracula", temp.path()).unwrap();
+    let original = data::load("my-theme", temp.path()).unwrap();
+    assert_eq!(original.colors, data::builtin("dracula").unwrap().colors);
+    assert!(
+        data::starter("my-theme", "nord", temp.path()).is_err(),
+        "never overwrite an existing file"
+    );
+    assert!(data::starter("../outside", "nord", temp.path()).is_err());
+    std::fs::write(&path, "inherits = \"dracula\"\naccent = \"bad\"\n").unwrap();
+    let error = data::load("my-theme", temp.path()).unwrap_err();
+    assert!(error.contains(&format!("{}:2:", path.display())), "{error}");
+    assert!(error.contains("accent") && error.contains("#RRGGBB"));
+    assert!(
+        data::parse("test", "inherits = \"unknown\"", &path)
+            .unwrap_err()
+            .contains("unknown built-in")
+    );
+    assert!(
+        data::parse("test", "inherits = \"nord\"\nacccent = \"#ffffff\"", &path)
+            .unwrap_err()
+            .contains("unknown theme role")
+    );
+    assert!(
+        data::parse("test", "inherits = [", &path)
+            .unwrap_err()
+            .contains("line 1")
+    );
+}
+
+#[test]
+fn theme_picker_previews_restores_and_does_not_submit_or_lose_draft() {
+    use squad_tui::{fx::ColorTier, theme::Theme};
+    let mut app = base(false, DRAFT);
+    app.theme = Theme::named(
+        ColorTier::TrueColor,
+        "nord",
+        std::path::Path::new("/unused"),
+    )
+    .unwrap();
+    app.open_themes();
+    press(&mut app, KeyCode::Down, KeyModifiers::NONE);
+    assert_ne!(app.theme.name(), "nord");
+    press(&mut app, KeyCode::Esc, KeyModifiers::NONE);
+    assert_eq!(app.theme.name(), "nord");
+    assert_eq!(app.input.text(), DRAFT);
+    assert!(app.pending.is_none());
+}
+
+#[test]
+fn every_builtin_renders_readable_start_and_picker_at_80_by_24() {
+    use ratatui::{Terminal, backend::TestBackend, style::Modifier};
+    use squad_tui::{
+        fx::{
+            ColorTier,
+            palette::{contrast_ratio, to_rgb},
+        },
+        theme::{Theme, data::BUILTINS},
+        ui,
+    };
+    for (name, _, _) in BUILTINS {
+        let mut app = base(false, "");
+        app.theme_manual = true;
+        app.theme =
+            Theme::named(ColorTier::TrueColor, name, std::path::Path::new("/unused")).unwrap();
+        app.guided.screen = Some(squad_tui::guided::Screen::Start);
+        for picker in [false, true] {
+            if picker {
+                app.open_themes();
+            }
+            let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+            terminal
+                .draw(|frame| ui::render(&mut app, frame, Duration::ZERO))
+                .unwrap();
+            let buffer = terminal.backend().buffer();
+            for cell in &buffer.content {
+                if cell.symbol().chars().any(char::is_alphanumeric) {
+                    let (Some(fg), Some(bg)) = (to_rgb(cell.fg), to_rgb(cell.bg)) else {
+                        continue;
+                    };
+                    assert!(
+                        !cell.modifier.contains(Modifier::DIM),
+                        "{name}: terminal faint compromises contrast"
+                    );
+                    assert!(
+                        contrast_ratio(fg, bg) + 1e-8 >= 4.5,
+                        "{name} {:?}: {:?} on {:?}",
+                        cell.symbol(),
+                        fg,
+                        bg
+                    );
+                }
+            }
+            if picker {
+                let text = buffer
+                    .content
+                    .iter()
+                    .map(|c| c.symbol())
+                    .collect::<String>();
+                assert!(
+                    text.contains("Enter keep") && text.contains("Esc restore previous"),
+                    "{text}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn mono_can_preview_colour_again_but_no_color_still_wins_and_groups_stay_correct() {
+    use squad_tui::fx::ColorTier;
+    for no_color in [false, true] {
+        let caps = TerminalCaps::resolve(
+            |key| match key {
+                "SQUAD_THEME" => Some("mono".into()),
+                "COLORTERM" => Some("truecolor".into()),
+                "NO_COLOR" if no_color => Some("1".into()),
+                _ => None,
+            },
+            false,
+            (80, 24).into(),
+        )
+        .unwrap();
+        let mut app = App::new(caps);
+        app.open_themes();
+        let picker = app.theme_picker.as_ref().unwrap();
+        assert!(
+            picker
+                .menu
+                .options
+                .iter()
+                .any(|o| o.label == "Light · catppuccin-latte")
+        );
+        assert!(picker.menu.options.last().unwrap().action == "mono");
+        press(&mut app, KeyCode::Down, KeyModifiers::NONE);
+        assert_eq!(
+            app.theme.palette.tier,
+            if no_color {
+                ColorTier::NoColor
+            } else {
+                ColorTier::TrueColor
+            }
+        );
+        press(&mut app, KeyCode::Esc, KeyModifiers::NONE);
+        assert!(app.theme.is_mono());
+    }
+}

@@ -12,6 +12,9 @@ use squad_protocol::{ContestId, ExportScope};
     propagate_version = true
 )]
 pub struct Cli {
+    /// Colour theme (squad theme list shows available names)
+    #[arg(long, global = true)]
+    pub theme: Option<String>,
     /// Use compact decision menus (preference persists when toggled in the room)
     #[arg(long, global = true, conflicts_with = "guided")]
     pub expert: bool,
@@ -166,7 +169,7 @@ impl Parser for Cli {
 fn normalization_value_arg(arg: &str) -> bool {
     matches!(
         arg,
-        "--env-file" | "--data-dir" | "--bus-log" | "--quote" | "-o"
+        "--env-file" | "--data-dir" | "--bus-log" | "--quote" | "--theme" | "--from" | "-o"
     )
 }
 
@@ -187,6 +190,11 @@ fn has_positional(args: impl Iterator<Item = std::ffi::OsString>) -> bool {
 
 #[derive(Debug, Subcommand)]
 pub enum Command {
+    /// List themes or create a custom TOML theme
+    Theme {
+        #[command(subcommand)]
+        command: ThemeCommand,
+    },
     /// Set up an OpenRouter key and choose a roster interactively
     #[command(
         after_help = "Examples:\n  squad setup\n  squad setup --env-file ~/.config/squad/.env"
@@ -727,4 +735,14 @@ mod resume_tests {
                 .expert
         );
     }
+}
+
+#[derive(Debug, Subcommand)]
+pub enum ThemeCommand {
+    List,
+    New {
+        name: String,
+        #[arg(long, default_value = "dracula")]
+        from: String,
+    },
 }

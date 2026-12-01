@@ -912,6 +912,9 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         );
         crate::widgets::palette::render_themed(palette, area, frame.buffer_mut(), &theme);
     }
+    if let Some(picker) = &app.theme_picker {
+        picker.render(area, frame.buffer_mut(), &theme);
+    }
     theme.palette.finish_buffer(frame.buffer_mut());
 }
 

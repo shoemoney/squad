@@ -49,7 +49,7 @@ pub fn attach(
                     no_color,
                     ansi16: caps.color == ColorTier::Ansi16,
                     gold: palette.chrome(),
-                    rainbow: palette.signatures(),
+                    rainbow: palette.signatures().to_vec(),
                     seed,
                 };
                 let roster_names = roster.names.clone();
@@ -310,7 +310,11 @@ pub fn attach(
                                 *rect,
                                 elapsed,
                                 rect.width < 48,
-                                [Color::Green, Color::Red, Color::Yellow],
+                                [
+                                    crate::theme::legacy::SUCCESS,
+                                    crate::theme::legacy::ERROR,
+                                    crate::theme::legacy::CODE,
+                                ],
                             );
                         }
                     },
@@ -520,7 +524,7 @@ pub fn attach(
                     status: Rect::default(),
                     hue,
                     text: Color::Reset,
-                    error: Color::Red,
+                    error: crate::theme::legacy::ERROR,
                     level,
                     no_color,
                     moment,
@@ -837,7 +841,12 @@ mod tests {
     #[test]
     fn verdict_counts_only_score_cells_then_accents_winner() {
         let mut original = ratatui::buffer::Buffer::empty(Rect::new(0, 0, 40, 8));
-        original.set_string(2, 1, "Winner: @claude", Style::default().fg(Color::Yellow));
+        original.set_string(
+            2,
+            1,
+            "Winner: @claude",
+            Style::default().fg(crate::theme::legacy::CODE),
+        );
         original.set_string(2, 2, "claude 8.00 : 7.00 openai", Style::default());
         original.set_string(2, 4, "Reasoning stays still", Style::default());
         let cells = [Rect::new(9, 2, 4, 1), Rect::new(16, 2, 4, 1)];
@@ -848,9 +857,9 @@ mod tests {
                 &mut buf,
                 &cells,
                 [8., 7.],
-                [Color::Yellow, Color::Green],
+                [crate::theme::legacy::CODE, crate::theme::legacy::SUCCESS],
                 winner,
-                Color::Yellow,
+                crate::theme::legacy::CODE,
                 Duration::from_millis(ms),
                 level,
             );
@@ -880,7 +889,7 @@ mod tests {
                 &mut frame,
                 Rect::new(18, 3, 62, 3),
                 Duration::from_millis(ms),
-                Color::Yellow,
+                crate::theme::legacy::CODE,
                 fx::FxLevel::Full,
             );
             for (before, after) in original.content.iter().zip(&frame.content) {

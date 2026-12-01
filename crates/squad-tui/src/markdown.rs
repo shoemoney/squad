@@ -10,7 +10,7 @@ use std::ops::Range;
 
 use pulldown_cmark::{CodeBlockKind, Event, Options, Parser, Tag, TagEnd};
 use ratatui::{
-    style::{Color, Modifier, Style},
+    style::{Modifier, Style},
     text::{Line, Span, Text},
 };
 use unicode_segmentation::UnicodeSegmentation;
@@ -346,7 +346,7 @@ fn parse_blocks(source: &str, base: usize, fence: &mut FenceHighlighter) -> Vec<
                     .collect();
                 let mut lines = vec![Line::styled(
                     format!("```{language}"),
-                    Style::default().fg(Color::DarkGray),
+                    Style::default().fg(crate::theme::legacy::QUIET),
                 )];
                 lines.extend(fence.render((base + start, 0), language, &code));
                 code_source = Some(code);
@@ -413,7 +413,7 @@ fn render_events(
             }
             let mut code_lines = vec![Line::styled(
                 format!("```{language}"),
-                Style::default().fg(Color::DarkGray),
+                Style::default().fg(crate::theme::legacy::QUIET),
             )];
             code_lines.extend(fence.render((offset, index), language, &code));
             for mut line in code_lines {
@@ -422,7 +422,7 @@ fn render_events(
                         0,
                         Span::styled(
                             "│ ".repeat(quote_depth),
-                            Style::default().fg(Color::DarkGray),
+                            Style::default().fg(crate::theme::legacy::QUIET),
                         ),
                     );
                 }
@@ -438,9 +438,11 @@ fn render_events(
                     styles.push(style.add_modifier(Modifier::BOLD))
                 }
                 Tag::Strikethrough => styles.push(style.add_modifier(Modifier::CROSSED_OUT)),
-                Tag::Link { .. } => {
-                    styles.push(style.fg(Color::Cyan).add_modifier(Modifier::UNDERLINED))
-                }
+                Tag::Link { .. } => styles.push(
+                    style
+                        .fg(crate::theme::legacy::LINK)
+                        .add_modifier(Modifier::UNDERLINED),
+                ),
                 Tag::BlockQuote(_) => {
                     flush(&mut lines, &mut spans);
                     quote_depth += 1;
@@ -454,7 +456,7 @@ fn render_events(
                     if quote_depth > 0 {
                         spans.push(Span::styled(
                             "│ ".repeat(quote_depth),
-                            Style::default().fg(Color::DarkGray),
+                            Style::default().fg(crate::theme::legacy::QUIET),
                         ));
                     }
                     spans.push(Span::raw("  ".repeat(lists.len().saturating_sub(1))));
@@ -478,7 +480,10 @@ fn render_events(
                 }
                 Tag::TableCell => {
                     if cell > 0 {
-                        spans.push(Span::styled(" │ ", Style::default().fg(Color::DarkGray)));
+                        spans.push(Span::styled(
+                            " │ ",
+                            Style::default().fg(crate::theme::legacy::QUIET),
+                        ));
                     }
                     cell += 1;
                     styles.push(if table_head {
@@ -519,7 +524,7 @@ fn render_events(
                 if spans.is_empty() && quote_depth > 0 {
                     spans.push(Span::styled(
                         "│ ".repeat(quote_depth),
-                        Style::default().fg(Color::DarkGray),
+                        Style::default().fg(crate::theme::legacy::QUIET),
                     ));
                 }
                 spans.push(Span::styled(text.to_string(), style));
@@ -528,15 +533,21 @@ fn render_events(
                 if spans.is_empty() && quote_depth > 0 {
                     spans.push(Span::styled(
                         "│ ".repeat(quote_depth),
-                        Style::default().fg(Color::DarkGray),
+                        Style::default().fg(crate::theme::legacy::QUIET),
                     ));
                 }
-                spans.push(Span::styled(code.to_string(), style.fg(Color::Yellow)));
+                spans.push(Span::styled(
+                    code.to_string(),
+                    style.fg(crate::theme::legacy::CODE),
+                ));
             }
             Event::SoftBreak | Event::HardBreak => {
                 lines.push(Line::from(std::mem::take(&mut spans)));
             }
-            Event::Rule => spans.push(Span::styled("────", Style::default().fg(Color::DarkGray))),
+            Event::Rule => spans.push(Span::styled(
+                "────",
+                Style::default().fg(crate::theme::legacy::QUIET),
+            )),
             Event::TaskListMarker(done) => {
                 spans.push(Span::raw(if *done { "[x] " } else { "[ ] " }))
             }

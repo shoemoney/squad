@@ -148,6 +148,13 @@ impl<A: Clone> Menu<A> {
                 o.key,
                 o.label
             );
+            if o.key == '\0' {
+                label = format!(
+                    "{}{}",
+                    if i == self.selected { "> " } else { "  " },
+                    o.label
+                );
+            }
             let separate_description =
                 area.height as usize >= self.title.len() + self.options.len() * 2 + 5;
             if !separate_description && !o.description.is_empty() {

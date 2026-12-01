@@ -8,6 +8,11 @@ All notable changes to Squad will be documented in this file, following
 
 ### 0.8.0 (unreleased)
 
+- Add familiar editor colour themes with credited upstream palettes: Dracula, Gruvbox dark/light, Nord, Catppuccin Mocha/Latte, Solarized dark/light, Tokyo Night, One Dark, Monokai, Rosé Pine, Everforest dark, Kanagawa and GitHub dark/light.
+- Add `/theme` and a command-palette picker with live preview, Enter to save and Esc to restore. `--theme`, `SQUAD_THEME` and the saved setting choose a palette; terminal background detection remains automatic on first run.
+- Add `squad theme list` and `squad theme new <name> --from <built-in>` plus semantic TOML theme files, inheritance and recoverable file/line diagnostics. Keep the original dark/light/mono rendering and map new themes safely to true colour, 256 or 16 colours.
+- Audit every editor theme's role pairs and member colours for contrast, and add `scripts/onramp-evidence.py --themes` with an 80×24 screenshot grid.
+
 - Keep long rooms lighter by retaining at most 512 Markdown layouts and combining adjacent text with the same style. Older messages rebuild when visited; history, search and source anchors remain available.
 - Use at most four asynchronous worker threads by default on many-core machines, reducing spare allocator memory while keeping all members concurrent. `TOKIO_WORKER_THREADS` remains an explicit override.
 - Add offline memory-growth and terminal-timing checks, with pauses recorded when builds or low available RAM interrupt measurement.

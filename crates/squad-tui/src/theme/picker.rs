@@ -1,0 +1,177 @@
+//! Live preview is a transaction: only Enter persists; Escape restores the whole palette.
+use super::{Theme, data};
+use crate::{
+    app::App,
+    widgets::menu::{Choice, Menu, OptionRow},
+};
+use crossterm::event::{Event, KeyCode, KeyEventKind};
+use std::path::PathBuf;
+#[derive(Debug, Clone)]
+pub struct Picker {
+    pub menu: Menu<String>,
+    previous: Theme,
+    previous_manual: bool,
+    pub dir: PathBuf,
+    pub notice: Option<String>,
+}
+impl Picker {
+    pub fn new(theme: &Theme, dir: PathBuf) -> Self {
+        let mut entries = data::names(&dir)
+            .into_iter()
+            .map(|name| {
+                let light = data::load(&name, &dir).is_ok_and(|t| t.light);
+                (
+                    if name == "mono" {
+                        2
+                    } else if light {
+                        1
+                    } else {
+                        0
+                    },
+                    name,
+                )
+            })
+            .collect::<Vec<_>>();
+        entries.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)));
+        let options = entries
+            .into_iter()
+            .map(|(group, name)| OptionRow {
+                key: '\0',
+                label: format!(
+                    "{} · {name}",
+                    if name == "mono" {
+                        "Mono"
+                    } else if group == 1 {
+                        "Light"
+                    } else {
+                        "Dark"
+                    }
+                ),
+                compact_label: None,
+                description: String::new(),
+                price: None,
+                action: name,
+            })
+            .collect();
+        let mut menu = Menu::new(vec!["Themes · live preview".into()], options, 0);
+        menu.selected = menu
+            .options
+            .iter()
+            .position(|o| o.action == theme.name())
+            .unwrap_or(0);
+        menu.hint = "↑/↓ preview · Enter keep · Esc restore previous".into();
+        Self {
+            menu,
+            previous: theme.clone(),
+            previous_manual: true,
+            dir,
+            notice: None,
+        }
+    }
+    pub fn render(
+        &self,
+        area: ratatui::layout::Rect,
+        buf: &mut ratatui::buffer::Buffer,
+        theme: &Theme,
+    ) {
+        let mut menu = self.menu.clone();
+        if let Some(notice) = &self.notice {
+            for line in notice.as_bytes().chunks(72) {
+                menu.title.push(String::from_utf8_lossy(line).into_owned());
+            }
+        }
+        let visible = (area.height as usize)
+            .saturating_sub(menu.title.len() + 4)
+            .max(1);
+        let start = menu
+            .selected
+            .saturating_sub(visible / 2)
+            .min(menu.options.len().saturating_sub(visible));
+        let end = (start + visible).min(menu.options.len());
+        menu.options = menu.options[start..end].to_vec();
+        menu.selected -= start;
+        menu.exit = 0;
+        menu.render(area, buf, theme, false);
+    }
+}
+impl App {
+    pub fn open_themes(&mut self) {
+        self.theme_picker = Some(Picker::new(&self.theme, data::config_dir()));
+        if let Some(picker) = &mut self.theme_picker {
+            picker.previous_manual = self.theme_manual;
+        }
+        self.theme_manual = true;
+        self.dirty = true;
+    }
+    pub(crate) fn theme_event(&mut self, event: Event) {
+        let Some(mut picker) = self.theme_picker.take() else {
+            return;
+        };
+        if let Event::Key(key) = event {
+            if key.kind == KeyEventKind::Release {
+                self.theme_picker = Some(picker);
+                return;
+            }
+            if key.code == KeyCode::Esc {
+                self.theme_manual = picker.previous_manual;
+                self.theme = picker.previous;
+                self.notice = Some("Previous theme restored · /theme opens the picker.".into());
+            } else if key.code == KeyCode::Char('c')
+                && key
+                    .modifiers
+                    .contains(crossterm::event::KeyModifiers::CONTROL)
+            {
+                self.theme_manual = picker.previous_manual;
+                self.theme = picker.previous;
+                self.quit = true;
+            } else if key.code == KeyCode::Enter {
+                let name = &picker.menu.options[picker.menu.selected].action;
+                match Theme::named(self.fx.caps().available_color, name, &picker.dir) {
+                    Ok(theme) => {
+                        self.theme = theme;
+                        let result = std::fs::create_dir_all(&picker.dir).and_then(|_| {
+                            std::fs::write(picker.dir.join("theme"), format!("{name}\n"))
+                        });
+                        self.notice = Some(if result.is_ok() {
+                            format!("Theme {name} saved · /theme changes it.")
+                        } else {
+                            format!(
+                                "Theme {name} kept for this room; preference could not be saved. /theme retries; Esc returns."
+                            )
+                        });
+                    }
+                    Err(error) => {
+                        self.notice = Some(format!(
+                            "{error} · Using {}. ↑/↓ chooses another; Esc restores.",
+                            self.theme.name()
+                        ));
+                        picker.notice = self.notice.clone();
+                        self.theme_picker = Some(picker);
+                    }
+                }
+            } else {
+                if !matches!(picker.menu.key(key), Choice::Prompt) {
+                    let name = &picker.menu.options[picker.menu.selected].action;
+                    match Theme::named(self.fx.caps().available_color, name, &picker.dir) {
+                        Ok(theme) => {
+                            self.theme = theme;
+                            self.notice = None;
+                            picker.notice = None;
+                        }
+                        Err(error) => {
+                            self.notice = Some(format!(
+                                "{error} · Using {}. ↑/↓ chooses another; Esc restores.",
+                                self.theme.name()
+                            ));
+                            picker.notice = self.notice.clone();
+                        }
+                    }
+                }
+                self.theme_picker = Some(picker);
+            }
+        } else {
+            self.theme_picker = Some(picker);
+        }
+        self.dirty = true;
+    }
+}

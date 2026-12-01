@@ -108,9 +108,9 @@ impl VersusCard<'_> {
         let flash = p.level == Level::Full && !p.no_color && (280..400).contains(&t.as_millis());
         let vs_style = Style::default()
             .fg(if flash {
-                Color::White
+                crate::theme::legacy::TEXT
             } else {
-                p.color(Color::Yellow)
+                p.color(crate::theme::legacy::CODE)
             })
             .add_modifier(Modifier::BOLD);
         if narrow {
@@ -166,7 +166,7 @@ impl VersusCard<'_> {
                 },
                 velocity: Point { x: 0.0, y: -3.0 },
                 spread: Point { x: 16.0, y: 7.0 },
-                colors: &[left, right, Color::Yellow],
+                colors: &[left, right, crate::theme::legacy::CODE],
                 glyphs: &['*', '·', '+'],
                 lifetime: (Duration::from_millis(400), Duration::from_millis(600)),
             });
@@ -243,7 +243,7 @@ impl ScoreSlam {
                 && (400..520).contains(&t.as_millis());
             let style = Style::default()
                 .fg(if flash {
-                    Color::White
+                    crate::theme::legacy::TEXT
                 } else {
                     p.color(self.colors[i])
                 })
@@ -386,7 +386,7 @@ impl LeadFlip {
         };
         let x = start + ((f64::from(end.saturating_sub(start)) * unit(t, 800.0)).floor() as u16);
         if x < end {
-            buf[(bar.x + x, bar.y)].set_fg(Color::White);
+            buf[(bar.x + x, bar.y)].set_fg(crate::theme::legacy::TEXT);
         }
     }
     /// Row-pulse input for the participant widget; no participant geometry is owned here.
@@ -396,7 +396,7 @@ impl LeadFlip {
             && !p.no_color
             && t < Duration::from_millis(120)
         {
-            Some(Color::White)
+            Some(crate::theme::legacy::TEXT)
         } else {
             None
         }

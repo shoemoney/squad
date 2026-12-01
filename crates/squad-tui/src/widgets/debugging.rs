@@ -59,10 +59,7 @@ pub fn render(view: &View) -> Vec<String> {
 }
 
 pub fn styled_lines(view: &View) -> Vec<ratatui::text::Line<'static>> {
-    use ratatui::{
-        style::{Color, Style},
-        text::Line,
-    };
+    use ratatui::{style::Style, text::Line};
     use squad_protocol::debugging::DebuggingHypothesisStatus;
     let Some(state) = &view.state else {
         return vec![];
@@ -90,7 +87,7 @@ pub fn styled_lines(view: &View) -> Vec<ratatui::text::Line<'static>> {
                                     let dim =
                                         eliminated.iter().any(|prefix| text.starts_with(prefix));
                                     Line::from(text.to_owned()).style(if dim {
-                                        Style::default().fg(Color::DarkGray)
+                                        Style::default().fg(crate::theme::legacy::QUIET)
                                     } else {
                                         Style::default()
                                     })
@@ -114,7 +111,7 @@ pub fn styled_lines(view: &View) -> Vec<ratatui::text::Line<'static>> {
                         out.push(Line::from("RESULT · DIFFERENTIAL"));
                         for h in d.hypotheses {
                             let style = if h.status == DebuggingHypothesisStatus::Eliminated {
-                                Style::default().fg(Color::DarkGray)
+                                Style::default().fg(crate::theme::legacy::QUIET)
                             } else {
                                 Style::default()
                             };

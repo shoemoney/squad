@@ -1,4 +1,8 @@
-//! Stable palette identities and default-foreground prose.
+pub mod data;
+pub mod filter;
+pub mod palette;
+pub mod picker;
+// Stable palette identities and default-foreground prose.
 use crate::fx::{ColorTier, Palette, Role, ThemeMode};
 use ratatui::{
     buffer::Buffer,
@@ -19,6 +23,27 @@ impl Theme {
         Self {
             palette: Palette::with_mode(tier, mode),
         }
+    }
+    pub fn named(tier: ColorTier, name: &str, dir: &std::path::Path) -> Result<Self, String> {
+        let mode = match name {
+            "dark" => Some(ThemeMode::Dark),
+            "light" => Some(ThemeMode::Light),
+            "mono" => Some(ThemeMode::Mono),
+            _ => None,
+        };
+        if let Some(mode) = mode {
+            return Ok(Self::with_mode(tier, mode));
+        }
+        Ok(Self {
+            palette: Palette::from_data(tier, data::load(name, dir)?),
+        })
+    }
+    pub fn name(&self) -> &str {
+        self.palette.named().unwrap_or(match self.mode() {
+            ThemeMode::Dark => "dark",
+            ThemeMode::Light => "light",
+            ThemeMode::Mono => "mono",
+        })
     }
     pub fn mode(&self) -> ThemeMode {
         self.palette.mode
@@ -55,7 +80,7 @@ impl Theme {
     }
     /// A focused panel's label. Colour alone must not say "focused", so mono reverses it.
     pub fn focus_label(&self) -> Style {
-        if self.is_mono() {
+        if self.is_mono() || !self.palette.legacy {
             self.chrome().add_modifier(Modifier::REVERSED)
         } else {
             self.chrome()
@@ -77,6 +102,11 @@ impl Theme {
             .add_modifier(Modifier::BOLD)
     }
     pub fn body(&self) -> Style {
+        if !self.palette.legacy {
+            return Style::default()
+                .fg(self.palette.text())
+                .bg(self.palette.background());
+        }
         Style::default()
     }
     /// The nine roles every screen draws from: text, quiet, accent, focus, success, warning,
@@ -96,6 +126,18 @@ impl Theme {
         self.rule()
     }
     /// The highlighted row of a list. Reverse video survives every colour tier.
+    pub fn role_style(&self, role: &str) -> Style {
+        if self.palette.legacy {
+            return match role {
+                "free" | "diff_added" => self.success(),
+                "paid" => self.warning(),
+                "diff_removed" => self.error(),
+                "dim_text" => self.quiet_chrome(),
+                _ => self.accent(),
+            };
+        }
+        Style::default().fg(self.palette.data.foreground(role, self.palette.tier))
+    }
     pub fn selected(&self) -> Style {
         Style::default().add_modifier(Modifier::REVERSED)
     }
@@ -115,8 +157,18 @@ impl Theme {
     pub fn panel_focused<'a>(&self, title: &'a str) -> Block<'a> {
         self.framed(title, self.focus_label())
     }
+    pub fn surface(&self) -> Style {
+        if self.palette.legacy {
+            Style::default()
+        } else {
+            Style::default()
+                .fg(self.palette.text())
+                .bg(self.palette.data.background("surface", self.palette.tier))
+        }
+    }
     fn framed<'a>(&self, title: &'a str, title_style: Style) -> Block<'a> {
         let block = Block::bordered()
+            .style(self.surface())
             .border_type(BorderType::Rounded)
             .border_style(self.border())
             .padding(Padding::horizontal(1));
@@ -135,6 +187,7 @@ impl Theme {
             self.accent().add_modifier(Modifier::BOLD)
         };
         let block = Block::bordered()
+            .style(self.surface())
             .border_type(BorderType::Thick)
             .border_style(edge)
             .padding(Padding::horizontal(1));
@@ -172,4 +225,27 @@ impl Theme {
             }
         }
     }
+}
+
+/// Compatibility swatches for cached markdown and animation input. The final palette
+/// pass resolves these onto the selected semantic theme, preserving legacy snapshots.
+pub mod legacy {
+    use ratatui::style::Color;
+    pub const QUIET: Color = Color::DarkGray;
+    pub const CODE: Color = Color::Yellow;
+    pub const LINK: Color = Color::Cyan;
+    pub const TEXT: Color = Color::White;
+    pub const SECONDARY: Color = Color::Gray;
+    pub const SUCCESS: Color = Color::Green;
+    pub const ERROR: Color = Color::Red;
+    pub const BLUE: Color = Color::Blue;
+    pub const BRIGHT_BLUE: Color = Color::LightBlue;
+    pub const MAGENTA: Color = Color::Magenta;
+    pub const BRIGHT_RED: Color = Color::LightRed;
+    pub const BRIGHT_GREEN: Color = Color::LightGreen;
+    pub const BRIGHT_YELLOW: Color = Color::LightYellow;
+    pub const BRIGHT_CYAN: Color = Color::LightCyan;
+    pub const BRIGHT_MAGENTA: Color = Color::LightMagenta;
+    pub const BANNER_BACKGROUND: Color = Color::Rgb(12, 15, 22);
+    pub const BANNER_ERROR: Color = Color::Rgb(235, 65, 54);
 }
