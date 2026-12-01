@@ -87,7 +87,7 @@ pub fn help_lines() -> Vec<String> {
         .collect()
 }
 /// Every export scope the Foundations contract defines, in presentation order.
-const EXPORT_INVENTORY: [ExportScope; 19] = [
+const EXPORT_INVENTORY: [ExportScope; 20] = [
     ExportScope::Room,
     ExportScope::Debate,
     ExportScope::Grill,
@@ -101,6 +101,7 @@ const EXPORT_INVENTORY: [ExportScope; 19] = [
     ExportScope::Decide,
     ExportScope::Negotiate,
     ExportScope::BlowItUp,
+    ExportScope::NegativeNancy,
     ExportScope::Readback,
     ExportScope::Debugging,
     ExportScope::Trace,
@@ -125,6 +126,7 @@ pub fn scope_name(scope: &ExportScope) -> &'static str {
         ExportScope::Decide => "decide",
         ExportScope::Negotiate => "negotiate",
         ExportScope::BlowItUp => "blow_it_up",
+        ExportScope::NegativeNancy => "negative_nancy",
         ExportScope::Readback => "readback",
         ExportScope::Debugging => "debug",
         ExportScope::Trace => "trace",
@@ -144,6 +146,7 @@ pub fn is_new_report_scope(scope: &ExportScope) -> bool {
             | ExportScope::Decide
             | ExportScope::Negotiate
             | ExportScope::BlowItUp
+            | ExportScope::NegativeNancy
             | ExportScope::Readback
             | ExportScope::Debugging
             | ExportScope::Trace
@@ -169,6 +172,7 @@ pub fn scope_for(kind: ContestKind) -> ExportScope {
         ContestKind::Decide => ExportScope::Decide,
         ContestKind::Negotiate => ExportScope::Negotiate,
         ContestKind::BlowItUp => ExportScope::BlowItUp,
+        ContestKind::NegativeNancy => ExportScope::NegativeNancy,
         ContestKind::Readback => ExportScope::Readback,
         ContestKind::Debugging => ExportScope::Debugging,
         ContestKind::Trace => ExportScope::Trace,
@@ -272,6 +276,7 @@ pub static EXPORT_SCOPES: std::sync::LazyLock<Vec<ExportScope>> = std::sync::Laz
         squad_protocol::decide::ENABLED,
         squad_protocol::negotiate::ENABLED,
         squad_protocol::blow_it_up::ENABLED,
+        squad_protocol::negative_nancy::ENABLED,
         squad_protocol::readback::ENABLED,
         squad_protocol::debugging::ENABLED,
         squad_protocol::trace::ENABLED,

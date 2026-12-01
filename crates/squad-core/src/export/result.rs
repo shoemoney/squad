@@ -1003,6 +1003,34 @@ fn negotiate(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     })
 }
 
+fn negative_nancy(doc: &Doc, _meta: &ResultMeta) -> Option<Parts> {
+    let at = doc
+        .preamble
+        .find("WHAT SURVIVED")
+        .map(|i| &doc.preamble[i..])?;
+    let summary = at
+        .lines()
+        .skip(1)
+        .find(|l| !l.trim().is_empty())
+        .unwrap_or("Review the surviving failure reasons before using the revision.")
+        .to_owned();
+    let stop = doc.index("Target snapshot").unwrap_or(doc.secs.len());
+    let mut body = clean(at);
+    for section in &doc.secs[..stop] {
+        body.push_str("\n\n");
+        body.push_str(&sec_md(section, 0));
+    }
+    let appendix = doc
+        .find("Target snapshot")
+        .map(|s| sec_md(s, 0))
+        .unwrap_or_default();
+    Some(Parts {
+        summary,
+        body: squeeze(&body),
+        appendix,
+    })
+}
+
 fn blow_it_up(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     let h1_body = &doc.preamble;
     let at = h1_body.find("WHAT SURVIVED").map(|i| &h1_body[i..])?;
@@ -1317,6 +1345,7 @@ fn parts(kind: ContestKind, doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
         ContestKind::Decide => decide(doc, meta),
         ContestKind::Negotiate => negotiate(doc, meta),
         ContestKind::BlowItUp => blow_it_up(doc, meta),
+        ContestKind::NegativeNancy => negative_nancy(doc, meta),
         ContestKind::Rank => rank(doc, meta),
         ContestKind::Readback => readback(doc, meta),
         ContestKind::Debugging => debugging(doc, meta),

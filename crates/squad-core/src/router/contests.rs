@@ -92,6 +92,15 @@ impl Router {
                                 super::blow_it_up::transition(tx, group, envelope_id, submission)?;
                                 return Ok(group.accepted(id));
                             }
+                            ContestKind::NegativeNancy => {
+                                super::negative_nancy::transition(
+                                    tx,
+                                    group,
+                                    envelope_id,
+                                    submission,
+                                )?;
+                                return Ok(group.accepted(id));
+                            }
                             ContestKind::Readback => {
                                 super::readback::transition(tx, group, envelope_id, submission)?;
                                 return Ok(group.accepted(id));
@@ -164,6 +173,11 @@ impl Router {
                             EnvelopePayload::BlowItUpSetup(_)
                             | EnvelopePayload::BlowItUpState(_)
                             | EnvelopePayload::BlowItUpPreflight(_) => Some(ContestKind::BlowItUp),
+                            EnvelopePayload::NegativeNancySetup(_)
+                            | EnvelopePayload::NegativeNancyState(_)
+                            | EnvelopePayload::NegativeNancyPreflight(_) => {
+                                Some(ContestKind::NegativeNancy)
+                            }
                             EnvelopePayload::ReadbackSetup(_)
                             | EnvelopePayload::ReadbackState(_)
                             | EnvelopePayload::ReadbackPreflight(_) => Some(ContestKind::Readback),
@@ -196,6 +210,9 @@ impl Router {
                                 }
                                 ContestKind::BlowItUp => {
                                     super::blow_it_up::produce(tx, group, envelope)?
+                                }
+                                ContestKind::NegativeNancy => {
+                                    super::negative_nancy::produce(tx, group, envelope)?
                                 }
                                 ContestKind::Readback => {
                                     super::readback::produce(tx, group, envelope)?
@@ -250,6 +267,10 @@ impl Router {
                             }
                             ContestKind::BlowItUp => {
                                 super::blow_it_up::barrier(tx, group, commit)?;
+                                return Ok(group.accepted(id));
+                            }
+                            ContestKind::NegativeNancy => {
+                                super::negative_nancy::barrier(tx, group, commit)?;
                                 return Ok(group.accepted(id));
                             }
                             ContestKind::Readback => {

@@ -6,6 +6,17 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+## 0.8.0 (unreleased)
+
+- Add Negative Nancy: the room lists only reasons a plan will fail, rewrites it once,
+  then attacks it again. Choose one to five rounds per half (three by default).
+- Keep repeated reasons together with who raised them and when. Show which reasons
+  the rewrite addressed, which survived, and which appeared afterward. Save the
+  complete rewritten plan and report beside a saved input, or in the session results.
+- Show the cost estimate and reservation, retain off-task replies after one reminder,
+  explain missing replies, and resume unfinished reviews after quitting.
+
+
 ## [0.7.0] - 2026-11-30
 
 Squad now starts you on a free path. With no key it walks you through getting one, checks every model before the room opens, and picks free models that actually answer. It also gains a live catalog of free models, a peer-voted tournament, an in-room session picker, ordinary questions over MCP, and a fix for the vanished-terminal problem that was the known issue in 0.6.0.

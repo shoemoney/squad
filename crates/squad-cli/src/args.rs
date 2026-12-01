@@ -311,6 +311,7 @@ impl Export {
             ExportScope::Decide,
             ExportScope::Negotiate,
             ExportScope::BlowItUp,
+            ExportScope::NegativeNancy,
             ExportScope::Readback,
             ExportScope::Debugging,
             ExportScope::Trace,

@@ -13,6 +13,7 @@ fn output_schema(kind: &WorkKind) -> Option<Value> {
             ContestKind::Decide => decide::output_schema(kind),
             ContestKind::Negotiate => negotiate::output_schema(kind),
             ContestKind::BlowItUp => blow_it_up::output_schema(kind),
+            ContestKind::NegativeNancy => negative_nancy::output_schema(kind),
             ContestKind::Readback => readback::output_schema(kind),
             ContestKind::Debugging => debugging::output_schema(kind),
             ContestKind::Trace => trace::output_schema(kind),

@@ -108,7 +108,19 @@ impl<'a> Registry<'a> {
             WorkKind::NegotiateCounter => (TaskKind::Reply, DeadlineClass::DebateTurn),
             WorkKind::NegotiatePlaybook => (TaskKind::ProbeJudge, DeadlineClass::FinalJudge),
             WorkKind::BlowItUpAttack => (TaskKind::Reply, DeadlineClass::DebateTurn),
+            WorkKind::NegativeNancyAttack => (
+                TaskKind::Reply,
+                DeadlineClass::TournamentEntry {
+                    visible_tokens: 2048,
+                },
+            ),
             WorkKind::BlowItUpChallenge => (TaskKind::Reply, DeadlineClass::DebateTurn),
+            WorkKind::NegativeNancyRevision => (
+                TaskKind::Plan,
+                DeadlineClass::TournamentEntry {
+                    visible_tokens: limits::TOURNAMENT_ENTRY_VISIBLE_TOKENS,
+                },
+            ),
             WorkKind::BlowItUpRule => (TaskKind::ProbeJudge, DeadlineClass::FinalJudge),
             WorkKind::ReadbackInterpret => (TaskKind::Reply, DeadlineClass::DebateTurn),
             WorkKind::ReadbackDiff => (TaskKind::ProbeJudge, DeadlineClass::FinalJudge),

@@ -354,6 +354,7 @@ pub mod decide;
 pub mod negotiate;
 
 pub mod blow_it_up;
+pub mod negative_nancy;
 
 pub mod readback;
 
@@ -397,6 +398,9 @@ async fn execute_new_mode(
         }
         ContestKind::BlowItUp => {
             blow_it_up::execute(context, grant, client, pack, config, cancel).await
+        }
+        ContestKind::NegativeNancy => {
+            negative_nancy::execute(context, grant, client, pack, config, cancel).await
         }
         ContestKind::Readback => {
             readback::execute(context, grant, client, pack, config, cancel).await

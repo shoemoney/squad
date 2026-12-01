@@ -1346,3 +1346,26 @@ fn startup_teaches_ping_recovery_and_free_notice() {
         assert!(topic.summary.contains(text), "{text}");
     }
 }
+
+#[test]
+fn help_coverage_nancy_is_distinct_from_blow_it_up_and_lists_rounds() {
+    let help = help::topic(HelpContext::NegativeNancy);
+    assert!(help.summary.contains("--rounds 1..5"));
+    assert!(help.summary.contains("Blow It Up"));
+    assert!(
+        help.commands
+            .iter()
+            .any(|(command, _)| command.contains("$negative_nancy"))
+    );
+    let ctx = squad_protocol::parser::ParseContext {
+        roster: ["alpha", "beta", "gamma"]
+            .map(|n| n.parse().unwrap())
+            .to_vec(),
+        ..Default::default()
+    };
+    for (command, _) in help.commands {
+        if command.contains("$negative_nancy") {
+            assert!(squad_protocol::parse(command, &Default::default(), &ctx).is_ok());
+        }
+    }
+}

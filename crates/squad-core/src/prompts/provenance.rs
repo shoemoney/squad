@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 /// Compositions owned by the four structured modes (census, crosscheck,
 /// survey, probe). Each must carry frozen provenance before work is issued.
-pub const NEW_MODE_COMPOSITIONS: [&str; 68] = [
+pub const NEW_MODE_COMPOSITIONS: [&str; 70] = [
     "tune.cases",
     "tune.freeze",
     "tune.score",
@@ -42,7 +42,9 @@ pub const NEW_MODE_COMPOSITIONS: [&str; 68] = [
     "negotiate.counter",
     "negotiate.playbook",
     "blow_it_up.attack",
+    "negative_nancy.attack",
     "blow_it_up.challenge",
+    "negative_nancy.revision",
     "blow_it_up.rule",
     "readback.interpret",
     "readback.diff",

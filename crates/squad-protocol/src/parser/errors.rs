@@ -28,6 +28,7 @@ pub enum Rule {
     TraceMissing,
     RankMissing,
     BlowItUpMissing,
+    NegativeNancyMissing,
     ReadbackMissing,
     DecideOptions,
     RankItems,
@@ -143,6 +144,9 @@ impl Rule {
             Self::RankMissing => "Add what to rank by after $rank.",
             Self::BlowItUpMissing => {
                 "Add something to attack for $blow_it_up: quote one message, paste it, or use @nick for that member's latest reply."
+            }
+            Self::NegativeNancyMissing => {
+                "Use @all $negative_nancy <plan or path> [--rounds 1..5] [--author nick] [-- focus]. Or /quit to leave."
             }
             Self::ReadbackMissing => {
                 "Add a spec for $readback: quote one message, paste it, or use @nick for that member's latest reply."
@@ -292,6 +296,7 @@ impl Rule {
             Self::TraceMissing => ErrorCode::INVALID_COMMAND,
             Self::RankMissing => ErrorCode::INVALID_COMMAND,
             Self::BlowItUpMissing => ErrorCode::INVALID_COMMAND,
+            Self::NegativeNancyMissing => ErrorCode::INVALID_COMMAND,
             Self::ReadbackMissing => ErrorCode::INVALID_COMMAND,
             Self::DecideOptions => ErrorCode::INVALID_COMMAND,
             Self::RankItems => ErrorCode::INVALID_COMMAND,
@@ -516,6 +521,7 @@ pub const ALL_RULES: &[Rule] = &[
     Rule::TraceMissing,
     Rule::RankMissing,
     Rule::BlowItUpMissing,
+    Rule::NegativeNancyMissing,
     Rule::ReadbackMissing,
     Rule::DecideOptions,
     Rule::RankItems,

@@ -38,6 +38,7 @@ pub(crate) fn kind_of(state: &ContestState) -> ContestKind {
         ContestState::Decide(_) => ContestKind::Decide,
         ContestState::Negotiate(_) => ContestKind::Negotiate,
         ContestState::BlowItUp(_) => ContestKind::BlowItUp,
+        ContestState::NegativeNancy(_) => ContestKind::NegativeNancy,
         ContestState::Readback(_) => ContestKind::Readback,
         ContestState::Debugging(_) => ContestKind::Debugging,
         ContestState::Trace(_) => ContestKind::Trace,
@@ -145,6 +146,7 @@ pub fn plan(
                     | EnvelopePayload::DecideSetup(s)
                     | EnvelopePayload::NegotiateSetup(s)
                     | EnvelopePayload::BlowItUpSetup(s)
+                    | EnvelopePayload::NegativeNancySetup(s)
                     | EnvelopePayload::ReadbackSetup(s)
                     | EnvelopePayload::DebuggingSetup(s)
                     | EnvelopePayload::TraceSetup(s)
@@ -162,6 +164,7 @@ pub fn plan(
             ContestKind::Negotiate => "ourSide",
             ContestKind::Readback => "spec",
             ContestKind::BlowItUp => "target",
+            ContestKind::NegativeNancy => "target",
             ContestKind::BassAckwardsPrd => "endResult",
             ContestKind::Tune => "prompt",
             _ => "question",

@@ -36,6 +36,7 @@ pub mod decide;
 pub mod negotiate;
 
 pub mod blow_it_up;
+pub mod negative_nancy;
 
 pub mod readback;
 

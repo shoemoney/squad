@@ -145,6 +145,9 @@ impl Router {
         if squad_protocol::blow_it_up::ENABLED {
             outcomes.extend(super::blow_it_up::drive(self)?);
         }
+        if squad_protocol::negative_nancy::ENABLED {
+            outcomes.extend(super::negative_nancy::drive(self)?);
+        }
         if squad_protocol::readback::ENABLED {
             outcomes.extend(super::readback::drive(self)?);
         }

@@ -98,7 +98,7 @@ pub fn answer(
 /// A pending human step owns the claim but deliberately holds no participant.
 pub fn held_contest(tx: &rusqlite::Connection, nick: &MemberNick) -> Result<Option<ContestId>> {
     use rusqlite::OptionalExtension;
-    let id:Option<String>=tx.query_row("SELECT c.contest_id FROM contests c WHERE c.active=1 AND c.kind IN ('tune','bass_ackwards_prd','forge','forecast','decide','negotiate','blow_it_up','readback','debug','trace','rank') AND json_extract(c.state_json,'$.state') NOT IN ('PREFLIGHT','AWAITING_HUMAN') AND EXISTS(SELECT 1 FROM events e,json_each(e.payload,'$.participants') p WHERE json_extract(e.payload,'$.contestId')=c.contest_id AND e.kind=c.kind||'.setup' AND p.value=?)",[nick.as_str()],|r|r.get(0)).optional()?;
+    let id:Option<String>=tx.query_row("SELECT c.contest_id FROM contests c WHERE c.active=1 AND c.kind IN ('tune','bass_ackwards_prd','forge','forecast','decide','negotiate','blow_it_up','negative_nancy','readback','debug','trace','rank') AND json_extract(c.state_json,'$.state') NOT IN ('PREFLIGHT','AWAITING_HUMAN') AND EXISTS(SELECT 1 FROM events e,json_each(e.payload,'$.participants') p WHERE json_extract(e.payload,'$.contestId')=c.contest_id AND e.kind=c.kind||'.setup' AND p.value=?)",[nick.as_str()],|r|r.get(0)).optional()?;
     id.map(|id| id.parse().map_err(|_| StoreError::Unavailable))
         .transpose()
 }

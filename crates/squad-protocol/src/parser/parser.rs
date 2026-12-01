@@ -881,6 +881,7 @@ fn slash(raw: &str, ctx: &ParserSnapshot) -> Result<SlashAction, ParseError> {
                 "decide" => ExportScope::Decide,
                 "negotiate" => ExportScope::Negotiate,
                 "blow_it_up" => ExportScope::BlowItUp,
+                "negative_nancy" => ExportScope::NegativeNancy,
                 "readback" => ExportScope::Readback,
                 "debug" => ExportScope::Debugging,
                 "trace" => ExportScope::Trace,
@@ -1052,7 +1053,9 @@ fn new_mode(
         && recipients.len() == 1
         && matches!(
             kind,
-            crate::ContestKind::BlowItUp | crate::ContestKind::Readback
+            crate::ContestKind::BlowItUp
+                | crate::ContestKind::NegativeNancy
+                | crate::ContestKind::Readback
         );
     let participants = if shortcut {
         ctx.roster.clone()
@@ -1084,7 +1087,72 @@ fn new_mode(
         }
     }
     segments.push(render(raw, &chunk, vars, false));
-    let first = segments.remove(0);
+    let mut first = segments.remove(0);
+    let mut nancy_rounds = 3_u8;
+    let mut nancy_author = None;
+    if kind == crate::ContestKind::NegativeNancy {
+        let mut protected_ranges = Vec::new();
+        for token in tokens
+            .iter()
+            .take_while(|t| !matches!(t.kind, TokenKind::Separator))
+        {
+            if matches!(token.kind, TokenKind::Protected) {
+                let literal = &raw[token.span.start..token.span.end];
+                for (start, _) in first.match_indices(literal) {
+                    protected_ranges.push(start..start + literal.len());
+                }
+            }
+        }
+        let mut words = first.split_whitespace();
+        let mut cursor = 0;
+        let mut removals = vec![];
+        let mut cutoff = first.len();
+        while let Some(word) = words.next() {
+            let start = cursor + first[cursor..].find(word).expect("word span");
+            cursor = start + word.len();
+            if protected_ranges.iter().any(|range| range.contains(&start)) {
+                continue;
+            }
+            if word == "--" {
+                segments.insert(0, first[cursor..].trim().to_owned());
+                cutoff = start;
+                break;
+            }
+            if matches!(word, "--rounds" | "--author") {
+                let value = words
+                    .next()
+                    .ok_or_else(|| Rule::NegativeNancyMissing.error(span.clone(), &[]))?;
+                let value_start = cursor + first[cursor..].find(value).expect("option value span");
+                cursor = value_start + value.len();
+                if word == "--rounds" {
+                    nancy_rounds = value
+                        .parse()
+                        .ok()
+                        .filter(|n| (1..=5).contains(n))
+                        .ok_or_else(|| Rule::NegativeNancyMissing.error(span.clone(), &[]))?;
+                } else {
+                    nancy_author = Some(
+                        value
+                            .trim_start_matches('@')
+                            .parse::<Nick>()
+                            .ok()
+                            .filter(|n| ctx.roster.contains(n))
+                            .ok_or_else(|| Rule::NegativeNancyMissing.error(span.clone(), &[]))?,
+                    );
+                }
+                removals.push(start..cursor);
+            }
+        }
+        first.truncate(cutoff);
+        for range in removals.into_iter().rev() {
+            first.replace_range(range, "");
+        }
+        first = first.trim().to_owned();
+        if shortcut && nancy_author.is_none() {
+            nancy_author = Some(recipients[0].clone());
+        }
+    }
+
     let tail = (!segments.is_empty()).then(|| segments.join("\n--\n"));
     let lines = || {
         tail.as_deref()
@@ -1103,6 +1171,7 @@ fn new_mode(
         crate::ContestKind::Decide => Rule::DecideMissing,
         crate::ContestKind::Negotiate => Rule::NegotiateMissing,
         crate::ContestKind::BlowItUp => Rule::BlowItUpMissing,
+        crate::ContestKind::NegativeNancy => Rule::NegativeNancyMissing,
         crate::ContestKind::Readback => Rule::ReadbackMissing,
         crate::ContestKind::Debugging => Rule::DebugMissing,
         crate::ContestKind::Trace => Rule::TraceMissing,
@@ -1116,6 +1185,10 @@ fn new_mode(
             })
         } else if input.quote.len() > 1 {
             Err(missing.error(span.clone(), &[]))
+        } else if kind == crate::ContestKind::NegativeNancy && !first.is_empty() {
+            Ok(PlanSource::Pasted {
+                text: first.clone(),
+            })
         } else if shortcut {
             Ok(PlanSource::LatestReply {
                 nick: recipients[0].clone(),
@@ -1131,7 +1204,9 @@ fn new_mode(
     if first.is_empty()
         && !matches!(
             kind,
-            crate::ContestKind::BlowItUp | crate::ContestKind::Readback
+            crate::ContestKind::BlowItUp
+                | crate::ContestKind::NegativeNancy
+                | crate::ContestKind::Readback
         )
     {
         return Err(missing.error(span, &[]));
@@ -1182,6 +1257,17 @@ fn new_mode(
                 participants,
                 source,
                 scope: tail,
+            }
+        }
+        crate::ContestKind::NegativeNancy => {
+            let source = source()?;
+            ParsedInput::NegativeNancy {
+                input,
+                participants,
+                source,
+                scope: tail,
+                rounds: nancy_rounds,
+                author: nancy_author,
             }
         }
         crate::ContestKind::Readback => {

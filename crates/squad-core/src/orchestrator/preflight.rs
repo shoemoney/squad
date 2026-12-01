@@ -373,6 +373,7 @@ pub fn prepare_new_mode(
         ContestKind::Decide => super::decide::prepare(parsed),
         ContestKind::Negotiate => super::negotiate::prepare(parsed),
         ContestKind::BlowItUp => super::blow_it_up::prepare(parsed),
+        ContestKind::NegativeNancy => super::negative_nancy::prepare(parsed),
         ContestKind::Readback => super::readback::prepare(parsed),
         ContestKind::Debugging => super::debugging::prepare(parsed),
         ContestKind::Trace => super::trace::prepare(parsed),

@@ -308,6 +308,15 @@ impl RoomApi for RoomHandle {
                         )),
                     );
                 }
+                EnvelopePayload::NegativeNancyState(s)
+                | EnvelopePayload::ContestState(ContestState::NegativeNancy(s)) => {
+                    scripted.insert(
+                        s.contest_id,
+                        squad_tui::widgets::contest_status::outcome(&ContestState::NegativeNancy(
+                            s.clone(),
+                        )),
+                    );
+                }
                 EnvelopePayload::ReadbackState(s)
                 | EnvelopePayload::ContestState(ContestState::Readback(s)) => {
                     scripted.insert(

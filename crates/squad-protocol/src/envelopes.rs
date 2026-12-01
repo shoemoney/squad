@@ -179,10 +179,16 @@ pub enum EnvelopePayload {
     NegotiatePreflight(ContestPreflight),
     #[serde(rename = "blow_it_up.setup")]
     BlowItUpSetup(ContestSetup),
+    #[serde(rename = "negative_nancy.setup")]
+    NegativeNancySetup(ContestSetup),
     #[serde(rename = "blow_it_up.state")]
     BlowItUpState(BlowItUpState),
+    #[serde(rename = "negative_nancy.state")]
+    NegativeNancyState(NegativeNancyState),
     #[serde(rename = "blow_it_up.preflight")]
     BlowItUpPreflight(ContestPreflight),
+    #[serde(rename = "negative_nancy.preflight")]
+    NegativeNancyPreflight(ContestPreflight),
     #[serde(rename = "readback.setup")]
     ReadbackSetup(ContestSetup),
     #[serde(rename = "readback.state")]
@@ -1383,13 +1389,25 @@ fn validate_envelope(
             preflight.estimate.validate()?;
         }
         EnvelopePayload::BlowItUpState(state) => state.validate()?,
+        EnvelopePayload::NegativeNancyState(state) => state.validate()?,
         EnvelopePayload::BlowItUpSetup(setup) => ensure(
             setup.kind == ContestKind::BlowItUp && setup.settings.is_object(),
+            "mode setup mismatch",
+        )?,
+        EnvelopePayload::NegativeNancySetup(setup) => ensure(
+            setup.kind == ContestKind::NegativeNancy && setup.settings.is_object(),
             "mode setup mismatch",
         )?,
         EnvelopePayload::BlowItUpPreflight(preflight) => {
             ensure(
                 preflight.kind == ContestKind::BlowItUp,
+                "mode preflight mismatch",
+            )?;
+            preflight.estimate.validate()?;
+        }
+        EnvelopePayload::NegativeNancyPreflight(preflight) => {
+            ensure(
+                preflight.kind == ContestKind::NegativeNancy,
                 "mode preflight mismatch",
             )?;
             preflight.estimate.validate()?;
@@ -1450,6 +1468,7 @@ fn validate_envelope(
             ContestState::Decide(state) => state.validate()?,
             ContestState::Negotiate(state) => state.validate()?,
             ContestState::BlowItUp(state) => state.validate()?,
+            ContestState::NegativeNancy(state) => state.validate()?,
             ContestState::Readback(state) => state.validate()?,
             ContestState::Debugging(state) => state.validate()?,
             ContestState::Trace(state) => state.validate()?,
@@ -1486,6 +1505,7 @@ fn validate_envelope(
                 ContestTransition::Decide(_) => ContestKind::Decide,
                 ContestTransition::Negotiate(_) => ContestKind::Negotiate,
                 ContestTransition::BlowItUp(_) => ContestKind::BlowItUp,
+                ContestTransition::NegativeNancy(_) => ContestKind::NegativeNancy,
                 ContestTransition::Readback(_) => ContestKind::Readback,
                 ContestTransition::Debugging(_) => ContestKind::Debugging,
                 ContestTransition::Trace(_) => ContestKind::Trace,
@@ -1590,6 +1610,7 @@ fn validate_envelope(
                                 | "decide"
                                 | "negotiate"
                                 | "blow_it_up"
+                                | "negative_nancy"
                                 | "readback"
                                 | "debug"
                                 | "trace"

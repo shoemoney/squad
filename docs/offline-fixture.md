@@ -98,6 +98,7 @@ when offered. Use a fresh room or wait until the preceding contest is terminal.
 @all $decide Choose a database
 @all $negotiate Reliable delivery -- Supplier needs cash
 @all $blow_it_up ```All requests are accepted without authentication.``` -- access abuse
+@all $negative_nancy --rounds 3 All requests are accepted without authentication.
 @all $readback The service retains records. The operator deletes backups. The client retries requests.
 @all $debug DNS resolution fails
 @all $bass_ackwards_prd a self-hosted status page for a small SaaS, live with alerts

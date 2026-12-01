@@ -349,6 +349,35 @@ pub static BlowItUp: HelpTopic = HelpTopic {
     see_also: &[HelpContext::Composer],
 };
 #[allow(non_upper_case_globals)]
+pub static NegativeNancy: HelpTopic = HelpTopic {
+    id: "negative_nancy",
+    title: "Negative Nancy mode",
+    summary: "Attack only for 3 rounds, rewrite the whole plan, then attack for 3 more. --rounds 1..5 changes each half; --author nick picks the rewriter. Blow It Up attacks once then challenges the attacks.",
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Help),
+        super::super::bindings::hint(super::super::bindings::Action::Escape),
+        super::super::bindings::hint(super::super::bindings::Action::PageUp),
+        super::super::bindings::hint(super::super::bindings::Action::PageDown),
+    ],
+    commands: &[
+        (
+            "@all $negative_nancy --rounds 3 All requests are accepted without authentication.",
+            "Start (use your configured roster)",
+        ),
+        ("/stop", "Stop active work"),
+        ("/save", "Save selected result"),
+        (
+            "/export negative_nancy",
+            "Export latest contest transcript and evidence for this mode",
+        ),
+    ],
+    tips: &[
+        "Results appear in the transcript. Esc twice within two seconds also stops the active contest.",
+        "Availability and participant requirements are checked before admission.",
+    ],
+    see_also: &[HelpContext::Composer],
+};
+#[allow(non_upper_case_globals)]
 pub static Readback: HelpTopic = HelpTopic {
     id: "readback",
     title: "Readback mode",

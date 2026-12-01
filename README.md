@@ -127,7 +127,7 @@ curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh \
 
 > 🚧 **Honest status:** Squad is an **early beta** (**this README describes v0.7.0**). All **eighteen** contest modes, the seven originals and the [eleven added in v0.2.0](#-new-modes-in-v020), run end to end against OpenRouter. You need your own [OpenRouter key](https://openrouter.ai/keys); it needs credit only for paid models, and free models work without it. Every cost is measured and sourced in [docs/costs.md](docs/costs.md).
 
-**Jump to:** [Install](#-quick-start) · [Contest modes](#-the-arena-eighteen-contest-modes) · [New modes](#-new-modes-in-v020) · [The room](#-the-room) · [Costs](#-costs-and-the-safety-net) · [MCP](#-mcp-server) · [CLI](#-cli-one-shot-use) · [Config](#-configuration) · [Architecture](#-architecture) · [Manual](#-reference-manual) · [Troubleshooting](#-troubleshooting) · [Known limitations](#-known-limitations-beta) · [Roadmap](#-roadmap)
+**Jump to:** [Install](#-quick-start) · [Contest modes](#-the-arena-nineteen-contest-modes) · [New modes](#-new-modes-in-v020) · [The room](#-the-room) · [Costs](#-costs-and-the-safety-net) · [MCP](#-mcp-server) · [CLI](#-cli-one-shot-use) · [Config](#-configuration) · [Architecture](#-architecture) · [Manual](#-reference-manual) · [Troubleshooting](#-troubleshooting) · [Known limitations](#-known-limitations-beta) · [Roadmap](#-roadmap)
 
 ## 📟 Squad at a glance
 
@@ -302,11 +302,11 @@ Check the install any time with `squad --version` and `squad --help`.
 
 <p align="center"><img src="docs/media/divider.svg" alt="" width="100%"></p>
 
-## 🥋 The arena: eighteen contest modes
+## 🥋 The arena: nineteen contest modes
 
 > 📱 **On a phone?** Wide commands and tables scroll sideways in this part: swipe → to read the whole line.
 
-Squad has **eighteen contest modes**: the seven original ones, documented first below, and the [eleven added in v0.2.0](#-new-modes-in-v020), documented right after them. Each one is a script on the same shared engine, and **only one contest runs per room at a time**. Start one with a `$command` in a message. Every clip below is a real recording with the idle startup trimmed and the long model waits cut; full-length originals are in [`docs/media/full/`](docs/media/full/).
+Squad has **nineteen contest modes**: the seven original ones, the [eleven added in v0.2.0](#-new-modes-in-v020), and [Negative Nancy](docs/modes/negative_nancy.md), added on the v0.8.0 development branch and verified offline. Each one is a script on the same shared engine, and **only one contest runs per room at a time**. Start one with a `$command` in a message. Every clip below is a real recording with the idle startup trimmed and the long model waits cut; full-length originals are in [`docs/media/full/`](docs/media/full/).
 
 ### 🧭 Which one? Pick by the job
 
@@ -323,6 +323,7 @@ Squad has **eighteen contest modes**: the seven original ones, documented first 
 | Get a dated probability with spread and cruxes | 🔮 [`$forecast`](docs/modes/forecast.md) |
 | Choose among two to four options on several criteria | ⚖️ [`$decide`](docs/modes/decide.md) |
 | Prepare and rehearse a negotiation | 🤝 [`$negotiate`](docs/modes/negotiate.md) |
+| Repeatedly attack a plan with one full rewrite | [`$negative_nancy`](docs/modes/negative_nancy.md) |
 | Attack a plan, spec, prompt, config or diff | 💣 [`$blow_it_up`](docs/modes/blow_it_up.md) |
 | Make a spec read the same to every reader | 📖 [`$readback`](docs/modes/readback.md) |
 | Narrow a failure with tests you actually run | 🐛 [`$debug`](docs/modes/debug.md) |
@@ -374,7 +375,8 @@ The reference matrix is split into four short tables so each fits a phone screen
 | 🔮 Forecast | Frame and pool a probabilistic forecast | Yes |
 | ⚖️ Decide | Compare options against an agreed rubric | Yes |
 | 🤝 Negotiate | Prepare and rehearse a negotiation | Yes |
-| 💣 Blow It Up | Attack a plan and challenge the attacks | Yes |
+| 💣 Blow It Up | Attack a plan once and challenge the attacks | Yes |
+| Negative Nancy | Repeated attack-only rounds with one full rewrite in the middle | No (fresh step context) |
 | 📖 Readback | Resolve conflicting readings with the human | Yes |
 | 🔍 Trace | Audit claims against supplied evidence | Yes |
 | 🐛 Debug | Narrow a failure with human-run tests | Yes |
@@ -397,6 +399,7 @@ The reference matrix is split into four short tables so each fits a phone screen
 | 🔮 Forecast | `@all $forecast <dated yes/no question>` plus an optional `-- <context>` |
 | ⚖️ Decide | `@all $decide <decision>` plus `--` and two to four options, one per line |
 | 🤝 Negotiate | `@all $negotiate <our side> -- <counterpart>` |
+| Negative Nancy | `@all $negative_nancy <plan or path> [--rounds 1..5] [--author nick] [-- focus]` |
 | 💣 Blow It Up | `@all $blow_it_up <paste a plan here>` plus an optional `--` focus |
 | 📖 Readback | `@all $readback <spec text>` |
 | 🔍 Trace | `@all $trace <question> -- <source> [-- <source>]` |
@@ -421,6 +424,7 @@ The reference matrix is split into four short tables so each fits a phone screen
 | ⚖️ Decide | `2m + 2 given options; 3m + 3 generated` |
 | 🤝 Negotiate | `2m - P + 2PR + 2 maximum` |
 | 💣 Blow It Up | `2m + 1` |
+| Negative Nancy | `2Nm + 1` (N=1–5 attack rounds per half, default 3) |
 | 📖 Readback | `R(m + 2) maximum` |
 | 🔍 Trace | `2m + 2 maximum` |
 | 🐛 Debug | `(R + 1)(m + 1) + 1 maximum` |
@@ -444,6 +448,7 @@ The reference matrix is split into four short tables so each fits a phone screen
 | ⚖️ Decide | App-computed totals and sensitivity |
 | 🤝 Negotiate | Strategy and hypothetical table playbook |
 | 💣 Blow It Up | Ranked surviving findings |
+| Negative Nancy | Ranked failure reasons, member and round counts, full revision and saved report |
 | 📖 Readback | Revised spec and open ambiguities |
 | 🔍 Trace | Cited brief and source ledger |
 | 🐛 Debug | Evidence differential and patch advice when justified |
@@ -1467,7 +1472,8 @@ Commands start with `$` (contests) or `/` (room controls). `$` commands are only
 | `$forecast` | Frame and pool a probabilistic forecast. |
 | `$decide` | Compare options against an agreed rubric. |
 | `$negotiate` | Prepare and rehearse a negotiation. |
-| `$blow_it_up` | Attack a plan and challenge the attacks. |
+| `$blow_it_up` | Attack a plan once and challenge the attacks. |
+| `$negative_nancy` | Attack only for N rounds, rewrite once, then attack for N more; default N=3. |
 | `$readback` | Resolve conflicting readings with the human. |
 | `$debug` | Narrow a failure with tests you run. |
 | `$trace` | Build a cited brief from a supplied source packet. |
@@ -1484,8 +1490,8 @@ Commands start with `$` (contests) or `/` (room controls). `$` commands are only
 | `/judge [debateId]` | Reruns only the judge on a finished debate. |
 | `/regen [messageId]` | Regenerates a reply; see [Regeneration](#-regeneration). |
 | `/accept <cellId…> -- <reason>` | Accepts residual crosscheck risks on purpose. |
-| `/export <scope> [id]` | Writes the complete transcript and evidence as Markdown; its first line says so and points at `/save` for the shareable result. Scopes: `room`, `debate`, `grill`, `tournament`, `census`, `crosscheck`, `survey`, `probe`, `forge`, `forecast`, `decide`, `negotiate`, `blow_it_up`, `readback`, `debug`, `trace`, `rank`, `tune`, `bass_ackwards_prd`. |
-| `/save [path]` | Saves the headline result of the newest finished contest, not the evidence, as a shareable Markdown file in the folder squad was launched from. Every one of the eighteen modes uses the same layout: a title (the mode and your topic), a one-paragraph result, the full deliverable, a *How this was produced* section (members, judge, rounds, cost, date, session), then an appendix with the evidence and IDs. No raw JSON appears in the body, structured data is rendered as tables and lists, and no ID appears before the appendix. A contest that stopped, failed or was cancelled is saved with `PARTIAL — stopped before completion` at the top and what exists rendered in plain terms. The first line of the file says it is the `/save` result and how to get the complete `/export`. With no contest it saves the last reply, or the focused message. The name is the first 20 characters of the contest's own topic (mentions and `$mode` dropped) as a slug plus a number, e.g. `write-a-full-plan-fo-1.md`, with `-partial` added for a partial; the number is one past the highest already there. The acknowledgement says what was saved: `Saved Survey result (38 lines) → /abs/path`. Never overwrites, and an existing explicit path is refused with the next free name suggested; file mode `0600`. |
+| `/export <scope> [id]` | Writes the complete transcript and evidence as Markdown; its first line says so and points at `/save` for the shareable result. Scopes: `room`, `debate`, `grill`, `tournament`, `census`, `crosscheck`, `survey`, `probe`, `forge`, `forecast`, `decide`, `negotiate`, `blow_it_up`, `negative_nancy`, `readback`, `debug`, `trace`, `rank`, `tune`, `bass_ackwards_prd`. |
+| `/save [path]` | Saves the headline result of the newest finished contest, not the evidence, as a shareable Markdown file in the folder squad was launched from. Every one of the nineteen modes uses the same layout: a title (the mode and your topic), a one-paragraph result, the full deliverable, a *How this was produced* section (members, judge, rounds, cost, date, session), then an appendix with the evidence and IDs. No raw JSON appears in the body, structured data is rendered as tables and lists, and no ID appears before the appendix. A contest that stopped, failed or was cancelled is saved with `PARTIAL — stopped before completion` at the top and what exists rendered in plain terms. The first line of the file says it is the `/save` result and how to get the complete `/export`. With no contest it saves the last reply, or the focused message. The name is the first 20 characters of the contest's own topic (mentions and `$mode` dropped) as a slug plus a number, e.g. `write-a-full-plan-fo-1.md`, with `-partial` added for a partial; the number is one past the highest already there. The acknowledgement says what was saved: `Saved Survey result (38 lines) → /abs/path`. Never overwrites, and an existing explicit path is refused with the next free name suggested; file mode `0600`. |
 | `/clear` | **Wipes the stored room.** It is not a display-only action. |
 
 Each mode has its own rules and cost preview. Those are covered in the mode sections of this README.
@@ -2434,6 +2440,7 @@ Export a room or a contest as Markdown. You can do it from inside the room or fr
 | `decide` | Yes, the contest ID | App-computed totals and sensitivity. |
 | `negotiate` | Yes, the contest ID | Hypothetical table transcripts and negotiation playbook. |
 | `blow_it_up` | Yes, the contest ID | Ranked surviving findings. |
+| `negative_nancy` | Yes, the contest ID | Ranked failure reasons with member/round provenance and the full revised plan. |
 | `readback` | Yes, the contest ID | Revised spec and open ambiguities. |
 | `debug` | Yes, the contest ID | Differential, selected tests, results and report. |
 | `trace` | Yes, the contest ID | Cited brief, numbered packet, claim ledger and verifier evidence. |

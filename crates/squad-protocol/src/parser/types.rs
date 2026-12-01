@@ -63,6 +63,8 @@ pub enum ExportScope {
     Negotiate,
     #[serde(rename = "blow_it_up")]
     BlowItUp,
+    #[serde(rename = "negative_nancy")]
+    NegativeNancy,
     #[serde(rename = "readback")]
     Readback,
     #[serde(rename = "debug")]
@@ -243,6 +245,16 @@ pub enum ParsedInput {
         participants: Vec<Nick>,
         source: PlanSource,
         scope: Option<String>,
+    },
+    #[serde(rename = "negative_nancy")]
+    NegativeNancy {
+        #[serde(flatten)]
+        input: ConversationalInput,
+        participants: Vec<Nick>,
+        source: PlanSource,
+        scope: Option<String>,
+        rounds: u8,
+        author: Option<Nick>,
     },
     #[serde(rename = "readback")]
     Readback {
@@ -582,6 +594,7 @@ impl ParsedInput {
             | Self::Decide { input, .. }
             | Self::Negotiate { input, .. }
             | Self::BlowItUp { input, .. }
+            | Self::NegativeNancy { input, .. }
             | Self::Readback { input, .. }
             | Self::Debugging { input, .. }
             | Self::Trace { input, .. }
@@ -609,6 +622,7 @@ impl ParsedInput {
                 | Self::Decide { .. }
                 | Self::Negotiate { .. }
                 | Self::BlowItUp { .. }
+                | Self::NegativeNancy { .. }
                 | Self::Readback { .. }
                 | Self::Debugging { .. }
                 | Self::Trace { .. }
@@ -646,6 +660,7 @@ verbs! {
     Decide => "decide",
     Negotiate => "negotiate",
     BlowItUp => "blow_it_up",
+    NegativeNancy => "negative_nancy",
     Readback => "readback",
     Debugging => "debug",
     Trace => "trace",
@@ -699,6 +714,7 @@ impl Verb {
             Self::Decide => Some(crate::ContestKind::Decide),
             Self::Negotiate => Some(crate::ContestKind::Negotiate),
             Self::BlowItUp => Some(crate::ContestKind::BlowItUp),
+            Self::NegativeNancy => Some(crate::ContestKind::NegativeNancy),
             Self::Readback => Some(crate::ContestKind::Readback),
             Self::Debugging => Some(crate::ContestKind::Debugging),
             Self::Trace => Some(crate::ContestKind::Trace),

@@ -120,6 +120,7 @@ pub fn outcome(state: &ContestState) -> RunOutcome {
         ContestState::Decide(s) => format!("{:?}", s.state).to_ascii_lowercase(),
         ContestState::Negotiate(s) => format!("{:?}", s.state).to_ascii_lowercase(),
         ContestState::BlowItUp(s) => format!("{:?}", s.state).to_ascii_lowercase(),
+        ContestState::NegativeNancy(s) => format!("{:?}", s.state).to_ascii_lowercase(),
         ContestState::Readback(s) => format!("{:?}", s.state).to_ascii_lowercase(),
         ContestState::Debugging(s) => format!("{:?}", s.state).to_ascii_lowercase(),
         ContestState::Trace(s) => format!("{:?}", s.state).to_ascii_lowercase(),
@@ -295,6 +296,9 @@ pub fn terminal_report_details(payload: &EnvelopePayload, details: bool) -> Opti
         "blow_it_up.report" => report!(blow_it_up::BlowItUpReport, |r| {
             squad_core::export::blow_it_up::report_text(r, details)
         }),
+        "negative_nancy.report" => report!(negative_nancy::NegativeNancyReport, |r| {
+            squad_core::export::negative_nancy::report_text(r, details)
+        }),
         "readback.report" => report!(readback::ReadbackReport, |r| {
             squad_core::export::readback::report_text(r, details)
         }),
@@ -344,6 +348,7 @@ pub fn identity(state: &ContestState) -> (ContestId, u64, ContestKind) {
         ContestState::Decide(s) => fields!(s, ContestKind::Decide),
         ContestState::Negotiate(s) => fields!(s, ContestKind::Negotiate),
         ContestState::BlowItUp(s) => fields!(s, ContestKind::BlowItUp),
+        ContestState::NegativeNancy(s) => fields!(s, ContestKind::NegativeNancy),
         ContestState::Readback(s) => fields!(s, ContestKind::Readback),
         ContestState::Debugging(s) => fields!(s, ContestKind::Debugging),
         ContestState::Trace(s) => fields!(s, ContestKind::Trace),
@@ -398,6 +403,7 @@ pub fn export_needs_id(session: &crate::session::Session, state: &ContestState) 
             EnvelopePayload::DecideState(s) => (s.contest_id, ContestKind::Decide),
             EnvelopePayload::NegotiateState(s) => (s.contest_id, ContestKind::Negotiate),
             EnvelopePayload::BlowItUpState(s) => (s.contest_id, ContestKind::BlowItUp),
+            EnvelopePayload::NegativeNancyState(s) => (s.contest_id, ContestKind::NegativeNancy),
             EnvelopePayload::ReadbackState(s) => (s.contest_id, ContestKind::Readback),
             EnvelopePayload::DebuggingState(s) => (s.contest_id, ContestKind::Debugging),
             EnvelopePayload::TraceState(s) => (s.contest_id, ContestKind::Trace),
@@ -457,6 +463,7 @@ pub fn has_details(state: &ContestState) -> bool {
             | ContestKind::Forge
             | ContestKind::Decide
             | ContestKind::BlowItUp
+            | ContestKind::NegativeNancy
             | ContestKind::Readback
             | ContestKind::Debugging
             | ContestKind::Trace
@@ -532,6 +539,7 @@ pub fn latest_contest(session: &crate::session::Session) -> Option<ContestId> {
             EnvelopePayload::DecideState(s) => s.contest_id,
             EnvelopePayload::NegotiateState(s) => s.contest_id,
             EnvelopePayload::BlowItUpState(s) => s.contest_id,
+            EnvelopePayload::NegativeNancyState(s) => s.contest_id,
             EnvelopePayload::ReadbackState(s) => s.contest_id,
             EnvelopePayload::DebuggingState(s) => s.contest_id,
             EnvelopePayload::TraceState(s) => s.contest_id,
@@ -563,7 +571,7 @@ fn compact_rows(text: &str) -> Vec<CompactRow> {
     let mut hidden = false;
     for (source, line) in text.lines().enumerate() {
         // File locators must remain usable, including their UUID path components.
-        if line.starts_with("PRD saved to ") {
+        if line.starts_with("PRD saved to ") || line.starts_with("Saved report: ") {
             visible.push(CompactRow {
                 source,
                 text: line.to_owned(),
@@ -724,6 +732,7 @@ pub fn owned_summary(kind: ContestKind, text: &str) -> String {
         ContestKind::Decide => "Winner",
         ContestKind::Negotiate => "Opening",
         ContestKind::BlowItUp => "Surviving attack",
+        ContestKind::NegativeNancy => "Surviving attack",
         ContestKind::Readback => "Final reading",
         ContestKind::Debugging => "Next test",
         ContestKind::Trace => "Supported claims",
@@ -1005,6 +1014,10 @@ fn artifact_summary(a: &ContestArtifact) -> Option<String> {
                 "Surviving findings: {}",
                 r.findings.len()
             ))
+        ),
+        "negative_nancy.report" => typed!(
+            negative_nancy::NegativeNancyReport,
+            |r: &negative_nancy::NegativeNancyReport| Some(r.summary.clone())
         ),
         "readback.report" => typed!(readback::ReadbackReport, |r: &readback::ReadbackReport| {
             let open = r.rounds.last().and_then(|round| {

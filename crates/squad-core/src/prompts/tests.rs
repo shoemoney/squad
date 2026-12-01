@@ -132,7 +132,7 @@ fn every_new_mode_judge_discards_the_identity_header() {
 #[test]
 fn embedded_inventory_and_every_registered_composition_render() {
     let pack = PromptPack::embedded().unwrap();
-    assert_eq!(pack.manifest().templates.len(), 97);
+    assert_eq!(pack.manifest().templates.len(), 99);
     assert_eq!(pack.version(), "1.0.0");
     assert!(pack.overrides().is_empty());
     for template in &pack.manifest().templates {

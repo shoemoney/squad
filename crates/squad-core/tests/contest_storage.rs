@@ -552,6 +552,7 @@ fn claim_name(kind: ContestKind) -> &'static str {
         ContestKind::Decide => "decide",
         ContestKind::Negotiate => "negotiate",
         ContestKind::BlowItUp => "blow_it_up",
+        ContestKind::NegativeNancy => "negative_nancy",
         ContestKind::Readback => "readback",
         ContestKind::Debugging => "debug",
         ContestKind::Trace => "trace",
@@ -561,7 +562,7 @@ fn claim_name(kind: ContestKind) -> &'static str {
     }
 }
 
-const ALL_KINDS: [ContestKind; 18] = [
+const ALL_KINDS: [ContestKind; 19] = [
     ContestKind::Debate,
     ContestKind::Tournament,
     ContestKind::Grill,
@@ -574,6 +575,7 @@ const ALL_KINDS: [ContestKind; 18] = [
     ContestKind::Decide,
     ContestKind::Negotiate,
     ContestKind::BlowItUp,
+    ContestKind::NegativeNancy,
     ContestKind::Readback,
     ContestKind::Debugging,
     ContestKind::Trace,
@@ -582,13 +584,12 @@ const ALL_KINDS: [ContestKind; 18] = [
     ContestKind::BassAckwardsPrd,
 ];
 
-/// M8.P11.L1.T1 / M9.P4.L1.T1: the sixteen released kinds plus tune and PRD (eighteen
-/// in all) are the only kinds, every one is enabled, and the storage claim matrix is
+/// The released kinds plus Negative Nancy are the only kinds, every one is enabled, and the storage claim matrix is
 /// built from the enum itself.
 #[test]
 fn claim_matrix_covers_every_contest_kind_and_every_kind_is_enabled() {
     let names: std::collections::BTreeSet<_> = ALL_KINDS.iter().map(|k| claim_name(*k)).collect();
-    assert_eq!(names.len(), 18);
+    assert_eq!(names.len(), 19);
     for kind in ALL_KINDS {
         assert_eq!(kind.as_str(), claim_name(kind));
         assert!(kind.is_built(), "{} is not enabled", kind.as_str());

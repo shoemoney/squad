@@ -767,6 +767,14 @@ impl Composed {
                         view.killed_expanded = expanded;
                         Some(("BLOW IT UP", widgets::blow_it_up::styled_lines(&view)))
                     }
+                    Some(ContestState::NegativeNancy(_)) => {
+                        let mut view = contest.negative_nancy.clone();
+                        view.details_expanded = expanded;
+                        Some((
+                            "NEGATIVE NANCY",
+                            widgets::negative_nancy::styled_lines(&view),
+                        ))
+                    }
                     Some(ContestState::Debugging(_)) => Some((
                         "DEBUG",
                         widgets::debugging::styled_lines(&contest.debugging),
@@ -810,6 +818,9 @@ impl Composed {
                     ),
                     Some(ContestState::BlowItUp(_)) => {
                         widgets::blow_it_up::render(&contest.blow_it_up)
+                    }
+                    Some(ContestState::NegativeNancy(_)) => {
+                        widgets::negative_nancy::render(&contest.negative_nancy)
                     }
                     Some(ContestState::Readback(_)) => widgets::readback::render(&contest.readback),
                     Some(ContestState::Debugging(_)) => {
@@ -939,6 +950,11 @@ impl Composed {
                         let mut view = contest.blow_it_up.clone();
                         view.killed_expanded = expanded;
                         widgets::blow_it_up::terminal_report(&view)
+                    }
+                    ContestState::NegativeNancy(_) => {
+                        let mut view = contest.negative_nancy.clone();
+                        view.details_expanded = expanded;
+                        widgets::negative_nancy::terminal_report(&view)
                     }
                     ContestState::Negotiate(_) => {
                         let mut report = contest.negotiate.clone();

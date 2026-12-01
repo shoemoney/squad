@@ -680,3 +680,22 @@ fn first_run_screens_never_panic_in_tiny_or_odd_terminals() {
         squad_tui::startup::render_scan_help_themed(&theme, area, &mut buffer);
     }
 }
+
+#[path = "support/nancy_view.rs"]
+mod nancy_view;
+#[test]
+fn dead_end_nancy_complete_failed_stopped_show_options_and_exit() {
+    use squad_protocol::*;
+    for status in [
+        NegativeNancyStatus::Complete,
+        NegativeNancyStatus::Failed,
+        NegativeNancyStatus::Stopped,
+    ] {
+        let session = nancy_view::session(status);
+        let view = &session.contests.values().next().unwrap().negative_nancy;
+        let text = squad_tui::widgets::negative_nancy::render(view).join("\n");
+        for option in ["Next:", "> /save", "/export negative_nancy", "/quit"] {
+            assert!(text.contains(option), "{status:?}: {text}");
+        }
+    }
+}
