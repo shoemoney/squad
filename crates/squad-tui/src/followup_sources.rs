@@ -116,8 +116,15 @@ impl App {
                 _ => false,
             })
         };
-        if refs.plan.is_none() && result.kind == ContestKind::BlowItUp {
-            if let Some(e)=events.iter().find(|e|matches!(&e.content,EnvelopePayload::BlowItUpSetup(s) if s.contest_id==result.id)) {refs.plan=Some(e.base.id);if let Some(plan)=stored_plan(&e.content){chain.plan=plan;result.plan=Some(chain.plan.clone());}}
+        if refs.plan.is_none() && result.kind == ContestKind::BlowItUp
+            && let Some(e) = events.iter().find(|e| {
+                matches!(&e.content, EnvelopePayload::BlowItUpSetup(setup) if setup.contest_id == result.id)
+            }) {
+            refs.plan = Some(e.base.id);
+            if let Some(plan) = stored_plan(&e.content) {
+                chain.plan = plan;
+                result.plan = Some(chain.plan.clone());
+            }
         }
         if let Some(e) = selected {
             if !matches!(result.action, Some(Action::Ask | Action::BlowUp))
