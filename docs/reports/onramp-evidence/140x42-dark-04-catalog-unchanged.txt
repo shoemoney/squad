@@ -8,17 +8,17 @@
 ┃                                                                                                                                          ┃
 ┃ Model list is up to date.                                                                                                                ┃
 ┃                                                                                                                                          ┃
-┃   [ ] ernie          FREE · waiting for an answer                                                                                        ┃
-┃   [ ] super          FREE · waiting for an answer                                                                                        ┃
-┃   [ ] ultra          FREE · waiting for an answer                                                                                        ┃
-┃   [ ] lightning      FREE · waiting for an answer                                                                                        ┃
-┃   [ ] gemma          FREE · waiting for an answer                                                                                        ┃
-┃   [ ] particle       FREE · waiting for an answer                                                                                        ┃
-┃   [ ] flint          FREE · waiting for an answer                                                                                        ┃
-┃   [ ] nano           FREE · waiting for an answer                                                                                        ┃
-┃   [ ] gemma_26b      FREE · waiting for an answer                                                                                        ┃
-┃   [ ] judge          FREE · waiting for an answer                                                                                        ┃
-┃ Using free models. Have fun, but they are limited and not reliable.                                                                      ┃
+┃   [ ] ernie               · waiting for an answer                                                                                        ┃
+┃   [ ] super               · waiting for an answer                                                                                        ┃
+┃   [ ] ultra               · waiting for an answer                                                                                        ┃
+┃   [ ] lightning           · waiting for an answer                                                                                        ┃
+┃   [ ] gemma               · waiting for an answer                                                                                        ┃
+┃   [ ] particle            · waiting for an answer                                                                                        ┃
+┃   [ ] flint               · waiting for an answer                                                                                        ┃
+┃   [ ] nano                · waiting for an answer                                                                                        ┃
+┃   [ ] gemma_26b           · waiting for an answer                                                                                        ┃
+┃   [ ] judge               · waiting for an answer                                                                                        ┃
+┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃

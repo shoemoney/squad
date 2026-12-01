@@ -1,19 +1,19 @@
 [38;2;89;89;89m SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
 [39mFree models: no charge
-[1m[38;2;157;70;28mernie · FREE        [0m [38;2;157;70;28m│[39m  Round 7 · @ernie
-[38;2;89;89;89midle W1 L0[39m           [38;2;157;70;28m│[39m  CURRENT_TURN_baidu/ernie-5.5-flash-preview:free
+[1m[38;2;157;70;28mernie · FREE        [0m [38;2;157;70;28m│[39m  Round 7 · @super
+[38;2;89;89;89midle W1 L0[39m           [38;2;157;70;28m│[39m  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
 [38;2;89;89;89m28 tok · $0.000     [39m [38;2;157;70;28m│[39m  Round 8 · @ernie
 [1m[38;2;105;77;175msuper · FREE        [0m [38;2;157;70;28m│[39m  CURRENT_TURN_baidu/ernie-5.5-flash-preview:free
 [38;2;89;89;89midle W0 L1[39m           [38;2;157;70;28m│[39m  Round 8 · @super
 [38;2;89;89;89m28 tok · $0.000     [39m [38;2;157;70;28m│[39m  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
-[1m[38;2;0;117;91multra · FREE        [0m [38;2;157;70;28m│[39m  Round 9 · @ernie
-[38;2;89;89;89midle W0 L0[39m           [38;2;157;70;28m│[39m  CURRENT_TURN_baidu/ernie-5.5-flash-preview:free
-[38;2;89;89;89m28 tok · $0.000     [39m [38;2;157;70;28m│[39m  Round 9 · @super
-[1m[38;2;39;96;183mlightning · FREE    [0m [38;2;157;70;28m│[39m  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
-[38;2;89;89;89midle W0 L0[39m           [38;2;157;70;28m│[39m  Round 10 · @ernie
-[38;2;89;89;89m28 tok · $0.000     [39m [38;2;157;70;28m│[39m  CURRENT_TURN_baidu/ernie-5.5-flash-preview:free
-[1m[38;2;97;99;104mgemma · FREE        [0m [38;2;157;70;28m│[39m  Round 10 · @super
+[1m[38;2;0;117;91multra · FREE        [0m [38;2;157;70;28m│[39m  Round 9 · @super
 [38;2;89;89;89midle W0 L0[39m           [38;2;157;70;28m│[39m  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
+[38;2;89;89;89m28 tok · $0.000     [39m [38;2;157;70;28m│[39m  Round 9 · @ernie
+[1m[38;2;39;96;183mlightning · FREE    [0m [38;2;157;70;28m│[39m  CURRENT_TURN_baidu/ernie-5.5-flash-preview:free
+[38;2;89;89;89midle W0 L0[39m           [38;2;157;70;28m│[39m  Round 10 · @super
+[38;2;89;89;89m28 tok · $0.000     [39m [38;2;157;70;28m│[39m  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
+[1m[38;2;97;99;104mgemma · FREE        [0m [38;2;157;70;28m│[39m  Round 10 · @ernie
+[38;2;89;89;89midle W0 L0[39m           [38;2;157;70;28m│[39m  CURRENT_TURN_baidu/ernie-5.5-flash-preview:free
 [38;2;89;89;89m28 tok · $0.000     [39m [38;2;157;70;28m│[39m  /save · /export debate · F7 details
 [1m[38;2;161;53;103mparticle · FREE     [0m [38;2;157;70;28m [39m
 [38;2;89;89;89midle W0 L0[39m           [38;2;157;70;28m│[1m[38;2;138;86;0m▾ Accepted verdict · @judge · nvidia/nemotron-3-ultra-550b-a55b:free[0m

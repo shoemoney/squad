@@ -2,7 +2,7 @@
 #[path = "../../squad-agents/tests/support/offline/mod.rs"]
 mod offline;
 use squad_cli::wizard::{Picker, save, validate_key};
-use squad_core::ping::{FREE_NOTICE, diagnose};
+use squad_core::ping::{FREE_NOTICE, PingReport, PingResult, diagnose};
 use squad_protocol::config::{LoadOptions, SquadConfig};
 use std::{collections::BTreeMap, path::Path};
 fn config(root: &Path, server: &offline::OfflineServer) -> SquadConfig {
@@ -93,6 +93,17 @@ async fn failures_are_named_not_cached_and_headless_keeps_available_models() {
                 .await
                 .unwrap();
         assert!(room.startup_checks().failed());
+        assert!(report.models[0].cached_age_seconds.is_none());
+        assert!(room.startup_checks().models[0].cached_age_seconds.is_none());
+        if scenario == "ping-rate-limited" {
+            // The shared cooldown cannot fit this one-second probe budget.
+            // Report busy without dispatching another request or caching a failure.
+            assert!(
+                room.startup_checks().models[0]
+                    .detail
+                    .starts_with("rate limited")
+            );
+        }
         let state = room.try_state().await.unwrap();
         assert_eq!(
             state.models.iter().any(|m| m.nick.to_string() == "member0"),
@@ -105,7 +116,11 @@ async fn failures_are_named_not_cached_and_headless_keeps_available_models() {
                 .iter()
                 .filter(|m| *m == "fixture/member0")
                 .count(),
-            2
+            if scenario == "ping-rate-limited" {
+                1
+            } else {
+                2
+            }
         );
         let json: serde_json::Value = serde_json::from_str(&report.error().message).unwrap();
         assert!(
@@ -579,9 +594,13 @@ fn default_picker_caps_answering_models_and_keeps_distinctive_id_suffixes() {
     assert!(frame.contains("suffix-0:free"), "{frame}");
     picker.selected = 12;
     picker.toggle();
-    assert_eq!(picker.checked.iter().filter(|v| **v).count(), 13);
-    assert!(!picker.valid());
-    assert!(picker.message.contains("Selected 13"));
+    assert_eq!(picker.checked.iter().filter(|v| **v).count(), 12);
+    assert!(!picker.checked[12]);
+    assert_eq!(
+        picker.message,
+        "Maximum 12 models. Untick one before ticking another."
+    );
+    assert!(picker.valid());
     picker.select_free();
     assert_eq!(picker.checked.iter().filter(|v| **v).count(), 12);
     assert!(picker.message.is_empty());
@@ -677,7 +696,7 @@ async fn explicit_loopback_catalog_urls_update_cache_and_reject_bad_schema_witho
     let bad = squad_cli::catalog::for_setup(&invalid_options, &env, "http://127.0.0.1:9").await;
     let said = bad.status.to_string();
     assert!(
-        said.contains("Model list is current") && said.contains("shipped with this version"),
+        said == "Model list current; cannot read notes; using shipped notes.",
         "{said}"
     );
     assert!(
@@ -1166,8 +1185,8 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
         );
     }
     for estimate in [
-        "Scan: about $0.82 at most at current prices. Daily budget: $150.00.",
-        "Scan price unavailable; daily budget limits it to $150.00.",
+        "Scan: about $0.82 at most for 5 models; 2 could not be priced. Daily budget: $150.00.",
+        "Scan price unavailable right now; daily budget limits it to $150.00.",
     ] {
         let mut buf = Buffer::empty(area);
         squad_tui::wizard::render_scan_consent(&theme, area, &mut buf, estimate);
@@ -1533,4 +1552,58 @@ fn two_model_warning_counts_concrete_models_instead_of_alias_rows() {
     let mut buf = ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, 80, 24));
     picker.render(buf.area, &mut buf);
     assert!(text(&buf).contains("Chat works with two. Tournaments need three entrants;"));
+}
+
+#[test]
+fn paid_scan_picker_refuses_a_thirteenth_tick_with_an_explanation() {
+    let candidates = squad_protocol::roster::picker_candidates();
+    let models = candidates
+        .iter()
+        .map(|c| PingResult {
+            nick: c.nick.clone(),
+            model: c.id.clone(),
+            free: c.free,
+            price_known: true,
+            ok: true,
+            detail: "answered".into(),
+            response: None,
+            latency_ms: 0,
+            cached_age_seconds: None,
+        })
+        .collect();
+    let mut picker = Picker::new(
+        candidates,
+        PingReport {
+            models,
+            notice: None,
+        },
+        false,
+    );
+    picker.checked.fill(false);
+    for i in 0..12 {
+        picker.selected = i;
+        picker.toggle();
+    }
+    assert_eq!(picker.count(), 12);
+    picker.selected = 12;
+    picker.toggle();
+    assert_eq!(picker.count(), 12);
+    assert!(!picker.checked[12]);
+    assert_eq!(
+        picker.message,
+        "Maximum 12 models. Untick one before ticking another."
+    );
+    for (width, height) in [(80, 24), (140, 42)] {
+        let mut buffer =
+            ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, width, height));
+        picker.render(buffer.area, &mut buffer);
+        assert!(text(&buffer).contains(&picker.message));
+    }
+    picker.selected = 0;
+    picker.toggle();
+    picker.selected = 12;
+    picker.toggle();
+    assert_eq!(picker.count(), 12);
+    assert!(picker.checked[12]);
+    assert!(picker.message.is_empty());
 }

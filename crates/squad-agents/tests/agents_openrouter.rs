@@ -241,6 +241,11 @@ async fn spin_until(mut ready: impl FnMut() -> bool) {
 async fn retry_after_seconds_date_and_cap_are_honored_without_real_sleep() {
     for (header, expected) in [
         ("12".to_owned(), Duration::from_secs(12)),
+        ("0".to_owned(), Duration::from_secs(1)),
+        (
+            "Wed, 21 Oct 2015 07:28:00 GMT".to_owned(),
+            Duration::from_secs(1),
+        ),
         (
             httpdate::fmt_http_date(std::time::SystemTime::now() + Duration::from_secs(30)),
             Duration::from_secs(30),
@@ -282,8 +287,12 @@ async fn retry_after_seconds_date_and_cap_are_honored_without_real_sleep() {
             // observed delay by the real dispatch/receipt window.
             let minimum = date
                 .duration_since(std::time::SystemTime::now())
-                .unwrap_or_default();
-            let maximum = date.duration_since(dispatched_at).unwrap_or_default();
+                .unwrap_or_default()
+                .max(Duration::from_secs(1));
+            let maximum = date
+                .duration_since(dispatched_at)
+                .unwrap_or_default()
+                .max(Duration::from_secs(1));
             assert!(
                 (minimum..=maximum).contains(&delay),
                 "date delay {delay:?} outside {minimum:?}..={maximum:?}"
@@ -913,15 +922,18 @@ async fn independent_clients_share_only_the_same_models_cooldown() {
     });
     spin_until(|| c.is_finished()).await;
     assert!(complete(&c.await.unwrap(), 1));
-    assert!(!a.is_finished() && !b.is_finished() && !d.is_finished());
+    spin_until(|| d.is_finished()).await;
+    let busy = d.await.unwrap().unwrap_err();
+    assert_eq!(busy.http_status(), Some(429));
+    assert!(busy.to_string().contains("busy (rate limited)"));
+    assert!(!a.is_finished() && !b.is_finished());
     assert_eq!(fake.captured_bodies().await.len(), 2);
     tokio::time::advance(Duration::from_millis(12_001)).await;
-    spin_until(|| a.is_finished() && b.is_finished() && d.is_finished()).await;
+    spin_until(|| a.is_finished() && b.is_finished()).await;
     assert!(complete(&a.await.unwrap(), 1));
     assert!(complete(&b.await.unwrap(), 1));
     assert_eq!(fake.captured_bodies().await.len(), 4);
-    assert!(d.await.unwrap().is_ok());
-    assert_eq!(fake.server.received_requests().await.unwrap().len(), 5);
+    assert_eq!(fake.server.received_requests().await.unwrap().len(), 4);
     tokio::time::resume();
 }
 
@@ -939,7 +951,9 @@ async fn cancelling_a_rate_limit_wait_returns_without_advancing_time() {
     tokio::time::pause();
     let (send, mut receive) = tokio::sync::mpsc::unbounded_channel();
     let task = tokio::spawn(async move {
-        let mut stream = client.stream(rate_request("cancel-paused"), task_cancel);
+        let mut req = rate_request("cancel-paused");
+        req.policy = ExecutionPolicy::OrdinaryReply;
+        let mut stream = client.stream(req, task_cancel);
         let mut events = Vec::new();
         while let Some(event) = stream.next().await {
             if matches!(event, StreamEvent::RetryAfter { .. }) {
@@ -988,4 +1002,122 @@ async fn rate_limit_after_generation_identity_is_not_replayed() {
             .any(|e| matches!(e, StreamEvent::AttemptFailed { error, .. } if error.rate_limited()))
     );
     assert_eq!(fake.captured_bodies().await.len(), 1);
+}
+
+fn assert_search_off(body: &serde_json::Value) {
+    assert!(
+        !body["model"]
+            .as_str()
+            .unwrap()
+            .split(':')
+            .any(|v| v == "online")
+    );
+    assert_eq!(body["plugins"], json!([{"id":"web","enabled":false}]));
+    for field in [
+        "web_search_options",
+        "tools",
+        "tool_choice",
+        "provider",
+        "search_parameters",
+        "x_search",
+        "modalities",
+        "audio",
+    ] {
+        assert!(body.get(field).is_none(), "{field}: {body}");
+    }
+}
+
+#[tokio::test]
+async fn every_request_disables_optional_search_including_account_defaults() {
+    let fake = fake::FakeOpenRouter::start().await;
+    fake.completions(vec![fake::streaming("hello", "stop")])
+        .await;
+    client(&fake)
+        .stream(request(), CancellationToken::new())
+        .collect::<Vec<_>>()
+        .await;
+    assert_search_off(&fake.captured_bodies().await[0]);
+    let mut req = request();
+    req.model.push_str(":online");
+    assert_eq!(req.body().unwrap_err(), TransportError::InvalidModel);
+
+    let fake = fake::FakeOpenRouter::start().await;
+    fake.completions(vec![
+        ResponseTemplate::new(200).set_body_json(
+            json!({"model":fake::MODEL,"choices":[{"message":{"content":"OK"}}]}),
+        );
+        2
+    ])
+    .await;
+    client(&fake)
+        .ping(fake::MODEL, 16, None, Duration::from_secs(5))
+        .await
+        .unwrap();
+    client(&fake)
+        .probe_alias("~fixture/alias", 16)
+        .await
+        .unwrap();
+    let requests = fake.server.received_requests().await.unwrap();
+    let posts: Vec<_> = requests.iter().filter(|r| r.method == "POST").collect();
+    assert_eq!(posts.len(), 2);
+    for post in posts {
+        assert_search_off(&serde_json::from_slice::<serde_json::Value>(&post.body).unwrap());
+    }
+}
+
+#[tokio::test]
+async fn judge_503_is_final_and_not_retried_by_rate_limit_policy() {
+    for response in [ResponseTemplate::new(503), fake::provider_error(503)] {
+        let fake = fake::FakeOpenRouter::start().await;
+        fake.completions(vec![response, fake::streaming("unexpected retry", "stop")])
+            .await;
+        let mut req = request();
+        req.policy = ExecutionPolicy::SingleAttempt(DeadlineClass::FinalJudge);
+        let events = client(&fake)
+            .stream(req, CancellationToken::new())
+            .collect::<Vec<_>>()
+            .await;
+        assert!(events.iter().any(|e| matches!(
+            e,
+            StreamEvent::AttemptFailed {
+                error: TransportError::Http(503) | TransportError::Provider(Some(503)),
+                ..
+            }
+        )));
+        assert!(!events.iter().any(|e| matches!(
+            e,
+            StreamEvent::RetryAfter { .. } | StreamEvent::Complete { .. }
+        )));
+        assert_eq!(fake.captured_bodies().await.len(), 1);
+    }
+}
+
+#[tokio::test]
+async fn cooldown_past_authorized_deadline_fails_without_waiting_or_retrying() {
+    let fake = fake::FakeOpenRouter::start().await;
+    fake.completions(vec![
+        fake::rate_limited("60"),
+        fake::streaming("unexpected", "stop"),
+    ])
+    .await;
+    let client = client(&fake);
+    tokio::time::pause();
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
+    let task = tokio::spawn(async move {
+        client
+            .stream_until(
+                rate_request("deadline"),
+                CancellationToken::new(),
+                Some(deadline),
+            )
+            .collect::<Vec<_>>()
+            .await
+    });
+    let start = tokio::time::Instant::now();
+    spin_until(|| task.is_finished()).await;
+    let events = task.await.unwrap();
+    assert!(events.iter().any(|e| matches!(e, StreamEvent::AttemptFailed { error, .. } if error.rate_limited() && error.to_string().contains("provider asked for 60 s"))));
+    assert_eq!(start.elapsed(), Duration::ZERO);
+    assert_eq!(fake.captured_bodies().await.len(), 1);
+    tokio::time::resume();
 }

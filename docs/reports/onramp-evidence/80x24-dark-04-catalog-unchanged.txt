@@ -1,23 +1,23 @@
 ┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃                                    SQUAD                                     ┃
+┃                          ___  ___  _   _  _   ___                            ┃
+┃                         / __|/ _ \| | | |/_\ |   \                           ┃
+┃                         \__ \ (_) | |_| / _ \| |) |                          ┃
+┃                         |___/\__\_\\___/_/ \_\___/                           ┃
 ┃                                                                              ┃
-┃ Checking that each model answers…  9 of 10 · 0.2s                            ┃
+┃ Checking that each model answers…  0 of 10 · 0.2s                            ┃
 ┃                                                                              ┃
 ┃ Model list is up to date.                                                    ┃
 ┃                                                                              ┃
-┃   [ ] ernie          FREE · waiting for an answer                            ┃
-┃   [ ] super          FREE ✓ nvidia/nemotron-3.5-super-vl:free                ┃
-┃   [ ] ultra          FREE ✓ nvidia/nemotron-3-ultra-550b-a55b:free           ┃
-┃   [ ] lightning      FREE ✓ nvidia/nemotron-3.5-lightning:free               ┃
-┃   [ ] gemma          FREE ✓ google/gemma-4-31b-it:free                       ┃
-┃   [ ] particle       FREE ✓ particle-ai/particle-1:free                      ┃
-┃   [ ] flint          FREE ✓ recursive/flint-v1.0:free                        ┃
-┃   [ ] nano           FREE ✓ nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:f… ┃
-┃   [ ] gemma_26b      FREE ✓ google/gemma-4-26b-a4b-it:free                   ┃
-┃   [ ] judge          FREE ✓ baidu/ernie-5.5-flash-preview:free               ┃
-┃ Using free models. Have fun, but they are limited and not reliable.          ┃
-┃                                                                              ┃
-┃                                                                              ┃
+┃   [ ] ernie               · waiting for an answer                            ┃
+┃   [ ] super               · waiting for an answer                            ┃
+┃   [ ] ultra               · waiting for an answer                            ┃
+┃   [ ] lightning           · waiting for an answer                            ┃
+┃   [ ] gemma               · waiting for an answer                            ┃
+┃   [ ] particle            · waiting for an answer                            ┃
+┃   [ ] flint               · waiting for an answer                            ┃
+┃   [ ] nano                · waiting for an answer                            ┃
+┃   [ ] gemma_26b           · waiting for an answer                            ┃
+┃   [ ] judge               · waiting for an answer                            ┃
 ┃                                                                              ┃
 ┃                                                                              ┃
 ┃ Ctrl+C Quit · ? Help                                                         ┃

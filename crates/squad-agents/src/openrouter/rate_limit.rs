@@ -20,7 +20,7 @@ fn state() -> &'static Mutex<State> {
 }
 pub(super) fn delay(header: Option<Duration>, attempt: u32) -> Duration {
     header
-        .map(|d| d.min(Duration::from_secs(60)))
+        .map(|d| d.clamp(Duration::from_secs(1), Duration::from_secs(60)))
         .unwrap_or_else(|| {
             let base = match attempt {
                 0 | 1 => 5_000,
@@ -33,7 +33,11 @@ pub(super) fn delay(header: Option<Duration>, attempt: u32) -> Duration {
 pub(super) fn cool_down(key: Key, delay: Duration) {
     let mut state = state().lock().expect("rate limit lock");
     let now = Instant::now();
-    state.cooldowns.retain(|_, until| *until > now);
+    // Clean this provider's entries only. Independent loopback providers in
+    // parallel tests may have separately paused Tokio clocks.
+    state
+        .cooldowns
+        .retain(|(endpoint, _), until| endpoint != &key.0 || *until > now);
     let until = state.cooldowns.entry(key).or_insert(now);
     *until = (*until).max(now + delay);
 }
@@ -53,8 +57,27 @@ pub(super) async fn wait(
     attempt: u32,
     deadline: Instant,
 ) -> Result<(), super::TransportError> {
+    wait_inner(key, cancel, attempt, deadline, true).await
+}
+pub(super) async fn wait_probe(
+    key: &Key,
+    cancel: &CancellationToken,
+    deadline: Instant,
+) -> Result<(), super::TransportError> {
+    wait_inner(key, cancel, 1, deadline, false).await
+}
+async fn wait_inner(
+    key: &Key,
+    cancel: &CancellationToken,
+    attempt: u32,
+    deadline: Instant,
+    show_notice: bool,
+) -> Result<(), super::TransportError> {
     let mut waiter = None;
     loop {
+        if cancel.is_cancelled() {
+            return Err(super::TransportError::Cancelled);
+        }
         let until = {
             let mut state = state().lock().expect("rate limit lock");
             let Some(until) = state
@@ -65,13 +88,27 @@ pub(super) async fn wait(
             else {
                 return Ok(());
             };
-            let id = waiter
-                .get_or_insert_with(|| {
-                    state.next += 1;
-                    Waiter(state.next)
-                })
-                .0;
-            state.waiters.insert(id, (key.clone(), attempt.clamp(1, 3)));
+            if until >= deadline {
+                let seconds = until
+                    .saturating_duration_since(Instant::now())
+                    .as_millis()
+                    .div_ceil(1000);
+                return Err(super::TransportError::HttpMessage {
+                    status: 429,
+                    message: format!(
+                        "busy (rate limited): provider asked for {seconds} s; retry exceeds this call's deadline"
+                    ),
+                });
+            }
+            if show_notice {
+                let id = waiter
+                    .get_or_insert_with(|| {
+                        state.next += 1;
+                        Waiter(state.next)
+                    })
+                    .0;
+                state.waiters.insert(id, (key.clone(), attempt.clamp(1, 3)));
+            }
             until
         };
         tokio::select! {
@@ -83,23 +120,58 @@ pub(super) async fn wait(
         // Another caller may have extended this model's cooldown.
     }
 }
+#[cfg(test)]
+pub(super) fn has_waiter(key: &Key) -> bool {
+    state()
+        .lock()
+        .expect("rate limit lock")
+        .waiters
+        .values()
+        .any(|(waiting, _)| waiting == key)
+}
 /// Notices exist only while a live caller waits; dropping or cancelling clears them.
 pub fn waiting_notices() -> Vec<String> {
     let now = Instant::now();
     let state = state().lock().expect("rate limit lock");
-    let mut notices = state.waiters.values().filter_map(|(key, attempt)| {
-        let until = state.cooldowns.get(key).filter(|until| **until > now)?;
-        let seconds = until.saturating_duration_since(now).as_millis().div_ceil(1000);
-        Some(format!("{} is rate limited. Trying again in {seconds} s (attempt {attempt} of 3). Press Esc twice to cancel.", key.1))
-    }).collect::<Vec<_>>();
-    notices.sort();
-    notices.dedup();
-    notices
+    let mut models = HashMap::new();
+    for (key, _) in state.waiters.values() {
+        if let Some(until) = state.cooldowns.get(key).filter(|until| **until > now) {
+            models.insert(key, *until);
+        }
+    }
+    let Some(next) = models.values().min() else {
+        return Vec::new();
+    };
+    vec![summary(models.len(), next.saturating_duration_since(now))]
+}
+fn summary(count: usize, remaining: Duration) -> String {
+    let seconds = remaining.as_millis().div_ceil(1000);
+    let subject = if count == 1 {
+        "1 model is".to_owned()
+    } else {
+        format!("{count} models are")
+    };
+    format!("{subject} rate limited. Next retry in {seconds} s. Esc twice to cancel.")
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn summaries_fit_80_columns_and_round_up_the_next_retry() {
+        for count in [1, 2, 3] {
+            let text = summary(count, Duration::from_millis(11_001));
+            assert!(text.len() <= 80);
+            assert!(text.contains("Next retry in 12 s."));
+            assert!(text.starts_with(if count == 1 {
+                "1 model is"
+            } else if count == 2 {
+                "2 models are"
+            } else {
+                "3 models are"
+            }));
+        }
+    }
     #[test]
     fn fallback_grows_with_bounded_jitter_and_header_is_capped() {
         for (attempt, seconds) in [(1, 5.0), (2, 15.0), (3, 45.0)] {
@@ -108,6 +180,15 @@ mod tests {
                 assert!((seconds * 0.9..=seconds * 1.1).contains(&wait));
             }
         }
+        assert_eq!(delay(Some(Duration::ZERO), 1), Duration::from_secs(1));
+        assert_eq!(
+            delay(Some(Duration::from_millis(500)), 1),
+            Duration::from_secs(1)
+        );
+        assert_eq!(
+            delay(Some(Duration::from_secs(u64::MAX)), 1),
+            Duration::from_secs(60)
+        );
         assert_eq!(
             delay(Some(Duration::from_secs(12)), 3),
             Duration::from_secs(12)
@@ -141,11 +222,7 @@ mod tests {
         let task_cancel = cancel.clone();
         let task = tokio::spawn(async move { wait(&key, &task_cancel, 2, deadline).await });
         tokio::task::yield_now().await;
-        assert!(
-            waiting_notices()
-                .iter()
-                .any(|s| s.contains("shared-model") && s.contains("attempt 2 of 3"))
-        );
+        assert!(waiting_notices().iter().any(|s| s.contains("rate limited")));
         let start = Instant::now();
         cancel.cancel();
         assert_eq!(
@@ -153,6 +230,6 @@ mod tests {
             Err(super::super::TransportError::Cancelled)
         );
         assert_eq!(start.elapsed(), Duration::ZERO);
-        assert!(!waiting_notices().iter().any(|s| s.contains("shared-model")));
+        assert!(waiting_notices().is_empty());
     }
 }

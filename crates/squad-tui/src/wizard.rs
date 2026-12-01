@@ -351,6 +351,11 @@ impl Picker {
             if Self::selectable(result) && !result.price_known {
                 self.message = "Price is unconfirmed; retry scan.".into();
             } else if Self::selectable(result) && (!self.free_only || result.free) {
+                if !self.checked[self.selected] && self.count() >= MAX_MEMBERS {
+                    self.message =
+                        format!("Maximum {MAX_MEMBERS} models. Untick one before ticking another.");
+                    return;
+                }
                 self.checked[self.selected] = !self.checked[self.selected];
                 self.message.clear();
             } else {

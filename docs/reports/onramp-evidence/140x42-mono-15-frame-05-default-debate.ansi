@@ -2,18 +2,18 @@
 [0mFree models: no charge
 [1mernie · FREE        [0m │  Round 7 · @super
 [2midle W1 L0[0m           │  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
-[2m28 tok · $0.000     [0m │  Round 8 · @super
-[1msuper · FREE        [0m │  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
-[2midle W0 L1[0m           │  Round 8 · @ernie
-[2m28 tok · $0.000     [0m │  CURRENT_TURN_baidu/ernie-5.5-flash-preview:free
-[1multra · FREE        [0m │  Round 9 · @super
-[2midle W0 L0[0m           │  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
-[2m28 tok · $0.000     [0m │  Round 9 · @ernie
-[1mlightning · FREE    [0m │  CURRENT_TURN_baidu/ernie-5.5-flash-preview:free
-[2midle W0 L0[0m           │  Round 10 · @super
+[2m28 tok · $0.000     [0m │  Round 8 · @ernie
+[1msuper · FREE        [0m │  CURRENT_TURN_baidu/ernie-5.5-flash-preview:free
+[2midle W0 L1[0m           │  Round 8 · @super
 [2m28 tok · $0.000     [0m │  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
-[1mgemma · FREE        [0m │  Round 10 · @ernie
+[1multra · FREE        [0m │  Round 9 · @ernie
 [2midle W0 L0[0m           │  CURRENT_TURN_baidu/ernie-5.5-flash-preview:free
+[2m28 tok · $0.000     [0m │  Round 9 · @super
+[1mlightning · FREE    [0m │  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
+[2midle W0 L0[0m           │  Round 10 · @ernie
+[2m28 tok · $0.000     [0m │  CURRENT_TURN_baidu/ernie-5.5-flash-preview:free
+[1mgemma · FREE        [0m │  Round 10 · @super
+[2midle W0 L0[0m           │  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
 [2m28 tok · $0.000     [0m │  /save · /export debate · F7 details
 [1mparticle · FREE     [0m
 [2midle W0 L0[0m           │[1m▾ Accepted verdict · @judge · nvidia/nemotron-3-ultra-550b-a55b:free[0m

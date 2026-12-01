@@ -997,7 +997,13 @@ async fn startup_reports_each_seat_before_the_last_probe_finishes() {
             s.lines()
                 .any(|line| line.contains(&format!("{nick:14} PAID ✓")) && line.contains(MODEL))
         };
-        answered("a") && answered("judge") && s.contains(&format!("{:14} PAID · waiting", "b"))
+        let unresolved = s.lines().any(|line| {
+            line.contains(&format!("{:14}", "b"))
+                && line.contains("· waiting")
+                && !line.contains("PAID")
+                && !line.contains("FREE")
+        });
+        answered("a") && answered("judge") && unresolved
     });
     pty.wait_for("ready room", ready_screen);
     pty.send(b"\x03");

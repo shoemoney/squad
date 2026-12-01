@@ -28,7 +28,8 @@ That is the whole path. With no key, `squad` opens a guided setup in three short
 Squad prints a link to copy instead), watch Squad check that each model answers, then choose
 your models. Free models are listed first and already ticked when they answered; paid models sit
 below, marked `PAID`, and are never scanned or billed until you approve it. Paid checks show
-a price bound and your daily budget. Paid answers stay unticked after a scan; tick them explicitly
+an estimate for the models it can price, the count it cannot price, and your daily
+budget. Fetching prices stays cancellable and gives up after three seconds. Paid answers stay unticked after a scan; tick them explicitly
 if you want to pay for their replies. Setup prefers a free debate judge and names its price tier. Press Enter and the
 room opens. Free models are rate limited and not always reliable; `Space` ticks a model, `f`
 ticks every free one that answered, `r` retries the check and `Esc` goes back. `squad setup` or
@@ -1770,6 +1771,12 @@ Sonar Pro Search reserves its listed $0.018 fee once per provider attempt, inclu
 - **How a contest plan is sized.** Every planned step is priced from what that step can actually receive, never from the model's context window: its frozen prompt templates, its response schema, the frozen inputs (plan, brief, question), and the accepted artifacts of earlier steps, each capped by its own word limit or output ceiling (`4` bytes per output token, `8` per word). Only a step that cannot fit its model's window is refused (`CONTEXT_TOO_LARGE`). Each step reserves every attempt it is allowed (members 2, judge 3, tournament rounds twice for the replay), and every attempt can draw a frozen per-step share, so a started call is never under-reserved. A census plan that grows between passes (`/continue "<plan>"`) is re-priced and needs a revised preflight; a plan that does not grow keeps its frozen bounds.
 - **Estimate versus reserve.** The estimate is each planned call's first attempt at its ceilings. The reserve adds every retry, schema repair and replay the script allows, so it is the worst case and typically three to six times the estimate. Output ceilings (visible plus reasoning budget at the model's output price) are most of it, so a roster of Opus-class members and judge reserves far more than a cheap one even when prompts are tiny.
 
+Text requests explicitly disable optional web search, so an optional search price in
+the catalog does not block an ordinary text model. Dedicated search models need a
+known fee bound; refusals name the model and suggest a non-search version or `/models`.
+Reservations include reasoning rates and long-prompt price tiers. Provider receipts
+still settle every actual charge against the daily cap.
+
 **No price, no paid call.** If the catalog has no usable price for a model, Squad refuses the call with `COST_UNKNOWN` and the message `Resolved model pricing is unavailable`. Nothing is sent.
 
 </details>
@@ -1994,8 +2001,10 @@ limits, not an estimated completion time. Ordinary replies have a five-minute
 total budget including their automatic retry; contest calls have separate
 bounded attempts. On a rate limit, replies and judges wait and retry up to three times,
 honouring the provider’s wait time up to one minute. Calls to the same model share the
-cooldown. The room shows a countdown; press Esc twice to cancel. Free rooms say
-“Free models: no charge” and show replies in progress. Unknown paid costs are held reserves, not final bills; use
+cooldown. Retries wait at least one second and fail promptly if the wait cannot
+fit the call’s deadline. The room keeps errors visible alongside its countdown;
+press Esc twice to cancel. Free rooms say “Free models: no charge” and count
+replies active in this room. Unresolved charges remain visible even in a free room; use
 `/help participants` to read the budget terms.
 
 Storage failures explain full disks, read-only storage and permission problems.

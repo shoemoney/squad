@@ -26,7 +26,11 @@ pub fn expected(
                 |r| Ok((r.get(0)?, r.get(1)?)),
             )?;
             let supported: Vec<String> = serde_json::from_str(&supported)?;
-            let prices = CatalogPrices::parse(&serde_json::from_str(&pricing)?, &supported)?;
+            let prices = CatalogPrices::for_model(
+                binding.model.as_str(),
+                &serde_json::from_str(&pricing)?,
+                &supported,
+            )?;
             // Byte-based safety bounds are deliberately not presented as token forecasts.
             let cold_input = (step.template + step.schema + step.data + 160) as f64 / 4.;
             let reasoning = if supported.iter().any(|s| s == "reasoning") {

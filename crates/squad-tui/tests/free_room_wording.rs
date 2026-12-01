@@ -39,15 +39,24 @@ fn screen(app: &mut App) -> Vec<String> {
 fn all_free_room_keeps_no_charge_wording_while_replies_run() {
     let mut app = app();
     for calls in [0, 2] {
-        app.session.snapshot.daily_spend.unknown_calls = calls;
+        app.session.snapshot.participants = (0..calls)
+            .map(|i| squad_protocol::Presence {
+                nick: Nick::new(&format!("member{i}")).unwrap(),
+                status: squad_protocol::PresenceStatus::Streaming,
+                work_id: Some(squad_protocol::WorkId::new()),
+                queue_depth: 0,
+                error_code: None,
+                observed_at: "2026-12-01T00:00:00Z".parse().unwrap(),
+            })
+            .collect();
+        assert_eq!(app.replies_in_progress(), calls);
+        // Free calls with known zero cost do not invent unknown accounting.
         let rows = screen(&mut app);
         let text = rows.join("\n");
         assert!(text.contains("Free models: no charge"), "{text}");
         assert_eq!(text.contains("2 replies in progress"), calls == 2, "{text}");
         assert!(!text.contains("No paid budget"));
         assert!(!text.contains("unknown"));
-        assert!(!text.contains("accounting"));
-        assert!(!text.contains("budget terms"));
         assert!(!app.accounting_visible());
     }
 }
@@ -91,4 +100,16 @@ fn free_member_header_does_not_invent_a_judge_seat() {
         assert!(rows[0].contains("SQUAD · FREE: alpha"), "{}", rows[0]);
         assert!(!rows[0].contains("judge"), "{}", rows[0]);
     }
+}
+
+#[test]
+fn free_room_does_not_hide_unresolved_costs_from_other_or_finished_work() {
+    let mut app = app();
+    app.session.snapshot.daily_spend.unknown_calls = 2;
+    assert_eq!(app.replies_in_progress(), 0);
+    assert!(app.accounting_visible());
+    let text = screen(&mut app).join("\n");
+    let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(flat.contains("Cost unknown"), "{text}");
+    assert!(!text.contains("replies in progress"), "{text}");
 }

@@ -147,10 +147,24 @@ impl App {
                 .iter()
                 .all(squad_protocol::Model::free)
     }
+    /// Only active work in this room contributes to the reply counter.
+    pub fn replies_in_progress(&self) -> u32 {
+        self.session
+            .snapshot
+            .participants
+            .iter()
+            .filter(|p| {
+                matches!(
+                    p.status,
+                    squad_protocol::PresenceStatus::Thinking
+                        | squad_protocol::PresenceStatus::Streaming
+                )
+            })
+            .count() as u32
+    }
     pub fn accounting_visible(&self) -> bool {
         let spend = &self.session.snapshot.daily_spend;
-        !self.free_room()
-            && spend.unknown_calls > 0
+        spend.unknown_calls > 0
             && !self
                 .accounting_dismissed
                 .as_ref()

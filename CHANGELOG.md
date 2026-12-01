@@ -26,9 +26,13 @@ Read these if you are coming from 0.6.0.
 ### Fixed in this release from 0.6.0
 
 - Tournament reminders now run after a completed non-answer with their own deadline and budget check. Both calls count toward spend; a refused or failed reminder keeps the original answer labelled “Did not answer”. Saved answers and champion cards preserve the accepted text and label, trailing newlines leave no stray quote, and rival feedback is clearly fenced as data.
+- Paid replies, debates and tournaments no longer refuse ordinary text models because the catalog lists an optional search price. Requests explicitly disable web search; native search models without a known fee bound name the model and suggest removing it with /models. Reservations include reasoning prices and long-prompt price tiers, and provider receipts still count all actual charges against the daily cap.
+- Model checks stop waiting when their own timeout cannot fit the provider's cooldown, report a busy model, and keep room waiting notices for replies. Replies fail promptly when the provider's wait cannot fit their deadline. Rate-limit retries wait at least one second, and the room keeps errors and other hints visible beside a compact waiting countdown.
+- Setup stays cancellable while fetching scan prices and offers a choice after three seconds if prices are unavailable. Estimates cover the models being scanned and identify missing prices. The picker refuses a thirteenth tick with an explanation.
+- Startup waits for resolved prices before showing FREE or PAID. Catalog updates name only the sources fetched and explain rejected notes. Free rooms still show genuinely unknown charges.
 
 - Startup reports the OpenRouter model list separately from Squad's notes on GitHub, uses honest saved or shipped fallback wording, and remembers a failed notes download for six hours.
-- Rooms containing only free models say “Free models: no charge” and show replies in progress without paid-budget or unknown-cost advice. The FREE member list leaves out the separate judge.
+- Rooms containing only free models say “Free models: no charge”. Unresolved charges remain visible even in a free room. The FREE member list leaves out the separate judge.
 - Rate-limited replies and debate judges now wait and retry up to three times, respect the provider’s wait time (up to a minute), and share a cooldown for the same model. The room shows a countdown while waiting; cancellation still works immediately.
 - Setup warnings and key hints fit an 80-column terminal. Model scans keep names and price badges in the same columns as the picker, and model notes use plain words.
 - Paid checks show a price estimate and your daily budget. Paid answers start unticked, and setup prefers a free debate judge and names the judge's price tier.

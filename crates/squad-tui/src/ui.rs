@@ -20,6 +20,10 @@ use ratatui::{
 use std::time::Duration;
 
 pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
+    render_with_waits(app, frame, now, &squad_core::waiting_notices());
+}
+
+fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits: &[String]) {
     let area = frame.area();
     app.viewport_size = area.as_size();
     let mut geometry =
@@ -38,9 +42,10 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         return;
     }
     let mut notice = app
-        .notice
+        .session
+        .last_error
         .clone()
-        .or_else(|| app.session.last_error.clone());
+        .or_else(|| app.notice.clone());
     if let Some(state) = crate::help::dead_end(app) {
         let next = crate::help::recovery_message(app, state);
         notice = Some(match notice {
@@ -100,10 +105,7 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
             None => wait,
         });
     }
-    let waits = squad_core::waiting_notices();
-    if !waits.is_empty() {
-        notice = Some(waits.join("\n"));
-    }
+    notice = with_waiting_notice(notice, waits);
     if app.search_open {
         notice = Some(format!("{} · {}", app.search.status(), app.search.hint()));
     }
@@ -240,7 +242,7 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     };
     let spend_area = geometry.spend;
     let budget_rects = if app.free_room() {
-        crate::widgets::budget::render_free(spend_area, buffer, spend.unknown_calls)
+        crate::widgets::budget::render_free(spend_area, buffer, app.replies_in_progress())
     } else {
         crate::widgets::budget::render_effect(
             &budget,
@@ -1174,5 +1176,66 @@ mod free_header_tests {
     #[test]
     fn a_tiny_width_still_ends_on_a_whole_word() {
         assert_eq!(free_header(&names(12), 22), " SQUAD · FREE: 12");
+    }
+}
+
+// Keep the existing error, admission and preflight text first. Pacing feedback
+// occupies one additional line and the notice region wraps at the viewport.
+fn with_waiting_notice(notice: Option<String>, waits: &[String]) -> Option<String> {
+    match (notice, waits.first()) {
+        (Some(text), Some(wait)) => Some(format!("{text}\n{wait}")),
+        (None, Some(wait)) => Some(wait.clone()),
+        (notice, None) => notice,
+    }
+}
+
+#[cfg(test)]
+mod waiting_tests {
+    use super::*;
+    use crate::fx::TerminalCaps;
+    use ratatui::{Terminal, backend::TestBackend, layout::Size};
+
+    #[test]
+    fn waits_and_errors_render_completely_at_80_columns() {
+        for (models, error) in [(1, false), (3, false), (1, true)] {
+            let mut app =
+                App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
+            app.notice = Some("Admission hint stays visible.".into());
+            if error {
+                app.session.last_error = Some("Provider error: please retry.".into());
+            }
+            let subject = if models == 1 {
+                "1 model is"
+            } else {
+                "3 models are"
+            };
+            let wait = format!("{subject} rate limited. Next retry in 12 s. Esc twice to cancel.");
+            let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+            terminal
+                .draw(|frame| {
+                    render_with_waits(&mut app, frame, Duration::ZERO, std::slice::from_ref(&wait))
+                })
+                .unwrap();
+            let screen = terminal
+                .backend()
+                .buffer()
+                .content
+                .chunks(80)
+                .map(|row| row.iter().map(|cell| cell.symbol()).collect::<String>())
+                .collect::<Vec<_>>()
+                .join("\n");
+            assert!(screen.contains(&wait), "{screen}");
+            let primary = if error {
+                "Provider error: please retry."
+            } else {
+                "Admission hint stays visible."
+            };
+            assert!(screen.contains(primary), "{screen}");
+            assert!(
+                screen.find(primary).unwrap() < screen.find(&wait).unwrap(),
+                "{screen}"
+            );
+            assert!(!screen.contains("F1 for details"), "{screen}");
+        }
     }
 }

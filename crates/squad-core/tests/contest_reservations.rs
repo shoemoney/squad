@@ -720,3 +720,61 @@ async fn growing_the_plan_between_passes_requires_a_revised_preflight() {
     }
     room.shutdown().await.unwrap();
 }
+
+#[tokio::test]
+async fn five_live_style_flagships_admit_with_search_off_and_worst_text_tiers() {
+    async fn quote(with_optional_prices: bool) -> Quote {
+        let mut f = Fixture::new(50.0).await;
+        f.config.agents.remove(1); // Five providers, with no second Anthropic seat.
+        f.config.agents.last_mut().unwrap().model = "deepseek/deepseek-v3.2".into();
+        let rows: Vec<_> = f.config.agents.iter().enumerate().map(|(i, a)| {
+            let search = ["0.01", "0.01", "0.014", "0.005", "0.01"][i];
+            // The oracle catalog spells out the effective worst text prices.
+            // The other catalog reaches them via reasoning and a prompt tier.
+            let pricing = if with_optional_prices {
+                serde_json::json!({"prompt":"0.000001", "completion":"0.000002",
+                    "internal_reasoning":"0.000004", "request":"0.001",
+                    "web_search":search, "image":"0.02", "audio":"0.03",
+                    "input_cache_read":"0.0000001", "overrides":[
+                        {"min_prompt_tokens":1,"prompt":"0.000003","completion":"0.000003"}
+                    ]})
+            } else {
+                serde_json::json!({"prompt":"0.000003","completion":"0.000004","request":"0.001"})
+            };
+            serde_json::json!({"id":a.model,"context_length":1_000_000,
+                "top_provider":{"max_completion_tokens":65536},
+                "supported_parameters":["reasoning","web_search_options"], "pricing":pricing})
+        }).collect();
+        Mock::given(method("GET"))
+            .and(path("/api/v1/models"))
+            .respond_with(
+                ResponseTemplate::new(200).set_body_json(serde_json::json!({"data":rows})),
+            )
+            .with_priority(1)
+            .mount(&f.fake.server)
+            .await;
+        let q = f
+            .quote(
+                &[],
+                "@claude @openai @gemini @grok @muse $tournament Design a bridge",
+            )
+            .await
+            .unwrap();
+        assert!(
+            f.fake.captured_bodies().await.is_empty(),
+            "preflight must not call providers"
+        );
+        q
+    }
+    let oracle = quote(false).await;
+    let actual = quote(true).await;
+    assert_eq!(actual.reserved, oracle.reserved);
+    assert_eq!(actual.worst_case, oracle.worst_case);
+    assert_eq!(actual.largest_attempt, oracle.largest_attempt);
+    assert_eq!(actual.calls, oracle.calls);
+    assert!(
+        actual.reserved > 0.0 && actual.reserved < 50.0,
+        "{actual:?}"
+    );
+    assert!(actual.worst_case >= actual.reserved, "{actual:?}");
+}

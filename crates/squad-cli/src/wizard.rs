@@ -384,7 +384,15 @@ pub async fn run(
             let mut estimate_env = environment.clone();
             estimate_env.insert("OPENROUTER_API_KEY".into(), key.clone());
             let config = accepted_scan_config(options, &estimate_env, existing)?;
-            let estimate = paid_scan_estimate(&base, &key, config.budget.daily_max_usd).await;
+            let Some(estimate) = catalog_until_quit(
+                paid_scan_estimate(&base, &key, config.budget.daily_max_usd),
+                async || next_event(&mut guard, &mut pending).await,
+            )
+            .await
+            .map_err(|_| "Cannot read setup input.")?
+            else {
+                return Ok(None);
+            };
             let mut scan_help = false;
             loop {
                 let theme = setup_theme(guard.capabilities().background);
@@ -654,40 +662,66 @@ fn accepted_scan_config(
     })
 }
 
-/// Bound all paid startup probes using the provider's catalog prices. An alias
-/// may resolve anywhere, so use the highest catalog price rather than guess its target.
-fn scan_estimate(catalog: &squad_agents::resolver::Catalog, budget: f64) -> Option<f64> {
-    let maximum = catalog
-        .values()
-        .map(|m| {
-            let p = squad_store::accounting::CatalogPrices::for_model(
+/// Price only paid picker candidates, retaining useful estimates when another
+/// candidate has unsupported fees or an alias whose target is not known yet.
+fn scan_estimate(
+    catalog: &squad_agents::resolver::Catalog,
+    budget: f64,
+) -> Option<(f64, usize, usize)> {
+    let mut total = 0.0;
+    let mut priced = 0;
+    let mut unpriced = 0;
+    for candidate in squad_protocol::roster::picker_candidates()
+        .into_iter()
+        .filter(|c| !c.free && !c.hidden)
+    {
+        let model = catalog.get(candidate.id.trim_start_matches('~'));
+        let prices = model.and_then(|m| {
+            squad_store::accounting::CatalogPrices::for_model(
                 &m.id,
                 &m.pricing,
                 &m.supported_parameters,
             )
-            .ok()?;
-            // Alias identity: 16 tokens, possible 2048-token retry; ping: up to 2048.
-            Some(p.cost(32, 16) + p.cost(32, 2048) + p.cost(32, 2048))
-        })
-        .collect::<Option<Vec<_>>>()?
-        .into_iter()
-        .reduce(f64::max)?;
-    Some((maximum * squad_protocol::config::DEFAULT_MODELS.len() as f64).min(budget))
+            .ok()
+        });
+        if let Some(p) = prices {
+            total += if candidate.id.starts_with('~') {
+                p.cost(32, 16) + p.cost(32, 2048) + p.cost(32, 2048)
+            } else {
+                p.cost(32, 2048)
+            };
+            priced += 1;
+        } else {
+            unpriced += 1;
+        }
+    }
+    (priced > 0).then_some((total.min(budget), priced, unpriced))
 }
 
 async fn paid_scan_estimate(base: &str, key: &str, budget: f64) -> String {
-    let catalog = async {
+    let catalog = tokio::time::timeout(squad_agents::catalog::FETCH_TIMEOUT, async {
         let client = squad_agents::openrouter::OpenRouterClient::new(base, key).ok()?;
         let value = client.fetch_catalog().await.ok()?;
         squad_agents::resolver::normalize_catalog(value).ok()
-    }
-    .await;
+    })
+    .await
+    .ok()
+    .flatten();
     match catalog.as_ref().and_then(|c| scan_estimate(c, budget)) {
-        Some(estimate) => format!(
-            "Scan: about ${:.2} at most at current prices. Daily budget: ${budget:.2}.",
-            (estimate * 100.0).ceil() / 100.0
-        ),
-        None => format!("Scan price unavailable; daily budget limits it to ${budget:.2}."),
+        Some((estimate, priced, unpriced)) => {
+            let missing = if unpriced > 0 {
+                format!("; {unpriced} could not be priced")
+            } else {
+                String::new()
+            };
+            format!(
+                "Scan: about ${:.2} at most for {priced} models{missing}. Daily budget: ${budget:.2}.",
+                (estimate * 100.0).ceil() / 100.0
+            )
+        }
+        None => {
+            format!("Scan price unavailable right now; daily budget limits it to ${budget:.2}.")
+        }
     }
 }
 
@@ -1079,10 +1113,67 @@ mod alias_judge_recheck {
 #[cfg(test)]
 mod scan_price_tests {
     use super::*;
+    #[tokio::test]
+    async fn stalled_price_catalog_can_quit_and_times_out_to_consent_fallback() {
+        use tokio::io::AsyncReadExt;
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}/api/v1/", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move {
+            loop {
+                let (mut stream, _) = listener.accept().await.unwrap();
+                tokio::spawn(async move {
+                    let mut bytes = [0; 4096];
+                    let _ = stream.read(&mut bytes).await;
+                    std::future::pending::<()>().await;
+                    drop(stream);
+                });
+            }
+        });
+        for code in [KeyCode::Esc, KeyCode::Char('q')] {
+            let result = tokio::time::timeout(
+                std::time::Duration::from_millis(500),
+                catalog_until_quit(paid_scan_estimate(&base, "synthetic", 2.0), async || {
+                    tokio::time::sleep(std::time::Duration::from_millis(30)).await;
+                    Ok(Event::Key(crossterm::event::KeyEvent::new(
+                        code,
+                        KeyModifiers::NONE,
+                    )))
+                }),
+            )
+            .await
+            .unwrap()
+            .unwrap();
+            assert!(result.is_none());
+        }
+        let text = tokio::time::timeout(
+            std::time::Duration::from_secs(5),
+            paid_scan_estimate(&base, "synthetic", 2.0),
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            text,
+            "Scan price unavailable right now; daily budget limits it to $2.00."
+        );
+        server.abort();
+    }
+
+    #[test]
+    fn unsupported_candidate_and_unrelated_expensive_model_do_not_erase_estimate() {
+        let catalog = squad_agents::resolver::normalize_catalog(serde_json::json!({"data": [
+            {"id":"google/gemini-4-neon", "context_length":4096, "pricing":{"prompt":"0", "completion":"0", "request":"0.01"}},
+            {"id":"perplexity/sonar-pro-search", "context_length":4096, "pricing":{"prompt":"-1", "completion":"0"}},
+            {"id":"meta/muse-wonder", "context_length":4096, "pricing":{"prompt":"0", "completion":"0", "web_search":"0.5"}},
+            {"id":"unrelated/expensive", "context_length":4096, "pricing":{"prompt":"100", "completion":"100"}}
+        ]})).unwrap();
+        // Optional web-search prices do not make a text-only candidate unpriceable.
+        assert_eq!(scan_estimate(&catalog, 2.0), Some((0.01, 2, 5)));
+    }
+
     #[test]
     fn estimate_covers_identity_retry_ping_and_fixed_fees() {
         let model = squad_agents::resolver::Model {
-            id: "paid/test".into(),
+            id: "anthropic/claude-opus-latest".into(),
             context_length: 10000,
             output_limit: 4096,
             supported_parameters: vec![],
@@ -1090,9 +1181,9 @@ mod scan_price_tests {
             pricing: serde_json::json!({"prompt":"0.000001","completion":"0.000002","request":"0.001"}),
         };
         let catalog = BTreeMap::from([(model.id.clone(), model)]);
-        let expected = 7.0 * (96.0 * 0.000001 + 4112.0 * 0.000002 + 0.003);
-        assert!((scan_estimate(&catalog, 150.0).unwrap() - expected).abs() < 1e-9);
-        assert_eq!(scan_estimate(&catalog, 0.01), Some(0.01));
+        let expected = 96.0 * 0.000001 + 4112.0 * 0.000002 + 0.003;
+        assert!((scan_estimate(&catalog, 150.0).unwrap().0 - expected).abs() < 1e-9);
+        assert_eq!(scan_estimate(&catalog, 0.01), Some((0.01, 1, 6)));
         assert_eq!(scan_estimate(&BTreeMap::new(), 150.0), None);
     }
 }
