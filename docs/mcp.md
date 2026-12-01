@@ -116,9 +116,10 @@ price or a paid required/fallback judge refuse before provider dispatch. The ada
 compares the core all-attempt upper bound against the ceiling; this can conservatively
 refuse a run whose expected cost is smaller. Reduce rounds or members, select free models,
 or retry with a deliberately chosen larger ceiling. The daily cap always applies.
-Startup model pings are disabled when a review tool first opens the room, so checking
-admission does not itself make a paid reachability call. Legacy roster/ask/start calls
-retain their existing startup checks and threshold policy.
+Startup model pings are disabled for MCP room opens, so roster inspection and checking
+admission do not themselves make a paid reachability call. Run `squad doctor --online`
+in a terminal for explicit model health checks. Legacy ask/start calls retain their
+existing threshold policy.
 
 Results include `status`, ranked `findings`, `placements`, `revised_plan` or
 `champion_answer` in full, `cost` (known ledger charges, calls and unresolved calls),

@@ -1776,3 +1776,25 @@ async fn modes_context_fit_refusal_keeps_exact_counts_and_options() {
     assert!(provider.captured_bodies().await.is_empty());
     session.finish().await;
 }
+
+#[tokio::test]
+async fn modes_read_only_roster_does_not_spend_on_configured_startup_pings() {
+    let root = tempfile::tempdir().unwrap();
+    let provider = tournament_provider().await;
+    let mut command = configured_squad(root.path(), &provider);
+    command.env("SQUAD_PING", "on");
+    let mut session = StdioMcp::start(&mut command).await;
+    let roster = session.tool("squad_roster", json!({})).await;
+    assert!(
+        roster["models"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|m| m["pricing"]["prompt"] == "0.000001")
+    );
+    assert!(
+        provider.captured_bodies().await.is_empty(),
+        "Roster inspection must not make provider calls even when startup pings are configured"
+    );
+    session.finish().await;
+}

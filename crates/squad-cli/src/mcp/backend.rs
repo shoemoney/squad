@@ -123,7 +123,7 @@ impl Backend {
     }
 
     async fn room(&self) -> Result<MutexGuard<'_, RoomSlot>, BackendError> {
-        self.open_room(true).await
+        self.open_room(false).await
     }
 
     async fn open_room(&self, ping: bool) -> Result<MutexGuard<'_, RoomSlot>, BackendError> {
