@@ -547,3 +547,51 @@ async fn exhausted_entrant_is_published_before_siblings_finish_and_only_once() {
         })
         .unwrap();
 }
+
+#[tokio::test]
+async fn spending_stop_does_not_claim_the_tournament_continues() {
+    let (f, mut router, works) = tournament().await;
+    let (work, owner) = &works[0];
+    for attempt in 1..=2 {
+        let grant = start(&mut router, work, owner);
+        let code = if attempt == 1 {
+            "PROVIDER_ERROR"
+        } else {
+            "DAILY_MAX_REACHED"
+        };
+        let error = serde_json::from_value(serde_json::json!({
+            "code":code,"text":"The daily spending limit was reached.","retryable":false,
+            "workId":work.work_id,"contestId":work.contest_id,"relatedEventId":work.trigger_event_id
+        }))
+        .unwrap();
+        let out = router
+            .process(
+                Request::Internal(InternalRequest::Executor(ExecutorRequest::Failed {
+                    work_id: work.work_id,
+                    attempt,
+                    fence: grant.fence,
+                    epoch: grant.epoch,
+                    error,
+                    repair: None,
+                })),
+                Some(owner.clone()),
+            )
+            .unwrap();
+        assert!(
+            !out.events
+                .iter()
+                .any(|e| matches!(e.content, EnvelopePayload::TournamentEntry(_)))
+        );
+    }
+    let contest = work.contest_id.unwrap();
+    f.store
+        .call(move |db| {
+            assert!(squad_store::tournaments::entries(db, contest, 1, 0)?.is_empty());
+            assert_eq!(
+                squad_store::tournaments::state(db, contest)?.state,
+                TournamentStatus::Failed
+            );
+            Ok(())
+        })
+        .unwrap();
+}
