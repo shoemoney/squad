@@ -1015,7 +1015,9 @@ def run_one(args,mode):
                 d.write('models.json',chosen)
                 forecast=paid_estimate(chosen,budget)
                 if getattr(args,'guided',False):
-                    forecast['tournament_only_usd']=forecast['usd'];forecast['usd']*=4;forecast['guided_chain_factor']=4;forecast['guided_chain_note']='Four tournament forecasts cover tournament, attack, default three-round Nancy and optional patch; native cap remains authoritative.'
+                    spec=importlib.util.spec_from_file_location('guided_flow',Path(__file__).with_name('shoe-guided-flow.py'))
+                    guided=importlib.util.module_from_spec(spec);spec.loader.exec_module(guided)
+                    forecast=guided.forecast(chosen,forecast)
                 estimate=forecast['usd']
                 d.write('estimate.json',forecast)
                 d.write('selection.json',{'tier':mode,'source':'live OpenRouter public catalog' if d.live else 'offline builtin fixture','features':[{'id':m['id'],'coverage':m.get('coverage',{})} for m in chosen],

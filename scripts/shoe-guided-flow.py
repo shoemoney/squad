@@ -193,3 +193,17 @@ def report(out):
         req=row['requests'];lines.append(f"| {row['step']} | {len(req)} | {sum(r['original_question_present'] for r in req)} | {sum(r['result_material_present'] for r in req)} | {sum(r['earlier_assistant_messages_present'] for r in req)} | {row['context_ids_reused_from_before_action']} |")
     lines+=['','The exit wording is reported exactly in the saved screens: after patching it can say “I’m leaving with my patched plan”, and expert leave returns to the normal prompt. These are actual UI choices, not substituted commands. Native app files are copied byte-for-byte with their source paths and SHA256 in app-saved-files.json.','']
     p=out/'result.md';text=p.read_text();text=text.replace('## What the user saw while waiting','\n'.join(lines)+'\n## What the user saw while waiting');p.write_text(text)
+
+
+def forecast(chosen,base):
+    """Catalog estimate for the whole chain, including generous follow-up counts."""
+    extra=[]
+    for model,row in zip(chosen,base['breakdown']):
+        p=row['upper_rates_usd_per_token']
+        call=lambda output:40000*p['input_upper']+output*p['completion']+4096*p['internal_reasoning']+p['request']
+        extra.append({'id':model['id'],'blow_up_usd':3*call(6144),'nancy_usd':7*call(8192),'patch_usd':call(12288)})
+    base['tournament_only_usd']=base['usd'];base['guided_breakdown']=extra
+    base['usd']+=sum(r['blow_up_usd']+r['nancy_usd']+r['patch_usd'] for r in extra)
+    base['with_three_attempts_usd']=3*base['usd']
+    base['guided_chain_note']='Adds 15 attack/challenge/judge calls, 35 Nancy calls (31 normal), and 5 patches (1 normal), each with 40K input and additional internal reasoning. Output allowances are recorded in the per-model breakdown. Native $5 admission and actual-spend stop remain authoritative.'
+    return base
