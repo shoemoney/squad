@@ -92,13 +92,19 @@ async fn invalid_round_repair_is_private_and_next_attempt_is_a_distinct_charge()
 }
 
 #[tokio::test]
-async fn judges_never_retry_transport_retry_after_and_cancel_queued_and_active_calls() {
+async fn judges_retry_rate_limits_and_cancel_queued_and_active_calls() {
     let f = Fixture::new(2, 20_000_000).await;
-    f.fake.completions(vec![rate_limited("0")]).await;
+    f.fake
+        .completions(vec![
+            rate_limited("0"),
+            rate_limited("0"),
+            free_form_case("Recovered ruling"),
+        ])
+        .await;
     let (id, _) = f.standalone("rate");
     let runtime = f.start(OpenMode::Interactive);
-    f.until(|| f.status(id) == WorkStatus::Failed).await;
-    assert_eq!(f.fake.captured_bodies().await.len(), 1);
+    f.until(|| f.status(id) == WorkStatus::Completed).await;
+    assert_eq!(f.fake.captured_bodies().await.len(), 3);
     runtime.shutdown().await.unwrap();
 
     let f = Fixture::new(2, 20_000_000).await;
@@ -111,11 +117,15 @@ async fn judges_never_retry_transport_retry_after_and_cancel_queued_and_active_c
     runtime.ready().await.unwrap();
     runtime.wake(&[active]);
     f.until(|| f.counts().1 == 1).await;
-    squad_test_support::timeout(Duration::from_secs(3), "agents_judge.rs::judges_never_retry_transport_retry_after_and_cancel_queued_and_active_calls", async {
-        while f.fake.captured_bodies().await.is_empty() {
-            tokio::time::sleep(Duration::from_millis(10)).await;
-        }
-    })
+    squad_test_support::timeout(
+        Duration::from_secs(3),
+        "agents_judge.rs::judges_retry_rate_limits_and_cancel_queued_and_active_calls",
+        async {
+            while f.fake.captured_bodies().await.is_empty() {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        },
+    )
     .await
     .unwrap();
     f.bus
@@ -347,4 +357,30 @@ async fn final_and_round_deadlines_are_terminal_without_hidden_retries() {
         assert_eq!(error.code, ErrorCode::PROVIDER_TIMEOUT);
         runtime.shutdown().await.unwrap();
     }
+}
+
+#[tokio::test]
+async fn final_debate_verdict_survives_two_rate_limits() {
+    let f = Fixture::new(2, 20_000_000).await;
+    f.fake
+        .completions(vec![
+            rate_limited("0"),
+            rate_limited("0"),
+            structured_judge(valid_verdict()),
+        ])
+        .await;
+    let (id, _) = f.final_case();
+    let runtime = f.start(OpenMode::Interactive);
+    f.until(|| f.status(id) == WorkStatus::Completed).await;
+    assert_eq!(f.fake.captured_bodies().await.len(), 3);
+    let events = f
+        .store
+        .call(|db| squad_store::events::page(db, None, usize::MAX))
+        .unwrap();
+    assert!(
+        events
+            .iter()
+            .any(|event| matches!(event.content, EnvelopePayload::Verdict(_)))
+    );
+    runtime.shutdown().await.unwrap();
 }

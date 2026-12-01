@@ -205,7 +205,7 @@ async fn failed_then_one_replacement(scenario: &str, failure: u16) {
     let failed = rig.first_failed_reply().await;
     assert_eq!(
         rig.member0_statuses(),
-        vec![failure; offline::FAIL_ONCE_REQUESTS as usize],
+        vec![failure; offline::fail_once_requests(scenario) as usize],
         "the first reply must fail on every provider attempt, and nowhere else"
     );
     let state = rig.room().state().await;
@@ -222,7 +222,7 @@ async fn failed_then_one_replacement(scenario: &str, failure: u16) {
         RequestResult::Accepted { .. }
     ));
     rig.count_completed(1).await;
-    let mut expected = vec![failure; offline::FAIL_ONCE_REQUESTS as usize];
+    let mut expected = vec![failure; offline::fail_once_requests(scenario) as usize];
     expected.push(200);
     assert_eq!(
         rig.member0_statuses(),
@@ -423,10 +423,10 @@ async fn post(server: &offline::OfflineServer, model: &str) -> (u16, String) {
 async fn fail_once_fixture_fails_the_documented_requests_only_for_member0() {
     for (scenario, status) in [("fail-once-429", 429), ("fail-once-500", 500)] {
         let server = offline::OfflineServer::start(scenario, 0, 0).await.unwrap();
-        for _ in 0..offline::FAIL_ONCE_REQUESTS {
+        for _ in 0..offline::fail_once_requests(scenario) {
             assert_eq!(post(&server, "fixture/member1").await.0, 200, "{scenario}");
         }
-        for n in 0..offline::FAIL_ONCE_REQUESTS {
+        for n in 0..offline::fail_once_requests(scenario) {
             assert_eq!(post(&server, MEMBER0).await.0, status, "{scenario} #{n}");
         }
         for _ in 0..3 {
@@ -435,8 +435,14 @@ async fn fail_once_fixture_fails_the_documented_requests_only_for_member0() {
             assert!(body.contains("[DONE]"));
         }
         let log = server.chat_log();
-        assert_eq!(log.iter().filter(|(m, _)| m == MEMBER0).count(), 5);
-        assert_eq!(server.chat_requests(MEMBER0), 5);
+        assert_eq!(
+            log.iter().filter(|(m, _)| m == MEMBER0).count(),
+            offline::fail_once_requests(scenario) as usize + 3
+        );
+        assert_eq!(
+            server.chat_requests(MEMBER0),
+            offline::fail_once_requests(scenario) as usize + 3
+        );
     }
 }
 

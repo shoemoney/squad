@@ -10,10 +10,10 @@ use wiremock::{
 
 #[tokio::test]
 async fn provider_retries_replace_partial_output_and_reconcile_each_paid_attempt() {
-    for failure in [
-        rate_limited("0"),
-        ResponseTemplate::new(503),
-        disconnected(),
+    for (failure, generations) in [
+        (rate_limited("0"), 1),
+        (ResponseTemplate::new(503), 2),
+        (disconnected(), 2),
     ] {
         let f = Fixture::new().await;
         f.fake
@@ -35,15 +35,59 @@ async fn provider_retries_replace_partial_output_and_reconcile_each_paid_attempt
             })
             .collect();
         assert_eq!(finals[0].content, "replacement");
-        assert_eq!(finals[0].completed.generation.attempt, 2);
+        assert_eq!(finals[0].completed.generation.attempt, generations as u32);
         assert_eq!(f.fake.captured_bodies().await.len(), 2);
-        assert_eq!(f.scalar("SELECT COUNT(*) FROM attempts"), 2);
+        assert_eq!(f.scalar("SELECT COUNT(*) FROM attempts"), generations);
         assert_eq!(
             f.scalar("SELECT SUM(reported_cost_micros) FROM attempts"),
             f.scalar("SELECT SUM(spent_micros) FROM spend_daily")
         );
         room.shutdown().await.unwrap();
     }
+}
+
+#[tokio::test]
+async fn two_rate_limit_rejections_recover_without_manual_retry() {
+    let f = Fixture::new().await;
+    f.fake
+        .completions(vec![
+            rate_limited("0"),
+            rate_limited("0"),
+            streaming("recovered", "stop"),
+        ])
+        .await;
+    f.fake
+        .generation(
+            GENERATION,
+            serde_json::json!({"tokens_prompt":11,"tokens_completion":17,"total_cost":0.000025}),
+        )
+        .await;
+    let room = f.open(OpenMode::Interactive).await;
+    room.submit(f.request("@member0 recover automatically"))
+        .await;
+    f.finals(1).await;
+    let events = room.events_after(None, 500).await.unwrap();
+    let completed = events
+        .iter()
+        .filter_map(|event| match &event.content {
+            EnvelopePayload::MessageFinal(message) => Some(message),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(completed.len(), 1);
+    assert_eq!(completed[0].content, "recovered");
+    assert_eq!(completed[0].completed.generation.attempt, 1);
+    assert_eq!(f.fake.captured_bodies().await.len(), 3);
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM attempts"), 1);
+    assert_eq!(
+        f.scalar("SELECT COUNT(*) FROM work WHERE status='failed'"),
+        0
+    );
+    assert_eq!(
+        f.scalar("SELECT SUM(reported_cost_micros) FROM attempts"),
+        f.scalar("SELECT SUM(spent_micros) FROM spend_daily")
+    );
+    room.shutdown().await.unwrap();
 }
 
 #[tokio::test]

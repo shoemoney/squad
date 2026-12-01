@@ -203,6 +203,7 @@ impl WorkExecutor for MemberExecutor {
                         if grant.work.kind == WorkKind::Reply
                             && grant.work.attempt < u32::from(constants::REPLY_ATTEMPTS)
                             && error.retryable()
+                            && !error.rate_limited()
                         {
                             let delay =
                                 std::time::Duration::from_millis(rand::random_range(0..=1000))

@@ -84,6 +84,10 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
             None => wait,
         });
     }
+    let waits = squad_core::waiting_notices();
+    if !waits.is_empty() {
+        notice = Some(waits.join("\n"));
+    }
     if app.search_open {
         notice = Some(format!("{} · {}", app.search.status(), app.search.hint()));
     }
