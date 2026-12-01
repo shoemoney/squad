@@ -537,6 +537,15 @@ A knockout. Entrants answer, a blind judge ranks them, and the lowest-ranked ent
 - At least **three** entrants, and a prompt is required.
 - There is **no pick step**.
 
+Every round repeats the original question and the entrant's own feedback before
+asking for a complete revised answer. Tournament entries can use up to 8,192
+visible output tokens, limited by the model; the task states its actual word
+bound and follows your requested depth. This larger allowance is included in
+cost previews and reservations. An acknowledgement or a sharply shortened
+promise to answer later gets one reminder within the existing two-attempt
+allowance. Repeated non-answers and answers cut off by the output limit are
+labelled. The room summary and saved report include the winner's final answer.
+
 #### Peer jury
 
 ![Squad v0.7.0 on the offline fixture: five models write a pitch, every model scores and critiques every other model's entry, the lowest is eliminated each round, and the survivors rewrite from the critiques until @fable wins with 9.0.](docs/media/tournament-peers.gif)
@@ -553,7 +562,8 @@ Each entry needs half its eligible voters (rounded up, minimum two). Missing
 quorum invokes the single judge for that round. Last-place ties use lower
 median, then more last-place votes, then the judge; if the judge fails, previous
 round score and finally later roster order decide. Exports identify these rules
-and retain every ballot and failure. Peer voting costs one call per original
+and retain every ballot and failure, name missing voters by round, and preserve
+complete entries, including headings and code, in the saved result. Peer voting costs one call per original
 entrant per round; the preview reserves retries and possible judge calls.
 Omit `@peers` to keep the existing single-judge behavior.
 
