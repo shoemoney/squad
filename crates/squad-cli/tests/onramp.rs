@@ -241,9 +241,11 @@ async fn picker_limits_failed_toggles_and_screens_at_both_sizes() {
             ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, width, height));
         picker.render(buffer.area, &mut buffer);
         let frame = text(&buffer);
-        for needle in ["q Quit", "Retry scan", "FREE", "smartest free one"] {
+        // Nothing answered: the screen says so and offers only what can help.
+        for needle in ["No models answered", "q Quit", "Retry scan", "Esc Back"] {
             assert!(frame.contains(needle), "{needle}: {frame}");
         }
+        assert!(!frame.contains("Save and open") && !frame.contains("All free"));
         squad_cli::wizard::render_key(buffer.area, &mut buffer, 12, "Key rejected; try again.");
         let key = text(&buffer);
         assert!(key.contains("Esc Quit") && key.contains("Key rejected"));
@@ -470,26 +472,44 @@ fn unresolved_picker_preserves_free_hint_and_reports_unknown_price() {
         free: false,
         price_known: false,
         ok: false,
-        detail: "not found; replace this model".into(),
+        detail: "not found; OpenRouter has no model with this name".into(),
         response: None,
         latency_ms: 0,
         cached_age_seconds: None,
     };
+    // A second, working model keeps the picker itself on screen.
+    let mut other = squad_protocol::roster::picker_candidates().remove(1);
+    other.hidden = false;
+    other.free = true;
+    let working = PingResult {
+        nick: other.nick.clone(),
+        model: other.id.clone(),
+        free: true,
+        price_known: true,
+        ok: true,
+        detail: "ok (10 ms)".into(),
+        response: Some("ok".into()),
+        latency_ms: 10,
+        cached_age_seconds: None,
+    };
     let picker = Picker::new(
-        vec![c],
+        vec![c, other],
         PingReport {
-            models: vec![result],
+            models: vec![result, working],
             notice: None,
         },
         true,
     );
-    assert!(picker.candidates[0].free);
-    assert!(!picker.checked[0]);
+    // The catalog still calls it free; a failed check never makes it tickable.
+    assert!(picker.candidates.iter().all(|c| c.free));
+    assert!(picker.checked.iter().filter(|v| **v).count() == 1);
     let mut buffer = ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, 80, 24));
     picker.render(buffer.area, &mut buffer);
     let frame = text(&buffer);
-    assert!(frame.contains("FREE? not found"), "{frame}");
-    assert!(!frame.contains("PAID needs credits"));
+    // No "?" prices and no jargon legend: the badge is FREE, the status says what happened.
+    assert!(frame.contains("FREE ✗ not found"), "{frame}");
+    assert!(!frame.contains("FREE?") && !frame.contains("price unresolved"));
+    assert!(!frame.contains("PAID ○ needs credits"));
 }
 
 #[test]
@@ -503,6 +523,7 @@ fn recovery_and_scan_help_clear_underlying_controls_at_80x24() {
     assert!(!frame.contains('X'));
     assert!(frame.contains("Esc Close help"));
     assert!(!frame.contains("r Retry check"));
+    assert!(!frame.contains("env file"));
     squad_tui::startup::render_scan_help(buffer.area, &mut buffer);
     let frame = text(&buffer);
     assert!(frame.contains("Model scan help"));
@@ -551,8 +572,10 @@ fn default_picker_caps_answering_models_and_keeps_distinctive_id_suffixes() {
     let mut b = ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, 80, 24));
     picker.render(b.area, &mut b);
     let frame = text(&b);
-    assert!(frame.contains("5 more available"));
-    assert!(frame.contains('…'));
+    // The limit and the hidden rows are both stated, and the highlighted row's full ID is
+    // always on screen so similar models cannot be mistaken for each other.
+    assert!(frame.contains("Selected 12 of 12 (maximum 12)"), "{frame}");
+    assert!(frame.contains("of 17") && frame.contains('▼'), "{frame}");
     assert!(frame.contains("suffix-0:free"), "{frame}");
     picker.selected = 12;
     picker.toggle();
@@ -561,7 +584,7 @@ fn default_picker_caps_answering_models_and_keeps_distinctive_id_suffixes() {
     assert!(picker.message.contains("Selected 13"));
     picker.select_free();
     assert_eq!(picker.checked.iter().filter(|v| **v).count(), 12);
-    assert!(picker.message.contains("5 more available"));
+    assert!(picker.message.is_empty());
 }
 
 #[tokio::test]
@@ -652,12 +675,17 @@ async fn explicit_loopback_catalog_urls_update_cache_and_reject_bad_schema_witho
         .mount(&server)
         .await;
     let bad = squad_cli::catalog::for_setup(&invalid_options, &env, "http://127.0.0.1:9").await;
-    assert!(bad.status.to_string().contains("unsupported"));
+    let said = bad.status.to_string();
+    assert!(
+        said.contains("cannot read") && said.contains("shipped with this version"),
+        "{said}"
+    );
+    assert!(!said.contains("hints") && !said.contains("schema"));
     env.insert("SQUAD_CATALOG".into(), "off".into());
     let disabled = squad_cli::catalog::for_setup(&options, &env, "http://127.0.0.1:9").await;
     assert!(
         squad_cli::catalog::status_line(&disabled, "http://127.0.0.1:9")
-            .contains("updates disabled for custom provider")
+            .contains("not fetched for a custom provider")
     );
 }
 

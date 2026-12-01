@@ -18,23 +18,128 @@ pub fn render(catalog: &LoadedCatalog) -> String {
     text
 }
 
-/// Preserve familiar nicknames; new public IDs receive unique valid local names.
+/// Words that say how a model is packaged, not what it is.
+const GENERIC: &[&str] = &[
+    "it",
+    "instruct",
+    "chat",
+    "preview",
+    "free",
+    "reasoning",
+    "latest",
+    "vl",
+    "omni",
+    "thinking",
+    "base",
+    "exp",
+    "beta",
+    "online",
+    "turbo",
+    "pro",
+    "plus",
+    "max",
+];
+
+fn is_size(token: &str) -> bool {
+    // 30b, a3b, 3.5, v1.0: numbers a model name carries, never its identity.
+    let token = token.trim_start_matches(['a', 'v']);
+    let body = token.strip_suffix(['b', 'm']).unwrap_or(token);
+    body.chars().any(|c| c.is_ascii_digit()) && body.chars().all(|c| c.is_ascii_digit() || c == '.')
+}
+
+/// The name part of an id as lowercase words: `nvidia/nemotron-3-nano:free` -> `nemotron`, `nano`.
+fn name_words(id: &str) -> (Vec<String>, Vec<String>) {
+    let name = id
+        .rsplit('/')
+        .next()
+        .unwrap_or(id)
+        .split(':')
+        .next()
+        .unwrap_or(id)
+        .trim_start_matches('~')
+        .to_ascii_lowercase();
+    let tokens: Vec<String> = name
+        .split(|c: char| !c.is_ascii_alphanumeric() && c != '.')
+        .filter(|t| !t.is_empty())
+        .map(str::to_owned)
+        .collect();
+    let words = tokens
+        .iter()
+        .filter(|t| {
+            !is_size(t)
+                && !GENERIC.contains(&t.as_str())
+                && t.chars().any(|c| c.is_ascii_alphabetic())
+        })
+        .map(|t| t.replace('.', ""))
+        .collect();
+    let sizes = tokens
+        .iter()
+        .filter(|t| is_size(t) && t.ends_with(['b', 'm']))
+        .cloned()
+        .collect();
+    (words, sizes)
+}
+
+/// A readable local name for a model with no curated nickname, such as `nano` for
+/// `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free`. A family shared by several models
+/// (every `nemotron`) is told apart by its next word; clashes take the model size or a number.
+pub fn derive_nick(
+    id: &str,
+    taken: &std::collections::BTreeSet<String>,
+    shared_family: bool,
+) -> String {
+    let (words, sizes) = name_words(id);
+    let mut options: Vec<String> = Vec::new();
+    if let Some(first) = words.first() {
+        if shared_family && words.len() > 1 {
+            options.push(words[1].clone());
+            options.push(format!("{}_{}", words[0], words[1]));
+        } else {
+            options.push(first.clone());
+        }
+        if let Some(size) = sizes.first() {
+            options.push(format!("{first}_{size}"));
+        }
+        if let Some(second) = words.get(1) {
+            options.push(format!("{first}_{second}"));
+        }
+    }
+    let valid = |n: &str| n.parse::<squad_protocol::config::Nick>().is_ok();
+    options
+        .into_iter()
+        .find(|n| valid(n) && !taken.contains(n))
+        .unwrap_or_else(|| {
+            let base = words.first().map_or("model", String::as_str);
+            (2..)
+                .map(|i| format!("{base}{i}"))
+                .find(|n| valid(n) && !taken.contains(n))
+                .expect("numbered nick")
+        })
+}
+
+/// Preserve familiar nicknames; new public IDs receive unique valid, readable local names.
 pub fn picker_candidates(catalog: &LoadedCatalog) -> Vec<squad_protocol::roster::PickerCandidate> {
     let defaults = squad_protocol::roster::picker_candidates();
     let mut used = defaults
         .iter()
-        .filter(|c| !c.free)
         .map(|c| c.nick.clone())
         .collect::<std::collections::BTreeSet<_>>();
+    let mut families = std::collections::BTreeMap::<String, usize>::new();
+    for model in &catalog.candidates {
+        if let Some(first) = name_words(&model.model_id).0.first() {
+            *families.entry(first.clone()).or_default() += 1;
+        }
+    }
     let mut result = Vec::new();
     for (i, model) in catalog.candidates.iter().enumerate() {
         let known = defaults.iter().find(|c| c.id == model.model_id);
-        let mut nick = known
-            .map(|c| c.nick.clone())
-            .unwrap_or_else(|| format!("free{}", i + 1));
-        while used.contains(&nick) {
-            nick.push('x');
-        }
+        let nick = known.map(|c| c.nick.clone()).unwrap_or_else(|| {
+            let shared = name_words(&model.model_id)
+                .0
+                .first()
+                .is_some_and(|f| families.get(f).copied().unwrap_or(0) > 1);
+            derive_nick(&model.model_id, &used, shared)
+        });
         used.insert(nick.clone());
         result.push(squad_protocol::roster::PickerCandidate {
             id: model.model_id.clone(),
@@ -116,18 +221,18 @@ fn test_urls(env: &std::collections::BTreeMap<String, String>) -> Option<(&str, 
     Some((models, hints))
 }
 pub fn status_line(catalog: &LoadedCatalog, base: &str) -> String {
-    if let squad_agents::catalog::Status::Disabled { count } = catalog.status {
-        format!(
-            "Using local catalog: {count} free models; updates disabled{}",
-            if base.trim_end_matches('/') != "https://openrouter.ai/api/v1" {
-                " for custom provider"
-            } else {
-                ""
-            }
-        )
-    } else {
-        format!("Model catalog: {}", catalog.status)
+    if matches!(
+        catalog.status,
+        squad_agents::catalog::Status::Disabled { .. }
+    ) && base.trim_end_matches('/') != "https://openrouter.ai/api/v1"
+    {
+        // A custom provider keeps its own list; nothing is fetched from OpenRouter.
+        let count = catalog.candidates.len();
+        return format!(
+            "Using the model list on this computer ({count} free models); it is not fetched for a custom provider."
+        );
     }
+    catalog.status.to_string()
 }
 
 #[cfg(test)]

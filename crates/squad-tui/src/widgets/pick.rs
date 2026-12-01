@@ -182,7 +182,9 @@ pub fn render(view: &PickView, area: Rect, buf: &mut Buffer, palette: &Palette) 
             Style::default(),
         );
     }
-    p.text(&view.question, Style::default());
+    if !view.question.is_empty() {
+        p.text(&view.question, Style::default());
+    }
     rects.status = p.text(
         if pending {
             if view.restored {

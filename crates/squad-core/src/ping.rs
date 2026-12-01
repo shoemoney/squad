@@ -25,7 +25,75 @@ pub struct PingResult {
     pub latency_ms: u64,
     pub cached_age_seconds: Option<u64>,
 }
+/// Why a model did not answer, in the terms a person can act on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FailureKind {
+    /// Rate limited: the model is fine, the provider is busy.
+    Busy,
+    /// The key is not allowed to use it.
+    NoAccess,
+    /// A paid model on a key with no credits.
+    NeedsCredits,
+    /// The provider has no model with this name.
+    NotFound,
+    TimedOut,
+    /// A paid model that was not checked because paid checks were not approved.
+    NotChecked,
+    Other,
+}
+impl FailureKind {
+    /// Read the kind back from a result's detail text, which always opens with it.
+    pub fn from_detail(d: &str) -> Self {
+        if d.starts_with("rate limited") {
+            Self::Busy
+        } else if d.starts_with("no access; needs credits") {
+            Self::NeedsCredits
+        } else if d.starts_with("no access") {
+            Self::NoAccess
+        } else if d.starts_with("not found") {
+            Self::NotFound
+        } else if d.starts_with("timed out") {
+            Self::TimedOut
+        } else if d.contains("paid scan not approved") {
+            Self::NotChecked
+        } else {
+            Self::Other
+        }
+    }
+    /// Two or three words for a table cell.
+    pub fn short(self) -> &'static str {
+        match self {
+            Self::Busy => "busy",
+            Self::NoAccess => "no access",
+            Self::NeedsCredits => "needs credits",
+            Self::NotFound => "not found",
+            Self::TimedOut => "timed out",
+            Self::NotChecked => "not checked",
+            Self::Other => "error",
+        }
+    }
+    /// One true sentence about what happened, with no instruction in it.
+    pub fn sentence(self) -> &'static str {
+        match self {
+            Self::Busy => "OpenRouter says this model is busy (rate limited) right now.",
+            Self::NoAccess => "OpenRouter would not let your key use this model.",
+            Self::NeedsCredits => "This model is paid and your OpenRouter account has no credits.",
+            Self::NotFound => "OpenRouter has no model by this name any more.",
+            Self::TimedOut => "The model did not answer in time.",
+            Self::NotChecked => "Paid models were not checked, so nothing is known about this one.",
+            Self::Other => "OpenRouter returned an error for this model.",
+        }
+    }
+    /// Only a busy provider is worth retrying unchanged; the rest need a different choice.
+    pub fn temporary(self) -> bool {
+        matches!(self, Self::Busy | Self::TimedOut)
+    }
+}
 impl PingResult {
+    /// `None` when the model answered.
+    pub fn failure(&self) -> Option<FailureKind> {
+        (!self.ok).then(|| FailureKind::from_detail(&self.detail))
+    }
     pub fn line(&self) -> String {
         format!(
             "{}{}: {}",
@@ -60,11 +128,9 @@ fn reason(error: &TransportError) -> &'static str {
     match error.http_status() {
         Some(429) => "rate limited (not a broken model); wait and retry, or use another model",
         Some(401 | 403) => "no access; check your OpenRouter key and model access",
-        Some(404) => "not found; replace this model in your environment file",
+        Some(404) => "not found; OpenRouter has no model with this name",
         _ => match error {
-            TransportError::ModelNotFound => {
-                "not found; replace this model in your environment file"
-            }
+            TransportError::ModelNotFound => "not found; OpenRouter has no model with this name",
             TransportError::Deadline
             | TransportError::FirstTokenTimeout
             | TransportError::IdleTimeout => "timed out; retry or choose another model",
@@ -182,7 +248,7 @@ pub async fn check(
                 Some(s) if s.contains("401") || s.contains("403") => "no access; check your OpenRouter key",
                 Some(s) if s.contains("Deadline") || s.contains("Timeout") => "timed out; retry resolution",
                 Some(s) if !s.contains("404") => "provider error; retry resolution",
-                _ => "not found; replace this model in your environment file",
+                _ => "not found; OpenRouter has no model with this name",
             }.into();
         }
         // A forced failure invalidates any earlier pass; failures never become cache entries.

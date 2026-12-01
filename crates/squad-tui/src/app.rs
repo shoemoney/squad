@@ -71,6 +71,8 @@ pub struct App {
     completion_tabbed: bool,
     completion_starters: bool,
     pub tips_enabled: bool,
+    /// Where setup just saved the key, shown once in the first guide; `None` on every later start.
+    pub saved_notice: Option<String>,
     tip_epoch: u64,
     pub focus_input: bool,
     /// Transcript message focus, selection and the labeled action menu.
@@ -266,6 +268,7 @@ impl App {
             completion_tabbed: false,
             completion_starters: false,
             tips_enabled: std::env::var("SQUAD_TIPS").as_deref() != Ok("off"),
+            saved_notice: crate::startup::take_saved_line(),
             tip_epoch: 0,
             focus_input: true,
             msg_focus: None,

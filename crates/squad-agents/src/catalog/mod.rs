@@ -62,29 +62,63 @@ pub enum Status {
         count: usize,
         built_in: bool,
         reason: String,
+        /// True when a list was reached but could not be read; false when it could not be reached.
+        unreadable: bool,
     },
     Disabled {
         count: usize,
     },
 }
+/// Where the list comes from, said once and in ordinary words.
+pub const SOURCE_NOTE: &str = "from OpenRouter and the Squad repository";
 impl fmt::Display for Status {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
+            // With no earlier list there is nothing to compare against: a first fetch has no
+            // "new" or "gone", so it says where the list came from instead.
+            Self::Updated {
+                count,
+                new: 0,
+                gone: 0,
+            } => write!(
+                f,
+                "Fetched the free-model list {SOURCE_NOTE}: {count} free models."
+            ),
             Self::Updated { count, new, gone } => write!(
                 f,
-                "{count} free models, {new} new, {gone} gone since last run"
+                "Updated the free-model list {SOURCE_NOTE}: {count} free models ({new} new, {gone} retired since last time)."
             ),
-            Self::Unchanged { count } => write!(f, "{count} free models, unchanged"),
+            Self::Unchanged { count } => write!(
+                f,
+                "The free-model list is up to date: {count} free models, same as last time."
+            ),
             Self::Fallback {
                 count,
                 built_in,
-                reason,
-            } => write!(
+                unreadable,
+                ..
+            } => {
+                let trouble = if *unreadable {
+                    "The downloaded model list is in a format this version cannot read"
+                } else {
+                    "Could not reach the model list"
+                };
+                if *built_in {
+                    write!(
+                        f,
+                        "{trouble}, so using the list that shipped with this version ({count} free models). Some newer free models may be missing."
+                    )
+                } else {
+                    write!(
+                        f,
+                        "{trouble}, so using the copy saved on this computer ({count} free models). It may be slightly out of date."
+                    )
+                }
+            }
+            Self::Disabled { count } => write!(
                 f,
-                "{count} free models, using {} catalog: {reason}",
-                if *built_in { "built-in" } else { "cached" }
+                "Model list updates are turned off, so using the list on this computer ({count} free models)."
             ),
-            Self::Disabled { count } => write!(f, "{count} free models, catalog updates disabled"),
         }
     }
 }
@@ -486,11 +520,21 @@ pub async fn load_with(options: &LoadOptions, fetcher: &impl Fetcher, now: u64) 
         .into_iter()
         .filter_map(|(s, f)| f.map(|(reason, _)| format!("{} {reason}", s.name())))
         .collect();
+        // Only a failed download is "could not reach"; anything that arrived and failed to
+        // parse is "cannot read".
+        let unreadable =
+            [models.fallback, hints.fallback]
+                .into_iter()
+                .flatten()
+                .any(|(reason, _)| {
+                    !matches!(reason, "fetch failed" | "timed out" | "updates disabled")
+                });
         Status::Fallback {
             count,
             built_in: models.fallback.is_some_and(|(_, b)| b)
                 || hints.fallback.is_some_and(|(_, b)| b),
             reason: reasons.join(", "),
+            unreadable,
         }
     } else if previous.as_ref() == Some(&ids) {
         Status::Unchanged { count }

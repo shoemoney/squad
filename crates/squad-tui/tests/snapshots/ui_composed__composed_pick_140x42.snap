@@ -4,27 +4,28 @@ expression: output
 ---
  SQUAD   /   main   ·   many minds, one room
 $1.57 ▰▰▰▰▰▰▱▱ $2.00 · pending $0.10 · remaining $0.33
-claude · claude-opus │  Round 3 · @claude
-idle W1 L0           │  Closing: start with one source of truth. Commit receipts, usage, and final outcomes atomically. Replay
-n/a tok · n/a        │  reconstructs the room without replaying celebrations. I accept the input-first scheduler as part of the delivery
-fable · claude-fable │  contract: durability is the foundation, and latency is how people experience it.
-idle W0 L0           │  Round 3 · @openai
-n/a tok · n/a        │  Closing: make both promises observable. Track commit receipts and p99 draw time in the same rehearsal. Fail the
-openai · gpt-sol-lat │  release if either regresses. Keep the writer small, keep input immediate, and let a deterministic demo prove the
-idle W0 L1           │  product before a real provider is connected.
-n/a tok · n/a        │  /save · /export debate · F7 details
-gemini · 4-neon
-idle W0 L0           │╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-n/a tok · n/a        ││VERDICT                                                                                                             │
-grok · grok-latest   ││Winner: @claude                                                                                                     │
-idle W0 L0           ││Weighted score                                                                                                      │
-n/a tok · n/a        ││claude 8.00 : 7.00 openai                                                                                           │
-muse · muse-wonder   ││Round tally 24 : 21 · Judge demo/judge                                                                              │
-idle W0 L0           ││Decision                                                                                                            │
-n/a tok · n/a        ││Durability wins the foundation; take bounded, input-first scheduling from the other proposal. Together they make a  │
-perplexity · sonar-p ││responsive room that survives restarts.                                                                             │
-idle W0 L0           ││Takeaway · What to steal from the loser                                                                             │
-n/a tok · n/a        ││• Bounded input-first scheduling                                                                                    │
+claude · claude-opus │  responsive presentation should share one test harness.
+idle W1 L0           │  Round 3 · @claude
+n/a tok · n/a        │  Closing: start with one source of truth. Commit receipts, usage, and final outcomes atomically. Replay
+fable · claude-fable │  reconstructs the room without replaying celebrations. I accept the input-first scheduler as part of the delivery
+idle W0 L0           │  contract: durability is the foundation, and latency is how people experience it.
+n/a tok · n/a        │  Round 3 · @openai
+openai · gpt-sol-lat │  Closing: make both promises observable. Track commit receipts and p99 draw time in the same rehearsal. Fail the
+idle W0 L1           │  release if either regresses. Keep the writer small, keep input immediate, and let a deterministic demo prove the
+n/a tok · n/a        │  product before a real provider is connected.
+gemini · 4-neon      │  /save · /export debate · F7 details
+idle W0 L0
+n/a tok · n/a        │╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+grok · grok-latest   ││VERDICT                                                                                                             │
+idle W0 L0           ││Winner: @claude                                                                                                     │
+n/a tok · n/a        ││Weighted score                                                                                                      │
+muse · muse-wonder   ││claude 8.00 : 7.00 openai                                                                                           │
+idle W0 L0           ││Round tally 24 : 21 · Judge demo/judge                                                                              │
+n/a tok · n/a        ││Decision                                                                                                            │
+perplexity · sonar-p ││Durability wins the foundation; take bounded, input-first scheduling from the other proposal. Together they make a  │
+idle W0 L0           ││responsive room that survives restarts.                                                                             │
+n/a tok · n/a        ││Takeaway · What to steal from the loser                                                                             │
+                     ││• Bounded input-first scheduling                                                                                    │
                      ││F7 Expand scores & reasons · Follow up with @judge                                                                  │
                      │╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
@@ -35,7 +36,6 @@ n/a tok · n/a        ││• Bounded input-first scheduling                  
                      │CHOOSE WHO GETS GRILLED
                      │Select: @grok · names only · Esc to cancel
                      │Adding text sends an ordinary message; quotes are not picks.
-                     │
                      │pick pending
                      │▸ @grok · answered · eligible
 

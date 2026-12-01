@@ -1,19 +1,225 @@
-//! Pure first-run views; key input is represented only by its length.
+//! First-run views, drawn in the room's own language: the overlay frame the help and
+//! preflight panels use, quiet labels, one accent for keys, and colour only where it means
+//! something. Pure drawing; key input is represented only by its length.
+use crate::{
+    fx::{Background, ColorTier, Role, TerminalCaps, ThemeMode},
+    theme::Theme,
+};
 use ratatui::{
     buffer::Buffer,
     layout::Rect,
+    style::{Color, Modifier, Style},
+    text::{Line, Span},
     widgets::{Paragraph, Widget, Wrap},
 };
-use squad_core::ping::{FREE_NOTICE, PingReport, PingResult};
+use squad_core::ping::{FREE_NOTICE, FailureKind, PingReport, PingResult};
 use squad_protocol::roster::PickerCandidate;
+use std::cell::Cell;
+use unicode_width::UnicodeWidthStr;
+
 pub const KEY_URL: &str = "https://openrouter.ai/keys";
 pub const KEY_INTRO: &str =
     "Squad needs one OpenRouter key for free and paid models.\nCreating a key is free.";
+/// The most members one room can hold.
+pub const MAX_MEMBERS: usize = 12;
+
+/// The theme every first-run screen draws with, resolved like the room's: the environment
+/// first, then the terminal's own background answer when it has given one.
+pub fn setup_theme(background: Option<Background>) -> Theme {
+    match TerminalCaps::detect(false) {
+        Ok(mut caps) => {
+            caps.apply_background(background);
+            Theme::with_mode(caps.color, caps.theme)
+        }
+        Err(_) => Theme::with_mode(ColorTier::NoColor, ThemeMode::Mono),
+    }
+}
+
+fn plain_theme() -> Theme {
+    Theme::with_mode(ColorTier::NoColor, ThemeMode::Mono)
+}
+
+/// One line of keys: each key in the accent, what it does beside it, dots between.
+pub fn hint_line(theme: &Theme, pairs: &[(&str, &str)]) -> Line<'static> {
+    let mut spans = Vec::new();
+    for (i, (key, label)) in pairs.iter().enumerate() {
+        if i > 0 {
+            spans.push(Span::styled(" · ", theme.quiet_chrome()));
+        }
+        spans.push(Span::styled((*key).to_owned(), theme.chrome()));
+        spans.push(Span::raw(format!(" {label}")));
+    }
+    Line::from(spans)
+}
+
+/// Pack key hints into as few lines as fit, never splitting one hint.
+fn hint_lines(theme: &Theme, pairs: &[(&str, &str)], width: usize) -> Vec<Line<'static>> {
+    let mut lines = Vec::new();
+    let mut row: Vec<(&str, &str)> = Vec::new();
+    let mut used = 0;
+    for pair in pairs {
+        let wide = pair.0.width() + 1 + pair.1.width();
+        let next = if row.is_empty() {
+            wide
+        } else {
+            used + 3 + wide
+        };
+        if !row.is_empty() && next > width {
+            lines.push(hint_line(theme, &row));
+            row.clear();
+            used = wide;
+        } else {
+            used = next;
+        }
+        row.push(*pair);
+    }
+    if !row.is_empty() {
+        lines.push(hint_line(theme, &row));
+    }
+    lines
+}
+
+/// The frame every first-run screen shares: the overlay surface with its title, the key
+/// hints along the bottom. Returns the body rectangle left inside.
+pub fn frame(
+    theme: &Theme,
+    area: Rect,
+    buf: &mut Buffer,
+    title: &str,
+    footer: &[(&str, &str)],
+) -> Rect {
+    let roomy = area.width >= 30 && area.height >= 10;
+    let inner = if roomy {
+        let block = theme.overlay(title);
+        let inner = block.inner(area);
+        block.render(area, buf);
+        inner
+    } else {
+        area
+    };
+    let lines = hint_lines(theme, footer, usize::from(inner.width));
+    let rows = (lines.len() as u16).min(inner.height.saturating_sub(1));
+    let top = inner.bottom() - rows;
+    for (i, line) in lines.into_iter().take(usize::from(rows)).enumerate() {
+        Paragraph::new(line).render(Rect::new(inner.x, top + i as u16, inner.width, 1), buf);
+    }
+    // One quiet row between the body and the keys when there is height to spare.
+    let gap = u16::from(inner.height > rows + 8);
+    Rect::new(
+        inner.x,
+        inner.y,
+        inner.width,
+        inner.height.saturating_sub(rows + gap),
+    )
+}
+
+pub fn free_badge(theme: &Theme, free: bool) -> Span<'static> {
+    if free {
+        Span::styled("FREE", theme.success())
+    } else {
+        Span::styled("PAID", theme.warning())
+    }
+}
+
+/// How a key-screen message reads: neutral, in progress, or something that went wrong.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tone {
+    Plain,
+    Working,
+    Problem,
+}
 
 pub fn render_key(area: Rect, buffer: &mut Buffer, length: usize, status: &str) {
-    Paragraph::new(format!(" Squad setup · OpenRouter key\n\n {KEY_INTRO}\n\n {KEY_URL}\n\n Key: {}\n\n {status}\n\n o Open key page · Enter Check key · Esc Quit · ? Help", "•".repeat(length.min(48))))
-        .wrap(Wrap { trim: false }).render(area,buffer);
+    render_key_themed(&plain_theme(), area, buffer, length, status, Tone::Plain);
 }
+
+pub fn render_key_themed(
+    theme: &Theme,
+    area: Rect,
+    buffer: &mut Buffer,
+    length: usize,
+    status: &str,
+    tone: Tone,
+) {
+    let body = frame(
+        theme,
+        area,
+        buffer,
+        "Squad setup · 1 of 3 · Your OpenRouter key",
+        &[
+            ("o", "Open key page"),
+            ("Enter", "Check key"),
+            ("Esc", "Quit"),
+            ("?", "Help"),
+        ],
+    );
+    let link = match theme.palette.role(Role::Link) {
+        Color::Reset => Style::default().add_modifier(Modifier::UNDERLINED),
+        colour => Style::default()
+            .fg(colour)
+            .add_modifier(Modifier::UNDERLINED),
+    };
+    let mut intro = KEY_INTRO.lines();
+    let lines = vec![
+        Line::raw(intro.next().unwrap_or_default().to_owned()),
+        Line::styled(
+            intro.next().unwrap_or_default().to_owned(),
+            theme.quiet_chrome(),
+        ),
+        Line::raw(""),
+        Line::from(vec![
+            Span::styled("Get one here: ", theme.quiet_chrome()),
+            Span::styled(KEY_URL, link),
+        ]),
+    ];
+    let head = lines.len() as u16;
+    Paragraph::new(lines).render(body, buffer);
+    // The key field: its own small panel, bullets only, a bar where typing continues.
+    let field = Rect::new(
+        body.x,
+        body.y + head + 1,
+        body.width.min(60),
+        3.min(body.height.saturating_sub(head + 1)),
+    );
+    let shown = length.min(usize::from(field.width.saturating_sub(5)));
+    let bullets = "•".repeat(shown) + if length > shown { "…" } else { "" };
+    Paragraph::new(Line::from(vec![
+        Span::raw(bullets),
+        Span::styled("▏", theme.chrome()),
+    ]))
+    .block(theme.panel_focused("Key: paste it here"))
+    .render(field, buffer);
+    let mut y = field.bottom() + 1;
+    let (symbol, style) = match tone {
+        Tone::Problem => ("✗ ", theme.error()),
+        Tone::Working => ("… ", theme.accent()),
+        Tone::Plain => ("", Style::default()),
+    };
+    if !status.is_empty() && y < body.bottom() {
+        let height = body.bottom() - y;
+        let line = Line::from(vec![
+            Span::styled(symbol, style),
+            Span::styled(status.to_owned(), style),
+        ]);
+        let used = Paragraph::new(line.clone())
+            .wrap(Wrap { trim: false })
+            .line_count(body.width)
+            .min(usize::from(height)) as u16;
+        Paragraph::new(line)
+            .wrap(Wrap { trim: false })
+            .render(Rect::new(body.x, y, body.width, used), buffer);
+        y += used + 1;
+    }
+    if y < body.bottom() {
+        Paragraph::new(
+            "Your key stays on this computer. Nothing is saved until you finish choosing models.",
+        )
+        .style(theme.quiet_chrome())
+        .wrap(Wrap { trim: false })
+        .render(Rect::new(body.x, y, body.width, body.bottom() - y), buffer);
+    }
+}
+
 pub struct Picker {
     pub candidates: Vec<PickerCandidate>,
     pub results: Vec<PingResult>,
@@ -22,14 +228,15 @@ pub struct Picker {
     pub selected: usize,
     pub message: String,
     pub free_only: bool,
+    top: Cell<usize>,
 }
 impl Picker {
     pub fn new(mut candidates: Vec<PickerCandidate>, report: PingReport, free_only: bool) -> Self {
         candidates.retain(|c| !c.hidden);
         candidates.sort_by_key(|c| c.order);
-        let results: Vec<_> = candidates
-            .iter_mut()
-            .map(|c| {
+        let mut pairs: Vec<(PickerCandidate, PingResult)> = candidates
+            .into_iter()
+            .map(|mut c| {
                 let r = report
                     .models
                     .iter()
@@ -51,14 +258,13 @@ impl Picker {
                 if r.price_known {
                     c.free = r.free;
                 }
-                r
+                (c, r)
             })
             .collect();
-        let available = results
-            .iter()
-            .filter(|r| r.ok && (!free_only || r.free))
-            .count();
-        let mut remaining = 12;
+        // Free models first, paid below; each group keeps the catalog's own order.
+        pairs.sort_by_key(|(c, _)| (!c.free, c.order));
+        let (candidates, results): (Vec<_>, Vec<_>) = pairs.into_iter().unzip();
+        let mut remaining = MAX_MEMBERS;
         let checked = results
             .iter()
             .map(|r| {
@@ -75,39 +281,40 @@ impl Picker {
             results,
             checked,
             selected: 0,
-            message: if available > 12 {
-                format!(
-                    "12 selected; {} more available. Scroll to choose.",
-                    available - 12
-                )
-            } else {
-                String::new()
-            },
+            message: String::new(),
             free_only,
+            top: Cell::new(0),
         }
+    }
+    fn selectable(result: &PingResult) -> bool {
+        result.ok || result.failure() == Some(FailureKind::Busy)
+    }
+    /// True when no row can be ticked: nothing answered and nothing is merely busy.
+    pub fn nothing_works(&self) -> bool {
+        !self.results.iter().any(Self::selectable)
+    }
+    pub fn count(&self) -> usize {
+        self.checked.iter().filter(|v| **v).count()
     }
     pub fn toggle(&mut self) {
         if let Some(result) = self.results.get(self.selected) {
-            if result.ok || result.detail.starts_with("rate limited") {
+            if Self::selectable(result) {
                 self.checked[self.selected] = !self.checked[self.selected];
                 self.message.clear();
             } else {
-                self.message =
-                    "That model did not answer. Retry the scan or choose another.".into();
+                self.message = match result.failure() {
+                    Some(FailureKind::NeedsCredits | FailureKind::NotChecked) => {
+                        "That model is paid and cannot be used yet. Tick one of the others.".into()
+                    }
+                    _ => "That model did not answer, so it cannot be ticked. Tick one that did, or press r to check again."
+                        .into(),
+                };
             }
         }
     }
     pub fn select_free(&mut self) {
-        let available = self.results.iter().filter(|r| r.free && r.ok).count();
-        self.message = if available > 12 {
-            format!(
-                "12 selected; {} more available. Scroll to choose.",
-                available - 12
-            )
-        } else {
-            String::new()
-        };
-        let mut remaining = 12;
+        self.message.clear();
+        let mut remaining = MAX_MEMBERS;
         for (checked, result) in self.checked.iter_mut().zip(&self.results) {
             *checked = remaining > 0 && result.free && result.ok;
             if *checked {
@@ -116,119 +323,461 @@ impl Picker {
         }
     }
     pub fn valid(&mut self) -> bool {
-        let count = self.checked.iter().filter(|v| **v).count();
-        if !(1..=12).contains(&count) {
+        if self.nothing_works() {
+            self.message = "No model answered yet, so there is nothing to save. Press r to try again, or Esc to change your key.".into();
+            return false;
+        }
+        let count = self.count();
+        if !(1..=MAX_MEMBERS).contains(&count) {
             self.message = format!(
-                "Selected {count}; choose 1 to 12 members. Space toggles; f selects free models."
+                "Selected {count}; choose 1 to {MAX_MEMBERS} members. Space ticks a model; f ticks every free one that answered."
             );
             return false;
         }
         true
     }
+
     pub fn render(&self, area: Rect, buffer: &mut Buffer) {
-        let available = usize::from(area.height.saturating_sub(9));
-        let start = self.selected.saturating_sub(available.saturating_sub(1));
-        let mut lines = vec![" Squad setup · Choose models".into(), "".into()];
-        if self.free_only {
-            lines.push(" Free-tier key: paid models need credits and start unticked.".into());
+        self.render_themed(&plain_theme(), area, buffer);
+    }
+
+    pub fn render_themed(&self, theme: &Theme, area: Rect, buffer: &mut Buffer) {
+        if self.nothing_works() {
+            return self.render_none(theme, area, buffer);
         }
-        for i in start..self.candidates.len().min(start + available) {
-            let c = &self.candidates[i];
-            let r = &self.results[i];
-            let state = if r.ok {
-                r.detail.clone()
-            } else if r.detail == "no access; needs credits" {
-                "needs credits".into()
-            } else {
-                r.detail
-                    .split([';', '('])
-                    .next()
-                    .unwrap_or(&r.detail)
-                    .trim()
-                    .into()
-            };
-            let note = c.note.as_deref().unwrap_or("");
-            let prefix = format!(
-                "{}({}) {:10} {:4} {} ",
-                if i == self.selected { ">" } else { " " },
-                if self.checked[i] { "x" } else { " " },
-                c.nick,
-                if r.price_known {
-                    if r.free { "FREE" } else { "PAID" }
-                } else {
-                    if c.free { "FREE?" } else { "?" }
-                },
-                state
-            );
-            let available = usize::from(area.width).saturating_sub(prefix.chars().count() + 2);
-            let note = clip_note(note, (available / 2).min(28));
-            let space =
-                available.saturating_sub(unicode_width::UnicodeWidthStr::width(note.as_str()));
-            let id = clip_model_id(&c.id, space);
-            lines.push(format!("{prefix}{id} {note}"));
+        let mut footer: Vec<(&str, &str)> = vec![("↑/↓", "Move"), ("Space", "Tick")];
+        if self.results.iter().any(|r| r.free && r.ok) {
+            footer.push(("f", "All free"));
         }
-        lines.push("".into());
-        if self
+        footer.extend([
+            ("Enter", "Save and open"),
+            ("r", "Retry scan"),
+            ("Esc", "Back"),
+            ("q", "Quit"),
+            ("?", "Help"),
+        ]);
+        let body = frame(
+            theme,
+            area,
+            buffer,
+            "Squad setup · 3 of 3 · Choose models",
+            &footer,
+        );
+        let width = usize::from(body.width);
+        let count = self.count();
+        let (free_n, paid_n) = self
             .checked
             .iter()
-            .zip(&self.results)
-            .any(|(checked, r)| *checked && r.free)
-        {
-            lines.push(FREE_NOTICE.into());
+            .zip(&self.candidates)
+            .filter(|(checked, _)| **checked)
+            .fold(
+                (0, 0),
+                |(f, p), (_, c)| if c.free { (f + 1, p) } else { (f, p + 1) },
+            );
+
+        // Bottom block: the highlighted row in full, then the ticked total and what it means.
+        let detail = self.detail(theme, width);
+        let notice = self.notice(theme, free_n, paid_n);
+        let message_rows = usize::from(!self.message.is_empty());
+        let bottom_rows = (detail.len() + 2 + message_rows) as u16;
+        let list_height = usize::from(body.height.saturating_sub(bottom_rows)).max(1);
+
+        // Display lines: a heading before each group, then its rows.
+        let mut display: Vec<(Option<usize>, Line<'static>)> = Vec::new();
+        let nick_width = self
+            .candidates
+            .iter()
+            .map(|c| c.nick.width())
+            .max()
+            .unwrap_or(4)
+            .clamp(4, 14);
+        let status_width = self
+            .results
+            .iter()
+            .map(|r| self.status_cell(theme, r).0.width())
+            .max()
+            .unwrap_or(4);
+        let mut last_free = None;
+        for i in 0..self.candidates.len() {
+            let free = self.candidates[i].free;
+            if last_free != Some(free) {
+                display.push((None, self.group_heading(theme, free)));
+                last_free = Some(free);
+            }
+            display.push((Some(i), self.row(theme, i, nick_width, status_width, width)));
         }
-        lines.push(
-            if self.message.is_empty() && self.results.iter().any(|r| !r.price_known) {
-                " ? = price unresolved; FREE? = catalog free, availability unconfirmed.".into()
-            } else {
-                self.message.clone()
-            },
+        let selected_line = display
+            .iter()
+            .position(|(i, _)| *i == Some(self.selected))
+            .unwrap_or(0);
+        let total = display.len();
+        let mut top = self.top.get().min(total.saturating_sub(list_height));
+        if selected_line < top {
+            top = selected_line;
+        }
+        if selected_line >= top + list_height {
+            top = selected_line + 1 - list_height;
+        }
+        // Reaching a group's first row shows its heading too.
+        if top > 0 && selected_line == top && display[top - 1].0.is_none() {
+            top -= 1;
+        }
+        self.top.set(top);
+        let shown: Vec<Line<'static>> = display
+            .iter()
+            .skip(top)
+            .take(list_height)
+            .map(|(_, line)| line.clone())
+            .collect();
+        Paragraph::new(shown).render(
+            Rect::new(body.x, body.y, body.width, list_height as u16),
+            buffer,
         );
-        lines.push(" ↑/↓ or j/k Move · Space Toggle · f All free · Enter Save and open".into());
-        lines.push(" r Retry scan · Esc Back · q Quit · ? Help".into());
-        Paragraph::new(lines.join("\n"))
+
+        // Detail, then totals.
+        let mut y = body.y + list_height as u16;
+        for line in &detail {
+            Paragraph::new(line.clone()).render(Rect::new(body.x, y, body.width, 1), buffer);
+            y += 1;
+        }
+        let rows_first = display
+            .iter()
+            .take(top)
+            .filter(|(i, _)| i.is_some())
+            .count();
+        let rows_last = rows_first
+            + display
+                .iter()
+                .skip(top)
+                .take(list_height)
+                .filter(|(i, _)| i.is_some())
+                .count();
+        let more_below = top + list_height < total;
+        let at_limit = count >= MAX_MEMBERS;
+        let left = format!("Selected {count} of {MAX_MEMBERS} (maximum {MAX_MEMBERS})");
+        let hint = if at_limit {
+            " · untick one to add another"
+        } else {
+            ""
+        };
+        let range = if total > list_height {
+            format!(
+                "showing {}–{} of {}{}{}",
+                rows_first + 1,
+                rows_last,
+                self.candidates.len(),
+                if top > 0 { " ▲" } else { "" },
+                if more_below { " ▼" } else { "" }
+            )
+        } else {
+            String::new()
+        };
+        let mut summary = vec![Span::styled(
+            left.clone(),
+            if count == 0 {
+                theme.error()
+            } else {
+                theme.chrome()
+            },
+        )];
+        let mut used = left.width();
+        if !hint.is_empty() && used + hint.width() + 3 + range.width() <= width {
+            summary.push(Span::styled(hint, theme.quiet_chrome()));
+            used += hint.width();
+        }
+        if !range.is_empty() && used + 3 + range.width() <= width {
+            summary.push(Span::raw(" ".repeat(width - used - range.width())));
+            summary.push(Span::styled(range, theme.quiet_chrome()));
+        }
+        Paragraph::new(Line::from(summary)).render(Rect::new(body.x, y, body.width, 1), buffer);
+        Paragraph::new(notice).render(Rect::new(body.x, y + 1, body.width, 1), buffer);
+        if message_rows == 1 {
+            Paragraph::new(Line::styled(self.message.clone(), theme.warning()))
+                .wrap(Wrap { trim: false })
+                .render(Rect::new(body.x, y + 2, body.width, 1), buffer);
+        }
+    }
+
+    fn group_heading(&self, theme: &Theme, free: bool) -> Line<'static> {
+        let text = if free {
+            "no cost; limited and not always reliable"
+        } else if self.free_only {
+            "need credits on your OpenRouter account"
+        } else {
+            "each message is charged to your OpenRouter credits"
+        };
+        Line::from(vec![
+            free_badge(theme, free),
+            Span::styled(format!("  {text}"), theme.quiet_chrome()),
+        ])
+    }
+
+    /// The status cell for a row: a symbol and a short word, so colour is never the only cue.
+    fn status_cell(&self, theme: &Theme, r: &PingResult) -> (String, Style) {
+        match r.failure() {
+            None => ("✓ ok".into(), theme.success()),
+            Some(FailureKind::Busy) => ("✗ busy".into(), theme.warning()),
+            Some(kind @ (FailureKind::NeedsCredits | FailureKind::NotChecked)) => {
+                (format!("○ {}", kind.short()), theme.quiet_chrome())
+            }
+            Some(kind) => (format!("✗ {}", kind.short()), theme.error()),
+        }
+    }
+
+    fn row(
+        &self,
+        theme: &Theme,
+        i: usize,
+        nick_width: usize,
+        status_width: usize,
+        width: usize,
+    ) -> Line<'static> {
+        let c = &self.candidates[i];
+        let r = &self.results[i];
+        let (status, status_style) = self.status_cell(theme, r);
+        let used = 6 + nick_width + 1 + 4 + 1 + status_width + 1;
+        let note_width = width.saturating_sub(used);
+        let note = c.note.clone().unwrap_or_else(|| short_name(&c.id));
+        let selected = i == self.selected;
+        let mut spans = vec![
+            Span::raw(format!(
+                "{} [{}] ",
+                if selected { ">" } else { " " },
+                if self.checked[i] { "x" } else { " " }
+            )),
+            Span::styled(
+                format!("{:nick_width$} ", fit(&c.nick, nick_width)),
+                theme.author(&c.nick, i),
+            ),
+            free_badge(theme, c.free),
+            Span::raw(" "),
+            Span::styled(format!("{status:status_width$} "), status_style),
+        ];
+        if note_width >= 10 {
+            spans.push(Span::styled(fit(&note, note_width), theme.quiet_chrome()));
+        }
+        if selected {
+            // One flat reversed bar: colours inside a reversed row turn into loud blocks, and
+            // the words (FREE, ok, not found) already carry the meaning.
+            let text: String = spans.iter().map(|s| s.content.as_ref()).collect();
+            let pad = width.saturating_sub(text.width());
+            return Line::styled(format!("{text}{}", " ".repeat(pad)), theme.selected());
+        }
+        Line::from(spans)
+    }
+
+    /// The highlighted model in full: its whole name, then one sentence about it and what to do.
+    fn detail(&self, theme: &Theme, width: usize) -> Vec<Line<'static>> {
+        let (Some(c), Some(r)) = (
+            self.candidates.get(self.selected),
+            self.results.get(self.selected),
+        ) else {
+            return vec![Line::raw(""), Line::raw("")];
+        };
+        let first = Line::from(vec![
+            Span::styled(c.nick.clone(), theme.author(&c.nick, self.selected)),
+            Span::styled(format!("  {}", c.id), theme.quiet_chrome()),
+        ]);
+        // One true sentence per kind that fits a single row at 80 columns, with the step that
+        // helps: here the next step is always in this picker (untick, tick another, r).
+        let sentence = match r.failure() {
+            None => format!(
+                "{}Answered in {} ms.",
+                c.note
+                    .as_deref()
+                    .map(|n| format!("{n}. "))
+                    .unwrap_or_default(),
+                r.latency_ms
+            ),
+            Some(FailureKind::NeedsCredits) => {
+                "Paid, and this key has no credits. Add some at openrouter.ai/credits.".into()
+            }
+            Some(FailureKind::NotChecked) => {
+                "Paid, not checked yet. Press r, then a, to include paid models.".into()
+            }
+            Some(FailureKind::Busy) => {
+                "Busy (rate limited) right now. You can still tick it; it clears soon.".into()
+            }
+            Some(FailureKind::NotFound) => {
+                "OpenRouter has no model by this name any more. Leave it unticked.".into()
+            }
+            Some(FailureKind::NoAccess) => {
+                "OpenRouter would not let your key use this model. Leave it unticked.".into()
+            }
+            Some(FailureKind::TimedOut) => {
+                "No answer in time. Leave it unticked, or press r to check again.".into()
+            }
+            Some(FailureKind::Other) => {
+                "OpenRouter returned an error. Leave it unticked, or press r to retry.".into()
+            }
+        };
+        let sentence = fit(&sentence, width);
+        let style = match r.failure() {
+            None => Style::default(),
+            Some(FailureKind::Busy) => theme.warning(),
+            Some(FailureKind::NeedsCredits | FailureKind::NotChecked) => theme.quiet_chrome(),
+            Some(_) => theme.error(),
+        };
+        vec![first, Line::styled(sentence, style)]
+    }
+
+    /// What ticking these means for the bill, said plainly.
+    fn notice(&self, theme: &Theme, free_n: usize, paid_n: usize) -> Line<'static> {
+        if paid_n > 0 {
+            Line::styled(
+                format!(
+                    "{paid_n} paid model{} ticked: every message to {} is charged to your OpenRouter credits.",
+                    if paid_n == 1 { "" } else { "s" },
+                    if paid_n == 1 { "it" } else { "them" }
+                ),
+                theme.warning(),
+            )
+        } else if free_n > 0 {
+            Line::styled(FREE_NOTICE, theme.quiet_chrome())
+        } else {
+            Line::raw("")
+        }
+    }
+
+    /// Nothing answered: say so, say why in the ways that apply, and offer only what can help.
+    fn render_none(&self, theme: &Theme, area: Rect, buffer: &mut Buffer) {
+        let body = frame(
+            theme,
+            area,
+            buffer,
+            "Squad setup · 3 of 3 · No models answered",
+            &[
+                ("r", "Retry scan"),
+                ("Esc", "Back to change key"),
+                ("q", "Quit"),
+                ("?", "Help"),
+            ],
+        );
+        let checked: Vec<&PingResult> = self
+            .results
+            .iter()
+            .filter(|r| r.failure().is_some())
+            .collect();
+        let answered_check = checked
+            .iter()
+            .filter(|r| {
+                !matches!(
+                    r.failure(),
+                    Some(FailureKind::NeedsCredits | FailureKind::NotChecked)
+                )
+            })
+            .count();
+        if self.candidates.is_empty() {
+            Paragraph::new(vec![
+                Line::from(vec![
+                    Span::styled("✗ ", theme.error()),
+                    Span::styled("There are no models to choose from yet.", theme.error()),
+                ]),
+                Line::raw(""),
+                Line::raw("Press r to fetch the list again. If it keeps happening, press Esc to check your key."),
+            ])
             .wrap(Wrap { trim: false })
-            .render(area, buffer);
+            .render(body, buffer);
+            return;
+        }
+        let mut lines = vec![
+            Line::from(vec![
+                Span::styled("✗ ", theme.error()),
+                Span::styled(
+                    format!(
+                        "None of the {answered_check} model{} Squad checked answered, so the room cannot open yet.",
+                        if answered_check == 1 { "" } else { "s" }
+                    ),
+                    theme.error(),
+                ),
+            ]),
+            Line::raw(""),
+        ];
+        let mut kinds: Vec<FailureKind> = Vec::new();
+        for r in &checked {
+            if let Some(kind) = r.failure()
+                && !kinds.contains(&kind)
+                && !matches!(kind, FailureKind::NeedsCredits | FailureKind::NotChecked)
+            {
+                kinds.push(kind);
+            }
+        }
+        for kind in &kinds {
+            let n = checked
+                .iter()
+                .filter(|r| r.failure() == Some(*kind))
+                .count();
+            lines.push(Line::from(vec![
+                Span::styled(format!("  {n:>2} "), theme.chrome()),
+                Span::styled(format!("{:<10}", kind.short()), theme.error()),
+                Span::raw(kind.sentence()),
+            ]));
+        }
+        if checked.len() > answered_check {
+            lines.push(Line::styled(
+                "Paid models were not tried: they need credits on your OpenRouter account.",
+                theme.quiet_chrome(),
+            ));
+        }
+        if !self.message.is_empty() {
+            lines.push(Line::styled(self.message.clone(), theme.warning()));
+        }
+        lines.push(Line::raw(""));
+        let cause = if kinds.contains(&FailureKind::NoAccess) {
+            "OpenRouter would not let this key use them. Press Esc to paste a different key, or check yours at openrouter.ai/keys."
+        } else if kinds.iter().all(|k| k.temporary()) {
+            "OpenRouter looks busy. Wait a minute, then press r to try again."
+        } else if kinds.contains(&FailureKind::NotFound) {
+            "The model list may be out of date, or OpenRouter is having trouble. Press r to try again in a minute; if it keeps happening, press Esc to check your key."
+        } else {
+            "Press r to try again. If it keeps happening, press Esc to check your key."
+        };
+        lines.push(Line::raw(cause));
+        Paragraph::new(lines)
+            .wrap(Wrap { trim: false })
+            .render(body, buffer);
     }
 }
 
-/// Keep a distinctive suffix and mark every truncation explicitly.
-fn clip_model_id(id: &str, width: usize) -> String {
-    let chars: Vec<_> = id.chars().collect();
-    if chars.len() <= width {
-        return id.into();
-    }
-    if width == 0 {
-        return String::new();
-    }
-    if width == 1 {
-        return "…".into();
-    }
-    let suffix = (width - 1).min(18);
-    chars[..width - 1 - suffix]
-        .iter()
-        .chain(std::iter::once(&'…'))
-        .chain(chars[chars.len() - suffix..].iter())
-        .collect()
+/// `nvidia/nemotron-3-nano:free` as `nemotron-3-nano`: what distinguishes it, when no note does.
+fn short_name(id: &str) -> String {
+    id.trim_start_matches('~')
+        .split_once('/')
+        .map_or(id, |(_, name)| name)
+        .split(':')
+        .next()
+        .unwrap_or(id)
+        .to_owned()
 }
 
-fn clip_note(note: &str, width: usize) -> String {
+/// Fit `text` in `width` columns, ending at a word and marking any cut with an ellipsis.
+fn fit(text: &str, width: usize) -> String {
     use unicode_width::UnicodeWidthChar;
-    if unicode_width::UnicodeWidthStr::width(note) <= width {
-        return note.into();
+    if text.width() <= width {
+        return text.to_owned();
     }
     if width == 0 {
         return String::new();
     }
-    let mut result = String::new();
+    let budget = width - 1;
+    let mut cut = 0;
     let mut used = 0;
-    for c in note.chars() {
-        let n = c.width().unwrap_or(0);
-        if used + n >= width {
+    let mut last_space = None;
+    for (index, c) in text.char_indices() {
+        let w = c.width().unwrap_or(0);
+        if used + w > budget {
             break;
         }
-        used += n;
-        result.push(c);
+        used += w;
+        cut = index + c.len_utf8();
+        if c == ' ' {
+            last_space = Some(index);
+        }
     }
-    result.push('…');
-    result
+    // Back up to the last whole word unless that would leave almost nothing.
+    let end = match last_space {
+        Some(space) if space * 2 >= cut => space,
+        _ => cut,
+    };
+    format!("{}…", text[..end].trim_end())
 }

@@ -151,7 +151,23 @@ fn flow_rows(text: &str, width: usize) -> Vec<String> {
     for source in crate::text::wrap(text, usize::MAX) {
         let text: String = source.cells.into_iter().map(|cell| cell.display).collect();
         let mut line = String::new();
-        for word in text.split_word_bounds() {
+        // A run of non-space characters is one word, so a model ID such as
+        // `nvidia/nemotron-3-ultra-550b-a55b:free` moves to the next line whole instead of
+        // being cut at its first hyphen; only a word wider than the line is split.
+        for word in text
+            .split_word_bounds()
+            .fold(Vec::<String>::new(), |mut words, piece| {
+                let space = piece.chars().all(char::is_whitespace);
+                match words.last_mut() {
+                    Some(last) if !space && !last.chars().all(char::is_whitespace) => {
+                        last.push_str(piece)
+                    }
+                    _ => words.push(piece.to_owned()),
+                }
+                words
+            })
+        {
+            let word = word.as_str();
             if !line.is_empty() && line.width() + word.width() > width {
                 output.push(line.trim_end().to_owned());
                 line.clear();

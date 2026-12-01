@@ -3,7 +3,7 @@ use super::super::{HelpContext, HelpTopic};
 pub static Startup: HelpTopic = HelpTopic {
     id: "startup",
     title: "Startup checklist",
-    summary: "Model aliases resolve, then /ping checks every model before the room opens. Retry with r, continue without failed members with c when allowed, or quit with q. Rate limits are temporary. Free models are limited and unreliable; FREE marks their roster entries. Ctrl+C exits.",
+    summary: "Squad asks every model for a short reply (/ping) before the room opens. Retry with r, continue without failed members with c when allowed, or quit with q. Rate limits are temporary: a busy model usually answers again in a minute. A model OpenRouter no longer has needs a replacement from squad setup. Free models are limited and unreliable; FREE marks them and PAID marks models that cost money. Ctrl+C exits.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Quit),
         super::super::bindings::hint(super::super::bindings::Action::Help),
@@ -61,14 +61,16 @@ pub static WizardKey: HelpTopic = HelpTopic {
         super::super::bindings::hint(super::super::bindings::Action::Help),
     ],
     commands: &[("squad setup", "Open guided setup")],
-    tips: &["No key is saved until you confirm the roster."],
+    tips: &[
+        "No key is saved until you confirm the roster. It is then saved in your settings file, readable only by you.",
+    ],
     see_also: &[HelpContext::ModelPicker],
 };
 #[allow(non_upper_case_globals)]
 pub static ModelPicker: HelpTopic = HelpTopic {
     id: "models",
     title: "Choose models",
-    summary: "/models opens the model picker. Arrows or j and k move; Space toggles; f selects working free models. Enter saves 1–12 members. r retries, Esc goes back, q quits. FREE means zero prompt and completion prices; free models are limited and unreliable. Paid scans need approval.",
+    summary: "/models opens the model picker. Arrows or j and k move; Space toggles; f selects working free models. Enter saves 1–12 members. r retries, Esc goes back, q quits. Free models are listed first and marked FREE: zero prompt and completion prices, but limited and unreliable. PAID models are charged to your OpenRouter credits and need credits to be ticked. The highlighted row shows the full model name and what to do about a failure. Paid scans need approval.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Quit),
         super::super::bindings::hint(super::super::bindings::Action::Help),
@@ -77,7 +79,10 @@ pub static ModelPicker: HelpTopic = HelpTopic {
         ("/models", "Choose models"),
         ("/ping", "Check model reachability"),
     ],
-    tips: &["A rate limit means busy, not broken. Wait and retry."],
+    tips: &[
+        "A rate limit means busy, not broken. Wait and retry.",
+        "If no model answers, r tries again and Esc goes back to change the key.",
+    ],
     see_also: &[HelpContext::WizardKey, HelpContext::Startup],
 };
 

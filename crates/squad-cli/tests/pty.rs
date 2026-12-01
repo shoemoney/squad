@@ -387,7 +387,9 @@ async fn master_close_during_startup_exits() {
         .await;
     let root = tempfile::tempdir().unwrap();
     let mut pty = Pty::spawn(root.path(), Some(&server), &[("SQUAD_TEST_NO_CTTY", "1")]);
-    pty.wait_for("startup", |s| s.contains("Resolving 3 models"));
+    pty.wait_for("startup", |s| {
+        s.contains("Checking that each model answers")
+    });
     pty.close_master();
     pty.wait_hangup();
 }
@@ -438,7 +440,9 @@ async fn startup_signals_discard_empty_new_sessions() {
     for (signal, code) in [("TERM", 143), ("HUP", 129), ("QUIT", 131), ("INT", 130)] {
         let root = tempfile::tempdir().unwrap();
         let mut pty = Pty::spawn(root.path(), Some(&server), &[]);
-        pty.wait_for("startup", |s| s.contains("Resolving 3 models"));
+        pty.wait_for("startup", |s| {
+            s.contains("Checking that each model answers")
+        });
         pty.signal(signal);
         assert_eq!(pty.wait_hangup().exit_code(), code);
         assert_restored(&pty);
@@ -943,7 +947,9 @@ async fn startup_draws_before_catalog_and_ctrl_c_cancels_and_restores() {
     let started = Instant::now();
     let mut pty = Pty::spawn(root.path(), Some(&provider), &[]);
     pty.wait_for("startup checklist", |s| {
-        s.contains("Resolving 3 models") && s.contains("Ctrl+C to quit") && s.contains("judge")
+        s.contains("Checking that each model answers")
+            && s.contains("Ctrl+C Quit")
+            && s.contains("judge")
     });
     // Leave scheduling slack in CI; the measured local first frame is reported
     // separately. A two-minute catalog must never gate terminal output.
@@ -987,7 +993,7 @@ async fn startup_reports_each_seat_before_the_last_probe_finishes() {
         ],
     );
     pty.wait_for("partial seat progress", |s| {
-        s.contains(&format!("✓ a → {MODEL}")) && s.contains("⏳ b") && s.contains("✓ judge")
+        s.contains("✓ a ") && s.contains(MODEL) && s.contains("· b ") && s.contains("✓ judge")
     });
     pty.wait_for("ready room", ready_screen);
     pty.send(b"\x03");
@@ -1286,10 +1292,10 @@ async fn wizard_free_path_and_room_picker_work_at_both_sizes() {
             s.contains("Choose models")
                 && s.contains("smartest free one")
                 && s.contains("FREE")
-                && s.contains("paid models need credits")
+                && s.contains("need credits")
         });
         let screen = pty.contents();
-        assert!(screen.contains("FREE") && screen.contains("paid models need credits"));
+        assert!(screen.contains("FREE") && screen.contains("need credits"));
         assert!(server.ping_requests().iter().all(|m| m.ends_with(":free")));
         onramp_capture(&format!("wizard-picker-{width}x{height}-{theme}"), &pty);
         pty.send(b"\r");
@@ -1379,10 +1385,10 @@ async fn wizard_all_failed_picker_has_retry_back_and_quit() {
     pty.wait_for("key wizard", |s| s.contains("Creating a key is free"));
     pty.send(b"fixture-key\r");
     pty.wait_for("failed picker", |s| {
-        s.contains("Choose models") && s.contains("not found")
+        s.contains("No models answered") && s.contains("not found")
     });
     pty.send(b"\r");
-    pty.wait_for("minimum selection remedy", |s| s.contains("choose 1 to 12"));
+    pty.wait_for("nothing to save remedy", |s| s.contains("nothing to save"));
     onramp_capture("wizard-all-failed-80x24", &pty);
     pty.send(b"\x1b");
     pty.wait_for("back to key", |s| {
@@ -1411,7 +1417,7 @@ async fn wizard_paid_scan_needs_consent_and_enforces_twelve_seats() {
     );
     pty.wait_for("key wizard", |s| s.contains("Creating a key is free"));
     pty.send(b"fixture-key\r");
-    pty.wait_for("paid scan consent", |s| s.contains("Include paid defaults"));
+    pty.wait_for("paid scan consent", |s| s.contains("Check paid models too"));
     assert!(server.ping_requests().is_empty());
     onramp_capture("paid-scan-consent-80x24", &pty);
     pty.send(b"a");
@@ -1419,9 +1425,9 @@ async fn wizard_paid_scan_needs_consent_and_enforces_twelve_seats() {
         s.contains("Choose models") && s.contains("PAID")
     });
     pty.wait_for("bounded default selection", |s| {
-        s.contains("12 selected") && s.contains("more available")
+        s.contains("Selected 12 of 12") && s.contains("maximum 12")
     });
-    assert_eq!(pty.contents().matches("(x)").count(), 12);
+    assert_eq!(pty.contents().matches("[x]").count(), 12);
     onramp_capture("paid-default-twelve-80x24", &pty);
     // Enter on the untouched default must work; no unticking workaround.
     pty.send(b"\r");
@@ -1459,7 +1465,7 @@ async fn wizard_paid_scan_needs_consent_and_enforces_twelve_seats() {
     );
     quit.wait_for("key", |s| s.contains("Creating a key is free"));
     quit.send(b"fixture-key\r");
-    quit.wait_for("consent", |s| s.contains("Include paid defaults"));
+    quit.wait_for("consent", |s| s.contains("Check paid models too"));
     quit.send(b"q");
     assert_eq!(quit.wait_exit().exit_code(), 130);
     assert!(!fresh.path().join(".config/squad/.env").exists());
@@ -1716,7 +1722,7 @@ async fn foreground_browser_opener_does_not_block_wizard_quit() {
         s.contains("Opening key page. Or copy:")
     });
     pty.send(b"?");
-    pty.wait_for("responsive help", |s| s.contains("Paste privately"));
+    pty.wait_for("responsive help", |s| s.contains("Paste your key"));
     squad_test_support::timeout(Duration::from_secs(5), "pty.rs::opener_pidfile", async {
         while !pidfile.exists() {
             tokio::time::sleep(Duration::from_millis(10)).await;

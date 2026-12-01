@@ -45,7 +45,7 @@ fn catalog_needs_no_key_or_session_and_all_three_switches_disable_updates() {
             String::from_utf8_lossy(&out.stderr)
         );
         let text = String::from_utf8(out.stdout).unwrap();
-        assert!(text.contains("catalog updates disabled"));
+        assert!(text.contains("updates are turned off"));
         assert!(text.contains("FREE [judge]"));
         assert!(!text.contains("openrouter/free"));
         assert!(!root.path().join(".local/share/squad").exists());
@@ -114,7 +114,7 @@ async fn doctor_online_off_switch_makes_no_catalog_requests() {
         ],
     );
     let text = String::from_utf8(out.stdout).unwrap();
-    assert!(text.contains("catalog updates disabled"), "{text}");
+    assert!(text.contains("updates are turned off"), "{text}");
     assert!(text.contains("OpenRouter key validity: PASS"), "{text}");
     assert_eq!(server.received_requests().await.unwrap().len(), 1);
 }
@@ -213,7 +213,7 @@ async fn keyless_catalog_uses_only_explicit_loopback_test_urls() {
     assert!(
         String::from_utf8(invalid.stdout)
             .unwrap()
-            .contains("updates disabled")
+            .contains("updates are turned off")
     );
     assert!(server.received_requests().await.unwrap().is_empty());
 }

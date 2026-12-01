@@ -364,7 +364,11 @@ fn ping_recovery_always_names_a_way_forward_at_both_sizes() {
                 text.contains("r Retry check") && text.contains("q Quit") && text.contains("Help")
             );
             assert_eq!(text.contains("c Continue"), can_continue);
-            assert!(text.contains("rate limited") && text.contains("timed out"));
+            // Each failure is named in its own words; models that answered are not described
+            // by a leftover failure sentence.
+            assert!(text.contains("rate limited"));
+            assert_eq!(text.contains("timed out"), !can_continue);
+            assert!(!text.contains("environment file"));
         }
     }
 }
@@ -422,5 +426,253 @@ fn room_ping_table_shows_all_thirteen_roles_and_close_control() {
                 && frame.contains("Esc Close")
                 && frame.contains("Help")
         );
+    }
+}
+
+/// Words that belong to the code, not to the person reading the screen.
+const INTERNAL: [&str; 7] = [
+    "hints",
+    "schema",
+    "environment file",
+    "env file",
+    "price unresolved",
+    "FREE?",
+    "unresolved",
+];
+
+fn screen_text(buffer: &ratatui::buffer::Buffer) -> String {
+    buffer.content.iter().map(|c| c.symbol()).collect()
+}
+
+fn result(nick: &str, free: bool, ok: bool, detail: &str) -> squad_core::ping::PingResult {
+    squad_core::ping::PingResult {
+        nick: nick.into(),
+        model: format!("vendor/{nick}-model:free"),
+        free,
+        price_known: true,
+        ok,
+        detail: detail.into(),
+        response: None,
+        latency_ms: 20,
+        cached_age_seconds: None,
+    }
+}
+
+fn candidates(nicks: &[(&str, bool)]) -> Vec<squad_protocol::roster::PickerCandidate> {
+    nicks
+        .iter()
+        .enumerate()
+        .map(
+            |(i, (nick, free))| squad_protocol::roster::PickerCandidate {
+                id: format!("vendor/{nick}-model:free"),
+                nick: (*nick).into(),
+                free: *free,
+                note: None,
+                order: i as u32,
+                hidden: false,
+            },
+        )
+        .collect()
+}
+
+#[test]
+fn nothing_answered_says_so_and_offers_only_what_can_help_in_every_theme() {
+    use squad_tui::fx::{ColorTier, ThemeMode};
+    for (tier, mode) in [
+        (ColorTier::TrueColor, ThemeMode::Dark),
+        (ColorTier::TrueColor, ThemeMode::Light),
+        (ColorTier::Ansi16, ThemeMode::Dark),
+        (ColorTier::NoColor, ThemeMode::Mono),
+    ] {
+        for (width, height) in [(80, 24), (140, 42)] {
+            let nicks = [("alpha", true), ("beta", true), ("gamma", false)];
+            let report = squad_core::ping::PingReport {
+                models: vec![
+                    result(
+                        "alpha",
+                        true,
+                        false,
+                        "not found; OpenRouter has no model with this name",
+                    ),
+                    result(
+                        "beta",
+                        true,
+                        false,
+                        "rate limited (not a broken model); wait and retry",
+                    ),
+                    result("gamma", false, false, "no access; needs credits"),
+                ],
+                notice: None,
+            };
+            // A busy model can still be ticked, so this is not yet a dead end.
+            let busy = squad_tui::wizard::Picker::new(candidates(&nicks), report, true);
+            assert!(!busy.nothing_works());
+            let report = squad_core::ping::PingReport {
+                models: vec![
+                    result(
+                        "alpha",
+                        true,
+                        false,
+                        "not found; OpenRouter has no model with this name",
+                    ),
+                    result(
+                        "beta",
+                        true,
+                        false,
+                        "not found; OpenRouter has no model with this name",
+                    ),
+                    result("gamma", false, false, "no access; needs credits"),
+                ],
+                notice: None,
+            };
+            let mut picker = squad_tui::wizard::Picker::new(candidates(&nicks), report, true);
+            assert!(picker.nothing_works());
+            let theme = squad_tui::theme::Theme::with_mode(tier, mode);
+            let area = ratatui::layout::Rect::new(0, 0, width, height);
+            let mut buffer = ratatui::buffer::Buffer::empty(area);
+            picker.render_themed(&theme, area, &mut buffer);
+            let text = screen_text(&buffer);
+            for needle in [
+                "No models answered",
+                "Retry scan",
+                "Esc Back to change key",
+                "q Quit",
+                "not found",
+            ] {
+                assert!(text.contains(needle), "{needle}: {text}");
+            }
+            // The normal picker's promises are gone: nothing can be saved or all-ticked.
+            assert!(!text.contains("Save and open") && !text.contains("All free"));
+            assert!(!text.contains("Selected 0"));
+            for word in INTERNAL {
+                assert!(!text.contains(word), "{word}: {text}");
+            }
+            assert!(!picker.valid());
+            assert!(picker.message.contains("nothing to save"));
+        }
+    }
+}
+
+#[test]
+fn first_run_screens_stay_readable_and_honest_in_mono_and_at_both_sizes() {
+    use squad_tui::fx::{ColorTier, ThemeMode};
+    let nicks = [("alpha", true), ("beta", true), ("gamma", false)];
+    let report = squad_core::ping::PingReport {
+        models: vec![
+            result("alpha", true, true, "ok (20 ms)"),
+            result(
+                "beta",
+                true,
+                false,
+                "not found; OpenRouter has no model with this name",
+            ),
+            result("gamma", false, false, "no access; needs credits"),
+        ],
+        notice: None,
+    };
+    let picker = squad_tui::wizard::Picker::new(candidates(&nicks), report, true);
+    for (tier, mode) in [
+        (ColorTier::NoColor, ThemeMode::Mono),
+        (ColorTier::TrueColor, ThemeMode::Dark),
+        (ColorTier::TrueColor, ThemeMode::Light),
+    ] {
+        let theme = squad_tui::theme::Theme::with_mode(tier, mode);
+        for (width, height) in [(80, 24), (140, 42)] {
+            let area = ratatui::layout::Rect::new(0, 0, width, height);
+            let mut buffer = ratatui::buffer::Buffer::empty(area);
+            picker.render_themed(&theme, area, &mut buffer);
+            let text = screen_text(&buffer);
+            // Free and paid, ok and failed are told apart by their words, never by hue.
+            for needle in [
+                "FREE",
+                "PAID",
+                "✓ ok",
+                "✗ not found",
+                "○ needs credits",
+                "Selected 1 of 12 (maximum 12)",
+                "Save and open",
+            ] {
+                assert!(
+                    text.contains(needle),
+                    "{needle} {mode:?} {width}x{height}: {text}"
+                );
+            }
+            // Free models come first, then paid: never interleaved.
+            assert!(text.find("alpha").unwrap() < text.find("gamma").unwrap());
+            for word in INTERNAL {
+                assert!(!text.contains(word), "{word}: {text}");
+            }
+            if tier == ColorTier::NoColor {
+                assert!(
+                    buffer
+                        .content
+                        .iter()
+                        .all(|c| c.fg == ratatui::style::Color::Reset
+                            && c.bg == ratatui::style::Color::Reset),
+                    "mono drew colour"
+                );
+            }
+            let mut key = ratatui::buffer::Buffer::empty(area);
+            squad_tui::wizard::render_key_themed(
+                &theme,
+                area,
+                &mut key,
+                9,
+                "Key rejected; create or paste another key.",
+                squad_tui::wizard::Tone::Problem,
+            );
+            let key_text = screen_text(&key);
+            assert!(key_text.contains("•••••••••") && key_text.contains("Key rejected"));
+            assert!(key_text.contains("Enter Check key") && key_text.contains("Esc Quit"));
+        }
+    }
+}
+
+#[test]
+fn saved_line_says_where_and_who_can_read_it() {
+    let line = squad_tui::startup::saved_line(std::path::Path::new("/srv/squad/settings.env"));
+    assert!(line.contains("/srv/squad/settings.env"));
+    if cfg!(unix) {
+        assert!(line.contains("Only you can read it"));
+    }
+}
+
+#[test]
+fn first_run_screens_never_panic_in_tiny_or_odd_terminals() {
+    use squad_tui::fx::{ColorTier, ThemeMode};
+    let nicks = [("alpha", true), ("beta", false)];
+    let report = squad_core::ping::PingReport {
+        models: vec![
+            result("alpha", true, true, "ok (20 ms)"),
+            result("beta", false, false, "no access; needs credits"),
+            result("judge", true, true, "ok (20 ms)"),
+        ],
+        notice: Some(squad_core::ping::FREE_NOTICE.into()),
+    };
+    let picker = squad_tui::wizard::Picker::new(candidates(&nicks), report.clone(), false);
+    let theme = squad_tui::theme::Theme::with_mode(ColorTier::TrueColor, ThemeMode::Dark);
+    for (width, height) in [
+        (1, 1),
+        (10, 3),
+        (29, 9),
+        (30, 10),
+        (45, 12),
+        (60, 14),
+        (200, 60),
+    ] {
+        let area = ratatui::layout::Rect::new(0, 0, width, height);
+        let mut buffer = ratatui::buffer::Buffer::empty(area);
+        picker.render_themed(&theme, area, &mut buffer);
+        squad_tui::wizard::render_key_themed(
+            &theme,
+            area,
+            &mut buffer,
+            400,
+            "A status line that is far longer than the terminal is wide, to be wrapped.",
+            squad_tui::wizard::Tone::Working,
+        );
+        squad_tui::startup::render_ping_failure_themed(&theme, &report, area, &mut buffer);
+        squad_tui::startup::render_ping_help_themed(&theme, area, &mut buffer);
+        squad_tui::startup::render_scan_help_themed(&theme, area, &mut buffer);
     }
 }

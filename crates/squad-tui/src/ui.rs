@@ -294,6 +294,30 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
             bindings::key(bindings::Action::Palette),
             bindings::help_quit_hint()
         );
+        // Paid models in the room are said plainly, once, before the first question.
+        let paid: Vec<String> = app
+            .session
+            .snapshot
+            .models
+            .iter()
+            .filter(|m| !m.free())
+            .filter_map(|m| match &m.nick {
+                squad_protocol::Actor::Member(n) => Some(n.to_string()),
+                squad_protocol::Actor::Judge => Some("judge".into()),
+                _ => None,
+            })
+            .collect();
+        // Only a mixed room needs it said: an all-paid room is plainly all paid.
+        let mixed = app.session.snapshot.models.iter().any(|m| m.free());
+        if mixed && !paid.is_empty() {
+            guide = format!(
+                "Paid: {} · every reply is charged to your OpenRouter credits\n{guide}",
+                paid.join(", ")
+            );
+        }
+        if let Some(saved) = &app.saved_notice {
+            guide = format!("{saved}\n{guide}");
+        }
         if app.tips_enabled
             && app.input.text().is_empty()
             && !app.completion_open
@@ -419,14 +443,27 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
     }
     let mut to_status = String::new();
     if let Some(pick) = &app.session.snapshot.context.pending_pick {
-        to_status.push_str(&format!(
-            " · Pick: {}",
-            pick.eligible
-                .iter()
-                .map(|n| format!("@{n}"))
-                .collect::<Vec<_>>()
-                .join(" ")
-        ));
+        // The names are on the pick card; the title only has to say what to do, and must not
+        // be cut off mid-name when many members are eligible.
+        let names = pick
+            .eligible
+            .iter()
+            .map(|n| format!("@{n}"))
+            .collect::<Vec<_>>()
+            .join(" ");
+        if names.chars().count() <= 24 {
+            to_status.push_str(&format!(" · Pick: {names}"));
+        } else {
+            to_status.push_str(&format!(
+                " · Pick: choose {} of {}",
+                if matches!(pick.mode, squad_protocol::parser::QuestionFirstMode::Grill) {
+                    "one"
+                } else {
+                    "two"
+                },
+                pick.eligible.len()
+            ));
+        }
     }
     for update in &app.pending_updates {
         let name = update.name.as_str();
@@ -795,7 +832,9 @@ fn subtract_graphics(row: Rect, graphics: &[Rect]) -> Vec<Rect> {
     pieces
 }
 fn participant_models(app: &App) -> Vec<crate::widgets::participants::ParticipantView> {
-    app.session
+    let any_free = app.session.snapshot.models.iter().any(|m| m.free());
+    let mut members: Vec<crate::widgets::participants::ParticipantView> = app
+        .session
         .snapshot
         .context
         .roster
@@ -877,6 +916,9 @@ fn participant_models(app: &App) -> Vec<crate::widgets::participants::Participan
                 .any(|m| m.nick == squad_protocol::Actor::Member(nick.clone()) && m.free())
             {
                 "FREE".into()
+            } else if any_free {
+                // In a mixed room the money is the thing to see: a paid member says PAID.
+                "PAID".into()
             } else {
                 crate::widgets::participants::short_version(&model)
             };
@@ -912,5 +954,10 @@ fn participant_models(app: &App) -> Vec<crate::widgets::participants::Participan
                 }),
             }
         })
-        .collect()
+        .collect();
+    // Paid members first in a mixed room, so a short sidebar never hides the ones that cost money.
+    if any_free {
+        members.sort_by_key(|m| m.version != "PAID");
+    }
+    members
 }
