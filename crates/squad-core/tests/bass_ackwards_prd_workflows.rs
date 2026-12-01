@@ -455,6 +455,7 @@ impl Harness {
                             )))
                             .collect();
                         let input = UserMessageInput {
+                            tournament_entry_tokens: None,
                             message_id: MessageId::from_event(id),
                             text: raw.parse().unwrap(),
                             quote: None,

@@ -99,6 +99,7 @@ pub fn steps(
                 calls: u32,
                 attempts: u32,
                 alternatives: Vec<String>| Step {
+        repair_extra: Some(2048),
         schema: schema_bytes(output_schema(&kind).expect("forge schema")),
         kind,
         target,

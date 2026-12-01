@@ -315,6 +315,7 @@ async fn controlled_run_count(
         rounds: 3,
     };
     let input = UserMessageInput {
+        tournament_entry_tokens: None,
         message_id: MessageId::new(),
         text: BRIEF.parse().unwrap(),
         quote: None,

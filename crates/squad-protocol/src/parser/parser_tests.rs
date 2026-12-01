@@ -130,7 +130,8 @@ fn every_spec_example() {
         let ctx = example_context(i);
         let before = format!("{ctx:?}");
         let input = case["input"].as_str().unwrap();
-        // Keep the original seven-mode contract and its 166-row snapshot frozen.
+        // Keep the original seven-mode inventory and 166-row snapshot; recovery
+        // diagnostics deliberately include current numeric next steps.
         // Current activation and export discovery are covered by new-mode tests.
         let result = with_mode_activation(false, || parse(input, &ctx));
         if let Some(error) = case.get("error") {

@@ -87,7 +87,7 @@ macro_rules! dead_ends { ($($v:ident),+ $(,)?) => {
     pub enum DeadEnd { $($v),+ }
     impl DeadEnd { pub const ALL: &'static [Self] = &[$(Self::$v),+]; }
 }; }
-dead_ends! { ScanConsent, WizardKey, ModelPicker, PingFailure, ContestFailure, NoJudge, CancelledReply, Error, Recipient, Validation, EmptyRoom, MissingKey, CapRefusal, Stopped, Failed, UnknownCommand, OfflineMember, Credentials, RateLimit, Provider, InvalidOutput, Accounting }
+dead_ends! { ScanConsent, WizardKey, ModelPicker, PingFailure, ContestFailure, ContextRefusal, MemberCount, ModelSelection, NoJudge, CancelledReply, Error, Recipient, Validation, EmptyRoom, MissingKey, CapRefusal, Stopped, Failed, UnknownCommand, OfflineMember, Credentials, RateLimit, Provider, InvalidOutput, Accounting }
 pub struct NextAction {
     pub message: String,
     pub keys: &'static [(&'static str, &'static str)],
@@ -107,6 +107,15 @@ pub fn next_action(state: DeadEnd) -> NextAction {
             "Retry with r, continue without failed members with c when available, or quit with q."
         }
         DeadEnd::ContestFailure => "Rerun the contest.",
+        DeadEnd::ContextRefusal => {
+            "Choose a computed smaller-roster or shorter-plan option when offered; /models changes the models. Esc cancels and keeps your draft."
+        }
+        DeadEnd::MemberCount => {
+            "Esc keeps your draft; add the required @members, then Enter retries. /models changes the roster."
+        }
+        DeadEnd::ModelSelection => {
+            "Esc keeps your draft; /models opens model selection. Choose available models with published input and output prices, then retry."
+        }
         DeadEnd::NoJudge => {
             "Chat works with two. Retry the scan in /models, or add credits. Draft kept for editing."
         }
@@ -126,7 +135,9 @@ pub fn next_action(state: DeadEnd) -> NextAction {
         DeadEnd::Accounting => {
             "Wait for accounting to settle, or press Esc to dismiss this notice. Cost unknown: pending is a held reserve, unknown counts calls without a final cost. Use /help participants for the budget terms before another run."
         }
-        DeadEnd::Error => "Read the error details; use /help for available actions.",
+        DeadEnd::Error => {
+            "Esc closes this notice and keeps your draft. Edit the draft, then Enter retries; /models changes the roster."
+        }
         DeadEnd::Recipient => "Add @all or a member name, then press Enter.",
         DeadEnd::Validation => "Correct the input using the error details, then press Enter.",
         DeadEnd::EmptyRoom => "Write @all and a question, then press Enter.",
@@ -274,7 +285,18 @@ pub fn classify_error(error: &squad_protocol::ErrorPayload) -> DeadEnd {
         | E::JUDGE_INVALID_MODE_OUTPUT
         | E::JUDGE_INVALID_VERDICT
         | E::JUDGE_INVALID_RANKING => DeadEnd::InvalidOutput,
+        E::COST_UNKNOWN if error.work_id.is_none() && error.recovery.is_some() => {
+            DeadEnd::ModelSelection
+        }
         E::COST_UNKNOWN => DeadEnd::Accounting,
+        E::CONTEXT_TOO_LARGE => DeadEnd::ContextRefusal,
+        E::MODEL_UNAVAILABLE | E::MODEL_PARAMETER_UNSUPPORTED => DeadEnd::ModelSelection,
+        E::TOURNAMENT_ENTRANTS_REQUIRED
+        | E::GRILL_PARTICIPANTS_REQUIRED
+        | E::CENSUS_PARTICIPANTS_REQUIRED
+        | E::CROSSCHECK_PARTICIPANTS_REQUIRED
+        | E::SURVEY_PARTICIPANTS_REQUIRED
+        | E::PROBE_PARTICIPANTS_REQUIRED => DeadEnd::MemberCount,
         E::DAILY_MAX_REACHED => DeadEnd::CapRefusal,
         E::INVALID_COMMAND => DeadEnd::UnknownCommand,
         E::RECIPIENT_REQUIRED | E::UNKNOWN_RECIPIENT => DeadEnd::Recipient,

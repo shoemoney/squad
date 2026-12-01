@@ -227,6 +227,7 @@ pub fn prepare(
                         0
                     };
                     steps.push(super::bounds::Step {
+                        repair_extra: Some(2048),
                         kind: w.kind.clone(),
                         target: w.target.to_string(),
                         alternatives: vec![],

@@ -1,23 +1,23 @@
 ┏ Squad setup · 3 of 3 · Choose models ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃   [ ] particle       FREE ✗ not found        new, quick, lightly tested      ┃
-┃   [ ] flint          FREE ✗ not found        built for coding                ┃
-┃   [ ] nano           FREE ✗ not found        open model, small and fast      ┃
-┃   [ ] gemma_26b      FREE ✗ not found        open model, smart               ┃
+┃   [ ] flint          FREE ✗ not found        OpenRouter has no model by…     ┃
+┃   [ ] nano           FREE ✗ not found        OpenRouter has no model by…     ┃
+┃   [ ] gemma_26b      FREE ✗ not found        OpenRouter has no model by…     ┃
 ┃ PAID  each message is charged to your OpenRouter credits                     ┃
-┃   [ ] claude         PAID ✓ ok               strong general reasoning        ┃
-┃   [ ] fable          PAID ✓ ok               built for coding                ┃
-┃   [ ] openai         PAID ✓ ok               general chat and reasoning      ┃
-┃   [ ] gemini         PAID ✓ ok               reads images, quick replies     ┃
-┃   [ ] grok           PAID ✓ ok               general chat and reasoning      ┃
-┃   [ ] muse           PAID ✓ ok               open model, creative writing    ┃
-┃ > [x] perplexity     PAID ✓ ok               searches the web                ┃
-┃ perplexity  perplexity/sonar-pro-search                                      ┃
-┃ searches the web. Answered in 360 ms.                                        ┃
-┃ Selected 1 of 12 (maximum 12)                           showing 6–16 of 16 ▲ ┃
+┃   [ ] claude         PAID ✓ answered         about $0.002 per reply          ┃
+┃   [ ] fable          PAID ✓ answered         about $0.002 per reply          ┃
+┃   [ ] openai         PAID ✓ answered         about $0.002 per reply          ┃
+┃   [ ] gemini         PAID ✓ answered         about $0.002 per reply          ┃
+┃   [ ] grok           PAID ✓ answered         about $0.002 per reply          ┃
+┃   [ ] muse           PAID ✓ answered         about $0.002 per reply          ┃
+┃ > [x] perplexity     PAID ✓ answered         about $0.027 per reply          ┃
+┃ perplexity  OpenRouter ID: perplexity/sonar-pro-search                       ┃
+┃ searches the web. Answered in 357 ms.                                        ┃
+┃ 1 ticked. You can tick up to 12. 6 more models above ↑                       ┃
 ┃ 0 free + 1 paid model ticked: each message costs money.                      ┃
 ┃ One model can chat. Tournaments need three entrants.                         ┃
 ┃ Debates need two speakers and a separate judge. Tick another,                ┃
 ┃ or press Enter to continue with one.                                         ┃
+┃ Ticked replies: about $0.027; 500 input + 500 output tokens each.            ┃
 ┃                                                                              ┃
 ┃ ↑/↓ Move · Space Tick · Enter Save and open · r Retry scan · Esc Back        ┃
 ┃ q Quit · ? Help                                                              ┃

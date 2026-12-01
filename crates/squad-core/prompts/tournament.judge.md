@@ -6,7 +6,8 @@ a stable participant. Do not infer names, models, or prior placements.
 
 Assess how well each answer satisfies the prompt, the support for its
 claims, feasibility where relevant, and material weaknesses.
-Give each entrant an integer score from 1 to 10 and a one-line critique.
+Give each entrant an integer score from 1 to 10 and a one-line critique
+under 200 characters (at most 1,024 JSON-encoded bytes).
 
 Return a strict ordering from best to worst with no tied placements.
 Scores may be equal, but the ordering must still distinguish every

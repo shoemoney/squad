@@ -1250,8 +1250,8 @@
     "row": 83,
     "input": "@grok @gemini $tournament Design a useful CLI",
     "condition": "None",
-    "description": "`$tournament needs at least three entrants.`",
-    "error": "$tournament needs at least three entrants.",
+    "description": "`Tournament needs at least 3 entrants; 2 selected. Add @members or choose them in /models; Esc cancels and keeps your draft.`",
+    "error": "Tournament needs at least 3 entrants; 2 selected. Add @members or choose them in /models; Esc cancels and keeps your draft.",
     "code": "TOURNAMENT_ENTRANTS_REQUIRED",
     "span": {
       "end": 45,
@@ -1263,7 +1263,7 @@
     "input": "@grok @grok @gemini $tournament Design a useful CLI",
     "condition": "None",
     "description": "Same entrant-count error.",
-    "error": "$tournament needs at least three entrants.",
+    "error": "Tournament needs at least 3 entrants; 2 selected. Add @members or choose them in /models; Esc cancels and keeps your draft.",
     "code": "TOURNAMENT_ENTRANTS_REQUIRED",
     "span": {
       "end": 51,

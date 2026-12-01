@@ -66,6 +66,7 @@ fn core_snapshot_and_feed_use_the_same_reducer() {
         },
         content: EnvelopePayload::UserMessage(UserMessage {
             input: UserMessageInput {
+                tournament_entry_tokens: None,
                 message_id,
                 text: Text::new("@a fixture").unwrap(),
                 quote: None,

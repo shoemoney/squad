@@ -5,24 +5,24 @@ expression: output
  SQUAD   /   main   ·   many minds, one room
 $0.42 ▰▒▱▱▱▱▱▱ $2.00 · pending $0.16 · remaining $1.42
 claude · claude- claude vs openai · Round 3 of 3 · total 24 : 21
-idle W0 L0       │Round 3 / 3 · Closing ────────────────────────────────────────
+ready            │Round 3 / 3 · Closing ────────────────────────────────────────
 fable · claude-f │▌  @claude
-idle W0 L0       │▌  Closing: start with one source of truth. Commit receipts,
+ready            │▌  Closing: start with one source of truth. Commit receipts,
 openai · gpt-sol │▌  usage, and final outcomes atomically. Replay reconstructs
-idle W0 L0       │▌  the room without replaying celebrations. I accept the
+ready            │▌  the room without replaying celebrations. I accept the
 gemini · 4-neon  │▌  input-first scheduler as part of the delivery contract:
-idle W0 L0       │▌  durability is the foundation, and latency is how people
+ready            │▌  durability is the foundation, and latency is how people
 grok · grok-late │▌  experience it.
-idle W0 L0       │▌  @openai
+ready            │▌  @openai
 muse · muse-wond │▌  Closing: make both promises observable. Track commit
-idle W0 L0       │▌  receipts and p99 draw time in the same rehearsal. Fail
+ready            │▌  receipts and p99 draw time in the same rehearsal. Fail
 perplexity · son │▌  the release if either regresses. Keep the writer small,
-idle W0 L0       │▌  keep input immediate, and let a deterministic demo prove
+ready            │▌  keep input immediate, and let a deterministic demo prove
                  │▌  the product before a real provider is connected.
                  │Round 3 · claude  8 :  7 openai · tally 24 : 21
                  │Round tally
                  │claude 24 [━━━━━━━━━━━━━━━━━━━━━━━━] 21 openai
 
-─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+─ Input · To squad ─────────────────────────────────────────────────────────────
 > @all your question…  ·  F1 help
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

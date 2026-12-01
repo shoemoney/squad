@@ -213,13 +213,62 @@ pub async fn stream_attempt(
     let authorized_deadline = grant.deadline.map(|deadline| {
         tokio::time::Instant::now() + (deadline - chrono::Utc::now()).to_std().unwrap_or_default()
     });
+    let ExecutionPolicy::SingleAttempt(class) = request.policy else {
+        unreachable!("attempt policy")
+    };
+    let limits_text = class.footer(request.supports_reasoning);
+    let initial_silence = class.silent_ms(request.supports_reasoning) / 1000;
     let mut stream = client.stream_until(request, cancel.clone(), authorized_deadline);
+    let mut last_activity = tokio::time::Instant::now();
+    let mut got_activity = false;
+    let mut warned = false;
+    let mut progress_tick = tokio::time::interval_at(
+        last_activity + std::time::Duration::from_secs(15),
+        std::time::Duration::from_secs(15),
+    );
+    progress_tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     let mut content = String::new();
     let mut finish = None;
     let mut chunk_index = 0;
     let mut retry_after = None;
     let mut error = TransportError::Disconnected;
-    while let Some(event) = stream.next().await {
+    loop {
+        let event = tokio::select! {
+            biased;
+            event = stream.next() => { let Some(event) = event else { break; }; event },
+            _ = progress_tick.tick() => {
+                let silent = last_activity.elapsed().as_secs();
+                let bound = if got_activity { constants::IDLE_TIMEOUT_MS / 1000 } else { initial_silence };
+                if silent >= bound / 2 {
+                    let warning = if grant.work.target.to_string().len() > 24 {
+                        format!("{}: silent for {silent}s; limit {bound}s", grant.work.target)
+                    } else {
+                        format!("{}: no response for {silent}s; stops at {bound}s", grant.work.target)
+                    };
+                    provider_status(context, grant, true, format!("{warning}\n{}", limits_text.lines().skip(1).collect::<Vec<_>>().join("\n"))).await?;
+                    warned = true;
+                }
+                continue;
+            }
+        };
+        if matches!(
+            event,
+            StreamEvent::Activity
+                | StreamEvent::AttemptStarted { .. }
+                | StreamEvent::RateLimitWait { .. }
+        ) {
+            last_activity = tokio::time::Instant::now();
+            if matches!(event, StreamEvent::AttemptStarted { .. }) {
+                got_activity = false;
+            }
+            if matches!(event, StreamEvent::Activity) {
+                got_activity = true;
+            }
+            if warned {
+                provider_status(context, grant, true, limits_text.clone()).await?;
+                warned = false;
+            }
+        }
         match event {
             StreamEvent::AttemptStarted { attempt } if attempt != 1 => {
                 error = TransportError::InvalidConfiguration;
@@ -352,6 +401,11 @@ pub async fn stream_attempt(
                 });
             }
             StreamEvent::AttemptFailed { error: failure, .. } => {
+                if failure.provider_raw().is_some() || failure.http_status().is_some() {
+                    account.record.provider_metadata.insert("provider_error".into(), serde_json::json!({
+                        "status": failure.http_status(), "message": failure.provider_reason(), "raw": failure.provider_raw(), "sizeRejected": failure.size_rejected(),
+                    }));
+                }
                 error = failure;
                 break;
             }
@@ -408,9 +462,9 @@ pub async fn failed_with(
     transport: Option<&TransportError>,
 ) -> Result<(), ReaderError> {
     let (provider_status, provider_message) = match transport {
-        Some(TransportError::HttpMessage { status, message }) => {
-            (Some(*status), Some(message.clone()))
-        }
+        Some(
+            error @ (TransportError::HttpMessage { .. } | TransportError::ProviderResponse { .. }),
+        ) => (error.http_status(), error.provider_raw().map(str::to_owned)),
         Some(
             error @ (TransportError::EmptyResponse(_)
             | TransportError::FirstTokenTimeout { .. }
@@ -420,16 +474,38 @@ pub async fn failed_with(
         Some(TransportError::Provider(Some(status))) => (Some(*status), None),
         _ => (None, None),
     };
-    let text = if let Some(
+    let rejected = transport.is_some_and(|error| error.request_rejected() || error.size_rejected());
+    let retryable =
+        grant.work.kind == WorkKind::Reply && !rejected && code != ErrorCode::CONTEXT_TOO_LARGE;
+    let text = if rejected {
+        format!(
+            "{}'s provider rejected the request: {}",
+            grant.work.target,
+            transport
+                .and_then(TransportError::provider_reason)
+                .map(str::to_owned)
+                .unwrap_or_else(|| format!("HTTP {}", provider_status.unwrap_or(400)))
+        )
+    } else if let Some(
         error @ (TransportError::FirstTokenTimeout { .. } | TransportError::IdleTimeout),
     ) = transport
     {
         format!("{} {error}.", grant.work.target)
     } else {
         match (provider_status, &provider_message) {
-            (Some(status), Some(message)) => format!("{code:?} (HTTP {status}): {message}"),
+            (Some(status), Some(message)) => format!(
+                "{code:?} (HTTP {status}): {}",
+                transport
+                    .and_then(TransportError::provider_reason)
+                    .unwrap_or(message)
+            ),
             (Some(status), None) => format!("{code:?} (HTTP {status})"),
-            (None, Some(message)) => format!("{code:?}: {message}"),
+            (None, Some(message)) => format!(
+                "{code:?}: {}",
+                transport
+                    .and_then(TransportError::provider_reason)
+                    .unwrap_or(message)
+            ),
             _ => format!("{code:?}"),
         }
     };
@@ -445,19 +521,20 @@ pub async fn failed_with(
                 error: ErrorPayload {
                     code,
                     text: Text::new(text).expect("error code"),
-                    retryable: grant.work.kind == WorkKind::Reply,
+                    retryable,
                     related_event_id: Some(grant.work.trigger_event_id),
                     work_id: Some(grant.work.work_id),
                     debate_id: grant.work.debate_id,
                     case_id: grant.work.case_id,
                     earliest_cursor: None,
-                    retry_action: (grant.work.kind == WorkKind::Reply).then_some(RetryAction {
+                    retry_action: retryable.then_some(RetryAction {
                         kind: RetryKind::Retry,
                         work_id: grant.work.work_id,
                     }),
                     contest_id: grant.work.contest_id,
                     provider_status,
                     provider_message,
+                    recovery: None,
                 },
             })
             .await,

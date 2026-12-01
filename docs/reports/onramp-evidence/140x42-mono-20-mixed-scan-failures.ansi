@@ -1,26 +1,26 @@
-[1m┏[7m Model check needs attention [0;1m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+[1m┏ Model check needs attention ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃[0m 0 models answered; 10 did not.                                                                                                           [1m┃
 ┃[0m                                                                                                                                          [1m┃
 ┃[0m [1mnot found: [0mOpenRouter has no model by this name any more.                                                                                [1m┃
-┃[0m [2m  ernie, judge[0m                                                                                                                           [1m┃
+┃[0m [2m  the judge (ernie), ernie[0m                                                                                                               [1m┃
 ┃[0m [1mno access: [0mOpenRouter would not let your key use this model.                                                                             [1m┃
 ┃[0m [2m  super[0m                                                                                                                                  [1m┃
-┃[0m [1merror: [0mOpenRouter returned an error for this model.                                                                                      [1m┃
-┃[0m [2m  ultra, gemma, particle, flint, nano, gemma_26b[0m                                                                                         [1m┃
-┃[0m [1mbusy: [0mOpenRouter says this model is busy (rate limited) right now.                                                                       [1m┃
+┃[0m [1munavailable now: [0mTemporarily unavailable. Wait a minute, then retry.                                                                     [1m┃
+┃[0m [2m  ultra[0m                                                                                                                                  [1m┃
+┃[0m [1mrequest limit: [0mOpenRouter says this model is busy (rate limited) right now.                                                              [1m┃
 ┃[0m [2m  lightning[0m                                                                                                                              [1m┃
+┃[0m [1mrequest rejected: [0mRequest rejected. Choose another model or check your key.                                                              [1m┃
+┃[0m [2m  gemma[0m                                                                                                                                  [1m┃
+┃[0m [1mtimed out: [0mThe model did not answer in time.                                                                                             [1m┃
+┃[0m [2m  particle[0m                                                                                                                               [1m┃
+┃[0m [1mmodel overloaded: [0mOverloaded right now. Wait a minute, then retry.                                                                       [1m┃
+┃[0m [2m  flint[0m                                                                                                                                  [1m┃
+┃[0m [1mno reason given: [0mOpenRouter gave no reason (code 502). Retry or choose another model.                                                    [1m┃
+┃[0m [2m  nano, gemma_26b[0m                                                                                                                        [1m┃
 ┃[0m                                                                                                                                          [1m┃
 ┃[0m [1m> Enter/r  Retry the check[0m                                                                                                               [1m┃
 ┃[0m   m        Choose different models                                                                                                       [1m┃
 ┃[0m   q/Esc    Quit                                                                                                                          [1m┃
-┃[0m                                                                                                                                          [1m┃
-┃[0m                                                                                                                                          [1m┃
-┃[0m                                                                                                                                          [1m┃
-┃[0m                                                                                                                                          [1m┃
-┃[0m                                                                                                                                          [1m┃
-┃[0m                                                                                                                                          [1m┃
-┃[0m                                                                                                                                          [1m┃
-┃[0m                                                                                                                                          [1m┃
 ┃[0m                                                                                                                                          [1m┃
 ┃[0m                                                                                                                                          [1m┃
 ┃[0m                                                                                                                                          [1m┃

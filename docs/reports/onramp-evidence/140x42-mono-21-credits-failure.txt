@@ -1,8 +1,8 @@
 ┏ Model check needs attention ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ 0 models answered; 10 did not.                                                                                                           ┃
 ┃                                                                                                                                          ┃
-┃ needs credits: OpenRouter says your account needs credits.                                                                               ┃
-┃   ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b, judge                                                         ┃
+┃ needs credits: OpenRouter blocks all models, free ones included, while your account balance is negative. Add credits.                    ┃
+┃   the judge (ernie), ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b                                             ┃
 ┃                                                                                                                                          ┃
 ┃ > Enter/r  Retry the check                                                                                                               ┃
 ┃   m        Choose different models                                                                                                       ┃

@@ -3,8 +3,7 @@ use super::types::{AttemptDecision, AttemptState, FrozenModel};
 use squad_protocol::*;
 use std::collections::{BTreeMap, BTreeSet};
 
-pub const NO_ELIGIBLE_JUDGE: &str =
-    "A debate needs a judge that is not debating. Add a third model with /models.";
+pub const NO_ELIGIBLE_JUDGE: &str = "A debate needs a judge that is not debating. Add a third model with /models. Eligible judges: 0; required: 1 for 2 debaters.";
 
 pub fn select_model(
     default: &FrozenModel,

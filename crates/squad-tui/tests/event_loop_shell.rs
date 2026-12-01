@@ -253,6 +253,7 @@ async fn working_indicator_observes_replies_through_the_real_event_loop() {
             let content = if actor == Actor::Me {
                 EnvelopePayload::UserMessage(UserMessage {
                     input: UserMessageInput {
+                        tournament_entry_tokens: None,
                         message_id: question,
                         text: Text::new("@alpha hello").unwrap(),
                         quote: None,

@@ -1,22 +1,22 @@
 ┏ Squad setup · 3 of 3 · Choose models ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ FREE  no cost; limited and not always reliable                                                                                           ┃
-┃   [ ] ernie          FREE ✗ not found        smartest free one                                                                           ┃
-┃   [ ] super          FREE ✗ no access        reads images and video                                                                      ┃
-┃   [ ] ultra          FREE ✗ error            big open model, popular                                                                     ┃
-┃ > [ ] lightning      FREE ✗ busy             open model, fast                                                                            ┃
-┃   [ ] gemma          FREE ✗ error            Google open model, good chat                                                                ┃
-┃   [ ] particle       FREE ✗ error            new, quick, lightly tested                                                                  ┃
-┃   [ ] flint          FREE ✗ error            built for coding                                                                            ┃
-┃   [ ] nano           FREE ✗ error            open model, small and fast                                                                  ┃
-┃   [ ] gemma_26b      FREE ✗ error            open model, smart                                                                           ┃
+┃   [ ] ernie          FREE ✗ not found        OpenRouter has no model by this name any more.                                              ┃
+┃   [ ] super          FREE ✗ no access        OpenRouter would not let your key use this model.                                           ┃
+┃   [ ] ultra          FREE ✗ unavailable now  Temporarily unavailable. Wait a minute, then retry.                                         ┃
+┃ > [ ] lightning      FREE ✗ request limit    OpenRouter says this model is busy (rate limited) right now.                                ┃
+┃   [ ] gemma          FREE ✗ request rejected Request rejected. Choose another model or check your key.                                   ┃
+┃   [ ] particle       FREE ✗ timed out        The model did not answer in time.                                                           ┃
+┃   [ ] flint          FREE ✗ model overloaded Overloaded right now. Wait a minute, then retry.                                            ┃
+┃   [ ] nano           FREE ✗ no reason (502)  OpenRouter gave no reason (code 502). Retry or choose another model.                        ┃
+┃   [ ] gemma_26b      FREE ✗ no reason (502)  OpenRouter gave no reason (code 502). Retry or choose another model.                        ┃
 ┃ PAID  need credits on your OpenRouter account                                                                                            ┃
-┃   [ ] claude         PAID ○ needs credits    strong general reasoning                                                                    ┃
-┃   [ ] fable          PAID ○ needs credits    built for coding                                                                            ┃
-┃   [ ] openai         PAID ○ needs credits    general chat and reasoning                                                                  ┃
-┃   [ ] gemini         PAID ○ needs credits    reads images, quick replies                                                                 ┃
-┃   [ ] grok           PAID ○ needs credits    general chat and reasoning                                                                  ┃
-┃   [ ] muse           PAID ○ needs credits    open model, creative writing                                                                ┃
-┃   [ ] perplexity     PAID ○ needs credits    searches the web                                                                            ┃
+┃   [ ] claude         PAID ○ needs credits    about $0.002 per reply                                                                      ┃
+┃   [ ] fable          PAID ○ needs credits    about $0.002 per reply                                                                      ┃
+┃   [ ] openai         PAID ○ needs credits    about $0.002 per reply                                                                      ┃
+┃   [ ] gemini         PAID ○ needs credits    about $0.002 per reply                                                                      ┃
+┃   [ ] grok           PAID ○ needs credits    about $0.002 per reply                                                                      ┃
+┃   [ ] muse           PAID ○ needs credits    about $0.002 per reply                                                                      ┃
+┃   [ ] perplexity     PAID ○ needs credits    about $0.027 per reply                                                                      ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
@@ -33,10 +33,10 @@
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
-┃                                                                                                                                          ┃
-┃ lightning  nvidia/nemotron-3.5-lightning:free                                                                                            ┃
+┃ lightning  OpenRouter ID: nvidia/nemotron-3.5-lightning:free                                                                             ┃
 ┃ Busy (rate limited) right now. You can still tick it; it clears soon.                                                                    ┃
-┃ Selected 0 of 12 (maximum 12)                                                                                                            ┃
+┃ 0 ticked. You can tick up to 12.                                                                                                         ┃
+┃ Prices per reply: 500 input + 500 output tokens (about 375 words each).                                                                  ┃
 ┃                                                                                                                                          ┃
-┃ ↑/↓ Move · Space Tick · Enter Tick models first · r Retry scan · Esc Back · q Quit · ? Help                                              ┃
+┃ ↑/↓ Move · Space Tick · r Retry scan · Esc Back · q Quit · ? Help                                                                        ┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

@@ -1,6 +1,4 @@
 ┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃                                    SQUAD                                     ┃
-┃                                                                              ┃
 ┃ Checking that each model answers…  10 of 10 · 0.1s                           ┃
 ┃                                                                              ┃
 ┃ Model list is up to date.                                                    ┃
@@ -14,8 +12,10 @@
 ┃   [ ] flint          FREE ✓ answered (checked 0 min ago)                     ┃
 ┃   [ ] nano           FREE ✓ answered (checked 0 min ago)                     ┃
 ┃   [ ] gemma_26b      FREE ✓ answered (checked 0 min ago)                     ┃
-┃   [ ] judge          FREE ✓ answered (checked 0 min ago)                     ┃
+┃   [ ] judge (ernie)  FREE ✓ answered (checked 0 min ago)                     ┃
 ┃ Free models cost nothing. They may be busy or unavailable.                   ┃
+┃                                                                              ┃
+┃                                                                              ┃
 ┃                                                                              ┃
 ┃                                                                              ┃
 ┃                                                                              ┃

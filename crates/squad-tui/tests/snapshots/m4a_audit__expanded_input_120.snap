@@ -5,14 +5,14 @@ expression: "draw(&mut app, width, height)"
  SQUAD   /   main   ·   many minds, one room
 Free · paid requests disabled · request limits apply
 alpha                ╭ Start here ──────────────────────────────────────────────────────────────╮
-idle W0 L0           │ Ask everyone: @all <question>                                            │
-n/a tok · n/a        │ Ask one: @alpha …                                                        │
-beta                 │ Run a contest: type $ to see 18 modes                                    │
-idle W0 L0           │ Ctrl+P commands · F1 help · Ctrl+C quit                                  │
-n/a tok · n/a        ╰──────────────────────────────────────────────────────────────────────────╯
-gamma
-idle W0 L0
-n/a tok · n/a
+ready                │ Ask everyone: @all <question>                                            │
+beta                 │ Ask one: @alpha …                                                        │
+ready                │ Run a contest: type $ to see 18 modes                                    │
+gamma                │ Ctrl+P commands · F1 help · Ctrl+C quit                                  │
+ready                ╰──────────────────────────────────────────────────────────────────────────╯
+
+
+
 
 
 
@@ -30,7 +30,7 @@ Next: Write @all and a question, then press Enter.
 
 
 
-─ Input · To squad · quotes 0 ───────────────────────────────────────────────────────────────────────────── line 10/10 ─
+─ Input · To squad ──────────────────────────────────────────────────────────────────────────────────────── line 10/10 ─
 > line 1
   line 2
   line 3

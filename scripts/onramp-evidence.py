@@ -82,25 +82,33 @@ class Provider:
                 if ping:
                     time.sleep(8.0 if owner.mode == 'scan-error-progress' and 'lightning' in model else owner.delay)
                 error = None
+                reason = 'Synthetic offline fixture failure'
                 if self.path.endswith('/key') and (owner.mode == 'bad' or BAD_KEY in self.headers.get('Authorization', '')):
                     error = 401
-                if ping and owner.mode == 'scan-error-progress' and 'lightning' not in model: error = 500
+                if ping and owner.mode == 'scan-error-progress' and 'lightning' not in model: error = 502
                 if ping and owner.mode == 'all-fail': error = 404
-                if ping and owner.mode == 'scan-credits': error = 402
+                if ping and owner.mode == 'scan-credits':
+                    error, reason = 402, 'Account balance is negative'
                 if ping and owner.mode == 'scan-mixed-fail':
-                    error = 404 if 'ernie' in model else 403 if 'super' in model else 429 if 'lightning' in model else 500
+                    error = 404 if 'ernie' in model else 403 if 'super' in model else 429 if 'lightning' in model else 503 if 'ultra' in model else 400 if 'gemma-4-31' in model else 504 if 'particle' in model else 502
+                    if 'flint' in model: error, reason = 503, 'Model overloaded'
                 if ping and owner.mode == 'paid-only' and model.endswith(':free'): error = 404
                 if ping and owner.mode == 'two-answer' and not any(k in model for k in ('nemotron-3.5-super', 'lightning')):
                     error = 404
                 if ping and owner.mode in ('mixed', 'failed'):
                     if 'nemotron-3.5-super' in model: error = 404
                     if owner.mode == 'mixed' and 'lightning' in model: error = 429
+                if self.path.endswith('/chat/completions') and not ping and owner.mode == 'contest-forfeit':
+                    if 'ernie' in model:
+                        error, reason = 429, 'Provider returned error'
+                    else:
+                        time.sleep(65)  # keep siblings active while the exhausted entry is published
                 catalog_request = self.path.startswith('/test-catalog/')
                 stamp['has_authorization'] = bool(self.headers.get('Authorization'))
                 if owner.mode == 'catalog-offline' and catalog_request: error = 503
                 if error:
                     status = error
-                    data = json.dumps({'error': {'code': error, 'message': 'Synthetic offline fixture failure'}}).encode()
+                    data = json.dumps({'error': {'code': error, 'message': reason}}).encode()
                 elif owner.mode == 'catalog-rejected' and self.path == '/test-catalog/catalog.json':
                     data = b'{"schema_version":999,"models":{}}'
                 elif self.path.endswith('/key'):
@@ -140,6 +148,7 @@ class Provider:
                 try:
                     self.send_response(status)
                     self.send_header('Content-Type', content_type or 'application/json')
+                    if status == 429 and owner.mode == 'contest-forfeit': self.send_header('Retry-After', '1')
                     self.send_header('Content-Length', str(len(data)))
                     self.send_header('Connection', 'close')
                     self.end_headers()
@@ -215,6 +224,21 @@ class Capture:
             if fields[19] == self.created.get(pid): os.kill(pid, signal.SIGTERM)
         except ProcessLookupError: pass
         except (FileNotFoundError, ProcessLookupError): pass
+    def wait_for_stopped(self):
+        """Wait for owned children to release their files before reusing a state directory."""
+        deadline = time.monotonic()+5
+        while True:
+            alive = []
+            for pid, identity in self.created.items():
+                if pid == self.server_pid: continue  # the private tmux server spans cases
+                try:
+                    fields = Path(f'/proc/{pid}/stat').read_text().split(') ', 1)[1].split()
+                    if fields[19] == identity and fields[0] != 'Z': alive.append(pid)
+                except (FileNotFoundError, ProcessLookupError): pass
+            if not alive: return
+            if time.monotonic() >= deadline:
+                raise RuntimeError(f'Owned evidence children did not stop: {alive}. Retry after they exit.')
+            time.sleep(.025)
     def stop_window(self):
         if self.server_pid:
             # Remember every descendant before terminating parent shells, by PID.
@@ -231,6 +255,7 @@ class Capture:
                 self.xterm.wait(timeout=10)
             self.xterm = None
         with contextlib.suppress(sp.CalledProcessError): self.tm('kill-session', '-t', 'evidence')
+        self.wait_for_stopped()
     def launch(self, size, theme, state=None, flags=(), doctor=False):
         self.stop_window()
         self.n += 1
@@ -283,12 +308,19 @@ class Capture:
         assert self.tm('display-message', '-p', '-t', 'evidence', '#{pane_width}x#{pane_height}').strip() == size
     def shot(self, name, reached=True, reason='', stable=True):
         text = self.wait(lambda t: bool(t.strip()), stable=stable)
+        for forbidden in ('✗ error', '✗ busy', 'Tick models first', 'smartest free one', 'W0 L0', 'quotes 0'):
+            if forbidden in text:
+                raise RuntimeError(f'Unhelpful wording in {name}: {forbidden}')
+        if name in ('15-frame-01-key', '15-frame-04-room'):
+            for part in (self.state/'settings.conf').parts:
+                if len(part) > 1 and not any(part in row for row in text.splitlines()):
+                    raise RuntimeError(f'Path component split or hidden in {name}: {part}')
         if reached and any(word in name for word in ('picker', 'ping-progress', 'catalog', 'failure', 'credits', 'default-debate', 'models-debate', 'debate-refused')):
             for row in text.splitlines():
                 for token in row.split():
                     if ':free' in token or token.startswith(('SOURCE_', 'CURRENT_TURN_')):
                         # The highlighted picker detail explicitly shows the complete identifier.
-                        detail = 'picker' in name and any(part in token for part in ('/', '~'))
+                        detail = 'picker' in name and 'OpenRouter ID:' in text and any(part in token for part in ('/', '~'))
                         if not detail:
                             raise RuntimeError(f'Model identifier outside detail in {name}: {row}')
         stem = f'{self.size}-{self.theme}-{name}'
@@ -301,13 +333,13 @@ class Capture:
         # XSync in ImageMagick reads the actual owned terminal drawable; never desktop/focus.
         png = self.out/(stem+'.png')
         run('import', '-display', ':1', '-window', self.window, png, env=ENV)
-        ocr = run('tesseract', png, 'stdout', env=ENV, stderr=sp.DEVNULL)
+        ocr = run('tesseract', png, 'stdout', '--psm', '6', env=ENV, stderr=sp.DEVNULL)
         if name == '15-frame-05-default-debate' and reached:
             deadline=time.monotonic()+3
             while not completed_debate(ocr) and time.monotonic()<deadline:
                 time.sleep(.05)
                 run('import', '-display', ':1', '-window', self.window, png, env=ENV)
-                ocr = run('tesseract', png, 'stdout', env=ENV, stderr=sp.DEVNULL)
+                ocr = run('tesseract', png, 'stdout', '--psm', '6', env=ENV, stderr=sp.DEVNULL)
             if not completed_debate(ocr): raise RuntimeError('PNG does not show the completed debate outcome')
         self.check_key(ocr)
         self.check_key(text)
@@ -392,7 +424,7 @@ def tick_rows(c, rows):
         for _ in range(row-at): c.send('Down')
         at = row
         c.send('Space')
-    c.wait(lambda t: f'Selected {len(rows)} of' in t, stable=True)
+    c.wait(lambda t: f'{len(rows)} ticked.' in t, stable=True)
 
 def untick_all(c):
     for _ in range(24):
@@ -411,7 +443,7 @@ def small_selections(c, size, theme):
     untick_all(c)
     tick_rows(c, [1, 2])
     text = c.wait(lambda t: 'will judge debates' in t, stable=True)
-    c.shot('16-two-models-judge-outside', judge_line in flat(text) and 'Selected 2 of 12' in text,
+    c.shot('16-two-models-judge-outside', judge_line in flat(text) and '2 ticked.' in text,
            '' if judge_line in flat(text) else 'The picker did not name the judge standing outside the room.')
     c.send('Enter')
     try:
@@ -440,7 +472,7 @@ def small_selections(c, size, theme):
     p.mode = 'two-answer'
     c.launch(size, theme); c.key_step(); c.submit(); c.picker()
     text = c.pane()
-    c.shot('18-two-answer-picker', 'Selected 2 of 12' in text and 'will judge debates' not in text, '' if 'Selected 2 of 12' in text else 'Expected both answering models to be ticked.')
+    c.shot('18-two-answer-picker', '2 ticked.' in text and 'will judge debates' not in text, '' if '2 ticked.' in text else 'Expected both answering models to be ticked.')
     c.send('Enter')
     try:
         c.room()
@@ -450,7 +482,7 @@ def small_selections(c, size, theme):
         if refusal not in flat(c.pane()):
             c.send(literal='@super @lightning'); c.send('Enter')
         text = c.wait(lambda t: refusal in flat(t) or completed_debate(t), timeout=55, stable=True)
-        c.shot('18-debate-refused-no-judge', flat(text).count(refusal) == 1 and 'models: /models then enter to retry the scan' in flat(text) and 'draft kept' in flat(text) and '> @super @lightning' in flat(text),
+        c.shot('18-debate-refused-no-judge', flat(text).count(refusal) == 1 and all(label in flat(text) for label in ('request cannot start as configured', 'eligible judges: 0; required: 1 for 2 debaters', '> 1. choose different models', 'esc. cancel; keep the draft', 'enter choose', 'ctrl+c exit')),
                '' if refusal in flat(text) else 'The debate did not end with the plain refusal.')
     except TimeoutError:
         c.shot('18-debate-refused-no-judge', False, 'No refusal screen appeared.')
@@ -536,8 +568,44 @@ def guided_matrix(c, size, theme):
     c.shot('23-expert-nancy-result')
     c.send('C-g'); c.wait(lambda t: 'Now what?' in t and '-nancy.md' in t, stable=True)
     c.shot('23-guided-nancy-result')
+    c.send('p')
+    c.wait(lambda t: 'Continue to admission' in t or 'Champion patched the plan' in t, timeout=90)
+    if 'Continue to admission' in c.pane(): c.send('y')
+    c.wait(lambda t: 'Champion patched the plan' in t and '-patched.md' in t and 'Finish' in t, timeout=90, stable=True)
+    c.shot('24-guided-patch-result')
+    c.send('C-g'); c.wait(lambda t: '[w]rite PRD' in t and 'Champion patched' in t, stable=True)
+    c.shot('24-expert-patch-result')
+    c.send('w'); c.wait(lambda t: 'Using:' in t and 'Continue to admission' in t, stable=True)
+    c.shot('24-prd-confirmation')
+    c.send('y'); c.wait(lambda t: 'PRD saved:' in t and '-prd.md' in t, timeout=90, stable=True)
+    c.shot('24-expert-prd-result')
+    c.send('C-g'); c.wait(lambda t: 'Revise the PRD' in t and 'Finish' in t, stable=True)
+    c.shot('24-guided-prd-result')
     c.send('q'); c.wait(lambda t: 'Switch to expert mode?' in t, stable=True)
     c.send('n'); c.wait(lambda t: 'What are you here to do?' in t, stable=True)
+def contest_wording(c, size, theme):
+    state = c.bootstrap(size, theme)
+    c.provider.mode = 'contest-forfeit'
+    c.send(literal='@ernie @super @ultra $tournament Compare designs @peers')
+    c.send('Enter')
+    c.wait(lambda t: 'Working ' in t and 'each model has up to' in t, timeout=30)
+    c.shot('23-contest-working', stable=False)
+    c.wait(lambda t: 'is out of this round' in flat(t), timeout=30, stable=True)
+    text = c.pane()
+    c.shot('23-contest-forfeit', 'rate limiting' in flat(text) and '3 retries' in flat(text) and 'PROVIDER_ERROR' not in text)
+    c.send('F1')
+    c.wait(lambda t: 'Call limits' in t and 'silence' in t, stable=True)
+    c.shot('23-contest-help')
+    c.send('Escape')
+    c.send('F7')
+    c.send('End')
+    c.wait(lambda t: 'Call details' in t or 'HTTP 429' in t, stable=True)
+    c.shot('23-contest-details', 'HTTP 429' in c.pane() and '43.632' not in c.pane())
+    c.send('F7')
+    c.send('End')
+    c.wait(lambda t: 'no response for' in t and 'stops at 90s' in t, timeout=60)
+    c.shot('23-contest-silent', stable=False)
+    c.stop_window()
 
 
 def matrix(c, size, theme, full):
@@ -573,7 +641,7 @@ def matrix(c, size, theme, full):
     c.shot('15-frame-02-scan', stable=False)
     c.picker()
     picker_text=c.pane()
-    c.shot('06-free-picker', reached='maximum 12' in picker_text and 'FREE' in picker_text, reason='' if 'maximum 12' in picker_text else 'Expected the picker to show its 12-member limit.')
+    c.shot('06-free-picker', reached='tick up to 12' in picker_text and 'FREE' in picker_text, reason='' if 'tick up to 12' in picker_text else 'Expected the picker to show its 12-member limit.')
     c.shot('15-frame-03-picker')
     happy_keys = list(c.keys)+['Enter']
     c.send('Enter')
@@ -606,6 +674,7 @@ def matrix(c, size, theme, full):
         c.shot('15-frame-04-room', False, 'Happy path stopped before room.')
     p.delay = .35
     if not full: return
+    contest_wording(c, size, theme)
     for mode, name in [('paid', '07-paid-picker'), ('mixed', '08-dead-and-rate-limited'), ('all-fail', '10-all-models-fail')]:
         p.mode = mode
         c.launch(size, theme)
@@ -623,23 +692,23 @@ def matrix(c, size, theme, full):
                 c.shot(name+'-bottom')
             if mode == 'paid':
                 c.send('Space'); c.wait(lambda t: '1 paid model ticked' in t, stable=True)
-                c.shot('07-paid-explicit-tick')
+                c.shot('07-paid-explicit-tick', 'Ticked replies: about $' in c.pane() and '500 input + 500 output tokens' in c.pane())
                 c.send('Space')
                 c.send('Enter'); c.room(); c.shot('07-paid-default-room')
         except TimeoutError:
             c.shot(name, False, 'Picker not reached after scan.')
     p.mode = 'scan-error-progress'
     c.launch(size, theme); c.key_step(); c.submit()
-    text = c.wait(lambda t: 'Asking each model' in t and 'error' in t, stable=True)
+    text = c.wait(lambda t: 'Asking each model' in t and 'OpenRouter gave no reason (code 502)' in t, stable=True)
     c.shot('22-scan-errors', ':free' not in text and 'Retry' not in text)
     if full:
         p.mode = 'paid-only'
         c.launch(size, theme); c.key_step()
         c.submit(paid=True, consent='19-paid-only-consent'); c.picker()
         text = c.pane()
-        c.shot('19-paid-only-picker', 'Selected 0 of 12' in text and 'Tick models first' in text)
+        c.shot('19-paid-only-picker', '0 ticked.' in text and 'Space Tick' in text)
         for _ in range(24): c.send('Down')
-        c.send('Space'); c.wait(lambda t: 'Selected 1 of 12' in t, stable=True)
+        c.send('Space'); c.wait(lambda t: '1 ticked.' in t, stable=True)
         c.shot('19-paid-only-explicit-tick')
     p.mode = 'free'
     c.launch(size, theme)
@@ -655,8 +724,8 @@ def matrix(c, size, theme, full):
         c.send('Down')
         c.wait(lambda t: 'Choose models' in t, stable=True)
     c.send('Enter')
-    c.wait(lambda t: 'Selected 0' in t or 'choose 1' in t)
-    c.shot('09-too-few-ticked')
+    c.wait(lambda t: '0 ticked.' in t or 'choose 1' in t)
+    c.shot('09-too-few-ticked', 'This paid model needs account credits.' in c.pane() and 'free models included' not in flat(c.pane()))
     small_selections(c, size, theme)
     state = c.bootstrap(size, theme)
     p.mode = 'scan-mixed-fail'
@@ -667,8 +736,8 @@ def matrix(c, size, theme, full):
     c.picker()
     c.shot('20-replacement-picker')
     c.send('q')
-    c.wait(lambda t: '[EVIDENCE PROCESS EXIT 130]' in t, stable=True)
-    c.shot('20-replacement-quit-result')
+    c.wait(lambda t: '[EVIDENCE PROCESS EXIT 0]' in t, stable=True)
+    c.shot('20-replacement-quit-result', 'No setup changes were saved.' in c.pane() and '[EVIDENCE PROCESS EXIT 0]' in c.pane())
     state = c.bootstrap(size, theme)
     p.mode = 'scan-credits'
     c.launch(size, theme, state=state, flags=['-r', '--ping'])
@@ -724,7 +793,7 @@ def matrix(c, size, theme, full):
             if variant == 'continue': c.room()
             elif variant == 'retry': c.wait(lambda t: 'Model check needs attention' in t)
             else: c.wait(lambda t: '[EVIDENCE PROCESS EXIT' in t)
-            c.shot('12-failure-'+variant+'-result')
+            c.shot('12-failure-'+variant+'-result', variant != 'quit' or ('Your saved settings were kept.' in c.pane() and '[EVIDENCE PROCESS EXIT 0]' in c.pane()))
         c.flush()
 
 
@@ -826,6 +895,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--skip-build', action='store_true', help='Reuse this worktree debug binaries (development only)')
     parser.add_argument('--guided-only', action='store_true', help='Capture only the v0.8 guided menus in every size and theme')
+    parser.add_argument('--contest-only', action='store_true', help='Development smoke of contest wording captures only')
     parser.add_argument('--quick', action='store_true', help='Development smoke: first dark matrix only, no timings')
     parser.add_argument('--output', type=Path, default=ROOT/'docs/reports/onramp-evidence')
     parser.add_argument('--repeats', type=int, default=4)
@@ -855,11 +925,16 @@ def main():
                 if args.guided_only:
                     for theme in ('dark', 'light', 'mono'): guided_matrix(c, size, theme)
                     continue
-                matrix(c, size, 'dark', True)
+                for theme in ('dark', 'light', 'mono'):
+                    if args.contest_only:
+                        contest_wording(c, size, theme)
+                    else:
+                        matrix(c, size, theme, True)
+                    if args.quick: break
                 if args.quick: break
-                for theme in ('light', 'mono'): matrix(c, size, theme, True)
-                for theme in ('dark', 'light', 'mono'): guided_matrix(c, size, theme)
-            if not args.quick and not args.guided_only: measurements(c, args.repeats)
+                if not args.contest_only:
+                    for theme in ('dark', 'light', 'mono'): guided_matrix(c, size, theme)
+            if not args.quick and not args.guided_only and not args.contest_only: measurements(c, args.repeats)
         finally:
             c.flush()
             (out/'measurements.json').write_text(json.dumps(c.measurements, indent=2)+'\n')

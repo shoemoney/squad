@@ -6,6 +6,7 @@
 //! for engine-owned work; only ordinary replies may use `OrdinaryReply`.
 
 mod rate_limit;
+mod rejection;
 mod sse;
 pub use rate_limit::waiting_notices;
 
@@ -92,22 +93,24 @@ impl DeadlineClass {
         }
     }
 
+    /// First line is the live summary; remaining lines belong in help/details.
     pub fn footer(self, reasoning: bool) -> String {
-        let label = match self {
-            Self::Ordinary => format!(
-                "Reply≤{}s/{} tries",
-                self.duration().as_secs(),
-                limits::REPLY_ATTEMPTS
-            ),
-            Self::TournamentEntry { .. } => format!(
-                "Entry≤{}s/try +{}s wait",
-                self.duration().as_secs(),
+        let seconds = self.duration().as_secs();
+        let duration = if seconds.is_multiple_of(60) {
+            format!("{} min", seconds / 60)
+        } else {
+            format!("{seconds} s")
+        };
+        let wait = if matches!(self, Self::TournamentEntry { .. }) {
+            format!(
+                " Model cooldown can add up to {} s per attempt.",
                 limits::TOURNAMENT_WAIT_CREDIT_MS / 1000
-            ),
-            _ => format!("Call≤{}s/try", self.duration().as_secs()),
+            )
+        } else {
+            String::new()
         };
         format!(
-            "{label} first≤{}s silent≤{}s idle≤{}s",
+            "each model has up to {duration}\nEach attempt: up to {seconds} s total; first visible output within {} s. Before any response: stop after {} s of silence. After a response: stop after {} s without provider activity.{wait}",
             self.first_output_ms() / 1000,
             self.silent_ms(reasoning) / 1000,
             limits::IDLE_TIMEOUT_MS / 1000
@@ -295,6 +298,11 @@ pub enum TransportError {
         status: u16,
         message: String,
     },
+    ProviderResponse {
+        status: Option<u16>,
+        message: String,
+        raw: String,
+    },
     Network,
     /// Connection establishment failed before a request could be sent.
     RequestNotSent,
@@ -350,6 +358,16 @@ impl fmt::Display for TransportError {
             };
             return write!(f, "OpenRouter: {reason}");
         }
+        if let Self::ProviderResponse {
+            status, message, ..
+        } = self
+        {
+            return if let Some(status) = status {
+                write!(f, "OpenRouter HTTP {status}: {message}")
+            } else {
+                write!(f, "OpenRouter provider: {message}")
+            };
+        }
         if let Self::HttpMessage { status, message } = self {
             return write!(f, "OpenRouter HTTP {status}: {message}");
         }
@@ -361,6 +379,8 @@ impl TransportError {
     pub fn http_status(&self) -> Option<u16> {
         match self {
             Self::Http(status) | Self::HttpMessage { status, .. } => Some(*status),
+            Self::ProviderResponse { status, .. } | Self::Provider(status) => *status,
+            Self::ModelNotFound => Some(404),
             _ => None,
         }
     }
@@ -384,6 +404,10 @@ impl TransportError {
                 | Self::Http(429 | 500..=599)
                 | Self::HttpMessage {
                     status: 429 | 500..=599,
+                    ..
+                }
+                | Self::ProviderResponse {
+                    status: Some(429 | 500..=599),
                     ..
                 }
                 | Self::Provider(Some(429 | 500..=599))
@@ -467,33 +491,19 @@ impl OpenRouterClient {
 
     async fn http_error(&self, response: reqwest::Response) -> TransportError {
         let status = response.status().as_u16();
-        // Bound untrusted error bodies; never include raw bodies or response headers.
+        // Keep a bounded, credential-redacted provider diagnostic, never headers.
         let mut bytes = response.bytes_stream();
         let mut body = Vec::new();
         while let Some(Ok(chunk)) = bytes.next().await {
-            if body.len() + chunk.len() > 16_384 {
-                return TransportError::Http(status);
+            let left = 16_384usize.saturating_sub(body.len());
+            body.extend_from_slice(&chunk[..chunk.len().min(left)]);
+            if chunk.len() > left {
+                break;
             }
-            body.extend_from_slice(&chunk);
         }
-        let value: Value = serde_json::from_slice(&body).unwrap_or(Value::Null);
-        if status == 400 && model_not_found(&value) {
-            return TransportError::ModelNotFound;
-        }
-        let Some(message) = value.pointer("/error/message").and_then(Value::as_str) else {
-            return TransportError::Http(status);
-        };
-        let credential = self.authorization.to_str().unwrap_or_default();
-        let key = credential.strip_prefix("Bearer ").unwrap_or(credential);
-        let message = message
-            .replace(credential, "[REDACTED]")
-            .replace(key, "[REDACTED]");
-        let message: String = message
-            .chars()
-            .filter(|ch| !ch.is_control())
-            .take(1024)
-            .collect();
-        TransportError::HttpMessage { status, message }
+        let raw = String::from_utf8_lossy(&body);
+        let value: Value = serde_json::from_str(&raw).unwrap_or(Value::Null);
+        self.provider_error(&value, Some(status), &raw)
     }
 
     /// Fresh startup catalog fetch. The resolver owns its three-failure policy.
@@ -658,13 +668,8 @@ impl OpenRouterClient {
             .json()
             .await
             .map_err(|_| TransportError::MalformedEvent)?;
-        if let Some(error) = value.get("error") {
-            return Err(TransportError::Provider(
-                error
-                    .get("code")
-                    .and_then(Value::as_u64)
-                    .and_then(|n| u16::try_from(n).ok()),
-            ));
+        if value.get("error").is_some() {
+            return Err(self.provider_error(&value, None, &value.to_string()));
         }
         Ok(value)
     }
@@ -787,8 +792,7 @@ impl OpenRouterClient {
                     }
                 };
                 drop(call);
-                if (matches!(error, TransportError::ModelNotFound | TransportError::Provider(Some(404)))
-                    || error.http_status() == Some(404))
+                if error.missing_model()
                     && let Some(recovery) = &this.model_recovery {
                     tokio::select! {
                         biased;
@@ -810,6 +814,10 @@ impl OpenRouterClient {
                     rate_retries += 1;
                     continue;
                 }
+                let error = if limited && !generation_started && rate_retries > 0 {
+                    let status = error.http_status().unwrap_or(429);
+                    TransportError::HttpMessage { status, message: format!("{error}; rate-limit retries exhausted: {rate_retries}") }
+                } else { error };
                 let retry = !limited && attempt < attempts && error.retryable();
                 yield StreamEvent::AttemptFailed { attempt, error };
                 if !retry { return; }
@@ -882,16 +890,8 @@ impl OpenRouterClient {
                         return;
                     }
                     let value: Value = serde_json::from_str(&payload).map_err(|_| TransportError::MalformedEvent)?;
-                    if event.is_error {
-                        let error = value.get("error").unwrap_or(&value);
-                        let code = error.get("code").and_then(Value::as_u64).and_then(|n| u16::try_from(n).ok());
-                        if model_not_found(&value) { Err(TransportError::ModelNotFound)?; }
-                        Err(TransportError::Provider(code))?;
-                    }
-                    if let Some(error) = value.get("error") {
-                        let code = error.get("code").and_then(Value::as_u64).and_then(|n| u16::try_from(n).ok());
-                        if model_not_found(&value) { Err(TransportError::ModelNotFound)?; }
-                        Err(TransportError::Provider(code))?;
+                    if event.is_error || value.get("error").is_some() {
+                        Err(self.provider_error(&value, None, &payload))?;
                     }
                     // Only product metadata belongs in durable accounting. Routing
                     // diagnostics repeat on every chunk and are not response sources.
@@ -1037,6 +1037,28 @@ mod tests {
         assert!(!text.contains("header-secret"));
         assert!(!text.contains('\u{1b}'));
         assert!(!error.retryable());
+    }
+
+    #[tokio::test]
+    async fn embedded_provider_error_keeps_its_reason_and_redacts_credentials() {
+        use wiremock::{
+            Mock, MockServer, ResponseTemplate,
+            matchers::{method, path},
+        };
+        let server = MockServer::start().await;
+        Mock::given(method("POST")).and(path("/chat/completions"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({"error":{"code":503,"message":"Model overloaded; Bearer fixture-secret\u{1b}"}})))
+            .expect(1).mount(&server).await;
+        let client =
+            OpenRouterClient::new(&format!("{}/", server.uri()), "fixture-secret").unwrap();
+        let error = client
+            .ping("fixture/model", 16, None, Duration::from_secs(5))
+            .await
+            .unwrap_err();
+        assert_eq!(error.http_status(), Some(503));
+        assert!(error.to_string().contains("Model overloaded"));
+        assert!(!error.to_string().contains("fixture-secret"));
+        assert!(!error.to_string().contains('\u{1b}'));
     }
 
     #[tokio::test(start_paused = true)]

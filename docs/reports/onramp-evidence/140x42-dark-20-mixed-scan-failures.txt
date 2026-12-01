@@ -2,25 +2,25 @@
 ┃ 0 models answered; 10 did not.                                                                                                           ┃
 ┃                                                                                                                                          ┃
 ┃ not found: OpenRouter has no model by this name any more.                                                                                ┃
-┃   ernie, judge                                                                                                                           ┃
+┃   the judge (ernie), ernie                                                                                                               ┃
 ┃ no access: OpenRouter would not let your key use this model.                                                                             ┃
 ┃   super                                                                                                                                  ┃
-┃ error: OpenRouter returned an error for this model.                                                                                      ┃
-┃   ultra, gemma, particle, flint, nano, gemma_26b                                                                                         ┃
-┃ busy: OpenRouter says this model is busy (rate limited) right now.                                                                       ┃
+┃ unavailable now: Temporarily unavailable. Wait a minute, then retry.                                                                     ┃
+┃   ultra                                                                                                                                  ┃
+┃ request limit: OpenRouter says this model is busy (rate limited) right now.                                                              ┃
 ┃   lightning                                                                                                                              ┃
+┃ request rejected: Request rejected. Choose another model or check your key.                                                              ┃
+┃   gemma                                                                                                                                  ┃
+┃ timed out: The model did not answer in time.                                                                                             ┃
+┃   particle                                                                                                                               ┃
+┃ model overloaded: Overloaded right now. Wait a minute, then retry.                                                                       ┃
+┃   flint                                                                                                                                  ┃
+┃ no reason given: OpenRouter gave no reason (code 502). Retry or choose another model.                                                    ┃
+┃   nano, gemma_26b                                                                                                                        ┃
 ┃                                                                                                                                          ┃
 ┃ > Enter/r  Retry the check                                                                                                               ┃
 ┃   m        Choose different models                                                                                                       ┃
 ┃   q/Esc    Quit                                                                                                                          ┃
-┃                                                                                                                                          ┃
-┃                                                                                                                                          ┃
-┃                                                                                                                                          ┃
-┃                                                                                                                                          ┃
-┃                                                                                                                                          ┃
-┃                                                                                                                                          ┃
-┃                                                                                                                                          ┃
-┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃

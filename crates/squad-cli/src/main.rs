@@ -163,7 +163,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                 false,
             ))?;
         let Some(saved) = saved else {
-            return Ok(130);
+            return Ok(squad_cli::wizard::quit_exit_code());
         };
         if let Some(id) = saved.resume {
             cli.resume = Some(id);

@@ -26,6 +26,16 @@ class OwnershipTests(unittest.TestCase):
             capture.terminate_owned(123)
         self.assertEqual(capture.created, {})
 
+    def test_state_reuse_waits_for_the_owned_child_to_exit(self):
+        capture = onramp.Capture.__new__(onramp.Capture)
+        capture.created = {123: 'original-start'}
+        capture.server_pid = 99
+        running = '123 (squad) ' + ' '.join(['S'] + ['0'] * 18 + ['original-start'])
+        exited = running.replace('(squad) S', '(squad) Z')
+        with patch.object(Path, 'read_text', side_effect=[running, exited]), patch.object(onramp.time, 'sleep') as sleep:
+            capture.wait_for_stopped()
+            sleep.assert_called_once_with(.025)
+
     def test_reused_pid_is_never_signaled(self):
         capture = onramp.Capture.__new__(onramp.Capture)
         capture.created = {123: 'original-start'}

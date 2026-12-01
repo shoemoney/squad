@@ -76,6 +76,7 @@ pub fn steps(
     let mut push =
         |kind, target: &str, composition: &str, schema, data, visible, attempts| -> Result<()> {
             out.push(Step {
+                repair_extra: Some(2048),
                 kind,
                 target: target.into(),
                 alternatives: vec![],

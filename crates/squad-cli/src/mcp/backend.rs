@@ -29,15 +29,18 @@ enum RoomSlot {
 
 #[derive(Debug)]
 pub struct BackendError {
+    pub recovery: Option<RecoveryDecision>,
     pub code: ErrorCode,
     pub message: String,
 }
 
 impl BackendError {
     fn new(code: ErrorCode, message: impl Into<String>) -> Self {
+        let message = message.into();
         Self {
+            recovery: squad_core::router::error(code, message.clone()).recovery,
             code,
-            message: message.into(),
+            message,
         }
     }
 
@@ -60,18 +63,11 @@ impl BackendError {
     }
 
     fn rejected(error: &ErrorPayload) -> Self {
-        use ErrorCode::*;
-        let message = match error.code {
-            IDEMPOTENCY_CONFLICT => return Self::conflict(),
-            DAILY_MAX_REACHED => return Self::new(error.code, error.text.as_str()),
-            CONTEST_BUSY => "A contest is already active in this room.",
-            CONTEST_PLAN_EXPIRED => "The cost estimate has expired.",
-            MODEL_UNAVAILABLE => "A tournament entrant or the judge is unavailable.",
-            INVALID_STATE_TRANSITION => "The tournament has changed state.",
-            NOTHING_TO_STOP => "The tournament is no longer active.",
-            _ => "Squad rejected the tournament operation.",
-        };
-        Self::new(error.code, message)
+        Self {
+            code: error.code,
+            message: error.text.to_string(),
+            recovery: error.recovery.clone(),
+        }
     }
 }
 
@@ -317,14 +313,14 @@ impl Backend {
                 roster: preflight.participants.clone(),
                 ..Default::default()
             };
-            let request = start_request(id, &raw, &context, args.confirm)
+            let request = start_request(id, &raw, &context, args.confirm, args.entry_tokens)
                 .map_err(|_| BackendError::conflict())?;
             check_submission(room.submit(request).await)?;
             return summary_for(room, id).await;
         }
 
         let context = RoomHandle::parse_context(&state);
-        let request = start_request(id, &raw, &context, args.confirm)?;
+        let request = start_request(id, &raw, &context, args.confirm, args.entry_tokens)?;
         check_submission(room.submit(request).await)?;
         summary_for(room, id).await
     }
@@ -599,7 +595,16 @@ fn room_command(
                     } else {
                         ErrorCode::INVALID_COMMAND
                     },
-                    "Select at least three tournament entrants, or at least one question recipient.",
+                    format!(
+                        "Selected {} participants; at least {} {} required. Edit the participant list and retry, or cancel.",
+                        mentions.len(),
+                        if tournament { 3 } else { 1 },
+                        if tournament {
+                            "tournament entrants are"
+                        } else {
+                            "question recipient is"
+                        }
+                    ),
                 ));
             }
             mentions.join(" ")
@@ -621,29 +626,23 @@ fn start_request(
     raw: &str,
     context: &parser::ParseContext,
     confirm: bool,
+    entry_tokens: Option<u32>,
 ) -> Result<Request, BackendError> {
     let meta = SubmissionMeta::default();
-    let parsed = parse(raw, &meta, context).map_err(|error| match error.code {
-        ErrorCode::CONTEST_BUSY => {
-            BackendError::new(error.code, "A contest is already active in this room.")
-        }
-        ErrorCode::UNKNOWN_RECIPIENT => {
-            BackendError::new(error.code, "A participant is absent from the room roster.")
-        }
-        ErrorCode::TOURNAMENT_ENTRANTS_REQUIRED => {
-            BackendError::new(error.code, "A tournament requires at least three entrants.")
-        }
-        ErrorCode::MESSAGE_TOO_LARGE => BackendError::new(error.code, "The brief is too long."),
-        _ => BackendError::new(error.code, "Invalid tournament brief."),
-    })?;
+    let parsed =
+        parse(raw, &meta, context).map_err(|error| BackendError::new(error.code, error.message))?;
     if !matches!(parsed, ParsedInput::Tournament { .. }) {
         return Err(BackendError::new(
             ErrorCode::INVALID_COMMAND,
             "Invalid tournament brief.",
         ));
     }
-    Request::from_parsed_with_context(id, parsed, &meta, context, confirm)
-        .map_err(|error| BackendError::new(error.code, "Invalid tournament request."))
+    let mut request = Request::from_parsed_with_context(id, parsed, &meta, context, confirm)
+        .map_err(|error| BackendError::new(error.code, "Invalid tournament request."))?;
+    if let Request::UserMessage { input, .. } = &mut request {
+        input.tournament_entry_tokens = entry_tokens;
+    }
+    Ok(request)
 }
 
 async fn expire_and_read_state(room: &RoomHandle) -> Result<State, BackendError> {
@@ -895,6 +894,7 @@ mod command_tests {
     #[test]
     fn tournament_jury_is_separate_from_question_text() {
         let mut args = StartArgs {
+            entry_tokens: None,
             prompt: "Compare @peers and $tournament literally".into(),
             participants: None,
             jury: Some("peers".into()),

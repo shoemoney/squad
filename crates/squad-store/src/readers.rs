@@ -156,6 +156,17 @@ impl HistoryReader for ScopedReaders {
                     }
                 }
                 if work.kind == WorkKind::Reply && work.round.is_some() {
+                    // New admissions freeze ordinary history before waiting for
+                    // busy entrants. Legacy plans retain their original scope.
+                    let frozen: Option<i64> = db.query_row(
+                        "SELECT json_extract(map_json,'$.through') FROM contest_private_maps WHERE contest_id=? AND scope_key='tournament.history'",
+                        [work.contest_id.ok_or(ReaderError::Forbidden)?.to_string()], |r| r.get(0),
+                    ).optional().map_err(|e| map_error(e.into()))?;
+                    let frozen = match frozen {
+                        Some(p) if p >= 0 => p,
+                        Some(_) => return Err(ReaderError::Forbidden),
+                        None => i64::MAX,
+                    };
                     history.retain(|entry| {
                         let HistoryMetadata::Attributed {
                             origin_event_id,
@@ -163,10 +174,10 @@ impl HistoryReader for ScopedReaders {
                             ..
                         } = &entry.meta
                         else {
-                            return true;
+                            return entry.position.get() <= frozen;
                         };
                         if !projection_key.as_str().starts_with("tournament.") {
-                            return true;
+                            return entry.position.get() <= frozen;
                         }
                         let Ok(Some(source)) = crate::events::by_id(db, *origin_event_id) else {
                             return false;
@@ -267,6 +278,11 @@ impl WorkReader for ScopedReaders {
                 let frozen:serde_json::Value=serde_json::from_str(&raw).map_err(|_|ReaderError::Forbidden)?;
                 values.insert("tournament_frozen_system".into(),frozen["systems"][work.target.to_string()].as_str().ok_or(ReaderError::Forbidden)?.into());
                 values.insert("tournament_frozen_instruction".into(),frozen["instructions"][round.to_string()].as_str().ok_or(ReaderError::Forbidden)?.into());
+                // A paid rejection is durable even if the process stops between
+                // authorizing its smaller second attempt and sending it.
+                let compact:bool=db.query_row("SELECT EXISTS(SELECT 1 FROM events WHERE kind='usage.record' AND json_extract(payload,'$.workId')=? AND json_extract(payload,'$.attempt')<? AND json_extract(payload,'$.providerMetadata.provider_error.sizeRejected')=1)",rusqlite::params![work.work_id.to_string(),work.attempt],|r|r.get(0)).map_err(|_|ReaderError::Forbidden)?;
+                if compact { values.insert("tournament_feedback_cap".into(), "256".into()); }
+
             }
             if work.kind==WorkKind::JudgeTournament {
                 crate::tournaments::validate_execution(db,&work).map_err(map_error)?;

@@ -305,6 +305,12 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
         .and_then(|message| message["content"].as_str())
         .unwrap_or("");
 
+    if prompt.starts_with("Rewrite the current best plan against every unresolved finding.") {
+        return streaming(
+            "PATCHED_CHAIN_PLAN: authenticate requests and enforce a bounded queue.\n\n[F1] fixed: requests now require authorization.\n[F2] accepted: deploy behind a capacity gate with a named operator.\n[F3] accepted: monitor residual capacity during staged rollout.",
+            "stop",
+        );
+    }
     if scenario == "peer-showcase"
         && let Some(reply) = peer_showcase::respond(&v)
     {

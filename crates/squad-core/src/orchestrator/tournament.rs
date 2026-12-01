@@ -133,7 +133,9 @@ pub(crate) fn work(
         max_output_tokens: Some(if judge {
             constants::FINAL_JUDGE_VISIBLE_TOKENS
         } else {
-            constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS
+            setup
+                .entry_tokens
+                .unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS)
         }),
         contest_id: Some(state.contest_id),
         step_id: None,

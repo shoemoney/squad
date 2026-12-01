@@ -60,6 +60,7 @@ async fn rejection_and_stop_ack_preserve_committed_content_drafts_and_quotes_for
                 retry_action: None,
                 contest_id: None,
                 provider_status: None,
+                recovery: None,
                 provider_message: None,
             },
         });

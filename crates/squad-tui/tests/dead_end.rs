@@ -59,7 +59,7 @@ fn dead_end_room_empty_error_cap_unknown_render_real_footer() {
                 && frame.contains(if notice.is_none() {
                     "Write @all"
                 } else {
-                    "Read the error"
+                    "Esc closes"
                 }),
             "{notice:?}"
         );
@@ -170,7 +170,7 @@ fn dead_end_every_protocol_error_has_visible_recovery() {
             .map(|c| c.symbol())
             .collect();
         assert!(
-            frame.contains("Next:") && frame.contains("Read the error"),
+            frame.contains("Next:") && frame.contains("Esc closes"),
             "{code}"
         );
     }
@@ -599,10 +599,10 @@ fn first_run_screens_stay_readable_and_honest_in_mono_and_at_both_sizes() {
             for needle in [
                 "FREE",
                 "PAID",
-                "✓ ok",
+                "✓ answered",
                 "✗ not found",
                 "○ needs credits",
-                "Selected 1 of 12 (maximum 12)",
+                "1 ticked. You can tick up to 12.",
                 "Save and open",
             ] {
                 assert!(

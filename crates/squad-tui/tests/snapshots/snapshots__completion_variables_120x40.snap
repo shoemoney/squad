@@ -5,17 +5,17 @@ expression: screen
  SQUAD   /   main   ·   many minds, one room
 Free · paid requests disabled · request limits apply
 claude               ╭ Start here ──────────────────────────────────────────────────────────────╮
-idle W0 L0           │ Ask everyone: @all <question>                                            │
-n/a tok · n/a        │ Ask one: @claude …                                                       │
-gemini               │ Run a contest: type $ to see 18 modes                                    │
-idle W0 L0           │ Ctrl+P commands · F1 help · Ctrl+C quit                                  │
-n/a tok · n/a        ╰──────────────────────────────────────────────────────────────────────────╯
-grok
-idle W0 L0
-n/a tok · n/a
+ready                │ Ask everyone: @all <question>                                            │
+gemini               │ Ask one: @claude …                                                       │
+ready                │ Run a contest: type $ to see 18 modes                                    │
+grok                 │ Ctrl+P commands · F1 help · Ctrl+C quit                                  │
+ready                ╰──────────────────────────────────────────────────────────────────────────╯
 openai
-idle W0 L0
-n/a tok · n/a
+ready
+
+
+
+
 
 
 
@@ -39,6 +39,6 @@ Ne$decide  Score options on a frozen rubric and see what flips it
   $forecast  A pooled probability with cruxes and signposts
   $bass_ackwards_prd  Plan backward from the end result into a saved PRD
 Es$negotiate  Prepare and rehearse a negotiation
-─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────
 > $
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

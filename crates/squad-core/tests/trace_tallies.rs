@@ -193,14 +193,8 @@ fn oversized_packet_is_rejected_by_structure_derived_pricing() {
         500,
     );
     let err=store.call(move|db|{for b in bindings.values(){db.execute("INSERT INTO catalog VALUES (?,32768,8192,'{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}','[]','2026-11-26T00:00:00Z')",[b.model.as_str()])?;}squad_core::router::bounds::price(db,&bindings,&steps)}).unwrap_err();
-    let squad_store::StoreError::DomainOwned(code, message) = err else {
-        panic!("Expected a numeric context-fit refusal, got {err:?}");
-    };
-    assert_eq!(code, ErrorCode::CONTEXT_TOO_LARGE);
-    assert!(
-        message.contains("needs ") && message.contains("capacity is 32768 tokens"),
-        "{message}"
-    );
+    assert_eq!(err.domain_code(), Some(ErrorCode::CONTEXT_TOO_LARGE));
+    assert!(err.to_string().contains("fixture/member"));
 }
 
 #[test]

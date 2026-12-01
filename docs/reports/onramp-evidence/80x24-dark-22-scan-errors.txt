@@ -1,21 +1,21 @@
 ┏ Squad setup · 2 of 3 · Checking which models answer ━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃                                    SQUAD                                     ┃
-┃                                                                              ┃
-┃ Asking each model for a one-word reply…  9 of 10 · 0.7s                      ┃
+┃ Asking each model for a one-word reply…  9 of 10 · 0.6s                      ┃
 ┃                                                                              ┃
 ┃ Downloaded the latest model list and descriptions.                           ┃
 ┃                                                                              ┃
-┃   [ ] ernie          FREE ✗ error                                            ┃
-┃   [ ] super          FREE ✗ error                                            ┃
-┃   [ ] ultra          FREE ✗ error                                            ┃
+┃   [ ] ernie          FREE ✗ OpenRouter gave no reason (code 502)             ┃
+┃   [ ] super          FREE ✗ OpenRouter gave no reason (code 502)             ┃
+┃   [ ] ultra          FREE ✗ OpenRouter gave no reason (code 502)             ┃
 ┃   [ ] lightning      FREE · waiting for an answer                            ┃
-┃   [ ] gemma          FREE ✗ error                                            ┃
-┃   [ ] particle       FREE ✗ error                                            ┃
-┃   [ ] flint          FREE ✗ error                                            ┃
-┃   [ ] nano           FREE ✗ error                                            ┃
-┃   [ ] gemma_26b      FREE ✗ error                                            ┃
-┃   [ ] judge          FREE ✗ error                                            ┃
+┃   [ ] gemma          FREE ✗ OpenRouter gave no reason (code 502)             ┃
+┃   [ ] particle       FREE ✗ OpenRouter gave no reason (code 502)             ┃
+┃   [ ] flint          FREE ✗ OpenRouter gave no reason (code 502)             ┃
+┃   [ ] nano           FREE ✗ OpenRouter gave no reason (code 502)             ┃
+┃   [ ] gemma_26b      FREE ✗ OpenRouter gave no reason (code 502)             ┃
+┃   [ ] judge (ernie)  FREE ✗ OpenRouter gave no reason (code 502)             ┃
 ┃ Free models cost nothing. They may be busy or unavailable.                   ┃
+┃                                                                              ┃
+┃                                                                              ┃
 ┃                                                                              ┃
 ┃                                                                              ┃
 ┃                                                                              ┃

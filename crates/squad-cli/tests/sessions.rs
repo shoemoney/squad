@@ -49,6 +49,7 @@ async fn open(config: SquadConfig, mode: OpenMode) -> (RoomHandle, FakeOpenRoute
 }
 fn send(no_wait: bool) -> squad_cli::args::Send {
     squad_cli::args::Send {
+        tournament_entry_tokens: None,
         message: "@a Explain the fixture".into(),
         quote: vec![],
         yes: false,

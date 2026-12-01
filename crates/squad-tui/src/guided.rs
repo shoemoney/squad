@@ -135,6 +135,7 @@ impl App {
         self.guided.enabled
     }
     pub fn configure_guidance(&mut self, data_dir: &Path, override_enabled: Option<bool>) {
+        self.configure_plan_chains(data_dir);
         // Interactive config points at <data>/sessions/<UUID>, while preferences
         // belong to the shared data root so new sessions inherit them.
         let root = data_dir
@@ -431,6 +432,9 @@ impl App {
                     self.menu_screen(Some(Screen::Participants(d, m, input)));
                     return true;
                 }
+                if !self.begin_plan_chain() {
+                    return true;
+                }
                 self.menu_screen(None);
                 self.submit();
                 true
@@ -601,7 +605,7 @@ fn decision_menu(screen: &Screen) -> Option<crate::widgets::menu::Menu<usize>> {
                 (
                     'p',
                     "Build a plan".into(),
-                    "Start something new and make it good".into(),
+                    "Compete for the best plan; find risks, fix them, save the PRD".into(),
                     Some("lan".into()),
                 ),
                 (

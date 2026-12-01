@@ -163,22 +163,22 @@ async fn context_that_cannot_fit_fails_admission_before_any_provider_call() {
         match &result {
             RequestResult::Rejected { error, .. } => {
                 assert_eq!(error.code, ErrorCode::CONTEXT_TOO_LARGE, "{text}");
-                let message = error.text.as_str();
-                let required = message
-                    .split_once(" needs ")
-                    .and_then(|(_, s)| s.split_whitespace().next())
-                    .and_then(|n| n.parse::<u64>().ok())
-                    .expect("refusal names the required token count");
-                assert!(required > 3000, "{text}: {message}");
                 assert!(
-                    message.contains("model capacity is 3000 tokens"),
-                    "{text}: {message}"
+                    error.text.as_str().contains("context 3000"),
+                    "{text}: {error:?}"
+                );
+                assert!(error.text.as_str().contains("fixture/member0"));
+                let choices = error.recovery.as_ref().expect("structured choices");
+                assert!(
+                    choices.details["contextFailures"]
+                        .as_array()
+                        .is_some_and(|rows| !rows.is_empty())
                 );
                 assert!(
-                    message.contains("input +")
-                        && message.contains("output/reasoning +")
-                        && message.contains("safety"),
-                    "{text}: {message}"
+                    choices
+                        .options
+                        .iter()
+                        .any(|o| o.action == RecoveryAction::Cancel)
                 );
             }
             // Otherwise the refusal is committed as the contest's preflight result.

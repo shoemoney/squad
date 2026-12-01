@@ -606,6 +606,7 @@ fn cap_rejection_restores_text_and_shows_the_exact_reason() {
             retry_action: None,
             contest_id: None,
             provider_status: None,
+            recovery: None,
             provider_message: None,
         },
     });

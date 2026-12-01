@@ -24,6 +24,7 @@ pub struct Menu<A> {
     pub selected: usize,
     pub exit: usize,
     pub hint: String,
+    pub groups: Vec<(usize, String)>,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Choice<A> {
@@ -48,6 +49,7 @@ impl<A: Clone> Menu<A> {
         Self {
             title,
             options,
+            groups: vec![],
             selected: 0,
             exit,
             hint: "↑/↓ j/k · number/letter · Enter choose · Esc leave".into(),
@@ -103,7 +105,104 @@ impl<A: Clone> Menu<A> {
                 )
             })
             .collect::<Vec<_>>()
-            .join("  ")
+            .join(if self.groups.is_empty() { "  " } else { " " })
+    }
+    fn render_grouped(&self, area: Rect, buf: &mut Buffer, theme: &Theme) {
+        let width = usize::from(area.width);
+        let hint_height = self.hint.lines().count().min(usize::from(area.height));
+        let title_limit = (usize::from(area.height) / 3).min(8);
+        let mut title: Vec<Line> = self
+            .title
+            .iter()
+            .take(title_limit)
+            .map(|s| Line::from(compact_text(s, width)))
+            .collect();
+        if self.title.len() > title_limit && title_limit >= 4 {
+            title = self
+                .title
+                .iter()
+                .take(2)
+                .map(|s| Line::from(compact_text(s, width)))
+                .collect();
+            title.push(Line::from("… result details retained"));
+            title.extend(
+                self.title
+                    .iter()
+                    .skip(self.title.len() - (title_limit - 3))
+                    .map(|s| Line::from(compact_text(s, width))),
+            );
+        }
+        let title_height = title.len().min(usize::from(area.height)) as u16;
+        Paragraph::new(title)
+            .style(theme.body())
+            .render(Rect::new(area.x, area.y, area.width, title_height), buf);
+        let body_y = area.y + title_height;
+        let body_height = area
+            .height
+            .saturating_sub(title_height + hint_height as u16 + 1);
+        let mut lines = vec![Line::from("")];
+        let mut selected_row = 0;
+        for (i, o) in self.options.iter().enumerate() {
+            if let Some((_, name)) = self.groups.iter().find(|(start, _)| *start == i) {
+                if i > 0 {
+                    lines.push(Line::from(""));
+                }
+                lines.push(Line::from(Span::styled(name.clone(), theme.focus_label())));
+            }
+            if i == self.selected {
+                selected_row = lines.len();
+            }
+            let price = o
+                .price
+                .as_ref()
+                .map(|p| format!(" · {p}"))
+                .unwrap_or_default();
+            let label = format!(
+                "{}{}. [{}] {}{price}{}",
+                if i == self.selected { "> " } else { "  " },
+                i + 1,
+                o.key,
+                o.label,
+                if o.description.is_empty() {
+                    String::new()
+                } else {
+                    format!(": {}", o.description)
+                }
+            );
+            lines.push(Line::from(Span::styled(
+                compact_text(&label, width),
+                if i == self.selected {
+                    if theme.is_mono() {
+                        theme.selected().patch(theme.focus_label())
+                    } else {
+                        theme.focus_label()
+                    }
+                } else {
+                    theme.body()
+                },
+            )));
+        }
+        let offset = if lines.len() > usize::from(body_height) {
+            selected_row.saturating_sub(usize::from(body_height).saturating_sub(1))
+        } else {
+            0
+        };
+        Paragraph::new(lines)
+            .style(theme.body())
+            .scroll((offset as u16, 0))
+            .render(Rect::new(area.x, body_y, area.width, body_height), buf);
+        let hint_y = area.bottom().saturating_sub(hint_height as u16);
+        Paragraph::new(
+            self.hint
+                .lines()
+                .map(|s| Line::from(compact_text(s, width)))
+                .collect::<Vec<_>>(),
+        )
+        .style(theme.body())
+        .render(
+            Rect::new(area.x, hint_y, area.width, hint_height as u16),
+            buf,
+        );
     }
     pub fn render(&self, area: Rect, buf: &mut Buffer, theme: &Theme, expert: bool) {
         Clear.render(area, buf);
@@ -111,18 +210,26 @@ impl<A: Clone> Menu<A> {
             let lines = vec![
                 Line::from(self.title.first().cloned().unwrap_or_default()),
                 Line::from(self.compact()),
-                Line::from(format!(
-                    "{} · Enter choose · Esc leave · $/@/F1 prompt",
-                    self.options[self.selected]
-                        .price
-                        .as_deref()
-                        .unwrap_or("free")
-                )),
+                Line::from(if self.title.iter().any(|line| line == "Saving result…") {
+                    "Saving result… · Esc leave · $/@/F1 prompt".into()
+                } else {
+                    format!(
+                        "{} · Enter choose · Esc leave · $/@/F1 prompt",
+                        self.options[self.selected]
+                            .price
+                            .as_deref()
+                            .unwrap_or("free")
+                    )
+                }),
             ];
             Paragraph::new(lines)
                 .style(theme.body())
                 .wrap(Wrap { trim: false })
                 .render(area, buf);
+            return;
+        }
+        if !self.groups.is_empty() {
+            self.render_grouped(area, buf, theme);
             return;
         }
         let mut lines: Vec<Line> = self.title.iter().cloned().map(Line::from).collect();
@@ -165,7 +272,11 @@ impl<A: Clone> Menu<A> {
             lines.push(Line::from(Span::styled(
                 label,
                 if i == self.selected {
-                    theme.focus_label()
+                    if theme.is_mono() {
+                        theme.selected().patch(theme.focus_label())
+                    } else {
+                        theme.focus_label()
+                    }
                 } else {
                     theme.body()
                 },
@@ -233,4 +344,25 @@ impl<A: Clone> Step<A> {
             }
         }
     }
+}
+
+fn compact_text(text: &str, width: usize) -> String {
+    use unicode_segmentation::UnicodeSegmentation;
+    use unicode_width::UnicodeWidthStr;
+    if text.width() <= width {
+        return text.into();
+    }
+    let mut out = String::new();
+    let mut cells = 0;
+    for grapheme in text.graphemes(true) {
+        if cells + grapheme.width() + 1 > width {
+            break;
+        }
+        cells += grapheme.width();
+        out.push_str(grapheme);
+    }
+    if width > 0 {
+        out.push('…');
+    }
+    out
 }
