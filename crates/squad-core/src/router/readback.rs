@@ -120,7 +120,7 @@ pub fn steps(
 ) -> Vec<super::bounds::Step> {
     use super::bounds::*;
     let step = |kind: WorkKind, target: String, template, data, visible, attempts| Step {
-        repair_appends_output: true,
+        repair_extra: Some(2048),
         schema: schema_bytes(readback::output_schema(&kind).expect("readback schema")),
         kind,
         target,

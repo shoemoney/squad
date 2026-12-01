@@ -6,7 +6,7 @@ expression: text
  Request cannot start as configured
 
  mistralai/extremely-long-model-name-with-a-version-and-suffix cannot fit its
- peer ballot. Context 131072 tokens; bound 167910; over by 36838. Bound uses
+ peer ballot. Context 131072 tokens; bound 167664; over by 36592. Bound uses
  UTF-8 bytes plus framing, not tokenizer counts.
 
 

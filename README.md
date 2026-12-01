@@ -540,6 +540,10 @@ A knockout. Entrants answer, a blind judge ranks them, and the lowest-ranked ent
 - At least **three** entrants, and a prompt is required.
 - There is **no pick step**.
 
+A tournament freezes the ordinary room history available when you submit its
+brief. Earlier replies can finish in the room while entrants wait, and stay in
+the transcript. They do not enlarge the quoted tournament input.
+
 Every round repeats the original question and the entrant's own feedback before
 asking for a complete revised answer. Tournament entries can use up to 8,192
 visible output tokens, limited by the model; the task states its actual word

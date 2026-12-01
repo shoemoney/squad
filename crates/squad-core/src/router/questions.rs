@@ -51,7 +51,7 @@ pub fn prepare(
         let history = super::bounds::history_bytes(tx, nick)?;
         names.push(nick.clone());
         steps.push(Step {
-            repair_appends_output: true,
+            repair_extra: Some(2048),
             kind: WorkKind::Reply,
             target: nick.to_string(),
             alternatives: vec![],
@@ -75,11 +75,12 @@ pub fn prepare(
             StoreError::Domain(ErrorCode::DAILY_MAX_REACHED, _)
             | StoreError::DomainOwned(ErrorCode::DAILY_MAX_REACHED, _) => StoreError::DomainOwned(
                 ErrorCode::DAILY_MAX_REACHED,
-                squad_store::accounting::preview_refusal(
+                squad_store::accounting::preview_refusal_with_held(
                     expected,
                     minimum,
                     max,
                     squad_store::accounting::daily(tx, &day)?.spent_micros,
+                    squad_store::accounting::daily(tx, &day)?.reserved_micros,
                 ),
             ),
             other => other,

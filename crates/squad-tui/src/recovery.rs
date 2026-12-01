@@ -25,6 +25,9 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
     if key.kind != KeyEventKind::Press {
         return true;
     }
+    if key.code == KeyCode::F(1) {
+        return false;
+    }
     if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c') {
         app.quit = true;
         return true;
@@ -115,6 +118,9 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
 }
 
 pub fn render(app: &App, frame: &mut Frame<'_>) {
+    if app.help.is_some() {
+        return;
+    }
     let Some(recovery) = decision(app) else {
         return;
     };

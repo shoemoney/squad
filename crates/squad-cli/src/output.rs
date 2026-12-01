@@ -52,6 +52,14 @@ impl Output<'_> {
         let message = diagnostic(code, message);
         if self.json {
             let mut value = json!({"type":"error","error":{"code":code,"message":message,"retryable":retryable}});
+            let text = if message.is_empty() {
+                "Request could not start"
+            } else {
+                &message
+            };
+            if let Some(recovery) = squad_core::router::error(code, text).recovery {
+                value["error"]["recovery"] = serde_json::to_value(recovery)?;
+            }
             if let Some(id) = id {
                 value["requestId"] = json!(id);
             }

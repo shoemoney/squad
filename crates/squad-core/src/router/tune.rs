@@ -125,7 +125,7 @@ pub fn steps(
             )
         };
         out.push(Step {
-            repair_appends_output: true,
+            repair_extra: Some(2048),
             schema: tune::output_schema(&kind).map_or(0, schema_bytes),
             template: if kind.is_executor() {
                 0

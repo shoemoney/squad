@@ -156,6 +156,17 @@ impl HistoryReader for ScopedReaders {
                     }
                 }
                 if work.kind == WorkKind::Reply && work.round.is_some() {
+                    // New admissions freeze ordinary history before waiting for
+                    // busy entrants. Legacy plans retain their original scope.
+                    let frozen: Option<i64> = db.query_row(
+                        "SELECT json_extract(map_json,'$.through') FROM contest_private_maps WHERE contest_id=? AND scope_key='tournament.history'",
+                        [work.contest_id.ok_or(ReaderError::Forbidden)?.to_string()], |r| r.get(0),
+                    ).optional().map_err(|e| map_error(e.into()))?;
+                    let frozen = match frozen {
+                        Some(p) if p >= 0 => p,
+                        Some(_) => return Err(ReaderError::Forbidden),
+                        None => i64::MAX,
+                    };
                     history.retain(|entry| {
                         let HistoryMetadata::Attributed {
                             origin_event_id,
@@ -163,10 +174,10 @@ impl HistoryReader for ScopedReaders {
                             ..
                         } = &entry.meta
                         else {
-                            return true;
+                            return entry.position.get() <= frozen;
                         };
                         if !projection_key.as_str().starts_with("tournament.") {
-                            return true;
+                            return entry.position.get() <= frozen;
                         }
                         let Ok(Some(source)) = crate::events::by_id(db, *origin_event_id) else {
                             return false;

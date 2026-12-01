@@ -86,11 +86,29 @@ fn admission_recovery(code: ErrorCode) -> Option<RecoveryDecision> {
     use ErrorCode::*;
     let models = matches!(
         code,
-        CONTEXT_TOO_LARGE | MODEL_UNAVAILABLE | COST_UNKNOWN | MODEL_PARAMETER_UNSUPPORTED
+        CONTEXT_TOO_LARGE
+            | MODEL_UNAVAILABLE
+            | MODEL_CATALOG_UNAVAILABLE
+            | COST_UNKNOWN
+            | MODEL_PARAMETER_UNSUPPORTED
     );
     let edit = matches!(
         code,
         DAILY_MAX_REACHED
+            | INVALID_COMMAND
+            | MESSAGE_TOO_LARGE
+            | INVALID_REFERENCE
+            | JUDGE_QUOTE_REQUIRED
+            | DEBATE_SOURCE_MISSING
+            | GRILL_SOURCE_MISSING
+            | CENSUS_SOURCE_MISSING
+            | CROSSCHECK_SOURCE_MISSING
+            | SURVEY_SOURCE_MISSING
+            | PROBE_INPUT_REQUIRED
+            | DEBATE_PLAN_EXPIRED
+            | DEBATE_PLAN_STALE
+            | CONTEST_PLAN_EXPIRED
+            | CONTEST_PLAN_STALE
             | UNKNOWN_RECIPIENT
             | TOURNAMENT_ENTRANTS_REQUIRED
             | GRILL_PARTICIPANTS_REQUIRED

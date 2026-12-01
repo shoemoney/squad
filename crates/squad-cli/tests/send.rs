@@ -685,3 +685,28 @@ async fn headless_context_refusal_keeps_structured_choices_and_never_prompts() {
         "cancel"
     );
 }
+
+#[tokio::test]
+async fn headless_parser_member_count_refusal_has_selected_edit_and_cancel_options() {
+    let room = FakeRoom::default();
+    let (code, output, _) = send(
+        &room,
+        &args("@alpha @beta $tournament q", true, false),
+        None,
+    )
+    .await;
+    assert_eq!(code, 1);
+    let record = &lines(&output)[0];
+    assert_eq!(record["error"]["code"], "TOURNAMENT_ENTRANTS_REQUIRED");
+    assert!(
+        record["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("2 selected")
+    );
+    assert_eq!(record["error"]["recovery"]["options"][0]["selected"], true);
+    assert_eq!(
+        record["error"]["recovery"]["options"][1]["action"],
+        "cancel"
+    );
+}

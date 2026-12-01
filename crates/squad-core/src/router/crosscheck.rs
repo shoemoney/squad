@@ -66,7 +66,7 @@ pub fn steps(
                 attempts: u32|
      -> Result<Step> {
         Ok(Step {
-            repair_appends_output: true,
+            repair_extra: Some(2048),
             kind,
             target: target.into(),
             alternatives,

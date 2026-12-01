@@ -73,7 +73,7 @@ pub fn steps(
                 attempts|
      -> Result<Step> {
         Ok(Step {
-            repair_appends_output: true,
+            repair_extra: Some(2048),
             kind,
             target: target.into(),
             alternatives: vec![],
@@ -90,7 +90,7 @@ pub fn steps(
     for nick in &setup.participants {
         if setup.collect {
             out.push(Step {
-                repair_appends_output: true,
+                repair_extra: Some(2048),
                 kind: WorkKind::Reply,
                 target: nick.to_string(),
                 alternatives: vec![],

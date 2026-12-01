@@ -7,7 +7,7 @@ fn app() -> App {
     let mut app = App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
     let mut error = squad_core::router::error(
         ErrorCode::CONTEXT_TOO_LARGE,
-        "mistralai/extremely-long-model-name-with-a-version-and-suffix cannot fit its peer ballot. Context 131072 tokens; bound 167910; over by 36838. Bound uses UTF-8 bytes plus framing, not tokenizer counts.",
+        "mistralai/extremely-long-model-name-with-a-version-and-suffix cannot fit its peer ballot. Context 131072 tokens; bound 167664; over by 36592. Bound uses UTF-8 bytes plus framing, not tokenizer counts.",
     );
     error.recovery.as_mut().unwrap().options.insert(
         0,
@@ -152,4 +152,33 @@ fn an_explicit_models_command_is_not_reopened_as_a_draft() {
     let mut after = app();
     draft.restore(&mut after);
     assert!(after.input.text().is_empty());
+}
+
+#[test]
+fn help_can_open_and_return_to_the_refusal_decision() {
+    use crossterm::event::Event;
+    let mut app = app();
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::F(1), KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert!(app.help.is_some());
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
+        .unwrap();
+    let text = terminal
+        .backend()
+        .buffer()
+        .content
+        .iter()
+        .map(|c| c.symbol())
+        .collect::<String>();
+    assert!(!text.contains("Request cannot start as configured"));
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert!(app.help.is_none());
+    assert!(recovery::decision(&app).is_some());
 }

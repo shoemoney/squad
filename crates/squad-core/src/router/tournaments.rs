@@ -90,6 +90,7 @@ pub fn steps(
         prompt,
         history,
         constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS,
+        true,
     )
 }
 fn steps_with_limit(
@@ -98,6 +99,7 @@ fn steps_with_limit(
     prompt: &str,
     history: u64,
     visible: u32,
+    replays: bool,
 ) -> Result<Vec<super::bounds::Step>> {
     use super::bounds::{Step, artifact, json_text, raw_templates, schema_bytes, template};
     let k = entrants.len() as u32;
@@ -116,7 +118,7 @@ fn steps_with_limit(
     for round in 1..k {
         let remaining = k - round + 1;
         out.push(Step {
-            repair_appends_output: false,
+            repair_extra: None,
             kind: WorkKind::Reply,
             target: entrants[0].to_string(),
             alternatives: entrants[1..].iter().map(ToString::to_string).collect(),
@@ -125,14 +127,16 @@ fn steps_with_limit(
             // Setup history and the final user task both carry the original question.
             data: history
                 + 2 * prompt
-                + u64::from(round - 1) * artifact(reply)
+                // A judge round may replay once. Its abandoned first answer
+                // remains in history, including the current round's replay.
+                + (u64::from(round - 1) * if replays { 2 } else { 1 } + u64::from(replays)) * artifact(reply)
                 + if round > 1 { result_frame + 1024 } else { 0 },
             visible: reply,
             calls: remaining,
             attempts: 4,
         });
         out.push(Step {
-            repair_appends_output: true,
+            repair_extra: Some(raw_templates(pack, &["tournament.repair"])? + 1025),
             kind: WorkKind::JudgeTournament,
             target: "judge".into(),
             alternatives: vec![],
@@ -171,7 +175,14 @@ fn planned_steps_with_limit(
     jury: TournamentJury,
     visible: u32,
 ) -> Result<Vec<super::bounds::Step>> {
-    let mut planned = steps_with_limit(pack, entrants, prompt, history, visible)?;
+    let mut planned = steps_with_limit(
+        pack,
+        entrants,
+        prompt,
+        history,
+        visible,
+        jury == TournamentJury::Judge,
+    )?;
     if jury == TournamentJury::Peers {
         for step in planned.iter_mut().filter(|s| s.kind == WorkKind::Reply) {
             step.attempts = 2;
@@ -428,14 +439,22 @@ pub fn prepare(
             &serde_json::json!({"prompt":pack.template("tournament.voter").map_err(|_|invalid())?}),
         )?;
     }
+    // Freeze ordinary history at admission. Earlier in-flight replies can still
+    // finish in the room, but cannot silently enlarge a quoted contest input.
+    let history_through: i64 =
+        tx.query_row("SELECT COALESCE(MAX(pos),0) FROM history", [], |r| r.get(0))?;
+    squad_store::contest_steps::private_map(
+        tx,
+        contest,
+        "tournament.history",
+        &serde_json::json!({"through":history_through}),
+    )?;
     let mut history = 0_u64;
     for n in entrants {
-        let frames: i64 = tx.query_row(
-            "SELECT COUNT(*) * 80 FROM history WHERE context_id=?",
-            [n.as_str()],
-            |r| r.get(0),
-        )?;
-        history = history.max(super::bounds::history_bytes(tx, n)? + frames as u64);
+        // ScopedReaders drops attributed tournament projections from older
+        // contests. Anonymous and ordinary rows remain, with framing included.
+        let bytes: i64 = tx.query_row("SELECT COALESCE(SUM(length(CAST(content AS BLOB))+80),0) FROM history WHERE context_id=? AND excluded=0 AND COALESCE(json_extract(meta,'$.projectionKey'),'') NOT GLOB 'tournament.*'", [n.as_str()], |r| r.get(0))?;
+        history = history.max(bytes as u64);
     }
     let frozen: Option<String> = tx.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='tournament.member_prompts'", [contest.to_string()], |r| r.get(0)).optional()?;
     let system_extra = frozen
@@ -583,7 +602,7 @@ pub fn prepare(
             },
             participants: entrants.to_vec(),
             confirmation_required: estimated > threshold || input.tournament_entry_tokens.is_some(),
-            warning: Some(Text::new("Expected cost is a forecast. Reservations grow before bounded calls; the tournament can stop at the daily cap.").expect("static warning")),
+            warning: Some(Text::new("Expected cost is a forecast. Reservations grow before bounded calls; the tournament can stop at the daily cap. Room history is frozen when you submit the brief.").expect("static warning")),
             settings: {
                 let mut settings = priced.settings();
                 settings["expectedSteps"] = expected_steps.into();
@@ -631,11 +650,12 @@ pub fn prepare(
             StoreError::Domain(ErrorCode::DAILY_MAX_REACHED, _)
             | StoreError::DomainOwned(ErrorCode::DAILY_MAX_REACHED, _) => StoreError::DomainOwned(
                 ErrorCode::DAILY_MAX_REACHED,
-                squad_store::accounting::preview_refusal(
+                squad_store::accounting::preview_refusal_with_held(
                     estimated,
                     reserve_micros,
                     max,
                     used.spent_micros,
+                    used.reserved_micros,
                 ),
             ),
             other => other,
@@ -747,11 +767,12 @@ fn resolve_preflight(
                 other => return Err(other),
             };
             let message = if code == ErrorCode::DAILY_MAX_REACHED {
-                squad_store::accounting::preview_refusal(
+                squad_store::accounting::preview_refusal_with_held(
                     plan.base.estimate.estimated_usd,
                     (plan.base.estimate.reserved_usd * 1e6).ceil() as i64,
                     max,
                     squad_store::accounting::daily(tx, &day)?.spent_micros,
+                    squad_store::accounting::daily(tx, &day)?.reserved_micros,
                 )
             } else {
                 message

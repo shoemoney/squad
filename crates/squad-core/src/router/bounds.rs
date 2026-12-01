@@ -21,8 +21,6 @@ pub const OUTPUT_BYTES_PER_TOKEN: u64 = 4;
 pub const ARTIFACT_FRAME: u64 = 256;
 /// Role/name framing the estimator adds to the system and user messages.
 const MESSAGE_FRAME: u64 = 160;
-/// Validation diagnostics appended to a repair attempt.
-const REPAIR_FRAME: u64 = 2048;
 
 /// One accepted artifact of `visible_tokens` ceiling, as embedded in a later prompt.
 pub fn artifact(visible_tokens: u32) -> u64 {
@@ -81,8 +79,8 @@ pub fn reasoning_budget(effort: ReasoningEffort) -> u32 {
 /// `calls` invocations of one planned step with the same bound.
 #[derive(Debug, Clone)]
 pub struct Step {
-    /// Whether a retry embeds rejected output (reply reminders do not).
-    pub repair_appends_output: bool,
+    /// Static repair suffix and capped diagnostics; None for reply reminders.
+    pub repair_extra: Option<u64>,
     pub kind: WorkKind,
     /// Member nick or `judge`.
     pub target: String,
@@ -210,11 +208,12 @@ pub fn price(
             };
             let own_input = step.template + MESSAGE_FRAME + step.schema + step.data;
             let output = u64::from(step.visible) + u64::from(reasoning);
-            let repair_input = if step.kind.is_executor() || !step.repair_appends_output {
-                own_input
-            } else {
-                own_input + artifact(step.visible) + REPAIR_FRAME
-            };
+            let repair_input =
+                if let Some(extra) = step.repair_extra.filter(|_| !step.kind.is_executor()) {
+                    own_input + artifact(step.visible) + extra
+                } else {
+                    own_input
+                };
             let safety = 1024.max((length as u64).div_ceil(20));
             let required = repair_input + output + safety;
             if required > length as u64 {
@@ -334,7 +333,7 @@ mod fee_tests {
             },
         )]);
         let steps = [Step {
-            repair_appends_output: true,
+            repair_extra: Some(2048),
             kind: WorkKind::RankCompare,
             target: "perplexity".into(),
             alternatives: vec![],

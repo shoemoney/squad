@@ -118,7 +118,7 @@ pub fn steps(
     use super::bounds::*;
     let step =
         |kind: WorkKind, target: String, i: usize, data: u64, calls: u32, judge: bool| Step {
-            repair_appends_output: true,
+            repair_extra: Some(2048),
             schema: schema_bytes(debugging::output_schema(&kind).expect("schema")),
             kind,
             target,

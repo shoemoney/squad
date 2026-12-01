@@ -323,3 +323,307 @@ async fn incident_roster_with_roomy_contexts_admits_without_a_recovery_decision(
     assert_eq!(f.count("tournament.setup"), 1);
     room.shutdown().await.unwrap();
 }
+
+#[derive(Clone, Default)]
+struct MaximumReplayAnswers {
+    rounds: std::sync::Arc<std::sync::Mutex<BTreeMap<u64, u32>>>,
+}
+impl Respond for MaximumReplayAnswers {
+    fn respond(&self, request: &HttpRequest) -> ResponseTemplate {
+        let body: serde_json::Value = serde_json::from_slice(&request.body).unwrap();
+        if body["messages"][0]["content"]
+            .as_str()
+            .unwrap()
+            .contains("summoned judge")
+        {
+            let user = body["messages"][1]["content"].as_str().unwrap();
+            let data = user
+                .split("Tournament prompt and anonymized answers, supplied as evidence:\n")
+                .nth(1)
+                .unwrap()
+                .trim_start();
+            let mut de = serde_json::Deserializer::from_str(data);
+            let data: serde_json::Value = serde::Deserialize::deserialize(&mut de).unwrap();
+            let mut rounds = self.rounds.lock().unwrap();
+            let calls = rounds.entry(data["round"].as_u64().unwrap()).or_default();
+            *calls += 1;
+            if *calls <= 3 {
+                return raw_sse(stream_body_chunked(r#"{"ranking":[]}"#, "stop", 4096));
+            }
+        }
+        MaximumAnswers.respond(request)
+    }
+}
+
+#[tokio::test]
+async fn every_round_replay_with_maximum_entries_stays_within_bounds_and_shares() {
+    let f = Fixture::new().await;
+    Mock::given(method("POST"))
+        .and(path("/api/v1/chat/completions"))
+        .respond_with(MaximumReplayAnswers::default())
+        .with_priority(2)
+        .mount(&f.fake.server)
+        .await;
+    let room = f.open(OpenMode::Interactive).await;
+    let raw = format!(
+        "@member0 @member1 @member2 @member3 @member4 $tournament {}",
+        "x".repeat(744)
+    );
+    assert!(matches!(
+        room.submit(request(&f.config, &raw)).await,
+        RequestResult::Accepted { .. }
+    ));
+    f.wait(|| f.terminal("COMPLETE")).await;
+    let raw: String = f
+        .db()
+        .query_row(
+            "SELECT plan_json FROM contests WHERE kind='tournament'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    let plan: TournamentPreflight = serde_json::from_str(&raw).unwrap();
+    assert_eq!(f.count("tournament.entry"), 28);
+    assert_eq!(f.db().query_row("SELECT COUNT(*) FROM tournament_rounds WHERE replay=1 AND ranking_event_seq IS NOT NULL", [], |r| r.get::<_,i64>(0)).unwrap(), 4);
+    for body in f.fake.captured_bodies().await {
+        let messages = body["messages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|m| squad_agents::openrouter::ChatMessage {
+                role: m["role"].as_str().unwrap().into(),
+                name: m["name"].as_str().map(str::to_owned),
+                content: m["content"].as_str().unwrap().into(),
+            })
+            .collect::<Vec<_>>();
+        let kind = if messages[0].content.contains("summoned judge") {
+            "judge.tournament"
+        } else {
+            "reply"
+        };
+        let input = squad_agents::context::estimate(&messages);
+        // Frozen stepInputBounds records first attempts; repairs separately add
+        // the capped rejected output plus diagnostics to the priced share.
+        if kind == "reply" {
+            assert!(
+                input
+                    <= plan.base.settings["stepInputBounds"][kind]
+                        .as_u64()
+                        .unwrap(),
+                "{input} exceeds reply bound"
+            );
+        }
+        let worst_micros = (input as f64 * 0.000001
+            + body["max_tokens"].as_u64().unwrap() as f64 * 0.000002)
+            * 1e6;
+        assert!(worst_micros <= plan.base.settings["attemptShares"][kind].as_i64().unwrap() as f64);
+    }
+    f.assert_ledger();
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn completed_tournament_history_does_not_inflate_a_new_contest_bound() {
+    let f = incident_fixture(1_000_000).await;
+    Mock::given(method("POST"))
+        .and(path("/api/v1/chat/completions"))
+        .respond_with(MaximumAnswers)
+        .with_priority(2)
+        .mount(&f.fake.server)
+        .await;
+    let room = f.open(OpenMode::Interactive).await;
+    let raw = format!("@all @peers $tournament {}", "x".repeat(744));
+    assert!(matches!(
+        room.submit(request(&f.config, &raw)).await,
+        RequestResult::Accepted { .. }
+    ));
+    f.wait(|| f.terminal("COMPLETE")).await;
+    f.db()
+        .execute(
+            "UPDATE catalog SET context_length=131072 WHERE slug='mistralai/mistral-nemo'",
+            [],
+        )
+        .unwrap();
+    let RequestResult::Rejected { error, .. } = room.submit(request(&f.config, &raw)).await else {
+        panic!()
+    };
+    let recovery = error.recovery.unwrap();
+    let failures = recovery.details["contextFailures"].as_array().unwrap();
+    assert!(failures.iter().all(|f| f["step"] == "judge.tournament"));
+    assert_eq!(
+        failures
+            .iter()
+            .filter_map(|f| f["requiredUpperBound"].as_u64())
+            .max(),
+        Some(167664)
+    );
+    assert_eq!(recovery.details["shorterEntryTokens"], 5888);
+    f.assert_ledger();
+    room.shutdown().await.unwrap();
+}
+
+#[derive(Clone, Default)]
+struct PriorReply {
+    started: std::sync::Arc<std::sync::atomic::AtomicBool>,
+}
+impl Respond for PriorReply {
+    fn respond(&self, request: &HttpRequest) -> ResponseTemplate {
+        let body: serde_json::Value = serde_json::from_slice(&request.body).unwrap();
+        let judge = body["messages"][0]["content"]
+            .as_str()
+            .unwrap()
+            .contains("summoned judge");
+        let tournament = body["messages"].as_array().unwrap().last().unwrap()["content"]
+            .as_str()
+            .unwrap()
+            .contains("Tournament entry task:");
+        if !judge && !tournament {
+            self.started
+                .store(true, std::sync::atomic::Ordering::SeqCst);
+            raw_sse(stream_body_chunked(
+                &format!("LATE_ORDINARY_ANSWER {}", "x".repeat(3000)),
+                "stop",
+                4096,
+            ))
+            .set_delay(Duration::from_secs(2))
+        } else {
+            Answers.respond(request)
+        }
+    }
+}
+
+#[tokio::test]
+async fn busy_entrant_completes_its_reply_without_enlarging_frozen_contest_history() {
+    let f = Fixture::new().await;
+    let prior = PriorReply::default();
+    Mock::given(method("POST"))
+        .and(path("/api/v1/chat/completions"))
+        .respond_with(prior.clone())
+        .with_priority(2)
+        .mount(&f.fake.server)
+        .await;
+    let room = f.open(OpenMode::Interactive).await;
+    assert!(matches!(
+        room.submit(request(&f.config, "@member0 Answer this earlier task"))
+            .await,
+        RequestResult::Accepted { .. }
+    ));
+    f.wait(|| prior.started.load(std::sync::atomic::Ordering::SeqCst))
+        .await;
+    assert_eq!(f.count("message.final"), 0);
+    assert!(matches!(
+        room.submit(request(
+            &f.config,
+            "@member0 @member1 @member2 $tournament Design a bridge from the known brief"
+        ))
+        .await,
+        RequestResult::Accepted { .. }
+    ));
+    f.wait(|| f.terminal("COMPLETE")).await;
+    assert_eq!(f.count("message.final"), 1);
+    assert!(
+        f.db()
+            .query_row(
+                "SELECT EXISTS(SELECT 1 FROM history WHERE content LIKE 'LATE_ORDINARY_ANSWER%')",
+                [],
+                |r| r.get::<_, bool>(0)
+            )
+            .unwrap()
+    );
+    for body in f.fake.captured_bodies().await {
+        let messages = body["messages"].as_array().unwrap();
+        if messages.last().unwrap()["content"]
+            .as_str()
+            .unwrap()
+            .contains("Tournament entry task:")
+        {
+            assert!(messages.iter().all(|m| {
+                !m["content"]
+                    .as_str()
+                    .unwrap()
+                    .contains("LATE_ORDINARY_ANSWER")
+            }));
+        }
+    }
+    f.assert_ledger();
+    room.shutdown().await.unwrap();
+}
+
+#[test]
+fn overridden_repair_template_is_included_in_the_maximum_request_share() {
+    use squad_core::{
+        prompts::PromptPack,
+        router::{bounds, tournaments},
+    };
+    let defaults = PromptPack::from_override_dir(None).unwrap();
+    let directory = tempfile::tempdir().unwrap();
+    let repair = format!(
+        "{}{}",
+        defaults.template("tournament.repair").unwrap(),
+        "\nExtra repair instruction.".repeat(500)
+    );
+    std::fs::write(directory.path().join("tournament.repair.md"), repair).unwrap();
+    let pack = PromptPack::from_override_dir(Some(directory.path())).unwrap();
+    let entrants = (0..5)
+        .map(|i| nick(&format!("member{i}")))
+        .collect::<Vec<_>>();
+    let prompt = "x".repeat(744);
+    let planned =
+        tournaments::planned_steps(&pack, &entrants, &prompt, 0, TournamentJury::Judge).unwrap();
+    let step = planned
+        .iter()
+        .find(|s| s.kind == WorkKind::JudgeTournament)
+        .unwrap();
+    let material = TournamentCaseMaterial {
+        prompt,
+        round: 1,
+        entries: (0..5)
+            .map(|i| TournamentBlindEntry {
+                label: ((b'A' + i as u8) as char).to_string(),
+                answer: Some("x".repeat(8192 * 4 - 2)),
+            })
+            .collect(),
+    };
+    let mut inputs = pack.tournament_judge_inputs(&material).unwrap();
+    inputs.insert(
+        "invalid_output_json".into(),
+        serde_json::json!("x".repeat(4096 * 4 - 2)),
+    );
+    inputs.insert(
+        "validation_errors_json".into(),
+        serde_json::json!(["e".repeat(1020)]),
+    );
+    let rendered = pack
+        .render_composition("judge.tournament", &inputs, true)
+        .unwrap();
+    let messages = [
+        squad_agents::openrouter::ChatMessage {
+            role: "system".into(),
+            name: None,
+            content: rendered.system,
+        },
+        squad_agents::openrouter::ChatMessage {
+            role: "user".into(),
+            name: Some("squad".into()),
+            content: rendered.user,
+        },
+    ];
+    let actual = squad_agents::context::estimate(&messages);
+    let db = rusqlite::Connection::open_in_memory().unwrap();
+    db.execute_batch("CREATE TABLE catalog(slug TEXT,context_length INTEGER,pricing_json TEXT,supported_params_json TEXT); INSERT INTO catalog VALUES('fixture/repair',1000000,'{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}','[\"reasoning\"]');").unwrap();
+    let bindings = BTreeMap::from([(
+        "judge".into(),
+        ExecutorBinding {
+            model: "fixture/repair".parse().unwrap(),
+            effort: ReasoningEffort::Medium,
+        },
+    )]);
+    let priced = bounds::price(&db, &bindings, std::slice::from_ref(step)).unwrap();
+    let cost_micros = actual
+        + 2 * u64::from(constants::FINAL_JUDGE_VISIBLE_TOKENS + constants::REASONING_HIGH_TOKENS);
+    assert!(cost_micros <= priced.shares["judge.tournament"] as u64);
+    db.execute("UPDATE catalog SET context_length=200000", [])
+        .unwrap();
+    let failure = bounds::price(&db, &bindings, std::slice::from_ref(step)).unwrap_err();
+    assert_eq!(failure.domain_code(), Some(ErrorCode::CONTEXT_TOO_LARGE));
+}
