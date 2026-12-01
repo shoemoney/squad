@@ -8,10 +8,6 @@ All notable changes to Squad will be documented in this file, following
 
 ## [0.7.0] - 2026-11-30
 
-- Tournament context refusals name every affected model and step, show the required allowance and excess, and offer checked smaller-roster or shorter-plan choices before a fresh cost confirmation. Model selection and cancellation are explicit. CLI and MCP errors include the same choices.
-- New tournaments freeze available room history at submission and exclude previous tournaments from their new input bounds. Single-judge bounds cover every permitted replay, and repair bounds include the frozen repair template. Budget refusals distinguish money spent, money held by other work, and money still available.
-- Tournament bounds account for the entries each voter actually reads, only the latest feedback, actual model reasoning support, and reply reminders without a rejected-answer resend. Accepted plans and critiques have enforced size allowances so escaping and anonymization cannot outrun their reservations. Oversized plans are visibly labelled and remain fully charged. Pre-start budget, member-count, missing-model, missing-price and rate-limit errors have recovery choices; generic notices explain how to keep and edit the draft.
-
 Squad now starts you on a free path. With no key it walks you through getting one, checks every model before the room opens, and picks free models that actually answer. It also gains a live catalog of free models, a peer-voted tournament, an in-room session picker, ordinary questions over MCP, and a fix for the vanished-terminal problem that was the known issue in 0.6.0.
 
 ### Upgrade notes
@@ -29,6 +25,10 @@ Read these if you are coming from 0.6.0.
 
 ### Fixed in this release from 0.6.0
 
+- Tournament context refusals name every affected model and step, show the required allowance and excess, and offer checked smaller-roster or shorter-plan choices before a fresh cost confirmation. Model selection and cancellation are explicit. CLI and MCP errors include the same choices.
+- New tournaments freeze available room history at submission and exclude previous tournaments from their new input bounds. Single-judge bounds cover every permitted replay, and repair bounds include the frozen repair template. Budget refusals distinguish money spent, money held by other work, and money still available.
+- Tournament bounds account for the entries each voter actually reads, only the latest feedback, actual model reasoning support, and reply reminders without a rejected-answer resend. Accepted plans and critiques have enforced size allowances so escaping and anonymization cannot outrun their reservations. Oversized plans are visibly labelled and remain fully charged. Pre-start budget, member-count, missing-model, missing-price and rate-limit errors have recovery choices; generic notices explain how to keep and edit the draft.
+
 - Reasoning and provider keep-alives now keep answer streams alive. Contest calls can think until their own deadline, and ordinary reasoning models get longer to begin answering. Silent connections still time out. Retry notices and forfeits name the limit that fired, the waiting footer shows the active call's enforced limits, and recovery hints let a running contest continue.
 - Failed model checks name the affected members and let you retry, choose replacements in setup, continue with working members, or view the credits link. Setup explains one-model limits and paid-only choices, keeps one payment summary, and aligns status columns. Catalog notices use plain sentences, and debate verdicts name the judge instead of showing a model ID.
 
@@ -43,7 +43,7 @@ Read these if you are coming from 0.6.0.
 - Rate-limited replies and debate judges now wait and retry up to three times, respect the provider’s wait time (up to a minute), and share a cooldown for the same model. The room shows a countdown while waiting; cancellation still works immediately.
 - Setup warnings and key hints fit an 80-column terminal. Model scans keep names and price badges in the same columns as the picker, and model notes use plain words.
 - Paid checks show a price estimate and your daily budget. Paid answers start unticked, and setup prefers a free debate judge and names the judge's price tier.
-- Two-model rooms explain which modes work before saving. A refused debate offers chat, a new scan or adding credits, and explains why your draft is kept.
+- Two-model rooms explain which modes work before saving. A refused debate offers a model picker, editing or cancellation, keeps the draft, and explains why another judge is needed.
 - Tournament entries that promise to answer later get one reminder when they shrink sharply from the previous answer. Tournament tasks allow up to 8,192 answer tokens, follow the requested depth, show their actual word bound, and label answers cut off by the output limit. Peer ballots end with a clear JSON example, keep full entries, and name missing voters in the result.
 
 - Tournament survivors receive the question and their feedback again every round. Bare acknowledgements get one reminder and are labelled if they still do not answer. The winner’s final answer appears in the room summary and saved report.
