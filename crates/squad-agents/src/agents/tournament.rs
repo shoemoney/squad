@@ -101,7 +101,8 @@ pub fn is_non_answer(text: &str, previous: Option<&str>) -> bool {
         "ready for round",
     ]
     .iter()
-    .any(|phrase| text.contains(phrase));
+    .filter_map(|phrase| text.find(phrase))
+    .min();
     let acknowledgement = [
         "noted",
         "received",
@@ -117,10 +118,14 @@ pub fn is_non_answer(text: &str, previous: Option<&str>) -> bool {
     .iter()
     .any(|phrase| text.contains(phrase));
     // Concrete plan structure is an attempt, even if it promises later refinement.
-    let concrete = ["milestone 1", "phase 1:", "week 1:", "1. ", "- [ ]", "```"]
+    let concrete = ["milestone 1", "phase 1:", "week 1:", "- [ ]", "```"]
         .iter()
         .any(|phrase| text.contains(phrase));
-    future && acknowledgement && !concrete
+    let answer_before_deferral = text
+        .find("1. ")
+        .zip(future)
+        .is_some_and(|(answer, future)| answer < future);
+    future.is_some() && acknowledgement && !concrete && !answer_before_deferral
 }
 
 pub async fn previous_entry(
@@ -161,6 +166,15 @@ mod tests {
         ] {
             assert!(!is_non_answer(text, Some(&previous)), "{text}");
         }
+        let numbered_promise = format!(
+            "Received. When the next prompt arrives I will:\n1. incorporate the critique.\n2. produce the plan. {}",
+            "Feedback acknowledged. ".repeat(80)
+        );
+        assert!(is_non_answer(&numbered_promise, Some(&previous)));
+        assert!(!is_non_answer(
+            "1. Print errors to stderr. 2. Exit nonzero. I will refine this when the next prompt arrives.",
+            Some(&previous)
+        ));
         let long = format!(
             "I will answer when the next prompt arrives. {}",
             "acknowledged ".repeat(100)
