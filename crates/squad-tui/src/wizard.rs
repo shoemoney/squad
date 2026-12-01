@@ -845,7 +845,10 @@ impl Picker {
             .iter()
             .filter(|r| {
                 r.failure() != Some(FailureKind::NotChecked)
-                    && !(r.failure() == Some(FailureKind::NeedsCredits) && !r.price_known)
+                    && !(r.failure() == Some(FailureKind::NeedsCredits)
+                        && r.detail == "no access; needs credits"
+                        && !r.price_known
+                        && !r.free)
             })
             .count();
         if self.candidates.is_empty() {
@@ -889,7 +892,10 @@ impl Picker {
             if let Some(kind) = r.failure()
                 && !kinds.contains(&kind)
                 && kind != FailureKind::NotChecked
-                && !(kind == FailureKind::NeedsCredits && !r.price_known)
+                && !(kind == FailureKind::NeedsCredits
+                    && r.detail == "no access; needs credits"
+                    && !r.price_known
+                    && !r.free)
             {
                 kinds.push(kind);
             }
@@ -921,7 +927,11 @@ impl Picker {
         }
         if checked.len() > answered_check {
             lines.push(Line::styled(
-                "Paid models were not tried: they need credits on your OpenRouter account.",
+                if self.free_only {
+                    "Paid models were not tried: they need credits on your OpenRouter account."
+                } else {
+                    "Paid models were not tried. Press r, then a to include them."
+                },
                 theme.quiet_chrome(),
             ));
         }

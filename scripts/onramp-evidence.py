@@ -581,7 +581,7 @@ def matrix(c, size, theme, full):
         c.wait(lambda t: 'Choose models' in t, stable=True)
     c.send('Enter')
     c.wait(lambda t: '0 ticked.' in t or 'choose 1' in t)
-    c.shot('09-too-few-ticked')
+    c.shot('09-too-few-ticked', 'This paid model needs account credits.' in c.pane() and 'free models included' not in flat(c.pane()))
     small_selections(c, size, theme)
     state = c.bootstrap(size, theme)
     p.mode = 'scan-mixed-fail'

@@ -143,6 +143,10 @@ impl PingResult {
             .map_or_else(|| "answered".into(), |k| k.short().into())
     }
     pub fn explanation(&self) -> String {
+        if self.detail == "no access; needs credits" && !self.price_known && !self.free {
+            return "This paid model needs account credits. Add them at openrouter.ai/credits."
+                .into();
+        }
         if self.detail.contains("negative account balance") {
             return "OpenRouter blocks all models, free ones included, while your account balance is negative. Add credits.".into();
         }

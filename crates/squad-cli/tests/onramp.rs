@@ -1826,3 +1826,32 @@ fn paths_wrap_at_separators_and_unknown_codes_stay_distinct() {
         assert!(text(&buf).contains(&format!("OpenRouter gave no reason (code {code})")));
     }
 }
+
+#[test]
+fn an_untried_paid_row_does_not_claim_that_free_requests_need_credits() {
+    let mut row = answered("paid", "maker/paid", false, false);
+    row.ok = false;
+    row.detail = "no access; needs credits".into();
+    assert_eq!(
+        row.explanation(),
+        "This paid model needs account credits. Add them at openrouter.ai/credits."
+    );
+    row.detail = squad_core::ping::failure_detail(Some(402), "Negative account balance");
+    assert!(row.explanation().contains("free ones included"));
+    let picker = Picker::new(
+        vec![candidate("paid", "maker/paid", 0)],
+        squad_core::ping::PingReport {
+            models: vec![row],
+            notice: None,
+        },
+        true,
+    );
+    let mut buf = ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, 80, 24));
+    picker.render(buf.area, &mut buf);
+    let frame = text(&buf);
+    assert!(
+        frame.contains("None of the 1 model") && !frame.contains("None of the 0"),
+        "{frame}"
+    );
+    assert!(frame.contains("balance is negative"), "{frame}");
+}
