@@ -635,6 +635,15 @@ async fn rejected_entrant_is_published_immediately_with_provider_reason_and_no_r
         let saved =
             squad_core::export::export(&f.store, ExportScope::Tournament, Some(contest)).unwrap();
         assert!(saved.contains("unsupported message role") && saved.contains("provider_name"));
+        let report = squad_core::export::result::render(
+            &saved,
+            ContestKind::Tournament,
+            &squad_core::export::result::ResultMeta::default(),
+        );
+        assert!(
+            report
+                .contains("{\"error\":\"unsupported message role\",\"provider_name\":\"fixture\"}")
+        );
     }
 }
 

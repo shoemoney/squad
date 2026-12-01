@@ -52,3 +52,25 @@ settle while sibling replies remain pending, as the worker also reported.
 Stage 3 regenerated evidence: 342/342 reached, 348 PNGs; owned fixture and
 terminal cleanup confirmed. Mono inactivity-warning frame also inspected: named
 model, elapsed silence, stop limit and cancellation all fit at 80x24.
+
+Stage 4: context/refusal second push 2ad7b7b6 (source 6baac40e).
+Merge f81143dc contains both final heads (829d390d and 2ad7b7b6).
+Conflicts: CHANGELOG kept one 0.7.0 section and placed the new rejection entry
+under Fixed, without duplicating moved context entries. HTTP and embedded-error
+parsing use the context branch's bounded nested-reason parser. Export ownership
+retains both WorkState and UsageRecord diagnostics. Forfeits retain the wording
+branch's plain sentence and include the context branch's actual provider reason.
+Integration repair: terminal-rejection early returns now publish the forfeit,
+just like exhausted transient retries. Added one regression covering all four
+statuses with a running sibling, one attempt, one forfeit, retry disabled and
+raw provider details retained in exports. No existing assertion was weakened.
+Intentional branch expectation change: the ordinary manual-retry audit uses
+two transient 503 failures instead of permanent 400 failures, preserving its
+new work identity and no duplicate question assertions. A separate regression
+requires that unchanged manual 400 retry is refused after exactly one call.
+
+The first final gate found one new-test failure: WorkState exports rendered
+only error.text, losing the separate raw providerMessage. Fixed the exporter to
+emit that retained message as a quoted provider-diagnostic section, using the
+same appendix-preservation contract as UsageRecord. Kept the failing assertion
+and also asserted that the saved report preserves the raw JSON verbatim.

@@ -2051,8 +2051,8 @@ when that makes the request smaller. Squad announces the change and preserves
 the question, all own plans and the original full feedback in the report.
 
 While provider work is outstanding, the room shows elapsed time including queue
-time, first-token and idle limits, retry bounds and `/stop`. These are timeout
-limits, not an estimated completion time. Ordinary replies have a five-minute
+time, a plain allowance and `/stop`; F1 and F7 show first-output, silence,
+inactivity and retry limits. These are timeout limits, not an estimated completion time. Ordinary replies have a five-minute
 total budget including their automatic retry; contest calls have separate
 bounded attempts. On a rate limit, replies and judges wait and retry up to three times,
 honouring the provider’s wait time up to one minute. Calls to the same model share the

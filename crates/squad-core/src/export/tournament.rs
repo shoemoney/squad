@@ -1,7 +1,7 @@
 use super::{heading, paragraph};
 use squad_protocol::*;
 pub(super) const ANSWER_MARKER: &str = "<!-- squad tournament answer -->";
-fn answer(out: &mut String, text: &str) {
+pub(super) fn answer(out: &mut String, text: &str) {
     // Quote every line so model headings cannot become transcript section headers.
     let quoted = text
         .split('\n')

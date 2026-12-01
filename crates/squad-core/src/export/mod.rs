@@ -834,6 +834,16 @@ pub fn render(
                         error.text
                     ),
                 );
+                if let Some(raw) = &error.provider_message {
+                    heading(
+                        &mut out,
+                        &format!(
+                            "Provider diagnostic · {} · work {} · attempt {}",
+                            w.target, w.work_id, w.attempt
+                        ),
+                    );
+                    tournament::answer(&mut out, raw);
+                }
             }
             EnvelopePayload::SystemNotice(s) => block(&mut out, "Notice", s.text.as_str()),
             _ => {} // Explicit allowlist: private records and generic JSON never render.
