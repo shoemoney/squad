@@ -150,15 +150,9 @@ fn survey_extraction_holds_exactly_twenty_five_claims() {
 
 #[tokio::test]
 async fn context_that_cannot_fit_fails_admission_before_any_provider_call() {
-    for (text, message) in [
-        (
-            "@all $census A plan to review",
-            "Census input exceeds model context",
-        ),
-        (
-            "@all $probe Requests stall after deploy; inspect logs and metrics.",
-            "Probe evidence does not fit the model context",
-        ),
+    for text in [
+        "@all $census A plan to review",
+        "@all $probe Requests stall after deploy; inspect logs and metrics.",
     ] {
         let f = rich().await;
         let room = f.open(OpenMode::OneShot).await;
@@ -169,7 +163,23 @@ async fn context_that_cannot_fit_fails_admission_before_any_provider_call() {
         match &result {
             RequestResult::Rejected { error, .. } => {
                 assert_eq!(error.code, ErrorCode::CONTEXT_TOO_LARGE, "{text}");
-                assert_eq!(error.text.as_str(), message, "{text}");
+                let message = error.text.as_str();
+                let required = message
+                    .split_once(" needs ")
+                    .and_then(|(_, s)| s.split_whitespace().next())
+                    .and_then(|n| n.parse::<u64>().ok())
+                    .expect("refusal names the required token count");
+                assert!(required > 3000, "{text}: {message}");
+                assert!(
+                    message.contains("model capacity is 3000 tokens"),
+                    "{text}: {message}"
+                );
+                assert!(
+                    message.contains("input +")
+                        && message.contains("output/reasoning +")
+                        && message.contains("safety"),
+                    "{text}: {message}"
+                );
             }
             // Otherwise the refusal is committed as the contest's preflight result.
             _ => assert!(
