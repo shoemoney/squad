@@ -184,7 +184,13 @@ async fn keyless_catalog_uses_only_explicit_loopback_test_urls() {
         .await
         .unwrap();
     assert!(output.status.success());
-    assert!(String::from_utf8(output.stdout).unwrap().contains("new"));
+    assert!(
+        String::from_utf8(output.stdout)
+            .unwrap()
+            .lines()
+            .any(|line| line
+                == "Updated model list (OpenRouter) and Squad's notes (Squad repo on GitHub).")
+    );
     let requests = server.received_requests().await.unwrap();
     assert_eq!(requests.len(), 2);
     assert!(

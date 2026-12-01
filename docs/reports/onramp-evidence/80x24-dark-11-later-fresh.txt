@@ -3,18 +3,18 @@
 ┃                                                                              ┃
 ┃ Checking that each model answers…  10 of 10 · 0.4s                           ┃
 ┃                                                                              ┃
-┃ The free-model list is up to date: 9 free models, same as last time.         ┃
+┃ Model list is up to date.                                                    ┃
 ┃                                                                              ┃
-┃ ✓ ernie     FREE  answered (386 ms)                                          ┃
-┃ ✓ super     FREE  answered (386 ms)                                          ┃
-┃ ✓ ultra     FREE  answered (385 ms)                                          ┃
-┃ ✓ lightning FREE  answered (385 ms)                                          ┃
-┃ ✓ gemma     FREE  answered (385 ms)                                          ┃
-┃ ✓ particle  FREE  answered (377 ms)                                          ┃
-┃ ✓ flint     FREE  answered (378 ms)                                          ┃
-┃ ✓ nano      FREE  answered (377 ms)                                          ┃
-┃ ✓ gemma_26b FREE  answered (377 ms)                                          ┃
-┃ ✓ judge     FREE  answered (377 ms)                                          ┃
+┃ ✓ ernie     FREE  answered (375 ms)                                          ┃
+┃ ✓ super     FREE  answered (370 ms)                                          ┃
+┃ ✓ ultra     FREE  answered (371 ms)                                          ┃
+┃ ✓ lightning FREE  answered (373 ms)                                          ┃
+┃ ✓ gemma     FREE  answered (372 ms)                                          ┃
+┃ ✓ particle  FREE  answered (372 ms)                                          ┃
+┃ ✓ flint     FREE  answered (372 ms)                                          ┃
+┃ ✓ nano      FREE  answered (372 ms)                                          ┃
+┃ ✓ gemma_26b FREE  answered (372 ms)                                          ┃
+┃ ✓ judge     FREE  answered (372 ms)                                          ┃
 ┃ Using free models. Have fun, but they are limited and not reliable.          ┃
 ┃                                                                              ┃
 ┃                                                                              ┃

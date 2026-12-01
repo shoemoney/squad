@@ -6,7 +6,7 @@
 ┃                                                                                                                                          ┃
 ┃ Asking each model for a one-word reply…  0 of 10 · 0.0s                                                                                  ┃
 ┃                                                                                                                                          ┃
-┃ Could not reach the model list, so using the list that shipped with this version (9 free models). Some newer free models may be missing. ┃
+┃ Cannot fetch model list; using shipped list. Models may have changed.                                                                    ┃
 ┃                                                                                                                                          ┃
 ┃ · ernie           waiting · baidu/ernie-5.5-flash-preview:free                                                                           ┃
 ┃ · super           waiting · nvidia/nemotron-3.5-super-vl:free                                                                            ┃

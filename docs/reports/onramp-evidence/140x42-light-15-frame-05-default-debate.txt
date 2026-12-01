@@ -1,5 +1,5 @@
- SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b, judge
-Free models · no spend · request limits apply
+ SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
+Free models: no charge
 ernie · FREE         │  Round 7 · @ernie
 idle W1 L0           │  CURRENT_TURN_baidu/ernie-5.5-flash-preview:free
 28 tok · $0.000      │  Round 8 · @super

@@ -1,19 +1,19 @@
- SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b, judge
-Free models · no spend · request limits apply
+ SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
+Free models: no charge
 ernie · FREE         │  Round 7 · @super
 idle W1 L0           │  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
 28 tok · $0.000      │  Round 8 · @ernie
 super · FREE         │  CURRENT_TURN_baidu/ernie-5.5-flash-preview:free
 idle W0 L1           │  Round 8 · @super
 28 tok · $0.000      │  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
-ultra · FREE         │  Round 9 · @super
-idle W0 L0           │  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
-28 tok · $0.000      │  Round 9 · @ernie
-lightning · FREE     │  CURRENT_TURN_baidu/ernie-5.5-flash-preview:free
-idle W0 L0           │  Round 10 · @super
-28 tok · $0.000      │  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
-gemma · FREE         │  Round 10 · @ernie
+ultra · FREE         │  Round 9 · @ernie
 idle W0 L0           │  CURRENT_TURN_baidu/ernie-5.5-flash-preview:free
+28 tok · $0.000      │  Round 9 · @super
+lightning · FREE     │  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
+idle W0 L0           │  Round 10 · @ernie
+28 tok · $0.000      │  CURRENT_TURN_baidu/ernie-5.5-flash-preview:free
+gemma · FREE         │  Round 10 · @super
+idle W0 L0           │  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
 28 tok · $0.000      │  /save · /export debate · F7 details
 particle · FREE
 idle W0 L0           │▾ Accepted verdict · @judge · nvidia/nemotron-3-ultra-550b-a55b:free

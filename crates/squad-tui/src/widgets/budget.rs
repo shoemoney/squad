@@ -302,13 +302,17 @@ pub fn render_effect(
     rects
 }
 
-/// Zero-price rosters need request-limit guidance rather than a dollar meter.
-pub fn render_free(area: Rect, buf: &mut Buffer) -> BudgetRects {
+/// Zero-price rosters show reply progress without dollar accounting.
+pub fn render_free(area: Rect, buf: &mut Buffer, replies: u32) -> BudgetRects {
     let area = area.intersection(buf.area);
     buf.set_stringn(
         area.x,
         area.y,
-        "Free models · no spend · request limits apply",
+        if replies == 0 {
+            "Free models: no charge".to_owned()
+        } else {
+            format!("Free models: no charge · {replies} replies in progress")
+        },
         usize::from(area.width),
         Style::default(),
     );

@@ -1,6 +1,6 @@
 # On-ramp evidence
 
-Product commit: `6fb9f7d22f05d03f3d98b1b25c4373426541d786`.
+Product commit: `c79637da0338d59c3b730622cddd3d8eb09ed8e4`.
 
 All answers and charges are synthetic. Each independent case starts in a fresh HOME/data; later-run cases first complete genuine setup in that same disposable home. No inherited credentials or settings. Keys are in index.json in exact order; paste placeholders name the two fixed synthetic values in the driver. PNGs are actual private X11 xterm window captures, not text rendered to images.
 

@@ -1,5 +1,5 @@
- SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b, judge
-Free models · no spend · request limits apply
+ SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
+Free models: no charge
 ernie · FREE         |ultra · complete
 idle W0 L0           |  SOURCE_nvidia/nemotron-3-ultra-550b-a55b:free
 28 tok · $0.000      |

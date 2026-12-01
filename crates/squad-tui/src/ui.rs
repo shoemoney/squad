@@ -178,10 +178,9 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         .models
         .iter()
         .filter(|m| m.free())
-        .map(|m| match &m.nick {
-            squad_protocol::Actor::Member(n) => n.to_string(),
-            squad_protocol::Actor::Judge => "judge".into(),
-            _ => String::new(),
+        .filter_map(|m| match &m.nick {
+            squad_protocol::Actor::Member(n) => Some(n.to_string()),
+            _ => None,
         })
         .collect();
     let paid_names: Vec<String> = app
@@ -220,18 +219,8 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         refusal: None,
     };
     let spend_area = geometry.spend;
-    let budget_rects = if !app.session.snapshot.models.is_empty()
-        && app
-            .session
-            .snapshot
-            .models
-            .iter()
-            .all(squad_protocol::Model::free)
-        && spend.spent_usd == 0.0
-        && spend.reserved_usd == 0.0
-        && spend.unknown_calls == 0
-    {
-        crate::widgets::budget::render_free(spend_area, buffer)
+    let budget_rects = if app.free_room() {
+        crate::widgets::budget::render_free(spend_area, buffer, spend.unknown_calls)
     } else {
         crate::widgets::budget::render_effect(
             &budget,

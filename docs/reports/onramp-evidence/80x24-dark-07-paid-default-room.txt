@@ -2,7 +2,7 @@
 $0.00 ▱▱▱▱▱▱▱▱ $150.00 · pending $0.00 · remaining $149.99
 claude · PAID    ╭ Start here ─────────────────────────────────────────────────╮
 idle W0 L0       │ Key and members saved to                                    │
-fable · PAID     │ /tmp/squad-onramp-3t0m1zae/case-5/settings.conf. Only you   │
+fable · PAID     │ /tmp/squad-onramp-u6a7nuk2/case-5/settings.conf. Only you   │
 idle W0 L0       │ can read it.                                                │
 openai · PAID    │ Paid: claude, fable, openai, judge · every reply is charged │
 idle W0 L0       │ to your OpenRouter credits                                  │

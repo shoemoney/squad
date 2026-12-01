@@ -6,18 +6,18 @@
 ┃                                                                                                                                          ┃
 ┃ Checking that each model answers…  10 of 10 · 0.5s                                                                                       ┃
 ┃                                                                                                                                          ┃
-┃ The free-model list is up to date: 9 free models, same as last time.                                                                     ┃
+┃ Model list is up to date.                                                                                                                ┃
 ┃                                                                                                                                          ┃
-┃ ✓ ernie     FREE  answered (402 ms)                                                                                                      ┃
-┃ ✓ super     FREE  answered (406 ms)                                                                                                      ┃
-┃ ✓ ultra     FREE  answered (406 ms)                                                                                                      ┃
-┃ ✓ lightning FREE  answered (406 ms)                                                                                                      ┃
-┃ ✓ gemma     FREE  answered (406 ms)                                                                                                      ┃
-┃ ✓ particle  FREE  answered (405 ms)                                                                                                      ┃
-┃ ✓ flint     FREE  answered (405 ms)                                                                                                      ┃
-┃ ✓ nano      FREE  answered (405 ms)                                                                                                      ┃
-┃ ✓ gemma_26b FREE  answered (405 ms)                                                                                                      ┃
-┃ ✓ judge     FREE  answered (405 ms)                                                                                                      ┃
+┃ ✓ ernie     FREE  answered (415 ms)                                                                                                      ┃
+┃ ✓ super     FREE  answered (415 ms)                                                                                                      ┃
+┃ ✓ ultra     FREE  answered (410 ms)                                                                                                      ┃
+┃ ✓ lightning FREE  answered (414 ms)                                                                                                      ┃
+┃ ✓ gemma     FREE  answered (413 ms)                                                                                                      ┃
+┃ ✓ particle  FREE  answered (413 ms)                                                                                                      ┃
+┃ ✓ flint     FREE  answered (413 ms)                                                                                                      ┃
+┃ ✓ nano      FREE  answered (412 ms)                                                                                                      ┃
+┃ ✓ gemma_26b FREE  answered (412 ms)                                                                                                      ┃
+┃ ✓ judge     FREE  answered (412 ms)                                                                                                      ┃
 ┃ Using free models. Have fun, but they are limited and not reliable.                                                                      ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃

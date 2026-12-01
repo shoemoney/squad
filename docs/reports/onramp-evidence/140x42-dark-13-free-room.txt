@@ -1,8 +1,8 @@
- SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b, judge
-Free models · no spend · request limits apply
+ SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
+Free models: no charge
 ernie · FREE         ╭ Start here ──────────────────────────────────────────────────────────────╮
 idle W0 L0           │ Key and members saved to                                                 │
-n/a tok · n/a        │ /tmp/squad-onramp-3t0m1zae/case-33/settings.conf. Only you can read it.  │
+n/a tok · n/a        │ /tmp/squad-onramp-u6a7nuk2/case-33/settings.conf. Only you can read it.  │
 super · FREE         │ Ask everyone: @all <question>                                            │
 idle W0 L0           │ Ask one: @ernie …                                                        │
 n/a tok · n/a        │ Run a contest: type $ to see 18 modes                                    │

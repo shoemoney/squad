@@ -138,9 +138,19 @@ impl App {
             });
         }
     }
+    pub fn free_room(&self) -> bool {
+        !self.session.snapshot.models.is_empty()
+            && self
+                .session
+                .snapshot
+                .models
+                .iter()
+                .all(squad_protocol::Model::free)
+    }
     pub fn accounting_visible(&self) -> bool {
         let spend = &self.session.snapshot.daily_spend;
-        spend.unknown_calls > 0
+        !self.free_room()
+            && spend.unknown_calls > 0
             && !self
                 .accounting_dismissed
                 .as_ref()

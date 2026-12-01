@@ -12,6 +12,7 @@ struct Fake {
     hints: Mutex<Vec<u8>>,
     fail: bool,
     hang: bool,
+    fail_hints: bool,
 }
 impl Fake {
     fn new() -> Self {
@@ -21,6 +22,7 @@ impl Fake {
             hints: Mutex::new(HOSTILE.to_vec()),
             fail: false,
             hang: false,
+            fail_hints: false,
         }
     }
 }
@@ -30,7 +32,7 @@ impl Fetcher for Fake {
         if self.hang {
             std::future::pending::<()>().await;
         }
-        if self.fail {
+        if self.fail || (self.fail_hints && source == Source::Hints) {
             return Err("HTTP 404/offline");
         }
         Ok(match source {
@@ -183,7 +185,7 @@ async fn bad_json_http_failure_new_schema_and_oversize_preserve_last_good() {
         assert_eq!(result.candidates, good);
         assert!(matches!(
             result.status,
-            Status::Fallback {
+            Status::NotesFallback {
                 built_in: false,
                 ..
             }
@@ -235,7 +237,7 @@ async fn corrupt_cache_unwritable_path_and_independent_source_fallback_do_not_fa
     assert!(result.candidates.iter().any(|c| c.model_id == "p/new"));
     assert!(matches!(
         result.status,
-        Status::Fallback { built_in: true, .. }
+        Status::NotesFallback { built_in: true, .. }
     ));
     std::fs::write(dir.path().join("catalog/models.json"), "corrupt").unwrap();
     fake.fail = true;
@@ -294,8 +296,82 @@ async fn review_oversized_catalog_explains_rejection_in_startup_status() {
         serde_json::to_vec(&serde_json::json!({"schema_version":1,"models":models})).unwrap();
     let loaded = load_with(&LoadOptions::new(dir.path()), &fake, 100).await;
     assert!(
-        loaded.status.to_string().contains("512-entry limit"),
+        matches!(&loaded.status, Status::NotesFallback { reason, .. } if reason.contains("512-entry limit")),
         "{}",
         loaded.status
     );
+}
+
+#[tokio::test]
+async fn independent_source_outcomes_fit_one_startup_line() {
+    let dir = tempfile::tempdir().unwrap();
+    let options = LoadOptions::new(dir.path());
+    let fake = Fake::new();
+    let updated = load_with(&options, &fake, 100).await.status.to_string();
+    assert_eq!(
+        updated,
+        "Updated model list (OpenRouter) and Squad's notes (Squad repo on GitHub)."
+    );
+    assert!(!updated.contains("since last"));
+
+    let dir = tempfile::tempdir().unwrap();
+    let options = LoadOptions::new(dir.path());
+    let mut fake = Fake::new();
+    fake.fail_hints = true;
+    let notes = load_with(&options, &fake, 100).await.status.to_string();
+    assert_eq!(
+        notes,
+        "Model list is current; Squad's notes shipped with this version."
+    );
+    fake.fail = true;
+    let mut refresh = options.clone();
+    refresh.refresh = true;
+    let saved = load_with(&refresh, &fake, 101).await.status.to_string();
+    assert_eq!(
+        saved,
+        "Cannot fetch model list; using last saved list. Models may have changed."
+    );
+    let dir = tempfile::tempdir().unwrap();
+    let shipped = load_with(&LoadOptions::new(dir.path()), &fake, 100)
+        .await
+        .status
+        .to_string();
+    assert_eq!(
+        shipped,
+        "Cannot fetch model list; using shipped list. Models may have changed."
+    );
+    for line in [updated, notes, saved, shipped] {
+        assert!(line.chars().count() <= 76, "{line}");
+        assert!(!line.contains('\n'));
+    }
+}
+
+#[tokio::test]
+async fn failed_notes_are_remembered_for_six_hours_without_warm_start_noise() {
+    let dir = tempfile::tempdir().unwrap();
+    let options = LoadOptions::new(dir.path());
+    let mut fake = Fake::new();
+    fake.fail_hints = true;
+    assert!(matches!(
+        load_with(&options, &fake, 100).await.status,
+        Status::NotesFallback { .. }
+    ));
+    assert_eq!(fake.calls.load(Ordering::SeqCst), 2);
+    for now in [101, 100 + FAILURE_TTL.as_secs() - 1] {
+        let status = load_with(&options, &fake, now).await.status;
+        assert_eq!(status, Status::Unchanged { count: 3 });
+        assert_eq!(status.to_string(), "Model list is up to date.");
+        assert_eq!(fake.calls.load(Ordering::SeqCst), 2);
+    }
+    fake.fail_hints = false;
+    assert!(matches!(
+        load_with(&options, &fake, 100 + FAILURE_TTL.as_secs())
+            .await
+            .status,
+        Status::Updated { .. }
+    ));
+    assert_eq!(fake.calls.load(Ordering::SeqCst), 3);
+    load_with(&options, &fake, 101 + FAILURE_TTL.as_secs()).await;
+    assert_eq!(fake.calls.load(Ordering::SeqCst), 3);
+    assert!(!dir.path().join("catalog/hints-failed.json").exists());
 }
