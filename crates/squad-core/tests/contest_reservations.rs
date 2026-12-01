@@ -312,7 +312,8 @@ const MODES: [Scenario; 7] = [
 /// every possible role split rather than against a sampled random range.
 const EXPECTED: [(&str, f64, f64); 6] = [
     ("debate", 7.62, 0.01),
-    ("tournament", 24.36, 0.01),
+    // Includes 8,192-token entries and full answers carried into later rounds.
+    ("tournament", 45.76, 0.01),
     ("grill", 4.19, 0.01),
     ("census", 19.56, 0.01),
     ("crosscheck", 13.12, 0.01),
