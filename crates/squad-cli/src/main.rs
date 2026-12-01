@@ -71,8 +71,8 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
                 for name in squad_tui::theme::data::names(&dir) {
                     println!("{name}");
                 }
-                println!(
-                    "Next: squad --theme <name> · squad theme new my-theme --from dracula · close this command with Ctrl+C"
+                eprintln!(
+                    "Next (recommended): squad --theme <name>\nCreate a theme: squad theme new my-theme --from dracula\nDone: this command has exited."
                 );
             }
             cli::ThemeCommand::New { name, from } => {

@@ -76,8 +76,10 @@ impl Picker {
     ) {
         let mut menu = self.menu.clone();
         if let Some(notice) = &self.notice {
-            for line in notice.as_bytes().chunks(72) {
-                menu.title.push(String::from_utf8_lossy(line).into_owned());
+            for line in notice.lines() {
+                for chunk in line.chars().collect::<Vec<_>>().chunks(70) {
+                    menu.title.push(chunk.iter().collect());
+                }
             }
         }
         let visible = (area.height as usize)
@@ -116,11 +118,7 @@ impl App {
                 self.theme_manual = picker.previous_manual;
                 self.theme = picker.previous;
                 self.notice = Some("Previous theme restored · /theme opens the picker.".into());
-            } else if key.code == KeyCode::Char('c')
-                && key
-                    .modifiers
-                    .contains(crossterm::event::KeyModifiers::CONTROL)
-            {
+            } else if crate::help::bindings::matches(&key, crate::help::bindings::Action::Quit) {
                 self.theme_manual = picker.previous_manual;
                 self.theme = picker.previous;
                 self.quit = true;

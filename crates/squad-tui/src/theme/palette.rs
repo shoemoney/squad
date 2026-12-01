@@ -596,7 +596,7 @@ impl Palette {
                     let (fg, bg) = self.selection().unwrap();
                     cell.fg = fg;
                     cell.bg = bg;
-                    cell.modifier.remove(Modifier::REVERSED);
+                    cell.modifier.remove(Modifier::REVERSED | Modifier::DIM);
                 } else {
                     if cell.bg != data.background("surface", self.tier) {
                         cell.bg = bg;

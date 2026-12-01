@@ -435,48 +435,53 @@ fn every_builtin_renders_readable_start_and_picker_at_80_by_24() {
         ui,
     };
     for (name, _, _) in BUILTINS {
-        let mut app = base(false, "");
-        app.theme_manual = true;
-        app.theme =
-            Theme::named(ColorTier::TrueColor, name, std::path::Path::new("/unused")).unwrap();
-        app.guided.screen = Some(squad_tui::guided::Screen::Start);
-        for picker in [false, true] {
-            if picker {
-                app.open_themes();
-            }
-            let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
-            terminal
-                .draw(|frame| ui::render(&mut app, frame, Duration::ZERO))
-                .unwrap();
-            let buffer = terminal.backend().buffer();
-            for cell in &buffer.content {
-                if cell.symbol().chars().any(char::is_alphanumeric) {
-                    let (Some(fg), Some(bg)) = (to_rgb(cell.fg), to_rgb(cell.bg)) else {
-                        continue;
-                    };
+        for tier in [
+            ColorTier::TrueColor,
+            ColorTier::Indexed256,
+            ColorTier::Ansi16,
+        ] {
+            let mut app = base(false, "");
+            app.theme_manual = true;
+            app.theme = Theme::named(tier, name, std::path::Path::new("/unused")).unwrap();
+            app.guided.screen = Some(squad_tui::guided::Screen::Start);
+            for picker in [false, true] {
+                if picker {
+                    app.open_themes();
+                }
+                let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+                terminal
+                    .draw(|frame| ui::render(&mut app, frame, Duration::ZERO))
+                    .unwrap();
+                let buffer = terminal.backend().buffer();
+                for cell in &buffer.content {
+                    if cell.symbol().chars().any(char::is_alphanumeric) {
+                        let (Some(fg), Some(bg)) = (to_rgb(cell.fg), to_rgb(cell.bg)) else {
+                            continue;
+                        };
+                        assert!(
+                            !cell.modifier.contains(Modifier::DIM),
+                            "{name}: terminal faint compromises contrast"
+                        );
+                        assert!(
+                            contrast_ratio(fg, bg) + 1e-8 >= 4.5,
+                            "{name} {:?}: {:?} on {:?}",
+                            cell.symbol(),
+                            fg,
+                            bg
+                        );
+                    }
+                }
+                if picker {
+                    let text = buffer
+                        .content
+                        .iter()
+                        .map(|c| c.symbol())
+                        .collect::<String>();
                     assert!(
-                        !cell.modifier.contains(Modifier::DIM),
-                        "{name}: terminal faint compromises contrast"
-                    );
-                    assert!(
-                        contrast_ratio(fg, bg) + 1e-8 >= 4.5,
-                        "{name} {:?}: {:?} on {:?}",
-                        cell.symbol(),
-                        fg,
-                        bg
+                        text.contains("Enter keep") && text.contains("Esc restore previous"),
+                        "{text}"
                     );
                 }
-            }
-            if picker {
-                let text = buffer
-                    .content
-                    .iter()
-                    .map(|c| c.symbol())
-                    .collect::<String>();
-                assert!(
-                    text.contains("Enter keep") && text.contains("Esc restore previous"),
-                    "{text}"
-                );
             }
         }
     }
@@ -520,4 +525,56 @@ fn mono_can_preview_colour_again_but_no_color_still_wins_and_groups_stay_correct
         press(&mut app, KeyCode::Esc, KeyModifiers::NONE);
         assert!(app.theme.is_mono());
     }
+}
+
+#[test]
+fn picker_enter_persists_and_an_invalid_custom_preview_keeps_a_usable_exit() {
+    use squad_tui::theme::Theme;
+    let temp = tempfile::tempdir().unwrap();
+    let mut app = base(false, DRAFT);
+    app.open_themes();
+    let picker = app.theme_picker.as_mut().unwrap();
+    picker.dir = temp.path().into();
+    picker.menu.selected = picker
+        .menu
+        .options
+        .iter()
+        .position(|o| o.action == "nord")
+        .unwrap();
+    press(&mut app, KeyCode::Enter, KeyModifiers::NONE);
+    assert_eq!(app.theme.name(), "nord");
+    assert!(app.theme_picker.is_none());
+    assert_eq!(
+        std::fs::read_to_string(temp.path().join("theme")).unwrap(),
+        "nord\n"
+    );
+    assert_eq!(app.input.text(), DRAFT);
+    app.open_themes();
+    let picker = app.theme_picker.as_mut().unwrap();
+    picker.dir = temp.path().into();
+    picker.menu.selected = 0;
+    picker.menu.options[1].action = "broken".into();
+    std::fs::create_dir_all(temp.path().join("themes")).unwrap();
+    std::fs::write(
+        temp.path().join("themes/broken.toml"),
+        "inherits = \"nord\"\naccent = \"invalid\"\n",
+    )
+    .unwrap();
+    press(&mut app, KeyCode::Down, KeyModifiers::NONE);
+    assert_eq!(app.theme.name(), "nord");
+    assert!(
+        app.theme_picker
+            .as_ref()
+            .unwrap()
+            .notice
+            .as_ref()
+            .unwrap()
+            .contains("broken.toml:2:")
+    );
+    press(&mut app, KeyCode::Enter, KeyModifiers::NONE);
+    assert!(app.theme_picker.is_some());
+    press(&mut app, KeyCode::Esc, KeyModifiers::NONE);
+    assert_eq!(app.theme.name(), "nord");
+    assert!(!app.quit && app.pending.is_none());
+    assert!(Theme::named(app.theme.palette.tier, "broken", temp.path()).is_err());
 }

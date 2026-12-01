@@ -134,6 +134,13 @@ impl ThemeData {
             })
     }
     pub fn foreground(&self, role: &str, tier: ColorTier) -> Color {
+        if tier == ColorTier::Ansi16 && role == "selection_text" {
+            return if self.light {
+                Color::White
+            } else {
+                Color::Black
+            };
+        }
         let bg = if role == "selection_text" {
             vec![self.color("selection")]
         } else {
@@ -148,7 +155,7 @@ impl ThemeData {
     }
     pub fn background(&self, role: &str, tier: ColorTier) -> Color {
         if tier == ColorTier::Ansi16 {
-            return if self.light {
+            return if self.light != (role == "selection") {
                 Color::White
             } else {
                 Color::Black
@@ -281,16 +288,28 @@ pub fn parse(name: &str, source: &str, path: &Path) -> Result<ThemeData, String>
     if data.members.contains(&Color::Reset) {
         return Err(error("members", "missing 12 member colours"));
     }
-    // Detect impossible combinations rather than silently accepting unreadable custom files.
-    for role in ["text", "dim_text", "selection_text"] {
+    // A custom file must have a readable mapping on every surface before it can
+    // replace the current theme. Report the role that failed with its source line.
+    for role in ROLES
+        .iter()
+        .copied()
+        .filter(|r| !["background", "surface", "selection"].contains(r))
+    {
         let fg = data.foreground(role, ColorTier::TrueColor);
-        let bg = data.color(if role == "selection_text" {
-            "selection"
+        let backgrounds = if role == "selection_text" {
+            vec!["selection"]
         } else {
-            "surface"
-        });
-        if contrast_ratio(to_rgb(fg).unwrap(), to_rgb(bg).unwrap()) < 4.5 {
-            return Err(error(role, "no readable foreground for this background"));
+            vec!["background", "surface"]
+        };
+        for background in backgrounds {
+            if contrast_ratio(to_rgb(fg).unwrap(), to_rgb(data.color(background)).unwrap()) + 1e-8
+                < if role == "border" { 3.0 } else { 4.5 }
+            {
+                return Err(error(
+                    role,
+                    &format!("no readable foreground on {background}"),
+                ));
+            }
         }
     }
     Ok(data)

@@ -41,8 +41,9 @@ fn theme_commands_work_without_credentials_and_never_replace_user_files() {
     assert!(
         squad(temp.path())
             .args(["--theme", "nord", "theme", "list"])
-            .status()
+            .output()
             .unwrap()
+            .status
             .success()
     );
 }

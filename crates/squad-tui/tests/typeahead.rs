@@ -97,7 +97,7 @@ fn automatic_open_and_each_bare_trigger_tab_and_reopen_list_everything() {
             "/",
             SLASH_COMMANDS
                 .iter()
-                .chain(std::iter::once(&("/sessions", "List and switch sessions")))
+                .chain(typeahead::LOCAL_COMMANDS.iter())
                 .map(|(n, _)| *n)
                 .collect(),
         ),
@@ -150,7 +150,7 @@ fn empty_partial_and_next_token_tab_menus() {
         if text.is_empty() {
             assert_eq!(
                 app.completion.items.len(),
-                4 + typeahead::MODES.len() + SLASH_COMMANDS.len() + 1
+                4 + typeahead::MODES.len() + SLASH_COMMANDS.len() + typeahead::LOCAL_COMMANDS.len()
             );
             // Keep the released layout snapshot independent of optional modes;
             // the registry and parser checks use the full menu above.
