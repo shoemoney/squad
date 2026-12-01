@@ -1109,25 +1109,43 @@ pub fn entry_forfeit(
     let timeout = failure
         .as_ref()
         .map_or(expired, |error| error.code == ErrorCode::PROVIDER_TIMEOUT);
-    let text = if timeout
-        && failure
-            .as_ref()
-            .is_some_and(|f| f.provider_message.is_some())
-    {
-        failure.as_ref().expect("checked failure").text.to_string()
+    let cause = if let Some(failure) = &failure {
+        if timeout && failure.provider_message.is_none() {
+            entry_timeout_text(work).trim_end_matches('.').replacen(
+                &format!("{} ", work.target),
+                "it ",
+                1,
+            )
+        } else {
+            crate::contest_failure::reason(failure)
+        }
     } else if timeout {
-        entry_timeout_text(work)
-    } else if let Some(failure) = failure {
-        format!(
-            "{} could not finish answering: {}",
-            work.target, failure.text
+        entry_timeout_text(work).trim_end_matches('.').replacen(
+            &format!("{} ", work.target),
+            "it ",
+            1,
         )
     } else {
-        format!(
-            "{} could not finish answering before the work ended.",
-            work.target
-        )
+        "no answer was received before this work ended".into()
     };
+    let rate_retries = failure
+        .as_ref()
+        .and_then(|f| f.provider_message.as_deref())
+        .and_then(|m| m.rsplit_once("rate-limit retries exhausted: "))
+        .and_then(|(_, n)| n.split(';').next()?.trim().parse::<u32>().ok());
+    let retries = rate_retries.unwrap_or_else(|| work.attempt.saturating_sub(1));
+    let attempts = if retries > 0 {
+        format!(
+            "; its last {retries} {} did not get through",
+            if retries == 1 { "retry" } else { "retries" }
+        )
+    } else {
+        String::new()
+    };
+    let text = format!(
+        "{} is out of this round: {cause}{attempts}. The tournament continues with the other entries.",
+        work.target
+    );
     Ok(DebateTurnOutcome::Forfeit {
         reason_code: if timeout {
             ForfeitReason::Timeout
@@ -1325,4 +1343,49 @@ mod bound_tests {
             assert!(super::super::bounds::json_text(&content) <= 1024);
         }
     }
+}
+/// Publish an exhausted entrant immediately, without waiting for its siblings.
+pub(super) fn publish_forfeit(
+    tx: &Transaction<'_>,
+    group: &mut CommitGroup,
+    id: EventId,
+    work: &Work,
+) -> Result<()> {
+    let (Some(contest), Some(round), Some(replay), Target::Member(nick)) =
+        (work.contest_id, work.round, work.replay, &work.target)
+    else {
+        return Ok(());
+    };
+    if work.kind != WorkKind::Reply {
+        return Ok(());
+    }
+    let tournament: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM contests WHERE contest_id=? AND kind='tournament' AND active=1)", [contest.to_string()], |r|r.get(0))?;
+    if !tournament {
+        return Ok(());
+    }
+    let entries = squad_store::tournaments::entries(tx, contest, round, replay)?;
+    if entries.iter().any(|(_, e)| e.entrant == *nick) {
+        return Ok(());
+    }
+    let entry = TournamentEntry {
+        generation: GenerationIdentity {
+            work_id: work.work_id,
+            message_id: work.message_id,
+            trigger_event_id: work.trigger_event_id,
+            attempt: work.attempt,
+        },
+        contest_id: contest,
+        round,
+        replay,
+        entrant: nick.clone(),
+        outcome: entry_forfeit(tx, work, group.accepted_at)?,
+    };
+    emit(
+        tx,
+        group,
+        id,
+        contest,
+        EnvelopePayload::TournamentEntry(entry),
+    )?;
+    Ok(())
 }

@@ -12,7 +12,7 @@
 ┃ PAID  need credits on your OpenRouter account                                ┃
 ┃   [ ] claude         PAID ○ needs credits    about $0.002 per reply          ┃
 ┃ super  OpenRouter ID: nvidia/nemotron-3.5-super-vl:free                      ┃
-┃ reads images and video. Answered in 362 ms.                                  ┃
+┃ reads images and video. Answered in 359 ms.                                  ┃
 ┃ 2 ticked. You can tick up to 12. 6 more models below ↓                       ┃
 ┃ Using free models. Have fun, but they are limited and not reliable.          ┃
 ┃ Chat works with two. Tournaments need three entrants;                        ┃

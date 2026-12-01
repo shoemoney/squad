@@ -30,7 +30,7 @@
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃ perplexity  OpenRouter ID: perplexity/sonar-pro-search                                                                                   ┃
-┃ searches the web. Answered in 361 ms.                                                                                                    ┃
+┃ searches the web. Answered in 377 ms.                                                                                                    ┃
 ┃ 1 ticked. You can tick up to 12.                                                                                                         ┃
 ┃ 0 free + 1 paid model ticked: each message costs money.                                                                                  ┃
 ┃ One model can chat. Tournaments need three entrants.                                                                                     ┃

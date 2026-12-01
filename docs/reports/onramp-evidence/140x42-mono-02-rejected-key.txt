@@ -11,7 +11,7 @@
 ┃ ✗ Key rejected; create or paste another key.                                                                                             ┃
 ┃                                                                                                                                          ┃
 ┃ Saved only after you choose models, where only you can read it:                                                                          ┃
-┃ /tmp/squad-onramp-lkejfzpd/case-168/settings.conf                                                                                        ┃
+┃ /tmp/squad-onramp-_2bgmgdg/case-173/settings.conf                                                                                        ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃

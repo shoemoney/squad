@@ -1,0 +1,42 @@
+ SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
+Free models: no charge · 2 replies in progress
+ernie · FREE         │me · complete
+ready                │  Compare designs
+super · FREE
+thinking             │▾ TOURNAMENT · ANSWERING
+ultra · FREE         │Compare designs
+thinking             │Peer voting · entrants score each other blind · round 1 · survivors ernie, super, ultra
+lightning · FREE     │▸ ROUND 1 · 3 REMAIN
+ready                │ernie is out of this round: its provider was rate limiting it; its last 3 retries did not get through. The tournament
+gemma · FREE         │continues with 2 other entries.
+ready                │@ernie · forfeit
+particle · FREE      │@super · waiting
+ready                │@ultra · waiting
+flint · FREE
+ready
+nano · FREE
+ready
+gemma_26b · FREE
+ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ultra: no response for 45s; stops at 90s · /stop cancels
+Next: Wait for accounting to settle, or press Esc to dismiss this notice. Cost unknown: pending is a held reserve, unknown counts calls
+without a final cost. Use /help participants for the budget terms before another run.
+
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

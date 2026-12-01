@@ -92,22 +92,24 @@ impl DeadlineClass {
         }
     }
 
+    /// First line is the live summary; remaining lines belong in help/details.
     pub fn footer(self, reasoning: bool) -> String {
-        let label = match self {
-            Self::Ordinary => format!(
-                "Reply≤{}s/{} tries",
-                self.duration().as_secs(),
-                limits::REPLY_ATTEMPTS
-            ),
-            Self::TournamentEntry { .. } => format!(
-                "Entry≤{}s/try +{}s wait",
-                self.duration().as_secs(),
+        let seconds = self.duration().as_secs();
+        let duration = if seconds.is_multiple_of(60) {
+            format!("{} min", seconds / 60)
+        } else {
+            format!("{seconds} s")
+        };
+        let wait = if matches!(self, Self::TournamentEntry { .. }) {
+            format!(
+                " Model cooldown can add up to {} s per attempt.",
                 limits::TOURNAMENT_WAIT_CREDIT_MS / 1000
-            ),
-            _ => format!("Call≤{}s/try", self.duration().as_secs()),
+            )
+        } else {
+            String::new()
         };
         format!(
-            "{label} first≤{}s silent≤{}s idle≤{}s",
+            "each model has up to {duration}\nEach attempt: up to {seconds} s total; first visible output within {} s. Before any response: stop after {} s of silence. After a response: stop after {} s without provider activity.{wait}",
             self.first_output_ms() / 1000,
             self.silent_ms(reasoning) / 1000,
             limits::IDLE_TIMEOUT_MS / 1000
@@ -817,6 +819,10 @@ impl OpenRouterClient {
                     rate_retries += 1;
                     continue;
                 }
+                let error = if limited && !generation_started && rate_retries > 0 {
+                    let status = error.http_status().unwrap_or(429);
+                    TransportError::HttpMessage { status, message: format!("{error}; rate-limit retries exhausted: {rate_retries}") }
+                } else { error };
                 let retry = !limited && attempt < attempts && error.retryable();
                 yield StreamEvent::AttemptFailed { attempt, error };
                 if !retry { return; }

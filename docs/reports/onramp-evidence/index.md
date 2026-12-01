@@ -1,6 +1,6 @@
 # On-ramp evidence
 
-Product commit: `e08757b2a81360c5d83433936ecf4d9b786f3dd2`.
+Product commit: `4dbc6663ab8b7927ebfe873e1ce133f83deedbcd`.
 
 All answers and charges are synthetic. Each independent case starts in a fresh HOME/data; later-run cases first complete genuine setup in that same disposable home. No inherited credentials or settings. Keys are in index.json in exact order; paste placeholders name the two fixed synthetic values in the driver. PNGs are actual private X11 xterm window captures, not text rendered to images.
 
@@ -20,6 +20,11 @@ All answers and charges are synthetic. Each independent case starts in a fresh H
 | 15-frame-04-room | 80x24 dark | REACHED | [txt](80x24-dark-15-frame-04-room.txt) [png](80x24-dark-15-frame-04-room.png) [ansi](80x24-dark-15-frame-04-room.ansi) |  |
 | 15-frame-05-debate-pick | 80x24 dark | REACHED | [txt](80x24-dark-15-frame-05-debate-pick.txt) [png](80x24-dark-15-frame-05-debate-pick.png) [ansi](80x24-dark-15-frame-05-debate-pick.ansi) |  |
 | 15-frame-05-default-debate | 80x24 dark | REACHED | [txt](80x24-dark-15-frame-05-default-debate.txt) [png](80x24-dark-15-frame-05-default-debate.png) [ansi](80x24-dark-15-frame-05-default-debate.ansi) [json](80x24-dark-15-frame-05-default-debate.debate.json) |  |
+| 23-contest-working | 80x24 dark | REACHED | [txt](80x24-dark-23-contest-working.txt) [png](80x24-dark-23-contest-working.png) [ansi](80x24-dark-23-contest-working.ansi) |  |
+| 23-contest-forfeit | 80x24 dark | REACHED | [txt](80x24-dark-23-contest-forfeit.txt) [png](80x24-dark-23-contest-forfeit.png) [ansi](80x24-dark-23-contest-forfeit.ansi) |  |
+| 23-contest-help | 80x24 dark | REACHED | [txt](80x24-dark-23-contest-help.txt) [png](80x24-dark-23-contest-help.png) [ansi](80x24-dark-23-contest-help.ansi) |  |
+| 23-contest-details | 80x24 dark | REACHED | [txt](80x24-dark-23-contest-details.txt) [png](80x24-dark-23-contest-details.png) [ansi](80x24-dark-23-contest-details.ansi) |  |
+| 23-contest-silent | 80x24 dark | REACHED | [txt](80x24-dark-23-contest-silent.txt) [png](80x24-dark-23-contest-silent.png) [ansi](80x24-dark-23-contest-silent.ansi) |  |
 | 07-paid-scan-consent | 80x24 dark | REACHED | [txt](80x24-dark-07-paid-scan-consent.txt) [png](80x24-dark-07-paid-scan-consent.png) [ansi](80x24-dark-07-paid-scan-consent.ansi) |  |
 | 07-paid-picker | 80x24 dark | REACHED | [txt](80x24-dark-07-paid-picker.txt) [png](80x24-dark-07-paid-picker.png) [ansi](80x24-dark-07-paid-picker.ansi) |  |
 | 07-paid-picker-bottom | 80x24 dark | REACHED | [txt](80x24-dark-07-paid-picker-bottom.txt) [png](80x24-dark-07-paid-picker-bottom.png) [ansi](80x24-dark-07-paid-picker-bottom.ansi) |  |
@@ -72,6 +77,11 @@ All answers and charges are synthetic. Each independent case starts in a fresh H
 | 15-frame-04-room | 80x24 light | REACHED | [txt](80x24-light-15-frame-04-room.txt) [png](80x24-light-15-frame-04-room.png) [ansi](80x24-light-15-frame-04-room.ansi) |  |
 | 15-frame-05-debate-pick | 80x24 light | REACHED | [txt](80x24-light-15-frame-05-debate-pick.txt) [png](80x24-light-15-frame-05-debate-pick.png) [ansi](80x24-light-15-frame-05-debate-pick.ansi) |  |
 | 15-frame-05-default-debate | 80x24 light | REACHED | [txt](80x24-light-15-frame-05-default-debate.txt) [png](80x24-light-15-frame-05-default-debate.png) [ansi](80x24-light-15-frame-05-default-debate.ansi) [json](80x24-light-15-frame-05-default-debate.debate.json) |  |
+| 23-contest-working | 80x24 light | REACHED | [txt](80x24-light-23-contest-working.txt) [png](80x24-light-23-contest-working.png) [ansi](80x24-light-23-contest-working.ansi) |  |
+| 23-contest-forfeit | 80x24 light | REACHED | [txt](80x24-light-23-contest-forfeit.txt) [png](80x24-light-23-contest-forfeit.png) [ansi](80x24-light-23-contest-forfeit.ansi) |  |
+| 23-contest-help | 80x24 light | REACHED | [txt](80x24-light-23-contest-help.txt) [png](80x24-light-23-contest-help.png) [ansi](80x24-light-23-contest-help.ansi) |  |
+| 23-contest-details | 80x24 light | REACHED | [txt](80x24-light-23-contest-details.txt) [png](80x24-light-23-contest-details.png) [ansi](80x24-light-23-contest-details.ansi) |  |
+| 23-contest-silent | 80x24 light | REACHED | [txt](80x24-light-23-contest-silent.txt) [png](80x24-light-23-contest-silent.png) [ansi](80x24-light-23-contest-silent.ansi) |  |
 | 07-paid-scan-consent | 80x24 light | REACHED | [txt](80x24-light-07-paid-scan-consent.txt) [png](80x24-light-07-paid-scan-consent.png) [ansi](80x24-light-07-paid-scan-consent.ansi) |  |
 | 07-paid-picker | 80x24 light | REACHED | [txt](80x24-light-07-paid-picker.txt) [png](80x24-light-07-paid-picker.png) [ansi](80x24-light-07-paid-picker.ansi) |  |
 | 07-paid-picker-bottom | 80x24 light | REACHED | [txt](80x24-light-07-paid-picker-bottom.txt) [png](80x24-light-07-paid-picker-bottom.png) [ansi](80x24-light-07-paid-picker-bottom.ansi) |  |
@@ -124,6 +134,11 @@ All answers and charges are synthetic. Each independent case starts in a fresh H
 | 15-frame-04-room | 80x24 mono | REACHED | [txt](80x24-mono-15-frame-04-room.txt) [png](80x24-mono-15-frame-04-room.png) [ansi](80x24-mono-15-frame-04-room.ansi) |  |
 | 15-frame-05-debate-pick | 80x24 mono | REACHED | [txt](80x24-mono-15-frame-05-debate-pick.txt) [png](80x24-mono-15-frame-05-debate-pick.png) [ansi](80x24-mono-15-frame-05-debate-pick.ansi) |  |
 | 15-frame-05-default-debate | 80x24 mono | REACHED | [txt](80x24-mono-15-frame-05-default-debate.txt) [png](80x24-mono-15-frame-05-default-debate.png) [ansi](80x24-mono-15-frame-05-default-debate.ansi) [json](80x24-mono-15-frame-05-default-debate.debate.json) |  |
+| 23-contest-working | 80x24 mono | REACHED | [txt](80x24-mono-23-contest-working.txt) [png](80x24-mono-23-contest-working.png) [ansi](80x24-mono-23-contest-working.ansi) |  |
+| 23-contest-forfeit | 80x24 mono | REACHED | [txt](80x24-mono-23-contest-forfeit.txt) [png](80x24-mono-23-contest-forfeit.png) [ansi](80x24-mono-23-contest-forfeit.ansi) |  |
+| 23-contest-help | 80x24 mono | REACHED | [txt](80x24-mono-23-contest-help.txt) [png](80x24-mono-23-contest-help.png) [ansi](80x24-mono-23-contest-help.ansi) |  |
+| 23-contest-details | 80x24 mono | REACHED | [txt](80x24-mono-23-contest-details.txt) [png](80x24-mono-23-contest-details.png) [ansi](80x24-mono-23-contest-details.ansi) |  |
+| 23-contest-silent | 80x24 mono | REACHED | [txt](80x24-mono-23-contest-silent.txt) [png](80x24-mono-23-contest-silent.png) [ansi](80x24-mono-23-contest-silent.ansi) |  |
 | 07-paid-scan-consent | 80x24 mono | REACHED | [txt](80x24-mono-07-paid-scan-consent.txt) [png](80x24-mono-07-paid-scan-consent.png) [ansi](80x24-mono-07-paid-scan-consent.ansi) |  |
 | 07-paid-picker | 80x24 mono | REACHED | [txt](80x24-mono-07-paid-picker.txt) [png](80x24-mono-07-paid-picker.png) [ansi](80x24-mono-07-paid-picker.ansi) |  |
 | 07-paid-picker-bottom | 80x24 mono | REACHED | [txt](80x24-mono-07-paid-picker-bottom.txt) [png](80x24-mono-07-paid-picker-bottom.png) [ansi](80x24-mono-07-paid-picker-bottom.ansi) |  |
@@ -176,6 +191,11 @@ All answers and charges are synthetic. Each independent case starts in a fresh H
 | 15-frame-04-room | 140x42 dark | REACHED | [txt](140x42-dark-15-frame-04-room.txt) [png](140x42-dark-15-frame-04-room.png) [ansi](140x42-dark-15-frame-04-room.ansi) |  |
 | 15-frame-05-debate-pick | 140x42 dark | REACHED | [txt](140x42-dark-15-frame-05-debate-pick.txt) [png](140x42-dark-15-frame-05-debate-pick.png) [ansi](140x42-dark-15-frame-05-debate-pick.ansi) |  |
 | 15-frame-05-default-debate | 140x42 dark | REACHED | [txt](140x42-dark-15-frame-05-default-debate.txt) [png](140x42-dark-15-frame-05-default-debate.png) [ansi](140x42-dark-15-frame-05-default-debate.ansi) [json](140x42-dark-15-frame-05-default-debate.debate.json) |  |
+| 23-contest-working | 140x42 dark | REACHED | [txt](140x42-dark-23-contest-working.txt) [png](140x42-dark-23-contest-working.png) [ansi](140x42-dark-23-contest-working.ansi) |  |
+| 23-contest-forfeit | 140x42 dark | REACHED | [txt](140x42-dark-23-contest-forfeit.txt) [png](140x42-dark-23-contest-forfeit.png) [ansi](140x42-dark-23-contest-forfeit.ansi) |  |
+| 23-contest-help | 140x42 dark | REACHED | [txt](140x42-dark-23-contest-help.txt) [png](140x42-dark-23-contest-help.png) [ansi](140x42-dark-23-contest-help.ansi) |  |
+| 23-contest-details | 140x42 dark | REACHED | [txt](140x42-dark-23-contest-details.txt) [png](140x42-dark-23-contest-details.png) [ansi](140x42-dark-23-contest-details.ansi) |  |
+| 23-contest-silent | 140x42 dark | REACHED | [txt](140x42-dark-23-contest-silent.txt) [png](140x42-dark-23-contest-silent.png) [ansi](140x42-dark-23-contest-silent.ansi) |  |
 | 07-paid-scan-consent | 140x42 dark | REACHED | [txt](140x42-dark-07-paid-scan-consent.txt) [png](140x42-dark-07-paid-scan-consent.png) [ansi](140x42-dark-07-paid-scan-consent.ansi) |  |
 | 07-paid-picker | 140x42 dark | REACHED | [txt](140x42-dark-07-paid-picker.txt) [png](140x42-dark-07-paid-picker.png) [ansi](140x42-dark-07-paid-picker.ansi) |  |
 | 07-paid-picker-bottom | 140x42 dark | REACHED | [txt](140x42-dark-07-paid-picker-bottom.txt) [png](140x42-dark-07-paid-picker-bottom.png) [ansi](140x42-dark-07-paid-picker-bottom.ansi) |  |
@@ -228,6 +248,11 @@ All answers and charges are synthetic. Each independent case starts in a fresh H
 | 15-frame-04-room | 140x42 light | REACHED | [txt](140x42-light-15-frame-04-room.txt) [png](140x42-light-15-frame-04-room.png) [ansi](140x42-light-15-frame-04-room.ansi) |  |
 | 15-frame-05-debate-pick | 140x42 light | REACHED | [txt](140x42-light-15-frame-05-debate-pick.txt) [png](140x42-light-15-frame-05-debate-pick.png) [ansi](140x42-light-15-frame-05-debate-pick.ansi) |  |
 | 15-frame-05-default-debate | 140x42 light | REACHED | [txt](140x42-light-15-frame-05-default-debate.txt) [png](140x42-light-15-frame-05-default-debate.png) [ansi](140x42-light-15-frame-05-default-debate.ansi) [json](140x42-light-15-frame-05-default-debate.debate.json) |  |
+| 23-contest-working | 140x42 light | REACHED | [txt](140x42-light-23-contest-working.txt) [png](140x42-light-23-contest-working.png) [ansi](140x42-light-23-contest-working.ansi) |  |
+| 23-contest-forfeit | 140x42 light | REACHED | [txt](140x42-light-23-contest-forfeit.txt) [png](140x42-light-23-contest-forfeit.png) [ansi](140x42-light-23-contest-forfeit.ansi) |  |
+| 23-contest-help | 140x42 light | REACHED | [txt](140x42-light-23-contest-help.txt) [png](140x42-light-23-contest-help.png) [ansi](140x42-light-23-contest-help.ansi) |  |
+| 23-contest-details | 140x42 light | REACHED | [txt](140x42-light-23-contest-details.txt) [png](140x42-light-23-contest-details.png) [ansi](140x42-light-23-contest-details.ansi) |  |
+| 23-contest-silent | 140x42 light | REACHED | [txt](140x42-light-23-contest-silent.txt) [png](140x42-light-23-contest-silent.png) [ansi](140x42-light-23-contest-silent.ansi) |  |
 | 07-paid-scan-consent | 140x42 light | REACHED | [txt](140x42-light-07-paid-scan-consent.txt) [png](140x42-light-07-paid-scan-consent.png) [ansi](140x42-light-07-paid-scan-consent.ansi) |  |
 | 07-paid-picker | 140x42 light | REACHED | [txt](140x42-light-07-paid-picker.txt) [png](140x42-light-07-paid-picker.png) [ansi](140x42-light-07-paid-picker.ansi) |  |
 | 07-paid-picker-bottom | 140x42 light | REACHED | [txt](140x42-light-07-paid-picker-bottom.txt) [png](140x42-light-07-paid-picker-bottom.png) [ansi](140x42-light-07-paid-picker-bottom.ansi) |  |
@@ -280,6 +305,11 @@ All answers and charges are synthetic. Each independent case starts in a fresh H
 | 15-frame-04-room | 140x42 mono | REACHED | [txt](140x42-mono-15-frame-04-room.txt) [png](140x42-mono-15-frame-04-room.png) [ansi](140x42-mono-15-frame-04-room.ansi) |  |
 | 15-frame-05-debate-pick | 140x42 mono | REACHED | [txt](140x42-mono-15-frame-05-debate-pick.txt) [png](140x42-mono-15-frame-05-debate-pick.png) [ansi](140x42-mono-15-frame-05-debate-pick.ansi) |  |
 | 15-frame-05-default-debate | 140x42 mono | REACHED | [txt](140x42-mono-15-frame-05-default-debate.txt) [png](140x42-mono-15-frame-05-default-debate.png) [ansi](140x42-mono-15-frame-05-default-debate.ansi) [json](140x42-mono-15-frame-05-default-debate.debate.json) |  |
+| 23-contest-working | 140x42 mono | REACHED | [txt](140x42-mono-23-contest-working.txt) [png](140x42-mono-23-contest-working.png) [ansi](140x42-mono-23-contest-working.ansi) |  |
+| 23-contest-forfeit | 140x42 mono | REACHED | [txt](140x42-mono-23-contest-forfeit.txt) [png](140x42-mono-23-contest-forfeit.png) [ansi](140x42-mono-23-contest-forfeit.ansi) |  |
+| 23-contest-help | 140x42 mono | REACHED | [txt](140x42-mono-23-contest-help.txt) [png](140x42-mono-23-contest-help.png) [ansi](140x42-mono-23-contest-help.ansi) |  |
+| 23-contest-details | 140x42 mono | REACHED | [txt](140x42-mono-23-contest-details.txt) [png](140x42-mono-23-contest-details.png) [ansi](140x42-mono-23-contest-details.ansi) |  |
+| 23-contest-silent | 140x42 mono | REACHED | [txt](140x42-mono-23-contest-silent.txt) [png](140x42-mono-23-contest-silent.png) [ansi](140x42-mono-23-contest-silent.ansi) |  |
 | 07-paid-scan-consent | 140x42 mono | REACHED | [txt](140x42-mono-07-paid-scan-consent.txt) [png](140x42-mono-07-paid-scan-consent.png) [ansi](140x42-mono-07-paid-scan-consent.ansi) |  |
 | 07-paid-picker | 140x42 mono | REACHED | [txt](140x42-mono-07-paid-picker.txt) [png](140x42-mono-07-paid-picker.png) [ansi](140x42-mono-07-paid-picker.ansi) |  |
 | 07-paid-picker-bottom | 140x42 mono | REACHED | [txt](140x42-mono-07-paid-picker-bottom.txt) [png](140x42-mono-07-paid-picker-bottom.png) [ansi](140x42-mono-07-paid-picker-bottom.ansi) |  |

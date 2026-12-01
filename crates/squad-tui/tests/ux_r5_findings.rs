@@ -148,7 +148,7 @@ fn finding_6_provider_wait_has_elapsed_bounds_and_stop_then_retires() {
         let hint = a.session.provider_wait_hint(at);
         if seq == 1 {
             let text = hint.unwrap();
-            for phrase in ["0s", "Waiting for provider", "/stop"] {
+            for phrase in ["Working 0:00", "waiting for provider", "/stop cancels"] {
                 assert!(text.contains(phrase), "{text}");
             }
             assert!(frame(&mut a).contains("/stop"));

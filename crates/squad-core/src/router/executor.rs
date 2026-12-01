@@ -200,7 +200,11 @@ pub fn failed(
             tx.execute("UPDATE work SET status='queued',lease_fence=lease_fence+1,lease_owner=NULL,lease_until=NULL,execution_deadline=CASE WHEN kind LIKE 'probe.%' OR kind LIKE 'grill.%' THEN NULL ELSE execution_deadline END WHERE work_id=?",[work_id.to_string()])?;
             return Ok(group.accepted(id));
         }
+        let stops_contest = failure.code == ErrorCode::DAILY_MAX_REACHED;
         terminal(tx, group, id, &work, failure)?;
+        if !stops_contest {
+            super::tournaments::publish_forfeit(tx, group, id, &work)?;
+        }
         super::picks::refresh(tx,group,id)?;
         Ok(group.accepted(id))
     })

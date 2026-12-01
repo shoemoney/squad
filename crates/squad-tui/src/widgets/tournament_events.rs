@@ -70,6 +70,12 @@ impl TournamentView {
             }
             EnvelopePayload::TournamentEntry(e) => {
                 let round = self.round_mut(e.round, e.replay);
+                let others = round
+                    .entries
+                    .iter()
+                    .filter(|e| e.status != "forfeit")
+                    .count()
+                    .saturating_sub(1);
                 if let Some(slot) = round
                     .entries
                     .iter_mut()
@@ -81,10 +87,17 @@ impl TournamentView {
                             finish_reason,
                             ..
                         } => {
-                            slot.text = if *finish_reason == FinishReason::Length
-                                && !content.starts_with("Cut off by output limit:")
-                            {
-                                format!("Cut off by output limit: {content}")
+                            slot.text = if *finish_reason == FinishReason::Length {
+                                format!(
+                                    "Answer stopped at the length limit; judging uses the saved part.\n{}",
+                                    content
+                                        .strip_prefix("Cut off by output limit: ")
+                                        .unwrap_or(content)
+                                )
+                            } else if let Some(answer) = content.strip_prefix("Did not answer: ") {
+                                format!(
+                                    "No usable answer after a reminder; judging will see this response.\n{answer}"
+                                )
                             } else {
                                 content.clone()
                             };
@@ -100,6 +113,13 @@ impl TournamentView {
                         DebateTurnOutcome::Forfeit { text, .. } => {
                             slot.status = "forfeit".into();
                             slot.text = text.to_string();
+                            slot.text = slot.text.replace(
+                                "The tournament continues with the other entries.",
+                                &format!(
+                                    "The tournament continues with {others} other {}.",
+                                    if others == 1 { "entry" } else { "entries" }
+                                ),
+                            );
                         }
                     }
                 }

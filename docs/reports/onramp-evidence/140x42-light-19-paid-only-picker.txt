@@ -32,7 +32,7 @@
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃ claude  OpenRouter ID: ~anthropic/claude-opus-latest                                                                                     ┃
-┃ general reasoning. Answered in 361 ms.                                                                                                   ┃
+┃ general reasoning. Answered in 364 ms.                                                                                                   ┃
 ┃ 0 ticked. You can tick up to 12.                                                                                                         ┃
 ┃ No free model answered. Paid models cost money.                                                                                          ┃
 ┃ > Space Tick a paid model · r Retry the check · q Quit                                                                                   ┃
