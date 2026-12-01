@@ -8,6 +8,10 @@ All notable changes to Squad will be documented in this file, following
 
 ### 0.8.0 (unreleased)
 
+- Keep long rooms lighter by retaining at most 512 Markdown layouts and combining adjacent text with the same style. Older messages rebuild when visited; history, search and source anchors remain available.
+- Use at most four asynchronous worker threads by default on many-core machines, reducing spare allocator memory while keeping all members concurrent. `TOKIO_WORKER_THREADS` remains an explicit override.
+- Add offline memory-growth and terminal-timing checks, with pauses recorded when builds or low available RAM interrupt measurement.
+
 - Show a preselected “Now what?” menu when any contest completes, fails, stops or is cancelled. Save results automatically, reuse prior saves, and offer applicable follow-ups with catalog price previews and normal budget admission.
 - Chain attacks, champion revisions, Forge, PRD, rematches and champion chat using isolated contexts and suffixed result files. Negative Nancy is available in the Break door and after saved results.
 - Use the same numbered choices, letter keys, back controls and compact expert lines throughout guidance. Existing commands, help and the palette remain available.

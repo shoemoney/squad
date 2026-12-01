@@ -1,0 +1,16 @@
+{
+  "started_at": "2026-11-30T23:18:30-0600",
+  "host": "dev2",
+  "load_average": [
+    0.615234375,
+    0.6904296875,
+    5.1259765625
+  ],
+  "meminfo": "MemTotal:       31507144 kB\nMemFree:        10196428 kB\nMemAvailable:   21044984 kB\nBuffers:          290144 kB\nCached:         14513008 kB\nSwapCached:        46728 kB\nActive:          6759780 kB\nInactive:       11229192 kB\nActive(anon):    3992076 kB\nInactive(anon):  3975520 kB\nActive(file):    2767704 kB\nInactive(file):  7253672 kB\nUnevictable:       10920 kB\nMlocked:            9044 kB\nSwapTotal:       8388604 kB\nSwapFree:           2276 kB\nZswap:                 0 kB\nZswapped:              0 kB\nDirty:              1996 kB\nWriteback:             0 kB\nAnonPages:       3152036 kB\nMapped:           752772 kB\nShmem:           4776072 kB\nKReclaimable:    1269928 kB\nSlab:            2285788 kB\nSReclaimable:    1269928 kB\nSUnreclaim:      1015860 kB\nKernelStack:       31824 kB\nPageTables:        70748 kB\nSecPageTables:      9576 kB\nNFS_Unstable:          0 kB\nBounce:                0 kB\nWritebackTmp:          0 kB\nCommitLimit:    24142176 kB\nCommitted_AS:   28220104 kB\nVmallocTotal:   34359738367 kB\nVmallocUsed:      131880 kB\nVmallocChunk:          0 kB\nPercpu:            68736 kB\nHardwareCorrupted:     0 kB\nAnonHugePages:         0 kB\nShmemHugePages:        0 kB\nShmemPmdMapped:        0 kB\nFileHugePages:    202752 kB\nFilePmdMapped:         0 kB\nCmaTotal:              0 kB\nCmaFree:         1100768 kB\nUnaccepted:            0 kB\nBalloon:               0 kB\nGPUActive:         13812 kB\nGPUReclaim:            0 kB\nHugePages_Total:       0\nHugePages_Free:        0\nHugePages_Rsvd:        0\nHugePages_Surp:        0\nHugepagesize:       2048 kB\nHugetlb:               0 kB\nDirectMap4k:     3017620 kB\nDirectMap2M:    26560512 kB\nDirectMap1G:     4194304 kB\n",
+  "binary_sha256": "b624dfe48014d68e8a6c9104ca1c71ad1c9dd7bd2a3aeb97272fadad62ea55cd",
+  "profile": false,
+  "malloc_arena_max": "2",
+  "members": 12,
+  "interval_seconds": 3,
+  "sample_seconds": 2
+}

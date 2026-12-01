@@ -1,0 +1,115 @@
+run=1 date=2026-11-30T22:00:36-06:00 host=dev2
+cargo_rustc_processes=0
+ 22:00:36 up 12 days,  1:45,  1 user,  load average: 5.93, 4.34, 3.05
+command=target/release/deps/ux_r4_speed-f768588a6ea8cc64 --ignored --nocapture --test-threads=1 
+
+running 3 tests
+test long_session_navigation_samples ... navigation viewport=80x24 key=PgDn p99_ms=0.519 max_ms=1.011
+navigation viewport=80x24 key=PgUp p99_ms=0.519 max_ms=0.613
+navigation viewport=80x24 key=End p99_ms=0.040 max_ms=0.520
+navigation viewport=140x42 key=PgDn p99_ms=1.004 max_ms=1.039
+navigation viewport=140x42 key=PgUp p99_ms=0.989 max_ms=1.102
+navigation viewport=140x42 key=End p99_ms=0.051 max_ms=1.004
+ok
+test long_session_search_samples ... search query=evidence messages=500 p99_ms=8.250 max_ms=8.505
+search query=absent messages=500 p99_ms=8.058 max_ms=8.124
+ok
+test wrapping_paired_samples ... wrap_500 width=79 before_median_ms=3.609 after_median_ms=4.035 before_p99_ms=3.713 after_p99_ms=4.171
+wrap_500 width=139 before_median_ms=3.470 after_median_ms=4.249 before_p99_ms=3.576 after_p99_ms=4.405
+ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 4.78s
+
+exit_code=0
+run=2 date=2026-11-30T22:00:41-06:00 host=dev2
+cargo_rustc_processes=0
+ 22:00:41 up 12 days,  1:45,  1 user,  load average: 5.62, 4.30, 3.05
+command=target/release/deps/ux_r4_speed-f768588a6ea8cc64 --ignored --nocapture --test-threads=1 
+
+running 3 tests
+test long_session_navigation_samples ... navigation viewport=80x24 key=PgDn p99_ms=0.521 max_ms=1.000
+navigation viewport=80x24 key=PgUp p99_ms=0.515 max_ms=0.537
+navigation viewport=80x24 key=End p99_ms=0.030 max_ms=0.505
+navigation viewport=140x42 key=PgDn p99_ms=1.013 max_ms=1.059
+navigation viewport=140x42 key=PgUp p99_ms=1.010 max_ms=1.091
+navigation viewport=140x42 key=End p99_ms=0.052 max_ms=1.057
+ok
+test long_session_search_samples ... search query=evidence messages=500 p99_ms=8.100 max_ms=8.499
+search query=absent messages=500 p99_ms=9.064 max_ms=9.412
+ok
+test wrapping_paired_samples ... wrap_500 width=79 before_median_ms=3.507 after_median_ms=4.040 before_p99_ms=3.581 after_p99_ms=4.164
+wrap_500 width=139 before_median_ms=3.492 after_median_ms=4.272 before_p99_ms=3.533 after_p99_ms=4.336
+ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 4.77s
+
+exit_code=0
+run=3 date=2026-11-30T22:00:46-06:00 host=dev2
+cargo_rustc_processes=0
+ 22:00:46 up 12 days,  1:45,  1 user,  load average: 5.25, 4.25, 3.03
+command=target/release/deps/ux_r4_speed-f768588a6ea8cc64 --ignored --nocapture --test-threads=1 
+
+running 3 tests
+test long_session_navigation_samples ... navigation viewport=80x24 key=PgDn p99_ms=0.533 max_ms=1.028
+navigation viewport=80x24 key=PgUp p99_ms=0.530 max_ms=0.548
+navigation viewport=80x24 key=End p99_ms=0.041 max_ms=0.540
+navigation viewport=140x42 key=PgDn p99_ms=1.036 max_ms=1.081
+navigation viewport=140x42 key=PgUp p99_ms=1.034 max_ms=1.048
+navigation viewport=140x42 key=End p99_ms=0.063 max_ms=1.037
+ok
+test long_session_search_samples ... search query=evidence messages=500 p99_ms=8.096 max_ms=8.632
+search query=absent messages=500 p99_ms=8.188 max_ms=11.964
+ok
+test wrapping_paired_samples ... wrap_500 width=79 before_median_ms=3.568 after_median_ms=4.056 before_p99_ms=4.423 after_p99_ms=4.564
+wrap_500 width=139 before_median_ms=3.443 after_median_ms=4.227 before_p99_ms=3.751 after_p99_ms=4.342
+ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 4.80s
+
+exit_code=0
+run=4 date=2026-11-30T22:00:51-06:00 host=dev2
+cargo_rustc_processes=0
+ 22:00:51 up 12 days,  1:45,  1 user,  load average: 4.99, 4.21, 3.03
+command=target/release/deps/ux_r4_speed-f768588a6ea8cc64 --ignored --nocapture --test-threads=1 
+
+running 3 tests
+test long_session_navigation_samples ... navigation viewport=80x24 key=PgDn p99_ms=0.546 max_ms=1.064
+navigation viewport=80x24 key=PgUp p99_ms=0.543 max_ms=0.649
+navigation viewport=80x24 key=End p99_ms=0.043 max_ms=0.553
+navigation viewport=140x42 key=PgDn p99_ms=1.033 max_ms=1.072
+navigation viewport=140x42 key=PgUp p99_ms=1.040 max_ms=1.059
+navigation viewport=140x42 key=End p99_ms=0.066 max_ms=1.076
+ok
+test long_session_search_samples ... search query=evidence messages=500 p99_ms=8.169 max_ms=8.203
+search query=absent messages=500 p99_ms=8.050 max_ms=8.096
+ok
+test wrapping_paired_samples ... wrap_500 width=79 before_median_ms=3.608 after_median_ms=4.075 before_p99_ms=3.850 after_p99_ms=4.160
+wrap_500 width=139 before_median_ms=3.511 after_median_ms=4.261 before_p99_ms=3.565 after_p99_ms=4.344
+ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 4.85s
+
+exit_code=0
+run=5 date=2026-11-30T22:00:56-06:00 host=dev2
+cargo_rustc_processes=0
+ 22:00:56 up 12 days,  1:45,  1 user,  load average: 4.83, 4.19, 3.03
+command=target/release/deps/ux_r4_speed-f768588a6ea8cc64 --ignored --nocapture --test-threads=1 
+
+running 3 tests
+test long_session_navigation_samples ... navigation viewport=80x24 key=PgDn p99_ms=0.518 max_ms=1.001
+navigation viewport=80x24 key=PgUp p99_ms=0.509 max_ms=0.522
+navigation viewport=80x24 key=End p99_ms=0.030 max_ms=0.507
+navigation viewport=140x42 key=PgDn p99_ms=1.025 max_ms=1.063
+navigation viewport=140x42 key=PgUp p99_ms=1.018 max_ms=1.173
+navigation viewport=140x42 key=End p99_ms=0.058 max_ms=1.026
+ok
+test long_session_search_samples ... search query=evidence messages=500 p99_ms=8.115 max_ms=8.154
+search query=absent messages=500 p99_ms=7.923 max_ms=7.971
+ok
+test wrapping_paired_samples ... wrap_500 width=79 before_median_ms=3.634 after_median_ms=4.101 before_p99_ms=3.736 after_p99_ms=4.182
+wrap_500 width=139 before_median_ms=3.552 after_median_ms=4.248 before_p99_ms=3.612 after_p99_ms=4.384
+ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 4.80s
+
+exit_code=0

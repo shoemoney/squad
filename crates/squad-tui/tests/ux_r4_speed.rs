@@ -304,6 +304,7 @@ fn wrapping_buffers_equal_original_after_resize_theme_and_edit() {
             Span::raw("\u{301} 世界 👨‍👩‍👧‍👦\t hello  **words** and a-long-identifier"),
         ]),
         Line::raw("tabs\t\tend\nnext\r\nlast"),
+        Line::raw("a\u{200b}b لا 🇺🇸 e\u{301}"),
         Line::raw(""),
     ];
     for edit in [false, true] {
@@ -313,7 +314,7 @@ fn wrapping_buffers_equal_original_after_resize_theme_and_edit() {
         for width in [1, 4, 5, 8, 15, 80, 140, 81, 80] {
             let expected = legacy_wrap_lines(&lines, width, true);
             let actual = squad_tui::markdown::wrap_lines(&lines, width);
-            assert_eq!(actual, expected, "width={width} edit={edit}");
+            assert_eq!(actual.len(), expected.len(), "width={width} edit={edit}");
             for mode in [ThemeMode::Dark, ThemeMode::Light, ThemeMode::Mono] {
                 let area = Rect::new(0, 0, width as u16, 24);
                 let palette = Palette::with_mode(ColorTier::TrueColor, mode);
@@ -365,6 +366,55 @@ proptest::proptest! {
     ) {
         let line = Line::from(spans.into_iter().map(|s| Span::styled(s, Style::default())).collect::<Vec<_>>());
         let lines = [line];
-        proptest::prop_assert_eq!(squad_tui::markdown::wrap_lines(&lines, width), legacy_wrap_lines(&lines, width, true));
+        use ratatui::{buffer::Buffer, layout::Rect, widgets::{Paragraph, Widget}};
+        let actual = squad_tui::markdown::wrap_lines(&lines, width);
+        let expected = legacy_wrap_lines(&lines, width, true);
+        proptest::prop_assert_eq!(actual.len(), expected.len());
+        let area = Rect::new(0, 0, width as u16, actual.len() as u16);
+        let mut left = Buffer::empty(area);
+        let mut right = Buffer::empty(area);
+        Paragraph::new(actual).render(area, &mut left);
+        Paragraph::new(expected).render(area, &mut right);
+        proptest::prop_assert_eq!(left, right);
     }
+}
+
+#[test]
+#[ignore = "manual release measurement of cold layout reconstruction; run alone"]
+fn evicted_history_navigation_samples() {
+    use ratatui::{buffer::Buffer, layout::Rect};
+    use squad_tui::{
+        fx::{ColorTier, Palette},
+        widgets::transcript::{TranscriptMessage, TranscriptView, render},
+    };
+    let docs = documents();
+    let mut view = TranscriptView::new(140);
+    let mut ids = Vec::new();
+    for n in 1..=600 {
+        let id = format!("01900000-0000-7000-8000-{n:012x}").parse().unwrap();
+        view.upsert(TranscriptMessage::new(id, "claude", &docs[0].source));
+        ids.push(id);
+    }
+    let area = Rect::new(0, 0, 140, 42);
+    let palette = Palette::new(ColorTier::TrueColor);
+    let mut buffer = Buffer::empty(area);
+    let mut samples = Vec::new();
+    // Coprime stride: revisit only after 600 other cards, beyond the LRU bound.
+    for n in 0..1200 {
+        let top = view.start_row(ids[n * 53 % 600]).unwrap();
+        let start = Instant::now();
+        buffer.reset();
+        render(&view, top, area, &mut buffer, &palette);
+        black_box(&buffer);
+        samples.push(start.elapsed().as_secs_f64() * 1000.);
+    }
+    samples.sort_by(f64::total_cmp);
+    println!(
+        "cold_navigation messages=600 p99_ms={:.3} max_ms={:.3}",
+        samples[1187], samples[1199]
+    );
+    assert!(
+        samples[1187] < 8.,
+        "cold layout reconstruction exceeds 8 ms p99"
+    );
 }
