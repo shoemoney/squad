@@ -59,11 +59,16 @@ pub const SCENARIOS: &[&str] = &[
     "peer-jury",
     "peer-showcase",
 ];
-/// Completion requests a `fail-once-*` scenario rejects for `fixture/member0`.
-/// One ordinary reply makes `REPLY_ATTEMPTS` (2) attempts, so rejecting exactly that many
-/// leaves one visible failed reply and lets every later request, such as an explicit retry,
-/// succeed.
+/// Transient server failures rejected before an explicit retry can succeed.
 pub const FAIL_ONCE_REQUESTS: u32 = 2;
+/// Exhaust the applicable automatic retry budget, preserving manual-retry coverage.
+pub fn fail_once_requests(scenario: &str) -> u32 {
+    if scenario == "fail-once-429" {
+        4
+    } else {
+        FAIL_ONCE_REQUESTS
+    }
+}
 struct HttpRequest {
     body: Vec<u8>,
 }
@@ -563,7 +568,7 @@ async fn serve(
             (Some(seen.len() - 1), nth)
         };
         claimed = slot;
-        let rejected = model == "fixture/member0" && nth < FAIL_ONCE_REQUESTS;
+        let rejected = model == "fixture/member0" && nth < fail_once_requests(scenario);
         match scenario {
             "fail-once-429" if rejected => provider_error(429),
             "fail-once-500" if rejected => provider_error(500),
