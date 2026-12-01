@@ -212,6 +212,15 @@ pub fn render(
         if !r.is_empty() {
             rects.rounds.push((round.number, r));
         }
+        if !round.expanded {
+            for entry in round
+                .entries
+                .iter()
+                .filter(|entry| entry.status == "forfeit")
+            {
+                p.text(&entry.text, Style::default());
+            }
+        }
         if !round.expanded && view.judge_model != "peers" {
             continue;
         }

@@ -1303,6 +1303,16 @@ impl Composed {
                 model.widget_rows.extend(progress);
             }
         }
+        if self.verdict_expanded {
+            let details = session.contest_call_details();
+            if !details.is_empty() {
+                models.push(TranscriptMessage::new(
+                    identity("ffffffff-ffff-7fff-bfff-ffffffffffff"),
+                    "Call details · F7 closes",
+                    &details,
+                ));
+            }
+        }
         models.sort_by_key(|m| (m.author == "PICK", m.id));
         if let Some(first) = self.transcript.first_id() {
             let older = models

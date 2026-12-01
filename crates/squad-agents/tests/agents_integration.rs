@@ -1311,7 +1311,24 @@ async fn first_output_timeout_announces_the_cause_before_a_paid_retry() {
         tokio::task::yield_now().await;
     }
     tokio::time::pause();
-    tokio::time::advance(Duration::from_secs(181)).await;
+    tokio::time::advance(Duration::from_secs(90)).await;
+    let warning_limit = std::time::Instant::now() + Duration::from_secs(5);
+    loop {
+        let warning = fixture.requests.lock().unwrap().iter().any(|r| matches!(r, ExecutorRequest::ProviderStatus { limits:true,text,.. } if text.as_str().contains("openai: no response for") && text.as_str().contains("stops at 180s")));
+        if warning {
+            break;
+        }
+        assert!(
+            std::time::Instant::now() < warning_limit,
+            "live silence warning missing"
+        );
+        tokio::task::yield_now().await;
+    }
+    assert!(
+        !task.is_finished(),
+        "warning must not shorten the enforced timeout"
+    );
+    tokio::time::advance(Duration::from_secs(91)).await;
     let wall_limit = std::time::Instant::now() + Duration::from_secs(5);
     loop {
         let has_notice = fixture

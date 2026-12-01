@@ -200,7 +200,10 @@ fn turns_are_ordered_and_clipped_and_retry_is_explicit() {
     render(&view, area, &mut buf, &Palette::new(ColorTier::NoColor));
     let text = screen(&buf);
     assert!(text.contains("retry"));
-    assert!(text.find("@claude · forfeit").unwrap() < text.find("@gemini · forfeit").unwrap());
+    assert!(
+        text.find("@claude · ran out of time").unwrap()
+            < text.find("@gemini · ran out of time").unwrap()
+    );
     assert_eq!(view.rounds[0].turns.len(), 2);
     for (x, y) in [(0, 0), (39, 29), (2, 2)] {
         assert_eq!(buf[(x, y)].symbol(), " ");

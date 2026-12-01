@@ -98,6 +98,11 @@ class Provider:
                 if ping and owner.mode in ('mixed', 'failed'):
                     if 'nemotron-3.5-super' in model: error = 404
                     if owner.mode == 'mixed' and 'lightning' in model: error = 429
+                if self.path.endswith('/chat/completions') and not ping and owner.mode == 'contest-forfeit':
+                    if 'ernie' in model:
+                        error, reason = 429, 'Provider returned error'
+                    else:
+                        time.sleep(45)  # keep siblings active while the exhausted entry is published
                 catalog_request = self.path.startswith('/test-catalog/')
                 stamp['has_authorization'] = bool(self.headers.get('Authorization'))
                 if owner.mode == 'catalog-offline' and catalog_request: error = 503
@@ -143,6 +148,7 @@ class Provider:
                 try:
                     self.send_response(status)
                     self.send_header('Content-Type', content_type or 'application/json')
+                    if status == 429 and owner.mode == 'contest-forfeit': self.send_header('Retry-After', '1')
                     self.send_header('Content-Length', str(len(data)))
                     self.send_header('Connection', 'close')
                     self.end_headers()
@@ -482,6 +488,27 @@ def small_selections(c, size, theme):
         c.shot('18-debate-refused-no-judge', False, 'No refusal screen appeared.')
     p.mode = 'free'
 
+def contest_wording(c, size, theme):
+    state = c.bootstrap(size, theme)
+    c.provider.mode = 'contest-forfeit'
+    c.send(literal='@ernie @super @ultra $tournament Compare designs @peers')
+    c.send('Enter')
+    c.wait(lambda t: 'Working ' in t and 'each model has up to' in t, timeout=30)
+    c.shot('23-contest-working', stable=False)
+    c.wait(lambda t: 'is out of this round' in flat(t), timeout=30, stable=True)
+    text = c.pane()
+    c.shot('23-contest-forfeit', 'rate limiting' in flat(text) and '3 retries' in flat(text) and 'PROVIDER_ERROR' not in text)
+    c.send('F1')
+    c.wait(lambda t: 'Call limits' in t and 'silence' in t, stable=True)
+    c.shot('23-contest-help')
+    c.send('Escape')
+    c.send('F7')
+    c.send('End')
+    c.wait(lambda t: 'Call details' in t or 'HTTP 429' in t, stable=True)
+    c.shot('23-contest-details', 'HTTP 429' in c.pane() and '43.632' not in c.pane())
+    c.stop_window()
+
+
 def matrix(c, size, theme, full):
     p = c.provider
     p.mode = 'free'
@@ -547,6 +574,7 @@ def matrix(c, size, theme, full):
         c.shot('15-frame-04-room', False, 'Happy path stopped before room.')
     p.delay = .35
     if not full: return
+    contest_wording(c, size, theme)
     for mode, name in [('paid', '07-paid-picker'), ('mixed', '08-dead-and-rate-limited'), ('all-fail', '10-all-models-fail')]:
         p.mode = mode
         c.launch(size, theme)
@@ -766,6 +794,7 @@ def finalize(out):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--skip-build', action='store_true', help='Reuse this worktree debug binaries (development only)')
+    parser.add_argument('--contest-only', action='store_true', help='Development smoke of contest wording captures only')
     parser.add_argument('--quick', action='store_true', help='Development smoke: first dark matrix only, no timings')
     parser.add_argument('--output', type=Path, default=ROOT/'docs/reports/onramp-evidence')
     parser.add_argument('--repeats', type=int, default=4)
@@ -792,10 +821,11 @@ def main():
         c = Capture(out, Path(temporary))
         try:
             for size in ('80x24', '140x42'):
-                matrix(c, size, 'dark', True)
+                (contest_wording if args.contest_only else matrix)(c, size, 'dark', *(() if args.contest_only else (True,)))
                 if args.quick: break
-                for theme in ('light', 'mono'): matrix(c, size, theme, True)
-            if not args.quick: measurements(c, args.repeats)
+                for theme in ('light', 'mono'):
+                    (contest_wording if args.contest_only else matrix)(c, size, theme, *(() if args.contest_only else (True,)))
+            if not args.quick and not args.contest_only: measurements(c, args.repeats)
         finally:
             c.flush()
             (out/'measurements.json').write_text(json.dumps(c.measurements, indent=2)+'\n')

@@ -1399,11 +1399,51 @@ async fn footer_uses_the_running_attempts_published_limits_and_retry_status() {
         let mut a = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
         a.session.restore(room.state().await);
         let hint = a.session.provider_wait_hint(chrono_now()).unwrap();
-        assert!(hint.contains(&limits), "{hint}");
+        assert!(hint.contains(limits.lines().next().unwrap()), "{hint}");
+        assert!(!hint.contains("silence") && !hint.contains('≤'));
+        assert!(a.session.provider_limit_details().contains(&limits));
+        let help = squad_tui::widgets::help::HelpState::from_app(
+            &a,
+            squad_tui::help::HelpContext::Composer,
+        );
+        assert!(
+            help.notice
+                .unwrap()
+                .contains(limits.lines().nth(1).unwrap())
+        );
+        assert!(
+            a.session
+                .contest_call_details()
+                .contains(limits.lines().nth(1).unwrap())
+        );
         assert_eq!(hint.lines().count(), 1);
         assert!(hint.chars().count() <= 80, "{hint}");
         assert!(!hint.contains("contest calls"));
-        assert!(hint.contains("▶ Wait") && hint.contains("/stop"));
+        assert!(hint.contains("Working 0:00") && hint.contains("/stop cancels"));
+        a.composed.toggle_verdict();
+        let detail_id = "ffffffff-ffff-7fff-bfff-ffffffffffff".parse().unwrap();
+        for _ in 0..2 {
+            a.composed.prepare(
+                &a.session,
+                80,
+                &squad_tui::fx::Palette::new(squad_tui::fx::ColorTier::NoColor),
+            );
+            assert!(
+                a.composed
+                    .transcript
+                    .message(detail_id)
+                    .unwrap()
+                    .source
+                    .contains("first visible output within")
+            );
+        }
+        a.composed.toggle_verdict();
+        a.composed.prepare(
+            &a.session,
+            80,
+            &squad_tui::fx::Palette::new(squad_tui::fx::ColorTier::NoColor),
+        );
+        assert!(a.composed.transcript.message(detail_id).is_none());
         let retry = "openai produced no output for 90 seconds; trying once more.";
         room.commit(
             Actor::System,
@@ -1417,12 +1457,10 @@ async fn footer_uses_the_running_attempts_published_limits_and_retry_status() {
             }),
         );
         a.session.restore(room.state().await);
-        assert!(
-            a.session
-                .provider_wait_hint(chrono_now())
-                .unwrap()
-                .contains(retry)
-        );
+        let hint = a.session.provider_wait_hint(chrono_now()).unwrap();
+        assert!(hint.contains("Retrying the model") && hint.contains("/stop cancels"));
+        assert!(hint.chars().count() <= 80);
+        assert!(!hint.contains(retry));
     }
 }
 

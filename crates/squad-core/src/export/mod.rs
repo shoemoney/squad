@@ -809,6 +809,25 @@ pub fn render(
                     }
                 }
             }
+            EnvelopePayload::WorkState(w) if w.contest_id.is_some() && w.error.is_some() => {
+                let error = w.error.as_ref().expect("checked");
+                block(
+                    &mut out,
+                    &format!(
+                        "Call failure details · {} · attempt {}",
+                        w.target, w.attempt
+                    ),
+                    &format!(
+                        "Code: {:?}{}\n{}",
+                        error.code,
+                        error
+                            .provider_status
+                            .map(|s| format!(" (HTTP {s})"))
+                            .unwrap_or_default(),
+                        error.text
+                    ),
+                );
+            }
             EnvelopePayload::SystemNotice(s) => block(&mut out, "Notice", s.text.as_str()),
             _ => {} // Explicit allowlist: private records and generic JSON never render.
         }
@@ -937,6 +956,7 @@ fn contest_id(p: &EnvelopePayload) -> Option<ContestId> {
         EnvelopePayload::ContestPicked(s) => Some(s.contest_id),
         EnvelopePayload::ContestArtifact(s) => Some(s.contest_id),
         EnvelopePayload::ContestReport(s) => Some(s.contest_id),
+        EnvelopePayload::WorkState(s) => s.contest_id.or(s.debate_id),
         EnvelopePayload::SystemNotice(s) => s.contest_id.or(s.debate_id),
         _ => None,
     }

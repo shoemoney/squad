@@ -195,6 +195,7 @@ pub fn failed(
             return Ok(group.accepted(id));
         }
         terminal(tx, group, id, &work, failure)?;
+        super::tournaments::publish_forfeit(tx, group, id, &work)?;
         super::picks::refresh(tx,group,id)?;
         Ok(group.accepted(id))
     })

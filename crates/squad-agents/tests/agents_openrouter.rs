@@ -1411,36 +1411,61 @@ async fn catalog_reasoning_reply_can_think_silently_for_120_seconds() {
 
 #[test]
 fn footer_values_are_the_enforced_policy_and_fit_80_columns() {
-    for (class, reasoning, expected) in [
-        (
-            DeadlineClass::Ordinary,
-            false,
-            "Reply≤300s/2 tries first≤300s silent≤90s idle≤30s",
-        ),
-        (
-            DeadlineClass::Ordinary,
-            true,
-            "Reply≤300s/2 tries first≤300s silent≤180s idle≤30s",
-        ),
+    for (class, reasoning, seconds) in [
+        (DeadlineClass::Ordinary, false, 300),
+        (DeadlineClass::Ordinary, true, 300),
         (
             DeadlineClass::TournamentEntry {
                 visible_tokens: 8192,
             },
             true,
-            "Entry≤600s/try +180s wait first≤600s silent≤90s idle≤30s",
+            600,
         ),
         (
             DeadlineClass::TournamentEntry {
                 visible_tokens: 4096,
             },
             true,
-            "Entry≤300s/try +180s wait first≤300s silent≤90s idle≤30s",
+            300,
         ),
+        (DeadlineClass::TournamentJudge, false, 120),
     ] {
         let footer = class.footer(reasoning);
-        assert_eq!(footer, expected);
-        assert!(footer.contains(&format!("first≤{}s", class.first_output_ms() / 1000)));
-        assert!(footer.contains(&format!("silent≤{}s", class.silent_ms(reasoning) / 1000)));
-        assert!(format!("780s {footer} · ▶ Wait · /stop").chars().count() <= 80);
+        assert_eq!(class.duration().as_secs(), seconds);
+        assert!(
+            footer
+                .lines()
+                .next()
+                .unwrap()
+                .contains(&format!("{} min", seconds / 60))
+        );
+        assert!(footer.contains(&format!(
+            "first visible output within {} s",
+            class.first_output_ms() / 1000
+        )));
+        assert!(footer.contains(&format!(
+            "stop after {} s of silence",
+            class.silent_ms(reasoning) / 1000
+        )));
+        assert!(footer.contains(&format!(
+            "stop after {} s without provider activity",
+            squad_protocol::constants::IDLE_TIMEOUT_MS / 1000
+        )));
+        if matches!(class, DeadlineClass::TournamentEntry { .. }) {
+            assert!(footer.contains(&format!(
+                "cooldown can add up to {} s",
+                squad_protocol::constants::TOURNAMENT_WAIT_CREDIT_MS / 1000
+            )));
+        }
+        assert!(
+            format!(
+                "Working 13:00 · {} · /stop cancels",
+                footer.lines().next().unwrap()
+            )
+            .chars()
+            .count()
+                <= 80
+        );
+        assert!(!footer.contains('≤'));
     }
 }

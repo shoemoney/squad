@@ -207,3 +207,22 @@ fn timeout_forfeit_keeps_the_plain_language_reason_in_the_card() {
     let (buffer, _) = screen(&view, 100, 40);
     assert!(self::text(&buffer).contains("ran out of time"));
 }
+
+#[test]
+fn collapsed_round_keeps_forfeit_cause_and_next_step_visible() {
+    let mut view = fixture();
+    view.judge_model = "peers".into();
+    view.rounds.truncate(1);
+    let round = &mut view.rounds[0];
+    round.expanded = false;
+    round.ranking.clear();
+    round.peer_progress = Some("Waiting for the other entries".into());
+    round.entries[0].status = "forfeit".into();
+    round.entries[0].text="claude is out of this round: its provider was rate limiting it; its last 3 retries did not get through. The tournament continues with 2 other entries.".into();
+    let (buf, _) = screen(&view, 80, 42);
+    let shown = text(&buf);
+    assert!(shown.contains("rate limiting"), "{shown}");
+    assert!(shown.contains("3 retries"), "{shown}");
+    assert!(shown.contains("tournament continues"), "{shown}");
+    assert!(!shown.contains("PROVIDER_ERROR"));
+}

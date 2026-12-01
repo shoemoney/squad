@@ -42,8 +42,8 @@ impl From<&DebateTurn> for TurnView {
             DebateTurnOutcome::Forfeit { reason_code, text } => (
                 text.to_string(),
                 match reason_code {
-                    squad_protocol::ForfeitReason::Timeout => "forfeit: timed out",
-                    squad_protocol::ForfeitReason::Error => "forfeit: error",
+                    squad_protocol::ForfeitReason::Timeout => "ran out of time; debate continues",
+                    squad_protocol::ForfeitReason::Error => "could not finish; debate continues",
                 }
                 .into(),
             ),

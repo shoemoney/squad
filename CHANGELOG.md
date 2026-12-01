@@ -25,6 +25,8 @@ Read these if you are coming from 0.6.0.
 
 ### Fixed in this release from 0.6.0
 
+- Contest waiting now shows elapsed time and the current allowance in words, with actual inactivity warnings and complete limits in F1/F7. Entrant failures explain the cause and continuation; raw provider details stay in F7 and saved reports. Exhausted tournament entrants are published immediately while other entries are still running, instead of waiting for the whole round.
+
 - Reasoning and provider keep-alives now keep answer streams alive. Contest calls can think until their own deadline, and ordinary reasoning models get longer to begin answering. Silent connections still time out. Retry notices and forfeits name the limit that fired, the waiting footer shows the active call's enforced limits, and recovery hints let a running contest continue.
 - Failed model checks name the affected members and let you retry, choose replacements in setup, continue with working members, or view the credits link. Setup explains one-model limits and paid-only choices, keeps one payment summary, and aligns status columns. Catalog notices use plain sentences, and debate verdicts name the judge instead of showing a model ID.
 
