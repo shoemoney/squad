@@ -14,7 +14,7 @@
 ┃   [ ] fable          PAID ✓ ok               built for coding                ┃
 ┃   [ ] openai         PAID ✓ ok               general chat and reasoning      ┃
 ┃ claude  ~anthropic/claude-opus-latest                                        ┃
-┃ strong general reasoning. Answered in 361 ms.                                ┃
+┃ strong general reasoning. Answered in 363 ms.                                ┃
 ┃ Selected 0 of 12 (maximum 12)                           showing 1–12 of 16 ▼ ┃
 ┃ No free model answered. Paid models cost money.                              ┃
 ┃ > Space Tick a paid model · r Retry the check · q Quit                       ┃

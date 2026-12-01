@@ -33,7 +33,7 @@
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃ perplexity  perplexity/sonar-pro-search                                                                                                  ┃
-┃ searches the web. Answered in 367 ms.                                                                                                    ┃
+┃ searches the web. Answered in 366 ms.                                                                                                    ┃
 ┃ Selected 10 of 12 (maximum 12)                                                                                                           ┃
 ┃ Debate judge: ernie (FREE)                                                                                                               ┃
 ┃ 9 free + 1 paid model ticked: each message costs money.                                                                                  ┃

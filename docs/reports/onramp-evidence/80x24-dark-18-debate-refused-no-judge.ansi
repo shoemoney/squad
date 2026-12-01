@@ -1,24 +1,24 @@
-[2m SQUAD · FREE: super, lightning
-[0mFree models: no charge
-[1m[38;2;224;130;90msuper · FREE    [0m
-[2midle W0 L0[0m       [38;2;224;130;90m│[1msuper · complete
-[38;2;167;139;250mlightning · FREE[0m [38;2;224;130;90m│[39m  Reply from super.
-[2midle W0 L0[0m       [38;2;224;130;90m [39m
-                 [38;2;167;139;250m│[1mlightning · complete
-[0m                 [38;2;167;139;250m│[39m  Reply from lightning.
-                 [38;2;167;139;250m [39m
-                 [38;2;224;130;90m│[1mDEBATE
-[0m                 [38;2;224;130;90m│[39m  Failed
-                 [38;2;224;130;90m│[39m  A debate needs a judge that is not debating.
-                 [38;2;224;130;90m│[39m  Draft kept for editing.
-                 [38;2;224;130;90m│[39m  ▶ Chat: edit the draft, then Enter Send.
-                 [38;2;224;130;90m│[39m  Models: /models then Enter to retry the scan.
-                 [38;2;224;130;90m│[39m  Credits: openrouter.ai/credits.
-                 [38;2;224;130;90m│[39m  Esc Dismiss · Ctrl+C Quit
-                 [38;2;224;130;90m│[39m  /save · /export debate · F7 details
-                 [38;2;224;130;90m [39m
-[1m[38;2;255;210;63mdebate · Failed · No verdict produced[0m
-[38;2;255;210;63m/save · /export debate · F7 details · Esc dismiss[39m
-[1m[38;2;255;210;63m─ Input · To squad · quotes 0 [0;2m──────────────────────────────────────────────────
-[0m> @super @lightning
-[2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+
+ [38;2;255;210;63mRequest cannot start as configured                                            [39m
+
+ A debate needs a judge that is not debating. Add a third model with /models.
+ Eligible judges: 0; required: 1 for 2 debaters.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ > 1. Choose different models
+   Esc. Cancel; keep the draft
+ ↑/↓ select · Enter choose · PgUp/PgDn details · Esc cancel · Ctrl+C exit
+

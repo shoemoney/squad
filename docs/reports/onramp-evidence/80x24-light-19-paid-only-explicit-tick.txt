@@ -12,7 +12,7 @@
 ┃   [ ] muse           PAID ✓ ok               open model, creative writing    ┃
 ┃ > [x] perplexity     PAID ✓ ok               searches the web                ┃
 ┃ perplexity  perplexity/sonar-pro-search                                      ┃
-┃ searches the web. Answered in 359 ms.                                        ┃
+┃ searches the web. Answered in 358 ms.                                        ┃
 ┃ Selected 1 of 12 (maximum 12)                           showing 6–16 of 16 ▲ ┃
 ┃ 0 free + 1 paid model ticked: each message costs money.                      ┃
 ┃ One model can chat. Tournaments need three entrants.                         ┃

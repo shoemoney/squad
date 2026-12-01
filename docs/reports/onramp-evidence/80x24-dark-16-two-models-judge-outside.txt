@@ -14,7 +14,7 @@
 ┃   [ ] fable          PAID ○ needs credits    built for coding                ┃
 ┃   [ ] openai         PAID ○ needs credits    general chat and reasoning      ┃
 ┃ ultra  nvidia/nemotron-3-ultra-550b-a55b:free                                ┃
-┃ big open model, popular. Answered in 364 ms.                                 ┃
+┃ big open model, popular. Answered in 360 ms.                                 ┃
 ┃ Selected 2 of 12 (maximum 12)                           showing 1–12 of 16 ▼ ┃
 ┃ ernie will judge debates; it is not in the room (FREE)                       ┃
 ┃ Using free models. Have fun, but they are limited and not reliable.          ┃

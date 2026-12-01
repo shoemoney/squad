@@ -1,24 +1,24 @@
- SQUAD · FREE: super, lightning
-Free models: no charge
-super · FREE
-idle W0 L0       │super · complete
-lightning · FREE │  Reply from super.
-idle W0 L0
-                 │lightning · complete
-                 │  Reply from lightning.
 
-                 │DEBATE
-                 │  Failed
-                 │  A debate needs a judge that is not debating.
-                 │  Draft kept for editing.
-                 │  ▶ Chat: edit the draft, then Enter Send.
-                 │  Models: /models then Enter to retry the scan.
-                 │  Credits: openrouter.ai/credits.
-                 │  Esc Dismiss · Ctrl+C Quit
-                 │  /save · /export debate · F7 details
+ Request cannot start as configured
 
-debate · Failed · No verdict produced
-/save · /export debate · F7 details · Esc dismiss
-─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
-> @super @lightning
-INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
+ A debate needs a judge that is not debating. Add a third model with /models.
+ Eligible judges: 0; required: 1 for 2 debaters.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ > 1. Choose different models
+   Esc. Cancel; keep the draft
+ ↑/↓ select · Enter choose · PgUp/PgDn details · Esc cancel · Ctrl+C exit
+
