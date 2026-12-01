@@ -1,11 +1,12 @@
 ┏ Squad setup · 2 of 3 · Checking which models answer ━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃                                    SQUAD                                     ┃
+┃                          ___  ___  _   _  _   ___                            ┃
+┃                         / __|/ _ \| | | |/_\ |   \                           ┃
+┃                         \__ \ (_) | |_| / _ \| |) |                          ┃
+┃                         |___/\__\_\\___/_/ \_\___/                           ┃
 ┃                                                                              ┃
 ┃ Asking each model for a one-word reply…  0 of 10 · 0.0s                      ┃
 ┃                                                                              ┃
-┃ The downloaded model list is in a format this version cannot read, so using  ┃
-┃ the list that shipped with this version (9 free models). Some newer free     ┃
-┃ models may be missing.                                                       ┃
+┃ Model list is current; Squad's notes shipped with this version.              ┃
 ┃                                                                              ┃
 ┃ · ernie           waiting · baidu/ernie-5.5-flash-preview:free               ┃
 ┃ · super           waiting · nvidia/nemotron-3.5-super-vl:free                ┃
@@ -17,7 +18,6 @@
 ┃ · nano            waiting · nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:f… ┃
 ┃ · gemma_26b       waiting · google/gemma-4-26b-a4b-it:free                   ┃
 ┃ · judge           waiting · baidu/ernie-5.5-flash-preview:free               ┃
-┃                                                                              ┃
 ┃                                                                              ┃
 ┃                                                                              ┃
 ┃ Esc Quit · ? Help                                                            ┃

@@ -1,16 +1,16 @@
- SQUAD · FREE: super, ultra, judge
-Free models · no spend · request limits apply
-super · FREE         │  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
-idle W1 L0           │  Round 7 · @ultra
-28 tok · $0.000      │  CURRENT_TURN_nvidia/nemotron-3-ultra-550b-a55b:free
+ SQUAD · FREE: super, ultra
+Free models: no charge
+super · FREE         │  CURRENT_TURN_nvidia/nemotron-3-ultra-550b-a55b:free
+idle W1 L0           │  Round 7 · @super
+28 tok · $0.000      │  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
 ultra · FREE         │  Round 8 · @super
 idle W0 L1           │  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
 28 tok · $0.000      │  Round 8 · @ultra
                      │  CURRENT_TURN_nvidia/nemotron-3-ultra-550b-a55b:free
-                     │  Round 9 · @ultra
-                     │  CURRENT_TURN_nvidia/nemotron-3-ultra-550b-a55b:free
                      │  Round 9 · @super
                      │  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
+                     │  Round 9 · @ultra
+                     │  CURRENT_TURN_nvidia/nemotron-3-ultra-550b-a55b:free
                      │  Round 10 · @ultra
                      │  CURRENT_TURN_nvidia/nemotron-3-ultra-550b-a55b:free
                      │  Round 10 · @super

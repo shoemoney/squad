@@ -1,10 +1,9 @@
 ┏ Squad setup · 2 of 3 · Checking which models answer ━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃                                    SQUAD                                     ┃
 ┃                                                                              ┃
-┃ Asking each model for a one-word reply…  0 of 10 · 0.5s                      ┃
+┃ Asking each model for a one-word reply…  0 of 10 · 1.1s                      ┃
 ┃                                                                              ┃
-┃ Fetched the free-model list from OpenRouter and the Squad repository: 9 free ┃
-┃ models.                                                                      ┃
+┃ Updated model list (OpenRouter) and Squad's notes (Squad repo on GitHub).    ┃
 ┃                                                                              ┃
 ┃ · ernie     FREE  waiting for an answer                                      ┃
 ┃ · super     FREE  waiting for an answer                                      ┃
@@ -17,6 +16,7 @@
 ┃ · gemma_26b FREE  waiting for an answer                                      ┃
 ┃ · judge     FREE  waiting for an answer                                      ┃
 ┃ Using free models. Have fun, but they are limited and not reliable.          ┃
+┃                                                                              ┃
 ┃                                                                              ┃
 ┃                                                                              ┃
 ┃                                                                              ┃

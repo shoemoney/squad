@@ -14,7 +14,7 @@
 ┃[0m   [x] [1m[38;2;167;139;250mfable      [38;2;255;150;50mPAID[0m [1m[38;2;80;220;140m✓ ok [0;2mclaude-fable-latest[0m                               [1m[38;2;255;210;63m┃
 ┃[0m   [x] [1m[38;2;25;195;154mopenai     [38;2;255;150;50mPAID[0m [1m[38;2;80;220;140m✓ ok [0;2mgpt-sol-latest[0m                                    [1m[38;2;255;210;63m┃
 ┃[0m [1m[38;2;224;130;90mernie[0;2m  baidu/ernie-5.5-flash-preview:free[0m                                    [1m[38;2;255;210;63m┃
-┃[0m smartest free one. Answered in 363 ms.                                       [1m[38;2;255;210;63m┃
+┃[0m smartest free one. Answered in 362 ms.                                       [1m[38;2;255;210;63m┃
 ┃[0m [1m[38;2;255;210;63mSelected 12 of 12 (maximum 12)[0m                          [2mshowing 1–12 of 16 ▼[0m [1m[38;2;255;210;63m┃
 ┃[0m [2mgemini will judge debates; it is not in the room[0m                             [1m[38;2;255;210;63m┃
 ┃[0m [1m[38;2;255;150;50m3 paid models ticked: every message to them is charged to your OpenRouter cr[0m [1m[38;2;255;210;63m┃
