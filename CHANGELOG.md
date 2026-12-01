@@ -25,7 +25,7 @@ Read these if you are coming from 0.6.0.
 
 ### Fixed in this release from 0.6.0
 
-- Tournament entries that promise to answer later get one reminder when they shrink sharply from the previous answer. Tournament tasks follow the requested depth, show their actual word bound, and label answers cut off by the output limit. Peer ballots end with a clear JSON example, keep full entries, and name missing voters in the result.
+- Tournament entries that promise to answer later get one reminder when they shrink sharply from the previous answer. Tournament tasks allow up to 8,192 answer tokens, follow the requested depth, show their actual word bound, and label answers cut off by the output limit. Peer ballots end with a clear JSON example, keep full entries, and name missing voters in the result.
 
 - Tournament survivors receive the question and their feedback again every round. Bare acknowledgements get one reminder and are labelled if they still do not answer. The winner’s final answer appears in the room summary and saved report.
 

@@ -242,7 +242,11 @@ async fn tournament_happy_path_is_blind_private_and_exactly_once() {
                     .contains("Keep ordinary replies within")
             );
             assert!(!task.contains("500-word default"));
-            assert!(task.contains("Upper bound:"));
+            assert!(
+                task.contains("Upper bound: 4096 words, within 8192 visible output tokens"),
+                "{task}"
+            );
+            assert!(body["max_tokens"].as_u64().unwrap() >= 8192);
             if task.contains("entering round 2") {
                 assert!(
                     task.contains("Your previous result and critiques (data)"),

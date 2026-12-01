@@ -51,6 +51,9 @@ pub const PLAN_WORDS: u32 = 1_200;
 /// Ordinary reply visible output ceiling.
 pub const REPLY_VISIBLE_TOKENS: u32 = 2_048;
 
+/// Complete tournament plans may use a larger visible answer allowance.
+pub const TOURNAMENT_ENTRY_VISIBLE_TOKENS: u32 = 8_192;
+
 /// Debate turn visible output ceiling.
 pub const DEBATE_TURN_VISIBLE_TOKENS: u32 = 2_048;
 

@@ -1297,6 +1297,7 @@ async fn tournament_word_bound_uses_model_clamp_and_cutoff_is_visible() {
         let mut g = f.grant.lock().unwrap();
         g.work.contest_id = Some(ContestId::new());
         g.work.round = Some(2);
+        g.work.max_output_tokens = Some(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS);
         g.work.replay = Some(0);
         let mut reference = prompt().system;
         reference.template_id = Text::new("tournament.entrant.md").unwrap();
@@ -1322,4 +1323,44 @@ async fn tournament_word_bound_uses_model_clamp_and_cutoff_is_visible() {
     );
     let requests = f.requests.lock().unwrap();
     assert!(requests.iter().any(|r| matches!(r, ExecutorRequest::Result { output: EnvelopePayload::TournamentEntry(TournamentEntry { outcome: DebateTurnOutcome::Completed { content, finish_reason: FinishReason::Length, .. }, .. }), .. } if content.starts_with("Cut off by output limit:"))));
+}
+
+#[tokio::test]
+async fn tournament_long_plan_allowance_reaches_the_provider_request() {
+    let server = fake::FakeOpenRouter::start().await;
+    server
+        .completions(vec![fake::streaming("A complete detailed plan.", "stop")])
+        .await;
+    let f = Fixture::new("alice", "Write a detailed plan with milestones.");
+    {
+        let mut g = f.grant.lock().unwrap();
+        g.work.contest_id = Some(ContestId::new());
+        g.work.round = Some(2);
+        g.work.replay = Some(0);
+        g.work.max_output_tokens = Some(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS);
+        let mut reference = prompt().system;
+        reference.template_id = Text::new("tournament.entrant.md").unwrap();
+        g.work.prompt_ref = Some(reference);
+    }
+    let (ctx, _) = f.context();
+    let g = f.grant.lock().unwrap().clone();
+    let mut exec = executor(&server);
+    Arc::get_mut(&mut exec)
+        .unwrap()
+        .request
+        .published_output_limit = 65536;
+    exec.execute(&ctx, g, ctx.cancel.clone()).await.unwrap();
+    let calls = server.captured_bodies().await;
+    assert_eq!(calls.len(), 1);
+    assert_eq!(
+        calls[0]["max_tokens"],
+        8192 + constants::REASONING_LOW_TOKENS
+    );
+    let task = calls[0]["messages"].as_array().unwrap().last().unwrap()["content"]
+        .as_str()
+        .unwrap();
+    assert!(
+        task.contains("Upper bound: 4096 words, within 8192 visible output tokens"),
+        "{task}"
+    );
 }

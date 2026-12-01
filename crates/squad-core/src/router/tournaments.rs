@@ -88,7 +88,7 @@ pub fn steps(
         Step, artifact, json_text, project, raw_templates, schema_bytes, template,
     };
     let k = entrants.len() as u32;
-    let reply = constants::REPLY_VISIBLE_TOKENS;
+    let reply = constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS;
     let judge = constants::FINAL_JUDGE_VISIBLE_TOKENS;
     let prompt = json_text(prompt) + 512;
     let entry = template(pack, "tournament.entry")?;

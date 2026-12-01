@@ -30,3 +30,20 @@ fn tournament_work_requires_replay_and_judge_allowances() {
     w.max_output_tokens = Some(8192);
     assert!(w.validate().is_err());
 }
+
+#[test]
+fn long_entry_ceiling_is_tournament_only() {
+    let id = "01900000-0000-7000-8000-000000000001";
+    let mut w: Work = validation::decode(&serde_json::json!({"workId":id,"messageId":id,"inReplyToMessageId":id,"kind":"reply","target":"alice","contextId":"alice","triggerEventId":id,"historyThrough":"1","attempt":1,"contestId":id,"round":1,"replay":0,"maxOutputTokens":8192,"promptRef":{"templateId":"tournament.entrant.md","packVersion":"v1","templateHash":"hash"}})).unwrap();
+    assert!(w.validate().is_ok());
+    w.max_output_tokens = Some(8193);
+    assert!(w.validate().is_err());
+    w.round = None;
+    w.replay = None;
+    w.contest_id = None;
+    w.prompt_ref = None;
+    w.max_output_tokens = Some(8192);
+    assert!(w.validate().is_err());
+    w.max_output_tokens = Some(constants::REPLY_VISIBLE_TOKENS);
+    assert!(w.validate().is_ok());
+}
