@@ -831,12 +831,18 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     if app.guided.screen.is_some() {
         crate::guided::render(
             app,
-            Rect::new(
-                area.x,
-                area.y + 2,
-                area.width,
-                geometry.input.y.saturating_sub(area.y + 2),
-            ),
+            if matches!(app.guided.screen, Some(crate::guided::Screen::Start))
+                && !app.guided_menus_enabled()
+            {
+                geometry.transcript
+            } else {
+                Rect::new(
+                    area.x,
+                    area.y + 2,
+                    area.width,
+                    geometry.input.y.saturating_sub(area.y + 2),
+                )
+            },
             frame.buffer_mut(),
         );
     }
