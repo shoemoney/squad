@@ -860,6 +860,43 @@ def run_one(args,mode):
     return summary
 
 
+def append_run_index(readme, out, summary, synthetic=False):
+    """Insert into the run table even when explanatory notes follow it."""
+    lines=readme.read_text().splitlines()
+    headers=[(i,[cell.strip() for cell in line.strip('|').split('|')])
+             for i,line in enumerate(lines) if line.startswith('|')]
+    table=next(((i,cells) for i,cells in headers if cells[:2]==['Run','Date (Central)']),None)
+    if table is None:
+        table=next(((i,cells) for i,cells in headers if cells==['Date','Version','Tier','Verdict','Run']),None)
+    mode=summary['mode'];tier=mode+(' (offline)' if synthetic else '')
+    link=f"[{out.name}/{mode}]({out.name}/{mode}/{artifact_prefix(out/mode)}-result.md)"
+    date=__import__('datetime').datetime.now().astimezone().isoformat()
+    if table is None:
+        lines+=['','## Runs','','| Run | Date (Central) | Candidate | Tier | Verdict | Placements | Ledger / actual calls | Ledger / OpenRouter cost | Report |',
+                '|---|---|---|---|---|---|---|---|---|']
+        table=(len(lines)-2,['Run','Date (Central)'])
+    start,cells=table
+    if cells[0]=='Date':
+        values=[date,summary['product_commit'][:12],tier,summary['verdict'],link]
+    else:
+        def read(name,default):
+            path=out/mode/name
+            return json.loads(path.read_text()) if path.exists() else default
+        match=re.match(r'run-(\d+)-(\d{4}-\d{2}-\d{2})-',out.name)
+        placements=', '.join(p['nick'] for p in (summary.get('champion') or {}).get('placements',[])) or 'none'
+        actual=sum(r['path'].endswith('/chat/completions') and bool(r.get('started_at'))
+                   for r in read('network-requests.json',[]))
+        ledger=sum(r.get('spent_micros',0) for r in summary.get('ledger',[]))/1e6
+        usage=read('openrouter-usage-delta.json',{}).get('difference_usd',{}).get('usage')
+        cost=f'${ledger:.6f} / '+(f'${usage:.9f} key-wide' if usage is not None else 'unavailable')
+        values=[match[1] if match else out.name,match[2] if match else date,summary['product_commit'][:8],tier,
+                summary['verdict'],placements,f"{summary['calls']} / {actual}",cost,link]
+    end=start+1
+    while end<len(lines) and lines[end].startswith('|'):end+=1
+    lines.insert(end,'| '+' | '.join(values)+' |')
+    readme.write_text('\n'.join(lines)+'\n')
+
+
 def main():
     p=argparse.ArgumentParser(description='Recorded real TUI peer tournament; private brief and outputs stay outside git.')
     p.add_argument('mode',choices=['free','paid','both']);p.add_argument('--out',type=Path,required=True,help='Private run root; allocates run-NN-DATE-SHA automatically')
@@ -888,8 +925,7 @@ def main():
         readme=args.out.parent/'README.md'
         if not readme.exists():
             readme.write_text('# Recorded tournament regression test\n\nFive models write successive plans and vote on their peers; one entrant is eliminated in each of four default rounds. The private brief and all run artifacts remain outside the public repository. Free models use the wizard ranking among successful zero-price pings. Paid models use five makers and require a conservative estimate under its configured cap (maximum $50).\n\nThe runner builds the candidate with four Cargo jobs when HEAD changes. Pass the parent directory to --out; it atomically reserves run-NN-DATE-SHA across dates and candidates, using the same number for both tiers. Then run:\n\n```sh\nscripts/shoe-tournament-test.sh both --out /absolute/private/runs --prompt-file /absolute/private/prompt.txt\n```\n\nUse `free` or `paid` for one tier, `--offline` for synthetic rehearsal. Requires tmux, X11 DISPLAY=:1, xterm, xdotool, ImageMagick, Tesseract, asciinema, agg and ffmpeg for portable recordings. Live credentials are read through `aigate-key openrouter`, stored only in a temporary wizard configuration, and deleted after cleanup. The recording starts at a fresh launch after setup, so no credential input is recorded. Screenshots cover setup. A loopback relay observes real HTTPS without delaying or dropping requests. Native backoff and Retry-After headers pass through. The only relay safety intervention aborts a run if one model receives more than six requests in a rolling 60 seconds after its first 429. The relay never records bodies or credentials; sanitized HTTP timings are in network-requests.json. Costs include a key-wide OpenRouter difference whose concurrent usage cannot be excluded. No harness retry loop.\n\n`run-NN-TIER-report.md` is the native saved report; plans and ballots come from the native database. `run-NN-TIER.cast`, `.mp4`, and a GIF under 25 MB use the same number. Plan files are `plans/run-NN-TIER-round-R-model.md`; the write-up is `run-NN-TIER-result.md`. `database.json`, `summary.json`, timeline and screenshots preserve evidence. A complete tournament with brief acknowledgement entries is marked **did not work**. Keep the checkout built while waiting for a fixed candidate.\n\n| Date | Version | Tier | Verdict | Run |\n|---|---|---|---|---|\n')
-        with readme.open('a') as f:
-            f.write(f"| {__import__('datetime').datetime.now().astimezone().isoformat()} | {summary['product_commit'][:12]} | {mode}{' (offline)' if args.offline else ''} | {summary['verdict']} | [{args.out.name}/{mode}]({args.out.name}/{mode}/{artifact_prefix(args.out/mode)}-result.md) |\n")
+        append_run_index(readme,args.out,summary,args.offline)
     if any(s['problem'] or (not args.offline and s['verdict']!='worked') for s in summaries):raise SystemExit(1)
 
 if __name__=='__main__':main()
