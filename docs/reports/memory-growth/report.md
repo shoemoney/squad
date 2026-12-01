@@ -10,7 +10,7 @@ This compresses the original 90-question load into about 4.5 minutes of message 
 
 Heaptrack 1.5.0 and GDB 17.1 (including libc debug symbols and their Ubuntu dependencies) were installed locally on dev2. Ruff was fetched through `uvx` to format the Python measurement driver. Release builds use `CARGO_BUILD_JOBS=8 CARGO_PROFILE_RELEASE_DEBUG=1`. Heaptrack is a separate repetition, with a short idle, terminated with SIGTERM before Rust destructors run. Thus Heaptrack's “leaked” bytes here mean allocations retained by the live session, not leaks after ordinary shutdown. RSS measurements are from uninstrumented processes; Heaptrack overhead is excluded.
 
-The before run's active phase had no competing build. A speed-test compilation overlapped its idle phase, but RSS held constant. An intermediate implementation was discarded: its full-app RSS guard failed and another worker's build contaminated its idle phase. The final measurements below use a quiet-host repetition, excluding that checkpoint. The committed harness refuses normal measurements during Cargo/rustc activity and aborts if a build starts during sampling.
+The before run's active phase had no competing build. A speed-test compilation overlapped its idle phase, but RSS held constant. An intermediate implementation was discarded: its full-app RSS guard failed and another worker's build contaminated its idle phase. The final measurements below use a quiet-host repetition, excluding that checkpoint. Those measurements used the original fail-on-build guard. The follow-up harness below waits through compiler/linker activity or host pressure, records excluded pauses, restarts interrupted idle windows, and rejects any swapped room pages.
 
 ## Baseline
 
@@ -20,13 +20,13 @@ Five idle minutes: **280.01 → 279.82 MiB**, slope −0.050 MiB/min. Paging hel
 
 Event counts were 90 user messages, 1,080 final messages, 1,080 work-state events, 4,320 usage records and 4,320 budget-state events. The earlier per-chunk store defect is already absent on this base: streaming deltas remain ephemeral. The observed memory growth therefore survives that fix.
 
-## Result on the final implementation
+## Result after the presentation fix (32 default workers)
 
 The same 90-question run ended traffic at **125.36 MiB**, versus **280.01 MiB** before. Its active-phase fitted slope is **18.052 MiB/min** at the dense three-second cadence, versus **51.852 MiB/min** before. The rate-normalized equivalents at twenty-second cadence are approximately **2.708 versus 7.778 MiB/min**. These are not claims of flat RSS while adding history.
 
 ![RSS against completed replies](rss.svg)
 
-| Completed replies | Baseline RSS, MiB | Final RSS, MiB |
+| Completed replies | Baseline RSS, MiB | Presentation fix RSS, MiB |
 |---:|---:|---:|
 | 0 | 39.23 | 39.34 |
 | 120 | 72.57 | 54.56 |
@@ -54,7 +54,7 @@ The final retained Heaptrack result is **39.94 MB**, down **72.5%** from 145.44 
 
 The largest remaining group is the existing canonical session/event projection, including accounting envelopes. Its policy and accounting production were left unchanged. The stored accounting envelopes are part of the named residual footprint, not a new per-chunk leak.
 
-## Why RSS exceeds live heap, and the protected startup area
+## Why RSS exceeds live heap
 
 After the extended five-minute idle, GDB captured `malloc_info` before calling a **diagnostic-only** `malloc_trim(0)`. The process had **37 threads**, including **32 Tokio workers**, and **37 glibc arenas**. Arena system space was 170,647,552 bytes; its free chunks totaled **122,724,491 bytes**. Arena in-use space plus direct mmap allocations was 68,353,989 bytes; this includes allocator overhead and is not directly the same metric as Heaptrack's requested live bytes. Zero bytes were swapped.
 
@@ -62,7 +62,36 @@ The trim returned 1 and reduced RSS **192,312 → 133,412 KiB**, releasing **58,
 
 A separate identical 1,080-reply control set only `MALLOC_ARENA_MAX=2` in the child's cleared environment. It ended traffic and five idle minutes at **98.37 MiB**, compared with **125.36 MiB** under defaults. Dense active slope was **11.527 MiB/min**, compared with 18.052 under defaults. Its allocator dump confirms **two arenas**. All 1,080 replies and the growth guard passed. The control's input/paint contention behavior was not benchmarked; this setting is diagnostic, not a production recommendation.
 
-The protected startup location is **`crates/squad-cli/src/main.rs:401`**, where `tokio::runtime::Runtime::new()` creates the runtime. The measured worker/arena configuration and glibc startup allocation policy are further memory-tuning territory. They were left to the owner as requested; the portable TUI fix does not change runtime concurrency, allocator selection or platform startup. Accounting-related residual retention is named precisely at **`crates/squad-tui/src/session.rs:2270`**, `snapshot.events.push(e)`: the event vector subsite is 8.78 MB at 1,080 replies, with its broader reducer group 13.57 MB. Pruning accounting history would require checking all replay/export consumers, so that policy is also unchanged.
+The initially protected startup location was **`crates/squad-cli/src/main.rs:401`**, where `tokio::runtime::Runtime::new()` created the runtime. The initial presentation commit left runtime concurrency unchanged. The owner subsequently authorized permanent changes; the follow-up below bounds the default runtime pool. Allocator selection and glibc startup policy remain unchanged. Accounting-related residual retention is named precisely at **`crates/squad-tui/src/session.rs:2270`**, `snapshot.events.push(e)`: the event vector subsite is 8.78 MB at 1,080 replies, with its broader reducer group 13.57 MB. Pruning accounting history would require checking all replay/export consumers, so that policy is also unchanged.
+
+## Permanent runtime follow-up (2026-12-01)
+
+With authorization to make permanent changes, `crates/squad-cli/src/async_runtime.rs` now builds the frontend runtime with at most four workers (or fewer when CPU availability is smaller). CLI room/send, MCP and online diagnostics use the same helper. An explicit `TOKIO_WORKER_THREADS` still uses Tokio’s own override. Provider calls remain asynchronous: four workers do not limit the roster to four members. No allocator library, unsafe code, forced trimming, billing policy or accounting-history pruning was introduced.
+
+The complete 90-question follow-up is archived in `runtime/samples.tsv`, with its executable hash, host metadata, phase summary and recorded pauses. It completed **1,080 replies** with no failed work. Active OLS growth was **13.090 MiB/min** after excluding three compilation pauses (89.12 seconds total); at the original twenty-second cadence the message-rate normalization is **1.963 MiB/min**. Traffic settled at **109.09 MiB**, compared with presentation-only 125.36 and base 280.01 MiB. From reply 600 to 1,080, growth was **22,700 KiB / 480 = 47.292 KiB/reply**, below the whole-app budget. CPU load during active samples ranged from 5.79 to 22.54, with no compiler/linker at sampled points, at least 40% available RAM and no swapped room pages; the first quiet four-worker traffic/idle repetition independently measured 13.456 MiB/min and held 105.80 MiB, but its later paging was interrupted by another build and it is not used as the complete final run. The plotted permanent-fix curve uses the complete follow-up, not that lower partial result.
+
+The final uninterrupted **five-minute idle window held 84.18 → 84.18 MiB** (298.02 seconds between the first and last two-second samples of the 300-second wait). The whole idle phase lasted 22.2 wall minutes because short compilations restarted the quiet-window timer; primary RSS declined 109.09 → 84.18 MiB across that longer period. This is not a claim that the app automatically returns 25 MiB in exactly five minutes: host compilation and physical-page reclamation occurred during the excluded periods. No forced trim was called. The earlier quiet repetition’s ordinary five idle minutes held 105.80 MiB. A supplementary five-minute `pidstat` series recorded 82.36 → 82.10 MiB, no major faults and nine minor faults; it uses its own RSS field and is not stitched into the primary `/proc/status` curve. `idle-window.json` identifies the final quiet window.
+
+Paging ended at **84.25 MiB**, search at **85.17 MiB**, and repeated resize/final at **85.96 MiB**. Nine threads and zero swapped room pages held throughout sampled phases. All completion and growth assertions ran to completion, as shown by the original log’s final next-action guidance. The execution tool nevertheless returned status **143** after completion; that unexplained status is preserved rather than described as a zero-exit soak. The exact post-run assertion block was independently re-executed read-only against the saved samples/store and exited **0**; `validation.json`, `validation.txt` and `soak.txt` retain the distinction. All recorded app, fixture and private tmux PIDs were gone afterward.
+
+The paired terminal runs show **37 → 9 total threads** on dev2: 32 → 4 Tokio workers, plus the existing other threads. The private-child unit test verifies the bound and an explicit three-worker override. The complete-app soak additionally asserts no more than twelve threads in its active phase; reverting the CLI call sites on this host fails that guard.
+
+A new Heaptrack repetition retained **39,746,820 bytes** (39.75 MB), with a **54.55 MB** peak and 100,158,553 allocation calls. `runtime/heap.txt.gz` preserves allocation stacks, and `runtime/sites.json` groups bytes by the nearest frame whose defining crate is a Squad crate (generic allocator frames are skipped). Its largest group is `Session::reduce`, 13,821,254 bytes; renderer update is 4,323,298; wrapping is 3,822,928; fixed feed creation is 2,315,965; composed prepare is 1,850,262; completion cloning is 1,844,520; row padding is 1,264,012. The retained heap is close to the presentation-only 39.94 MB: fewer workers address spare resident allocator capacity, not canonical history. Instrumented RSS and timings are excluded from the uninstrumented comparison.
+
+`scripts/ux-speed.sh` ran five pairs of the prebuilt presentation-only executable and the four-worker executable at each size. `scripts/ux-runtime-keys.py` resumes a disposable, settled 500-message fixture room with effects enabled and records 100 input acknowledgements and 100 each of Page Up, Page Down and End. Preparation keys are acknowledged before timing; navigation waits for transcript-body changes rather than rotating tips or the editor. Times include tmux process/capture overhead and are upper bounds on terminal-frame acknowledgement, not physical display latency. All ten pairs completed with zero Cargo/rustc processes. Raw logs and median per-run p99 are under `runtime/keys-*`.
+
+| Real-terminal acknowledgement | Before runtime bound p99, ms | After runtime bound p99, ms |
+|---|---:|---:|
+| Input echo, 140×42 | 19.951 | 19.803 |
+| Page Up, 140×42 | 18.203 | 18.523 |
+| Page Down, 140×42 | 18.169 | 18.143 |
+| End, 140×42 | 18.215 | 18.145 |
+| Input echo, 80×24 | 19.838 | 19.697 |
+| Page Up, 80×24 | 17.790 | 17.966 |
+| Page Down, 80×24 | 18.019 | 17.940 |
+| End, 80×24 | 17.819 | 17.988 |
+
+These runs show no meaningful interaction regression from the smaller pool. The pre-existing approximately 20 ms input acknowledgement remains above the requested 8 ms target; the change does not claim to fix that scheduler cadence. The TUI component and cold-layout paint measurements below remain the evidence for reconstruction cost.
 
 ## Speed and rendering
 
@@ -105,12 +134,13 @@ Transcript layouts use an LRU capped at **512 messages**. Insert/update, history
 
 A 32-layout candidate reduced heap but made cold paging p99 around 1 ms instead of around 0.1 ms. It was rejected. The 512 bound keeps a 500-message session hot while bounding long-session derived state. All glyphs, styles, row counts, canonical source anchors and wrap policies are compared against the original implementation. The Unicode property test now compares full rendered cells instead of internal span segmentation; resize/theme/edit tests retain their cell-level assertions. The eviction test paints old messages against fresh layouts at several widths and checks the cap after every visit.
 
-No wizard, startup, picker, tournament-widget or accounting source was edited. Retained accounting envelopes contribute to canonical event state, but this investigation does not change their production or retention policy. The fixed feed allocation is reached through startup stacks; it is bounded and is not a startup leak needing an edit.
+The presentation fix edited no wizard, startup, picker, tournament-widget or accounting source. The subsequently authorized runtime change edits the three runtime construction calls in CLI main; the wizard, picker, tournament widgets and accounting remain unchanged. Retained accounting envelopes contribute to canonical event state, but this investigation does not change their production or retention policy. The fixed feed allocation is reached through startup stacks; it is bounded and is not a startup leak needing an edit.
 
 ## Regression guards
 
 - An ordinary Linux test starts a private child process, warms 600 realistic rich-text messages beyond the cache cap, then adds 1,000 messages and paints the tail. RSS growth must stay at or below **24 KiB/message**. Isolation avoids another test's allocator high-water state contaminating the result.
 - The real offline soak asserts **64 KiB/reply plus a fixed 1 MiB sampling allowance** after 600 replies, covering the complete app, its events/work/context and allocator behavior. Baseline data fails this budget at 222.7 KiB/reply. It also checks exact completion count and absence of failed work.
+- The runtime’s private-child test checks the default worker bound and explicit override; the whole-app soak also rejects more than twelve active threads on its normal fixture path.
 - The private layout test verifies a maximum of 512 retained renderers while traversing more than 512 cards, including resize and source anchors.
 - The manual release cold-navigation helper cycles 600 cards with a coprime stride beyond the cache capacity, measures reconstruction plus paint, and requires p99 below **8 ms**. Ordinary CI does not impose a shared-host timing threshold.
 
@@ -127,11 +157,20 @@ CARGO_BUILD_JOBS=8 CARGO_PROFILE_RELEASE_DEBUG=1 cargo test --release -p squad-t
 scripts/ux-speed.sh /tmp/speed.txt target/release/deps/ux_r4_speed-HASH --ignored --nocapture --test-threads=1
 ```
 
+The runtime follow-up’s paired terminal comparison is repeatable with two prebuilt executables and a disposable settled seed containing exactly 500 user/final messages (and no pending work):
+
+```sh
+scripts/ux-speed.sh /tmp/runtime-keys-140.txt python3 scripts/ux-runtime-keys.py /absolute/before-squad /absolute/after-squad /absolute/mock_openrouter /absolute/seed-data
+UX_SPEED_VIEWPORT=80x24 scripts/ux-speed.sh /tmp/runtime-keys-80.txt python3 scripts/ux-runtime-keys.py /absolute/before-squad /absolute/after-squad /absolute/mock_openrouter /absolute/seed-data
+```
+
+The measured seed contained 216 completed fixture replies, 18 questions and 266 historical entries added with `scripts/seed-session.py`. Neither comparison submits a new provider question; both resume the same copied store. The new tools print review/repeat/help/exit commands on completion or failure. The memory driver’s default `--busy wait` records pauses for compiler/linker activity or available RAM below 40%; `--busy fail` retains the abort behavior. A pause during idle restarts the entire five-minute window. `measured_seconds` excludes paused time; raw wall time remains in `seconds`. `VmSwap` must remain zero. Mere Cargo parents waiting on tests are not treated as compilation, but the RAM check still applies. CPU load is recorded with each RSS sample rather than used as a cutoff: completion counts, retained bytes and unswapped residency remain measurable during test CPU work. Timing comparisons use the stricter zero-Cargo quiet-host metadata.
+
 The speed wrapper previously exited under `set -o pipefail` when `pgrep` found no compiler—the desired quiet-host condition. Its count now handles that case. No measurement command builds while sampling speed. Private tmux servers and fixture processes are cleaned up by their own PIDs. Fixture stores/raw heap recordings remain outside Git under `/tmp/r6-*`; the report retains sampled TSVs and compressed profiler text rather than large binary profiles.
 
 ## Validation and cleanup
 
-Targeted release checks passed the Markdown, transcript, layout eviction/source-anchor, growth and cell-oracle tests, plus all five final speed repetitions. No snapshot golden was accepted or changed. Shellcheck passes `scripts/ux-speed.sh`; Python compilation checks the new driver. The final commit is gated once with the uninterrupted command below, with eight Cargo jobs and serial test execution. Its actual result/head are recorded in `/tmp/r6-gate.log` and reported with the branch handoff, so no post-gate source edit is needed.
+Targeted release checks passed the Markdown, transcript, layout eviction/source-anchor, growth and cell-oracle tests, plus all five final speed repetitions. No snapshot golden was accepted or changed. Shellcheck passes `scripts/ux-speed.sh`; Python compilation checks the new driver. The presentation commit passed the uninterrupted command below. The permanent runtime follow-up is gated once again on its final head, with eight Cargo jobs and serial test execution. Debug information and incremental output are disabled for this gate to keep disk use below the shared host’s available capacity; no test is skipped. Its actual result/head are recorded in `/tmp/r6-runtime-gate.log` and `/tmp/r6-runtime-gate-head` and reported with the branch handoff, so no post-gate source edit is needed.
 
 ```sh
 env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'

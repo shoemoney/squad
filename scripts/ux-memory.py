@@ -5,23 +5,136 @@ Build first, then run on a quiet host (no builds while measuring interaction spe
   python3 scripts/ux-memory.py /absolute/squad /absolute/mock_openrouter /tmp/memory-run
 Append `profile` to record Heaptrack; it uses a short idle and terminates without
 Rust destructors to attribute allocations retained by the live room, not exit leaks.
-R6_ASKS overrides the question count. No live provider or real configuration is used.
+R6_ASKS overrides the question count. No live provider or real configuration is used. Compiler/linker activity or less than
+40% available RAM pauses normal measurement automatically. CPU load is recorded
+with every sample; only latency measurements require a CPU-quiet host.
+Pauses are recorded in pauses.json and excluded from measured_seconds; interrupted
+idle windows restart. Any swapped room pages invalidate the run.
 Room stores stay under OUTPUT/room for inspection; only fixture data is written.
 """
 
+import argparse
 import csv
 import hashlib
+import json
+import os
+import pathlib
+import shlex
+import signal
+import sqlite3
 import statistics
-import os, sys, subprocess as sp, time, shlex, pathlib, sqlite3, json, signal
+import subprocess as sp
+import sys
+import time
+import traceback
 
-binary, fixture, out = sys.argv[1:4]
-profile = len(sys.argv) > 4
-out = pathlib.Path(out).resolve()
-if (
-    not profile
-    and sp.run(["pgrep", "-x", "cargo|rustc"], capture_output=True).returncode == 0
-):
-    raise SystemExit("Build activity detected; wait for a quiet host before measuring")
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("binary", help="prebuilt squad executable")
+parser.add_argument("fixture", help="prebuilt mock_openrouter executable")
+parser.add_argument("output", help="fresh output directory")
+parser.add_argument(
+    "mode",
+    nargs="?",
+    choices=["profile"],
+    help="record Heaptrack instead of normal RSS",
+)
+parser.add_argument(
+    "--questions",
+    type=int,
+    default=os.environ.get("R6_ASKS", "90"),
+    help="questions to send (default: 90, or R6_ASKS)",
+)
+parser.add_argument(
+    "--busy",
+    choices=["wait", "fail"],
+    default="wait",
+    help="build activity: pause automatically (default) or fail",
+)
+args = parser.parse_args()
+if args.questions < 1:
+    parser.error("--questions must be positive")
+binary, fixture = map(os.path.abspath, [args.binary, args.fixture])
+profile = args.mode == "profile"
+out = pathlib.Path(args.output).resolve()
+
+
+def next_actions():
+    actions = [
+        "Next actions:",
+        "  Exit [default, automatic]: return to the shell.",
+        "  Help [--help]: " + shlex.join([sys.executable, sys.argv[0], "--help"]),
+    ]
+    if (out / "summary.json").exists():
+        actions.append(
+            "  Review [command]: "
+            + shlex.join([sys.executable, "-m", "json.tool", str(out / "summary.json")])
+        )
+    actions.append(
+        "  Repeat [command]: "
+        + shlex.join(
+            [
+                sys.executable,
+                sys.argv[0],
+                binary,
+                fixture,
+                str(out.with_name(out.name + "-repeat-" + str(time.time_ns()))),
+                *(["profile"] if profile else []),
+                "--questions",
+                str(args.questions),
+                "--busy",
+                args.busy,
+            ]
+        )
+    )
+    print("\n".join(actions), file=sys.stderr)
+
+
+def failure(kind, value, trace):
+    detail = "".join(traceback.format_exception(kind, value, trace))
+    try:
+        out.mkdir(parents=True, exist_ok=True)
+        target = out / f"error-{os.getpid()}.log"
+        target.write_text(detail)
+        print(f"Measurement stopped: {value}. Details: {target}", file=sys.stderr)
+    except OSError:
+        print(detail, file=sys.stderr)
+    next_actions()
+
+
+sys.excepthook = failure
+
+
+def host_busy():
+    compilers = "rustc|clippy-driver|rust-lld|ld|ld.lld|lld|cc1|cc1plus|collect2|clang.*|gcc.*|link"
+    if sp.run(["pgrep", "-x", compilers], capture_output=True).returncode == 0:
+        return True
+    memory = {
+        line.split()[0].rstrip(":"): int(line.split()[1])
+        for line in pathlib.Path("/proc/meminfo").read_text().splitlines()
+        if line.startswith(("MemAvailable:", "MemTotal:"))
+    }
+    return memory["MemAvailable"] < memory["MemTotal"] * 0.4
+
+
+def announce_wait():
+    print(
+        "Build activity detected. Options:\n  Wait [default, automatic]: resume with no compiler/linker and at least 40% RAM available.\n  Stop [Ctrl-C]: clean up this room and exit.\n  Fail next time [--busy fail]: stop instead of pausing.",
+        file=sys.stderr,
+        flush=True,
+    )
+
+
+if not profile and host_busy():
+    if args.busy == "fail":
+        print(
+            "Wait for compilers/linkers to finish and RAM pressure to clear before repeating.",
+            file=sys.stderr,
+        )
+        next_actions()
+        raise SystemExit(3)
+    announce_wait()
+    while host_busy():
+        time.sleep(1)
 out.mkdir(parents=True, exist_ok=True)
 root = out / "room"
 root.mkdir(exist_ok=False)
@@ -41,6 +154,7 @@ with open(binary, "rb") as executable:
             "members": 12,
             "interval_seconds": 3,
             "sample_seconds": 2,
+            "quiet_conditions": "no compiler/linker; MemAvailable >= 40%; VmSwap = 0; CPU load recorded",
         },
         indent=2,
     )
@@ -61,45 +175,46 @@ def pane():
     return tm("capture-pane", "-p", "-t", "s")
 
 
-p = sp.Popen(
-    [fixture, "--scenario", "soak", "--members", "12"], stdout=sp.PIPE, text=True
-)
-env = {"PATH": os.environ["PATH"], "HOME": str(root), "TERM": "xterm-256color"}
-for line in p.stdout:
-    if line.startswith("export "):
-        k, v = line[7:].strip().split("=", 1)
-        env[k] = shlex.split(v)[0]
-        if k == "SQUAD_DEBATE_CONFIRM_USD":
-            break
-env.pop("SQUAD_FX", None)
-# Optional allocator-only control; the normal application environment is unchanged.
-if os.environ.get("R6_MALLOC_ARENA_MAX"):
-    env["MALLOC_ARENA_MAX"] = os.environ["R6_MALLOC_ARENA_MAX"]
-cmd = [binary, "--env-file", "/dev/null", "--data-dir", str(root / "data")]
-if profile:
-    cmd = ["heaptrack", "-o", str(out / "heap"), *cmd]
-command = ["env", "-i", *[f"{k}={v}" for k, v in env.items()], *cmd]
+p = None
 phase = "startup"
 t0 = time.monotonic()
 last = 0
+paused_seconds = 0.0
+pauses = []
 pid = None
 db = None
 f = open(out / "samples.tsv", "w", buffering=1)
-f.write("seconds\tphase\tquestions\treplies\trss_kib\n")
+f.write(
+    "seconds\tphase\tquestions\treplies\trss_kib\tthreads\tmeasured_seconds\tload1\n"
+)
 asks = 0
 
 
 def sample():
-    global last, db
+    global last, db, paused_seconds
     if time.monotonic() - last < 2:
         return
     last = time.monotonic()
-    if (
-        not profile
-        and sp.run(["pgrep", "-x", "cargo|rustc"], capture_output=True).returncode == 0
-    ):
-        raise RuntimeError(
-            "Build activity interrupted the measurement; rerun on a quiet host"
+    pause = 0.0
+    if not profile and host_busy():
+        if args.busy == "fail":
+            raise RuntimeError(
+                "Compiler activity or host pressure interrupted the measurement; repeat on a quiet host"
+            )
+        announce_wait()
+        started = time.monotonic()
+        while host_busy():
+            time.sleep(1)
+        pause = time.monotonic() - started
+        paused_seconds += pause
+        pauses.append(
+            {"phase": phase, "start_seconds": started - t0, "duration_seconds": pause}
+        )
+        (out / "pauses.json").write_text(json.dumps(pauses, indent=2))
+        print(
+            f"Resuming {phase} after {pause:.1f}s. Idle windows restart for five uninterrupted minutes.",
+            file=sys.stderr,
+            flush=True,
         )
     if not db:
         files = list((root / "data").glob("sessions/*/squad.db"))
@@ -112,17 +227,55 @@ def sample():
         ).fetchone()[0]
     status = pathlib.Path(f"/proc/{pid}/status").read_text()
     rss = int(next(x for x in status.splitlines() if x.startswith("VmRSS:")).split()[1])
-    f.write(f"{time.monotonic() - t0:.2f}\t{phase}\t{asks}\t{replies}\t{rss}\n")
+    swapped = int(
+        next(x for x in status.splitlines() if x.startswith("VmSwap:")).split()[1]
+    )
+    assert swapped == 0, (
+        "Room pages were swapped; repeat in a fresh output directory after the host is quiet"
+    )
+
+    threads = int(
+        next(x for x in status.splitlines() if x.startswith("Threads:")).split()[1]
+    )
+    if phase == "active" and not profile:
+        assert threads <= 12, (
+            f"unbounded worker/arena growth: {threads} threads (budget 12)"
+        )
+    f.write(
+        f"{time.monotonic() - t0:.2f}\t{phase}\t{asks}\t{replies}\t{rss}\t{threads}\t{time.monotonic() - t0 - paused_seconds:.2f}\t{os.getloadavg()[0]:.2f}\n"
+    )
+
+    return pause
 
 
 def wait(sec):
     end = time.monotonic() + sec
     while time.monotonic() < end:
-        sample()
+        pause = sample() or 0
+        if pause:
+            end = time.monotonic() + sec if phase == "idle" else end + pause
         time.sleep(0.1)
 
 
 try:
+    p = sp.Popen(
+        [fixture, "--scenario", "soak", "--members", "12"], stdout=sp.PIPE, text=True
+    )
+    env = {"PATH": os.environ["PATH"], "HOME": str(root), "TERM": "xterm-256color"}
+    for line in p.stdout:
+        if line.startswith("export "):
+            k, v = line[7:].strip().split("=", 1)
+            env[k] = shlex.split(v)[0]
+            if k == "SQUAD_DEBATE_CONFIRM_USD":
+                break
+    env.pop("SQUAD_FX", None)
+    # Optional allocator-only control; the normal application environment is unchanged.
+    if os.environ.get("R6_MALLOC_ARENA_MAX"):
+        env["MALLOC_ARENA_MAX"] = os.environ["R6_MALLOC_ARENA_MAX"]
+    cmd = [binary, "--env-file", "/dev/null", "--data-dir", str(root / "data")]
+    if profile:
+        cmd = ["heaptrack", "-o", str(out / "heap"), *cmd]
+    command = ["env", "-i", *[f"{k}={v}" for k, v in env.items()], *cmd]
     tm("new-session", "-d", "-s", "s", "-x", "140", "-y", "42", shlex.join(command))
     server_pid = int(tm("display-message", "-p", "#{pid}").strip())
     tm("set-option", "-t", "s", "status", "off")
@@ -161,7 +314,7 @@ try:
         time.sleep(0.2)
     wait(4)
     phase = "active"
-    for i in range(int(os.environ.get("R6_ASKS", "90"))):
+    for i in range(args.questions):
         asks = i + 1
         keys("-l", f"@all Soak question {asks}: explain topic {asks} in detail")
         keys("Enter")
@@ -223,15 +376,16 @@ finally:
             os.kill(server_pid, signal.SIGTERM)
         except ProcessLookupError:
             pass
-    p.terminate()
-    p.wait()
+    if p is not None:
+        p.terminate()
+        p.wait()
     f.close()
 
 rows = list(csv.DictReader(open(out / "samples.tsv"), delimiter="\t"))
 summary = {}
 for phase_name in dict.fromkeys(r["phase"] for r in rows):
     samples = [r for r in rows if r["phase"] == phase_name]
-    xs = [float(r["seconds"]) / 60 for r in samples]
+    xs = [float(r["measured_seconds"]) / 60 for r in samples]
     ys = [int(r["rss_kib"]) / 1024 for r in samples]
     mx, my = statistics.mean(xs), statistics.mean(ys)
     den = sum((x - mx) ** 2 for x in xs)
@@ -266,3 +420,5 @@ if db:
     assert (
         db.execute("select count(*) from work where status='failed'").fetchone()[0] == 0
     )
+
+next_actions()

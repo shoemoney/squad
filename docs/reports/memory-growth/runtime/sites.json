@@ -1,0 +1,566 @@
+[
+  [
+    "_RNvMs5_NtCs2lKxEhQky3K_9squad_tui7sessionNtB5_7Session6reduce (session.rs)",
+    13821254
+  ],
+  [
+    "_RNvMs_NtCs2lKxEhQky3K_9squad_tui8markdownNtB4_16MarkdownRenderer6update (markdown.rs)",
+    4323298
+  ],
+  [
+    "_RNvNtCs2lKxEhQky3K_9squad_tui8markdown17wrap_lines_policy (markdown.rs)",
+    3822928
+  ],
+  [
+    "_RNvMNtNtCsl6qEsZXnL8B_10squad_core3bus10in_processNtB2_12InProcessBus5start (in_process.rs)",
+    2315965
+  ],
+  [
+    "_RNvMNtCs2lKxEhQky3K_9squad_tui8composedNtB2_8Composed7prepare (composed.rs)",
+    1850262
+  ],
+  [
+    "_RNvXsP_NtCsaB9UV22h79M_14squad_protocol9envelopesNtB5_10CompletionNtNtCskADBYZwJmSU_4core5clone5Clone5clone (envelopes.rs)",
+    1844520
+  ],
+  [
+    "_RNvNtCs2lKxEhQky3K_9squad_tui8markdown6padded (markdown.rs)",
+    1264012
+  ],
+  [
+    "_RNvMs0_NtNtCs2lKxEhQky3K_9squad_tui7widgets10transcriptNtB5_14TranscriptView6upsert (transcript.rs)",
+    1214480
+  ],
+  [
+    "_RNvNtCsbHgBWHv20nr_11squad_store6schema7migrate (schema.rs)",
+    1199288
+  ],
+  [
+    "_RNCINvNtCs2lKxEhQky3K_9squad_tui12room_adapter11run_startedINtNtCsgFX3jaOk65H_5alloc4sync3ArcNtNtCsl6qEsZXnL8B_10squad_core4room10RoomHandleEE0Cs5LNofrr9F0n_5squad (room_adapter.rs)",
+    1153840
+  ],
+  [
+    "_RNvNtCs2lKxEhQky3K_9squad_tui8markdown8sanitize (markdown.rs)",
+    803056
+  ],
+  [
+    "_RNvMNtCsbHgBWHv20nr_11squad_store6commitNtB2_11CommitGroup4push (commit.rs)",
+    699888
+  ],
+  [
+    "_RNvMNtNtCs2lKxEhQky3K_9squad_tui8markdown9highlightNtB2_16FenceHighlighter6render (highlight.rs)",
+    619157
+  ],
+  [
+    "_RNvMs5_NtCs2lKxEhQky3K_9squad_tui7sessionNtB5_7Session6record (session.rs)",
+    615372
+  ],
+  [
+    "_RNvMs_NtNtCs2lKxEhQky3K_9squad_tui7widgets10transcriptNtB4_13CachedMessage7prepare (transcript.rs)",
+    555840
+  ],
+  [
+    "_RNCNvNtNtCs2lKxEhQky3K_9squad_tui8markdown9highlight6assets0B7_ (highlight.rs)",
+    441135
+  ],
+  [
+    "_RNCNvMNtNtCsl6qEsZXnL8B_10squad_core3bus10in_processNtB4_12InProcessBus5start0B8_ (in_process.rs)",
+    262959
+  ],
+  [
+    "_RNvXs1F_NtCsaB9UV22h79M_14squad_protocol9envelopesNtB6_11UsageRecordNtNtCskADBYZwJmSU_4core5clone5Clone5clone (envelopes.rs)",
+    261900
+  ],
+  [
+    "_RNvNtCsbHgBWHv20nr_11squad_store6events2at (events.rs)",
+    213776
+  ],
+  [
+    "_RNvNtCsbHgBWHv20nr_11squad_store7history7project (history.rs)",
+    201312
+  ],
+  [
+    "_RNvXsr_NtCsaB9UV22h79M_14squad_protocol9envelopesNtB5_17CommittedEnvelopeNtNtCskADBYZwJmSU_4core5clone5Clone5clone (envelopes.rs)",
+    159193
+  ],
+  [
+    "_RNvXs9_NtCs1zs736zcjv2_12squad_agents8resolverNtB5_5ModelNtNtCskADBYZwJmSU_4core5clone5Clone5clone (resolver.rs)",
+    136682
+  ],
+  [
+    "_RNvXse_NtCsaB9UV22h79M_14squad_protocol8requestsNtB5_8FeedItemNtNtCskADBYZwJmSU_4core5clone5Clone5clone (requests.rs)",
+    133667
+  ],
+  [
+    "_RNvMs0_NtCs2lKxEhQky3K_9squad_tui10transcriptNtB5_10Transcript7publish (transcript.rs)",
+    111024
+  ],
+  [
+    "_RNvMNtNtCsl6qEsZXnL8B_10squad_core7prompts4loadNtB4_10PromptPack17from_override_dir (load.rs)",
+    110063
+  ],
+  [
+    "_RNvYNCNvNtCsl6qEsZXnL8B_10squad_core6banner7DEFAULT0INtNtNtCskADBYZwJmSU_4core3ops8function6FnOnceuE9call_onceB8_ (function.rs)",
+    103954
+  ],
+  [
+    "_RINvNtCsbHgBWHv20nr_11squad_store6commit6commitNCNvNtNtCsl6qEsZXnL8B_10squad_core6router8executor7accounts_0EBR_ (commit.rs)",
+    91896
+  ],
+  [
+    "_RNvNtCsl6qEsZXnL8B_10squad_core7runtime11launch_mode (mod.rs)",
+    86643
+  ],
+  [
+    "_RNvNtCsbHgBWHv20nr_11squad_store4work6insert (work.rs)",
+    70224
+  ],
+  [
+    "_RINvNtCsbHgBWHv20nr_11squad_store6commit6commitNCNvNtNtCsl6qEsZXnL8B_10squad_core6router8executor5start0EBR_ (commit.rs)",
+    70016
+  ],
+  [
+    "_RINvXs0_NvXNvNtCsl6qEsZXnL8B_10squad_core7promptss2_1__NtBb_15CompositionSpecNtNtCs9A0BDoaXOIf_10serde_core2de11Deserialize11deserializeNtB6_9___VisitorNtB1f_7Visitor9visit_mapINtNtCslxRZClwzrke_10serde_json2de9MapAccessNtNtB2T_4read7StrReadEEBd_ (mod.rs)",
+    68435
+  ],
+  [
+    "_RNvMs1_NtCsbHgBWHv20nr_11squad_store6writerNtB5_5Store9with_lock (writer.rs)",
+    67197
+  ],
+  [
+    "_RINvXs0_NvXNvNtCsl6qEsZXnL8B_10squad_core7prompts1__NtBb_8ManifestNtNtCs9A0BDoaXOIf_10serde_core2de11Deserialize11deserializeNtB6_9___VisitorNtB14_7Visitor9visit_mapINtNtCslxRZClwzrke_10serde_json2de9MapAccessNtNtB2I_4read7StrReadEEBd_ (mod.rs)",
+    63877
+  ],
+  [
+    "_RNvMNtCsl6qEsZXnL8B_10squad_core6routerNtB2_6Router7process (mod.rs)",
+    60904
+  ],
+  [
+    "_RNvYNCNvNtCsl6qEsZXnL8B_10squad_core6banner7COMPACT0INtNtNtCskADBYZwJmSU_4core3ops8function6FnOnceuE9call_onceB8_ (function.rs)",
+    57459
+  ],
+  [
+    "_RNvMs3_NtNtCs2lKxEhQky3K_9squad_tui2fx7managerNtB5_9FxManager3newB9_ (manager.rs)",
+    54912
+  ],
+  [
+    "_RNvXs_NtCs1zs736zcjv2_12squad_agents6workerNtB4_16PresenceObserverNtNtCsaB9UV22h79M_14squad_protocol12capabilities14ExecutorSubmit6submit (worker.rs)",
+    48000
+  ],
+  [
+    "_RNvMNtCs2lKxEhQky3K_9squad_tui8terminalNtB2_13TerminalGuard20stand_by_for_signals (terminal.rs)",
+    46182
+  ],
+  [
+    "_RINvNtCsbHgBWHv20nr_11squad_store6commit6commitNCNvMNtCsl6qEsZXnL8B_10squad_core6routerNtBO_6Router8executors2_0EBQ_ (commit.rs)",
+    43760
+  ],
+  [
+    "_RNvXs1J_NtCsaB9UV22h79M_14squad_protocol9envelopesNtB6_16BudgetStateEventNtNtCskADBYZwJmSU_4core5clone5Clone5clone (envelopes.rs)",
+    43200
+  ],
+  [
+    "_RNvNtCs3drQ3iqpuOk_9squad_cli13async_runtime5build (async_runtime.rs)",
+    34512
+  ],
+  [
+    "_RNvNtCs5LNofrr9F0n_5squad7logging13init_with_bus (logging.rs)",
+    33552
+  ],
+  [
+    "_RNvNtCsl6qEsZXnL8B_10squad_core7runtime10wake_scope (mod.rs)",
+    32768
+  ],
+  [
+    "_RNvNtCs1zs736zcjv2_12squad_agents6worker5spawn (worker.rs)",
+    32256
+  ],
+  [
+    "_RNvXsc_NtCsaB9UV22h79M_14squad_protocol6configNtB5_11SquadConfigNtNtCskADBYZwJmSU_4core5clone5Clone5clone (config.rs)",
+    32074
+  ],
+  [
+    "_RNvXs1x_NtCsaB9UV22h79M_14squad_protocol9envelopesNtB6_14WorkStateEventNtNtCskADBYZwJmSU_4core5clone5Clone5clone (envelopes.rs)",
+    30960
+  ],
+  [
+    "_RNvNtCsbHgBWHv20nr_11squad_store10accounting11start_inner (accounting.rs)",
+    30648
+  ],
+  [
+    "_RINvXs0_NvXNvNtCsaB9UV22h79M_14squad_protocol9envelopess8_1__NtBb_12EnvelopeBaseNtNtCs9A0BDoaXOIf_10serde_core2de11Deserialize11deserializeNtB6_9___VisitorNtB1i_7Visitor9visit_mapINtNtNtCs6Zr6RN9PXIL_5serde7private2de16FlatStructAccessNtNtCslxRZClwzrke_10serde_json5error5ErrorEECsbHgBWHv20nr_11squad_store (envelopes.rs)",
+    28632
+  ],
+  [
+    "_RNvMs5_NtCs1zs736zcjv2_12squad_agents10openrouterNtB5_16OpenRouterClient3new (openrouter.rs)",
+    27776
+  ],
+  [
+    "_RNvXs0_NtNtCsl6qEsZXnL8B_10squad_core3bus10in_processNtB5_12ScopedSubmitNtNtCsaB9UV22h79M_14squad_protocol12capabilities14ExecutorSubmit6submit (in_process.rs)",
+    21513
+  ],
+  [
+    "_RNCNvMNtNtCsl6qEsZXnL8B_10squad_core3bus10in_processNtB4_12InProcessBus6submit0B8_ (in_process.rs)",
+    20512
+  ],
+  [
+    "_RNvXsa_NtCsaB9UV22h79M_14squad_protocol12capabilitiesNtB5_5ModelNtNtCskADBYZwJmSU_4core5clone5Clone5clone (capabilities.rs)",
+    18216
+  ],
+  [
+    "_RINvXs0_NvXNvNtCsl6qEsZXnL8B_10squad_core7promptss0_1__NtBb_12TemplateSpecNtNtCs9A0BDoaXOIf_10serde_core2de11Deserialize11deserializeNtB6_9___VisitorNtB1c_7Visitor9visit_mapINtNtCslxRZClwzrke_10serde_json2de9MapAccessNtNtB2Q_4read7StrReadEEBd_ (mod.rs)",
+    17839
+  ],
+  [
+    "_RNCNvCs5LNofrr9F0n_5squad3runsp_0B3_ (main.rs)",
+    17592
+  ],
+  [
+    "_RNCNvNtCs1zs736zcjv2_12squad_agents6agents14stream_attempt0B5_ (mod.rs)",
+    17568
+  ],
+  [
+    "_RINvNtCsbHgBWHv20nr_11squad_store6commit6commitNCNvMNtCsl6qEsZXnL8B_10squad_core6routerNtBO_6Router7processs2_0EBQ_ (commit.rs)",
+    17504
+  ],
+  [
+    "_RNvMs0_NtCs2lKxEhQky3K_9squad_tui10transcriptNtB5_10Transcript8complete (transcript.rs)",
+    16824
+  ],
+  [
+    "_RNvXs2p_NtCsaB9UV22h79M_14squad_protocol10identitiesNtB6_9RecipientNtNtCskADBYZwJmSU_4core5clone5Clone5clone (identities.rs)",
+    15480
+  ],
+  [
+    "_RNvNtCs1zs736zcjv2_12squad_agents8resolver17normalize_catalog (resolver.rs)",
+    15214
+  ],
+  [
+    "_RNCNvMs5_NtCs1zs736zcjv2_12squad_agents10openrouterNtB7_16OpenRouterClient4call0B9_ (openrouter.rs)",
+    14745
+  ],
+  [
+    "_RNvCs5LNofrr9F0n_5squad3run (main.rs)",
+    9628
+  ],
+  [
+    "_RNvMs0_NtNtCs2lKxEhQky3K_9squad_tui7widgets10transcriptNtB5_14TranscriptView7reindex (transcript.rs)",
+    9368
+  ],
+  [
+    "_RNvNtCsbHgBWHv20nr_11squad_store6leases5claim (leases.rs)",
+    8784
+  ],
+  [
+    "_RNvMs_NtNtCs2lKxEhQky3K_9squad_tui7widgets5inputNtB4_10InputState7replace (input.rs)",
+    8604
+  ],
+  [
+    "_RINvXs0_NvXNvNtCsl6qEsZXnL8B_10squad_core7promptss6_1__NtBb_15SystemTransformNtNtCs9A0BDoaXOIf_10serde_core2de11Deserialize11deserializeNtB6_9___VisitorNtB1f_7Visitor9visit_mapINtNtCslxRZClwzrke_10serde_json2de9MapAccessNtNtB2T_4read7StrReadEEBd_ (mod.rs)",
+    8575
+  ],
+  [
+    "_RNCNvMs5_NtCsl6qEsZXnL8B_10squad_core4roomNtB7_10RoomHandle27open_with_launcher_progress0Cs5LNofrr9F0n_5squad (room.rs)",
+    8470
+  ],
+  [
+    "_RNvXsD_NtCsaB9UV22h79M_14squad_protocol9envelopesNtB5_11UserMessageNtNtCskADBYZwJmSU_4core5clone5Clone5clone (envelopes.rs)",
+    8334
+  ],
+  [
+    "_RNvNtCs2lKxEhQky3K_9squad_tui5ui_fx6attach (ui_fx.rs)",
+    8320
+  ],
+  [
+    "_RNvMs0_NtNtCs2lKxEhQky3K_9squad_tui7widgets10transcriptNtB5_14TranscriptView12touch_layout (transcript.rs)",
+    8192
+  ],
+  [
+    "_RNvXsE_NtCsaB9UV22h79M_14squad_protocol6configNtB5_11AgentConfigNtNtCskADBYZwJmSU_4core5clone5Clone5clone (config.rs)",
+    7772
+  ],
+  [
+    "_RNvMNtNtCsl6qEsZXnL8B_10squad_core3bus10in_processNtB2_12InProcessBus8register (in_process.rs)",
+    7040
+  ],
+  [
+    "_RNvMsb_NtCsaB9UV22h79M_14squad_protocol6configNtB5_20EffectiveEnvironment4load (config.rs)",
+    6644
+  ],
+  [
+    "_RNCNvNtCsl6qEsZXnL8B_10squad_core7runtime11launch_modes5_0B5_ (mod.rs)",
+    5920
+  ],
+  [
+    "_RNvMs2_NtCsaB9UV22h79M_14squad_protocol6configNtB5_4Nick3new (config.rs)",
+    5525
+  ],
+  [
+    "_RNCNvNtCs1zs736zcjv2_12squad_agents6worker3run0B5_ (worker.rs)",
+    5280
+  ],
+  [
+    "_RINvNtCsbHgBWHv20nr_11squad_store6commit6commitNCNvMNtCsl6qEsZXnL8B_10squad_core6routerNtBO_6Router15process_requests_0EBQ_ (commit.rs)",
+    4376
+  ],
+  [
+    "_RNvNtCsl6qEsZXnL8B_10squad_core4room9local_day (room.rs)",
+    3936
+  ],
+  [
+    "_RNCNvMs5_NtCsl6qEsZXnL8B_10squad_core4roomNtB7_10RoomHandle5state0Cs2lKxEhQky3K_9squad_tui (room.rs)",
+    3134
+  ],
+  [
+    "_RNvMs_NtNtCs2lKxEhQky3K_9squad_tui7widgets5inputNtB4_10InputState17accept_submission (input.rs)",
+    3072
+  ],
+  [
+    "_RNvXs_NtCsl6qEsZXnL8B_10squad_core5stateNtB4_9RoomStateNtNtCskADBYZwJmSU_4core5clone5Clone5clone (state.rs)",
+    2550
+  ],
+  [
+    "_RINvNtCsaB9UV22h79M_14squad_protocol6config20snapshot_environmentNtNtCs8ZKwes1zzDd_3std3env6VarsOsECs5LNofrr9F0n_5squad (config.rs)",
+    2272
+  ],
+  [
+    "_RNvNtCs2lKxEhQky3K_9squad_tui12room_adapter8snapshot (room_adapter.rs)",
+    1768
+  ],
+  [
+    "_RNCNCINvNtCs2lKxEhQky3K_9squad_tui12room_adapter11run_startedINtNtCsgFX3jaOk65H_5alloc4sync3ArcNtNtCsl6qEsZXnL8B_10squad_core4room10RoomHandleEE00Cs5LNofrr9F0n_5squad (room_adapter.rs)",
+    1704
+  ],
+  [
+    "_RINvXs0_NvXNvNtCsaB9UV22h79M_14squad_protocol9envelopessw_1__NtBb_19CompletedGenerationNtNtCs9A0BDoaXOIf_10serde_core2de11Deserialize11deserializeNtB6_9___VisitorNtB1p_7Visitor9visit_mapINtNtNtCs6Zr6RN9PXIL_5serde7private2de13FlatMapAccessNtNtCslxRZClwzrke_10serde_json5error5ErrorEECsbHgBWHv20nr_11squad_store (envelopes.rs)",
+    1653
+  ],
+  [
+    "_RNCNvMNtCs2lKxEhQky3K_9squad_tui10event_loopNtB4_11ExitSignals7install0B6_ (event_loop.rs)",
+    1488
+  ],
+  [
+    "_RNvMsb_NtCsaB9UV22h79M_14squad_protocol6configNtB5_20EffectiveEnvironment8validate (config.rs)",
+    1361
+  ],
+  [
+    "_RNvXs22_NtCsaB9UV22h79M_14squad_protocol10identitiesNtB6_4TextNtNtCskADBYZwJmSU_4core5clone5Clone5clone (identities.rs)",
+    1118
+  ],
+  [
+    "_RINvMs1_NtCsbHgBWHv20nr_11squad_store6writerNtB6_5Store4callINtNtCsgFX3jaOk65H_5alloc3vec3VecNtNtB11_6string6StringENCNCNvNtCsl6qEsZXnL8B_10squad_core7runtime11launch_modes5_00EB1Y_ (writer.rs)",
+    1080
+  ],
+  [
+    "external/generic",
+    1029
+  ],
+  [
+    "_RNvNtNtCsl6qEsZXnL8B_10squad_core7runtime8contexts13agent_context (contexts.rs)",
+    1026
+  ],
+  [
+    "_RNSNvYNCINvMs1_NtCsbHgBWHv20nr_11squad_store6writerNtBd_5Store4calluNCNvMNtCsl6qEsZXnL8B_10squad_core10resolutionNtB19_21ResolutionPersistence3new0E0INtNtNtCskADBYZwJmSU_4core3ops8function6FnOnceTQNtCseXzKjdGKLOk_8rusqlite10ConnectionEE9call_once6vtableB1b_ (function.rs)",
+    1008
+  ],
+  [
+    "_RNvNtCsl6qEsZXnL8B_10squad_core7runtime6prompt (mod.rs)",
+    960
+  ],
+  [
+    "_RNvXs3_NtCsl6qEsZXnL8B_10squad_core4roomNtB5_15DefaultLauncherNtB5_15RuntimeLauncher15start_with_mode (room.rs)",
+    880
+  ],
+  [
+    "_RNvMNtNtCs1zs736zcjv2_12squad_agents10openrouter3sseNtB2_9SseParser4push (sse.rs)",
+    880
+  ],
+  [
+    "_RNvMs3_NtNtCs2lKxEhQky3K_9squad_tui2fx7managerNtB5_9FxManager3preB9_ (manager.rs)",
+    832
+  ],
+  [
+    "_RNvMNtNtCsl6qEsZXnL8B_10squad_core3bus10in_processNtB2_12InProcessBus15executor_submit (in_process.rs)",
+    768
+  ],
+  [
+    "_RNvXsh_NtCs2lKxEhQky3K_9squad_tui7sessionNtB5_12RoomSnapshotNtNtCskADBYZwJmSU_4core5clone5Clone5clone (session.rs)",
+    768
+  ],
+  [
+    "_RNvXsH_NtCs1zs736zcjv2_12squad_agents10openrouterNtB5_16OpenRouterClientNtNtCskADBYZwJmSU_4core5clone5Clone5clone (openrouter.rs)",
+    690
+  ],
+  [
+    "_RNvXs0_NtNtCsaB9UV22h79M_14squad_protocol6parser7contextNtB5_12ParseContextNtNtCskADBYZwJmSU_4core5clone5Clone5clone (context.rs)",
+    414
+  ],
+  [
+    "_RNCNvMs5_NtCs1zs736zcjv2_12squad_agents10openrouterNtB7_16OpenRouterClient9json_call0Cs5LNofrr9F0n_5squad (openrouter.rs)",
+    364
+  ],
+  [
+    "_RNvNtCs2lKxEhQky3K_9squad_tui10validation8validate (validation.rs)",
+    288
+  ],
+  [
+    "_RNCNCNCINvNtCs1zs736zcjv2_12squad_agents8resolver13resolve_innerNtNtCsl6qEsZXnL8B_10squad_core10resolution21ResolutionPersistenceE0s2_0s_0Cs5LNofrr9F0n_5squad (resolver.rs)",
+    286
+  ],
+  [
+    "_RNCNvXs0_NtCsbHgBWHv20nr_11squad_store7readersNtB7_13ScopedReadersNtNtCsaB9UV22h79M_14squad_protocol12capabilities10WorkReader10unfinished0B9_ (readers.rs)",
+    240
+  ],
+  [
+    "_RINvXs0_NvXNvNtCsl6qEsZXnL8B_10squad_core7promptss4_1__NtBb_17TemplateSelectionNtNtCs9A0BDoaXOIf_10serde_core2de11Deserialize11deserializeNtB6_9___VisitorNtB1h_7Visitor9visit_mapINtNtCslxRZClwzrke_10serde_json2de9MapAccessNtNtB2V_4read7StrReadEEBd_ (mod.rs)",
+    198
+  ],
+  [
+    "_RNvNtCsaB9UV22h79M_14squad_protocol6config5model (config.rs)",
+    195
+  ],
+  [
+    "_RNvMs0_NtCs2lKxEhQky3K_9squad_tui10transcriptNtB5_10Transcript13pending_delta (transcript.rs)",
+    192
+  ],
+  [
+    "_RNCNvMs1_NtCsbHgBWHv20nr_11squad_store6writerNtB7_5Store9with_lock0B9_ (writer.rs)",
+    176
+  ],
+  [
+    "_RNvXs15_NtCsaB9UV22h79M_14squad_protocol9envelopesNtB6_8PresenceNtNtCskADBYZwJmSU_4core5clone5Clone5clone (envelopes.rs)",
+    172
+  ],
+  [
+    "_RNCNCNvMs0_NtCs3drQ3iqpuOk_9squad_cli7adapterNtB9_7Runtime19interactive_started0s0_0Cs5LNofrr9F0n_5squad (select.rs)",
+    160
+  ],
+  [
+    "_RNvMNtCs3drQ3iqpuOk_9squad_cli8sessionsNtB2_17StartupAllocation3new (sessions.rs)",
+    150
+  ],
+  [
+    "_RNvMs9_NtCsaB9UV22h79M_14squad_protocol6configNtB5_11LoadOptions16from_environment (config.rs)",
+    142
+  ],
+  [
+    "_RNvXs_NtNtCsl6qEsZXnL8B_10squad_core3bus10in_processNtB4_12InProcessBusNtNtCsaB9UV22h79M_14squad_protocol12capabilities3Bus12wake_mailbox (in_process.rs)",
+    128
+  ],
+  [
+    "_RNvNtCs3drQ3iqpuOk_9squad_cli8sessions8allocate (sessions.rs)",
+    122
+  ],
+  [
+    "_RNCNvNtNtCsl6qEsZXnL8B_10squad_core7runtime10accounting5spawn0B7_ (accounting.rs)",
+    112
+  ],
+  [
+    "_RNCNvNtCs2lKxEhQky3K_9squad_tui10validation8validate0B5_ (validation.rs)",
+    98
+  ],
+  [
+    "_RNvMNtCs2lKxEhQky3K_9squad_tui10event_loopNtB2_11ExitSignals7install (event_loop.rs)",
+    96
+  ],
+  [
+    "_RNCNCNvMs5_NtCsl6qEsZXnL8B_10squad_core4roomNtB9_10RoomHandle27open_with_launcher_progress0s4_0Cs5LNofrr9F0n_5squad (room.rs)",
+    86
+  ],
+  [
+    "_RNCNvNtCsl6qEsZXnL8B_10squad_core7runtime11launch_modes0_0B5_ (mod.rs)",
+    86
+  ],
+  [
+    "_RNCNvNtCs1zs736zcjv2_12squad_agents6worker8presence0B5_ (worker.rs)",
+    86
+  ],
+  [
+    "_RINvMs1_NtCsbHgBWHv20nr_11squad_store6writerNtB6_5Store4callNtNtB8_6commit13CommitOutcomeNCINvMs_BY_BG_6commitNCNvMNtCsl6qEsZXnL8B_10squad_core6routerNtB1P_6Router15process_requests_0E0EB1R_ (writer.rs)",
+    80
+  ],
+  [
+    "_RNCNvMNtCsl6qEsZXnL8B_10squad_core6routerNtB4_6Router15process_requests_0B6_ (mod.rs)",
+    48
+  ],
+  [
+    "_RNvNtCs5LNofrr9F0n_5squad7logging7secrets (logging.rs)",
+    35
+  ],
+  [
+    "_RNCNvMNtCs2lKxEhQky3K_9squad_tui8terminalNtB4_13TerminalGuard20stand_by_for_signals0B6_ (terminal.rs)",
+    32
+  ],
+  [
+    "_RINvNtCsbHgBWHv20nr_11squad_store6commit6commitNCNvXs_NtCsl6qEsZXnL8B_10squad_core10resolutionNtBQ_21ResolutionPersistenceNtNtCs1zs736zcjv2_12squad_agents8resolver15ResolutionStore15save_resolution0EBS_ (commit.rs)",
+    32
+  ],
+  [
+    "_RNvMNtNtCsaB9UV22h79M_14squad_protocol6parser6errorsNtB2_4Rule5error (errors.rs)",
+    27
+  ],
+  [
+    "_RNvMNtCsaB9UV22h79M_14squad_protocol6configNtB2_16OpenRouterApiKey20authorization_header (config.rs)",
+    18
+  ],
+  [
+    "_RNCINvMNtCs2lKxEhQky3K_9squad_tui8terminalNtB5_13TerminalGuard11enter_innerFNtNtCskADBYZwJmSU_4core4time8DurationEINtNtB1g_6result6ResultINtNtB1g_6option6OptionINtNtCsgFX3jaOk65H_5alloc3vec3VechEENtNtNtB1g_2io5error5ErrorEEs_0B7_ (terminal.rs)",
+    16
+  ],
+  [
+    "_RNSNvYNCINvMs1_NtCsbHgBWHv20nr_11squad_store6writerNtBd_5Store4calluNCNCNvMs5_NtCsl6qEsZXnL8B_10squad_core4roomNtB1e_10RoomHandle27open_with_launcher_progress0s1_0E0INtNtNtCskADBYZwJmSU_4core3ops8function6FnOnceTQNtCseXzKjdGKLOk_8rusqlite10ConnectionEE9call_once6vtableCs5LNofrr9F0n_5squad (function.rs)",
+    16
+  ],
+  [
+    "_RNvNtCsbHgBWHv20nr_11squad_store6leases16recover_matching (leases.rs)",
+    16
+  ],
+  [
+    "_RNSNvYNCINvMs1_NtCsbHgBWHv20nr_11squad_store6writerNtBd_5Store4callNtNtNtCsl6qEsZXnL8B_10squad_core6router8recovery14RecoveryReportNCNvB15_20recover_on_open_mode0E0INtNtNtCskADBYZwJmSU_4core3ops8function6FnOnceTQNtCseXzKjdGKLOk_8rusqlite10ConnectionEE9call_once6vtableB19_ (function.rs)",
+    16
+  ],
+  [
+    "_RNvNtCsl6qEsZXnL8B_10squad_core5state8snapshot (state.rs)",
+    16
+  ],
+  [
+    "_RNvNtCsbHgBWHv20nr_11squad_store10accounting5daily (accounting.rs)",
+    16
+  ],
+  [
+    "_RNSNvYNCINvMs1_NtCsbHgBWHv20nr_11squad_store6writerNtBd_5Store4callINtNtCsgFX3jaOk65H_5alloc3vec3VecTyNtNtCsaB9UV22h79M_14squad_protocol9envelopes11UsageRecordEENCNvNtNtCsl6qEsZXnL8B_10squad_core7runtime10accounting7pending0E0INtNtNtCskADBYZwJmSU_4core3ops8function6FnOnceTQNtCseXzKjdGKLOk_8rusqlite10ConnectionEE9call_once6vtableB2H_ (function.rs)",
+    16
+  ],
+  [
+    "_RNvNtCsbHgBWHv20nr_11squad_store13contest_steps13pending_human (contest_steps.rs)",
+    16
+  ],
+  [
+    "_RNvNtNtCsl6qEsZXnL8B_10squad_core6router5human12held_contest (human.rs)",
+    16
+  ],
+  [
+    "_RNvNtCsbHgBWHv20nr_11squad_store10accounting12start_priced (accounting.rs)",
+    16
+  ],
+  [
+    "_RNvNtCsbHgBWHv20nr_11squad_store10accounting13dispatch_unit (accounting.rs)",
+    16
+  ],
+  [
+    "_RNvNtCsbHgBWHv20nr_11squad_store10accounting18transfer_unstarted (accounting.rs)",
+    16
+  ],
+  [
+    "_RNvNtCsbHgBWHv20nr_11squad_store10accounting16reserve_dispatch (accounting.rs)",
+    16
+  ],
+  [
+    "_RNvNtCsl6qEsZXnL8B_10squad_core6router8snapshot (mod.rs)",
+    16
+  ],
+  [
+    "_RNvXs5_NtCs3drQ3iqpuOk_9squad_cli4argsNtB5_3CliNtNtCs412duj6KRE6_12clap_builder6derive14FromArgMatches20from_arg_matches_mut (args.rs)",
+    9
+  ]
+]

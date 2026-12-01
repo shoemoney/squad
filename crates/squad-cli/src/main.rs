@@ -294,7 +294,7 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
                 .text
                 .replace("Online checks not run (use --online).\n", "");
             if let Ok(config) = &config {
-                let checks = tokio::runtime::Runtime::new()
+                let checks = squad_cli::async_runtime::build()
                     .map_err(|_| "Cannot start async runtime.")?
                     .block_on(doctor::online(config));
                 report.code |= checks.code;
@@ -342,7 +342,8 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
         let config =
             config.map_err(|errors| squad_cli::onboarding::config_errors(&errors, &options));
         let stdio = args.http.is_none();
-        let runtime = tokio::runtime::Runtime::new().map_err(|_| "Cannot start async runtime.")?;
+        let runtime =
+            squad_cli::async_runtime::build().map_err(|_| "Cannot start async runtime.")?;
         let result = runtime.block_on(squad_cli::mcp::run(config, *args));
         if stdio {
             // The blocking stdio fallback can leave a read pending until EOF.
@@ -398,7 +399,7 @@ fn run(cli: Cli) -> Result<u8, CliFailure> {
         config: config.clone(),
     };
     let interactive = cli.command.is_none();
-    let result = tokio::runtime::Runtime::new()
+    let result = squad_cli::async_runtime::build()
         .map_err(|_| "Cannot start async runtime.")?
         .block_on(async {
             let result = match cli.command {
