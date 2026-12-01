@@ -1,34 +1,34 @@
  SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
 Free models: no charge
-ernie · FREE         │  Round 7 · @super
-idle W1 L0           │  Argument from super.
-28 tok · $0.000      │  Round 8 · @super
-super · FREE         │  Argument from super.
-idle W0 L1           │  Round 8 · @ernie
+ernie · FREE         │  Round 7 · @ernie
+ready                │  Argument from ernie.
+1 win, 0 losses      │  Round 8 · @ernie
 28 tok · $0.000      │  Argument from ernie.
-ultra · FREE         │  Round 9 · @ernie
-idle W0 L0           │  Argument from ernie.
-28 tok · $0.000      │  Round 9 · @super
-lightning · FREE     │  Argument from super.
-idle W0 L0           │  Round 10 · @super
+super · FREE         │  Round 8 · @super
+ready                │  Argument from super.
+0 wins, 1 loss       │  Round 9 · @super
 28 tok · $0.000      │  Argument from super.
-gemma · FREE         │  Round 10 · @ernie
-idle W0 L0           │  Argument from ernie.
-28 tok · $0.000      │  /save · /export debate · F7 details
-particle · FREE
-idle W0 L0           │▾ Accepted verdict · @judge · Judge: ultra
-28 tok · $0.000      │Follow-up to accepted verdict
-flint · FREE         │Debate · Compare designs @judge
-idle W0 L0           │Ask a follow-up with @judge
-28 tok · $0.000      │[Follow up] · quotes this verdict to @judge only
-nano · FREE
-idle W0 L0           │╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-28 tok · $0.000      ││VERDICT                                                                                                             │
-gemma_26b · FREE     ││Tie on score · judge picked @ernie                                                                                  │
-idle W0 L0           ││Weighted score                                                                                                      │
-28 tok · $0.000      ││ernie 5.00 : 5.00 super                                                                                             │
-                     ││Round tally 70 : 70 · Judge: ultra                                                                                  │
-                     ││Judge model changed to ultra because @ernie is debating.                                                            │
+ultra · FREE         │  Round 9 · @ernie
+ready                │  Argument from ernie.
+28 tok · $0.000      │  Round 10 · @super
+lightning · FREE     │  Argument from super.
+ready                │  Round 10 · @ernie
+28 tok · $0.000      │  Argument from ernie.
+gemma · FREE         │  /save · /export debate · F7 details
+ready
+28 tok · $0.000      │▾ Accepted verdict · @judge · Judge: ultra
+particle · FREE      │Follow-up to accepted verdict
+ready                │Debate · Compare designs @judge
+28 tok · $0.000      │Ask a follow-up with @judge
+flint · FREE         │[Follow up] · quotes this verdict to @judge only
+ready
+28 tok · $0.000      │╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+nano · FREE          ││VERDICT                                                                                                             │
+ready                ││Tie on score · judge picked @ernie                                                                                  │
+28 tok · $0.000      ││Weighted score                                                                                                      │
+gemma_26b · FREE     ││ernie 5.00 : 5.00 super                                                                                             │
+ready                ││Round tally 70 : 70 · Judge: ultra                                                                                  │
+28 tok · $0.000      ││Judge model changed to ultra because @ernie is debating.                                                            │
                      ││Decision                                                                                                            │
                      ││Tie breaker                                                                                                         │
                      ││Takeaway · What to steal from the loser                                                                             │
@@ -37,6 +37,6 @@ idle W0 L0           ││Weighted score                                       
 
 debate · Complete · Tie on score · judge picked @ernie
 /save · /export debate · F7 details · Esc dismiss
-─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 > @all your question…  ·  F1 help
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

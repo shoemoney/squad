@@ -1,24 +1,24 @@
-[1m┏[7m Squad setup · 3 of 3 · Choose models [0;1m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+[1m┏ Squad setup · 3 of 3 · Choose models ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃[0m [1mFREE[0;2m  no cost; limited and not always reliable[0m                               [1m┃
-┃[0m   [ ] [1mernie          FREE[0m [1m✗ not found        [0;2msmartest free one[0m               [1m┃
-┃[0m   [ ] [1msuper          FREE[0m [1m✗ not found        [0;2mreads images and video[0m          [1m┃
-┃[0m   [ ] [1multra          FREE[0m [1m✗ not found        [0;2mbig open model, popular[0m         [1m┃
-┃[0m   [ ] [1mlightning      FREE[0m [1m✗ not found        [0;2mopen model, fast[0m                [1m┃
-┃[0m   [ ] [1mgemma          FREE[0m [1m✗ not found        [0;2mGoogle open model, good chat[0m    [1m┃
-┃[0m   [ ] [1mparticle       FREE[0m [1m✗ not found        [0;2mnew, quick, lightly tested[0m      [1m┃
-┃[0m   [ ] [1mflint          FREE[0m [1m✗ not found        [0;2mbuilt for coding[0m                [1m┃
-┃[0m   [ ] [1mnano           FREE[0m [1m✗ not found        [0;2mopen model, small and fast[0m      [1m┃
-┃[0m   [ ] [1mgemma_26b      FREE[0m [1m✗ not found        [0;2mopen model, smart[0m               [1m┃
+┃[0m   [ ] [1mernie          FREE[0m [1m✗ not found        [0;2mOpenRouter has no model by…[0m     [1m┃
+┃[0m   [ ] [1msuper          FREE[0m [1m✗ not found        [0;2mOpenRouter has no model by…[0m     [1m┃
+┃[0m   [ ] [1multra          FREE[0m [1m✗ not found        [0;2mOpenRouter has no model by…[0m     [1m┃
+┃[0m   [ ] [1mlightning      FREE[0m [1m✗ not found        [0;2mOpenRouter has no model by…[0m     [1m┃
+┃[0m   [ ] [1mgemma          FREE[0m [1m✗ not found        [0;2mOpenRouter has no model by…[0m     [1m┃
+┃[0m   [ ] [1mparticle       FREE[0m [1m✗ not found        [0;2mOpenRouter has no model by…[0m     [1m┃
+┃[0m   [ ] [1mflint          FREE[0m [1m✗ not found        [0;2mOpenRouter has no model by…[0m     [1m┃
+┃[0m   [ ] [1mnano           FREE[0m [1m✗ not found        [0;2mOpenRouter has no model by…[0m     [1m┃
+┃[0m   [ ] [1mgemma_26b      FREE[0m [1m✗ not found        [0;2mOpenRouter has no model by…[0m     [1m┃
 ┃[0m [1mPAID[0;2m  each message is charged to your OpenRouter credits[0m                     [1m┃
-┃[0m [7m> [ ] claude         PAID ✓ ok               strong general reasoning       [0m [1m┃
-┃[0m   [ ] [1mfable          PAID[0m [1m✓ ok               [0;2mbuilt for coding[0m                [1m┃
-┃[0m   [ ] [1mopenai         PAID[0m [1m✓ ok               [0;2mgeneral chat and reasoning[0m      [1m┃
-┃[0m [1mclaude[0;2m  ~anthropic/claude-opus-latest[0m                                        [1m┃
-┃[0m strong general reasoning. Answered in 359 ms.                                [1m┃
-┃[0m [1mSelected 0 of 12 (maximum 12)[0m                           [2mshowing 1–12 of 16 ▼[0m [1m┃
+┃[0m [7m> [ ] claude         PAID ✓ answered         about $0.002 per reply         [0m [1m┃
+┃[0m   [ ] [1mfable          PAID[0m [1m✓ answered         [0;2mabout $0.002 per reply[0m          [1m┃
+┃[0m   [ ] [1mopenai         PAID[0m [1m✓ answered         [0;2mabout $0.002 per reply[0m          [1m┃
+┃[0m [1mclaude[0;2m  OpenRouter ID: ~anthropic/claude-opus-latest[0m                         [1m┃
+┃[0m general reasoning. Answered in 377 ms.                                       [1m┃
+┃[0m [1m0 ticked. You can tick up to 12. 4 more models below ↓[0m                       [1m┃
 ┃[0m [1mNo free model answered. Paid models cost money.[0m                              [1m┃
 ┃[0m > Space Tick a paid model · r Retry the check · q Quit                       [1m┃
+┃[0m [2mPrices per reply: 500 input + 500 output tokens (about 375 words each).[0m      [1m┃
 ┃[0m                                                                              [1m┃
-┃[0m [1m↑/↓[0m Move[2m · [0;1mSpace[0m Tick[2m · [0;1mEnter[0m Tick models first[2m · [0;1mr[0m Retry scan[2m · [0;1mEsc[0m Back    [1m┃
-┃[0m [1mq[0m Quit[2m · [0;1m?[0m Help                                                              [1m┃
+┃[0m [1m↑/↓[0m Move[2m · [0;1mSpace[0m Tick[2m · [0;1mr[0m Retry scan[2m · [0;1mEsc[0m Back[2m · [0;1mq[0m Quit[2m · [0;1m?[0m Help            [1m┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

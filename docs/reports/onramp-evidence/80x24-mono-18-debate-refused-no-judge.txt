@@ -1,9 +1,9 @@
  SQUAD · FREE: super, lightning
 Free models: no charge
 super · FREE
-idle W0 L0       │super · complete
+ready            │super · complete
 lightning · FREE │  Reply from super.
-idle W0 L0
+ready
                  │lightning · complete
                  │  Reply from lightning.
 
@@ -11,14 +11,14 @@ idle W0 L0
                  │  Failed
                  │  A debate needs a judge that is not debating.
                  │  Draft kept for editing.
-                 │  ▶ Chat: edit the draft, then Enter Send.
-                 │  Models: /models then Enter to retry the scan.
-                 │  Credits: openrouter.ai/credits.
-                 │  Esc Dismiss · Ctrl+C Quit
+                 │  ▶ Enter: send the edited draft as chat.
+                 │  Models: type /models, press Enter, then r to retry.
+                 │  Credits: open openrouter.ai/credits.
+                 │  Esc: dismiss · Ctrl+C: quit
                  │  /save · /export debate · F7 details
 
 debate · Failed · No verdict produced
 /save · /export debate · F7 details · Esc dismiss
-─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+─ Input · To squad ─────────────────────────────────────────────────────────────
 > @super @lightning
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

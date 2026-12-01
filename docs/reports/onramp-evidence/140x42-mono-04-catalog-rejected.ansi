@@ -1,9 +1,4 @@
-[1m┏[7m Squad setup · 2 of 3 · Checking which models answer [0;1m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃[0m [1m                                                       ___  ___  _   _  _   ___[0m                                                          [1m┃
-┃[0m [1m                                                      / __|/ _ \| | | |/_\ |   \[0m                                                         [1m┃
-┃[0m [1m                                                      \__ \ (_) | |_| / _ \| |) |[0m                                                        [1m┃
-┃[0m [1m                                                      |___/\__\_\\___/_/ \_\___/[0m                                                         [1m┃
-┃[0m                                                                                                                                          [1m┃
+[1m┏ Squad setup · 2 of 3 · Checking which models answer ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃[0m [1mAsking each model for a one-word reply…[0;2m  0 of 10 · 0.0s[0m                                                                                  [1m┃
 ┃[0m                                                                                                                                          [1m┃
 ┃[0m [1mCould not read descriptions. Using included ones. Model list is current.[0m                                                                 [1m┃
@@ -17,7 +12,12 @@
 ┃[0m   [ ] [1mflint          [0m     [2m· waiting for an answer[0m                                                                                        [1m┃
 ┃[0m   [ ] [1mnano           [0m     [2m· waiting for an answer[0m                                                                                        [1m┃
 ┃[0m   [ ] [1mgemma_26b      [0m     [2m· waiting for an answer[0m                                                                                        [1m┃
-┃[0m   [ ] [1mjudge          [0m     [2m· waiting for an answer[0m                                                                                        [1m┃
+┃[0m   [ ] [1mjudge (ernie)  [0m     [2m· waiting for an answer[0m                                                                                        [1m┃
+┃[0m                                                                                                                                          [1m┃
+┃[0m                                                                                                                                          [1m┃
+┃[0m                                                                                                                                          [1m┃
+┃[0m                                                                                                                                          [1m┃
+┃[0m                                                                                                                                          [1m┃
 ┃[0m                                                                                                                                          [1m┃
 ┃[0m                                                                                                                                          [1m┃
 ┃[0m                                                                                                                                          [1m┃

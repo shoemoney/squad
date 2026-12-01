@@ -1,9 +1,9 @@
  SQUAD · FREE: lightning
 Free models: no charge
 lightning · FREE ╭ Start here ─────────────────────────────────────────────────╮
-idle W0 L0       │ Key and members saved to                                    │
-                 │ /tmp/squad-onramp-drwdphn7/case-45/settings.conf. Only you  │
-                 │ can read it.                                                │
+ready            │ Key and members saved to:                                   │
+                 │ /tmp/squad-onramp-kiwb4m_e/case-45/settings.conf            │
+                 │ Only you can read it                                        │
                  │ Ask everyone: @all <question>                               │
                  │ Ask one: @lightning …                                       │
                  │ Run a contest: type $ to see 18 modes                       │
@@ -19,6 +19,6 @@ Next: Write @all and a question, then press Enter.
 
 
 
-─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+─ Input · To squad ─────────────────────────────────────────────────────────────
 > @all your question…  ·  F1 help
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

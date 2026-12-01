@@ -1,24 +1,24 @@
 ┏ Squad setup · 3 of 3 · Choose models ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ FREE  no cost; limited and not always reliable                               ┃
-┃   [ ] ernie          FREE ✗ not found        smartest free one               ┃
-┃   [ ] super          FREE ✗ not found        reads images and video          ┃
-┃   [ ] ultra          FREE ✗ not found        big open model, popular         ┃
-┃   [ ] lightning      FREE ✗ not found        open model, fast                ┃
-┃   [ ] gemma          FREE ✗ not found        Google open model, good chat    ┃
-┃   [ ] particle       FREE ✗ not found        new, quick, lightly tested      ┃
-┃   [ ] flint          FREE ✗ not found        built for coding                ┃
-┃   [ ] nano           FREE ✗ not found        open model, small and fast      ┃
-┃   [ ] gemma_26b      FREE ✗ not found        open model, smart               ┃
+┃   [ ] ernie          FREE ✗ not found        OpenRouter has no model by…     ┃
+┃   [ ] super          FREE ✗ not found        OpenRouter has no model by…     ┃
+┃   [ ] ultra          FREE ✗ not found        OpenRouter has no model by…     ┃
+┃   [ ] lightning      FREE ✗ not found        OpenRouter has no model by…     ┃
+┃   [ ] gemma          FREE ✗ not found        OpenRouter has no model by…     ┃
+┃   [ ] particle       FREE ✗ not found        OpenRouter has no model by…     ┃
+┃   [ ] flint          FREE ✗ not found        OpenRouter has no model by…     ┃
+┃   [ ] nano           FREE ✗ not found        OpenRouter has no model by…     ┃
+┃   [ ] gemma_26b      FREE ✗ not found        OpenRouter has no model by…     ┃
 ┃ PAID  each message is charged to your OpenRouter credits                     ┃
-┃ > [ ] claude         PAID ✓ ok               strong general reasoning        ┃
-┃   [ ] fable          PAID ✓ ok               built for coding                ┃
-┃   [ ] openai         PAID ✓ ok               general chat and reasoning      ┃
-┃ claude  ~anthropic/claude-opus-latest                                        ┃
-┃ strong general reasoning. Answered in 361 ms.                                ┃
-┃ Selected 0 of 12 (maximum 12)                           showing 1–12 of 16 ▼ ┃
+┃ > [ ] claude         PAID ✓ answered         about $0.002 per reply          ┃
+┃   [ ] fable          PAID ✓ answered         about $0.002 per reply          ┃
+┃   [ ] openai         PAID ✓ answered         about $0.002 per reply          ┃
+┃ claude  OpenRouter ID: ~anthropic/claude-opus-latest                         ┃
+┃ general reasoning. Answered in 387 ms.                                       ┃
+┃ 0 ticked. You can tick up to 12. 4 more models below ↓                       ┃
 ┃ No free model answered. Paid models cost money.                              ┃
 ┃ > Space Tick a paid model · r Retry the check · q Quit                       ┃
+┃ Prices per reply: 500 input + 500 output tokens (about 375 words each).      ┃
 ┃                                                                              ┃
-┃ ↑/↓ Move · Space Tick · Enter Tick models first · r Retry scan · Esc Back    ┃
-┃ q Quit · ? Help                                                              ┃
+┃ ↑/↓ Move · Space Tick · r Retry scan · Esc Back · q Quit · ? Help            ┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

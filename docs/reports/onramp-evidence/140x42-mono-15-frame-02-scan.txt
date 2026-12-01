@@ -1,10 +1,5 @@
 ┏ Squad setup · 2 of 3 · Checking which models answer ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃                                                        ___  ___  _   _  _   ___                                                          ┃
-┃                                                       / __|/ _ \| | | |/_\ |   \                                                         ┃
-┃                                                       \__ \ (_) | |_| / _ \| |) |                                                        ┃
-┃                                                       |___/\__\_\\___/_/ \_\___/                                                         ┃
-┃                                                                                                                                          ┃
-┃ Asking each model for a one-word reply…  0 of 10 · 0.8s                                                                                  ┃
+┃ Asking each model for a one-word reply…  0 of 10 · 1.0s                                                                                  ┃
 ┃                                                                                                                                          ┃
 ┃ Downloaded the latest model list and descriptions.                                                                                       ┃
 ┃                                                                                                                                          ┃
@@ -17,8 +12,13 @@
 ┃   [ ] flint          FREE · waiting for an answer                                                                                        ┃
 ┃   [ ] nano           FREE · waiting for an answer                                                                                        ┃
 ┃   [ ] gemma_26b      FREE · waiting for an answer                                                                                        ┃
-┃   [ ] judge          FREE · waiting for an answer                                                                                        ┃
+┃   [ ] judge (ernie)  FREE · waiting for an answer                                                                                        ┃
 ┃ Free models cost nothing. They may be busy or unavailable.                                                                               ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃

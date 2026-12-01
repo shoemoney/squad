@@ -1,32 +1,32 @@
  SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
 Free models: no charge
 ernie · FREE         ╭ Start here ──────────────────────────────────────────────────────────────╮
-idle W0 L0           │ Key and members saved to                                                 │
-n/a tok · n/a        │ /tmp/squad-onramp-drwdphn7/case-136/settings.conf. Only you can read it. │
-super · FREE         │ Ask everyone: @all <question>                                            │
-idle W0 L0           │ Ask one: @ernie …                                                        │
-n/a tok · n/a        │ Run a contest: type $ to see 18 modes                                    │
-ultra · FREE         │ Ctrl+P commands · F1 help · Ctrl+C quit                                  │
-idle W0 L0           │ TIP: @all what's the most underrated Unix command?                       │
-n/a tok · n/a        ╰──────────────────────────────────────────────────────────────────────────╯
-lightning · FREE
-idle W0 L0
-n/a tok · n/a
-gemma · FREE
-idle W0 L0
-n/a tok · n/a
+ready                │ Key and members saved to:                                                │
+super · FREE         │ /tmp/squad-onramp-kiwb4m_e/case-136/settings.conf                        │
+ready                │ Only you can read it                                                     │
+ultra · FREE         │ Ask everyone: @all <question>                                            │
+ready                │ Ask one: @ernie …                                                        │
+lightning · FREE     │ Run a contest: type $ to see 18 modes                                    │
+ready                │ Ctrl+P commands · F1 help · Ctrl+C quit                                  │
+gemma · FREE         │ TIP: @all what's the most underrated Unix command?                       │
+ready                ╰──────────────────────────────────────────────────────────────────────────╯
 particle · FREE
-idle W0 L0
-n/a tok · n/a
+ready
 flint · FREE
-idle W0 L0
-n/a tok · n/a
+ready
 nano · FREE
-idle W0 L0
-n/a tok · n/a
+ready
 gemma_26b · FREE
-idle W0 L0
-n/a tok · n/a
+ready
+
+
+
+
+
+
+
+
+
 
 
 
@@ -37,6 +37,6 @@ Next: Write @all and a question, then press Enter.
 
 
 
-─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 > @all your question…  ·  F1 help
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

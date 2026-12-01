@@ -1,24 +1,24 @@
  SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, +2 more
 Free models: no charge
 ernie · FREE     │Debate · Compare designs @judge
-idle W1 L0       │Ask a follow-up with @judge
-super · FREE     │[Follow up] · quotes this verdict to @judge only
-idle W0 L1
-ultra · FREE     │╭────────────────────────────────────────────────────────────╮
-idle W0 L0       ││VERDICT                                                     │
-lightning · FREE ││Tie on score · judge picked @ernie                          │
-idle W0 L0       ││Weighted score                                              │
-gemma · FREE     ││ernie 5.00 : 5.00 super                                     │
-idle W0 L0       ││Round tally 70 : 70 · Judge: ultra                          │
-particle · FREE  ││Judge model changed to ultra because @ernie is debating.    │
-idle W0 L0       ││Decision                                                    │
-flint · FREE     ││Tie breaker                                                 │
-idle W0 L0       ││Takeaway · What to steal from the loser                     │
-nano · FREE      ││F7 Expand scores & reasons · Follow up with @judge          │
-idle W0 L0       │╰────────────────────────────────────────────────────────────╯
-+1 more · scroll
+ready            │Ask a follow-up with @judge
+1 win, 0 losses  │[Follow up] · quotes this verdict to @judge only
+super · FREE
+ready            │╭────────────────────────────────────────────────────────────╮
+0 wins, 1 loss   ││VERDICT                                                     │
+ultra · FREE     ││Tie on score · judge picked @ernie                          │
+ready            ││Weighted score                                              │
+lightning · FREE ││ernie 5.00 : 5.00 super                                     │
+ready            ││Round tally 70 : 70 · Judge: ultra                          │
+gemma · FREE     ││Judge model changed to ultra because @ernie is debating.    │
+ready            ││Decision                                                    │
+particle · FREE  ││Tie breaker                                                 │
+ready            ││Takeaway · What to steal from the loser                     │
+flint · FREE     ││F7 Expand scores & reasons · Follow up with @judge          │
+ready            │╰────────────────────────────────────────────────────────────╯
++2 more · scroll
 debate · Complete · Tie on score · judge picked @ernie
 /save · /export debate · F7 details · Esc dismiss
-─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+─ Input · To squad ─────────────────────────────────────────────────────────────
 > @all your question…  ·  F1 help
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

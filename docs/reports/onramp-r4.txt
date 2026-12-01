@@ -1,0 +1,89 @@
+Squad v0.7.0-rc3: fourth first-run wording and layout pass
+Branch: ux/onramp-r4-fixes
+Product source: dd95b5a74ef279c6bff9cca36909dda662f29089
+Gate source: 34dab1ef0326634c95f27c14419a8081a0d66199 (adds test clock repair only)
+
+Owned scope: setup, model checks, recovery/picker, first-run room card,
+member rows, catalog notes and associated tests. Contest admission refusals
+were left alone except the assigned no-judge options in item 6.
+
+1. Fixed. Response status and sanitized reason distinguish overloaded,
+   temporarily unavailable, rejected, timed out, unreadable answers, connection
+   failures, access and request limits. Example: "Overloaded right now. Wait a
+   minute, then retry." Only unknown failures say "OpenRouter gave no reason
+   (code 502). Retry or choose another model." Scan and picker rows carry short
+   reasons; unknown status codes stay distinct in the failure list. Checked
+   judge rows read "judge (ernie)" and failures name "the judge (ernie)".
+2. Fixed. A 402 saying the balance is negative reads "OpenRouter blocks all
+   models, free ones included, while your account balance is negative. Add
+   credits." A generic 402 names the failed request, and explicitly says
+   "even for free models" only for a free request. It does not claim a
+   negative balance or a universal block without that response. Options stay.
+   A blocked free request is counted as a checked model in replacement setup,
+   including when resolution failed before pricing was confirmed. Untried
+   paid rows say "This paid model needs account credits" without claiming
+   that free requests are blocked.
+3. Fixed. Every paid picker row has a catalog price hint such as "about $0.002
+   per reply"; very small positive charges say "under $0.001". The footer states 500 input + 500 output tokens (about 375 words
+   each); paid selections show the sum for those replies. Missing price data
+   explicitly says it is unavailable. Consent says "Change it: quit, then run
+   SQUAD_DAILY_MAX_USD=5 squad (sets $5/day)." No paid choice is ticked by default.
+4. Fixed. Ernie's note is "general chat and reasoning". Unsupported speed,
+   popularity and intelligence claims were removed from both catalog copies,
+   the protocol roster, seed fixture and matching free example comments.
+5. Fixed. "OpenRouter ID:" labels the detail. One footer sentence says
+   "9 ticked. You can tick up to 12. 5 more models below ↓" (count follows
+   the actual viewport). Enter Save appears only with a valid nonempty choice;
+   Space Tick and the one validation instruction explain an empty selection.
+6. Fixed. The retained draft card offers "▶ Enter: send the edited draft as
+   chat.", "Models: type /models, press Enter, then r to retry.",
+   "Credits: open openrouter.ai/credits.", "Esc: dismiss · Ctrl+C: quit".
+7. Fixed. Deliberate setup quit exits 0: "No setup changes were saved. Run
+   squad again when you are ready." Later-run quit exits 0: "Your saved
+   settings were kept. Run squad again when you are ready." Setup and recovery
+   Ctrl+C preserve 130; signal exits retain their existing signal status.
+8. Fixed. Key entry previews the actual destination: "Saved only after you
+   choose models, where only you can read it:" followed by the path. The room
+   card puts the destination on its own line, abbreviates home as ~, and wraps
+   directory paths at separators. Permission wording stays on a separate line.
+9. Fixed. New member rows say "ready" without unused win/loss counters. Scores
+   that become meaningful get their own line, e.g. "1 win, 0 losses". The
+   composer hides zero quoted-reply counts and uses "1 quoted reply" once one
+   is attached. Unknown usage metrics stay hidden until there is usage to show. The lifecycle hint reads "Choose 2
+   @names from the answers above; Enter sends, Esc cancels." The playful pick
+   heading retains its plain instruction and examples immediately below it.
+10. Fixed. Mono titles and key labels are bold. Reverse video identifies the
+    selected list row, rather than looking like a second title-shaped selection.
+11. Fixed. The framed Squad setup step title is the header throughout the
+    wizard. Scan/catalog status changes no longer resize a logo.
+12. Fixed. Extended the 80-column/all-theme rendering sweep and evidence
+    checks for labelled IDs, plain reasons/actions, path components, empty
+    selections, zero counters, price estimates and explicit quit output/status.
+    Crowded recovery reports measure wrapped explanation height so every
+    available action survives; a six-reason test covers all three themes.
+    Added status/message classification and separate-unknown-code regressions.
+
+Evidence: 312/312 reached, 318 PNGs including six strips, explicit exit 0.
+Every viewport/theme combination has 52 cases. Product commit in every case:
+dd95b5a74ef279c6bff9cca36909dda662f29089. All 156 individual 80x24 screens and
+key 140x42 screens were visually reviewed. Mono colour and synthetic-key checks
+passed. The private terminal and xterm are gone; the fixture was terminated and
+reaped. Provider traffic stayed on loopback fixtures; no real or paid calls.
+
+The driver now waits for owned processes to exit before reusing a saved state.
+The workspace gate exposed old terminal-reply tests mixing wall-clock events
+with a simulated future expiry. The tests now use push_at consistently and
+also assert immediately before and exactly at the existing expiry. The
+production parser, its time windows, test concurrency and deadlines are unchanged.
+Python: evidence driver 4/0; catalog suite 7/0.
+
+Gate: exit 0. cargo fmt --all --check; cargo clippy --workspace --all-targets
+-- -D warnings; cargo test --workspace --no-fail-fast. Default parallel mode,
+CARGO_BUILD_JOBS=8; NO_COLOR, COLORTERM, SQUAD_THEME and COLORFGBG unset.
+366 test summaries: 2,596 passed, 0 failed, 14 existing ignores. Full output:
+docs/reports/onramp-r4-gate.txt.
+
+No remaining wording or clipping defect was found in the requested matrix.
+Models without catalog price data explicitly say the price is unavailable.
+Cargo clean: exit 0; removed 118,204 files, 181.1 GiB. No build remained running.
+

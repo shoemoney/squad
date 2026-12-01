@@ -1,34 +1,34 @@
 [2m SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
 [0mFree models: no charge
 [1m[38;2;224;130;90mernie · FREE        [0m [38;2;224;130;90m│[39m  Round 7 · @ernie
-[2midle W1 L0[0m           [38;2;224;130;90m│[39m  Argument from ernie.
-[2m28 tok · $0.000     [0m [38;2;224;130;90m│[39m  Round 8 · @super
-[1m[38;2;167;139;250msuper · FREE        [0m [38;2;224;130;90m│[39m  Argument from super.
-[2midle W0 L1[0m           [38;2;224;130;90m│[39m  Round 8 · @ernie
+[2mready               [0m [38;2;224;130;90m│[39m  Argument from ernie.
+[2m1 win, 0 losses     [0m [38;2;224;130;90m│[39m  Round 8 · @ernie
 [2m28 tok · $0.000     [0m [38;2;224;130;90m│[39m  Argument from ernie.
-[1m[38;2;25;195;154multra · FREE        [0m [38;2;224;130;90m│[39m  Round 9 · @ernie
-[2midle W0 L0[0m           [38;2;224;130;90m│[39m  Argument from ernie.
-[2m28 tok · $0.000     [0m [38;2;224;130;90m│[39m  Round 9 · @super
-[1m[38;2;91;155;255mlightning · FREE    [0m [38;2;224;130;90m│[39m  Argument from super.
-[2midle W0 L0[0m           [38;2;224;130;90m│[39m  Round 10 · @super
+[1m[38;2;167;139;250msuper · FREE        [0m [38;2;224;130;90m│[39m  Round 8 · @super
+[2mready               [0m [38;2;224;130;90m│[39m  Argument from super.
+[2m0 wins, 1 loss      [0m [38;2;224;130;90m│[39m  Round 9 · @ernie
+[2m28 tok · $0.000     [0m [38;2;224;130;90m│[39m  Argument from ernie.
+[1m[38;2;25;195;154multra · FREE        [0m [38;2;224;130;90m│[39m  Round 9 · @super
+[2mready               [0m [38;2;224;130;90m│[39m  Argument from super.
+[2m28 tok · $0.000     [0m [38;2;224;130;90m│[39m  Round 10 · @ernie
+[1m[38;2;91;155;255mlightning · FREE    [0m [38;2;224;130;90m│[39m  Argument from ernie.
+[2mready               [0m [38;2;224;130;90m│[39m  Round 10 · @super
 [2m28 tok · $0.000     [0m [38;2;224;130;90m│[39m  Argument from super.
-[1m[38;2;230;233;239mgemma · FREE        [0m [38;2;224;130;90m│[39m  Round 10 · @ernie
-[2midle W0 L0[0m           [38;2;224;130;90m│[39m  Argument from ernie.
-[2m28 tok · $0.000     [0m [38;2;224;130;90m│[39m  /save · /export debate · F7 details
-[1m[38;2;255;79;163mparticle · FREE     [0m [38;2;224;130;90m [39m
-[2midle W0 L0[0m           [38;2;224;130;90m│[1m[38;2;255;210;63m▾ Accepted verdict · @judge · Judge: ultra[0m
-[2m28 tok · $0.000     [0m [38;2;224;130;90m│[39mFollow-up to accepted verdict
-[1m[38;2;172;214;76mflint · FREE        [0m [38;2;224;130;90m│[39mDebate · Compare designs @judge
-[2midle W0 L0[0m           [38;2;224;130;90m│[39mAsk a follow-up with @judge
-[2m28 tok · $0.000     [0m [38;2;224;130;90m│[39m[Follow up] · quotes this verdict to @judge only
-[1m[38;2;0;191;222mnano · FREE         [0m [38;2;224;130;90m [39m
-[2midle W0 L0[0m           [38;2;224;130;90m│[2m[39m╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-28 tok · $0.000     [0m [38;2;224;130;90m│[2m[39m│VERDICT[0m                                                                                                             [2m│
-[0;1m[38;2;215;161;12mgemma_26b · FREE    [0m [38;2;224;130;90m│[2m[39m│[0m[38;2;255;210;63mTie on score · judge picked @ernie[39m                                                                                  [2m│
-idle W0 L0[0m           [38;2;224;130;90m│[2m[39m│Weighted score[0m                                                                                                      [2m│
-28 tok · $0.000     [0m [38;2;224;130;90m│[2m[39m│[0m[38;2;224;130;90mernie 5.00[39m : [38;2;167;139;250m5.00 super[39m                                                                                             [2m│
-[0m                     [38;2;224;130;90m│[1;2m│[0;2mRound tally 70 : 70 · Judge: ultra[0m                                                                                  [2m│
-[0m                     [38;2;224;130;90m│[2m│[0mJudge model changed to ultra because @ernie is debating.                                                            [2m│
+[1m[38;2;230;233;239mgemma · FREE        [0m [38;2;224;130;90m│[39m  /save · /export debate · F7 details
+[2mready               [0m [38;2;224;130;90m [39m
+[2m28 tok · $0.000     [0m [38;2;224;130;90m│[1m[38;2;255;210;63m▾ Accepted verdict · @judge · Judge: ultra[0m
+[1m[38;2;255;79;163mparticle · FREE     [0m [38;2;224;130;90m│[39mFollow-up to accepted verdict
+[2mready               [0m [38;2;224;130;90m│[39mDebate · Compare designs @judge
+[2m28 tok · $0.000     [0m [38;2;224;130;90m│[39mAsk a follow-up with @judge
+[1m[38;2;172;214;76mflint · FREE        [0m [38;2;224;130;90m│[39m[Follow up] · quotes this verdict to @judge only
+[2mready               [0m [38;2;224;130;90m [39m
+[2m28 tok · $0.000     [0m [38;2;224;130;90m│[2m[39m╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+[0;1m[38;2;0;191;222mnano · FREE         [0m [38;2;224;130;90m│[2m[39m│VERDICT[0m                                                                                                             [2m│
+ready               [0m [38;2;224;130;90m│[2m[39m│[0m[38;2;255;210;63mTie on score · judge picked @ernie[39m                                                                                  [2m│
+28 tok · $0.000     [0m [38;2;224;130;90m│[2m[39m│Weighted score[0m                                                                                                      [2m│
+[0;1m[38;2;215;161;12mgemma_26b · FREE    [0m [38;2;224;130;90m│[2m[39m│[0m[38;2;224;130;90mernie 5.00[39m : [38;2;167;139;250m5.00 super[39m                                                                                             [2m│
+ready               [0m [38;2;224;130;90m│[1;2m│[0;2mRound tally 70 : 70 · Judge: ultra[0m                                                                                  [2m│
+28 tok · $0.000     [0m [38;2;224;130;90m│[2m│[0mJudge model changed to ultra because @ernie is debating.                                                            [2m│
 [0m                     [38;2;224;130;90m│[2m[39m│[0m[38;2;255;210;63mDecision[39m                                                                                                            [2m│
 [0m                     [38;2;224;130;90m│[2m[38;2;167;139;250m│[0mTie breaker                                                                                                         [2m│
 [0m                     [38;2;224;130;90m│[2m[39m│[0m[38;2;255;210;63mTakeaway · What to steal from the loser[39m                                                                             [2m│
@@ -37,6 +37,6 @@ idle W0 L0[0m           [38;2;224;130;90m│[2m[39m│Weighted score[0m    
 [0m                     [38;2;224;130;90m [39m
 [1m[38;2;255;210;63mdebate · Complete · Tie on score · judge picked @ernie[0m
 [38;2;255;210;63m/save · /export debate · F7 details · Esc dismiss[39m
-[1m[38;2;255;210;63m─ Input · To squad · quotes 0 [0;2m──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+[1m[38;2;255;210;63m─ Input · To squad [0;2m─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 [0m> [2m@all your question…  ·  F1 help[0m
 [2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

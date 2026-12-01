@@ -1,9 +1,9 @@
 [38;2;89;89;89m SQUAD · FREE: super, ultra
 [39mFree models: no charge
 [1m[38;2;157;70;28msuper · FREE    [0m [38;2;118;118;118m╭[1m[38;2;138;86;0m Start here [0m[38;2;118;118;118m─────────────────────────────────────────────────╮
-[38;2;89;89;89midle W0 L0[39m       [38;2;118;118;118m│[39m [38;2;89;89;89mKey and members saved to[39m                                    [38;2;118;118;118m│
-[1m[38;2;105;77;175multra · FREE    [0m [38;2;118;118;118m│[39m [38;2;89;89;89m/tmp/squad-onramp-drwdphn7/case-44/settings.conf. Only you[39m  [38;2;118;118;118m│
-[38;2;89;89;89midle W0 L0[39m       [38;2;118;118;118m│[39m [38;2;89;89;89mcan read it.[39m                                                [38;2;118;118;118m│
+[38;2;89;89;89mready           [39m [38;2;118;118;118m│[39m [38;2;89;89;89mKey and members saved to:[39m                                   [38;2;118;118;118m│
+[1m[38;2;105;77;175multra · FREE    [0m [38;2;118;118;118m│[39m [38;2;89;89;89m/tmp/squad-onramp-kiwb4m_e/case-44/settings.conf[39m            [38;2;118;118;118m│
+[38;2;89;89;89mready           [39m [38;2;118;118;118m│[39m [38;2;89;89;89mOnly you can read it[39m                                        [38;2;118;118;118m│
 [39m                 [38;2;118;118;118m│[39m [38;2;89;89;89mAsk everyone: [39m@all <question>                               [38;2;118;118;118m│
 [39m                 [38;2;118;118;118m│[39m [38;2;89;89;89mAsk one: [39m@super …                                           [38;2;118;118;118m│
 [39m                 [38;2;118;118;118m│[39m [38;2;89;89;89mRun a contest: [39mtype $ to see 18 modes                       [38;2;118;118;118m│
@@ -19,6 +19,6 @@ Next: Write @all and a question, then press Enter.
 
 
 [38;2;138;86;0m
-[1m─ Input · To squad · quotes 0 [0m[38;2;118;118;118m──────────────────────────────────────────────────
+[1m─ Input · To squad [0m[38;2;118;118;118m─────────────────────────────────────────────────────────────
 [39m> [38;2;89;89;89m@all your question…  ·  F1 help[39m
 [38;2;89;89;89mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -4,9 +4,9 @@
 ┃[0m [1m[38;2;255;210;63mf  [0mCheck the free models [2m(no charge)[0m                                         [1m[38;2;255;210;63m┃
 ┃[0m [1m[38;2;255;210;63ma  [0mCheck paid models too [2m(billed)[0m                                            [1m[38;2;255;210;63m┃
 ┃[0m [1m[38;2;255;150;50mScan: about $0.10 at most for 7 models. Daily budget: $150.00.[0m               [1m[38;2;255;210;63m┃
+┃[0m Change it: quit, then run SQUAD_DAILY_MAX_USD=5 squad (sets $5/day).         [1m[38;2;255;210;63m┃
 ┃[0m                                                                              [1m[38;2;255;210;63m┃
 ┃[0m [2mNo paid model is called unless you choose a.[0m                                 [1m[38;2;255;210;63m┃
-┃[0m                                                                              [1m[38;2;255;210;63m┃
 ┃[0m                                                                              [1m[38;2;255;210;63m┃
 ┃[0m                                                                              [1m[38;2;255;210;63m┃
 ┃[0m                                                                              [1m[38;2;255;210;63m┃

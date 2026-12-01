@@ -1,23 +1,23 @@
 ┏ Squad setup · 3 of 3 · Choose models ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ FREE  no cost; limited and not always reliable                               ┃
-┃   [ ] ernie          FREE ✓ ok               smartest free one               ┃
-┃   [ ] super          FREE ✓ ok               reads images and video          ┃
-┃   [ ] ultra          FREE ✓ ok               big open model, popular         ┃
-┃ > [x] lightning      FREE ✓ ok               open model, fast                ┃
-┃   [ ] gemma          FREE ✓ ok               Google open model, good chat    ┃
-┃   [ ] particle       FREE ✓ ok               new, quick, lightly tested      ┃
-┃   [ ] flint          FREE ✓ ok               built for coding                ┃
-┃   [ ] nano           FREE ✓ ok               open model, small and fast      ┃
-┃   [ ] gemma_26b      FREE ✓ ok               open model, smart               ┃
+┃   [ ] ernie          FREE ✓ answered         general chat and reasoning      ┃
+┃   [ ] super          FREE ✓ answered         reads images and video          ┃
+┃   [ ] ultra          FREE ✓ answered         large open model                ┃
+┃ > [x] lightning      FREE ✓ answered         open model for chat             ┃
+┃   [ ] gemma          FREE ✓ answered         Google open model for chat      ┃
+┃   [ ] particle       FREE ✓ answered         general chat; lightly tested    ┃
+┃   [ ] flint          FREE ✓ answered         built for coding                ┃
+┃   [ ] nano           FREE ✓ answered         small open model                ┃
+┃   [ ] gemma_26b      FREE ✓ answered         open model for chat             ┃
 ┃ PAID  need credits on your OpenRouter account                                ┃
-┃   [ ] claude         PAID ○ needs credits    strong general reasoning        ┃
-┃ lightning  nvidia/nemotron-3.5-lightning:free                                ┃
-┃ open model, fast. Answered in 356 ms.                                        ┃
-┃ Selected 1 of 12 (maximum 12)                           showing 1–10 of 16 ▼ ┃
+┃ lightning  OpenRouter ID: nvidia/nemotron-3.5-lightning:free                 ┃
+┃ open model for chat. Answered in 375 ms.                                     ┃
+┃ 1 ticked. You can tick up to 12. 7 more models below ↓                       ┃
 ┃ Using free models. Have fun, but they are limited and not reliable.          ┃
 ┃ One model can chat. Tournaments need three entrants.                         ┃
 ┃ Debates need two speakers and a separate judge. Tick another,                ┃
 ┃ or press Enter to continue with one.                                         ┃
+┃ Prices per reply: 500 input + 500 output tokens (about 375 words each).      ┃
 ┃                                                                              ┃
 ┃ ↑/↓ Move · Space Tick · f All free · Enter Save and open · r Retry scan      ┃
 ┃ Esc Back · q Quit · ? Help                                                   ┃
