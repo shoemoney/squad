@@ -10,6 +10,27 @@ use support::fake_openrouter as fake;
 use tokio_util::sync::CancellationToken;
 use wiremock::ResponseTemplate;
 
+#[tokio::test]
+async fn ping_deadline_expires_only_when_the_clock_reaches_its_budget() {
+    let (peer, _fragments) = fake::FragmentedPeer::controlled().await;
+    let client = OpenRouterClient::new(&peer.base_url, "fake").unwrap();
+    tokio::time::pause();
+    let task = tokio::spawn(async move {
+        client
+            .ping(fake::MODEL, 16, None, Duration::from_secs(1))
+            .await
+    });
+    spin_until(|| peer.requests.load(std::sync::atomic::Ordering::SeqCst) == 1).await;
+    tokio::time::advance(Duration::from_millis(999)).await;
+    assert!(
+        !task.is_finished(),
+        "ping expired before its one-second budget"
+    );
+    tokio::time::advance(Duration::from_millis(1)).await;
+    assert_eq!(task.await.unwrap(), Err(TransportError::Deadline));
+    tokio::time::resume();
+}
+
 fn request() -> ChatRequest {
     ChatRequest {
         model: fake::MODEL.into(),

@@ -36,6 +36,7 @@ pub const SCENARIOS: &[&str] = &[
     "ping-member-failed",
     "ping-rate-limited",
     "ping-timeout",
+    "ping-timeout-response",
     "wizard-free",
     "wizard-paid",
     "wizard-bad-key",
@@ -552,6 +553,10 @@ async fn serve(
                 provider_error(404)
             } else if target && scenario == "ping-rate-limited" {
                 provider_error(429)
+            } else if target && scenario == "ping-timeout-response" {
+                // UI recovery needs a timeout outcome, not a race between a
+                // one-second client timer and healthy loopback responses.
+                provider_error(504)
             } else {
                 ResponseTemplate::new(200).set_body_json(json!({"id":GENERATION,"model":model.trim_start_matches('~'),"choices":[{"message":{"content":visible}}],"usage":ping_usage})).set_delay(if target && scenario == "ping-timeout" { Duration::from_secs(60) } else if scenario=="ping-all-pass" {Duration::from_millis(delay_ms)} else { Duration::ZERO })
             };

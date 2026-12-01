@@ -46,6 +46,7 @@ fn list_cli_names_every_scenario() {
             "ping-member-failed",
             "ping-rate-limited",
             "ping-timeout",
+            "ping-timeout-response",
             "wizard-free",
             "wizard-paid",
             "wizard-bad-key",
