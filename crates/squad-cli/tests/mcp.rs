@@ -1752,3 +1752,27 @@ async fn modes_material_cannot_change_members_rounds_or_commands() {
     assert_eq!(provider.chat_bodies().len(), 7);
     session.finish().await;
 }
+
+#[tokio::test]
+async fn modes_context_fit_refusal_keeps_exact_counts_and_options() {
+    let root = tempfile::tempdir().unwrap();
+    let provider = FakeOpenRouter::start().await;
+    let catalog:Vec<_>=[MODEL,JUDGE].into_iter().map(|id|json!({"id":id,"context_length":1024,"top_provider":{"max_completion_tokens":512},"supported_parameters":["reasoning","response_format"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect();
+    provider.catalog(json!({"data":catalog})).await;
+    let mut session = StdioMcp::start(&mut configured_squad(root.path(), &provider)).await;
+    let error = session
+        .tool_error(
+            "squad_negative_nancy",
+            json!({"subject":"Plan","max_usd":100}),
+        )
+        .await;
+    assert_eq!(error["code"], "CONTEXT_TOO_LARGE", "{error}");
+    let message = error["message"].as_str().unwrap();
+    assert!(
+        message.contains("needs ") && message.contains("capacity is 1024 tokens"),
+        "{message}"
+    );
+    assert_eq!(error["options"].as_array().unwrap().len(), 3);
+    assert!(provider.captured_bodies().await.is_empty());
+    session.finish().await;
+}

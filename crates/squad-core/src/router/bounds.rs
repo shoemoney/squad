@@ -202,10 +202,16 @@ pub fn price(
             } else {
                 own_input + artifact(step.visible) + REPAIR_FRAME
             };
-            if repair_input + output + 1024.max((length as u64).div_ceil(20)) > length as u64 {
-                return Err(StoreError::Domain(
+            let margin = 1024.max((length as u64).div_ceil(20));
+            let required = repair_input.saturating_add(output).saturating_add(margin);
+            if required > length as u64 {
+                return Err(StoreError::DomainOwned(
                     ErrorCode::CONTEXT_TOO_LARGE,
-                    "Contest step does not fit the model context",
+                    format!(
+                        "{target} ({}) {} needs {required} tokens: {repair_input} input + {output} output/reasoning + {margin} safety; model capacity is {length} tokens. Shorten the material or reduce rounds; select a larger-context model; or stop without starting.",
+                        binding.model,
+                        kind_key(&step.kind)
+                    ),
                 ));
             }
             let cost = |tokens: u64| prices.cost(tokens, output);

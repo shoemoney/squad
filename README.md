@@ -1994,7 +1994,7 @@ Local clients use stdio. Remote clients use Streamable HTTP through an HTTPS pro
 | `squad_contest_cancel` | Cancels a run. Provider requests already started can still incur charges. |
 | `squad_contests_list` | Run summaries in this room. |
 
-> 🔐 **Locked down by default.** An MCP client cannot approve spend: `confirm: true` returns a fixed error until a human confirms in the TUI, or you restart `squad mcp` with `--allow-self-confirm`. The daily cap always applies. Full setup for Claude Code, Codex, HTTP, the OpenAI Responses API and ChatGPT OAuth, plus a Supabase product-planning brief, is in [docs/mcp.md](docs/mcp.md).
+> 🔐 **Legacy start/confirm policy.** An MCP client cannot approve pending legacy estimates: `confirm: true` returns a fixed error until a human confirms in the TUI, or you restart `squad mcp` with `--allow-self-confirm`. The daily cap always applies. Full setup for Claude Code, Codex, HTTP, the OpenAI Responses API and ChatGPT OAuth, plus a Supabase product-planning brief, is in [docs/mcp.md](docs/mcp.md).
 
 <p align="center"><img src="docs/media/divider.svg" alt="" width="100%"></p>
 

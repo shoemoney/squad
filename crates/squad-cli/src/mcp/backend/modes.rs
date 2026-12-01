@@ -97,6 +97,15 @@ pub fn options(tool: &str, args: &ModeArgs) -> Value {
     ])
 }
 
+fn mode_submission(result: RequestResult) -> Result<(), BackendError> {
+    match result {
+        RequestResult::Rejected { error, .. } => {
+            Err(BackendError::new(error.code, error.text.as_str()))
+        }
+        other => check_submission(other),
+    }
+}
+
 async fn progress(ctx: &RequestContext<RoleServer>, n: &mut u64, message: String) {
     *n += 1;
     if let Some(token) = ctx.meta.get_progress_token() {
@@ -272,7 +281,7 @@ impl Backend {
                 ..
             } => p,
             other => {
-                check_submission(other)?;
+                mode_submission(other)?;
                 return Err(BackendError::new(
                     ErrorCode::INTERNAL_ERROR,
                     "Expected a preview before dispatch (0 USD authorized).",
@@ -292,7 +301,7 @@ impl Backend {
             .and_then(Value::as_f64)
             .unwrap_or(preflight.estimate.reserved_usd);
         if bound > args.max_usd.unwrap_or(0.) || ctx.ct.is_cancelled() {
-            check_submission(
+            mode_submission(
                 room.submit(Request::ContestCancel {
                     request_id: EventId::new(),
                     contest_id: contest,
@@ -308,7 +317,7 @@ impl Backend {
                 ),
             ));
         }
-        check_submission(
+        mode_submission(
             room.submit(Request::ContestConfirm {
                 request_id: EventId::new(),
                 contest_id: contest,
@@ -322,7 +331,7 @@ impl Backend {
         let mut last_round = String::new();
         let final_state = loop {
             if ctx.ct.is_cancelled() {
-                check_submission(
+                mode_submission(
                     room.submit(Request::ContestStop {
                         request_id: EventId::new(),
                         contest_id: contest,
@@ -367,7 +376,11 @@ impl Backend {
                         }
                         _ => {
                             if let Some(s) = contest_state(&event.content, contest) {
-                                let step = format!("Round {} / {}", s["round"], s["state"]);
+                                let step = format!(
+                                    "Round {} / {}",
+                                    s["round"],
+                                    s["state"].as_str().unwrap_or("UNKNOWN")
+                                );
                                 if step != last_round {
                                     if !last_round.is_empty() {
                                         progress(
@@ -608,9 +621,15 @@ fn mode_result(state: &State, id: ContestId, tool: &str) -> Value {
                     && matches!(w.status, WorkStatus::Failed | WorkStatus::Cancelled) =>
             {
                 out["warnings"].as_array_mut().unwrap().push(json!(format!(
-                    "{:?} did not finish: {:?}",
-                    w.target,
-                    w.error.as_ref().map(|e| &e.text)
+                    "{} did not finish: {}",
+                    match &w.target {
+                        Target::Member(n) => n.as_str(),
+                        Target::Judge => "judge",
+                    },
+                    w.error
+                        .as_ref()
+                        .map(|e| e.text.as_str())
+                        .unwrap_or("cancelled")
                 )));
             }
             _ => {}
