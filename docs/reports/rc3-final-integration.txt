@@ -1,0 +1,31 @@
+v0.7.0 final integration stages (offline, dev3, 2026-12-01)
+
+Stage 1: fourth onramp wording pass, first push ed04bb8e.
+Pushed head c1f8e28e8c1732e0f62af863e51306c8466302b1.
+Default-parallel fmt/Clippy/workspace gate: 2596 passed, 0 failed, 14 ignored,
+366 summaries. Both setup scripts, shellcheck, evidence Python 4/0 and catalog
+Python 7/0 passed. Evidence 312/312 reached, 318 PNGs. No merge conflicts.
+Reviewed key/scan/free and paid picker/all-fail/free-room/quit captures at 80x24.
+No clipping found. README aligned with setup wording, prices and exit behaviour.
+
+Stage 2: context-fit/refusal first push fa09a526.
+Source merge aa59955b; changelog reconciliation b5b835b.
+Default-parallel fmt/Clippy/workspace gate: 2618 passed, 0 failed, 14 ignored,
+368 summaries. No assertions weakened or tests ignored.
+The first gate was externally interrupted by SIGTERM without a failed assertion;
+the complete successful gate ran in a separate process session (setsid), with
+unchanged default parallel test threads. Debug symbols disabled for disk/build
+cost, with debug assertions retained. CARGO_BUILD_JOBS=8 throughout.
+
+Conflicts: generated captures restored from verified stage 1, then regenerated;
+no captures hand-merged. The only source conflict was the no-judge evidence
+assertion: retain the context branch's numbered decision screen and options.
+README retained both branches; CHANGELOG has one 0.7.0 section with the context
+fixes in Fixed and the obsolete debate-refusal options corrected.
+
+Intentional branch test expectation changes: default tournament worst-case
+reservation $45.79 -> $43.27 with the same 1% tolerance; seven-entrant MCP cap
+$3 -> $4 since corrected reserve is $3.107671, preserving forecast < cap < worst
+case assertions. Existing tiny-cap refusals remain. No-judge screen tests now
+require selected numbered model/edit/cancel choices and the retained draft.
+The transport audit still requires 11 records and remains in its isolated binary.
