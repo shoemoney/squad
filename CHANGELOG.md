@@ -8,6 +8,9 @@ All notable changes to Squad will be documented in this file, following
 
 ### 0.8.0 (unreleased)
 
+- Write the PRD from any result, or keep improving the plan. Group next steps into Keep going and Finish; recommend Patch after findings and PRD after a patch. Saved PRDs offer attacks, revision and leave.
+- Remember each plan’s saved files, current version and finding dispositions across quit/resume. PRDs use the latest plan, fixed and surviving reasons, accepted risks and original question in fresh context; the confirmation names the inputs and price. New plans start separate chains.
+
 - Keep long rooms lighter by retaining at most 512 Markdown layouts and combining adjacent text with the same style. Older messages rebuild when visited; history, search and source anchors remain available.
 - Use at most four asynchronous worker threads by default on many-core machines, reducing spare allocator memory while keeping all members concurrent. `TOKIO_WORKER_THREADS` remains an explicit override.
 - Add offline memory-growth and terminal-timing checks, with pauses recorded when builds or low available RAM interrupt measurement.

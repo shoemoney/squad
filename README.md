@@ -33,7 +33,9 @@ Census belongs to Build because it collects and refines independent plans. Trace
 
 **Expert mode:** Ctrl+G toggles guidance and saves the choice to `menu-preferences.json` in the effective data directory. The command palette includes the same toggle. `squad --expert` and `squad --guided` override that saved choice for the current run. Expert startup shows `[p]lan  [b]reak  [c]hat  ·  $ lists every mode`. After three successful contests across sessions, guidance offers expert mode once: `[y] yes`, `[n] not now`, `[d] don't ask again`; any answer (including Esc) prevents future offers. Failed, stopped and cancelled runs do not count. Ctrl+C exits from every menu.
 
-When a contest finishes, **Now what?** offers the next steps that fit the result. Squad saves your answer automatically. Follow-ups receive the original question and saved result in fresh context, and save beside the original with a suffix. Choose the leave option to return to the start menu in guided mode or the prompt in expert mode. Ctrl+C exits the application.
+When a contest finishes, **Now what?** groups choices into **Keep going** and **Finish**. You can **Write the PRD** under `[w]` at any step, including directly after a tournament. Attack or revise as much as useful, then finish the build spec with the existing `$bass_ackwards_prd` mode. After an attack, Patch is selected when findings remain; after a patch, Write the PRD is selected. After a PRD is saved, its filename is the headline and Keep going offers attacks and **Revise the PRD**.
+
+**Saved so far** lists the work in the current plan chain. The private `plan-chains.json` file inside the session directory preserves the original question, saved files, latest plan, and fixed, surviving or deliberately accepted findings across quit/resume. The confirmation names what goes into the PRD and its price (or free). Follow-ups use this saved context without earlier chat. A patch's explicit finding dispositions are retained; missing dispositions stay unresolved. Starting a plan from the start menu starts a separate chain. Choose leave to return to startup (guided) or the prompt (expert); Ctrl+C exits.
 
 ```text
 What are you here to do?
@@ -49,12 +51,16 @@ Build a plan
 
 Congratulations! Your champion's result is saved.
 Now what?
+
+Keep going
 > [b] Blow it up
   [n] Negative Nancy
   [f] Forge it
-  [d] Turn it into a PRD
   [r] Rematch
   [a] Ask the champion
+
+Finish
+  [w] Write the PRD
   [q] I'm leaving with my winner as is
 ```
 
@@ -64,7 +70,7 @@ Now what?
 
 <p><img src="docs/reports/onramp-evidence/80x24-dark-23-guided-tournament-result.png" alt="Now what after a tournament: the champion and saved file, preselected Blow It Up, Negative Nancy and the leave option." width="560"></p>
 
-The same setting controls expanded menus and compact expert result lines, such as `>[b]low it up  [n]ancy  [f]orge  [d]PRD  [r]ematch  [a]sk  [q]uit`. Patch appears after accepted attack findings; after Nancy it rewrites Nancy’s revised plan against only the reasons that survived.
+The same setting controls expanded menus and compact expert result lines, such as `>[b]low it up [n]ancy [f]orge [r]ematch [a]sk [w]rite PRD [q]uit`. Patch uses the current best plan and unresolved findings, preserving fixed and accepted dispositions in the chain ledger.
 
 
 ## Start free
@@ -358,16 +364,21 @@ Check the install any time with `squad --version` and `squad --help`.
 ## Now what? (v0.8.0)
 
 When a contest finishes, Squad saves its result and offers the next useful steps:
-**Blow it up**, **Forge it**, **Turn it into a PRD**, **Rematch**, and, when there is a
-winner, **Ask the champion**. **Patch the holes** appears after an attack has findings
-for that plan. **Negative Nancy** runs a repeated attack, revision and second attack on the plan.
+**Keep going** contains attacks, **Forge it**, **Rematch**, and, when there is a
+winner, **Ask the champion**. **Patch the holes** appears when unresolved findings
+exist. **Negative Nancy** runs repeated attacks around a complete revision.
+**Finish** always offers **[w] Write the PRD** and leave. After a PRD is saved,
+Keep going offers **Revise the PRD** alongside attacks.
 
-The first option is selected. Use **↑/↓** or **j/k**, a displayed **number or letter**,
+The most useful next step is selected: attack after a tournament, patch after findings,
+and PRD after a patch. Use **↑/↓** or **j/k**, a displayed **number or letter**,
 and **Enter**. **Esc** selects the leave option. Failed and cancelled runs offer
 retry, model changes, available partial saving, and leaving. Type **$**, **@**, **/**,
 open the palette, or press **F1** to return to the normal prompt while retaining the result.
 
-Each follow-up receives saved material and the original question in fresh contexts.
+Each follow-up receives the saved chain's current plan, finding ledger and original
+question in fresh contexts. The PRD confirmation names what will be used and the price.
+The session manifest preserves chain state across quit/resume; starting a new plan creates a separate chain.
 Prices appear before paid follow-ups, which still pass normal budget admission;
 free rooms say **free**. Chained files stay beside the original with suffixes such
 as `-blown-up.md`, `-nancy.md`, `-patched.md`, `-forged.md`, and `-prd.md`; existing files are preserved.

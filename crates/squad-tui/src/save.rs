@@ -515,7 +515,7 @@ fn topic_from_export(md: &str) -> Option<String> {
         .map(|t| t.trim().to_owned())
         .filter(|t| !t.is_empty())
 }
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct SavedResult {
     pub path: PathBuf,
     pub markdown: String,

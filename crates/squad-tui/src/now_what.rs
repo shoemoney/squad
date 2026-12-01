@@ -12,7 +12,7 @@ use std::{
     path::PathBuf,
 };
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Action {
     BlowUp,
     Nancy,
@@ -39,8 +39,10 @@ impl Action {
         }
     }
 }
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct ResultPlan {
+    #[serde(default)]
+    pub chain: Option<crate::plan_chain::PlanChain>,
     pub id: ContestId,
     pub kind: ContestKind,
     pub question: String,
@@ -59,6 +61,9 @@ pub struct ResultPlan {
 }
 #[derive(Default)]
 pub struct NowWhat {
+    pub chains: BTreeMap<EventId, crate::plan_chain::PlanChain>,
+    pub chain_path: Option<PathBuf>,
+    pub chain_error: Option<String>,
     pub menu: Option<Menu<Action>>,
     pub result: Option<ResultPlan>,
     pub seen: BTreeSet<(ContestId, u64)>,
@@ -92,7 +97,7 @@ fn row(
                 Action::Nancy => "ancy",
                 Action::Patch => "atch",
                 Action::Forge => "orge",
-                Action::Prd => "PRD",
+                Action::Prd => "rite PRD",
                 Action::Rematch => "ematch",
                 Action::Ask => "sk",
                 Action::Models => "odels",
@@ -232,9 +237,21 @@ impl App {
             (
                 None,
                 None,
-                job.as_ref()
-                    .map(|j| j.prompt.clone())
-                    .unwrap_or_else(|_| lifecycle.kind.as_str().into()),
+                job.as_ref().map(|j| j.prompt.clone()).unwrap_or_else(|_| {
+                    self.session
+                        .snapshot
+                        .events
+                        .iter()
+                        .find_map(|e| match &e.content {
+                            EnvelopePayload::UserMessage(m)
+                                if m.contest_id == Some(lifecycle.id) =>
+                            {
+                                Some(m.input.text.to_string())
+                            }
+                            _ => None,
+                        })
+                        .unwrap_or_else(|| lifecycle.kind.as_str().into())
+                }),
             )
         };
         let rematch_command = self
@@ -268,6 +285,11 @@ impl App {
         });
         let action = self.now_what.lineage.as_ref().map(|(_, a)| *a);
         self.now_what.result = Some(ResultPlan {
+            chain: self
+                .now_what
+                .lineage
+                .as_ref()
+                .and_then(|(p, _)| p.chain.clone()),
             id: lifecycle.id,
             kind: lifecycle.kind,
             question,
@@ -404,6 +426,25 @@ impl App {
                 Some(ContestState::NegativeNancy(state)) => state.finished.clone(),
                 _ => None,
             });
+        let artifacts = self.session.contests.get(&id).map(|v| &v.artifacts);
+        let blow_report = artifacts.and_then(|a| {
+            a.values().find_map(|a| {
+                serde_json::from_value::<blow_it_up::BlowItUpReport>(a.body.clone()?).ok()
+            })
+        });
+        let nancy_report = artifacts
+            .and_then(|a| {
+                a.values().find_map(|a| {
+                    serde_json::from_value::<negative_nancy::NegativeNancyReport>(a.body.clone()?)
+                        .ok()
+                })
+            })
+            .filter(|report| {
+                nancy_finished.as_ref().is_none_or(|finished| {
+                    report.finished.revised_plan == finished.revised_plan
+                        && report.finished.surviving_reasons == finished.surviving_reasons
+                })
+            });
         let visible = self.now_what.menu.is_some();
         let guided_screen = self.guided.screen.clone();
         self.now_what.saving = false;
@@ -457,8 +498,14 @@ impl App {
                     if new_plan {
                         result.findings = None;
                     }
+                    crate::plan_chain::record(result, blow_report, nancy_report);
                 }
                 Err(message) => result.error = Some(message),
+            }
+        }
+        if let Err(message) = self.persist_plan_chains() {
+            if let Some(result) = &mut self.now_what.result {
+                result.error = Some(message);
             }
         }
         self.rebuild_now_what();
@@ -477,7 +524,22 @@ impl App {
                 | LifecycleStatus::CompleteWithOpenItems
                 | LifecycleStatus::Unjudged
         );
-        let headline = if good && result.action == Some(Action::Patch) {
+        let is_prd = good
+            && result.saved.is_some()
+            && (result.action == Some(Action::Prd)
+                || (result.kind == ContestKind::BassAckwardsPrd
+                    && !matches!(result.action, Some(Action::Patch | Action::Ask))));
+        let headline = if good && is_prd {
+            format!(
+                "PRD saved: {}",
+                result
+                    .saved
+                    .as_ref()
+                    .and_then(|s| s.path.file_name())
+                    .unwrap_or_default()
+                    .to_string_lossy()
+            )
+        } else if good && result.action == Some(Action::Patch) {
             "Champion patched the plan".into()
         } else if good && result.action == Some(Action::Ask) {
             "Champion reply complete".into()
@@ -541,6 +603,9 @@ impl App {
                 title.push(format!("> {draft}"));
             }
         }
+        if let Some(chain) = &result.chain {
+            title.push(chain.summary());
+        }
         title.push("Now what?".into());
         if let Some(error) = &result.error {
             let first = error.lines().next().unwrap_or(error);
@@ -551,7 +616,11 @@ impl App {
             title.push(summary);
         }
         let mut options = vec![];
-        let bytes = result.saved.as_ref().map_or(0, |s| s.markdown.len());
+        let bytes = result
+            .chain
+            .as_ref()
+            .map(|c| c.material().len())
+            .unwrap_or_else(|| result.saved.as_ref().map_or(0, |s| s.markdown.len()));
         let price = |a| Some(price_preview(self, a, bytes));
         if good && result.saved.is_some() {
             options.push(row(
@@ -565,16 +634,18 @@ impl App {
                 options.push(row(
                     'n',
                     "Negative Nancy",
-                    "3 attack rounds, revise, then 3 more",
+                    "Every model lists why it fails; revise, repeat",
                     price(Action::Nancy),
                     Action::Nancy,
                 ));
             }
-            if result.findings.is_some() && result.champion.is_some() {
+            if result.findings.is_some()
+                && (result.champion.is_some() || !self.session.snapshot.context.roster.is_empty())
+            {
                 options.push(row(
                     'p',
                     "Patch the holes",
-                    "Champion rewrites the plan against the findings",
+                    "Rewrite the plan against the findings so far",
                     price(Action::Patch),
                     Action::Patch,
                 ));
@@ -586,15 +657,6 @@ impl App {
                     "Merge the best of every entry into one plan",
                     price(Action::Forge),
                     Action::Forge,
-                ));
-            }
-            if squad_protocol::bass_ackwards_prd::ENABLED {
-                options.push(row(
-                    'd',
-                    "Turn it into a PRD",
-                    "Work backwards from the plan to a build spec",
-                    price(Action::Prd),
-                    Action::Prd,
                 ));
             }
         }
@@ -644,6 +706,17 @@ impl App {
             ));
         }
         options.push(row(
+            'w',
+            if is_prd {
+                "Revise the PRD"
+            } else {
+                "Write the PRD"
+            },
+            "Turn everything so far into a build spec and save it",
+            price(Action::Prd),
+            Action::Prd,
+        ));
+        options.push(row(
             'q',
             if good && result.action == Some(Action::Patch) {
                 "I'm leaving with my patched plan"
@@ -666,11 +739,61 @@ impl App {
             Action::Leave,
         ));
         options.retain(|o| {
-            matches!(o.action, Action::Leave | Action::Models | Action::Save)
-                || followup_request(result, o.action, &self.session.snapshot.context).is_ok()
+            matches!(
+                o.action,
+                Action::Prd | Action::Leave | Action::Models | Action::Save
+            ) || followup_request(result, o.action, &self.session.snapshot.context).is_ok()
         });
+        if options
+            .iter()
+            .all(|o| matches!(o.action, Action::Prd | Action::Leave))
+        {
+            options.insert(
+                0,
+                row(
+                    'm',
+                    "Change models",
+                    "Choose the room for another step",
+                    None,
+                    Action::Models,
+                ),
+            );
+        }
+        if is_prd {
+            let index = options
+                .iter()
+                .position(|o| o.action == Action::Prd)
+                .expect("PRD option");
+            let revise = options.remove(index);
+            options.insert(options.len().min(2), revise);
+        }
         let exit = options.len() - 1;
+        let finish = if is_prd {
+            exit
+        } else {
+            options
+                .iter()
+                .position(|o| o.action == Action::Prd)
+                .expect("PRD option")
+        };
+        let recommended = if result.action == Some(Action::Patch) {
+            Action::Prd
+        } else if is_prd {
+            Action::BlowUp
+        } else if result.findings.is_some() && options.iter().any(|o| o.action == Action::Patch) {
+            Action::Patch
+        } else if good {
+            Action::BlowUp
+        } else {
+            retry
+        };
+        let selected = options
+            .iter()
+            .position(|o| o.action == recommended)
+            .unwrap_or(0);
         let mut menu = Menu::new(title, options, exit);
+        menu.groups = vec![(0, "Keep going".into()), (finish, "Finish".into())];
+        menu.selected = selected;
         menu.hint="↑/↓ j/k · number/letter · Enter · Esc leave\n$ / @ / F1 / palette: normal prompt; result kept".into();
         self.guided.screen = None;
         self.now_what.menu = Some(menu);
@@ -750,8 +873,15 @@ impl App {
                 self.now_what.retry_save_requested = true;
                 self.dirty = true;
             } else {
-                self.notice =
-                    Some("Result already saved · choose another step or Esc leave".into());
+                match self.persist_plan_chains() {
+                    Ok(()) => {
+                        if let Some(result) = &mut self.now_what.result {
+                            result.error = None;
+                        }
+                        self.rebuild_now_what();
+                    }
+                    Err(error) => self.notice = Some(error),
+                }
                 self.dirty = true;
             }
             return;
@@ -760,19 +890,28 @@ impl App {
             self.notice = Some("Saving result… · Esc leave · $ normal prompt".into());
             return;
         }
-        if !self.free_room() && self.now_what.confirmation != Some(action) {
+        if (!self.free_room() || action == Action::Prd)
+            && self.now_what.confirmation != Some(action)
+        {
             let estimate = price_preview(
                 self,
                 action,
-                self.now_what
-                    .result
-                    .as_ref()
-                    .and_then(|r| r.saved.as_ref())
-                    .map_or(0, |s| s.markdown.len()),
+                self.now_what.result.as_ref().map_or(0, |r| {
+                    r.chain
+                        .as_ref()
+                        .map(|c| c.material().len())
+                        .unwrap_or_else(|| r.saved.as_ref().map_or(0, |s| s.markdown.len()))
+                }),
             );
             self.now_what.confirmation = Some(action);
             self.now_what.menu = Some(Menu::new(
                 vec![
+                    self.now_what
+                        .result
+                        .as_ref()
+                        .and_then(|r| r.chain.as_ref())
+                        .map(|c| c.using())
+                        .unwrap_or_else(|| "Using: the current plan and original question".into()),
                     format!("Follow-up estimate: {estimate}"),
                     "Normal budget admission still applies.".into(),
                 ],
@@ -794,6 +933,14 @@ impl App {
             return;
         }
         let result = self.now_what.result.as_ref().unwrap().clone();
+        if let Some(chain) = &result.chain
+            && let Err(message) = chain.verify_files()
+        {
+            self.now_what.result.as_mut().unwrap().error = Some(message);
+            self.now_what.confirmation = None;
+            self.rebuild_now_what();
+            return;
+        }
         match followup_request(&result, action, &self.session.snapshot.context) {
             Ok(request) => {
                 if let Request::FreshMessage {
@@ -807,6 +954,13 @@ impl App {
                     ));
                 }
                 self.now_what.lineage = Some((result, action));
+                if let Err(message) = self.persist_plan_chains() {
+                    self.now_what.lineage = None;
+                    self.now_what.pending_reply = None;
+                    self.now_what.result.as_mut().unwrap().error = Some(message);
+                    self.rebuild_now_what();
+                    return;
+                }
                 self.now_what.menu = None;
                 self.now_what.confirmation = None;
                 self.queue(request);
@@ -836,10 +990,24 @@ pub fn followup_request(
     } else {
         content
     };
-    let material = literal(&format!(
-        "Original question:\n{}\n\nSaved result:\n{}",
-        result.question, content
-    ));
+    let material = literal(
+        &result
+            .chain
+            .as_ref()
+            .map(|c| c.material())
+            .unwrap_or_else(|| {
+                format!(
+                    "Original question:\n{}\n\nSaved result:\n{}{}",
+                    result.question,
+                    content,
+                    result
+                        .findings
+                        .as_ref()
+                        .map(|f| format!("\n\nFindings:\n{f}"))
+                        .unwrap_or_default()
+                )
+            }),
+    );
     let members = result
         .members
         .iter()
@@ -882,9 +1050,12 @@ pub fn followup_request(
             result
                 .champion
                 .as_deref()
+                .or_else(|| (action == Action::Patch)
+                    .then(|| context.roster.first().map(|n| n.as_str()))
+                    .flatten())
                 .ok_or("No champion is available")?,
             if action == Action::Patch {
-                "Rewrite the plan to fix these findings."
+                "Rewrite the current best plan against every unresolved finding. For each ledger ID include a line '[F1] fixed: how it was fixed' or '[F1] accepted: why it is deliberately accepted'. Never claim a finding is fixed without explaining the change."
             } else {
                 "Discuss this plan with me. Explain the next useful step."
             },

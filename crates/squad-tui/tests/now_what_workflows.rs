@@ -201,7 +201,7 @@ async fn offline_each_menu_option_chains_saves_and_uses_fresh_provider_context()
     );
     for (letter, suffix) in [
         ('f', "forged"),
-        ('d', "prd"),
+        ('w', "prd"),
         ('a', "chat"),
         ('r', "rematch"),
         ('n', "nancy"),
@@ -247,7 +247,7 @@ async fn offline_each_menu_option_chains_saves_and_uses_fresh_provider_context()
     assert!(bodies[before..].iter().any(|r| {
         let text = r["messages"].to_string();
         text.contains("Original question")
-            && text.contains("Saved result")
+            && text.contains("Current best version")
             && text.contains("offline marketplace")
     }));
     app.now_what.result = Some(attacked);
@@ -399,4 +399,154 @@ async fn dead_end_event_loop_automatically_opens_the_saved_contest_menu() {
             .count(),
         1
     );
+}
+
+#[tokio::test]
+async fn full_and_short_plan_chains_write_prd_from_saved_context_after_resume() {
+    for full in [false, true] {
+        let root = tempfile::tempdir().unwrap();
+        let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+        let room = open(root.path(), &server).await;
+        let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+        app.configure_guidance(&root.path().join("data"), Some(false));
+        send(
+            &mut app,
+            &room,
+            "@all EARLIER_PRIVATE_TURN excluded from the plan chain",
+        )
+        .await;
+        settle(&mut app, &room).await;
+        send(
+            &mut app,
+            &room,
+            "@all $tournament ORIGINAL_CHAIN_QUESTION design a bounded marketplace",
+        )
+        .await;
+        settle(&mut app, &room).await;
+        save(&mut app, &room, root.path()).await;
+        assert!(
+            app.now_what
+                .menu
+                .as_ref()
+                .unwrap()
+                .options
+                .iter()
+                .any(|o| o.action == Action::Prd)
+        );
+        if full {
+            for step in ['b', 'n'] {
+                select(&mut app, &room, step).await;
+                settle(&mut app, &room).await;
+                save(&mut app, &room, root.path()).await;
+                assert!(
+                    app.now_what
+                        .menu
+                        .as_ref()
+                        .unwrap()
+                        .options
+                        .iter()
+                        .any(|o| o.action == Action::Prd)
+                );
+            }
+            let before = app.now_what.result.as_ref().unwrap().chain.clone().unwrap();
+            assert!(
+                before.findings.len() >= 2,
+                "typed attack/Nancy findings retained: {:?}",
+                before.findings
+            );
+            let mut resumed =
+                App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+            refresh(&mut resumed, &room).await;
+            resumed.configure_guidance(&root.path().join("data"), Some(false));
+            resumed.rebuild_now_what();
+            assert_eq!(
+                resumed
+                    .now_what
+                    .result
+                    .as_ref()
+                    .unwrap()
+                    .chain
+                    .as_ref()
+                    .unwrap()
+                    .id,
+                before.id
+            );
+            app = resumed;
+            select(&mut app, &room, 'p').await;
+            settle(&mut app, &room).await;
+            save(&mut app, &room, root.path()).await;
+            let chain = app
+                .now_what
+                .result
+                .as_ref()
+                .unwrap()
+                .chain
+                .as_ref()
+                .unwrap();
+            assert!(chain.plan.contains("PATCHED_CHAIN_PLAN"), "{}", chain.plan);
+            assert!(
+                chain
+                    .findings
+                    .iter()
+                    .any(|f| f.handling.starts_with("accepted:"))
+            );
+            assert_eq!(
+                app.now_what.menu.as_ref().unwrap().options
+                    [app.now_what.menu.as_ref().unwrap().selected]
+                    .action,
+                Action::Prd
+            );
+        }
+        let before = server.chat_bodies().len();
+        select(&mut app, &room, 'w').await;
+        settle(&mut app, &room).await;
+        save(&mut app, &room, root.path()).await;
+        let result = app.now_what.result.as_ref().unwrap();
+        assert_eq!(result.kind, ContestKind::BassAckwardsPrd);
+        assert_eq!(result.action, Some(Action::Prd));
+        assert!(
+            result
+                .saved
+                .as_ref()
+                .unwrap()
+                .path
+                .to_string_lossy()
+                .contains("-prd.md")
+        );
+        let menu = app.now_what.menu.as_ref().unwrap();
+        assert!(menu.title[0].contains("PRD saved:"));
+        assert!(
+            menu.options
+                .iter()
+                .any(|o| o.key == 'w' && o.label == "Revise the PRD")
+        );
+        assert!(menu.options.iter().any(|o| o.action == Action::BlowUp));
+        assert!(menu.options.iter().any(|o| o.action == Action::Nancy));
+        let requests = server.chat_bodies();
+        let bodies = requests[before..]
+            .iter()
+            .map(|v| v.to_string())
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(bodies.contains("ORIGINAL_CHAIN_QUESTION"));
+        assert!(
+            !bodies.contains("EARLIER_PRIVATE_TURN"),
+            "private chat leaked"
+        );
+        if full {
+            for marker in [
+                "PATCHED_CHAIN_PLAN",
+                "Finding ledger",
+                "accepted:",
+                "fixed:",
+                "Files in this plan chain",
+            ] {
+                assert!(bodies.contains(marker), "missing {marker}");
+            }
+        }
+        key(&mut app, 'q');
+        assert!(!app.quit);
+        assert!(app.now_what.menu.is_none());
+        room.shutdown().await.unwrap();
+    }
 }
