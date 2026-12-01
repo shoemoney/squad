@@ -2,7 +2,7 @@
 Free models: no charge
 lightning · FREE ╭ Start here ─────────────────────────────────────────────────╮
 idle W0 L0       │ Key and members saved to                                    │
-                 │ /tmp/squad-onramp-ybaasrbc/case-11/settings.conf. Only you  │
+                 │ /tmp/squad-onramp-5ucxptq0/case-11/settings.conf. Only you  │
                  │ can read it.                                                │
                  │ Ask everyone: @all <question>                               │
                  │ Ask one: @lightning …                                       │
