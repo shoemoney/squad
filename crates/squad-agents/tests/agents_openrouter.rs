@@ -256,6 +256,8 @@ async fn retry_after_seconds_date_and_cap_are_honored_without_real_sleep() {
         let client = client(&fake);
         tokio::time::pause();
         let (send, mut receive) = tokio::sync::mpsc::unbounded_channel();
+        let date = httpdate::parse_http_date(&header).ok();
+        let dispatched_at = std::time::SystemTime::now();
         let task = tokio::spawn(async move {
             let mut stream = client.stream(rate_request("header"), CancellationToken::new());
             let mut events = Vec::new();
@@ -274,7 +276,22 @@ async fn retry_after_seconds_date_and_cap_are_honored_without_real_sleep() {
         })
         .await;
         let delay = actual.unwrap();
-        assert!(delay <= expected && delay + Duration::from_secs(1) >= expected);
+        if let Some(date) = date {
+            // HTTP dates have whole-second precision and use the wall clock,
+            // which keeps moving while the Tokio clock is paused. Bound the
+            // observed delay by the real dispatch/receipt window.
+            let minimum = date
+                .duration_since(std::time::SystemTime::now())
+                .unwrap_or_default();
+            let maximum = date.duration_since(dispatched_at).unwrap_or_default();
+            assert!(
+                (minimum..=maximum).contains(&delay),
+                "date delay {delay:?} outside {minimum:?}..={maximum:?}"
+            );
+            assert!(!delay.is_zero() && delay <= expected);
+        } else {
+            assert_eq!(delay, expected);
+        }
         assert_eq!(fake.captured_bodies().await.len(), 1);
         tokio::time::advance(delay - Duration::from_millis(1)).await;
         for _ in 0..10 {
