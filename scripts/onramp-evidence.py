@@ -450,7 +450,7 @@ def small_selections(c, size, theme):
         if refusal not in flat(c.pane()):
             c.send(literal='@super @lightning'); c.send('Enter')
         text = c.wait(lambda t: refusal in flat(t) or completed_debate(t), timeout=55, stable=True)
-        c.shot('18-debate-refused-no-judge', flat(text).count(refusal) == 1 and 'models: /models then enter to retry the scan' in flat(text) and 'draft kept' in flat(text) and '> @super @lightning' in flat(text),
+        c.shot('18-debate-refused-no-judge', flat(text).count(refusal) == 1 and all(label in flat(text) for label in ('request cannot start as configured', 'eligible judges: 0; required: 1 for 2 debaters', '> 1. choose different models', 'esc. cancel; keep the draft', 'enter choose', 'ctrl+c exit')),
                '' if refusal in flat(text) else 'The debate did not end with the plain refusal.')
     except TimeoutError:
         c.shot('18-debate-refused-no-judge', False, 'No refusal screen appeared.')
