@@ -1,23 +1,23 @@
 ┏ Squad setup · 3 of 3 · Choose models ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃   [x] gemma          FREE ✓ ok Google open model, good chat                  ┃
-┃   [x] particle       FREE ✓ ok new, quick, lightly tested                    ┃
-┃   [x] flint          FREE ✓ ok built for coding                              ┃
-┃   [x] nano           FREE ✓ ok open model, small and fast                    ┃
-┃   [x] gemma_26b      FREE ✓ ok open model, smart                             ┃
+┃   [x] lightning      FREE ✓ ok               open model, fast                ┃
+┃   [x] gemma          FREE ✓ ok               Google open model, good chat    ┃
+┃   [x] particle       FREE ✓ ok               new, quick, lightly tested      ┃
+┃   [x] flint          FREE ✓ ok               built for coding                ┃
+┃   [x] nano           FREE ✓ ok               open model, small and fast      ┃
+┃   [x] gemma_26b      FREE ✓ ok               open model, smart               ┃
 ┃ PAID  each message is charged to your OpenRouter credits                     ┃
-┃   [ ] claude         PAID ✓ ok strong general reasoning                      ┃
-┃   [ ] fable          PAID ✓ ok built for coding                              ┃
-┃   [ ] openai         PAID ✓ ok general chat and reasoning                    ┃
-┃   [ ] gemini         PAID ✓ ok reads images, quick replies                   ┃
-┃   [ ] grok           PAID ✓ ok general chat and reasoning                    ┃
-┃   [ ] muse           PAID ✓ ok open model, creative writing                  ┃
-┃ > [x] perplexity     PAID ✓ ok searches the web                              ┃
+┃   [ ] claude         PAID ✓ ok               strong general reasoning        ┃
+┃   [ ] fable          PAID ✓ ok               built for coding                ┃
+┃   [ ] openai         PAID ✓ ok               general chat and reasoning      ┃
+┃   [ ] gemini         PAID ✓ ok               reads images, quick replies     ┃
+┃   [ ] grok           PAID ✓ ok               general chat and reasoning      ┃
+┃   [ ] muse           PAID ✓ ok               open model, creative writing    ┃
+┃ > [x] perplexity     PAID ✓ ok               searches the web                ┃
 ┃ perplexity  perplexity/sonar-pro-search                                      ┃
 ┃ searches the web. Answered in 360 ms.                                        ┃
-┃ Selected 10 of 12 (maximum 12)                          showing 5–16 of 16 ▲ ┃
+┃ Selected 10 of 12 (maximum 12)                          showing 4–16 of 16 ▲ ┃
 ┃ Debate judge: ernie (FREE)                                                   ┃
-┃ 1 paid model ticked: each message costs money.                               ┃
-┃ Paid models answered. Tick the ones you want; each message costs money.      ┃
+┃ 9 free + 1 paid model ticked: each message costs money.                      ┃
 ┃                                                                              ┃
 ┃ ↑/↓ Move · Space Tick · f All free · Enter Save and open · r Retry scan      ┃
 ┃ Esc Back · q Quit · ? Help                                                   ┃

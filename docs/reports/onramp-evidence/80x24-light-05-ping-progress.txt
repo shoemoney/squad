@@ -6,7 +6,7 @@
 ┃                                                                              ┃
 ┃ Asking each model for a one-word reply…  0 of 10 · 0.0s                      ┃
 ┃                                                                              ┃
-┃ Updated model list (OpenRouter) and Squad's notes (Squad repo on GitHub).    ┃
+┃ Downloaded the latest model list and descriptions.                           ┃
 ┃                                                                              ┃
 ┃   [ ] ernie               · waiting for an answer                            ┃
 ┃   [ ] super               · waiting for an answer                            ┃

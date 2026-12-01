@@ -1,20 +1,20 @@
 [1m┏[7m Squad setup · 3 of 3 · Choose models [0;1m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃[0m [1mFREE[0;2m  no cost; limited and not always reliable[0m                               [1m┃
-┃[0m [7m> [x] ernie          FREE ✓ ok            smartest free one                 [0m [1m┃
-┃[0m   [x] [1msuper          FREE[0m [1m✓ ok            [0;2mreads images and video[0m             [1m┃
-┃[0m   [x] [1multra          FREE[0m [1m✓ ok            [0;2mbig open model, popular[0m            [1m┃
-┃[0m   [x] [1mlightning      FREE[0m [1m✓ ok            [0;2mopen model, fast[0m                   [1m┃
-┃[0m   [x] [1mgemma          FREE[0m [1m✓ ok            [0;2mGoogle open model, good chat[0m       [1m┃
-┃[0m   [x] [1mparticle       FREE[0m [1m✓ ok            [0;2mnew, quick, lightly tested[0m         [1m┃
-┃[0m   [x] [1mflint          FREE[0m [1m✓ ok            [0;2mbuilt for coding[0m                   [1m┃
-┃[0m   [x] [1mnano           FREE[0m [1m✓ ok            [0;2mopen model, small and fast[0m         [1m┃
-┃[0m   [x] [1mgemma_26b      FREE[0m [1m✓ ok            [0;2mopen model, smart[0m                  [1m┃
+┃[0m [7m> [x] ernie          FREE ✓ ok               smartest free one              [0m [1m┃
+┃[0m   [x] [1msuper          FREE[0m [1m✓ ok               [0;2mreads images and video[0m          [1m┃
+┃[0m   [x] [1multra          FREE[0m [1m✓ ok               [0;2mbig open model, popular[0m         [1m┃
+┃[0m   [x] [1mlightning      FREE[0m [1m✓ ok               [0;2mopen model, fast[0m                [1m┃
+┃[0m   [x] [1mgemma          FREE[0m [1m✓ ok               [0;2mGoogle open model, good chat[0m    [1m┃
+┃[0m   [x] [1mparticle       FREE[0m [1m✓ ok               [0;2mnew, quick, lightly tested[0m      [1m┃
+┃[0m   [x] [1mflint          FREE[0m [1m✓ ok               [0;2mbuilt for coding[0m                [1m┃
+┃[0m   [x] [1mnano           FREE[0m [1m✓ ok               [0;2mopen model, small and fast[0m      [1m┃
+┃[0m   [x] [1mgemma_26b      FREE[0m [1m✓ ok               [0;2mopen model, smart[0m               [1m┃
 ┃[0m [1mPAID[0;2m  need credits on your OpenRouter account[0m                                [1m┃
-┃[0m   [ ] [1mclaude         PAID[0m [2m○ needs credits strong general reasoning[0m           [1m┃
-┃[0m   [ ] [1mfable          PAID[0m [2m○ needs credits built for coding[0m                   [1m┃
-┃[0m   [ ] [1mopenai         PAID[0m [2m○ needs credits general chat and reasoning[0m         [1m┃
+┃[0m   [ ] [1mclaude         PAID[0m [2m○ needs credits    strong general reasoning[0m        [1m┃
+┃[0m   [ ] [1mfable          PAID[0m [2m○ needs credits    built for coding[0m                [1m┃
+┃[0m   [ ] [1mopenai         PAID[0m [2m○ needs credits    general chat and reasoning[0m      [1m┃
 ┃[0m [1mernie[0;2m  baidu/ernie-5.5-flash-preview:free[0m                                    [1m┃
-┃[0m smartest free one. Answered in 1211 ms.                                      [1m┃
+┃[0m smartest free one. Answered in 5017 ms.                                      [1m┃
 ┃[0m [1mSelected 9 of 12 (maximum 12)[0m                           [2mshowing 1–12 of 16 ▼[0m [1m┃
 ┃[0m [2mDebate judge: ernie (FREE)[0m                                                   [1m┃
 ┃[0m [2mUsing free models. Have fun, but they are limited and not reliable.[0m          [1m┃

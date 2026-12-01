@@ -1,0 +1,24 @@
+[1m[38;2;138;86;0m┏ Squad setup · 3 of 3 · Choose models ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m [1m[38;2;0;104;52mFREE[0m[38;2;89;89;89m  no cost; limited and not always reliable[39m                               [1m[38;2;138;86;0m┃
+┃[0m   [ ] [1m[38;2;157;70;28mernie          [38;2;0;104;52mFREE[0m [1m[38;2;176;32;32m✗ not found        [0m[38;2;89;89;89msmartest free one[39m               [1m[38;2;138;86;0m┃
+┃[0m [7m> [x] super          FREE ✓ ok               reads images and video         [0m [1m[38;2;138;86;0m┃
+┃[0m   [ ] [1m[38;2;0;117;91multra          [38;2;0;104;52mFREE[0m [1m[38;2;176;32;32m✗ not found        [0m[38;2;89;89;89mbig open model, popular[39m         [1m[38;2;138;86;0m┃
+┃[0m   [x] [1m[38;2;39;96;183mlightning      [38;2;0;104;52mFREE[0m [1m[38;2;0;104;52m✓ ok               [0m[38;2;89;89;89mopen model, fast[39m                [1m[38;2;138;86;0m┃
+┃[0m   [ ] [1m[38;2;97;99;104mgemma          [38;2;0;104;52mFREE[0m [1m[38;2;176;32;32m✗ not found        [0m[38;2;89;89;89mGoogle open model, good chat[39m    [1m[38;2;138;86;0m┃
+┃[0m   [ ] [1m[38;2;161;53;103mparticle       [38;2;0;104;52mFREE[0m [1m[38;2;176;32;32m✗ not found        [0m[38;2;89;89;89mnew, quick, lightly tested[39m      [1m[38;2;138;86;0m┃
+┃[0m   [ ] [1m[38;2;84;110;0mflint          [38;2;0;104;52mFREE[0m [1m[38;2;176;32;32m✗ not found        [0m[38;2;89;89;89mbuilt for coding[39m                [1m[38;2;138;86;0m┃
+┃[0m   [ ] [1m[38;2;0;111;131mnano           [38;2;0;104;52mFREE[0m [1m[38;2;176;32;32m✗ not found        [0m[38;2;89;89;89mopen model, small and fast[39m      [1m[38;2;138;86;0m┃
+┃[0m   [ ] [1m[38;2;127;93;0mgemma_26b      [38;2;0;104;52mFREE[0m [1m[38;2;176;32;32m✗ not found        [0m[38;2;89;89;89mopen model, smart[39m               [1m[38;2;138;86;0m┃
+┃[0m [1m[38;2;166;72;0mPAID[0m[38;2;89;89;89m  need credits on your OpenRouter account[39m                                [1m[38;2;138;86;0m┃
+┃[0m   [ ] [1m[38;2;157;70;28mclaude         [38;2;166;72;0mPAID[0m [38;2;89;89;89m○ needs credits    strong general reasoning[39m        [1m[38;2;138;86;0m┃
+┃[0m   [ ] [1m[38;2;105;77;175mfable          [38;2;166;72;0mPAID[0m [38;2;89;89;89m○ needs credits    built for coding[39m                [1m[38;2;138;86;0m┃
+┃[0m [1m[38;2;105;77;175msuper[0m[38;2;89;89;89m  nvidia/nemotron-3.5-super-vl:free[39m                                     [1m[38;2;138;86;0m┃
+┃[0m reads images and video. Answered in 398 ms.                                  [1m[38;2;138;86;0m┃
+┃[0m [1m[38;2;138;86;0mSelected 2 of 12 (maximum 12)[0m                           [38;2;89;89;89mshowing 1–11 of 16 ▼[39m [1m[38;2;138;86;0m┃
+┃[0m [38;2;89;89;89mUsing free models. Have fun, but they are limited and not reliable.[39m          [1m[38;2;138;86;0m┃
+┃[0m Chat works with two. Tournaments need three entrants;                        [1m[38;2;138;86;0m┃
+┃[0m judged debates need two speakers and a separate third model.                 [1m[38;2;138;86;0m┃
+┃[0m                                                                              [1m[38;2;138;86;0m┃
+┃[0m [1m[38;2;138;86;0m↑/↓[0m Move[38;2;89;89;89m · [1m[38;2;138;86;0mSpace[0m Tick[38;2;89;89;89m · [1m[38;2;138;86;0mf[0m All free[38;2;89;89;89m · [1m[38;2;138;86;0mEnter[0m Save and open[38;2;89;89;89m · [1m[38;2;138;86;0mr[0m Retry scan      [1m[38;2;138;86;0m┃
+┃[0m [1m[38;2;138;86;0mEsc[0m Back[38;2;89;89;89m · [1m[38;2;138;86;0mq[0m Quit[38;2;89;89;89m · [1m[38;2;138;86;0m?[0m Help                                                   [1m[38;2;138;86;0m┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

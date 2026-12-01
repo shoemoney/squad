@@ -1,0 +1,24 @@
+[1m┏[7m Squad setup · 3 of 3 · Choose models [0;1m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m [1mFREE[0;2m  no cost; limited and not always reliable[0m                               [1m┃
+┃[0m   [ ] [1mernie          FREE[0m [1m✗ not found        [0;2msmartest free one[0m               [1m┃
+┃[0m [7m> [x] super          FREE ✓ ok               reads images and video         [0m [1m┃
+┃[0m   [ ] [1multra          FREE[0m [1m✗ not found        [0;2mbig open model, popular[0m         [1m┃
+┃[0m   [x] [1mlightning      FREE[0m [1m✓ ok               [0;2mopen model, fast[0m                [1m┃
+┃[0m   [ ] [1mgemma          FREE[0m [1m✗ not found        [0;2mGoogle open model, good chat[0m    [1m┃
+┃[0m   [ ] [1mparticle       FREE[0m [1m✗ not found        [0;2mnew, quick, lightly tested[0m      [1m┃
+┃[0m   [ ] [1mflint          FREE[0m [1m✗ not found        [0;2mbuilt for coding[0m                [1m┃
+┃[0m   [ ] [1mnano           FREE[0m [1m✗ not found        [0;2mopen model, small and fast[0m      [1m┃
+┃[0m   [ ] [1mgemma_26b      FREE[0m [1m✗ not found        [0;2mopen model, smart[0m               [1m┃
+┃[0m [1mPAID[0;2m  need credits on your OpenRouter account[0m                                [1m┃
+┃[0m   [ ] [1mclaude         PAID[0m [2m○ needs credits    strong general reasoning[0m        [1m┃
+┃[0m   [ ] [1mfable          PAID[0m [2m○ needs credits    built for coding[0m                [1m┃
+┃[0m [1msuper[0;2m  nvidia/nemotron-3.5-super-vl:free[0m                                     [1m┃
+┃[0m reads images and video. Answered in 364 ms.                                  [1m┃
+┃[0m [1mSelected 2 of 12 (maximum 12)[0m                           [2mshowing 1–11 of 16 ▼[0m [1m┃
+┃[0m [2mUsing free models. Have fun, but they are limited and not reliable.[0m          [1m┃
+┃[0m Chat works with two. Tournaments need three entrants;                        [1m┃
+┃[0m judged debates need two speakers and a separate third model.                 [1m┃
+┃[0m                                                                              [1m┃
+┃[0m [1m↑/↓[0m Move[2m · [0;1mSpace[0m Tick[2m · [0;1mf[0m All free[2m · [0;1mEnter[0m Save and open[2m · [0;1mr[0m Retry scan      [1m┃
+┃[0m [1mEsc[0m Back[2m · [0;1mq[0m Quit[2m · [0;1m?[0m Help                                                   [1m┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

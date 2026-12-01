@@ -994,8 +994,11 @@ async fn startup_reports_each_seat_before_the_last_probe_finishes() {
     );
     pty.wait_for("partial seat progress", |s| {
         let answered = |nick: &str| {
-            s.lines()
-                .any(|line| line.contains(&format!("{nick:14} PAID ✓")) && line.contains(MODEL))
+            s.lines().any(|line| {
+                line.contains(&format!("{nick:14} PAID ✓"))
+                    && line.contains("answered")
+                    && !line.contains(MODEL)
+            })
         };
         let unresolved = s.lines().any(|line| {
             line.contains(&format!("{:14}", "b"))
@@ -1524,13 +1527,18 @@ async fn startup_ping_recovery_cases_at_both_sizes() {
                 s.contains("Model check needs attention")
                     && s.contains(reason)
                     && s.contains("r Retry")
-                    && s.contains("q Quit")
+                    && s.contains("q/Esc Quit")
             });
             let text = pty.contents();
-            assert_eq!(text.contains("c Continue"), can_continue);
-            assert!(text.contains("r Retry") && text.contains("q Quit"));
+            let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
+            assert_eq!(
+                flat.contains("c Continue without the failed ones"),
+                can_continue
+            );
+            assert!(flat.contains("> Enter/r Retry the check") && flat.contains("q/Esc Quit"));
+            assert!(flat.contains("m Choose different models"));
             if !can_continue {
-                assert!(text.contains("at least 1 working member"));
+                assert!(flat.contains("0 models answered"));
             }
             onramp_capture(&format!("{scenario}-{width}x{height}-{theme}"), &pty);
             if scenario == "ping-member-failed" {

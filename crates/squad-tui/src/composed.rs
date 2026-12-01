@@ -15,6 +15,31 @@ use ratatui::{
 use squad_protocol::*;
 use std::collections::BTreeMap;
 
+/// The same display name for verdict cards and their linked judge conversations.
+fn judge_name(session: &Session, slug: &str) -> String {
+    session
+        .snapshot
+        .models
+        .iter()
+        .find(|model| {
+            model.resolved_slug.as_str() == slug && matches!(model.nick, Actor::Member(_))
+        })
+        .map(|model| model.nick.to_string())
+        .or_else(|| {
+            squad_protocol::roster::picker_candidates()
+                .into_iter()
+                .find(|candidate| {
+                    candidate.id == slug
+                        || session.snapshot.models.iter().any(|model| {
+                            model.resolved_slug.as_str() == slug
+                                && model.requested_slug.as_str() == candidate.id
+                        })
+                })
+                .map(|candidate| candidate.nick)
+        })
+        .unwrap_or_else(|| "judge".into())
+}
+
 #[derive(Default)]
 pub struct Composed {
     pub transcript: TranscriptView,
@@ -491,6 +516,14 @@ impl Composed {
                                 _ => None,
                             }
                         });
+                    let judge_name = judge_name(session, value.completed.model.as_str());
+                    verdict.judge_model = judge_name.clone();
+                    if let Some(warning) = &mut verdict.substitution_warning {
+                        *warning = warning.replace(value.completed.model.as_str(), &judge_name);
+                    }
+                    if self.verdict_expanded {
+                        verdict.judge_model = format!("{judge_name} ({})", value.completed.model);
+                    }
                     verdict.show_criterion_reasons = self.verdict_expanded;
                     verdict.prepare_banner(body_width.saturating_sub(2), &mut self.banners);
                     verdict.round_scores = session.contests[id].scores.values().cloned().collect();
@@ -561,6 +594,25 @@ impl Composed {
                     .and_then(|id| session.contests.get(&id))
                     .and_then(|c| c.debate.as_ref())
                     .map(|s| s.state.clone());
+                view.judge_name = judge_name(session, view.opened.judge_model.as_str());
+                if let Some(warning) = &mut view.warning {
+                    *warning = warning.replace(view.opened.judge_model.as_str(), &view.judge_name);
+                }
+                if expanded {
+                    view.judge_name = format!("{} ({})", view.judge_name, view.opened.judge_model);
+                }
+                for entry in &view.entries {
+                    if let widgets::case::CaseEntry::Ruling(ruling) = entry {
+                        let name = judge_name(session, ruling.completed.model.as_str());
+                        let label = if expanded {
+                            format!("{name} ({})", ruling.completed.model)
+                        } else {
+                            name
+                        };
+                        view.ruling_names
+                            .insert(ruling.completed.model.to_string(), label);
+                    }
+                }
                 let view = &view;
                 let mut scratch = Buffer::empty(Rect::new(0, 0, body_width, 512));
                 let rect = scratch.area;

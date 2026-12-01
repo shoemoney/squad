@@ -20,7 +20,7 @@ grok · grok-latest   ││VERDICT                                             
 idle W0 L0           ││Winner: @claude                                                                                                     │
 n/a tok · n/a        ││Weighted score                                                                                                      │
 muse · muse-wonder   ││claude 8.00 : 7.00 openai                                                                                           │
-idle W0 L0           ││Round tally 24 : 21 · Judge demo/judge                                                                              │
+idle W0 L0           ││Round tally 24 : 21 · Judge: judge                                                                                  │
 n/a tok · n/a        ││Decision                                                                                                            │
 perplexity · sonar-p ││Durability wins the foundation; take bounded, input-first scheduling from the other proposal. Together they make a  │
 idle W0 L0           ││responsive room that survives restarts.                                                                             │

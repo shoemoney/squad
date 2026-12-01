@@ -45,7 +45,7 @@ fn catalog_needs_no_key_or_session_and_all_three_switches_disable_updates() {
             String::from_utf8_lossy(&out.stderr)
         );
         let text = String::from_utf8(out.stdout).unwrap();
-        assert!(text.contains("updates are turned off"));
+        assert!(text.contains("Model list updates are off. Using the list on this computer."));
         assert!(text.contains("FREE [judge]"));
         assert!(!text.contains("openrouter/free"));
         assert!(!root.path().join(".local/share/squad").exists());
@@ -114,7 +114,10 @@ async fn doctor_online_off_switch_makes_no_catalog_requests() {
         ],
     );
     let text = String::from_utf8(out.stdout).unwrap();
-    assert!(text.contains("updates are turned off"), "{text}");
+    assert!(
+        text.contains("Model list updates are off. Using the list on this computer."),
+        "{text}"
+    );
     assert!(text.contains("OpenRouter key validity: PASS"), "{text}");
     assert_eq!(server.received_requests().await.unwrap().len(), 1);
 }
@@ -188,8 +191,7 @@ async fn keyless_catalog_uses_only_explicit_loopback_test_urls() {
         String::from_utf8(output.stdout)
             .unwrap()
             .lines()
-            .any(|line| line
-                == "Updated model list (OpenRouter) and Squad's notes (Squad repo on GitHub).")
+            .any(|line| line == "Downloaded the latest model list and descriptions.")
     );
     let requests = server.received_requests().await.unwrap();
     assert_eq!(requests.len(), 2);
@@ -219,7 +221,7 @@ async fn keyless_catalog_uses_only_explicit_loopback_test_urls() {
     assert!(
         String::from_utf8(invalid.stdout)
             .unwrap()
-            .contains("updates are turned off")
+            .contains("Model list updates are off. Using the list on this computer.")
     );
     assert!(server.received_requests().await.unwrap().is_empty());
 }

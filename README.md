@@ -61,7 +61,9 @@ ticks every free one that answered, `r` retries the check and `Esc` goes back. `
 
 <p align="center"><sub><i>The key screen and the picker at 80x24 on the offline fixture, with synthetic answers. The same screens at 140x42 and in the light and mono themes are in <a href="docs/reports/onramp-evidence/index.md">the first-run evidence</a>.</i></sub></p>
 
-When you tick only one or two models, the room opens with just those. A debate needs a judge that
+One model can chat; tournaments need three entrants, and debates need two speakers
+plus a separate judge. With one ticked model, setup explains these limits and lets
+you tick another or press Enter to continue with one. A debate needs a judge that
 is not debating, so with two ticked models and another model that answered, the picker names it
 before you save: `ernie will judge debates; it is not in the room (FREE)`. If no other model answered,
 a debate stops and says so in plain words: `A debate needs a judge that is not debating. Add a
@@ -75,7 +77,7 @@ Two things reach the network before the room opens, and both have an off switch:
   Skip them with `squad --no-ping` or `SQUAD_PING=off`. See [Guided setup and model selection](#guided-setup-and-model-selection).
 - **The free-model catalog:** a public, keyless fetch of OpenRouter's model list and
   Squad's own notes from GitHub, with a three-second limit and a one-day cache. Startup
-  distinguishes a current list from saved or shipped fallbacks; failed notes downloads are
+  distinguishes a current list from saved or included fallbacks; failed notes downloads are
   remembered for six hours. It sends no credentials or user data. Turn it off with `SQUAD_CATALOG=off` or `--no-catalog-update`.
 
 Prefer a file? Copy [`.env.example.free`](.env.example.free) to `.env` and add your key:
@@ -2770,7 +2772,11 @@ quits. Free models are listed first and paid models below, each marked `FREE` or
 `PAID` with a status (`✓ ok`, `✗ not found`, `✗ busy`, `○ needs credits`); the
 highlighted row shows the full model name and what to do about a failure, and the
 screen always shows how many of the 12 allowed are ticked. Ticked paid models are
-called out, because every message to them is charged to your OpenRouter credits.
+called out in one summary of free and paid selections, because every message to a
+paid model is charged to your OpenRouter credits. If only paid models answered,
+the picker highlights a usable paid row without ticking it and offers Space to
+tick it, `r` to retry, or `q` to quit. A one-member selection explains that chat
+works, tournaments need three entrants, and debates need two speakers plus a judge.
 Failed models are unticked; a temporarily rate-limited model can be selected
 explicitly. A model whose price could not be confirmed (for example when model
 checks are off) is also left unticked and cannot be ticked until a retry confirms it,
@@ -2785,6 +2791,16 @@ key and members were saved; the file is readable only by you. The setup screens 
 the same frame, colours and key hints as the room, and read the same in the mono and
 16-colour themes because the words carry the meaning. `/models` in a room opens the same picker after saving and
 closing active room workers, then reopens the room with the selected roster.
+On a later failed model check, the screen groups affected member names by reason
+and shows the available actions:
+
+- **Enter/r — Retry** (selected by default).
+- **m — Choose different models** in setup here; quitting setup exits directly.
+- **c — Continue without failed members**, when enough working models remain.
+- **a — Show the credits link**, when OpenRouter reports a credits failure; Enter/Esc returns.
+- **q/Esc — Quit**; `?` opens help.
+
+Debate verdicts name the judge; expanded details retain the model identifier.
 Non-interactive commands never run setup: configure the key with `squad setup`
 in a terminal first. `squad models` remains the read-only cache inspector.
 ### Free model catalog

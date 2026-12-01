@@ -2,7 +2,7 @@
 Free models: no charge
 ernie · FREE         ╭ Start here ──────────────────────────────────────────────────────────────╮
 idle W0 L0           │ Key and members saved to                                                 │
-n/a tok · n/a        │ /tmp/squad-onramp-sgvzc2rv/case-37/settings.conf. Only you can read it.  │
+n/a tok · n/a        │ /tmp/squad-onramp-drwdphn7/case-104/settings.conf. Only you can read it. │
 super · FREE         │ Ask everyone: @all <question>                                            │
 idle W0 L0           │ Ask one: @ernie …                                                        │
 n/a tok · n/a        │ Run a contest: type $ to see 18 modes                                    │

@@ -6,7 +6,7 @@
 ┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
 ┃[0m [1m[38;2;255;210;63mAsking each model for a one-word reply…[0;2m  0 of 10 · 0.0s[0m                                                                                  [1m[38;2;255;210;63m┃
 ┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
-┃[0m [2mCannot fetch model list; using shipped list. Models may have changed.[0m                                                                    [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;150;50mCould not download models. Using this version's list. It may be out of date.[0m                                                             [1m[38;2;255;210;63m┃
 ┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
 ┃[0m   [ ] [1m[38;2;224;130;90mernie          [0m     [2m· waiting for an answer[0m                                                                                        [1m[38;2;255;210;63m┃
 ┃[0m   [ ] [1m[38;2;167;139;250msuper          [0m     [2m· waiting for an answer[0m                                                                                        [1m[38;2;255;210;63m┃

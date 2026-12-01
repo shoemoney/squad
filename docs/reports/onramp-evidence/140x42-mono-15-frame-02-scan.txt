@@ -6,7 +6,7 @@
 ┃                                                                                                                                          ┃
 ┃ Asking each model for a one-word reply…  0 of 10 · 0.8s                                                                                  ┃
 ┃                                                                                                                                          ┃
-┃ Updated model list (OpenRouter) and Squad's notes (Squad repo on GitHub).                                                                ┃
+┃ Downloaded the latest model list and descriptions.                                                                                       ┃
 ┃                                                                                                                                          ┃
 ┃   [ ] ernie          FREE · waiting for an answer                                                                                        ┃
 ┃   [ ] super          FREE · waiting for an answer                                                                                        ┃
@@ -18,7 +18,7 @@
 ┃   [ ] nano           FREE · waiting for an answer                                                                                        ┃
 ┃   [ ] gemma_26b      FREE · waiting for an answer                                                                                        ┃
 ┃   [ ] judge          FREE · waiting for an answer                                                                                        ┃
-┃ Using free models. Have fun, but they are limited and not reliable.                                                                      ┃
+┃ Free models cost nothing. They may be busy or unavailable.                                                                               ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃

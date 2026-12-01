@@ -1,21 +1,21 @@
  SQUAD · FREE: super, lightning
 Free models: no charge
-super · FREE     │me · complete
-idle W0 L0       │  Compare designs @judge
-lightning · FREE
+super · FREE
 idle W0 L0       │super · complete
-                 │  SOURCE_nvidia/nemotron-3.5-super-vl:free
-
+lightning · FREE │  Reply from super.
+idle W0 L0
                  │lightning · complete
-                 │  SOURCE_nvidia/nemotron-3.5-lightning:free
+                 │  Reply from lightning.
 
                  │DEBATE
                  │  Failed
                  │  A debate needs a judge that is not debating.
-                 │  Chat works with two. Retry the scan in /models, or add
-                 │  credits. Draft kept for editing.
+                 │  Draft kept for editing.
+                 │  ▶ Chat: edit the draft, then Enter Send.
+                 │  Models: /models then Enter to retry the scan.
+                 │  Credits: openrouter.ai/credits.
+                 │  Esc Dismiss · Ctrl+C Quit
                  │  /save · /export debate · F7 details
-
 
 debate · Failed · No verdict produced
 /save · /export debate · F7 details · Esc dismiss

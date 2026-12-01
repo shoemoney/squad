@@ -61,9 +61,9 @@ fn criteria_totals_winner_and_respect_viewports() {
     let (verdict, nicks) = fixture();
     for (width, height) in [(80, 24), (120, 40), (32, 40)] {
         let mut view = VerdictView::new(&verdict, &nicks).unwrap();
-        view.judge_model = "judge/actual".into();
+        view.judge_model = "ultra".into();
         view.substitution_warning =
-            Some("Judge model changed to judge/actual because @claude is debating.".into());
+            Some("Judge model changed to ultra because @claude is debating.".into());
         view.show_criterion_reasons = true;
         let area = Rect::new(0, 0, width, height);
         let mut buf = Buffer::empty(area);
@@ -111,7 +111,7 @@ fn scrolling_exposes_all_details_with_effects_off() {
 fn compact_verdict_keeps_result_within_eighteen_rows() {
     let (verdict, nicks) = fixture();
     let mut view = VerdictView::new(&verdict, &nicks).unwrap();
-    view.judge_model = "judge/actual".into();
+    view.judge_model = "ultra".into();
     let mut buf = Buffer::empty(Rect::new(0, 0, 62, 30));
     let rects = render(&view, buf.area, &mut buf, &Palette::new(ColorTier::NoColor));
     assert!(rects.content_height <= 18, "{}", rects.content_height);
@@ -119,7 +119,7 @@ fn compact_verdict_keeps_result_within_eighteen_rows() {
     let output = screen(&buf);
     assert!(output.contains("Tie on score · judge picked @claude"));
     assert!(output.contains("claude 8.00 : 8.00 gemini"));
-    assert!(output.contains("Round tally 12 : 16 · Judge judge/actual"));
+    assert!(output.contains("Round tally 12 : 16 · Judge: ultra"));
     assert!(output.contains("F7 Expand"));
 }
 

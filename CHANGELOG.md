@@ -36,6 +36,7 @@ Read these if you are coming from 0.6.0.
 ### Fixed in this release from 0.6.0
 
 - Reasoning and provider keep-alives now keep answer streams alive. Contest calls can think until their own deadline, and ordinary reasoning models get longer to begin answering. Silent connections still time out. Retry notices and forfeits name the limit that fired, the waiting footer shows the active call's enforced limits, and recovery hints let a running contest continue.
+- Failed model checks name the affected members and let you retry, choose replacements in setup, continue with working members, or view the credits link. Setup explains one-model limits and paid-only choices, keeps one payment summary, and aligns status columns. Catalog notices use plain sentences, and debate verdicts name the judge instead of showing a model ID.
 
 - Tournament reminders now run after a completed non-answer with their own deadline and budget check. Both calls count toward spend; a refused or failed reminder keeps the original answer labelled “Did not answer”. Saved answers and champion cards preserve the accepted text and label, trailing newlines leave no stray quote, and rival feedback is clearly fenced as data. Tournament answer budgets now scale from five to ten minutes with output allowance. Actual rate-limit waits add up to three minutes per attempt while leases continue to renew, and timeout forfeits explain the reason in plain words.
 - Paid replies, debates and tournaments no longer refuse ordinary text models because the catalog lists an optional search price. Requests explicitly disable web search; native search models without a known fee bound name the model and suggest removing it with /models. Reservations include reasoning prices and long-prompt price tiers, and provider receipts still count all actual charges against the daily cap.
@@ -43,7 +44,7 @@ Read these if you are coming from 0.6.0.
 - Setup stays cancellable while fetching scan prices and offers a choice after three seconds if prices are unavailable. Estimates cover the models being scanned and identify missing prices. The picker refuses a thirteenth tick with an explanation.
 - Startup waits for resolved prices before showing FREE or PAID. Catalog updates name only the sources fetched and explain rejected notes. Free rooms still show genuinely unknown charges.
 
-- Startup reports the OpenRouter model list separately from Squad's notes on GitHub, uses honest saved or shipped fallback wording, and remembers a failed notes download for six hours.
+- Startup reports the OpenRouter model list separately from Squad's notes on GitHub, uses plain saved or included fallback wording, and remembers a failed notes download for six hours.
 - Rooms containing only free models say “Free models: no charge”. Unresolved charges remain visible even in a free room. The FREE member list leaves out the separate judge.
 - Rate-limited replies and debate judges now wait and retry up to three times, respect the provider’s wait time (up to a minute), and share a cooldown for the same model. The room shows a countdown while waiting; cancellation still works immediately.
 - Setup warnings and key hints fit an 80-column terminal. Model scans keep names and price badges in the same columns as the picker, and model notes use plain words.

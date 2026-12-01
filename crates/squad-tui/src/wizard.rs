@@ -228,7 +228,7 @@ pub fn render_scan_consent(theme: &Theme, area: Rect, buffer: &mut Buffer, estim
         buffer,
         "Squad setup · 2 of 3 · Scan models before choosing",
         &[
-            ("f", "Check free models"),
+            ("Enter/f", "Check free models"),
             ("a", "Include paid models"),
             ("Esc", "Back to key"),
             ("q", "Quit"),
@@ -319,12 +319,16 @@ impl Picker {
                 choose
             })
             .collect();
+        let selected = results
+            .iter()
+            .position(|r| Self::selectable(r) && r.price_known && (!free_only || r.free))
+            .unwrap_or(0);
         Self {
             judge: report.models.iter().find(|r| r.nick == "judge").cloned(),
             candidates,
             results,
             checked,
-            selected: 0,
+            selected,
             message: String::new(),
             free_only,
             top: Cell::new(0),
@@ -461,20 +465,43 @@ impl Picker {
         // Every warning and action must survive a narrow terminal.
         let summary_index = bottom.len();
         bottom.push(Line::raw(""));
-        if let Some(judge) = judge_notice {
+        if count >= 2
+            && let Some(judge) = judge_notice
+        {
             bottom.push(Line::styled(judge.to_owned(), theme.quiet_chrome()));
         }
-        bottom.push(self.notice(
-            theme,
-            free_n,
-            paid_n + paid_judge,
-            judge_notice.is_some_and(|n| n.contains("PAID")),
-        ));
-        if self.results.iter().any(|r| r.ok && !r.free) {
+        if count == 0
+            && !self.results.iter().any(|r| self.tickable(r) && r.free)
+            && self.results.iter().any(|r| self.tickable(r) && !r.free)
+        {
             bottom.push(Line::styled(
-                "Paid models answered. Tick the ones you want; each message costs money.",
+                "No free model answered. Paid models cost money.",
                 theme.warning(),
             ));
+            bottom.push(Line::raw(
+                "> Space Tick a paid model · r Retry the check · q Quit",
+            ));
+        } else if paid_n + paid_judge > 0 || free_n > 0 {
+            bottom.push(self.notice(
+                theme,
+                free_n,
+                paid_n + paid_judge,
+                judge_notice.is_some_and(|n| n.contains("PAID")),
+            ));
+        } else if self.results.iter().any(|r| r.ok && !r.free) {
+            bottom.push(Line::styled(
+                "Paid models answered. Space ticks one (costs money).",
+                theme.warning(),
+            ));
+        }
+        if count == 1 {
+            bottom.push(Line::raw(
+                "One model can chat. Tournaments need three entrants.",
+            ));
+            bottom.push(Line::raw(
+                "Debates need two speakers and a separate judge. Tick another,",
+            ));
+            bottom.push(Line::raw("or press Enter to continue with one."));
         }
         let available = self
             .results
@@ -488,7 +515,7 @@ impl Picker {
             .map(|r| &r.model)
             .collect::<std::collections::BTreeSet<_>>()
             .len();
-        if available < 3 {
+        if count >= 2 && available < 3 {
             bottom.push(Line::raw(format!(
                 "Chat works with {}. Tournaments need three entrants;",
                 if available == 1 { "one" } else { "two" }
@@ -508,12 +535,7 @@ impl Picker {
         // Display lines: a heading before each group, then its rows.
         let mut display: Vec<(Option<usize>, Line<'static>)> = Vec::new();
         let nick_width = 14;
-        let status_width = self
-            .results
-            .iter()
-            .map(|r| self.status_cell(theme, r).0.width())
-            .max()
-            .unwrap_or(4);
+        let status_width = 18;
         let mut last_free = None;
         for i in 0..self.candidates.len() {
             let free = self.candidates[i].free;
@@ -664,7 +686,13 @@ impl Picker {
             ),
             free_badge(theme, c.free),
             Span::raw(" "),
-            Span::styled(format!("{status:status_width$} "), status_style),
+            Span::styled(
+                format!(
+                    "{status}{} ",
+                    " ".repeat(status_width.saturating_sub(status.width()))
+                ),
+                status_style,
+            ),
         ];
         if note_width >= 10 {
             spans.push(Span::styled(fit(&note, note_width), theme.quiet_chrome()));
@@ -744,7 +772,7 @@ impl Picker {
         if paid_n > 0 {
             Line::styled(
                 format!(
-                    "{paid_n} paid model{}{}: each message costs money.",
+                    "{free_n} free + {paid_n} paid model{}{}: each message costs money.",
                     if paid_n == 1 { "" } else { "s" },
                     if paid_judge {
                         " (includes paid judge)"

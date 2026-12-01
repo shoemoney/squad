@@ -79,11 +79,14 @@ class Provider:
                          'model': model, 'mode': owner.mode}
                 owner.requests.append(stamp)
                 status, content_type, data = 200, 'application/json', b''
-                if ping: time.sleep(owner.delay)
+                if ping:
+                    time.sleep(8.0 if owner.mode == 'scan-error-progress' and 'lightning' in model else owner.delay)
                 error = None
                 if self.path.endswith('/key') and (owner.mode == 'bad' or BAD_KEY in self.headers.get('Authorization', '')):
                     error = 401
+                if ping and owner.mode == 'scan-error-progress' and 'lightning' not in model: error = 500
                 if ping and owner.mode == 'all-fail': error = 404
+                if ping and owner.mode == 'scan-credits': error = 402
                 if ping and owner.mode == 'scan-mixed-fail':
                     error = 404 if 'ernie' in model else 403 if 'super' in model else 429 if 'lightning' in model else 500
                 if ping and owner.mode == 'paid-only' and model.endswith(':free'): error = 404
@@ -122,6 +125,17 @@ class Provider:
                                 catalog['data'].append({'context_length':1000000,
                                     'top_provider':{'max_completion_tokens':65536}, **model_data})
                         data = json.dumps(catalog).encode()
+                if self.path.endswith('/chat/completions') and not ping and status == 200:
+                    # The upstream fixture's ordinary chat routing marker embeds its slug.
+                    # Supply a natural fixture reply, without changing any structured mode answer.
+                    # Only the exact SOURCE marker is replaced in provider bytes, never terminal output.
+                    roster = (ROOT/'crates/squad-protocol/src/roster.rs').read_text()
+                    names = {slug: nick for nick, slug in re.findall(r'nick:\s*"([^"\n]+)",\s*model:\s*"([^"\n]+)"', roster)}
+                    names.update({'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free':'nano',
+                                  'google/gemma-4-26b-a4b-it:free':'gemma_26b'})
+                    nick = names.get(model, 'the selected member')
+                    data = data.replace(('SOURCE_'+model).encode(), ('Reply from '+nick+'.').encode())
+                    data = data.replace(('CURRENT_TURN_'+model).encode(), ('Argument from '+nick+'.').encode())
                 stamp.update(end=time.monotonic(), status=status)
                 try:
                     self.send_response(status)
@@ -269,6 +283,14 @@ class Capture:
         assert self.tm('display-message', '-p', '-t', 'evidence', '#{pane_width}x#{pane_height}').strip() == size
     def shot(self, name, reached=True, reason='', stable=True):
         text = self.wait(lambda t: bool(t.strip()), stable=stable)
+        if reached and any(word in name for word in ('picker', 'ping-progress', 'catalog', 'failure', 'credits', 'default-debate', 'models-debate', 'debate-refused')):
+            for row in text.splitlines():
+                for token in row.split():
+                    if ':free' in token or token.startswith(('SOURCE_', 'CURRENT_TURN_')):
+                        # The highlighted picker detail explicitly shows the complete identifier.
+                        detail = 'picker' in name and any(part in token for part in ('/', '~'))
+                        if not detail:
+                            raise RuntimeError(f'Model identifier outside detail in {name}: {row}')
         stem = f'{self.size}-{self.theme}-{name}'
         (self.out/(stem+'.txt')).write_text(text)
         ansi = self.tm('capture-pane', '-p', '-e', '-t', 'evidence')
@@ -380,12 +402,12 @@ def untick_all(c):
         c.send('Down')
         c.wait(lambda t: 'Choose models' in t, stable=True)
 
-def small_selections(c, size):
+def small_selections(c, size, theme):
     """Rooms of exactly one and exactly two models, and a two-model room with nobody left to judge."""
     p = c.provider
     judge_line = 'ernie will judge debates; it is not in the room'
     p.mode = 'free'
-    c.launch(size, 'dark'); c.key_step(); c.submit(); c.picker()
+    c.launch(size, theme); c.key_step(); c.submit(); c.picker()
     untick_all(c)
     tick_rows(c, [1, 2])
     text = c.wait(lambda t: 'will judge debates' in t, stable=True)
@@ -405,7 +427,7 @@ def small_selections(c, size):
     except TimeoutError:
         c.shot('16-two-models-room', False, 'Two ticked models did not open a room or finish a debate.')
     # Exactly one model: the room opens and says what it can do.
-    c.launch(size, 'dark'); c.key_step(); c.submit(); c.picker()
+    c.launch(size, theme); c.key_step(); c.submit(); c.picker()
     untick_all(c)
     tick_rows(c, [3])
     c.shot('17-one-model-picker')
@@ -416,7 +438,7 @@ def small_selections(c, size):
         c.shot('17-one-model-room', False, 'One ticked model did not open a room.')
     # Only two models answer and both are ticked: nobody is left to judge, and the refusal says so.
     p.mode = 'two-answer'
-    c.launch(size, 'dark'); c.key_step(); c.submit(); c.picker()
+    c.launch(size, theme); c.key_step(); c.submit(); c.picker()
     text = c.pane()
     c.shot('18-two-answer-picker', 'Selected 2 of 12' in text and 'will judge debates' not in text, '' if 'Selected 2 of 12' in text else 'Expected both answering models to be ticked.')
     c.send('Enter')
@@ -428,7 +450,7 @@ def small_selections(c, size):
         if refusal not in flat(c.pane()):
             c.send(literal='@super @lightning'); c.send('Enter')
         text = c.wait(lambda t: refusal in flat(t) or completed_debate(t), timeout=55, stable=True)
-        c.shot('18-debate-refused-no-judge', flat(text).count(refusal) == 1 and 'retry the scan in /models' in flat(text) and 'draft kept' in flat(text) and '> @super @lightning' in flat(text),
+        c.shot('18-debate-refused-no-judge', flat(text).count(refusal) == 1 and 'models: /models then enter to retry the scan' in flat(text) and 'draft kept' in flat(text) and '> @super @lightning' in flat(text),
                '' if refusal in flat(text) else 'The debate did not end with the plain refusal.')
     except TimeoutError:
         c.shot('18-debate-refused-no-judge', False, 'No refusal screen appeared.')
@@ -511,11 +533,12 @@ def matrix(c, size, theme, full):
         c.launch(size, theme)
         c.key_step()
         c.shot('15-frame-01-key')
-    p.delay = 1.2
+    # Keep the real scan visible through three PNG/OCR captures at both sizes.
+    p.delay = 5.0
     c.submit(capture=True)
     c.wait(lambda t: 'Asking each model' in t and 'waiting' in t)
     text = c.shot('05-ping-progress', stable=False)
-    c.shot('04-catalog-updated', reached='disabled' not in text.lower() and ('Fetched' in text or 'Updated' in text),
+    c.shot('04-catalog-updated', reached='disabled' not in text.lower() and 'Downloaded the latest model list and descriptions.' in text,
            reason='Custom offline provider selects local catalog; no successful remote update shown.' if 'disabled' in text.lower() else '', stable=False)
     c.shot('15-frame-02-scan', stable=False)
     c.picker()
@@ -575,6 +598,10 @@ def matrix(c, size, theme, full):
                 c.send('Enter'); c.room(); c.shot('07-paid-default-room')
         except TimeoutError:
             c.shot(name, False, 'Picker not reached after scan.')
+    p.mode = 'scan-error-progress'
+    c.launch(size, theme); c.key_step(); c.submit()
+    text = c.wait(lambda t: 'Asking each model' in t and 'error' in t, stable=True)
+    c.shot('22-scan-errors', ':free' not in text and 'Retry' not in text)
     if full:
         p.mode = 'paid-only'
         c.launch(size, theme); c.key_step()
@@ -600,21 +627,38 @@ def matrix(c, size, theme, full):
     c.send('Enter')
     c.wait(lambda t: 'Selected 0' in t or 'choose 1' in t)
     c.shot('09-too-few-ticked')
-    small_selections(c, size)
+    small_selections(c, size, theme)
     state = c.bootstrap(size, theme)
     p.mode = 'scan-mixed-fail'
     c.launch(size, theme, state=state, flags=['-r', '--ping'])
     text = c.wait(lambda t: 'Model check needs attention' in t, stable=True)
-    c.shot('20-mixed-scan-failures', '1 working judge. retry or quit.' in flat(text) and 'continue without' not in flat(text) and 'have fun' not in flat(text))
+    c.shot('20-mixed-scan-failures', 'choose different models' in flat(text) and 'ernie' in text and 'continue without' not in flat(text) and 'have fun' not in flat(text))
+    c.send('m')
+    c.picker()
+    c.shot('20-replacement-picker')
+    c.send('q')
+    c.wait(lambda t: '[EVIDENCE PROCESS EXIT 130]' in t, stable=True)
+    c.shot('20-replacement-quit-result')
+    state = c.bootstrap(size, theme)
+    p.mode = 'scan-credits'
+    c.launch(size, theme, state=state, flags=['-r', '--ping'])
+    c.wait(lambda t: 'Add credits' in t, stable=True)
+    c.shot('21-credits-failure')
+    c.send('a')
+    text = c.wait(lambda t: 'https://openrouter.ai/credits' in t, stable=True)
+    c.shot('21-credits-link', 'needs credits:' not in text and 'Choose different models' not in text)
+    c.send('Enter')
+    c.wait(lambda t: 'Model check needs attention' in t, stable=True)
+    c.shot('21-credits-back')
     p.mode = 'catalog-offline'
     c.launch(size, theme)
     c.key_step()
     c.submit()
     c.wait(lambda t: 'Asking each model' in t or 'Choose models' in t)
-    text=c.wait(lambda t: 'cannot fetch model list' in flat(t))
-    c.shot('04-catalog-offline', 'using shipped list' in flat(text) or 'using last saved list' in flat(text), stable=False)
+    text=c.wait(lambda t: 'could not download models' in flat(t))
+    c.shot('04-catalog-offline', 'using this version' in flat(text) or 'using your saved list' in flat(text), stable=False)
     p.mode='catalog-rejected'; c.launch(size,theme); c.key_step(); c.submit()
-    rejection = 'model list current; cannot read notes; using shipped notes.'
+    rejection = 'could not read descriptions. using included ones. model list is current.'
     text=c.wait(lambda t: rejection in flat(t))
     c.shot('04-catalog-rejected', rejection in flat(text), stable=False)
     state=c.bootstrap(size,theme); c.launch(size,theme,state,flags=['--ping'])
@@ -733,7 +777,7 @@ def finalize(out):
     if any('$150.00' in (out/r['files'][0]).read_text() for r in debate_failures):
         lines.append('In the failed debate capture, the free-room status changes from “no spend” to a dollar budget display. The Rust fixture returns synthetic nonzero streamed usage even for free models; this is a fixture/accounting interaction, not evidence of a real charge.')
     lines += ['',
-              'The adapter extends only test behavior: successful mode contracts come from the existing `wizard-paid` Rust fixture. It supplies synthetic free/paid key metadata, injects selected or all model failures, and delays pings. Missing model entries come from this exact checkout’s `builtin-models.json` because the older static wizard fixture omits newer built-in IDs. No screen is altered, blurred, reconstructed, or filtered.', '',
+              'The adapter gives ordinary chat replies and plain-text debate arguments member names instead of raw SOURCE or CURRENT_TURN routing markers. This changes provider fixture content, never captured screen output. Structured mode JSON answers are unchanged. The adapter extends only test behavior: successful mode contracts come from the existing `wizard-paid` Rust fixture. It supplies synthetic free/paid key metadata, injects selected or all model failures, and delays pings. Missing model entries come from this exact checkout’s `builtin-models.json` because the older static wizard fixture omits newer built-in IDs. No screen is altered, blurred, reconstructed, or filtered.', '',
               'Each independent case gets fresh HOME, XDG config/data and application data. A later-run case first completes genuine setup in that home, then relaunches. Product processes receive a cleared environment, loopback provider, explicit synthetic settings file and no inherited key. The driver never reads `.env`. The app has no display environment, so browser opening prints a link without touching another desktop window. Only the driver’s uniquely titled xterm is captured by window ID. Pane text, ANSI cells, history and PNG OCR are checked for the synthetic keys; an unmasked key aborts the run without blurring it.', '',
               '## Happy-path frame strips', '']
     for size in ('80x24','140x42'):
@@ -783,7 +827,7 @@ def main():
                     continue
                 matrix(c, size, 'dark', True)
                 if args.quick: break
-                for theme in ('light', 'mono'): matrix(c, size, theme, False)
+                for theme in ('light', 'mono'): matrix(c, size, theme, True)
             if not args.quick and not args.guided_only: measurements(c, args.repeats)
         finally:
             c.flush()

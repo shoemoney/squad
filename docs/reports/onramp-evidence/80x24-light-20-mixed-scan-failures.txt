@@ -1,0 +1,24 @@
+┏ Model check needs attention ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ 0 models answered; 10 did not.                                               ┃
+┃                                                                              ┃
+┃ not found: OpenRouter has no model by this name any more.                    ┃
+┃   ernie, judge                                                               ┃
+┃ no access: OpenRouter would not let your key use this model.                 ┃
+┃   super                                                                      ┃
+┃ error: OpenRouter returned an error for this model.                          ┃
+┃   ultra, gemma, particle, flint, nano, gemma_26b                             ┃
+┃ busy: OpenRouter says this model is busy (rate limited) right now.           ┃
+┃   lightning                                                                  ┃
+┃                                                                              ┃
+┃ > Enter/r  Retry the check                                                   ┃
+┃   m        Choose different models                                           ┃
+┃   q/Esc    Quit                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ Enter/r Retry check · m Choose different models · q/Esc Quit · ? Help        ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
