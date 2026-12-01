@@ -97,7 +97,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         catalog_options.enabled = effective.catalog_enabled() && !cli.no_catalog_update;
         catalog_options.refresh = *refresh;
         println!("Loading model catalog");
-        let catalog = tokio::runtime::Runtime::new()
+        let catalog = squad_cli::async_runtime::build()
             .map_err(|_| "Cannot start async runtime.")?
             .block_on(squad_cli::catalog::load_catalog(
                 &catalog_options,
@@ -138,7 +138,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         if !(std::io::stdin().is_terminal() && std::io::stdout().is_terminal()) {
             return Err(CliFailure::config("Setup requires a terminal. Run `squad setup` in an interactive terminal to configure OPENROUTER_API_KEY.".into()));
         }
-        let saved = tokio::runtime::Runtime::new()
+        let saved = squad_cli::async_runtime::build()
             .map_err(|_| "Cannot start setup runtime.")?
             .block_on(squad_cli::wizard::run(
                 &options,
@@ -375,7 +375,7 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         if let Ok(root) = effective.data_dir(&options) {
             let mut catalog_options = squad_agents::catalog::LoadOptions::new(root);
             catalog_options.enabled = false; // Doctor inspects local copies; catalog --refresh fetches.
-            let catalog = tokio::runtime::Runtime::new()
+            let catalog = squad_cli::async_runtime::build()
                 .map_err(|_| "Cannot start async runtime.")?
                 .block_on(squad_cli::catalog::load_catalog(
                     &catalog_options,
