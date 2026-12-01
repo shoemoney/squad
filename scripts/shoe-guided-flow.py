@@ -66,6 +66,8 @@ def run(d,args,chosen,database,submit):
         collect(row['step']);write();return screen,data
     def choose_followup(key,name):
         screen=d.pane();row=stage_start(name);row['menu_before']=screen;row['retyped']=False
+        if '['+key+']' not in screen:
+            row.update(offered=False,completed=False,error='Requested action is absent from the native result menu');write();shot('guided-'+name+'-not-offered');return False
         row['labelled_options']=bool('Esc' in screen and ('▶' in screen or '>' in screen) and ("I'm leaving" in screen or '[q]' in screen))
         d.send(key)
         if d.cap!='0':
@@ -129,7 +131,9 @@ def run(d,args,chosen,database,submit):
     write()
     if not launch_tournament(args.prompt_file.read_text().rstrip('\n')):raise RuntimeError('Guided tournament did not start')
     for key,name in [('b','blow-it-up'),('n','negative-nancy')]:
-        if not choose_followup(key,name):break
+        if not choose_followup(key,name):
+            if name=='blow-it-up':flow['steps'].append({'step':'negative-nancy','offered':False,'completed':False,'reason':'Dependent follow-up blocked by unavailable attack action'});write()
+            break
     screen=d.pane()
     if 'Patch the holes' in screen:choose_followup('p','patch')
     else:flow['steps'].append({'step':'patch','offered':False,'completed':True,'reason':'No patch option in the actual menu'});write()
