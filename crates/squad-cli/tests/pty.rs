@@ -1432,7 +1432,7 @@ async fn wizard_paid_scan_needs_consent_and_enforces_twelve_seats() {
     // Enter on the untouched default must work; no unticking workaround.
     pty.send(b"\r");
     pty.wait_for("room after default paid selection", |s| {
-        s.contains("FREE:") && s.contains("Input")
+        s.contains("PAID:") && s.contains("Input")
     });
     let saved = std::fs::read_to_string(root.path().join(".config/squad/.env")).unwrap();
     assert_eq!(

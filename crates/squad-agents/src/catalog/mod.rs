@@ -96,9 +96,13 @@ impl fmt::Display for Status {
                 count,
                 built_in,
                 unreadable,
-                ..
+                reason,
             } => {
-                let trouble = if *unreadable {
+                let trouble = if reason.contains("512-entry limit") {
+                    "The downloaded model list is too long (over the 512-entry limit)"
+                } else if reason.contains("too large") || reason.contains("too many") {
+                    "The downloaded model list is too large"
+                } else if *unreadable {
                     "The downloaded model list is in a format this version cannot read"
                 } else {
                     "Could not reach the model list"
