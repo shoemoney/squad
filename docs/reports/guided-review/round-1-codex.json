@@ -1,0 +1,76 @@
+{
+  "evidence_commit": "e5d132cfcfc59dbc78d8d393c630084d2c0753d8",
+  "method": "Opened index.md and report.md first, then index.json for the recorded keys. Opened all 15 in-scope case TXT files in dark at both sizes (30 unique TXT files). Visually inspected all 15 in-scope 80x24 dark PNGs, six 80x24 theme samples (light: 21-guided-start, 23-guided-nancy-result, 23-expert-nancy-result; mono: 21-guided-build, 23-guided-attack-result, 23-expert-tournament-result), and three 140x42 dark PNGs (21-guided-build, 23-guided-nancy-result, 23-expert-nancy-result): 24 PNGs, 57 unique evidence files total including the three index/report files. Judged captured screens only; did not inspect source, changelogs or other product reports, run the app, or build it. Overall is the arithmetic mean of the five scores.",
+  "scores": {
+    "never_guessing": 8,
+    "plain_words": 7,
+    "honesty": 7,
+    "layout_polish": 8,
+    "choosing_well": 7
+  },
+  "overall": 7.4,
+  "findings": [
+    {
+      "criterion": "honesty",
+      "severity": "confuses",
+      "capture": "80x24-dark-23-guided-nancy-result.png",
+      "what": "The guided result says only \"negative nancy · Complete\" and names a saved file. Switching guidance off in the preceding capture, 80x24-dark-23-expert-nancy-result.png, exposes \"1 failure reason remains. Review the findings before using the revised plan.\" The guided menu hides both that warning and the revised-plan summary. The guided attack result similarly omits the surviving-finding count visible in expert mode.",
+      "why_it_matters": "The newcomer sees that the process finished but cannot tell whether the revision resolved the objections. The most useful qualification disappears precisely in the guided experience.",
+      "suggestion": "Keep a short outcome summary above Now what: what was revised, how many reasons remain, and a warning to review unresolved findings. Include an explicit keyed action to read the result before choosing another run."
+    },
+    {
+      "criterion": "choosing_well",
+      "severity": "confuses",
+      "capture": "140x42-dark-23-expert-nancy-result.png",
+      "what": "The expert next-step line contains only \">[r]ematch [q]uit\". Its guided counterpart, 140x42-dark-23-guided-nancy-result.png, offers Blow it up, Negative Nancy, Patch the holes, Forge it, PRD, Rematch, Ask the champion and leaving. The 80x24 expert Nancy capture also has the larger action set.",
+      "why_it_matters": "The supposedly equivalent quick form loses useful follow-ups, including patching a plan with an explicitly unresolved failure reason. Available actions vary between these captured presentations without an explanation.",
+      "suggestion": "Make the expert and guided forms expose the same context-appropriate actions. Preserve patching and reviewing remaining findings in the expert Nancy result."
+    },
+    {
+      "criterion": "choosing_well",
+      "severity": "confuses",
+      "capture": "80x24-dark-23-guided-attack-result.png",
+      "what": "After Blow it up completes, the preselected action is Blow it up again. Patch the holes is third, below another attack/revision mode. Rematch is also offered separately. The Nancy completion menu repeats the same preselected attack.",
+      "why_it_matters": "Repeatedly pressing Enter leads from finding problems straight into another attack instead of helping the user act on those problems. The two apparent rerun choices have no clear distinction.",
+      "suggestion": "After an attack with surviving findings, preselect Patch the holes or Review findings. After Nancy, prioritize reviewing the revised plan and remaining reasons. Explain how another attack differs from Rematch, or consolidate them."
+    },
+    {
+      "criterion": "never_guessing",
+      "severity": "confuses",
+      "capture": "80x24-dark-23-expert-attack-result.png",
+      "what": "The same screen says \"Esc dismiss\" under the result, \"Esc close\" above the next-step strip, and \"Esc leave\" beneath it. The expert strip labels [q] as \"quit\", whereas the guided version says \"I'm leaving with my findings as is\". The scope of leaving or closing is unclear.",
+      "why_it_matters": "Options and a default are visible, but a newcomer still has to infer whether Escape closes a result, returns to the room, or exits the application, and whether q does the same thing.",
+      "suggestion": "Show one active set of controls and name destinations explicitly, for example \"Esc: return to room\" and \"Ctrl+C: exit Squad\". Give q a label matching its actual destination in both forms."
+    },
+    {
+      "criterion": "plain_words",
+      "severity": "confuses",
+      "capture": "80x24-dark-23-guided-tournament-result.png",
+      "what": "\"Turn it into a PRD\" expands only to \"Work backwards from the plan to a build spec\"; PRD itself is never expanded. The footer also offers \"palette\" without its key, unlike the start screen's explicit Ctrl+P. In 21-guided-build, the label \"bass ackwards prd\" adds another unfamiliar name.",
+      "why_it_matters": "Developers new to this app should not need product-management vocabulary or prior knowledge of its command palette to understand their choices.",
+      "suggestion": "Use \"Create a build specification\" as the primary label, optionally followed by \"product requirements document (PRD)\". Name \"Ctrl+P: commands\" consistently instead of an unkeyed palette reference."
+    },
+    {
+      "criterion": "choosing_well",
+      "severity": "confuses",
+      "capture": "80x24-dark-21-guided-offer.png",
+      "what": "The unsolicited expert-mode offer preselects \"yes\" and says \"You seem to know your way around\" without explaining what changes. The other choices are \"not now\" and \"don't ask again\".",
+      "why_it_matters": "A habitual Enter accepts the removal of guidance without describing the smaller menus the user will receive. Familiarity with a few commands does not establish a preference to lose explanations.",
+      "suggestion": "Preselect \"Keep guidance\". Explain that expert mode replaces expanded menus with shortcut lines and that Ctrl+G restores guidance; keep switching as an explicit choice."
+    },
+    {
+      "criterion": "layout_polish",
+      "severity": "cosmetic",
+      "capture": "80x24-dark-23-expert-attack-result.png",
+      "what": "The result controls are printed once inside the transcript, again under the result status, then followed by an expert-mode notice, blank rows, \"Esc close\", a repeated completion title and the three-line action strip. The same mode appears as both \"blow_it_up\" and \"blow it up\". Guided results instead replace the room with a clean full-screen menu.",
+      "why_it_matters": "The expert form is legible and fits, but the duplicated controls and mixed naming make it look like several UI layers stacked together rather than a compact version of the guided result.",
+      "suggestion": "Use one result header and one controls area, with consistent human-readable mode names. Keep the expert actions anchored beneath the result without duplicate completion and dismissal text."
+    }
+  ],
+  "not_assessed": [
+    "Paid guided launch and follow-up price approvals: the permitted captured paths show free models and free actions; no conclusion about paid bounds or consent behavior is possible.",
+    "Guided contest failure, refusal, cancellation and save-error recovery: the in-scope contest captures show completed synthetic runs, not those states.",
+    "Actual key behavior, file contents and persistence, model quality, and real charges: this was a static evidence review with synthetic answers and costs.",
+    "First-run wizard quality was excluded as requested. Theme coverage was sampled visually, not exhaustive at both sizes."
+  ]
+}
