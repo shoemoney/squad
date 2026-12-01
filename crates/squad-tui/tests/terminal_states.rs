@@ -496,7 +496,7 @@ fn a_debate_with_no_judge_outside_it_says_so_in_plain_words() {
     assert!(squad_core::orchestrator::judge::NO_ELIGIBLE_JUDGE.starts_with(&lines[1]));
     assert_eq!(
         lines[2],
-        "Chat works with two. Retry the scan in /models, or add credits. Draft kept for editing."
+        "Draft kept for editing.\n> Chat: edit the draft, then Enter Send.\nModels: /models then Enter to retry the scan.\nCredits: openrouter.ai/credits.\nEsc Dismiss · Ctrl+C Quit"
     );
     assert!(!lines.join(" ").contains("MODEL UNAVAILABLE") && !lines[2].contains("Run it again"));
     // Another reason on the same kind of card is unchanged.

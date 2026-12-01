@@ -126,6 +126,7 @@ impl PingReport {
 }
 fn reason(error: &TransportError) -> &'static str {
     match error.http_status() {
+        Some(402) => "no access; needs credits on your OpenRouter account",
         Some(429) => "rate limited (not a broken model); wait and retry, or use another model",
         Some(401 | 403) => "no access; check your OpenRouter key and model access",
         Some(404) => "not found; OpenRouter has no model with this name",
@@ -244,6 +245,7 @@ pub async fn check(
             }
         } else {
             result.detail = match seat.probes.iter().rev().find_map(|p|p.error.as_deref()) {
+                Some(s) if s.contains("402") => "no access; needs credits on your OpenRouter account",
                 Some(s) if s.contains("429") => "rate limited (not a broken model); wait and retry",
                 Some(s) if s.contains("401") || s.contains("403") => "no access; check your OpenRouter key",
                 Some(s) if s.contains("Deadline") || s.contains("Timeout") => "timed out; retry resolution",

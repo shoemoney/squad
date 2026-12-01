@@ -491,6 +491,23 @@ impl Composed {
                                 _ => None,
                             }
                         });
+                    let judge_name = session
+                        .snapshot
+                        .models
+                        .iter()
+                        .find(|m| {
+                            m.resolved_slug.as_str() == value.completed.model.as_str()
+                                && matches!(m.nick, Actor::Member(_))
+                        })
+                        .map(|m| m.nick.to_string())
+                        .unwrap_or_else(|| "judge".into());
+                    verdict.judge_model = judge_name.clone();
+                    if let Some(warning) = &mut verdict.substitution_warning {
+                        *warning = warning.replace(value.completed.model.as_str(), &judge_name);
+                    }
+                    if self.verdict_expanded {
+                        verdict.judge_model = format!("{judge_name} ({})", value.completed.model);
+                    }
                     verdict.show_criterion_reasons = self.verdict_expanded;
                     verdict.prepare_banner(body_width.saturating_sub(2), &mut self.banners);
                     verdict.round_scores = session.contests[id].scores.values().cloned().collect();

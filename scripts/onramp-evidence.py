@@ -84,6 +84,7 @@ class Provider:
                 if self.path.endswith('/key') and (owner.mode == 'bad' or BAD_KEY in self.headers.get('Authorization', '')):
                     error = 401
                 if ping and owner.mode == 'all-fail': error = 404
+                if ping and owner.mode == 'scan-credits': error = 402
                 if ping and owner.mode == 'scan-mixed-fail':
                     error = 404 if 'ernie' in model else 403 if 'super' in model else 429 if 'lightning' in model else 500
                 if ping and owner.mode == 'paid-only' and model.endswith(':free'): error = 404
@@ -380,12 +381,12 @@ def untick_all(c):
         c.send('Down')
         c.wait(lambda t: 'Choose models' in t, stable=True)
 
-def small_selections(c, size):
+def small_selections(c, size, theme):
     """Rooms of exactly one and exactly two models, and a two-model room with nobody left to judge."""
     p = c.provider
     judge_line = 'ernie will judge debates; it is not in the room'
     p.mode = 'free'
-    c.launch(size, 'dark'); c.key_step(); c.submit(); c.picker()
+    c.launch(size, theme); c.key_step(); c.submit(); c.picker()
     untick_all(c)
     tick_rows(c, [1, 2])
     text = c.wait(lambda t: 'will judge debates' in t, stable=True)
@@ -405,7 +406,7 @@ def small_selections(c, size):
     except TimeoutError:
         c.shot('16-two-models-room', False, 'Two ticked models did not open a room or finish a debate.')
     # Exactly one model: the room opens and says what it can do.
-    c.launch(size, 'dark'); c.key_step(); c.submit(); c.picker()
+    c.launch(size, theme); c.key_step(); c.submit(); c.picker()
     untick_all(c)
     tick_rows(c, [3])
     c.shot('17-one-model-picker')
@@ -416,7 +417,7 @@ def small_selections(c, size):
         c.shot('17-one-model-room', False, 'One ticked model did not open a room.')
     # Only two models answer and both are ticked: nobody is left to judge, and the refusal says so.
     p.mode = 'two-answer'
-    c.launch(size, 'dark'); c.key_step(); c.submit(); c.picker()
+    c.launch(size, theme); c.key_step(); c.submit(); c.picker()
     text = c.pane()
     c.shot('18-two-answer-picker', 'Selected 2 of 12' in text and 'will judge debates' not in text, '' if 'Selected 2 of 12' in text else 'Expected both answering models to be ticked.')
     c.send('Enter')
@@ -428,7 +429,7 @@ def small_selections(c, size):
         if refusal not in flat(c.pane()):
             c.send(literal='@super @lightning'); c.send('Enter')
         text = c.wait(lambda t: refusal in flat(t) or completed_debate(t), timeout=55, stable=True)
-        c.shot('18-debate-refused-no-judge', flat(text).count(refusal) == 1 and 'retry the scan in /models' in flat(text) and 'draft kept' in flat(text) and '> @super @lightning' in flat(text),
+        c.shot('18-debate-refused-no-judge', flat(text).count(refusal) == 1 and 'models: /models then enter to retry the scan' in flat(text) and 'draft kept' in flat(text) and '> @super @lightning' in flat(text),
                '' if refusal in flat(text) else 'The debate did not end with the plain refusal.')
     except TimeoutError:
         c.shot('18-debate-refused-no-judge', False, 'No refusal screen appeared.')
@@ -545,21 +546,35 @@ def matrix(c, size, theme, full):
     c.send('Enter')
     c.wait(lambda t: 'Selected 0' in t or 'choose 1' in t)
     c.shot('09-too-few-ticked')
-    small_selections(c, size)
+    small_selections(c, size, theme)
     state = c.bootstrap(size, theme)
     p.mode = 'scan-mixed-fail'
     c.launch(size, theme, state=state, flags=['-r', '--ping'])
     text = c.wait(lambda t: 'Model check needs attention' in t, stable=True)
-    c.shot('20-mixed-scan-failures', '1 working judge. retry or quit.' in flat(text) and 'continue without' not in flat(text) and 'have fun' not in flat(text))
+    c.shot('20-mixed-scan-failures', 'choose different models' in flat(text) and 'ernie' in text and 'continue without' not in flat(text) and 'have fun' not in flat(text))
+    c.send('m')
+    c.picker()
+    c.shot('20-replacement-picker')
+    state = c.bootstrap(size, theme)
+    p.mode = 'scan-credits'
+    c.launch(size, theme, state=state, flags=['-r', '--ping'])
+    c.wait(lambda t: 'Add credits' in t, stable=True)
+    c.shot('21-credits-failure')
+    c.send('a')
+    c.wait(lambda t: 'https://openrouter.ai/credits' in t, stable=True)
+    c.shot('21-credits-link')
+    c.send('Enter')
+    c.wait(lambda t: 'Model check needs attention' in t, stable=True)
+    c.shot('21-credits-back')
     p.mode = 'catalog-offline'
     c.launch(size, theme)
     c.key_step()
     c.submit()
     c.wait(lambda t: 'Asking each model' in t or 'Choose models' in t)
-    text=c.wait(lambda t: 'cannot fetch model list' in flat(t))
-    c.shot('04-catalog-offline', 'using shipped list' in flat(text) or 'using last saved list' in flat(text), stable=False)
+    text=c.wait(lambda t: 'could not download models' in flat(t))
+    c.shot('04-catalog-offline', 'using this version' in flat(text) or 'using your saved list' in flat(text), stable=False)
     p.mode='catalog-rejected'; c.launch(size,theme); c.key_step(); c.submit()
-    rejection = 'model list current; cannot read notes; using shipped notes.'
+    rejection = 'could not read descriptions. using included ones. model list is current.'
     text=c.wait(lambda t: rejection in flat(t))
     c.shot('04-catalog-rejected', rejection in flat(text), stable=False)
     state=c.bootstrap(size,theme); c.launch(size,theme,state,flags=['--ping'])
@@ -724,7 +739,7 @@ def main():
             for size in ('80x24', '140x42'):
                 matrix(c, size, 'dark', True)
                 if args.quick: break
-                for theme in ('light', 'mono'): matrix(c, size, theme, False)
+                for theme in ('light', 'mono'): matrix(c, size, theme, True)
             if not args.quick: measurements(c, args.repeats)
         finally:
             c.flush()

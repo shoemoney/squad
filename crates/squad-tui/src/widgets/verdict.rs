@@ -46,7 +46,7 @@ impl VerdictView {
         debaters: &[MemberNick; 2],
     ) -> Result<Self, ValidationError> {
         let mut view = Self::new(&value.verdict, debaters)?;
-        view.judge_model = value.completed.model.to_string();
+        view.judge_model = "judge".into();
         Ok(view)
     }
     /// The winner is named on its own line in its own colour; the block-letter rendering of
@@ -162,7 +162,7 @@ pub fn render(view: &VerdictView, area: Rect, buf: &mut Buffer, palette: &Palett
     }
     c.line(
         &format!(
-            "Round tally {} : {} · Judge {}",
+            "Round tally {} : {} · Judge: {}",
             view.verdict
                 .round_tally
                 .get(&view.debaters[0])
