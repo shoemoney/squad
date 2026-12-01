@@ -1,0 +1,100 @@
+{
+  "evidence_commit": "c02d0e9510fbdd09cc935436d1452dc08b7e3ec0",
+  "method": "Read index.md and report.md first, then inspected index.json input sequences for all 35 dark 80x24 cases. Opened 55 individual PNGs: every dark 80x24 case (35), all seven 15-frame main-path captures in both light and mono at 80x24 (14), and six 140x42 captures (dark paid room and picker, light/mono picker and room). Opened all 35 dark 80x24 TXT files and three 140x42 dark TXT files for cross-checking; revisited targeted files after a combined text dump was truncated. Images were viewed directly; ANSI files were unnecessary. Product judgments use only the supplied evidence. No source code, changelog, other repository reports, builds, or app execution. Overall is the arithmetic mean of the five scores.",
+  "scores": {
+    "no_walls": 7,
+    "plain_words": 6,
+    "honesty": 5,
+    "layout_polish": 6,
+    "picker": 7
+  },
+  "overall": 6.2,
+  "findings": [
+    {
+      "criterion": "honesty",
+      "severity": "confuses",
+      "capture": "80x24-dark-07-paid-default-room.png",
+      "what": "The paid picker has claude, fable and openai ticked, but the resulting room header starts with SQUAD · FREE and lists only free names. At 80x24 every visible sidebar member is free; the paid members are below +5 more. The preceding paid picker also says Using free models despite its mixed selection. The 140x42 room confirms claude is present alongside the FREE header.",
+      "why_it_matters": "The suggested first action is @all. A newcomer can reasonably read the prominent FREE label as applying to the room and send a question to paid members without recognizing the cost implication. The budget row does not identify which members charge.",
+      "suggestion": "Label the room Mixed: 9 free, 3 paid and show Paid members charge on messages near the @all starter. Make the picker summary describe the actual selection."
+    },
+    {
+      "criterion": "honesty",
+      "severity": "confuses",
+      "capture": "80x24-dark-15-frame-04-room.png",
+      "what": "The captured path masks the entered key, checks models and opens the room, but never states whether or where the key was saved. No storage confirmation appears in the key, picker or room frames.",
+      "why_it_matters": "A developer entrusting the app with a credential cannot tell where to find, replace or remove it, or whether setup persisted it.",
+      "suggestion": "After validation, show Key saved to followed by the actual resolved file path and a brief instruction for changing or removing it. If it is not persisted, say that explicitly."
+    },
+    {
+      "criterion": "no_walls",
+      "severity": "confuses",
+      "capture": "80x24-dark-10-all-models-fail.png",
+      "what": "Every free row says not found and every paid row needs credits. Nothing is selected, yet the normal Enter Save and open and f All free actions remain prominent. Retry scan, Back and Quit exist, but there is no overall explanation that no usable model is available or a recommended recovery.",
+      "why_it_matters": "The user must infer why setup cannot proceed and whether selecting failed models, retrying, changing the key or adding credits will help. This is a recovery gap rather than a complete absence of exits.",
+      "suggestion": "Show No models answered; the room cannot open yet. Explain the observed failure and prioritize Retry scan, choose another key and Quit. Clearly distinguish unavailable models from selectable ones."
+    },
+    {
+      "criterion": "plain_words",
+      "severity": "confuses",
+      "capture": "80x24-dark-12-failure-continue-offered.png",
+      "what": "The failed row says not found; replace this model in your environment file. The screen gives no file path or edit example, while a separate footer points to squad setup.",
+      "why_it_matters": "A first-time user who chose built-in defaults may never have created an environment file and does not know what to replace. The instruction makes a recoverable model failure sound like manual configuration repair.",
+      "suggestion": "Say OpenRouter could not find this model. Leave it out or choose a replacement in squad setup. Reserve file-edit instructions, with a resolved path, for optional help."
+    },
+    {
+      "criterion": "plain_words",
+      "severity": "confuses",
+      "capture": "80x24-dark-04-catalog-rejected.png",
+      "what": "The catalog status says using built-in catalog: hints unsupported schema. The heading says Resolving and other scan frames say waiting for ping.",
+      "why_it_matters": "Hints and schema are internal data terms, and resolving/ping do not explain whether the app is downloading a list or asking models to answer.",
+      "suggestion": "Use Could not read the downloaded model list; using the bundled list, followed by Checking which models answer. Keep technical details in help."
+    },
+    {
+      "criterion": "honesty",
+      "severity": "confuses",
+      "capture": "80x24-dark-04-catalog-updated.png",
+      "what": "The catalog line reports 9 free models, 0 new, 0 gone since last run, even on the captured first-run path. It does not identify the network source or clearly state that a fresh list was downloaded; unchanged and built-in fallback are shown in other cases without a consistent source/freshness summary.",
+      "why_it_matters": "The user cannot reliably distinguish a downloaded current catalog from a local list, and since last run suggests a history a new installation does not have.",
+      "suggestion": "Show Downloaded model list from OpenRouter, or Using bundled list because the download failed. On first run compare with the bundled list rather than last run; on later runs show when the cached list was fetched."
+    },
+    {
+      "criterion": "picker",
+      "severity": "confuses",
+      "capture": "80x24-dark-07-paid-picker.png",
+      "what": "The picker starts with 12 models selected and says 4 more available. Scroll to choose. It does not show the 12-member maximum or tell the user that selecting another requires deselecting one. The 1 to 12 constraint is visible only in the separate zero-selection error capture.",
+      "why_it_matters": "The initial paid selection already fills the limit, so the screen invites choosing more without explaining the necessary swap.",
+      "suggestion": "Always show Selected 12/12. Deselect a member to add another, alongside the selection controls. Show the current count and minimum on the free path too."
+    },
+    {
+      "criterion": "picker",
+      "severity": "confuses",
+      "capture": "80x24-dark-15-frame-03-picker.png",
+      "what": "The free picker ends at muse without indicating that perplexity is below the viewport. Several capability descriptions are shortened to Google open model, go… and new, quick, lightly t…; free8 and free9 have raw identifiers but no descriptions.",
+      "why_it_matters": "Defaults and conventional keys make Enter easy, but exploring alternatives requires discovering hidden rows and comparing incomplete or absent decision information.",
+      "suggestion": "Keep a persistent row range or more-below cue. Prioritize readable model names and short capabilities, move full provider identifiers and check latency into focused-row details, and describe every option."
+    },
+    {
+      "criterion": "layout_polish",
+      "severity": "cosmetic",
+      "capture": "80x24-dark-04-catalog-offline.png",
+      "what": "The catalog failure sentence reaches the right edge and ends at models fetch failed, hints, leaving the status visibly unfinished.",
+      "why_it_matters": "The message intended to explain a fallback is clipped at the size the onboarding must support, reducing both polish and clarity.",
+      "suggestion": "Wrap the status into a reserved two-line area, or show a short complete fallback sentence with optional details."
+    },
+    {
+      "criterion": "layout_polish",
+      "severity": "confuses",
+      "capture": "80x24-dark-15-frame-05-debate-pick.png",
+      "what": "CHOOSE YOUR DEBATE BROS appears twice. The input title cuts off the participant list at @fli, while the empty input still suggests @all your question even though the current task requires exactly two names. The room header also ends mid-name. These issues recur in the light and mono frames.",
+      "why_it_matters": "The first contest feels crowded and gives competing instructions precisely when the user must learn a new interaction.",
+      "suggestion": "Render one participant-selection heading, use a short input title such as Choose 2 participants, replace the placeholder with @ernie @super, and summarize the room roster with a count instead of clipping names."
+    }
+  ],
+  "not_assessed": [
+    "Live OpenRouter signup, browser handoff success, provider availability, real charges and production network latency: the captures use synthetic responses and loopback catalog transport.",
+    "Actual credential persistence and file permissions: the visible path does not disclose storage, and source/filesystem verification was outside the review scope.",
+    "Uncaptured failures such as key-check timeout, credential-save failure, disk errors and terminal disconnection; no behavior inferred for these cases.",
+    "Eventual recovery after Retry: the supplied retry-result capture shows the check in progress, not its final outcome. Help overlays and attempts to exceed 12 selections are not captured."
+  ]
+}
