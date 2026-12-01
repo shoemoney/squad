@@ -150,7 +150,9 @@ pub fn prepare(
     let saved_result_path = if source_path.is_file() {
         // Keep the spelling the user supplied (including symlinked directories).
         // Resolving /var to /private/var on macOS makes a saved path unfamiliar.
-        let source_path = source_path.to_path_buf();
+        // Make relative paths durable across a resume from another directory,
+        // without resolving symlinks in the user's chosen directory.
+        let source_path = std::path::absolute(source_path).map_err(|_| invalid())?;
         if !source_path
             .extension()
             .is_some_and(|e| e == "md" || e == "txt")
