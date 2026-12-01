@@ -247,13 +247,14 @@ fn vanished_terminal_io(_: &io::Error) -> bool {
 }
 
 /// Inspect hangup independently of Crossterm: its Unix reader can retry EOF
-/// forever inside a single poll call. Polling no requested events still reports
-/// HUP/ERR/NVAL and does not consume input or wake for ordinary keystrokes.
+/// forever inside a single poll call. Request readability without consuming
+/// input: Darwin only reports a PTY hangup when an event is requested. Ignore
+/// ordinary readability so queued keystrokes never count as disconnection.
 #[cfg(unix)]
 pub(crate) fn input_disconnected() -> bool {
     use rustix::event::{PollFd, PollFlags, Timespec, poll};
     let stdin = io::stdin();
-    let mut fds = [PollFd::new(&stdin, PollFlags::empty())];
+    let mut fds = [PollFd::new(&stdin, PollFlags::IN)];
     poll(&mut fds, Some(&Timespec::default())).is_ok()
         && fds[0]
             .revents()

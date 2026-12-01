@@ -8,7 +8,7 @@ All notable changes to Squad will be documented in this file, following
 
 ### 0.8.0 (unreleased)
 
-- Support Darwin terminal-loss fixtures without TIOCNOTTY, use native wizard config paths, and preserve the user's saved-plan directory spelling.
+- Detect macOS terminal loss during startup as well as room use; support Darwin terminal-loss fixtures without TIOCNOTTY, use native wizard config paths, and preserve the user's saved-plan directory spelling.
 - Fix BSD shell portability in the offline launcher and soak script; release provider fixture reactors at fixture teardown and warn about small open-file limits with a shell fix.
 - Document the macOS gate runner and its bounded reusable build cache.
 
