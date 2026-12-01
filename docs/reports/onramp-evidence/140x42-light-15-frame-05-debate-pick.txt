@@ -1,22 +1,22 @@
- SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
-Free models: no charge
-ernie · FREE         ▌flint · complete
-idle W0 L0           ▌  SOURCE_recursive/flint-v1.0:free
-28 tok · $0.000      ▌
-super · FREE         ▌nano · complete
-idle W0 L0           ▌  SOURCE_nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
-28 tok · $0.000      ▌
-ultra · FREE         ▌ernie · complete
-idle W0 L0           ▌  SOURCE_baidu/ernie-5.5-flash-preview:free
-28 tok · $0.000      ▌
-lightning · FREE     ▌super · complete
-idle W0 L0           ▌  SOURCE_nvidia/nemotron-3.5-super-vl:free
-28 tok · $0.000      ▌
-gemma · FREE         ▌ultra · complete
+ SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b, judge
+Free models · no spend · request limits apply
+ernie · FREE         ▌ultra · complete
 idle W0 L0           ▌  SOURCE_nvidia/nemotron-3-ultra-550b-a55b:free
 28 tok · $0.000      ▌
-particle · FREE      ▌gemma · complete
+super · FREE         ▌lightning · complete
+idle W0 L0           ▌  SOURCE_nvidia/nemotron-3.5-lightning:free
+28 tok · $0.000      ▌
+ultra · FREE         ▌gemma · complete
 idle W0 L0           ▌  SOURCE_google/gemma-4-31b-it:free
+28 tok · $0.000      ▌
+lightning · FREE     ▌particle · complete
+idle W0 L0           ▌  SOURCE_particle-ai/particle-1:free
+28 tok · $0.000      ▌
+gemma · FREE         ▌flint · complete
+idle W0 L0           ▌  SOURCE_recursive/flint-v1.0:free
+28 tok · $0.000      ▌
+particle · FREE      ▌nano · complete
+idle W0 L0           ▌  SOURCE_nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
 28 tok · $0.000      ▌
 flint · FREE         ▌gemma_26b · complete
 idle W0 L0           ▌  SOURCE_google/gemma-4-26b-a4b-it:free

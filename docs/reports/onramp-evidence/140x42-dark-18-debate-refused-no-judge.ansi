@@ -1,5 +1,5 @@
-[2m SQUAD · FREE: super, lightning
-[0mFree models: no charge
+[2m SQUAD · FREE: super, lightning, judge
+[0mFree models · no spend · request limits apply
 [1m[38;2;224;130;90msuper · FREE        [0m │[1mme · complete
 [0;2midle W0 L0[0m           │  Compare designs @judge
 [2m28 tok · $0.000     [0m
@@ -12,7 +12,7 @@
                      [38;2;224;130;90m│[1mDEBATE
 [0m                     [38;2;224;130;90m│[39m  Failed
                      [38;2;224;130;90m│[39m  A debate needs a judge that is not debating.
-                     [38;2;224;130;90m│[39m  Add a third model with /models.
+                     [38;2;224;130;90m│[39m  Chat works with two. Retry the scan in /models, or add credits. Draft kept for editing.
                      [38;2;224;130;90m│[39m  /save · /export debate · F7 details
                      [38;2;224;130;90m [39m
 
@@ -31,12 +31,12 @@
 
 
 
+
+
+
+
 [1m[38;2;255;210;63mdebate · Failed · No verdict produced[0m
 [38;2;255;210;63m/save · /export debate · F7 details · Esc dismiss[39m
-A debate needs a judge that is not debating. Add a third model with /models.
-Next: Open /models, tick a third model, then run the debate again.
-
-[38;2;255;210;63mEsc close
-[1m─ Input · To squad · quotes 0 [0;2m──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+[1m[38;2;255;210;63m─ Input · To squad · quotes 0 [0;2m──────────────────────────────────────────────────────────────────────────────────────────────────────────────
 [0m> @super @lightning
 [2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

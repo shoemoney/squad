@@ -381,21 +381,33 @@ pub async fn run(
         }
         let mut include_paid = false;
         if !free_only {
+            let mut estimate_env = environment.clone();
+            estimate_env.insert("OPENROUTER_API_KEY".into(), key.clone());
+            let config = accepted_scan_config(options, &estimate_env, existing)?;
+            let estimate = paid_scan_estimate(&base, &key, config.budget.daily_max_usd).await;
             let mut scan_help = false;
             loop {
                 let theme = setup_theme(guard.capabilities().background);
-                terminal.draw(|f|{
-                    let body = squad_tui::wizard::frame(&theme, f.area(), f.buffer_mut(), "Squad setup · 2 of 3 · Scan models before choosing", &[("f","Check free models"),("a","Include paid models"),("Esc","Back to key"),("q","Quit"),("?","Help")]);
-                    Paragraph::new(vec![
-                        ratatui::text::Line::from("Squad asks each model for a short reply, so you only choose ones that work."),
-                        ratatui::text::Line::from(""),
-                        ratatui::text::Line::from(vec![ratatui::text::Span::styled("f  ", theme.chrome()), ratatui::text::Span::raw("Check the free models "), ratatui::text::Span::styled("(no charge)", theme.quiet_chrome())]),
-                        ratatui::text::Line::from(vec![ratatui::text::Span::styled("a  ", theme.chrome()), ratatui::text::Span::raw("Check paid models too "), ratatui::text::Span::styled("(tiny test messages are billed; your daily budget applies)", theme.quiet_chrome())]),
-                        ratatui::text::Line::from(""),
-                        ratatui::text::Line::styled("No paid model is called unless you choose a.", theme.quiet_chrome()),
-                    ]).wrap(Wrap{trim:false}).render(body,f.buffer_mut());
-                    if scan_help {squad_tui::widgets::help::render_themed(&squad_tui::widgets::help::HelpState::new(squad_tui::help::HelpContext::ScanConsent),f.area(),f.buffer_mut(),&theme);}
-                }).map_err(|_|"Cannot draw setup.")?;
+                terminal
+                    .draw(|f| {
+                        squad_tui::wizard::render_scan_consent(
+                            &theme,
+                            f.area(),
+                            f.buffer_mut(),
+                            &estimate,
+                        );
+                        if scan_help {
+                            squad_tui::widgets::help::render_themed(
+                                &squad_tui::widgets::help::HelpState::new(
+                                    squad_tui::help::HelpContext::ScanConsent,
+                                ),
+                                f.area(),
+                                f.buffer_mut(),
+                                &theme,
+                            );
+                        }
+                    })
+                    .map_err(|_| "Cannot draw setup.")?;
                 let input = next_event(&mut guard, &mut pending)
                     .await
                     .map_err(|_| "Cannot read setup input.")?;
@@ -642,6 +654,43 @@ fn accepted_scan_config(
     })
 }
 
+/// Bound all paid startup probes using the provider's catalog prices. An alias
+/// may resolve anywhere, so use the highest catalog price rather than guess its target.
+fn scan_estimate(catalog: &squad_agents::resolver::Catalog, budget: f64) -> Option<f64> {
+    let maximum = catalog
+        .values()
+        .map(|m| {
+            let p = squad_store::accounting::CatalogPrices::for_model(
+                &m.id,
+                &m.pricing,
+                &m.supported_parameters,
+            )
+            .ok()?;
+            // Alias identity: 16 tokens, possible 2048-token retry; ping: up to 2048.
+            Some(p.cost(32, 16) + p.cost(32, 2048) + p.cost(32, 2048))
+        })
+        .collect::<Option<Vec<_>>>()?
+        .into_iter()
+        .reduce(f64::max)?;
+    Some((maximum * squad_protocol::config::DEFAULT_MODELS.len() as f64).min(budget))
+}
+
+async fn paid_scan_estimate(base: &str, key: &str, budget: f64) -> String {
+    let catalog = async {
+        let client = squad_agents::openrouter::OpenRouterClient::new(base, key).ok()?;
+        let value = client.fetch_catalog().await.ok()?;
+        squad_agents::resolver::normalize_catalog(value).ok()
+    }
+    .await;
+    match catalog.as_ref().and_then(|c| scan_estimate(c, budget)) {
+        Some(estimate) => format!(
+            "Scan: about ${:.2} at most at current prices. Daily budget: ${budget:.2}.",
+            (estimate * 100.0).ceil() / 100.0
+        ),
+        None => format!("Scan price unavailable; daily budget limits it to ${budget:.2}."),
+    }
+}
+
 /// Select a scanned judge without adding it to the speaking roster.
 pub fn debate_judge(picker: &Picker) -> Option<(&str, Option<String>)> {
     let selected: Vec<_> = picker
@@ -660,24 +709,48 @@ pub fn debate_judge(picker: &Picker) -> Option<(&str, Option<String>)> {
     let outside = |id: &str| !selected.iter().any(|c| matches(c, id));
     let eligible = |r: &&PingResult| r.ok && r.price_known && (!picker.free_only || r.free);
     let recommended = picker.judge.as_ref().filter(eligible);
-    let spare = recommended.filter(|r| outside(&r.model)).or_else(|| {
-        picker
-            .results
-            .iter()
-            .filter(eligible)
-            .find(|r| outside(&r.model))
-    });
-    let judge = spare
-        .or(recommended)
+    let free_spare = picker
+        .results
+        .iter()
+        .filter(eligible)
+        .find(|r| r.free && outside(&r.model));
+    let judge_result = free_spare
+        .or(recommended.filter(|r| r.free))
+        .or_else(|| picker.results.iter().filter(eligible).find(|r| r.free))
+        // Paid judges require an explicitly ticked paid model.
+        .or_else(|| {
+            picker
+                .results
+                .iter()
+                .filter(eligible)
+                .find(|r| selected.iter().any(|c| matches(c, &r.model)))
+        });
+    let judge = judge_result
         .map(|r| r.model.as_str())
         .or_else(|| selected.first().map(|c| c.id.as_str()))?;
-    let notice = outside(judge).then(|| {
+    let distinct = picker
+        .results
+        .iter()
+        .filter(eligible)
+        .map(|r| &r.model)
+        .collect::<std::collections::BTreeSet<_>>()
+        .len();
+    let notice = (outside(judge) || distinct >= 3).then(|| {
         let nick = picker
             .candidates
             .iter()
             .find(|c| matches(c, judge))
             .map_or(judge, |c| c.nick.as_str());
-        format!("{nick} will judge debates; it is not in the room")
+        let tier = if judge_result.is_some_and(|r| r.free) {
+            "FREE"
+        } else {
+            "PAID"
+        };
+        if outside(judge) {
+            format!("{nick} will judge debates; it is not in the room ({tier})")
+        } else {
+            format!("Debate judge: {nick} ({tier})")
+        }
     });
     Some((judge, notice))
 }
@@ -998,7 +1071,28 @@ mod alias_judge_recheck {
         assert_eq!(judge, "fixture/m2");
         assert_eq!(
             notice.as_deref(),
-            Some("m2 will judge debates; it is not in the room")
+            Some("m2 will judge debates; it is not in the room (FREE)")
         );
+    }
+}
+
+#[cfg(test)]
+mod scan_price_tests {
+    use super::*;
+    #[test]
+    fn estimate_covers_identity_retry_ping_and_fixed_fees() {
+        let model = squad_agents::resolver::Model {
+            id: "paid/test".into(),
+            context_length: 10000,
+            output_limit: 4096,
+            supported_parameters: vec![],
+            reasoning_efforts: vec![],
+            pricing: serde_json::json!({"prompt":"0.000001","completion":"0.000002","request":"0.001"}),
+        };
+        let catalog = BTreeMap::from([(model.id.clone(), model)]);
+        let expected = 7.0 * (96.0 * 0.000001 + 4112.0 * 0.000002 + 0.003);
+        assert!((scan_estimate(&catalog, 150.0).unwrap() - expected).abs() < 1e-9);
+        assert_eq!(scan_estimate(&catalog, 0.01), Some(0.01));
+        assert_eq!(scan_estimate(&BTreeMap::new(), 150.0), None);
     }
 }

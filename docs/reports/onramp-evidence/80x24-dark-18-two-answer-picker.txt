@@ -1,23 +1,23 @@
 ┏ Squad setup · 3 of 3 · Choose models ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ FREE  no cost; limited and not always reliable                               ┃
-┃ > [ ] ernie      FREE ✗ not found     smartest free one                      ┃
-┃   [x] super      FREE ✓ ok            reads images and video                 ┃
-┃   [ ] ultra      FREE ✗ not found     big open model, popular                ┃
-┃   [x] lightning  FREE ✓ ok            open model, fast                       ┃
-┃   [ ] gemma      FREE ✗ not found     Google open model, good chat           ┃
-┃   [ ] particle   FREE ✗ not found     new, quick, lightly tested             ┃
-┃   [ ] flint      FREE ✗ not found     built for coding                       ┃
-┃   [ ] nano       FREE ✗ not found     nemotron-3-nano-omni-30b-a3b-reasoning ┃
-┃   [ ] gemma_26b  FREE ✗ not found     gemma-4-26b-a4b-it                     ┃
+┃ > [ ] ernie          FREE ✗ not found     smartest free one                  ┃
+┃   [x] super          FREE ✓ ok            reads images and video             ┃
+┃   [ ] ultra          FREE ✗ not found     big open model, popular            ┃
+┃   [x] lightning      FREE ✓ ok            open model, fast                   ┃
+┃   [ ] gemma          FREE ✗ not found     Google open model, good chat       ┃
+┃   [ ] particle       FREE ✗ not found     new, quick, lightly tested         ┃
+┃   [ ] flint          FREE ✗ not found     built for coding                   ┃
+┃   [ ] nano           FREE ✗ not found     open model, small and fast         ┃
+┃   [ ] gemma_26b      FREE ✗ not found     open model, smart                  ┃
 ┃ PAID  need credits on your OpenRouter account                                ┃
-┃   [ ] claude     PAID ○ needs credits claude-opus-latest                     ┃
-┃   [ ] fable      PAID ○ needs credits claude-fable-latest                    ┃
-┃   [ ] openai     PAID ○ needs credits gpt-sol-latest                         ┃
-┃   [ ] gemini     PAID ○ needs credits gemini-4-neon                          ┃
+┃   [ ] claude         PAID ○ needs credits strong general reasoning           ┃
+┃   [ ] fable          PAID ○ needs credits built for coding                   ┃
 ┃ ernie  baidu/ernie-5.5-flash-preview:free                                    ┃
 ┃ OpenRouter has no model by this name any more. Leave it unticked.            ┃
-┃ Selected 2 of 12 (maximum 12)                           showing 1–13 of 16 ▼ ┃
+┃ Selected 2 of 12 (maximum 12)                           showing 1–11 of 16 ▼ ┃
 ┃ Using free models. Have fun, but they are limited and not reliable.          ┃
+┃ Chat works with two. Tournaments need three entrants;                        ┃
+┃ judged debates need two speakers and a separate third model.                 ┃
 ┃                                                                              ┃
 ┃ ↑/↓ Move · Space Tick · f All free · Enter Save and open · r Retry scan      ┃
 ┃ Esc Back · q Quit · ? Help                                                   ┃

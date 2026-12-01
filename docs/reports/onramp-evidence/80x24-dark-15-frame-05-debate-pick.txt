@@ -1,5 +1,5 @@
- SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, +2 more
-Free models: no charge
+ SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, +3 more
+Free models · no spend · request limits apply
 ernie · FREE     ▌gemma_26b · complete
 idle W0 L0       ▌  SOURCE_google/gemma-4-26b-a4b-it:free
 super · FREE     ▌

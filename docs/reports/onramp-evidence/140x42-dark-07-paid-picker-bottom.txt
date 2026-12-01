@@ -1,23 +1,22 @@
 ┏ Squad setup · 3 of 3 · Choose models ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ FREE  no cost; limited and not always reliable                                                                                           ┃
-┃   [x] ernie      FREE ✓ ok smartest free one                                                                                             ┃
-┃   [x] super      FREE ✓ ok reads images and video                                                                                        ┃
-┃   [x] ultra      FREE ✓ ok big open model, popular                                                                                       ┃
-┃   [x] lightning  FREE ✓ ok open model, fast                                                                                              ┃
-┃   [x] gemma      FREE ✓ ok Google open model, good chat                                                                                  ┃
-┃   [x] particle   FREE ✓ ok new, quick, lightly tested                                                                                    ┃
-┃   [x] flint      FREE ✓ ok built for coding                                                                                              ┃
-┃   [x] nano       FREE ✓ ok nemotron-3-nano-omni-30b-a3b-reasoning                                                                        ┃
-┃   [x] gemma_26b  FREE ✓ ok gemma-4-26b-a4b-it                                                                                            ┃
+┃   [x] ernie          FREE ✓ ok smartest free one                                                                                         ┃
+┃   [x] super          FREE ✓ ok reads images and video                                                                                    ┃
+┃   [x] ultra          FREE ✓ ok big open model, popular                                                                                   ┃
+┃   [x] lightning      FREE ✓ ok open model, fast                                                                                          ┃
+┃   [x] gemma          FREE ✓ ok Google open model, good chat                                                                              ┃
+┃   [x] particle       FREE ✓ ok new, quick, lightly tested                                                                                ┃
+┃   [x] flint          FREE ✓ ok built for coding                                                                                          ┃
+┃   [x] nano           FREE ✓ ok open model, small and fast                                                                                ┃
+┃   [x] gemma_26b      FREE ✓ ok open model, smart                                                                                         ┃
 ┃ PAID  each message is charged to your OpenRouter credits                                                                                 ┃
-┃   [x] claude     PAID ✓ ok claude-opus-latest                                                                                            ┃
-┃   [x] fable      PAID ✓ ok claude-fable-latest                                                                                           ┃
-┃   [x] openai     PAID ✓ ok gpt-sol-latest                                                                                                ┃
-┃   [ ] gemini     PAID ✓ ok gemini-4-neon                                                                                                 ┃
-┃   [ ] grok       PAID ✓ ok grok-latest                                                                                                   ┃
-┃   [ ] muse       PAID ✓ ok muse-wonder                                                                                                   ┃
-┃ > [ ] perplexity PAID ✓ ok sonar-pro-search                                                                                              ┃
-┃                                                                                                                                          ┃
+┃   [ ] claude         PAID ✓ ok strong general reasoning                                                                                  ┃
+┃   [ ] fable          PAID ✓ ok built for coding                                                                                          ┃
+┃   [ ] openai         PAID ✓ ok general chat and reasoning                                                                                ┃
+┃   [ ] gemini         PAID ✓ ok reads images, quick replies                                                                               ┃
+┃   [ ] grok           PAID ✓ ok general chat and reasoning                                                                                ┃
+┃   [ ] muse           PAID ✓ ok open model, creative writing                                                                              ┃
+┃ > [ ] perplexity     PAID ✓ ok searches the web                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
@@ -33,10 +32,11 @@
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃ perplexity  perplexity/sonar-pro-search                                                                                                  ┃
-┃ Answered in 363 ms.                                                                                                                      ┃
-┃ Selected 12 of 12 (maximum 12) · untick one to add another                                                                               ┃
-┃ gemini will judge debates; it is not in the room                                                                                         ┃
-┃ 3 paid models ticked: every message to them is charged to your OpenRouter credits.                                                       ┃
+┃ searches the web. Answered in 360 ms.                                                                                                    ┃
+┃ Selected 9 of 12 (maximum 12)                                                                                                            ┃
+┃ Debate judge: ernie (FREE)                                                                                                               ┃
+┃ Using free models. Have fun, but they are limited and not reliable.                                                                      ┃
+┃ Paid models answered. Tick the ones you want; each message costs money.                                                                  ┃
 ┃                                                                                                                                          ┃
 ┃ ↑/↓ Move · Space Tick · f All free · Enter Save and open · r Retry scan · Esc Back · q Quit · ? Help                                     ┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

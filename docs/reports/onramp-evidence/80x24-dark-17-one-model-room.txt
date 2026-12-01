@@ -1,8 +1,8 @@
- SQUAD · FREE: lightning
-Free models: no charge
+ SQUAD · FREE: lightning, judge
+Free models · no spend · request limits apply
 lightning · FREE ╭ Start here ─────────────────────────────────────────────────╮
 idle W0 L0       │ Key and members saved to                                    │
-                 │ /tmp/squad-onramp-u6a7nuk2/case-10/settings.conf. Only you  │
+                 │ /tmp/squad-onramp-_hgucfbu/case-11/settings.conf. Only you  │
                  │ can read it.                                                │
                  │ Ask everyone: @all <question>                               │
                  │ Ask one: @lightning …                                       │

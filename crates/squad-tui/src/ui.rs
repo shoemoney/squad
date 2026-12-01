@@ -52,6 +52,22 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
             None => format!("Next: {next}"),
         });
     }
+    // A refused debate explains the missing judge and recovery in its card.
+    if crate::help::dead_end(app) == Some(crate::help::DeadEnd::NoJudge)
+        && app
+            .session
+            .error_payload
+            .as_ref()
+            .and_then(|e| e.contest_id)
+            .and_then(|id| app.session.contests.get(&id))
+            .and_then(|v| v.state.as_ref())
+            .is_some_and(|state| {
+                matches!(state, squad_protocol::ContestState::Debate(s)
+                if s.terminal_reason.as_deref() == Some("MODEL_UNAVAILABLE"))
+            })
+    {
+        notice = None;
+    }
     // The confirm panel names the keys that answer it; saying so again underneath is noise.
     if !app.session.snapshot.preflights.is_empty()
         && notice

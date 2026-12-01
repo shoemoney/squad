@@ -982,7 +982,7 @@ fn a_judge_outside_the_room_is_named_on_the_picker_at_both_sizes() {
         let notice = notice.unwrap();
         assert_eq!(
             notice,
-            format!("{nick} will judge debates; it is not in the room")
+            format!("{nick} will judge debates; it is not in the room (FREE)")
         );
         for (width, height) in [(80, 24), (140, 42)] {
             let mut buffer =
@@ -997,13 +997,13 @@ fn a_judge_outside_the_room_is_named_on_the_picker_at_both_sizes() {
             assert!(frame.contains(&notice), "{width}x{height}: {frame}");
             assert!(frame.contains("Save and open"), "{frame}");
         }
-        // A room that holds the judge needs no line.
+        // A judge inside the room still discloses its price tier.
         picker.checked = vec![true, true, true];
         assert!(
             squad_cli::wizard::debate_judge(&picker)
                 .unwrap()
                 .1
-                .is_none()
+                .is_some_and(|n| n.contains("(FREE)"))
         );
     }
 }
@@ -1116,4 +1116,421 @@ async fn free_suffix_with_request_fee_is_shown_as_paid() {
     let mut buffer = ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, 140, 42));
     picker.render(buffer.area, &mut buffer);
     assert!(text(&buffer).contains("PAID"), "{}", text(&buffer));
+}
+
+/// Check complete sentences, rather than just an early word that could survive clipping.
+#[tokio::test]
+async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
+    use ratatui::{buffer::Buffer, layout::Rect};
+    use squad_core::ping::PingReport;
+    use squad_tui::wizard::{Tone, render_key_themed, setup_theme};
+    let area = Rect::new(0, 0, 80, 24);
+    let flatten = |buf: &Buffer| {
+        text(buf)
+            .replace(['│', '┃'], " ")
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+    };
+    let check = |buf: &Buffer, phrases: &[&str]| {
+        let rendered = flatten(buf);
+        for phrase in phrases {
+            assert!(
+                rendered.contains(phrase),
+                "Missing full line: {phrase}\n{rendered}"
+            );
+        }
+    };
+    let theme = setup_theme(None);
+    for (tone, message) in [
+        (Tone::Plain, ""),
+        (Tone::Working, "Checking key…"),
+        (Tone::Problem, "Key rejected; create or paste another key."),
+        (
+            Tone::Problem,
+            "Could not reach OpenRouter; check connectivity and retry.",
+        ),
+    ] {
+        let mut buf = Buffer::empty(area);
+        render_key_themed(&theme, area, &mut buf, 100, message, tone);
+        check(
+            &buf,
+            &[
+                message,
+                "o Open key page",
+                "Enter Check key",
+                "Esc Quit",
+                "? Help",
+                "Your key stays on this computer. Nothing is saved until you finish choosing models.",
+            ],
+        );
+    }
+    for estimate in [
+        "Scan: about $0.82 at most at current prices. Daily budget: $150.00.",
+        "Scan price unavailable; daily budget limits it to $150.00.",
+    ] {
+        let mut buf = Buffer::empty(area);
+        squad_tui::wizard::render_scan_consent(&theme, area, &mut buf, estimate);
+        check(
+            &buf,
+            &[
+                estimate,
+                "No paid model is called unless you choose a.",
+                "f Check free models",
+                "a Include paid models",
+                "Esc Back to key",
+                "q Quit",
+                "? Help",
+            ],
+        );
+    }
+    let server = offline::OfflineServer::start("ping-free", 0, 0)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let cfg = config(root.path(), &server);
+    for status in [
+        None,
+        Some(
+            "Fetched the free-model list from OpenRouter and the Squad repository: 9 free models.",
+        ),
+        Some(
+            "Could not reach the model list, so using the list that shipped with this version (9 free models). Some newer free models may be missing.",
+        ),
+    ] {
+        for detail in [
+            "waiting for ping",
+            "ok",
+            "not found",
+            "rate limited",
+            "timed out",
+            "provider error",
+        ] {
+            let mut screen = squad_tui::startup::StartupScreen::for_setup(&cfg);
+            screen.set_catalog_status(status.map(str::to_owned));
+            for agent in &cfg.agents {
+                screen.update(squad_tui::startup::SeatProgress {
+                    nick: agent.nick.to_string(),
+                    free: false,
+                    result: if detail == "ok" || detail.starts_with("waiting") {
+                        Ok(detail.into())
+                    } else {
+                        Err(detail.into())
+                    },
+                });
+            }
+            let mut buf = Buffer::empty(area);
+            screen.render(area, &mut buf, std::time::Duration::ZERO);
+            check(&buf, &["Esc Quit", "? Help"]);
+            if let Some(status) = status {
+                check(&buf, &[status]);
+            }
+        }
+    }
+    // Each result class, at the top and bottom, with zero, default, and paid selections.
+    for failure in [
+        None,
+        Some("not found"),
+        Some("no access"),
+        Some("timed out"),
+        Some("rate limited"),
+        Some("provider error"),
+        Some("no access; needs credits"),
+        Some("provider error; paid scan not approved"),
+    ] {
+        for all_failed in [false, true] {
+            let candidates = squad_protocol::roster::picker_candidates();
+            let mut models = candidates
+                .iter()
+                .map(|c| answered(&c.nick, &c.id, c.free, true))
+                .collect::<Vec<_>>();
+            if let Some(reason) = failure {
+                for (i, r) in models.iter_mut().enumerate() {
+                    if all_failed || i > 0 {
+                        r.ok = false;
+                        r.detail = reason.into();
+                    }
+                }
+            }
+            let mut picker = Picker::new(
+                candidates,
+                PingReport {
+                    models,
+                    notice: None,
+                },
+                false,
+            );
+            for selection in [0, 1, 2] {
+                if selection == 1 {
+                    picker.checked.fill(false);
+                    assert!(!picker.valid());
+                }
+                if selection == 2 {
+                    for (t, r) in picker.checked.iter_mut().zip(&picker.results) {
+                        *t = r.ok && r.price_known;
+                    }
+                    picker.message.clear();
+                }
+                for row in [0, picker.candidates.len() - 1] {
+                    picker.selected = row;
+                    let notice = squad_cli::wizard::debate_judge(&picker).and_then(|(_, n)| n);
+                    let mut buf = Buffer::empty(area);
+                    picker.render_themed_with_judge(&theme, area, &mut buf, notice.as_deref());
+                    check(&buf, &["r Retry scan", "q Quit", "? Help"]);
+                    if !picker.nothing_works() {
+                        check(&buf, &["Space Tick", "Esc Back", &picker.message]);
+                        if let Some(notice) = &notice {
+                            check(&buf, &[notice]);
+                        }
+                        if picker.results.iter().any(|r| r.ok && !r.free) {
+                            check(
+                                &buf,
+                                &[
+                                    "Paid models answered. Tick the ones you want; each message costs money.",
+                                ],
+                            );
+                        }
+                        let paid = picker
+                            .checked
+                            .iter()
+                            .zip(&picker.candidates)
+                            .filter(|(t, c)| **t && !c.free)
+                            .count();
+                        if paid > 0 {
+                            check(
+                                &buf,
+                                &[&format!(
+                                    "{paid} paid models ticked: each message costs money."
+                                )],
+                            );
+                        }
+                    } else if failure == Some("not found") {
+                        check(
+                            &buf,
+                            &[&format!(
+                                "{} models were not found: OpenRouter no longer lists them.",
+                                picker.results.len()
+                            )],
+                        );
+                    }
+                }
+            }
+        }
+    }
+    for unpriced in [false, true] {
+        let candidates = if unpriced {
+            vec![candidate("unknown", "maker/unknown", 0)]
+        } else {
+            vec![]
+        };
+        let models = candidates
+            .iter()
+            .map(|c| answered(&c.nick, &c.id, true, false))
+            .collect();
+        let picker = Picker::new(
+            candidates,
+            PingReport {
+                models,
+                notice: None,
+            },
+            true,
+        );
+        let mut buf = Buffer::empty(area);
+        picker.render(area, &mut buf);
+        check(
+            &buf,
+            &["r Retry scan", "Esc Back to change key", "q Quit", "? Help"],
+        );
+        check(
+            &buf,
+            &[if unpriced {
+                "Squad could not confirm the price of 1 model, so it cannot tell which are free and ticks none."
+            } else {
+                "Press r to fetch the list again. If it keeps happening, press Esc to check your key."
+            }],
+        );
+    }
+    for size in [2, 18] {
+        for can_continue in [false, true] {
+            let mut models: Vec<_> = (0..size)
+                .map(|i| {
+                    let mut r = answered(&format!("m{i}"), &format!("maker/m{i}"), true, true);
+                    r.ok = can_continue && i == 0;
+                    if !r.ok {
+                        r.detail = "not found".into();
+                    }
+                    r
+                })
+                .collect();
+            let mut judge = models[0].clone();
+            judge.nick = "judge".into();
+            models.push(judge);
+            let report = PingReport {
+                models,
+                notice: Some(FREE_NOTICE.into()),
+            };
+            let mut buf = Buffer::empty(area);
+            squad_tui::startup::render_ping_failure_themed(&theme, &report, area, &mut buf);
+            check(
+                &buf,
+                &[
+                    "r Retry check",
+                    "q Quit",
+                    "? Help",
+                    "not found: OpenRouter has no model by this name any more. Run squad setup and tick a replacement in the picker.",
+                ],
+            );
+            if can_continue {
+                check(&buf, &[FREE_NOTICE, "c Continue without failed members"]);
+            } else {
+                assert!(!text(&buf).contains(FREE_NOTICE));
+                check(
+                    &buf,
+                    &["Squad needs at least 1 working member and 1 working judge. Retry or quit."],
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn paid_answers_require_a_tick_and_unknown_notes_show_only_the_maker() {
+    use squad_core::ping::PingReport;
+    let mut candidates = vec![
+        candidate("free", "maker/plain:free", 0),
+        candidate("paid", "maker/raw-id-should-not-be-a-note", 1),
+    ];
+    candidates[1].free = false;
+    let models = candidates
+        .iter()
+        .map(|c| answered(&c.nick, &c.id, c.free, true))
+        .collect();
+    let mut picker = Picker::new(
+        candidates,
+        PingReport {
+            models,
+            notice: None,
+        },
+        false,
+    );
+    assert_eq!(picker.checked, [true, false]);
+    picker.selected = 0;
+    let mut buf = ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, 80, 24));
+    picker.render(buf.area, &mut buf);
+    let frame = text(&buf);
+    assert!(!frame.contains("raw-id-should-not-be-a-note"), "{frame}");
+    picker.selected = 1;
+    picker.toggle();
+    assert_eq!(picker.checked, [true, true]);
+}
+
+#[test]
+fn judge_defaults_never_enable_an_unticked_paid_model() {
+    use squad_core::ping::PingReport;
+    let mut candidates = vec![
+        candidate("free", "fixture/free", 0),
+        candidate("paid", "fixture/paid", 1),
+    ];
+    candidates[1].free = false;
+    let mut models: Vec<_> = candidates
+        .iter()
+        .map(|c| answered(&c.nick, &c.id, c.free, true))
+        .collect();
+    let mut recommended = models[1].clone();
+    recommended.nick = "judge".into();
+    models.push(recommended);
+    let mut picker = Picker::new(
+        candidates,
+        PingReport {
+            models,
+            notice: None,
+        },
+        false,
+    );
+    assert_eq!(
+        squad_cli::wizard::debate_judge(&picker).unwrap().0,
+        "fixture/free"
+    );
+    picker.results[0].ok = false;
+    picker.checked.fill(false);
+    assert!(squad_cli::wizard::debate_judge(&picker).is_none());
+    picker.selected = 1;
+    picker.toggle();
+    assert_eq!(
+        squad_cli::wizard::debate_judge(&picker).unwrap().0,
+        "fixture/paid"
+    );
+}
+
+#[test]
+fn paid_judge_is_disclosed_and_included_once_in_the_cost_count() {
+    use squad_core::ping::PingReport;
+    let candidates: Vec<_> = (0..3)
+        .map(|i| {
+            let mut c = candidate(&format!("paid{i}"), &format!("maker/paid{i}"), i);
+            c.free = false;
+            c
+        })
+        .collect();
+    let models = candidates
+        .iter()
+        .map(|c| answered(&c.nick, &c.id, false, true))
+        .collect();
+    let mut picker = Picker::new(
+        candidates,
+        PingReport {
+            models,
+            notice: None,
+        },
+        false,
+    );
+    assert_eq!(picker.count(), 0);
+    picker.toggle();
+    let (_, notice) = squad_cli::wizard::debate_judge(&picker).unwrap();
+    let notice = notice.unwrap();
+    assert_eq!(notice, "Debate judge: paid0 (PAID)");
+    let mut buf = ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, 80, 24));
+    picker.render_themed_with_judge(
+        &squad_tui::wizard::setup_theme(None),
+        buf.area,
+        &mut buf,
+        Some(&notice),
+    );
+    let frame = text(&buf);
+    assert!(
+        frame.contains("1 paid model (includes paid judge): each message costs money."),
+        "{frame}"
+    );
+    assert!(!frame.contains("2 paid models"), "{frame}");
+}
+
+#[test]
+fn two_model_warning_counts_concrete_models_instead_of_alias_rows() {
+    use squad_core::ping::PingReport;
+    let candidates: Vec<_> = (0..3)
+        .map(|i| candidate(&format!("m{i}"), &format!("~maker/m{i}"), i))
+        .collect();
+    let models = candidates
+        .iter()
+        .enumerate()
+        .map(|(i, c)| {
+            answered(
+                &c.nick,
+                if i < 2 { "maker/same" } else { "maker/other" },
+                true,
+                true,
+            )
+        })
+        .collect();
+    let picker = Picker::new(
+        candidates,
+        PingReport {
+            models,
+            notice: None,
+        },
+        true,
+    );
+    let mut buf = ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, 80, 24));
+    picker.render(buf.area, &mut buf);
+    assert!(text(&buf).contains("Chat works with two. Tournaments need three entrants;"));
 }

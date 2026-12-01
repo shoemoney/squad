@@ -1,0 +1,42 @@
+┏ Model check needs attention ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃   [ ] ernie          FREE ✗ not found                                                                                                    ┃
+┃   [ ] super          FREE ✗ no access                                                                                                    ┃
+┃   [ ] ultra          FREE ✗ error                                                                                                        ┃
+┃   [ ] lightning      FREE ✗ busy                                                                                                         ┃
+┃   [ ] gemma          FREE ✗ error                                                                                                        ┃
+┃   [ ] particle       FREE ✗ error                                                                                                        ┃
+┃   [ ] flint          FREE ✗ error                                                                                                        ┃
+┃   [ ] nano           FREE ✗ error                                                                                                        ┃
+┃   [ ] gemma_26b      FREE ✗ error                                                                                                        ┃
+┃   [ ] judge          FREE ✗ not found                                                                                                    ┃
+┃                                                                                                                                          ┃
+┃ not found: OpenRouter has no model by this name any more. Run squad setup and tick a replacement in the picker.                          ┃
+┃ no access: OpenRouter would not let your key use this model. Run squad setup and tick a replacement in the picker.                       ┃
+┃ error: OpenRouter returned an error for this model. Run squad setup and tick a replacement in the picker.                                ┃
+┃ busy: OpenRouter says this model is busy (rate limited) right now. Check again in a minute.                                              ┃
+┃                                                                                                                                          ┃
+┃ Squad needs at least 1 working member and 1 working judge. Retry or quit.                                                                ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃ r Retry check · q Quit · ? Help                                                                                                          ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

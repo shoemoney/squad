@@ -1,6 +1,6 @@
 # On-ramp evidence
 
-Product commit: `c79637da0338d59c3b730622cddd3d8eb09ed8e4`.
+Product commit: `9024946dd6374a3477d34fffd1c9dcfda6dcfeaa`.
 
 All answers and charges are synthetic. Each independent case starts in a fresh HOME/data; later-run cases first complete genuine setup in that same disposable home. No inherited credentials or settings. Keys are in index.json in exact order; paste placeholders name the two fixed synthetic values in the driver. PNGs are actual private X11 xterm window captures, not text rendered to images.
 
@@ -23,10 +23,14 @@ All answers and charges are synthetic. Each independent case starts in a fresh H
 | 07-paid-scan-consent | 80x24 dark | REACHED | [txt](80x24-dark-07-paid-scan-consent.txt) [png](80x24-dark-07-paid-scan-consent.png) [ansi](80x24-dark-07-paid-scan-consent.ansi) |  |
 | 07-paid-picker | 80x24 dark | REACHED | [txt](80x24-dark-07-paid-picker.txt) [png](80x24-dark-07-paid-picker.png) [ansi](80x24-dark-07-paid-picker.ansi) |  |
 | 07-paid-picker-bottom | 80x24 dark | REACHED | [txt](80x24-dark-07-paid-picker-bottom.txt) [png](80x24-dark-07-paid-picker-bottom.png) [ansi](80x24-dark-07-paid-picker-bottom.ansi) |  |
+| 07-paid-explicit-tick | 80x24 dark | REACHED | [txt](80x24-dark-07-paid-explicit-tick.txt) [png](80x24-dark-07-paid-explicit-tick.png) [ansi](80x24-dark-07-paid-explicit-tick.ansi) |  |
 | 07-paid-default-room | 80x24 dark | REACHED | [txt](80x24-dark-07-paid-default-room.txt) [png](80x24-dark-07-paid-default-room.png) [ansi](80x24-dark-07-paid-default-room.ansi) |  |
 | 08-dead-and-rate-limited | 80x24 dark | REACHED | [txt](80x24-dark-08-dead-and-rate-limited.txt) [png](80x24-dark-08-dead-and-rate-limited.png) [ansi](80x24-dark-08-dead-and-rate-limited.ansi) |  |
 | 08-dead-and-rate-limited-bottom | 80x24 dark | REACHED | [txt](80x24-dark-08-dead-and-rate-limited-bottom.txt) [png](80x24-dark-08-dead-and-rate-limited-bottom.png) [ansi](80x24-dark-08-dead-and-rate-limited-bottom.ansi) |  |
 | 10-all-models-fail | 80x24 dark | REACHED | [txt](80x24-dark-10-all-models-fail.txt) [png](80x24-dark-10-all-models-fail.png) [ansi](80x24-dark-10-all-models-fail.ansi) |  |
+| 19-paid-only-consent | 80x24 dark | REACHED | [txt](80x24-dark-19-paid-only-consent.txt) [png](80x24-dark-19-paid-only-consent.png) [ansi](80x24-dark-19-paid-only-consent.ansi) |  |
+| 19-paid-only-picker | 80x24 dark | REACHED | [txt](80x24-dark-19-paid-only-picker.txt) [png](80x24-dark-19-paid-only-picker.png) [ansi](80x24-dark-19-paid-only-picker.ansi) |  |
+| 19-paid-only-explicit-tick | 80x24 dark | REACHED | [txt](80x24-dark-19-paid-only-explicit-tick.txt) [png](80x24-dark-19-paid-only-explicit-tick.png) [ansi](80x24-dark-19-paid-only-explicit-tick.ansi) |  |
 | 09-too-few-ticked | 80x24 dark | REACHED | [txt](80x24-dark-09-too-few-ticked.txt) [png](80x24-dark-09-too-few-ticked.png) [ansi](80x24-dark-09-too-few-ticked.ansi) |  |
 | 16-two-models-judge-outside | 80x24 dark | REACHED | [txt](80x24-dark-16-two-models-judge-outside.txt) [png](80x24-dark-16-two-models-judge-outside.png) [ansi](80x24-dark-16-two-models-judge-outside.ansi) |  |
 | 16-two-models-room | 80x24 dark | REACHED | [txt](80x24-dark-16-two-models-room.txt) [png](80x24-dark-16-two-models-room.png) [ansi](80x24-dark-16-two-models-room.ansi) |  |
@@ -35,6 +39,7 @@ All answers and charges are synthetic. Each independent case starts in a fresh H
 | 17-one-model-room | 80x24 dark | REACHED | [txt](80x24-dark-17-one-model-room.txt) [png](80x24-dark-17-one-model-room.png) [ansi](80x24-dark-17-one-model-room.ansi) |  |
 | 18-two-answer-picker | 80x24 dark | REACHED | [txt](80x24-dark-18-two-answer-picker.txt) [png](80x24-dark-18-two-answer-picker.png) [ansi](80x24-dark-18-two-answer-picker.ansi) |  |
 | 18-debate-refused-no-judge | 80x24 dark | REACHED | [txt](80x24-dark-18-debate-refused-no-judge.txt) [png](80x24-dark-18-debate-refused-no-judge.png) [ansi](80x24-dark-18-debate-refused-no-judge.ansi) |  |
+| 20-mixed-scan-failures | 80x24 dark | REACHED | [txt](80x24-dark-20-mixed-scan-failures.txt) [png](80x24-dark-20-mixed-scan-failures.png) [ansi](80x24-dark-20-mixed-scan-failures.ansi) |  |
 | 04-catalog-offline | 80x24 dark | REACHED | [txt](80x24-dark-04-catalog-offline.txt) [png](80x24-dark-04-catalog-offline.png) [ansi](80x24-dark-04-catalog-offline.ansi) |  |
 | 04-catalog-rejected | 80x24 dark | REACHED | [txt](80x24-dark-04-catalog-rejected.txt) [png](80x24-dark-04-catalog-rejected.png) [ansi](80x24-dark-04-catalog-rejected.ansi) |  |
 | 04-catalog-unchanged | 80x24 dark | REACHED | [txt](80x24-dark-04-catalog-unchanged.txt) [png](80x24-dark-04-catalog-unchanged.png) [ansi](80x24-dark-04-catalog-unchanged.ansi) |  |
@@ -88,10 +93,14 @@ All answers and charges are synthetic. Each independent case starts in a fresh H
 | 07-paid-scan-consent | 140x42 dark | REACHED | [txt](140x42-dark-07-paid-scan-consent.txt) [png](140x42-dark-07-paid-scan-consent.png) [ansi](140x42-dark-07-paid-scan-consent.ansi) |  |
 | 07-paid-picker | 140x42 dark | REACHED | [txt](140x42-dark-07-paid-picker.txt) [png](140x42-dark-07-paid-picker.png) [ansi](140x42-dark-07-paid-picker.ansi) |  |
 | 07-paid-picker-bottom | 140x42 dark | REACHED | [txt](140x42-dark-07-paid-picker-bottom.txt) [png](140x42-dark-07-paid-picker-bottom.png) [ansi](140x42-dark-07-paid-picker-bottom.ansi) |  |
+| 07-paid-explicit-tick | 140x42 dark | REACHED | [txt](140x42-dark-07-paid-explicit-tick.txt) [png](140x42-dark-07-paid-explicit-tick.png) [ansi](140x42-dark-07-paid-explicit-tick.ansi) |  |
 | 07-paid-default-room | 140x42 dark | REACHED | [txt](140x42-dark-07-paid-default-room.txt) [png](140x42-dark-07-paid-default-room.png) [ansi](140x42-dark-07-paid-default-room.ansi) |  |
 | 08-dead-and-rate-limited | 140x42 dark | REACHED | [txt](140x42-dark-08-dead-and-rate-limited.txt) [png](140x42-dark-08-dead-and-rate-limited.png) [ansi](140x42-dark-08-dead-and-rate-limited.ansi) |  |
 | 08-dead-and-rate-limited-bottom | 140x42 dark | REACHED | [txt](140x42-dark-08-dead-and-rate-limited-bottom.txt) [png](140x42-dark-08-dead-and-rate-limited-bottom.png) [ansi](140x42-dark-08-dead-and-rate-limited-bottom.ansi) |  |
 | 10-all-models-fail | 140x42 dark | REACHED | [txt](140x42-dark-10-all-models-fail.txt) [png](140x42-dark-10-all-models-fail.png) [ansi](140x42-dark-10-all-models-fail.ansi) |  |
+| 19-paid-only-consent | 140x42 dark | REACHED | [txt](140x42-dark-19-paid-only-consent.txt) [png](140x42-dark-19-paid-only-consent.png) [ansi](140x42-dark-19-paid-only-consent.ansi) |  |
+| 19-paid-only-picker | 140x42 dark | REACHED | [txt](140x42-dark-19-paid-only-picker.txt) [png](140x42-dark-19-paid-only-picker.png) [ansi](140x42-dark-19-paid-only-picker.ansi) |  |
+| 19-paid-only-explicit-tick | 140x42 dark | REACHED | [txt](140x42-dark-19-paid-only-explicit-tick.txt) [png](140x42-dark-19-paid-only-explicit-tick.png) [ansi](140x42-dark-19-paid-only-explicit-tick.ansi) |  |
 | 09-too-few-ticked | 140x42 dark | REACHED | [txt](140x42-dark-09-too-few-ticked.txt) [png](140x42-dark-09-too-few-ticked.png) [ansi](140x42-dark-09-too-few-ticked.ansi) |  |
 | 16-two-models-judge-outside | 140x42 dark | REACHED | [txt](140x42-dark-16-two-models-judge-outside.txt) [png](140x42-dark-16-two-models-judge-outside.png) [ansi](140x42-dark-16-two-models-judge-outside.ansi) |  |
 | 16-two-models-room | 140x42 dark | REACHED | [txt](140x42-dark-16-two-models-room.txt) [png](140x42-dark-16-two-models-room.png) [ansi](140x42-dark-16-two-models-room.ansi) |  |
@@ -100,6 +109,7 @@ All answers and charges are synthetic. Each independent case starts in a fresh H
 | 17-one-model-room | 140x42 dark | REACHED | [txt](140x42-dark-17-one-model-room.txt) [png](140x42-dark-17-one-model-room.png) [ansi](140x42-dark-17-one-model-room.ansi) |  |
 | 18-two-answer-picker | 140x42 dark | REACHED | [txt](140x42-dark-18-two-answer-picker.txt) [png](140x42-dark-18-two-answer-picker.png) [ansi](140x42-dark-18-two-answer-picker.ansi) |  |
 | 18-debate-refused-no-judge | 140x42 dark | REACHED | [txt](140x42-dark-18-debate-refused-no-judge.txt) [png](140x42-dark-18-debate-refused-no-judge.png) [ansi](140x42-dark-18-debate-refused-no-judge.ansi) |  |
+| 20-mixed-scan-failures | 140x42 dark | REACHED | [txt](140x42-dark-20-mixed-scan-failures.txt) [png](140x42-dark-20-mixed-scan-failures.png) [ansi](140x42-dark-20-mixed-scan-failures.ansi) |  |
 | 04-catalog-offline | 140x42 dark | REACHED | [txt](140x42-dark-04-catalog-offline.txt) [png](140x42-dark-04-catalog-offline.png) [ansi](140x42-dark-04-catalog-offline.ansi) |  |
 | 04-catalog-rejected | 140x42 dark | REACHED | [txt](140x42-dark-04-catalog-rejected.txt) [png](140x42-dark-04-catalog-rejected.png) [ansi](140x42-dark-04-catalog-rejected.ansi) |  |
 | 04-catalog-unchanged | 140x42 dark | REACHED | [txt](140x42-dark-04-catalog-unchanged.txt) [png](140x42-dark-04-catalog-unchanged.png) [ansi](140x42-dark-04-catalog-unchanged.ansi) |  |

@@ -84,6 +84,9 @@ class Provider:
                 if self.path.endswith('/key') and (owner.mode == 'bad' or BAD_KEY in self.headers.get('Authorization', '')):
                     error = 401
                 if ping and owner.mode == 'all-fail': error = 404
+                if ping and owner.mode == 'scan-mixed-fail':
+                    error = 404 if 'ernie' in model else 403 if 'super' in model else 429 if 'lightning' in model else 500
+                if ping and owner.mode == 'paid-only' and model.endswith(':free'): error = 404
                 if ping and owner.mode == 'two-answer' and not any(k in model for k in ('nemotron-3.5-super', 'lightning')):
                     error = 404
                 if ping and owner.mode in ('mixed', 'failed'):
@@ -98,8 +101,8 @@ class Provider:
                 elif owner.mode == 'catalog-rejected' and self.path == '/test-catalog/catalog.json':
                     data = b'{"schema_version":999,"models":{}}'
                 elif self.path.endswith('/key'):
-                    data = json.dumps({'data': {'label': 'Offline fixture', 'is_free_tier': owner.mode != 'paid',
-                                               'limit_remaining': 100 if owner.mode == 'paid' else 0}}).encode()
+                    data = json.dumps({'data': {'label': 'Offline fixture', 'is_free_tier': owner.mode not in ('paid', 'paid-only'),
+                                               'limit_remaining': 100 if owner.mode in ('paid', 'paid-only') else 0}}).encode()
                 else:
                     connection = http.client.HTTPConnection('127.0.0.1', backend, timeout=60)
                     upstream = {'/test-catalog/models':'/api/v1/models','/test-catalog/catalog.json':'/api/v1/catalog.json'}.get(self.path,self.path)
@@ -320,14 +323,14 @@ class Capture:
     def picker(self): return self.wait(lambda t: 'Choose models' in t or 'No models answered' in t, stable=True)
     def room(self):
         return self.wait(lambda t: ('F1' in t or 'help' in t.lower()) and ('@' in t) and 'Choose models' not in t and 'Checking that each' not in t and 'Resolving' not in t and 'key' not in t[:60], timeout=35, stable=True)
-    def submit(self, paid=False, capture=False):
+    def submit(self, paid=False, capture=False, consent='07-paid-scan-consent'):
         self.send(literal=KEY)
         self.wait(lambda t: 'Key:' in t and '•' in t)
         if capture: self.shot('15-frame-01b-masked-key')
         self.send('Enter')
         if paid:
             self.wait(lambda t: 'Scan models before choosing' in t)
-            self.shot('07-paid-scan-consent')
+            self.shot(consent)
             self.send('a')
     def bootstrap(self, size, theme='dark'):
         self.provider.mode = 'free'
@@ -425,7 +428,7 @@ def small_selections(c, size):
         if refusal not in flat(c.pane()):
             c.send(literal='@super @lightning'); c.send('Enter')
         text = c.wait(lambda t: refusal in flat(t) or completed_debate(t), timeout=55, stable=True)
-        c.shot('18-debate-refused-no-judge', refusal in flat(text) and 'add a third model with /models' in flat(text),
+        c.shot('18-debate-refused-no-judge', flat(text).count(refusal) == 1 and 'retry the scan in /models' in flat(text) and 'draft kept' in flat(text) and '> @super @lightning' in flat(text),
                '' if refusal in flat(text) else 'The debate did not end with the plain refusal.')
     except TimeoutError:
         c.shot('18-debate-refused-no-judge', False, 'No refusal screen appeared.')
@@ -511,9 +514,21 @@ def matrix(c, size, theme, full):
                 c.wait(lambda t: '>' in t, stable=True)
                 c.shot(name+'-bottom')
             if mode == 'paid':
+                c.send('Space'); c.wait(lambda t: '1 paid model ticked' in t, stable=True)
+                c.shot('07-paid-explicit-tick')
+                c.send('Space')
                 c.send('Enter'); c.room(); c.shot('07-paid-default-room')
         except TimeoutError:
             c.shot(name, False, 'Picker not reached after scan.')
+    if full:
+        p.mode = 'paid-only'
+        c.launch(size, theme); c.key_step()
+        c.submit(paid=True, consent='19-paid-only-consent'); c.picker()
+        text = c.pane()
+        c.shot('19-paid-only-picker', 'Selected 0 of 12' in text and 'Tick models first' in text)
+        for _ in range(24): c.send('Down')
+        c.send('Space'); c.wait(lambda t: 'Selected 1 of 12' in t, stable=True)
+        c.shot('19-paid-only-explicit-tick')
     p.mode = 'free'
     c.launch(size, theme)
     c.key_step()
@@ -531,6 +546,11 @@ def matrix(c, size, theme, full):
     c.wait(lambda t: 'Selected 0' in t or 'choose 1' in t)
     c.shot('09-too-few-ticked')
     small_selections(c, size)
+    state = c.bootstrap(size, theme)
+    p.mode = 'scan-mixed-fail'
+    c.launch(size, theme, state=state, flags=['-r', '--ping'])
+    text = c.wait(lambda t: 'Model check needs attention' in t, stable=True)
+    c.shot('20-mixed-scan-failures', '1 working judge. retry or quit.' in flat(text) and 'continue without' not in flat(text) and 'have fun' not in flat(text))
     p.mode = 'catalog-offline'
     c.launch(size, theme)
     c.key_step()

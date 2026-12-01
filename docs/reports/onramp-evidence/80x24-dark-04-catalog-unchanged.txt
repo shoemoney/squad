@@ -1,20 +1,20 @@
 ┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃                                    SQUAD                                     ┃
 ┃                                                                              ┃
-┃ Checking that each model answers…  10 of 10 · 0.3s                           ┃
+┃ Checking that each model answers…  0 of 10 · 0.2s                            ┃
 ┃                                                                              ┃
-┃ Model list is up to date.                                                    ┃
+┃ The free-model list is up to date: 9 free models, same as last time.         ┃
 ┃                                                                              ┃
-┃ ✓ ernie     FREE  baidu/ernie-5.5-flash-preview:free                         ┃
-┃ ✓ super     FREE  nvidia/nemotron-3.5-super-vl:free                          ┃
-┃ ✓ ultra     FREE  nvidia/nemotron-3-ultra-550b-a55b:free                     ┃
-┃ ✓ lightning FREE  nvidia/nemotron-3.5-lightning:free                         ┃
-┃ ✓ gemma     FREE  google/gemma-4-31b-it:free                                 ┃
-┃ ✓ particle  FREE  particle-ai/particle-1:free                                ┃
-┃ ✓ flint     FREE  recursive/flint-v1.0:free                                  ┃
-┃ ✓ nano      FREE  nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free         ┃
-┃ ✓ gemma_26b FREE  google/gemma-4-26b-a4b-it:free                             ┃
-┃ ✓ judge     FREE  baidu/ernie-5.5-flash-preview:free                         ┃
+┃   [ ] ernie          FREE · waiting for an answer                            ┃
+┃   [ ] super          FREE · waiting for an answer                            ┃
+┃   [ ] ultra          FREE · waiting for an answer                            ┃
+┃   [ ] lightning      FREE · waiting for an answer                            ┃
+┃   [ ] gemma          FREE · waiting for an answer                            ┃
+┃   [ ] particle       FREE · waiting for an answer                            ┃
+┃   [ ] flint          FREE · waiting for an answer                            ┃
+┃   [ ] nano           FREE · waiting for an answer                            ┃
+┃   [ ] gemma_26b      FREE · waiting for an answer                            ┃
+┃   [ ] judge          FREE · waiting for an answer                            ┃
 ┃ Using free models. Have fun, but they are limited and not reliable.          ┃
 ┃                                                                              ┃
 ┃                                                                              ┃

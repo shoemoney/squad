@@ -105,7 +105,9 @@ pub fn next_action(state: DeadEnd) -> NextAction {
             "Retry with r, continue without failed members with c when available, or quit with q."
         }
         DeadEnd::ContestFailure => "Rerun the contest.",
-        DeadEnd::NoJudge => "Open /models, tick a third model, then run the debate again.",
+        DeadEnd::NoJudge => {
+            "Chat works with two. Retry the scan in /models, or add credits. Draft kept for editing."
+        }
         DeadEnd::CancelledReply => "Send again: Up recalls it.",
         DeadEnd::Credentials => {
             "The key is wrong or revoked. Run squad doctor; check OPENROUTER_API_KEY in your selected --env-file (default .env), or environment."

@@ -31,7 +31,6 @@ pub struct SeatProgress {
 
 struct StartupSeat {
     nick: String,
-    configured: String,
     result: Option<Result<String, String>>,
 }
 
@@ -90,7 +89,19 @@ impl StartupScreen {
     pub fn new(config: &SquadConfig) -> Self {
         Self {
             notice: None,
-            free: Vec::new(),
+            free: config
+                .agents
+                .iter()
+                .filter(|a| a.model.ends_with(":free"))
+                .map(|a| a.nick.to_string())
+                .chain(
+                    config
+                        .judge
+                        .model
+                        .ends_with(":free")
+                        .then(|| "judge".to_owned()),
+                )
+                .collect(),
             catalog_status: None,
             saved: peek_saved_line(),
             setup: false,
@@ -100,12 +111,10 @@ impl StartupScreen {
                 .iter()
                 .map(|a| StartupSeat {
                     nick: a.nick.to_string(),
-                    configured: a.model.clone(),
                     result: None,
                 })
                 .chain(std::iter::once(StartupSeat {
                     nick: "judge".into(),
-                    configured: config.judge.model.clone(),
                     result: None,
                 }))
                 .collect(),
@@ -127,8 +136,12 @@ impl StartupScreen {
         self.catalog_status = status;
     }
     pub fn update(&mut self, progress: SeatProgress) {
-        if progress.free && !self.free.contains(&progress.nick) {
-            self.free.push(progress.nick.clone());
+        if progress.free {
+            if !self.free.contains(&progress.nick) {
+                self.free.push(progress.nick.clone());
+            }
+        } else {
+            self.free.retain(|nick| nick != &progress.nick);
         }
         if let Some(seat) = self
             .seats
@@ -262,25 +275,11 @@ impl StartupScreen {
         if status_height > 0 {
             y += 1;
         }
-        let nick_width = self
-            .seats
-            .iter()
-            .map(|s| s.nick.width())
-            .max()
-            .unwrap_or(4)
-            .clamp(4, 14);
+        let nick_width = 14;
         let mut rows = Vec::new();
-        for (
-            slot,
-            StartupSeat {
-                nick,
-                configured,
-                result,
-            },
-        ) in self.seats.iter().enumerate()
-        {
+        for (slot, StartupSeat { nick, result }) in self.seats.iter().enumerate() {
             let free = self.free.contains(nick);
-            let room = width.saturating_sub(2 + nick_width + 1 + 4 + 2);
+            let room = width.saturating_sub(6 + nick_width + 1 + 4 + 1 + 2);
             let (mark, mark_style, text, text_style) = match result {
                 Some(Ok(slug)) if slug.starts_with("waiting") => (
                     "·",
@@ -308,24 +307,21 @@ impl StartupScreen {
                 None => (
                     "·",
                     theme.quiet_chrome(),
-                    clip(&format!("waiting · {configured}"), room),
+                    "waiting for an answer".to_owned(),
                     theme.quiet_chrome(),
                 ),
             };
-            let badge = if free {
-                crate::wizard::free_badge(theme, true)
-            } else {
-                Span::raw("    ")
-            };
+            let badge = crate::wizard::free_badge(theme, free);
             rows.push(Line::from(vec![
-                Span::styled(format!("{mark} "), mark_style),
+                Span::raw("  [ ] "),
                 Span::styled(
                     format!("{:nick_width$} ", fit_nick(nick, nick_width)),
                     theme.author(nick, slot),
                 ),
                 badge,
-                Span::raw("  "),
-                Span::styled(text, text_style),
+                Span::raw(" "),
+                Span::styled(format!("{mark} "), mark_style),
+                Span::styled(clip(&text, room), text_style),
             ]));
         }
         let avail = usize::from(body.bottom().saturating_sub(y)).saturating_sub(free_line);
@@ -523,17 +519,14 @@ mod tests {
             seats: vec![
                 StartupSeat {
                     nick: "claude".into(),
-                    configured: "~anthropic/latest".into(),
                     result: None,
                 },
                 StartupSeat {
                     nick: "openai".into(),
-                    configured: "~openai/latest".into(),
                     result: None,
                 },
                 StartupSeat {
                     nick: "judge".into(),
-                    configured: "~fixture/judge".into(),
                     result: None,
                 },
             ],
@@ -578,9 +571,6 @@ mod tests {
                 .into_iter()
                 .map(|nick| StartupSeat {
                     nick: nick.into(),
-                    configured: format!(
-                        "vendor/{nick}-a-very-long-model-name-that-must-be-clipped:free"
-                    ),
                     result: None,
                 })
                 .collect(),
@@ -617,9 +607,11 @@ mod tests {
             .collect();
         for needle in [
             "2 of 3",
-            "✓ ernie",
+            "ernie",
+            "FREE ✓ answered (12 ms)",
             "answered (12 ms)",
-            "✗ super",
+            "super",
+            "FREE ✗ not found",
             "not found",
             "waiting",
             "Cannot fetch model list",
@@ -628,6 +620,24 @@ mod tests {
         }
         // Setup's own screen never claims a save that has not happened yet.
         assert!(!text.contains("saved to"));
+        // Resolved prices replace a free hint, including a later paid result.
+        screen.update(SeatProgress {
+            free: false,
+            nick: "ernie".into(),
+            result: Ok("ok (12 ms)".into()),
+        });
+        terminal
+            .draw(|frame| screen.render(frame.area(), frame.buffer_mut(), Duration::ZERO))
+            .unwrap();
+        let row = terminal
+            .backend()
+            .buffer()
+            .content
+            .chunks(80)
+            .map(|row| row.iter().map(|c| c.symbol()).collect::<String>())
+            .find(|row| row.contains("ernie"))
+            .unwrap();
+        assert!(row.contains("PAID ✓ answered"), "{row}");
     }
 }
 
@@ -673,46 +683,44 @@ pub fn render_ping_failure_themed(
             kinds.push(kind);
         }
     }
-    let nick_width = report
-        .models
-        .iter()
-        .map(|m| m.nick.width())
-        .max()
-        .unwrap_or(4)
-        .clamp(4, 14);
+    let nick_width = 14;
     let row = |slot: usize, model: &squad_core::ping::PingResult| {
         let (mark, style, text) = match model.failure() {
             None => ("✓", theme.success(), "answered".to_owned()),
             Some(kind) => ("✗", theme.error(), kind.short().to_owned()),
         };
         Line::from(vec![
-            Span::styled(format!("{mark} "), style),
+            Span::raw(format!("  [{}] ", if model.ok { "x" } else { " " })),
             Span::styled(
                 format!("{:nick_width$} ", fit_nick(&model.nick, nick_width)),
                 theme.author(&model.nick, slot),
             ),
-            if model.free {
-                crate::wizard::free_badge(theme, true)
-            } else {
-                Span::raw("    ")
-            },
-            Span::raw("  "),
+            crate::wizard::free_badge(theme, model.free),
+            Span::raw(" "),
+            Span::styled(format!("{mark} "), style),
             Span::styled(text, if model.ok { Style::default() } else { style }),
         ])
     };
     let mut lines: Vec<Line<'static>> = Vec::new();
-    if let Some(notice) = &report.notice {
+    if can_continue && let Some(notice) = &report.notice {
         lines.push(Line::styled(notice.clone(), theme.quiet_chrome()));
         lines.push(Line::from(""));
     }
     // What happened, then the one sentence per kind. When the list would not fit, the
-    // models that answered collapse into a count; the failures always stay.
+    // models that answered collapse into a count. If even the failures would hide
+    // recovery guidance, summarize the totals; never cut off a warning or action.
     let guidance: Vec<Line<'static>> = kinds
         .iter()
         .map(|kind| {
             let next = match kind {
-                FailureKind::Busy => " Check again in a minute, or continue without it for now.",
-                FailureKind::TimedOut => " Check again, or continue without it for now.",
+                FailureKind::Busy if can_continue => {
+                    " Check again in a minute, or continue without it for now."
+                }
+                FailureKind::Busy => " Check again in a minute.",
+                FailureKind::TimedOut if can_continue => {
+                    " Check again, or continue without it for now."
+                }
+                FailureKind::TimedOut => " Check again.",
                 FailureKind::NotFound | FailureKind::NoAccess | FailureKind::Other => {
                     " Run squad setup and tick a replacement in the picker."
                 }
@@ -732,6 +740,11 @@ pub fn render_ping_failure_themed(
     let answered = report.models.iter().filter(|m| m.ok).count();
     if report.models.len() <= room {
         lines.extend(report.models.iter().enumerate().map(|(i, m)| row(i, m)));
+    } else if failed.len() + 1 > room {
+        lines.push(Line::raw(format!(
+            "{answered} models answered; {} did not.",
+            failed.len()
+        )));
     } else {
         lines.push(Line::from(vec![
             Span::styled("✓ ", theme.success()),

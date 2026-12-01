@@ -1,20 +1,20 @@
 [1m[38;2;255;210;63m┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃[0m [1m[38;2;255;210;63m                                   SQUAD[0m                                     [1m[38;2;255;210;63m┃
 ┃[0m                                                                              [1m[38;2;255;210;63m┃
-┃[0m [1m[38;2;255;210;63mChecking that each model answers…[0;2m  7 of 10 · 0.3s[0m                            [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;210;63mChecking that each model answers…[0;2m  0 of 10 · 0.2s[0m                            [1m[38;2;255;210;63m┃
 ┃[0m                                                                              [1m[38;2;255;210;63m┃
-┃[0m [2mModel list is up to date.[0m                                                    [1m[38;2;255;210;63m┃
+┃[0m [2mThe free-model list is up to date: 9 free models, same as last time.[0m         [1m[38;2;255;210;63m┃
 ┃[0m                                                                              [1m[38;2;255;210;63m┃
-┃[0m [2m· [0;1m[38;2;224;130;90mernie     [38;2;80;220;140mFREE[0m  [2mwaiting for an answer[0m                                      [1m[38;2;255;210;63m┃
-┃[0m [2m· [0;1m[38;2;167;139;250msuper     [38;2;80;220;140mFREE[0m  [2mwaiting for an answer[0m                                      [1m[38;2;255;210;63m┃
-┃[0m [2m· [0;1m[38;2;25;195;154multra     [38;2;80;220;140mFREE[0m  [2mwaiting for an answer[0m                                      [1m[38;2;255;210;63m┃
-┃[0m [1m[38;2;80;220;140m✓ [38;2;91;155;255mlightning [38;2;80;220;140mFREE[0m  nvidia/nemotron-3.5-lightning:free                         [1m[38;2;255;210;63m┃
-┃[0m [1m[38;2;80;220;140m✓ [38;2;230;233;239mgemma     [38;2;80;220;140mFREE[0m  google/gemma-4-31b-it:free                                 [1m[38;2;255;210;63m┃
-┃[0m [1m[38;2;80;220;140m✓ [38;2;255;79;163mparticle  [38;2;80;220;140mFREE[0m  particle-ai/particle-1:free                                [1m[38;2;255;210;63m┃
-┃[0m [1m[38;2;80;220;140m✓ [38;2;172;214;76mflint     [38;2;80;220;140mFREE[0m  recursive/flint-v1.0:free                                  [1m[38;2;255;210;63m┃
-┃[0m [1m[38;2;80;220;140m✓ [38;2;0;191;222mnano      [38;2;80;220;140mFREE[0m  nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free         [1m[38;2;255;210;63m┃
-┃[0m [1m[38;2;80;220;140m✓ [38;2;215;161;12mgemma_26b [38;2;80;220;140mFREE[0m  google/gemma-4-26b-a4b-it:free                             [1m[38;2;255;210;63m┃
-┃[0m [1m[38;2;80;220;140m✓ [38;2;217;136;224mjudge     [38;2;80;220;140mFREE[0m  baidu/ernie-5.5-flash-preview:free                         [1m[38;2;255;210;63m┃
+┃[0m   [ ] [1m[38;2;224;130;90mernie          [38;2;80;220;140mFREE[0m [2m· waiting for an answer[0m                            [1m[38;2;255;210;63m┃
+┃[0m   [ ] [1m[38;2;167;139;250msuper          [38;2;80;220;140mFREE[0m [2m· waiting for an answer[0m                            [1m[38;2;255;210;63m┃
+┃[0m   [ ] [1m[38;2;25;195;154multra          [38;2;80;220;140mFREE[0m [2m· waiting for an answer[0m                            [1m[38;2;255;210;63m┃
+┃[0m   [ ] [1m[38;2;91;155;255mlightning      [38;2;80;220;140mFREE[0m [2m· waiting for an answer[0m                            [1m[38;2;255;210;63m┃
+┃[0m   [ ] [1m[38;2;230;233;239mgemma          [38;2;80;220;140mFREE[0m [2m· waiting for an answer[0m                            [1m[38;2;255;210;63m┃
+┃[0m   [ ] [1m[38;2;255;79;163mparticle       [38;2;80;220;140mFREE[0m [2m· waiting for an answer[0m                            [1m[38;2;255;210;63m┃
+┃[0m   [ ] [1m[38;2;172;214;76mflint          [38;2;80;220;140mFREE[0m [2m· waiting for an answer[0m                            [1m[38;2;255;210;63m┃
+┃[0m   [ ] [1m[38;2;0;191;222mnano           [38;2;80;220;140mFREE[0m [2m· waiting for an answer[0m                            [1m[38;2;255;210;63m┃
+┃[0m   [ ] [1m[38;2;215;161;12mgemma_26b      [38;2;80;220;140mFREE[0m [2m· waiting for an answer[0m                            [1m[38;2;255;210;63m┃
+┃[0m   [ ] [1m[38;2;217;136;224mjudge          [38;2;80;220;140mFREE[0m [2m· waiting for an answer[0m                            [1m[38;2;255;210;63m┃
 ┃[0m [2mUsing free models. Have fun, but they are limited and not reliable.         [0m [1m[38;2;255;210;63m┃
 ┃[0m                                                                              [1m[38;2;255;210;63m┃
 ┃[0m                                                                              [1m[38;2;255;210;63m┃

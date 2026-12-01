@@ -993,7 +993,11 @@ async fn startup_reports_each_seat_before_the_last_probe_finishes() {
         ],
     );
     pty.wait_for("partial seat progress", |s| {
-        s.contains("✓ a ") && s.contains(MODEL) && s.contains("· b ") && s.contains("✓ judge")
+        let answered = |nick: &str| {
+            s.lines()
+                .any(|line| line.contains(&format!("{nick:14} PAID ✓")) && line.contains(MODEL))
+        };
+        answered("a") && answered("judge") && s.contains(&format!("{:14} PAID · waiting", "b"))
     });
     pty.wait_for("ready room", ready_screen);
     pty.send(b"\x03");
@@ -1400,8 +1404,8 @@ async fn wizard_all_failed_picker_has_retry_back_and_quit() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn wizard_paid_scan_needs_consent_and_enforces_twelve_seats() {
-    if pty_deadline::run_test("wizard_paid_scan_needs_consent_and_enforces_twelve_seats") {
+async fn wizard_paid_scan_needs_consent_and_defaults_to_free_seats() {
+    if pty_deadline::run_test("wizard_paid_scan_needs_consent_and_defaults_to_free_seats") {
         return;
     }
     let server = onramp_provider::OfflineServer::start("wizard-paid", 0, 0)
@@ -1424,15 +1428,15 @@ async fn wizard_paid_scan_needs_consent_and_enforces_twelve_seats() {
     pty.wait_for("paid candidates", |s| {
         s.contains("Choose models") && s.contains("PAID")
     });
-    pty.wait_for("bounded default selection", |s| {
-        s.contains("Selected 12 of 12") && s.contains("maximum 12")
+    pty.wait_for("free-only default selection", |s| {
+        s.contains("Selected 9 of 12") && s.contains("maximum 12")
     });
-    assert_eq!(pty.contents().matches("[x]").count(), 12);
-    onramp_capture("paid-default-twelve-80x24", &pty);
+    assert_eq!(pty.contents().matches("[x]").count(), 9);
+    onramp_capture("paid-default-free-only-80x24", &pty);
     // Enter on the untouched default must work; no unticking workaround.
     pty.send(b"\r");
-    pty.wait_for("room after default paid selection", |s| {
-        s.contains("PAID:") && s.contains("Input")
+    pty.wait_for("free room after approved paid scan", |s| {
+        s.contains("FREE:") && s.contains("Input")
     });
     let saved = std::fs::read_to_string(root.path().join(".config/squad/.env")).unwrap();
     assert_eq!(
@@ -1440,7 +1444,14 @@ async fn wizard_paid_scan_needs_consent_and_enforces_twelve_seats() {
             .lines()
             .filter(|l| l.starts_with("SQUAD_MODEL_"))
             .count(),
-        12
+        9
+    );
+    assert!(
+        saved
+            .lines()
+            .filter(|l| l.starts_with("SQUAD_MODEL_"))
+            .all(|l| l.ends_with(":free")),
+        "Enter alone must never save a paid chat model"
     );
     let session = squad_cli::sessions::select(&root.path().join("data"), Some(""), false).unwrap();
     let db = rusqlite::Connection::open(session.data_dir.join("squad.db")).unwrap();

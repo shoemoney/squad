@@ -48,6 +48,33 @@
     },
     "openrouter/free": {
       "hidden": true
+    },
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free": {
+      "note": "open model, small and fast"
+    },
+    "google/gemma-4-26b-a4b-it:free": {
+      "note": "open model, smart"
+    },
+    "anthropic/claude-opus-latest": {
+      "note": "strong general reasoning"
+    },
+    "anthropic/claude-fable-latest": {
+      "note": "built for coding"
+    },
+    "openai/gpt-sol-latest": {
+      "note": "general chat and reasoning"
+    },
+    "google/gemini-4-neon": {
+      "note": "reads images, quick replies"
+    },
+    "x-ai/grok-latest": {
+      "note": "general chat and reasoning"
+    },
+    "meta/muse-wonder": {
+      "note": "open model, creative writing"
+    },
+    "perplexity/sonar-pro-search": {
+      "note": "searches the web"
     }
   }
 }
