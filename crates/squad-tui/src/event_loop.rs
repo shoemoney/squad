@@ -287,12 +287,7 @@ where
         }
     };
     app.session.restore(room.state().await);
-    if app.now_what.result.is_some()
-        && app.now_what.lineage.is_none()
-        && !app.session.active_contest()
-    {
-        app.rebuild_now_what();
-    }
+    app.restore_now_what();
     app.open_start_menu();
     app.track_completed_contests();
     app.refresh_preview();

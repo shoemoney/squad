@@ -206,15 +206,6 @@ impl App {
     }
     /// Called after committed feed reduction, also on resume. Exactly once per contest.
     pub fn prepare_now_what(&mut self) -> Option<(ContestId, SaveJob)> {
-        if self
-            .now_what
-            .result
-            .as_ref()
-            .is_some_and(|result| !self.result_matches_latest_user(result.id))
-            && self.now_what.menu.take().is_some()
-        {
-            self.dirty = true;
-        }
         if self.awaiting_ack || self.now_what.saving || self.session.active_contest() {
             return None;
         }
@@ -574,15 +565,27 @@ impl App {
             self.guided.screen = guided_screen;
         }
     }
+    /// Restore a persisted menu only after receiving the authoritative room snapshot.
+    /// Explicitly opening a historical saved plan still uses rebuild_now_what.
+    pub fn restore_now_what(&mut self) {
+        if self.now_what.lineage.is_none()
+            && !self.session.active_contest()
+            && self
+                .now_what
+                .result
+                .as_ref()
+                .is_some_and(|result| self.result_matches_latest_user(result.id))
+        {
+            self.rebuild_now_what();
+        } else {
+            self.now_what.menu = None;
+            self.dirty = true;
+        }
+    }
     pub fn rebuild_now_what(&mut self) {
         let Some(result) = self.now_what.result.as_ref() else {
             return;
         };
-        if !self.result_matches_latest_user(result.id) {
-            self.now_what.menu = None;
-            self.dirty = true;
-            return;
-        }
         let good = matches!(
             result.status,
             LifecycleStatus::Complete

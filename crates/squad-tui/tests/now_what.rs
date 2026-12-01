@@ -717,12 +717,12 @@ async fn a_restored_result_never_masks_newer_chat_and_current_reply_results_stil
     commit(MessageId::new(), Some(result.id));
     app.session.restore(room.state().await);
     app.now_what.result = Some(result.clone());
-    app.rebuild_now_what();
+    app.restore_now_what();
     assert!(app.now_what.menu.is_some());
     let newer = MessageId::new();
     commit(newer, None);
     app.session.restore(room.state().await);
-    app.rebuild_now_what();
+    app.restore_now_what();
     assert!(
         app.now_what.menu.is_none(),
         "the newer chat must remain visible after resume"
@@ -732,12 +732,22 @@ async fn a_restored_result_never_masks_newer_chat_and_current_reply_results_stil
         result.id,
         "retain the saved result and provenance"
     );
+    app.rebuild_now_what();
+    assert!(
+        app.now_what.menu.is_some(),
+        "explicit historical plans remain usable"
+    );
+    app.restore_now_what();
+    assert!(
+        app.now_what.menu.is_none(),
+        "automatic resume remains guarded"
+    );
     for action in [Action::Ask, Action::Patch] {
         let mut reply = result.clone();
         reply.id = newer.to_string().parse().unwrap();
         reply.action = Some(action);
         app.now_what.result = Some(reply);
-        app.rebuild_now_what();
+        app.restore_now_what();
         assert!(
             app.now_what.menu.is_some(),
             "the current {action:?} reply still owns its menu"
@@ -784,27 +794,32 @@ async fn scripted_results_restore_without_a_user_event_but_late_updates_do_not_m
         Actor::System,
         EnvelopePayload::BassAckwardsPrdState(state.clone()),
     );
+    state.state_version = 2;
+    state.state = BassAckwardsPrdStatus::Complete;
+    state.terminal_reason = Some(Text::new("complete").unwrap());
+    room.commit(
+        Actor::System,
+        EnvelopePayload::BassAckwardsPrdState(state.clone()),
+    );
     app.session.restore(room.state().await);
     app.now_what.result = Some(result);
-    app.rebuild_now_what();
+    app.restore_now_what();
     assert!(
         app.now_what.menu.is_some(),
         "scripted admission owns its result"
     );
     message("/continue");
     app.session.restore(room.state().await);
-    app.rebuild_now_what();
+    app.restore_now_what();
     assert!(
         app.now_what.menu.is_some(),
         "workflow controls preserve the result"
     );
     message("@all a newer ordinary question");
-    state.state_version = 2;
-    state.state = BassAckwardsPrdStatus::Complete;
-    state.terminal_reason = Some(Text::new("complete").unwrap());
+    state.state_version = 3;
     room.commit(Actor::System, EnvelopePayload::BassAckwardsPrdState(state));
     app.session.restore(room.state().await);
-    app.rebuild_now_what();
+    app.restore_now_what();
     assert!(
         app.now_what.menu.is_none(),
         "late state updates cannot cover newer work"
