@@ -309,6 +309,46 @@ impl Drop for FragmentedPeer {
     }
 }
 impl FragmentedPeer {
+    /// Clock tests choose exactly when each wire fragment becomes available.
+    pub async fn controlled() -> (Self, tokio::sync::mpsc::UnboundedSender<Vec<u8>>) {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base_url = format!("http://{}/api/v1/", listener.local_addr().unwrap());
+        let requests = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let counted = requests.clone();
+        let (send, mut receive) = tokio::sync::mpsc::unbounded_channel::<Vec<u8>>();
+        let task = tokio::spawn(async move {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            if !Self::consume_request(&mut socket).await {
+                return;
+            }
+            counted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            socket.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n").await.unwrap();
+            while let Some(fragment) = receive.recv().await {
+                if socket
+                    .write_all(format!("{:x}\r\n", fragment.len()).as_bytes())
+                    .await
+                    .is_err()
+                {
+                    return;
+                }
+                if socket.write_all(&fragment).await.is_err() {
+                    return;
+                }
+                if socket.write_all(b"\r\n").await.is_err() {
+                    return;
+                }
+            }
+            let _ = socket.write_all(b"0\r\n\r\n").await;
+        });
+        (
+            Self {
+                base_url,
+                requests,
+                task,
+            },
+            send,
+        )
+    }
     pub async fn start(fragments: Vec<Vec<u8>>, pause: Duration, disconnect: bool) -> Self {
         Self::start_with_rejections(fragments, pause, disconnect, 0).await
     }

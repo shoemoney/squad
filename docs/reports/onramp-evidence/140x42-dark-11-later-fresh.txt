@@ -8,16 +8,16 @@
 ┃                                                                                                                                          ┃
 ┃ Model list is up to date.                                                                                                                ┃
 ┃                                                                                                                                          ┃
-┃   [ ] ernie          FREE ✓ answered (404 ms)                                                                                            ┃
-┃   [ ] super          FREE ✓ answered (404 ms)                                                                                            ┃
-┃   [ ] ultra          FREE ✓ answered (404 ms)                                                                                            ┃
-┃   [ ] lightning      FREE ✓ answered (404 ms)                                                                                            ┃
-┃   [ ] gemma          FREE ✓ answered (404 ms)                                                                                            ┃
-┃   [ ] particle       FREE ✓ answered (404 ms)                                                                                            ┃
-┃   [ ] flint          FREE ✓ answered (389 ms)                                                                                            ┃
-┃   [ ] nano           FREE ✓ answered (390 ms)                                                                                            ┃
-┃   [ ] gemma_26b      FREE ✓ answered (389 ms)                                                                                            ┃
-┃   [ ] judge          FREE ✓ answered (389 ms)                                                                                            ┃
+┃   [ ] ernie          FREE ✓ answered (357 ms)                                                                                            ┃
+┃   [ ] super          FREE ✓ answered (356 ms)                                                                                            ┃
+┃   [ ] ultra          FREE ✓ answered (411 ms)                                                                                            ┃
+┃   [ ] lightning      FREE ✓ answered (411 ms)                                                                                            ┃
+┃   [ ] gemma          FREE ✓ answered (411 ms)                                                                                            ┃
+┃   [ ] particle       FREE ✓ answered (411 ms)                                                                                            ┃
+┃   [ ] flint          FREE ✓ answered (404 ms)                                                                                            ┃
+┃   [ ] nano           FREE ✓ answered (352 ms)                                                                                            ┃
+┃   [ ] gemma_26b      FREE ✓ answered (360 ms)                                                                                            ┃
+┃   [ ] judge          FREE ✓ answered (359 ms)                                                                                            ┃
 ┃ Using free models. Have fun, but they are limited and not reliable.                                                                      ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃

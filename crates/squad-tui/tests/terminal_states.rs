@@ -1285,3 +1285,147 @@ async fn queued_human_command_dismissal_does_not_hide_terminal_transition() {
         assert!(app.composed.outcome_bar[0].contains("Complete"), "{mode}");
     }
 }
+
+#[tokio::test]
+async fn running_contests_never_recommend_rerunning_after_a_member_failure() {
+    use squad_tui::{
+        app::App,
+        fx::TerminalCaps,
+        help::{self, DeadEnd},
+    };
+    for (mode, status) in [
+        ("tournament", "PREFLIGHT"),
+        ("tournament", "WAITING_FOR_ENTRANTS"),
+        ("tournament", "ANSWERING"),
+        ("tournament", "JUDGING"),
+        ("tournament", "ELIMINATING"),
+        ("debate", "ROUND_RUNNING"),
+        ("rank", "RUNNING"),
+    ] {
+        let mut a = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+        a.session.snapshot.context.active_contest = Some(if mode == "rank" {
+            ContestState::Generic(GenericContestState {
+                contest_id: ContestId::new(),
+                kind: ContestKind::Rank,
+                state_version: 1,
+                status: "RUNNING".parse().unwrap(),
+                step_id: None,
+                artifact_event_ids: vec![],
+                terminal_reason: None,
+            })
+        } else {
+            state(mode, ContestId::new(), status, 1)
+        });
+        if let Some(ContestState::Tournament(s)) =
+            a.session.snapshot.context.active_contest.as_ref()
+        {
+            a.session.tournaments.insert(
+                s.contest_id,
+                squad_tui::widgets::tournament::TournamentView {
+                    rounds: vec![squad_tui::widgets::tournament::Round {
+                        number: s.round,
+                        entries: vec![squad_tui::widgets::tournament::Entry {
+                            nick: "openai".into(),
+                            status: "forfeit".into(),
+                            text: "produced no output for 90 seconds".into(),
+                        }],
+                        ..Default::default()
+                    }],
+                    ..Default::default()
+                },
+            );
+            assert_eq!(
+                help::recovery_message(&a, DeadEnd::ContestFailure),
+                "openai is out of this round; the tournament continues."
+            );
+        }
+        for dead_end in [
+            DeadEnd::ContestFailure,
+            DeadEnd::Failed,
+            DeadEnd::InvalidOutput,
+            DeadEnd::Stopped,
+            DeadEnd::Provider,
+            DeadEnd::RateLimit,
+        ] {
+            let hint = help::recovery_message(&a, dead_end);
+            assert!(
+                !hint.to_lowercase().contains("rerun"),
+                "{mode}/{status}: {hint}"
+            );
+            assert!(hint.contains("continues"), "{mode}/{status}: {hint}");
+        }
+    }
+}
+
+#[tokio::test]
+async fn footer_uses_the_running_attempts_published_limits_and_retry_status() {
+    use squad_agents::openrouter::DeadlineClass;
+    use squad_tui::{app::App, fx::TerminalCaps};
+    for class in [
+        DeadlineClass::Ordinary,
+        DeadlineClass::TournamentEntry {
+            visible_tokens: 8192,
+        },
+    ] {
+        let room = FakeRoom::default();
+        let work = WorkId::new();
+        room.commit(
+            Actor::System,
+            EnvelopePayload::WorkState(WorkStateEvent {
+                work_id: work,
+                trigger_event_id: EventId::new(),
+                target: Target::Member("openai".parse().unwrap()),
+                context_id: ContextId("main".into()),
+                attempt: 1,
+                status: WorkStatus::Running,
+                error: None,
+                debate_id: None,
+                case_id: None,
+                contest_id: None,
+            }),
+        );
+        let limits = class.footer(true);
+        room.commit(
+            Actor::System,
+            EnvelopePayload::SystemNotice(SystemNotice {
+                code: "PROVIDER_LIMITS".parse().unwrap(),
+                text: limits.clone().parse().unwrap(),
+                work_id: Some(work),
+                debate_id: None,
+                case_id: None,
+                contest_id: None,
+            }),
+        );
+        let mut a = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+        a.session.restore(room.state().await);
+        let hint = a.session.provider_wait_hint(chrono_now()).unwrap();
+        assert!(hint.contains(&limits), "{hint}");
+        assert_eq!(hint.lines().count(), 1);
+        assert!(hint.chars().count() <= 80, "{hint}");
+        assert!(!hint.contains("contest calls"));
+        assert!(hint.contains("▶ Wait") && hint.contains("/stop"));
+        let retry = "openai produced no output for 90 seconds; trying once more.";
+        room.commit(
+            Actor::System,
+            EnvelopePayload::SystemNotice(SystemNotice {
+                code: "PROVIDER_RETRY".parse().unwrap(),
+                text: retry.parse().unwrap(),
+                work_id: Some(work),
+                debate_id: None,
+                case_id: None,
+                contest_id: None,
+            }),
+        );
+        a.session.restore(room.state().await);
+        assert!(
+            a.session
+                .provider_wait_hint(chrono_now())
+                .unwrap()
+                .contains(retry)
+        );
+    }
+}
+
+fn chrono_now() -> DateTime {
+    std::time::SystemTime::now().into()
+}

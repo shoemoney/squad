@@ -132,7 +132,7 @@ fn reason(error: &TransportError) -> &'static str {
         _ => match error {
             TransportError::ModelNotFound => "not found; OpenRouter has no model with this name",
             TransportError::Deadline
-            | TransportError::FirstTokenTimeout
+            | TransportError::FirstTokenTimeout { .. }
             | TransportError::IdleTimeout => "timed out; retry or choose another model",
             _ => "provider error; retry or choose another model",
         },

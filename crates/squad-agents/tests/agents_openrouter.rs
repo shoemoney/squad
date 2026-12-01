@@ -530,7 +530,7 @@ async fn constant_first_token_and_idle_deadlines() {
     // Establish the delayed HTTP request before pausing the clock. No real wait
     // for a 90-second timer is needed, and no server readiness depends on time.
     let fake = fake::FakeOpenRouter::start().await;
-    fake.completions(vec![fake::delayed(Duration::from_secs(120))])
+    fake.completions(vec![fake::delayed(Duration::from_secs(240))])
         .await;
     let client = client(&fake);
     let task = tokio::spawn(async move {
@@ -544,13 +544,13 @@ async fn constant_first_token_and_idle_deadlines() {
     }
     tokio::time::pause();
     tokio::time::advance(Duration::from_millis(
-        squad_protocol::constants::FIRST_TOKEN_TIMEOUT_MS + 1,
+        squad_protocol::constants::REASONING_SILENT_TIMEOUT_MS + 1,
     ))
     .await;
     let events = task.await.unwrap();
     assert!(events.contains(&StreamEvent::AttemptFailed {
         attempt: 1,
-        error: TransportError::FirstTokenTimeout
+        error: TransportError::FirstTokenTimeout { seconds: 180 }
     }));
     tokio::time::resume();
 
@@ -1270,4 +1270,177 @@ async fn tournament_cooldown_beyond_the_bounded_credit_fails_at_once() {
     assert!(!complete(&events, 1));
     assert_eq!(fake.server.received_requests().await.unwrap().len(), 4);
     tokio::time::resume();
+}
+
+#[tokio::test]
+async fn thinking_and_keepalives_count_as_activity_until_the_answer() {
+    for (seconds, comments, reasoning, class) in [
+        (
+            200,
+            false,
+            true,
+            DeadlineClass::TournamentEntry {
+                visible_tokens: 8192,
+            },
+        ),
+        (
+            200,
+            true,
+            true,
+            DeadlineClass::TournamentEntry {
+                visible_tokens: 4096,
+            },
+        ),
+        (120, false, true, DeadlineClass::Ordinary),
+        (120, false, false, DeadlineClass::Ordinary),
+    ] {
+        let thinking = if comments {
+            ": provider is working\n\n".to_owned()
+        } else {
+            fake::event(json!({"choices":[{"delta":{"reasoning":"PRIVATE thinking"}}]}))
+        };
+        let answer = fake::event(
+            json!({"choices":[{"delta":{"content":"finished"},"finish_reason":"stop"}]}),
+        ) + "data: [DONE]\n\n";
+        let (peer, fragments) = fake::FragmentedPeer::controlled().await;
+        fragments.send(thinking.clone().into_bytes()).unwrap();
+        let client = OpenRouterClient::new(&peer.base_url, "fake").unwrap();
+        let mut req = request();
+        req.policy = ExecutionPolicy::SingleAttempt(class);
+        req.supports_reasoning = reasoning;
+        let (send, mut receive) = tokio::sync::mpsc::unbounded_channel();
+        let task = tokio::spawn(async move {
+            let mut stream = client.stream(req, CancellationToken::new());
+            let mut events = vec![];
+            while let Some(event) = stream.next().await {
+                if matches!(event, StreamEvent::Activity) {
+                    send.send(()).unwrap();
+                }
+                events.push(event);
+            }
+            events
+        });
+        spin_until(|| receive.try_recv().is_ok()).await;
+        tokio::time::pause();
+        // Keep the runtime busy while loopback I/O catches up so automatic clock
+        // advancement cannot skip directly to an inactivity deadline.
+        for step in 1..=seconds / 10 {
+            while receive.try_recv().is_ok() {}
+            tokio::time::advance(Duration::from_secs(10)).await;
+            assert!(!task.is_finished());
+            let fragment = if step == seconds / 10 {
+                &answer
+            } else {
+                &thinking
+            };
+            fragments.send(fragment.as_bytes().to_vec()).unwrap();
+            spin_until(|| receive.try_recv().is_ok() || task.is_finished()).await;
+        }
+        spin_until(|| task.is_finished()).await;
+        let events = task.await.unwrap();
+        assert!(
+            complete(&events, 1),
+            "{seconds}s, comments={comments}: {events:?}"
+        );
+        assert_eq!(visible(&events, 1), "finished");
+        assert!(!format!("{events:?}").contains("PRIVATE"));
+        assert_eq!(peer.requests.load(std::sync::atomic::Ordering::SeqCst), 1);
+        tokio::time::resume();
+    }
+}
+
+#[tokio::test]
+async fn silent_tournament_fails_at_90_seconds_and_names_that_limit() {
+    let fake = fake::FakeOpenRouter::start().await;
+    fake.completions(vec![fake::delayed(Duration::from_secs(240))])
+        .await;
+    let client = client(&fake);
+    let mut req = request();
+    req.policy = ExecutionPolicy::SingleAttempt(DeadlineClass::TournamentEntry {
+        visible_tokens: 8192,
+    });
+    let task = tokio::spawn(async move {
+        client
+            .stream(req, CancellationToken::new())
+            .collect::<Vec<_>>()
+            .await
+    });
+    while fake.captured_bodies().await.is_empty() {
+        tokio::task::yield_now().await;
+    }
+    tokio::time::pause();
+    tokio::time::advance(Duration::from_secs(89)).await;
+    assert!(!task.is_finished());
+    tokio::time::advance(Duration::from_secs(2)).await;
+    let events = task.await.unwrap();
+    assert!(events.contains(&StreamEvent::AttemptFailed {
+        attempt: 1,
+        error: TransportError::FirstTokenTimeout { seconds: 90 }
+    }));
+    assert_eq!(
+        TransportError::FirstTokenTimeout { seconds: 90 }.to_string(),
+        "produced no output for 90 seconds"
+    );
+    assert_eq!(fake.captured_bodies().await.len(), 1);
+    tokio::time::resume();
+}
+
+#[tokio::test]
+async fn catalog_reasoning_reply_can_think_silently_for_120_seconds() {
+    let (peer, fragments) = fake::FragmentedPeer::controlled().await;
+    let client = OpenRouterClient::new(&peer.base_url, "fake").unwrap();
+    let task = tokio::spawn(async move {
+        client
+            .stream(request(), CancellationToken::new())
+            .collect::<Vec<_>>()
+            .await
+    });
+    spin_until(|| peer.requests.load(std::sync::atomic::Ordering::SeqCst) == 1).await;
+    tokio::time::pause();
+    tokio::time::advance(Duration::from_secs(120)).await;
+    assert!(!task.is_finished());
+    let answer =
+        fake::event(json!({"choices":[{"delta":{"content":"answer"},"finish_reason":"stop"}]}))
+            + "data: [DONE]\n\n";
+    fragments.send(answer.into_bytes()).unwrap();
+    spin_until(|| task.is_finished()).await;
+    let events = task.await.unwrap();
+    assert!(complete(&events, 1), "{events:?}");
+    tokio::time::resume();
+}
+
+#[test]
+fn footer_values_are_the_enforced_policy_and_fit_80_columns() {
+    for (class, reasoning, expected) in [
+        (
+            DeadlineClass::Ordinary,
+            false,
+            "Reply≤300s/2 tries first≤300s silent≤90s idle≤30s",
+        ),
+        (
+            DeadlineClass::Ordinary,
+            true,
+            "Reply≤300s/2 tries first≤300s silent≤180s idle≤30s",
+        ),
+        (
+            DeadlineClass::TournamentEntry {
+                visible_tokens: 8192,
+            },
+            true,
+            "Entry≤600s/try +180s wait first≤600s silent≤90s idle≤30s",
+        ),
+        (
+            DeadlineClass::TournamentEntry {
+                visible_tokens: 4096,
+            },
+            true,
+            "Entry≤300s/try +180s wait first≤300s silent≤90s idle≤30s",
+        ),
+    ] {
+        let footer = class.footer(reasoning);
+        assert_eq!(footer, expected);
+        assert!(footer.contains(&format!("first≤{}s", class.first_output_ms() / 1000)));
+        assert!(footer.contains(&format!("silent≤{}s", class.silent_ms(reasoning) / 1000)));
+        assert!(format!("780s {footer} · ▶ Wait · /stop").chars().count() <= 80);
+    }
 }

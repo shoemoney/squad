@@ -127,8 +127,8 @@ pub fn failed(
     let digest = squad_store::commit::digest(&(work_id, attempt, fence, epoch, &failure))?;
     store.commit(id, serde_json::to_string(&owner)?, digest, move |tx, group| {
         let work = squad_store::work::check_fence(tx, work_id, &owner, attempt, fence, epoch, group.accepted_at)?;
-        if work.kind == WorkKind::Reply && work.round.is_some() && failure.code == ErrorCode::PROVIDER_TIMEOUT {
-            failure.text = Text::new(super::tournaments::entry_timeout_text(&work, false)).map_err(|_| StoreError::Unavailable)?;
+        if work.kind == WorkKind::Reply && work.round.is_some() && failure.code == ErrorCode::PROVIDER_TIMEOUT && failure.provider_message.is_none() {
+            failure.text = Text::new(super::tournaments::entry_timeout_text(&work)).map_err(|_| StoreError::Unavailable)?;
         }
         if failure.work_id != Some(work_id) || failure.case_id != work.case_id || failure.contest_id != work.contest_id || failure.debate_id != work.debate_id {
             return Err(super::authorization::forbidden());
@@ -139,6 +139,14 @@ pub fn failed(
         // receives a repair attempt. The shared policy still chooses the outcome.
         let budget=if matches!(work.kind,WorkKind::Judge|WorkKind::JudgeRound|WorkKind::SurveyExtract|WorkKind::SurveyReport) && failure_class!=crate::orchestrator::types::FailureClass::InvalidOutput { attempt as u8 } else {crate::orchestrator::rounds::attempt_limit(&work.kind)};
         let decision=if work.kind==WorkKind::JudgeTournament && attempt<3 { crate::orchestrator::types::AttemptDecision::Retry{work_id,next_attempt:attempt+1,repair:failure_class==crate::orchestrator::types::FailureClass::InvalidOutput} } else { crate::orchestrator::rounds::failure_policy(work_id,&work.kind,attempt,budget,repair_used,failure_class) };
+        if failure.code == ErrorCode::PROVIDER_TIMEOUT && failure.provider_message.is_some()
+            && matches!(decision, crate::orchestrator::types::AttemptDecision::Retry { repair: false, .. }) {
+            group.push(tx, envelope(id, Actor::System, vec![Recipient::Me], EnvelopePayload::SystemNotice(SystemNotice {
+                code: Text::new("PROVIDER_RETRY").expect("notice code"),
+                text: Text::new(format!("{}; retrying (attempt {}).", failure.text.as_str().trim_end_matches('.'), attempt + 1)).map_err(|_| StoreError::Unavailable)?,
+                work_id: Some(work_id), debate_id: work.debate_id, case_id: work.case_id, contest_id: work.contest_id,
+            })))?;
+        }
         if work.kind.new_mode_kind().is_some()
             && let crate::orchestrator::types::AttemptDecision::Retry {repair: needs_repair,..}=decision {
                 if needs_repair {
@@ -331,7 +339,7 @@ pub fn credit_rate_limit_wait(
         let (deadline, prior): (String, u32) = tx.query_row(
             "SELECT execution_deadline,CASE WHEN json_extract(scheduling_meta,'$.tournamentWaitAttempt')=? THEN COALESCE(json_extract(scheduling_meta,'$.tournamentWaitMs'),0) ELSE 0 END FROM work WHERE work_id=?",
             params![attempt, work_id.to_string()], |r| Ok((r.get(0)?, r.get(1)?)))?;
-        let credited = (waited_ms.min(180_000) as u32).max(prior);
+        let credited = (waited_ms.min(constants::TOURNAMENT_WAIT_CREDIT_MS) as u32).max(prior);
         let deadline: DateTime = deadline.parse().map_err(|_| StoreError::Unavailable)?;
         let deadline = deadline + chrono::Duration::milliseconds((credited - prior) as i64);
         tx.execute("UPDATE work SET execution_deadline=?,scheduling_meta=json_set(scheduling_meta,'$.tournamentWaitAttempt',?,'$.tournamentWaitMs',?) WHERE work_id=?", params![deadline.to_rfc3339(), attempt, credited, work_id.to_string()])?;

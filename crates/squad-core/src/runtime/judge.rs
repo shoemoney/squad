@@ -183,9 +183,9 @@ impl JudgeAttemptRunner for Runner {
                             }
                             squad_agents::openrouter::TransportError::Deadline
                             | squad_agents::openrouter::TransportError::IdleTimeout
-                            | squad_agents::openrouter::TransportError::FirstTokenTimeout => {
-                                ErrorCode::PROVIDER_TIMEOUT
-                            }
+                            | squad_agents::openrouter::TransportError::FirstTokenTimeout {
+                                ..
+                            } => ErrorCode::PROVIDER_TIMEOUT,
                             _ => ErrorCode::PROVIDER_ERROR,
                         };
                         return failed_with(context, &grant, code, Some(&e)).await;

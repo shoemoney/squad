@@ -78,10 +78,10 @@ pub const REASONING_HIGH_TOKENS: u32 = 8_192;
 /// Ordinary reply connection timeout in milliseconds.
 pub const CONNECT_TIMEOUT_MS: u64 = 15_000;
 
-/// Ordinary reply first token timeout in milliseconds.
+/// Default initial stream silence timeout; also bounds tiny identity probes.
 pub const FIRST_TOKEN_TIMEOUT_MS: u64 = 90_000;
 
-/// Ordinary reply idle timeout in milliseconds.
+/// Maximum gap between nonempty stream chunks after activity begins.
 pub const IDLE_TIMEOUT_MS: u64 = 30_000;
 
 /// Ordinary reply total timeout in milliseconds.
@@ -261,3 +261,18 @@ pub fn effective_effort(
 pub const TUNE_EXEC_VISIBLE_TOKENS: u32 = 1024;
 /// PRD assembly/revision output cap.
 pub const PRD_VISIBLE_TOKENS: u32 = 8192;
+
+/// A catalog reasoning model may be silent while thinking before streaming.
+pub const REASONING_SILENT_TIMEOUT_MS: u64 = 180_000;
+
+/// Plain duration shared by provider notices and failure messages.
+pub fn timeout_duration(seconds: u64) -> String {
+    if seconds.is_multiple_of(60) {
+        format!("{} minutes", seconds / 60)
+    } else {
+        format!("{seconds} seconds")
+    }
+}
+
+/// Maximum actual rate-limit waiting credited to one tournament attempt.
+pub const TOURNAMENT_WAIT_CREDIT_MS: u64 = 180_000;

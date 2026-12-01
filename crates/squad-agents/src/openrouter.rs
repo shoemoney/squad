@@ -65,7 +65,7 @@ pub enum DeadlineClass {
     TournamentEntry { visible_tokens: u32 },
 }
 impl DeadlineClass {
-    fn duration(self) -> Duration {
+    pub fn duration(self) -> Duration {
         Duration::from_millis(match self {
             Self::Executor => limits::DEBATE_TURN_DEADLINE_MS,
             Self::Ordinary => limits::TOTAL_TIMEOUT_MS,
@@ -77,6 +77,41 @@ impl DeadlineClass {
                 crate::agents::tournament::generation_timeout_ms(visible_tokens)
             }
         })
+    }
+
+    /// Once the provider is active, thinking may use the entire call budget.
+    pub fn first_output_ms(self) -> u64 {
+        self.duration().as_millis() as u64
+    }
+
+    pub fn silent_ms(self, reasoning: bool) -> u64 {
+        if matches!(self, Self::Ordinary) && reasoning {
+            limits::REASONING_SILENT_TIMEOUT_MS
+        } else {
+            limits::FIRST_TOKEN_TIMEOUT_MS
+        }
+    }
+
+    pub fn footer(self, reasoning: bool) -> String {
+        let label = match self {
+            Self::Ordinary => format!(
+                "Reply≤{}s/{} tries",
+                self.duration().as_secs(),
+                limits::REPLY_ATTEMPTS
+            ),
+            Self::TournamentEntry { .. } => format!(
+                "Entry≤{}s/try +{}s wait",
+                self.duration().as_secs(),
+                limits::TOURNAMENT_WAIT_CREDIT_MS / 1000
+            ),
+            _ => format!("Call≤{}s/try", self.duration().as_secs()),
+        };
+        format!(
+            "{label} first≤{}s silent≤{}s idle≤{}s",
+            self.first_output_ms() / 1000,
+            self.silent_ms(reasoning) / 1000,
+            limits::IDLE_TIMEOUT_MS / 1000
+        )
     }
 }
 
@@ -194,6 +229,8 @@ pub struct CompletionTokenDetails {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum StreamEvent {
+    /// Nonempty wire bytes, including private thinking and SSE comments. No payload.
+    Activity,
     ResponseMetadata {
         fields: std::collections::BTreeMap<String, Value>,
     },
@@ -265,13 +302,29 @@ pub enum TransportError {
     Provider(Option<u16>),
     Disconnected,
     EmptyResponse(EmptyResponseKind),
-    FirstTokenTimeout,
+    FirstTokenTimeout {
+        seconds: u64,
+    },
     IdleTimeout,
     Deadline,
     Cancelled,
 }
 impl fmt::Display for TransportError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        if let Self::FirstTokenTimeout { seconds } = self {
+            return write!(
+                f,
+                "produced no output for {}",
+                limits::timeout_duration(*seconds)
+            );
+        }
+        if matches!(self, Self::IdleTimeout) {
+            return write!(
+                f,
+                "sent no provider activity for {}",
+                limits::timeout_duration(limits::IDLE_TIMEOUT_MS / 1000)
+            );
+        }
         if matches!(self, Self::UnsupportedReasoning) {
             return f.write_str("MODEL_PARAMETER_UNSUPPORTED: reasoning");
         }
@@ -326,7 +379,7 @@ impl TransportError {
                     | EmptyResponseKind::ReasoningTruncated
             ) | Self::Network
                 | Self::Disconnected
-                | Self::FirstTokenTimeout
+                | Self::FirstTokenTimeout { .. }
                 | Self::IdleTimeout
                 | Self::Http(429 | 500..=599)
                 | Self::HttpMessage {
@@ -660,7 +713,7 @@ impl OpenRouterClient {
                     let prior_wait_ms = credited_wait_ms;
                     // This is the same final bound the stream can reach after
                     // consuming all remaining cooldown credit.
-                    let wait_limit = deadline + Duration::from_millis(180_000 - credited_wait_ms);
+                    let wait_limit = deadline + Duration::from_millis(limits::TOURNAMENT_WAIT_CREDIT_MS - credited_wait_ms);
                     let wait = rate_limit::wait(&key, &cancel, rate_retries.max(1), wait_limit);
                     tokio::pin!(wait);
                     if let std::task::Poll::Ready(result) = futures::poll!(wait.as_mut()) {
@@ -683,7 +736,7 @@ impl OpenRouterClient {
                                 _ = tick.tick() => None,
                             };
                             if !matches!(result, Some(Err(TransportError::Cancelled))) {
-                                let elapsed = (began.elapsed().as_millis().min(180_000) as u64 + prior_wait_ms).min(180_000);
+                                let elapsed = (began.elapsed().as_millis().min(u128::from(limits::TOURNAMENT_WAIT_CREDIT_MS)) as u64 + prior_wait_ms).min(limits::TOURNAMENT_WAIT_CREDIT_MS);
                                 if elapsed > credited_wait_ms {
                                     deadline += Duration::from_millis(elapsed - credited_wait_ms);
                                     credited_wait_ms = elapsed;
@@ -700,25 +753,28 @@ impl OpenRouterClient {
                     yield StreamEvent::AttemptFailed { attempt, error }; return;
                 }
                 yield StreamEvent::AttemptStarted { attempt };
-                let first_deadline = (Instant::now() + Duration::from_millis(limits::FIRST_TOKEN_TIMEOUT_MS)).min(deadline);
+                let first_ms = class.first_output_ms();
+                let silent_ms = class.silent_ms(request.supports_reasoning);
                 let mut retry_after = None;
                 let mut call = this.call(&body, attempt, &mut retry_after);
-                let mut activity_deadline = first_deadline;
+                let mut activity_deadline = Instant::now() + Duration::from_millis(silent_ms);
+                let mut got_activity = false;
                 let mut got_token = false;
                 let mut generation_started = false;
                 let error = loop {
                     tokio::select! {
                         biased;
                         _ = cancel.cancelled() => break TransportError::Cancelled,
-                        _ = sleep_until(deadline) => break TransportError::Deadline,
-                        _ = sleep_until(activity_deadline) => break if got_token { TransportError::IdleTimeout } else { TransportError::FirstTokenTimeout },
+                        _ = sleep_until(deadline) => break if got_token { TransportError::Deadline } else { TransportError::FirstTokenTimeout { seconds: first_ms / 1000 } },
+                        _ = sleep_until(activity_deadline) => break if got_activity { TransportError::IdleTimeout } else { TransportError::FirstTokenTimeout { seconds: silent_ms / 1000 } },
                         event = call.next() => match event {
                             Some(Ok(event)) => {
                                 generation_started |= matches!(event, StreamEvent::Metadata { .. } | StreamEvent::Usage { .. } | StreamEvent::Delta { .. } | StreamEvent::Finish { .. });
                                 if matches!(event, StreamEvent::Delta { .. }) {
                                     got_token = true;
                                 }
-                                if got_token {
+                                if matches!(event, StreamEvent::Activity) {
+                                    got_activity = true;
                                     activity_deadline = Instant::now() + Duration::from_millis(limits::IDLE_TIMEOUT_MS);
                                 }
                                 let complete = matches!(event, StreamEvent::Complete { .. });
@@ -801,6 +857,7 @@ impl OpenRouterClient {
             let mut empty_kind = EmptyResponseKind::NoContent;
             while let Some(chunk) = bytes.next().await {
                 let chunk = chunk.map_err(|_| TransportError::Network)?;
+                if !chunk.is_empty() { yield StreamEvent::Activity; }
                 for event in parser.push(&chunk)? {
                     let payload = event.data;
                     if payload == "[DONE]" {

@@ -2,7 +2,7 @@
 Free models: no charge
 ernie · FREE     ╭ Start here ─────────────────────────────────────────────────╮
 idle W0 L0       │ Key and members saved to                                    │
-super · FREE     │ /tmp/squad-onramp-_uhd1r34/case-4/settings.conf. Only you   │
+super · FREE     │ /tmp/squad-onramp-j7q8e8d9/case-4/settings.conf. Only you   │
 idle W0 L0       │ can read it.                                                │
 ultra · FREE     │ Ask everyone: @all <question>                               │
 idle W0 L0       │ Ask one: @ernie …                                           │

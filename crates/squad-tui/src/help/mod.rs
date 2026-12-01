@@ -152,6 +152,53 @@ pub fn next_action(state: DeadEnd) -> NextAction {
 pub fn recovery_message(app: &crate::app::App, dead_end: DeadEnd) -> String {
     if matches!(
         dead_end,
+        DeadEnd::ContestFailure
+            | DeadEnd::Failed
+            | DeadEnd::Stopped
+            | DeadEnd::InvalidOutput
+            | DeadEnd::Provider
+            | DeadEnd::RateLimit
+    ) && let Some(state) = app
+        .session
+        .snapshot
+        .context
+        .active_contest
+        .as_ref()
+        .filter(|s| {
+            crate::widgets::contest_status::outcome(s)
+                == crate::widgets::contest_status::RunOutcome::Running
+        })
+        .or_else(|| {
+            app.session
+                .contests
+                .values()
+                .filter_map(|c| c.state.as_ref())
+                .find(|s| {
+                    crate::widgets::contest_status::outcome(s)
+                        == crate::widgets::contest_status::RunOutcome::Running
+                })
+        })
+    {
+        if let squad_protocol::ContestState::Tournament(s) = state {
+            if let Some(entry) = app
+                .session
+                .tournaments
+                .get(&s.contest_id)
+                .and_then(|view| view.rounds.iter().rev().find(|r| r.number == s.round))
+                .and_then(|round| round.entries.iter().find(|e| e.status == "forfeit"))
+            {
+                return format!(
+                    "{} is out of this round; the tournament continues.",
+                    entry.nick
+                );
+            }
+            return "The tournament continues; remaining entries and votes are still running."
+                .into();
+        }
+        return "The contest continues; remaining work is still running.".into();
+    }
+    if matches!(
+        dead_end,
         DeadEnd::Stopped | DeadEnd::Failed | DeadEnd::InvalidOutput
     ) && let Some(id) = crate::widgets::contest_status::latest_contest(&app.session)
         && let Some(state) = app.session.contests.get(&id).and_then(|v| v.state.as_ref())

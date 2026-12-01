@@ -248,6 +248,10 @@ impl WorkExecutor for MemberExecutor {
                                 && error.retryable()
                                 && !error.rate_limited()
                             {
+                                if matches!(error, TransportError::FirstTokenTimeout { .. } | TransportError::IdleTimeout) {
+                                    provider_status(context, &grant, false,
+                                        format!("{} {error}; trying once more.", grant.work.target)).await?;
+                                }
                                 let delay =
                                     std::time::Duration::from_millis(rand::random_range(0..=1000))
                                         .max(retry_after);
@@ -269,7 +273,7 @@ impl WorkExecutor for MemberExecutor {
                                     TransportError::Cancelled => ErrorCode::WORK_CANCELLED,
                                     TransportError::Deadline
                                     | TransportError::IdleTimeout
-                                    | TransportError::FirstTokenTimeout => ErrorCode::PROVIDER_TIMEOUT,
+                                    | TransportError::FirstTokenTimeout { .. } => ErrorCode::PROVIDER_TIMEOUT,
                                     TransportError::Network => ErrorCode::PROVIDER_NETWORK_ERROR,
                                     _ => ErrorCode::PROVIDER_ERROR,
                                 };

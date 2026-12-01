@@ -176,6 +176,15 @@ pub enum FeedItem {
 // Keep the shared by-value API specified by section 02.
 #[allow(clippy::large_enum_variant)]
 pub enum ExecutorRequest {
+    /// Fenced, plain provider progress or enforced-limit notice for this attempt.
+    ProviderStatus {
+        work_id: WorkId,
+        attempt: u32,
+        fence: u64,
+        epoch: u64,
+        limits: bool,
+        text: Text,
+    },
     Claim {
         work_id: WorkId,
     },

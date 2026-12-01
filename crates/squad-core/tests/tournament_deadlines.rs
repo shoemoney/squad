@@ -390,3 +390,57 @@ async fn cooldown_credit_is_durable_idempotent_bounded_and_fenced() {
     );
     tokio::time::resume();
 }
+
+#[tokio::test]
+async fn early_provider_timeout_is_not_relabelled_as_the_ten_minute_budget() {
+    let (f, mut router, works) = tournament().await;
+    let (work, owner) = &works[0];
+    for attempt in 1..=2 {
+        let grant = start(&mut router, work, owner);
+        assert_eq!(grant.work.attempt, attempt);
+        let text = format!("{} produced no output for 90 seconds.", work.target);
+        let result = router
+            .process(
+                Request::Internal(InternalRequest::Executor(ExecutorRequest::Failed {
+                    work_id: work.work_id,
+                    attempt,
+                    fence: grant.fence,
+                    epoch: grant.epoch,
+                    repair: None,
+                    error: ErrorPayload {
+                        code: ErrorCode::PROVIDER_TIMEOUT,
+                        text: Text::new(&text).unwrap(),
+                        retryable: true,
+                        work_id: Some(work.work_id),
+                        contest_id: work.contest_id,
+                        debate_id: work.debate_id,
+                        case_id: work.case_id,
+                        related_event_id: Some(work.trigger_event_id),
+                        earliest_cursor: None,
+                        retry_action: None,
+                        provider_status: None,
+                        provider_message: Some("produced no output for 90 seconds".into()),
+                    },
+                })),
+                Some(owner.clone()),
+            )
+            .unwrap();
+        if attempt == 1 {
+            assert!(result.events.iter().any(|e| matches!(&e.content, EnvelopePayload::SystemNotice(n) if n.code.as_str() == "PROVIDER_RETRY" && n.text.as_str().contains("90 seconds; retrying (attempt 2)"))));
+        } else {
+            assert!(result.events.iter().any(|e| matches!(&e.content, EnvelopePayload::WorkState(w) if w.error.as_ref().is_some_and(|e| e.text.as_str() == text))));
+            let work = grant.work;
+            let outcome = f
+                .store
+                .call(move |db| {
+                    squad_core::router::tournaments::entry_forfeit(db, &work, chrono::Utc::now())
+                })
+                .unwrap();
+            let DebateTurnOutcome::Forfeit { text: cause, .. } = outcome else {
+                panic!("forfeit");
+            };
+            assert_eq!(cause.as_str(), text);
+            assert!(!cause.as_str().contains("10 minutes"));
+        }
+    }
+}
