@@ -185,7 +185,9 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         })
         .collect();
     if !free.is_empty() {
-        Paragraph::new(format!(" SQUAD · FREE: {}", free.join(", ")))
+        // The resumed-session line shares this row: wipe it so none of its tail shows.
+        ratatui::widgets::Clear.render(geometry.status, buffer);
+        Paragraph::new(free_header(&free, usize::from(geometry.status.width)))
             .style(theme.quiet_chrome())
             .render(geometry.status, buffer);
     }
@@ -919,4 +921,100 @@ fn participant_models(app: &App) -> Vec<crate::widgets::participants::Participan
             }
         })
         .collect()
+}
+
+/// The free-members header. It lists every name when they fit; otherwise it lists the names
+/// that fit followed by `+N more`, and falls back to a count, so it never ends mid-word.
+fn free_header(names: &[String], width: usize) -> String {
+    use unicode_width::UnicodeWidthStr;
+    let head = " SQUAD · FREE: ";
+    let full = format!("{head}{}", names.join(", "));
+    if full.width() <= width {
+        return full;
+    }
+    for shown in (1..names.len()).rev() {
+        let line = format!(
+            "{head}{}, +{} more",
+            names[..shown].join(", "),
+            names.len() - shown
+        );
+        if line.width() <= width {
+            return line;
+        }
+    }
+    let count = format!("{head}{} members", names.len());
+    if count.width() <= width {
+        return count;
+    }
+    format!(" SQUAD · FREE: {}", names.len())
+}
+
+#[cfg(test)]
+mod free_header_tests {
+    use super::free_header;
+    use unicode_width::UnicodeWidthStr;
+
+    fn names(n: usize) -> Vec<String> {
+        [
+            "ernie",
+            "super",
+            "ultra",
+            "lightning",
+            "gemma",
+            "particle",
+            "flint",
+            "free8",
+            "free9",
+            "free10",
+            "free11",
+            "judge",
+        ][..n]
+            .iter()
+            .map(ToString::to_string)
+            .collect()
+    }
+
+    #[test]
+    fn every_name_is_listed_when_the_header_fits() {
+        assert_eq!(free_header(&names(1), 80), " SQUAD · FREE: ernie");
+        assert_eq!(
+            free_header(&names(7), 100),
+            " SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint"
+        );
+    }
+
+    #[test]
+    fn a_long_list_is_summarised_and_never_cut_mid_word() {
+        for width in [80, 100] {
+            for count in [1, 7, 12] {
+                let list = names(count);
+                let line = free_header(&list, width);
+                assert!(line.width() <= width, "{width} {count}: {line}");
+                let kept = line.trim_start_matches(" SQUAD · FREE: ");
+                if kept != list.join(", ") {
+                    assert!(
+                        kept.ends_with(" more") || kept.ends_with(" members"),
+                        "{width} {count}: {line}"
+                    );
+                }
+                for name in line.trim_start_matches(" SQUAD · FREE: ").split(", ") {
+                    assert!(
+                        list.iter().any(|n| n == name)
+                            || name.starts_with('+')
+                            || name.ends_with("members"),
+                        "{width} {count}: `{name}` in {line}"
+                    );
+                }
+            }
+        }
+        assert_eq!(
+            free_header(&names(12), 80),
+            " SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, +5 more"
+        );
+    }
+
+    #[test]
+    fn a_tiny_width_still_ends_on_a_whole_word() {
+        assert_eq!(free_header(&names(12), 22), " SQUAD · FREE: 12");
+    }
 }

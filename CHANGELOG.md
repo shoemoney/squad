@@ -57,6 +57,8 @@ Read these if you are coming from 0.6.0.
 
 - Startup locks release as soon as their owner exits, even when another subprocess briefly inherited a duplicate descriptor, and session leases release the same way.
 - Long recovery notices reserve enough wrapped rows at narrow terminal sizes, so the accounting explanation can be read in full.
+- The free-members header at the top of the room is summarised instead of being cut off mid-word when many free members are ticked (for example "ernie, super, … flint, +6 more"), and on a resumed session the session id no longer shows through its end.
+- In the light themes, the verdict card's labels ("Tie on score", "Decision", "Takeaway", "Round tally") are bold or a real grey instead of pale tan and faint, matching the contrast of the rest of the text. Dark and 16-colour light screens are unchanged.
 - Input polling stops after a stream error instead of spinning.
 - An interrupted start discards its empty new session.
 - Discovery keeps a live empty startup allocation while its catalog fetch is still running, using a lease separate from the room lock.
