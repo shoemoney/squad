@@ -1229,6 +1229,52 @@ pub(crate) fn bound_entry(
     Ok(())
 }
 
+/// Publish an exhausted entrant immediately, without waiting for its siblings.
+pub(super) fn publish_forfeit(
+    tx: &Transaction<'_>,
+    group: &mut CommitGroup,
+    id: EventId,
+    work: &Work,
+) -> Result<()> {
+    let (Some(contest), Some(round), Some(replay), Target::Member(nick)) =
+        (work.contest_id, work.round, work.replay, &work.target)
+    else {
+        return Ok(());
+    };
+    if work.kind != WorkKind::Reply {
+        return Ok(());
+    }
+    let tournament: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM contests WHERE contest_id=? AND kind='tournament' AND active=1)", [contest.to_string()], |r|r.get(0))?;
+    if !tournament {
+        return Ok(());
+    }
+    let entries = squad_store::tournaments::entries(tx, contest, round, replay)?;
+    if entries.iter().any(|(_, e)| e.entrant == *nick) {
+        return Ok(());
+    }
+    let entry = TournamentEntry {
+        generation: GenerationIdentity {
+            work_id: work.work_id,
+            message_id: work.message_id,
+            trigger_event_id: work.trigger_event_id,
+            attempt: work.attempt,
+        },
+        contest_id: contest,
+        round,
+        replay,
+        entrant: nick.clone(),
+        outcome: entry_forfeit(tx, work, group.accepted_at)?,
+    };
+    emit(
+        tx,
+        group,
+        id,
+        contest,
+        EnvelopePayload::TournamentEntry(entry),
+    )?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod bound_tests {
     use super::*;
@@ -1343,49 +1389,4 @@ mod bound_tests {
             assert!(super::super::bounds::json_text(&content) <= 1024);
         }
     }
-}
-/// Publish an exhausted entrant immediately, without waiting for its siblings.
-pub(super) fn publish_forfeit(
-    tx: &Transaction<'_>,
-    group: &mut CommitGroup,
-    id: EventId,
-    work: &Work,
-) -> Result<()> {
-    let (Some(contest), Some(round), Some(replay), Target::Member(nick)) =
-        (work.contest_id, work.round, work.replay, &work.target)
-    else {
-        return Ok(());
-    };
-    if work.kind != WorkKind::Reply {
-        return Ok(());
-    }
-    let tournament: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM contests WHERE contest_id=? AND kind='tournament' AND active=1)", [contest.to_string()], |r|r.get(0))?;
-    if !tournament {
-        return Ok(());
-    }
-    let entries = squad_store::tournaments::entries(tx, contest, round, replay)?;
-    if entries.iter().any(|(_, e)| e.entrant == *nick) {
-        return Ok(());
-    }
-    let entry = TournamentEntry {
-        generation: GenerationIdentity {
-            work_id: work.work_id,
-            message_id: work.message_id,
-            trigger_event_id: work.trigger_event_id,
-            attempt: work.attempt,
-        },
-        contest_id: contest,
-        round,
-        replay,
-        entrant: nick.clone(),
-        outcome: entry_forfeit(tx, work, group.accepted_at)?,
-    };
-    emit(
-        tx,
-        group,
-        id,
-        contest,
-        EnvelopePayload::TournamentEntry(entry),
-    )?;
-    Ok(())
 }

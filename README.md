@@ -577,16 +577,20 @@ scaled to their output allowance: 4,096 tokens get five minutes, 6,144 get seven
 minutes thirty seconds, and 8,192 get ten minutes. Actual rate-limit cooldowns
 can add at most three minutes per attempt; leases keep renewing during waits.
 A cooldown that exceeds the remaining bounded deadline fails promptly. Forfeits
-explain the cause, such as “member0 ran out of time after 10 minutes of generation
-time” or “member0 produced no output for 90 seconds”, and the card keeps that
-explanation. Before visible output, contest calls use their own deadline rather
-than a fixed 90-second first-token limit. Every nonempty stream chunk, including
-private reasoning and provider keep-alives, resets the 30-second inactivity
-limit. A connection that sends no stream bytes gets 90 seconds; ordinary chat
-from a catalog reasoning model gets 180 seconds of initial silence and up to its
+explain the cause in plain words and say what happens next. An exhausted entrant
+is marked out of the round immediately, while the tournament waits for other
+entries. Detailed provider errors remain in F7 and saved reports.
+Before visible output, contest calls use their own deadline rather than a fixed
+90-second first-token limit. Every nonempty stream chunk, including private
+reasoning and provider keep-alives, resets the 30-second inactivity limit.
+A connection that sends no stream bytes gets 90 seconds; ordinary chat from a
+catalog reasoning model gets 180 seconds of initial silence and up to its
 five-minute reply deadline for visible output. Other ordinary replies get
-90 seconds of initial silence; active thinking can use the reply deadline. The waiting footer uses the running call's limits,
-and a timeout retry announces the cause before starting another paid attempt.
+90 seconds of initial silence; active thinking can use the reply deadline.
+The waiting footer shows elapsed time and each model's allowance in plain words;
+F1 and F7 show the complete enforced limits. An inactivity warning appears when
+half the allowance has passed and clears when provider activity resumes.
+A timeout retry announces the cause before starting another paid attempt.
 
 #### Peer jury
 
