@@ -1,4 +1,5 @@
 ┏ Squad setup · 3 of 3 · Choose models ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃   [ ] super          FREE ✓ ok               reads images and video          ┃
 ┃   [ ] ultra          FREE ✓ ok               big open model, popular         ┃
 ┃   [ ] lightning      FREE ✓ ok               open model, fast                ┃
 ┃   [ ] gemma          FREE ✓ ok               Google open model, good chat    ┃
@@ -16,8 +17,7 @@
 ┃ > [ ] perplexity     PAID ○ needs credits    searches the web                ┃
 ┃ perplexity  perplexity/sonar-pro-search                                      ┃
 ┃ Paid, and this key has no credits. Add some at openrouter.ai/credits.        ┃
-┃ Selected 0 of 12 (maximum 12)                           showing 3–16 of 16 ▲ ┃
-┃ Selected 0; choose 1–12. Space ticks one; f ticks all free answers.          ┃
+┃ Selected 0 of 12 (maximum 12)                           showing 2–16 of 16 ▲ ┃
 ┃                                                                              ┃
 ┃ ↑/↓ Move · Space Tick · f All free · Enter Tick models first · r Retry scan  ┃
 ┃ Esc Back · q Quit · ? Help                                                   ┃

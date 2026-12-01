@@ -4,7 +4,7 @@
 ┃                                                       \__ \ (_) | |_| / _ \| |) |                                                        ┃
 ┃                                                       |___/\__\_\\___/_/ \_\___/                                                         ┃
 ┃                                                                                                                                          ┃
-┃ Asking each model for a one-word reply…  9 of 10 · 1.7s                                                                                  ┃
+┃ Asking each model for a one-word reply…  9 of 10 · 0.7s                                                                                  ┃
 ┃                                                                                                                                          ┃
 ┃ Downloaded the latest model list and descriptions.                                                                                       ┃
 ┃                                                                                                                                          ┃

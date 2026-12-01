@@ -1,7 +1,7 @@
  SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
 Free models: no charge
-ernie · FREE         │  Round 7 · @super
-idle W1 L0           │  Argument from super.
+ernie · FREE         │  Round 7 · @ernie
+idle W1 L0           │  Argument from ernie.
 28 tok · $0.000      │  Round 8 · @super
 super · FREE         │  Argument from super.
 idle W0 L1           │  Round 8 · @ernie
@@ -10,10 +10,10 @@ ultra · FREE         │  Round 9 · @ernie
 idle W0 L0           │  Argument from ernie.
 28 tok · $0.000      │  Round 9 · @super
 lightning · FREE     │  Argument from super.
-idle W0 L0           │  Round 10 · @ernie
-28 tok · $0.000      │  Argument from ernie.
-gemma · FREE         │  Round 10 · @super
-idle W0 L0           │  Argument from super.
+idle W0 L0           │  Round 10 · @super
+28 tok · $0.000      │  Argument from super.
+gemma · FREE         │  Round 10 · @ernie
+idle W0 L0           │  Argument from ernie.
 28 tok · $0.000      │  /save · /export debate · F7 details
 particle · FREE
 idle W0 L0           │▾ Accepted verdict · @judge · Judge: ultra

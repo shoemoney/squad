@@ -1,11 +1,11 @@
  SQUAD · FREE: super, lightning
 Free models: no charge
 super · FREE
-idle W0 L0       │lightning · complete
-lightning · FREE │  Reply from lightning.
+idle W0 L0       │super · complete
+lightning · FREE │  Reply from super.
 idle W0 L0
-                 │super · complete
-                 │  Reply from super.
+                 │lightning · complete
+                 │  Reply from lightning.
 
                  │DEBATE
                  │  Failed

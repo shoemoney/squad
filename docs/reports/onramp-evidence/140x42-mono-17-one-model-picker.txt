@@ -31,7 +31,7 @@
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃ lightning  nvidia/nemotron-3.5-lightning:free                                                                                            ┃
-┃ open model, fast. Answered in 361 ms.                                                                                                    ┃
+┃ open model, fast. Answered in 369 ms.                                                                                                    ┃
 ┃ Selected 1 of 12 (maximum 12)                                                                                                            ┃
 ┃ Using free models. Have fun, but they are limited and not reliable.                                                                      ┃
 ┃ One model can chat. Tournaments need three entrants.                                                                                     ┃
