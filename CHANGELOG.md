@@ -29,7 +29,7 @@ Read these if you are coming from 0.6.0.
 - Startup waits for resolved prices before showing FREE or PAID. Catalog updates name only the sources fetched and explain rejected notes. Free rooms still show genuinely unknown charges.
 
 - Startup reports the OpenRouter model list separately from Squad's notes on GitHub, uses honest saved or shipped fallback wording, and remembers a failed notes download for six hours.
-- Rooms containing only free models say “Free models: no charge”. Unresolved charges remain visible even in a free room. The FREE member list leaves out the separate judge.
+- Rooms containing only free models say “Free models: no charge” and count only that room’s active replies. Unresolved charges remain visible even in a free room. The FREE member list leaves out the separate judge.
 - Rate-limited replies and debate judges now wait and retry up to three times, respect the provider’s wait time (up to a minute), and share a cooldown for the same model. The room shows a countdown while waiting; cancellation still works immediately.
 - Setup warnings and key hints fit an 80-column terminal. Model scans keep names and price badges in the same columns as the picker, and model notes use plain words.
 - Paid checks show a price estimate and your daily budget. Paid answers start unticked, and setup prefers a free debate judge and names the judge's price tier.
