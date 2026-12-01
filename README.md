@@ -1557,7 +1557,7 @@ Squad reads your terminal instead of assuming a black one. `SQUAD_THEME=auto` (t
 | `TERM=xterm-16color`, `linux`, `vt100`, `screen`… | the ANSI-16 mapping, which uses only hues that stay legible on your background |
 | `NO_COLOR=1` (any non-empty value) or `SQUAD_THEME=mono` | no colour at all |
 
-With no colour, nothing relies on hue: the focused input label is reversed, quiet text is dim, the headline of a result is bold, links stay underlined, inline code stays bold, and every member is named in text beside its rail.
+With no colour, nothing relies on hue: the focused input label is bold, the selected menu row is reversed, quiet text is dim, the headline of a result is bold, links stay underlined, inline code stays bold, and every member is named in text beside its rail.
 
 <table>
 <tr>

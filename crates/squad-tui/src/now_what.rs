@@ -173,30 +173,36 @@ pub fn mode_price_preview(app: &App, mode: &str, bytes: usize) -> String {
 }
 impl App {
     /// A restored result may own the screen only while it represents the newest
-    /// admitted user work. Reply-derived Ask/Patch results use the message UUID.
+    /// admitted user work. Scripted modes can start without a UserMessage event;
+    /// their first state must follow the latest ordinary question. Later state
+    /// updates cannot reclaim the screen from a newer question.
     fn result_matches_latest_user(&self, id: ContestId) -> bool {
+        use crate::widgets::contest_status::{event_contest_id, is_contest_control};
+        let events = &self.session.snapshot.events;
+        let Some((latest, message)) = events.iter().enumerate().rev().find_map(|(i, event)| {
+            let EnvelopePayload::UserMessage(message) = &event.content else {
+                return None;
+            };
+            (!is_contest_control(message.input.text.as_str())).then_some((i, message))
+        }) else {
+            return true;
+        };
         let expected = id.to_string();
-        self.session
-            .snapshot
-            .events
+        if message
+            .contest_id
+            .is_some_and(|id| id.to_string() == expected)
+            || message
+                .debate_id
+                .is_some_and(|id| id.to_string() == expected)
+            || message.case_id.is_some_and(|id| id.to_string() == expected)
+            || message.input.message_id.to_string() == expected
+        {
+            return true;
+        }
+        events
             .iter()
-            .rev()
-            .find_map(|event| {
-                let EnvelopePayload::UserMessage(message) = &event.content else {
-                    return None;
-                };
-                Some(
-                    message
-                        .contest_id
-                        .is_some_and(|id| id.to_string() == expected)
-                        || message
-                            .debate_id
-                            .is_some_and(|id| id.to_string() == expected)
-                        || message.case_id.is_some_and(|id| id.to_string() == expected)
-                        || message.input.message_id.to_string() == expected,
-                )
-            })
-            .unwrap_or(true)
+            .position(|event| event_contest_id(&event.content) == Some(id))
+            .is_some_and(|first| first > latest)
     }
     /// Called after committed feed reduction, also on resume. Exactly once per contest.
     pub fn prepare_now_what(&mut self) -> Option<(ContestId, SaveJob)> {
@@ -673,6 +679,24 @@ impl App {
                 summary.push('…');
             }
             title.push(summary);
+        }
+        if self.now_what.saving {
+            let mut menu = Menu::new(
+                title,
+                vec![row(
+                    'q',
+                    "Leave while saving",
+                    "The save continues in the background",
+                    None,
+                    Action::Leave,
+                )],
+                0,
+            );
+            menu.hint = "Wait for the saved result · q/Enter/Esc leave · $/@/F1 prompt".into();
+            self.guided.screen = None;
+            self.now_what.menu = Some(menu);
+            self.dirty = true;
+            return;
         }
         let mut options = vec![];
         let bytes = result

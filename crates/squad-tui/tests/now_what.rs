@@ -744,3 +744,91 @@ async fn a_restored_result_never_masks_newer_chat_and_current_reply_results_stil
         );
     }
 }
+
+#[tokio::test]
+async fn scripted_results_restore_without_a_user_event_but_late_updates_do_not_mask_new_work() {
+    use squad_tui::session::{FakeRoom, RoomPort};
+    let room = FakeRoom::new();
+    let mut app = app();
+    let result = plan(ContestKind::BassAckwardsPrd, LifecycleStatus::Complete);
+    let message = |text: &str| {
+        room.commit(
+            Actor::Me,
+            EnvelopePayload::UserMessage(UserMessage {
+                input: UserMessageInput {
+                    message_id: MessageId::new(),
+                    text: Text::new(text).unwrap(),
+                    quote: None,
+                    reply_to: None,
+                    tournament_entry_tokens: None,
+                },
+                body: text.into(),
+                resolved_quotes: vec![],
+                debate_id: None,
+                case_id: None,
+                contest_id: None,
+            }),
+        )
+    };
+    message("@all the previous plan");
+    let mut state = BassAckwardsPrdState {
+        contest_id: result.id,
+        state_version: 1,
+        state: BassAckwardsPrdStatus::Preflight,
+        step_id: None,
+        round: 0,
+        artifact_event_ids: vec![],
+        terminal_reason: None,
+    };
+    room.commit(
+        Actor::System,
+        EnvelopePayload::BassAckwardsPrdState(state.clone()),
+    );
+    app.session.restore(room.state().await);
+    app.now_what.result = Some(result);
+    app.rebuild_now_what();
+    assert!(
+        app.now_what.menu.is_some(),
+        "scripted admission owns its result"
+    );
+    message("/continue");
+    app.session.restore(room.state().await);
+    app.rebuild_now_what();
+    assert!(
+        app.now_what.menu.is_some(),
+        "workflow controls preserve the result"
+    );
+    message("@all a newer ordinary question");
+    state.state_version = 2;
+    state.state = BassAckwardsPrdStatus::Complete;
+    state.terminal_reason = Some(Text::new("complete").unwrap());
+    room.commit(Actor::System, EnvelopePayload::BassAckwardsPrdState(state));
+    app.session.restore(room.state().await);
+    app.rebuild_now_what();
+    assert!(
+        app.now_what.menu.is_none(),
+        "late state updates cannot cover newer work"
+    );
+    assert!(app.now_what.result.as_ref().unwrap().saved.is_some());
+}
+
+#[test]
+fn saving_menus_offer_only_leaving_until_followups_are_ready() {
+    let mut app = app();
+    let mut result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
+    let saved = result.saved.take().unwrap();
+    let id = result.id;
+    app.now_what.result = Some(result);
+    app.now_what.saving = true;
+    app.rebuild_now_what();
+    let menu = app.now_what.menu.as_ref().unwrap();
+    assert_eq!(menu.options.len(), 1);
+    assert_eq!(menu.options[0].action, Action::Leave);
+    assert!(!menu.compact().contains("[w]"));
+    assert!(menu.title.iter().any(|line| line == "Saving result…"));
+    app.finish_now_what_save(id, Ok(saved));
+    let menu = app.now_what.menu.as_ref().unwrap();
+    assert!(menu.options.iter().any(|row| row.action == Action::Prd));
+    app.handle(key(KeyCode::Char('w')), std::time::Duration::ZERO);
+    assert_eq!(app.now_what.confirmation, Some(Action::Prd));
+}

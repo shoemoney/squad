@@ -510,6 +510,44 @@ pub fn action_row(session: &crate::session::Session, state: &ContestState) -> St
     }
 }
 
+pub(crate) fn event_contest_id(payload: &EnvelopePayload) -> Option<ContestId> {
+    Some(match payload {
+        EnvelopePayload::DebateState(s) => s.debate_id,
+        EnvelopePayload::TournamentState(s) => s.contest_id,
+        EnvelopePayload::CensusState(s) => s.contest_id,
+        EnvelopePayload::SurveyState(s) => s.contest_id,
+        EnvelopePayload::ProbeState(s) => s.contest_id,
+        EnvelopePayload::GrillState(s) => s.contest_id,
+        EnvelopePayload::ForgeState(s) => s.contest_id,
+        EnvelopePayload::TuneState(s) => s.contest_id,
+        EnvelopePayload::BassAckwardsPrdState(s) => s.contest_id,
+        EnvelopePayload::ForecastState(s) => s.contest_id,
+        EnvelopePayload::DecideState(s) => s.contest_id,
+        EnvelopePayload::NegotiateState(s) => s.contest_id,
+        EnvelopePayload::BlowItUpState(s) => s.contest_id,
+        EnvelopePayload::NegativeNancyState(s) => s.contest_id,
+        EnvelopePayload::ReadbackState(s) => s.contest_id,
+        EnvelopePayload::DebuggingState(s) => s.contest_id,
+        EnvelopePayload::TraceState(s) => s.contest_id,
+        EnvelopePayload::RankState(s) => s.contest_id,
+        EnvelopePayload::CrosscheckState(s) => s.contest_id,
+        EnvelopePayload::ContestState(s) => identity(s).0,
+        _ => return None,
+    })
+}
+
+pub(crate) fn is_contest_control(text: &str) -> bool {
+    let text = text.trim_start();
+    ["/answer", "/continue", "/stop", "/accept", "/cancel"]
+        .iter()
+        .any(|cmd| {
+            text == *cmd
+                || text
+                    .strip_prefix(cmd)
+                    .is_some_and(|tail| tail.starts_with(char::is_whitespace))
+        })
+}
+
 pub fn latest_contest(session: &crate::session::Session) -> Option<ContestId> {
     if let Some(state) = &session.snapshot.context.active_contest
         && crate::session::contest_active(state)
@@ -517,45 +555,15 @@ pub fn latest_contest(session: &crate::session::Session) -> Option<ContestId> {
         return Some(identity(state).0);
     }
     for event in session.snapshot.events.iter().rev() {
-        let id = match &event.content {
-            EnvelopePayload::UserMessage(m) => {
-                let text = m.input.text.as_str().trim_start();
-                if ["/answer", "/continue", "/stop", "/accept", "/cancel"]
-                    .iter()
-                    .any(|cmd| {
-                        text == *cmd
-                            || text
-                                .strip_prefix(cmd)
-                                .is_some_and(|tail| tail.starts_with(char::is_whitespace))
-                    })
-                {
-                    continue;
-                }
-                return None;
+        if let EnvelopePayload::UserMessage(m) = &event.content {
+            if is_contest_control(m.input.text.as_str()) {
+                continue;
             }
-            EnvelopePayload::DebateState(s) => s.debate_id,
-            EnvelopePayload::TournamentState(s) => s.contest_id,
-            EnvelopePayload::CensusState(s) => s.contest_id,
-            EnvelopePayload::SurveyState(s) => s.contest_id,
-            EnvelopePayload::ProbeState(s) => s.contest_id,
-            EnvelopePayload::GrillState(s) => s.contest_id,
-            EnvelopePayload::ForgeState(s) => s.contest_id,
-            EnvelopePayload::TuneState(s) => s.contest_id,
-            EnvelopePayload::BassAckwardsPrdState(s) => s.contest_id,
-            EnvelopePayload::ForecastState(s) => s.contest_id,
-            EnvelopePayload::DecideState(s) => s.contest_id,
-            EnvelopePayload::NegotiateState(s) => s.contest_id,
-            EnvelopePayload::BlowItUpState(s) => s.contest_id,
-            EnvelopePayload::NegativeNancyState(s) => s.contest_id,
-            EnvelopePayload::ReadbackState(s) => s.contest_id,
-            EnvelopePayload::DebuggingState(s) => s.contest_id,
-            EnvelopePayload::TraceState(s) => s.contest_id,
-            EnvelopePayload::RankState(s) => s.contest_id,
-            EnvelopePayload::CrosscheckState(s) => s.contest_id,
-            EnvelopePayload::ContestState(s) => identity(s).0,
-            _ => continue,
-        };
-        return Some(id);
+            return None;
+        }
+        if let Some(id) = event_contest_id(&event.content) {
+            return Some(id);
+        }
     }
     None
 }
