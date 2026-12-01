@@ -468,7 +468,7 @@ def guided_matrix(c, size, theme):
                     if sum('COMPLETE' in row[0] for row in rows) >= n+1: return True
                 except sqlite3.Error: pass
             return False
-        c.wait(settled, timeout=60)
+        c.wait(settled, timeout=60, stable=True)
     c.wait(lambda t: 'Switch to expert mode?' in t); c.shot('21-guided-offer')
     c.send('n'); c.wait(lambda t: 'Switch to expert mode?' not in t)
 
