@@ -2,15 +2,15 @@
 
  Free-tier key: paid models need credits and start unticked.
 >(x) ernie      FREE ok (1210 ms) baidu/er…flash-preview:free smartest free one
- (x) super      FREE ok (1207 ms) nvi…-3.5-super-vl:free reads images and video
+ (x) super      FREE ok (1205 ms) nvi…-3.5-super-vl:free reads images and video
  (x) ultra      FREE ok (1209 ms) nvi…tra-550b-a55b:free big open model, popul…
- (x) lightning  FREE ok (1207 ms) nvidia/ne…3.5-lightning:free open model, fast
+ (x) lightning  FREE ok (1209 ms) nvidia/ne…3.5-lightning:free open model, fast
  (x) gemma      FREE ok (1209 ms) goo…emma-4-31b-it:free Google open model, go…
  (x) particle   FREE ok (1206 ms) par…ai/particle-1:free new, quick, lightly t…
- (x) flint      FREE ok (1208 ms) recursive/flint-v1.0:free built for coding
- (x) free8      FREE ok (1208 ms) nvidia/nemotron-3-nano-om…a3b-reasoning:free
+ (x) flint      FREE ok (1206 ms) recursive/flint-v1.0:free built for coding
+ (x) free8      FREE ok (1206 ms) nvidia/nemotron-3-nano-om…a3b-reasoning:free
  ( ) claude     ?    needs credits ~anthropic/claude-opus-latest
- (x) free9      FREE ok (1208 ms) google/gemma-4-26b-a4b-it:free
+ (x) free9      FREE ok (1205 ms) google/gemma-4-26b-a4b-it:free
  ( ) fable      ?    needs credits ~anthropic/claude-fable-latest
  ( ) openai     ?    needs credits ~openai/gpt-sol-latest
  ( ) gemini     ?    needs credits google/gemini-4-neon

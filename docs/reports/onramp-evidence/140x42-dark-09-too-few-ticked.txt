@@ -1,16 +1,16 @@
  Squad setup · Choose models
 
  Free-tier key: paid models need credits and start unticked.
- ( ) ernie      FREE ok (359 ms) baidu/ernie-5.5-flash-preview:free smartest free one
- ( ) super      FREE ok (358 ms) nvidia/nemotron-3.5-super-vl:free reads images and video
- ( ) ultra      FREE ok (358 ms) nvidia/nemotron-3-ultra-550b-a55b:free big open model, popular
- ( ) lightning  FREE ok (358 ms) nvidia/nemotron-3.5-lightning:free open model, fast
- ( ) gemma      FREE ok (355 ms) google/gemma-4-31b-it:free Google open model, good chat
- ( ) particle   FREE ok (358 ms) particle-ai/particle-1:free new, quick, lightly tested
- ( ) flint      FREE ok (358 ms) recursive/flint-v1.0:free built for coding
- ( ) free8      FREE ok (354 ms) nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
+ ( ) ernie      FREE ok (362 ms) baidu/ernie-5.5-flash-preview:free smartest free one
+ ( ) super      FREE ok (361 ms) nvidia/nemotron-3.5-super-vl:free reads images and video
+ ( ) ultra      FREE ok (361 ms) nvidia/nemotron-3-ultra-550b-a55b:free big open model, popular
+ ( ) lightning  FREE ok (361 ms) nvidia/nemotron-3.5-lightning:free open model, fast
+ ( ) gemma      FREE ok (361 ms) google/gemma-4-31b-it:free Google open model, good chat
+ ( ) particle   FREE ok (361 ms) particle-ai/particle-1:free new, quick, lightly tested
+ ( ) flint      FREE ok (361 ms) recursive/flint-v1.0:free built for coding
+ ( ) free8      FREE ok (361 ms) nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
  ( ) claude     ?    needs credits ~anthropic/claude-opus-latest
- ( ) free9      FREE ok (357 ms) google/gemma-4-26b-a4b-it:free
+ ( ) free9      FREE ok (361 ms) google/gemma-4-26b-a4b-it:free
  ( ) fable      ?    needs credits ~anthropic/claude-fable-latest
  ( ) openai     ?    needs credits ~openai/gpt-sol-latest
  ( ) gemini     ?    needs credits google/gemini-4-neon

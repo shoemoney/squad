@@ -6,16 +6,16 @@
  Resolving 10 models…  0.4s
 
 Model catalog: 9 free models, unchanged
- ✓ ernie → ok (391 ms) [free]
- ✓ super → ok (376 ms) [free]
- ✓ ultra → ok (376 ms) [free]
- ✓ lightning → ok (376 ms) [free]
- ✓ gemma → ok (376 ms) [free]
- ✓ particle → ok (376 ms) [free]
- ✓ flint → ok (376 ms) [free]
- ✓ free8 → ok (376 ms) [free]
- ✓ free9 → ok (376 ms) [free]
- ✓ judge → ok (376 ms) [free]
+ ✓ ernie → ok (386 ms) [free]
+ ✓ super → ok (387 ms) [free]
+ ✓ ultra → ok (387 ms) [free]
+ ✓ lightning → ok (386 ms) [free]
+ ✓ gemma → ok (386 ms) [free]
+ ✓ particle → ok (386 ms) [free]
+ ✓ flint → ok (386 ms) [free]
+ ✓ free8 → ok (386 ms) [free]
+ ✓ free9 → ok (386 ms) [free]
+ ✓ judge → ok (386 ms) [free]
 Using free models. Have fun, but they are limited and not reliable.
 
 

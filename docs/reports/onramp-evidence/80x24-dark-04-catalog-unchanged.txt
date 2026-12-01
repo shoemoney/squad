@@ -3,7 +3,7 @@
                           \__ \ (_) | |_| / _ \| |) |
                           |___/\__\_\\___/_/ \_\___/
 
- Resolving 10 models…  0.2s
+ Resolving 10 models…  0.1s
 
 Model catalog: 9 free models, unchanged
  ⏳ ernie → baidu/ernie-5.5-flash-preview:free

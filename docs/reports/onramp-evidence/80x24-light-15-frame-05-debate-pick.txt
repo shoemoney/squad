@@ -1,14 +1,14 @@
- SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, free8, fr
+ SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, +3 more
 Free models · no spend · request limits apply
-ernie · FREE     ▌  SOURCE_nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
+ernie · FREE     ▌  SOURCE_google/gemma-4-26b-a4b-it:free
 idle W0 L0       ▌
 super · FREE     ▌CHOOSE YOUR DEBATE BROS
 idle W0 L0       ▌Select: @ernie @super · names only · Esc to cancel
 ultra · FREE     ▌Adding text sends an ordinary message; quotes are not picks.
 idle W0 L0       ▌CHOOSE YOUR DEBATE BROS
-lightning · FREE ▌pick pending
-idle W0 L0       ▌▸ @ernie · answered · eligible
-gemma · FREE     ▌▸ @super · answered · eligible
+lightning · FREE │pick pending
+idle W0 L0       │▸ @ernie · answered · eligible
+gemma · FREE     │▸ @super · answered · eligible
 idle W0 L0       ▌▸ @ultra · answered · eligible
 particle · FREE  ▌▸ @lightning · answered · eligible
 idle W0 L0       ▌▸ @gemma · answered · eligible
