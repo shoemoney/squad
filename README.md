@@ -27,7 +27,9 @@ That is the whole path. With no key, `squad` opens a guided setup in three short
 [OpenRouter key](https://openrouter.ai/keys) (masked; `o` opens the key page, and over SSH
 Squad prints a link to copy instead), watch Squad check that each model answers, then choose
 your models. Free models are listed first and already ticked when they answered; paid models sit
-below, marked `PAID`, and are never scanned or billed until you approve it. Press Enter and the
+below, marked `PAID`, and are never scanned or billed until you approve it. Paid checks show
+a price bound and your daily budget. Paid answers stay unticked after a scan; tick them explicitly
+if you want to pay for their replies. Setup prefers a free debate judge and names its price tier. Press Enter and the
 room opens. Free models are rate limited and not always reliable; `Space` ticks a model, `f`
 ticks every free one that answered, `r` retries the check and `Esc` goes back. `squad setup` or
 `/models` reopens the same picker later.
@@ -40,7 +42,7 @@ ticks every free one that answered, `r` retries the check and `Esc` goes back. `
 
 When you tick only one or two models, the room opens with just those. A debate needs a judge that
 is not debating, so with two ticked models and another model that answered, the picker names it
-before you save: `ernie will judge debates; it is not in the room`. If no other model answered,
+before you save: `ernie will judge debates; it is not in the room (FREE)`. If no other model answered,
 a debate stops and says so in plain words: `A debate needs a judge that is not debating. Add a
 third model with /models.`
 
@@ -51,8 +53,9 @@ Two things reach the network before the room opens, and both have an off switch:
 - **Model checks:** one tiny request per member and the judge, remembered for 15 minutes.
   Skip them with `squad --no-ping` or `SQUAD_PING=off`. See [Guided setup and model selection](#guided-setup-and-model-selection).
 - **The free-model catalog:** a public, keyless fetch of OpenRouter's model list and
-  Squad's own notes, with a three-second limit and a one-day cache. It sends no credentials
-  or user data. Turn it off with `SQUAD_CATALOG=off` or `--no-catalog-update`.
+  Squad's own notes from GitHub, with a three-second limit and a one-day cache. Startup
+  distinguishes a current list from saved or shipped fallbacks; failed notes downloads are
+  remembered for six hours. It sends no credentials or user data. Turn it off with `SQUAD_CATALOG=off` or `--no-catalog-update`.
 
 Prefer a file? Copy [`.env.example.free`](.env.example.free) to `.env` and add your key:
 seven free members, a free judge and a zero-dollar paid cap.
@@ -167,7 +170,7 @@ Squad is a terminal chat room for several LLMs at once, through [OpenRouter](htt
 
 Squad runs on your machine. You bring an [OpenRouter key](https://openrouter.ai/keys), and Squad talks to the models for you.
 
-**You need:** a terminal at least 80 columns by 24 rows, an OpenRouter key with credit on it, and macOS on Apple silicon or Linux x64.
+**You need:** a terminal at least 80 columns by 24 rows, an OpenRouter key (credit only for paid models), and macOS on Apple silicon or Linux x64.
 
 ### 1️⃣ Install
 
@@ -1979,7 +1982,10 @@ While provider work is outstanding, the room shows elapsed time including queue
 time, first-token and idle limits, retry bounds and `/stop`. These are timeout
 limits, not an estimated completion time. Ordinary replies have a five-minute
 total budget including their automatic retry; contest calls have separate
-bounded attempts. Unknown costs are held reserves, not final bills; use
+bounded attempts. On a rate limit, replies and judges wait and retry up to three times,
+honouring the provider’s wait time up to one minute. Calls to the same model share the
+cooldown. The room shows a countdown; press Esc twice to cancel. Free rooms say
+“Free models: no charge” and show replies in progress. Unknown paid costs are held reserves, not final bills; use
 `/help participants` to read the budget terms.
 
 Storage failures explain full disks, read-only storage and permission problems.

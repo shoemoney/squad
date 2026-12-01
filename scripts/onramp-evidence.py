@@ -715,7 +715,7 @@ def main():
         available = int(re.search(r'MemAvailable:\s+(\d+)', Path('/proc/meminfo').read_text())[1])/1024**2
         if available < 8: raise RuntimeError('Less than 8 GiB available; retry when release-prep build frees memory')
         sp.run(['cargo', 'build', '-p', 'squad-cli', '--bin', 'squad', '--example', 'mock_openrouter'],
-               env={**os.environ, 'CARGO_BUILD_JOBS':'4', 'CARGO_TARGET_DIR':str(ROOT/'target')}, check=True)
+               env={**os.environ, 'CARGO_BUILD_JOBS':os.environ.get('CARGO_BUILD_JOBS', '4'), 'CARGO_TARGET_DIR':str(ROOT/'target')}, check=True)
         build_seconds = time.monotonic()-build_started
     with tempfile.TemporaryDirectory(prefix='squad-onramp-') as temporary:
         c = Capture(out, Path(temporary))
