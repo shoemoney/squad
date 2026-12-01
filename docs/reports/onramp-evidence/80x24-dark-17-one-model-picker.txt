@@ -11,7 +11,7 @@
 ┃   [ ] gemma_26b      FREE ✓ answered         open model for chat             ┃
 ┃ PAID  need credits on your OpenRouter account                                ┃
 ┃ lightning  OpenRouter ID: nvidia/nemotron-3.5-lightning:free                 ┃
-┃ open model for chat. Answered in 356 ms.                                     ┃
+┃ open model for chat. Answered in 359 ms.                                     ┃
 ┃ 1 ticked. You can tick up to 12. 7 more models below ↓                       ┃
 ┃ Using free models. Have fun, but they are limited and not reliable.          ┃
 ┃ One model can chat. Tournaments need three entrants.                         ┃

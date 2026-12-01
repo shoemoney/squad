@@ -13,7 +13,7 @@
 ┃   [ ] claude         PAID ○ needs credits    about $0.002 per reply          ┃
 ┃   [ ] fable          PAID ○ needs credits    about $0.002 per reply          ┃
 ┃ ultra  OpenRouter ID: nvidia/nemotron-3-ultra-550b-a55b:free                 ┃
-┃ large open model. Answered in 387 ms.                                        ┃
+┃ large open model. Answered in 363 ms.                                        ┃
 ┃ 2 ticked. You can tick up to 12. 5 more models below ↓                       ┃
 ┃ ernie will judge debates; it is not in the room (FREE)                       ┃
 ┃ Using free models. Have fun, but they are limited and not reliable.          ┃

@@ -1,13 +1,13 @@
 ┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ Checking that each model answers…  3 of 10 · 0.1s                                                                                        ┃
+┃ Checking that each model answers…  5 of 10 · 0.1s                                                                                        ┃
 ┃                                                                                                                                          ┃
 ┃ Model list is up to date.                                                                                                                ┃
 ┃                                                                                                                                          ┃
 ┃   [ ] ernie          FREE ✓ answered                                                                                                     ┃
 ┃   [ ] super          FREE ✓ answered                                                                                                     ┃
 ┃   [ ] ultra          FREE ✓ answered                                                                                                     ┃
-┃   [ ] lightning           · waiting for an answer                                                                                        ┃
-┃   [ ] gemma               · waiting for an answer                                                                                        ┃
+┃   [ ] lightning      FREE ✓ answered                                                                                                     ┃
+┃   [ ] gemma          FREE ✓ answered                                                                                                     ┃
 ┃   [ ] particle            · waiting for an answer                                                                                        ┃
 ┃   [ ] flint               · waiting for an answer                                                                                        ┃
 ┃   [ ] nano                · waiting for an answer                                                                                        ┃

@@ -1,19 +1,19 @@
 ┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ Checking that each model answers…  0 of 10 · 0.4s                            ┃
+┃ Checking that each model answers…  0 of 10 · 0.1s                            ┃
 ┃                                                                              ┃
 ┃ Model list is up to date.                                                    ┃
 ┃                                                                              ┃
-┃   [ ] ernie          FREE · waiting for an answer                            ┃
-┃   [ ] super          FREE · waiting for an answer                            ┃
-┃   [ ] ultra          FREE · waiting for an answer                            ┃
-┃   [ ] lightning      FREE · waiting for an answer                            ┃
-┃   [ ] gemma          FREE · waiting for an answer                            ┃
-┃   [ ] particle       FREE · waiting for an answer                            ┃
-┃   [ ] flint          FREE · waiting for an answer                            ┃
-┃   [ ] nano           FREE · waiting for an answer                            ┃
-┃   [ ] gemma_26b      FREE · waiting for an answer                            ┃
-┃   [ ] judge (ernie)  FREE · waiting for an answer                            ┃
-┃ Free models cost nothing. They may be busy or unavailable.                   ┃
+┃   [ ] ernie               · waiting for an answer                            ┃
+┃   [ ] super               · waiting for an answer                            ┃
+┃   [ ] ultra               · waiting for an answer                            ┃
+┃   [ ] lightning           · waiting for an answer                            ┃
+┃   [ ] gemma               · waiting for an answer                            ┃
+┃   [ ] particle            · waiting for an answer                            ┃
+┃   [ ] flint               · waiting for an answer                            ┃
+┃   [ ] nano                · waiting for an answer                            ┃
+┃   [ ] gemma_26b           · waiting for an answer                            ┃
+┃   [ ] judge (ernie)       · waiting for an answer                            ┃
+┃                                                                              ┃
 ┃                                                                              ┃
 ┃                                                                              ┃
 ┃                                                                              ┃

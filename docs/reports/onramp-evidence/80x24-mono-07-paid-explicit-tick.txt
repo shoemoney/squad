@@ -13,7 +13,7 @@
 ┃   [ ] muse           PAID ✓ answered         about $0.002 per reply          ┃
 ┃ > [x] perplexity     PAID ✓ answered         about $0.027 per reply          ┃
 ┃ perplexity  OpenRouter ID: perplexity/sonar-pro-search                       ┃
-┃ searches the web. Answered in 370 ms.                                        ┃
+┃ searches the web. Answered in 358 ms.                                        ┃
 ┃ 10 ticked. You can tick up to 12. 4 more models above ↑                      ┃
 ┃ Debate judge: ernie (FREE)                                                   ┃
 ┃ 9 free + 1 paid model ticked: each message costs money.                      ┃
