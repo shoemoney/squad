@@ -506,8 +506,30 @@ def guided_matrix(c, size, theme):
                 except sqlite3.Error: pass
             return False
         c.wait(settled, timeout=60, stable=True)
+        c.wait(lambda t: 'Now what?' in t and 'Saved to' in t, timeout=60, stable=True)
+        c.send('q')
     c.wait(lambda t: 'Switch to expert mode?' in t); c.shot('21-guided-offer')
     c.send('n'); c.wait(lambda t: 'Switch to expert mode?' not in t)
+    # A separate fresh room walks the guided path through both result forms.
+    c.bootstrap(size, theme)
+    c.wait(lambda t: 'What are you here to do?' in t)
+    c.send('p'); c.wait(lambda t: 'Compete to choose the best plan' in t)
+    c.send('Enter'); c.wait(lambda t: 'Type below' in t)
+    c.send(literal='Design an offline shoe marketplace'); c.send('Enter')
+    c.wait(lambda t: 'Who takes part' in t); c.send('Enter')
+    c.wait(lambda t: 'Now what?' in t and 'Saved to' in t and 'champion' in t, timeout=90, stable=True)
+    c.shot('23-guided-tournament-result')
+    c.send('C-g'); c.wait(lambda t: '[b]low it up' in t, stable=True)
+    c.shot('23-expert-tournament-result')
+    c.send('C-g'); c.wait(lambda t: 'Now what?' in t, stable=True)
+    c.send('b')
+    c.wait(lambda t: 'Continue to admission' in t or '-blown-up.md' in t, timeout=90)
+    if 'Continue to admission' in c.pane(): c.send('y')
+    c.wait(lambda t: 'Now what?' in t and '-blown-up.md' in t, timeout=90, stable=True)
+    c.shot('23-guided-attack-result')
+    c.send('C-g'); c.wait(lambda t: '[p]atch' in t, stable=True)
+    c.shot('23-expert-attack-result')
+    c.send('q'); c.wait(lambda t: '[p]atch' not in t and 'What are you here to do?' not in t, stable=True)
 
 
 def matrix(c, size, theme, full):
@@ -828,6 +850,7 @@ def main():
                 matrix(c, size, 'dark', True)
                 if args.quick: break
                 for theme in ('light', 'mono'): matrix(c, size, theme, True)
+                for theme in ('dark', 'light', 'mono'): guided_matrix(c, size, theme)
             if not args.quick and not args.guided_only: measurements(c, args.repeats)
         finally:
             c.flush()

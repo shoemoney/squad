@@ -384,6 +384,7 @@ impl App {
     }
     pub fn finish_now_what_save(&mut self, id: ContestId, saved: Result<SavedResult, String>) {
         let visible = self.now_what.menu.is_some();
+        let guided_screen = self.guided.screen.clone();
         self.now_what.saving = false;
         if let Some(result) = &mut self.now_what.result
             && result.id == id
@@ -436,6 +437,7 @@ impl App {
         self.rebuild_now_what();
         if !visible {
             self.now_what.menu = None;
+            self.guided.screen = guided_screen;
         }
     }
     pub fn rebuild_now_what(&mut self) {
@@ -489,7 +491,21 @@ impl App {
         } else {
             "No result produced · retry, change models or leave".into()
         };
-        let mut title = vec![headline, save_line, "Now what?".into()];
+        let mut title = vec![headline, save_line];
+        if !good
+            && let Some(state) = self
+                .session
+                .contests
+                .get(&result.id)
+                .and_then(|v| v.state.as_ref())
+            && let Some(lines) = crate::widgets::contest_status::terminal_lines(state)
+        {
+            title.extend(lines.into_iter().skip(1));
+            if !self.input.text().is_empty() {
+                title.push(format!("> {}", self.input.text()));
+            }
+        }
+        title.push("Now what?".into());
         if let Some(error) = &result.error {
             let first = error.lines().next().unwrap_or(error);
             let mut summary = first.chars().take(120).collect::<String>();
@@ -620,6 +636,7 @@ impl App {
         let exit = options.len() - 1;
         let mut menu = Menu::new(title, options, exit);
         menu.hint="↑/↓ j/k · number/letter · Enter · Esc leave\n$ / @ / F1 / palette: normal prompt; result kept".into();
+        self.guided.screen = None;
         self.now_what.menu = Some(menu);
         self.dirty = true;
     }
@@ -716,11 +733,19 @@ impl App {
                     "Normal budget admission still applies.".into(),
                 ],
                 vec![
-                    row('y', "Continue to admission", "", None, action),
+                    row(
+                        'y',
+                        "Continue to admission",
+                        "",
+                        Some(estimate.clone()),
+                        action,
+                    ),
                     row('q', "Back to my result", "", None, Action::Back),
                 ],
                 1,
             ));
+            self.now_what.menu.as_mut().unwrap().options[0].compact_label =
+                Some("Continue to admission".into());
             self.dirty = true;
             return;
         }

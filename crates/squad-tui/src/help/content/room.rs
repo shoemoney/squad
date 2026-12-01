@@ -167,8 +167,8 @@ pub static Sessions: HelpTopic = HelpTopic {
 #[allow(non_upper_case_globals)]
 pub static GuidedMenus: HelpTopic = HelpTopic {
     id: "guided-menus",
-    title: "Start menu and expert mode",
-    summary: "Choose Build a plan, Break something or Just chat. Arrows and Enter select; numbers and displayed letters choose directly. Enter the requested material, then choose everyone or type member names. Normal cost approval still applies. Esc goes back at each step, and opens plain chat at the first screen.",
+    title: "Guided menus and expert mode",
+    summary: "Choose Build a plan, Break something or Just chat. Arrows and Enter select; numbers and displayed letters choose directly. Enter the requested material, then choose everyone or type member names. Normal cost approval still applies. Esc goes back at each step, and opens plain chat at the first screen. After every contest, Now what? saves the result and offers follow-ups in fresh context. Its leave option returns to the start menu (guided) or prompt (expert). Ctrl+G controls both menu forms.",
     keys: &[
         ("Enter", "Choose / next / start"),
         ("Esc", "Back / plain chat"),

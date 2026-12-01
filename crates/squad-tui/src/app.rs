@@ -182,7 +182,7 @@ impl App {
             return crate::help::HelpContext::ModelCheck;
         }
         use crate::help::HelpContext as H;
-        if self.guided.screen.is_some() {
+        if self.guided.screen.is_some() || self.now_what.menu.is_some() {
             return H::GuidedMenus;
         }
         if self.session_picker.is_some() {

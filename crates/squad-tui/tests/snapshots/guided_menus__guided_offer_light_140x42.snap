@@ -6,13 +6,13 @@ expression: text
 Free · paid requests disabled · request limits apply
 ╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │ You seem to know your way around. Switch to expert mode?                                                                                 │
-│ > [y] yes                                                                                                                                │
-│   [n] not now                                                                                                                            │
-│   [d] don't ask again                                                                                                                    │
+│                                                                                                                                          │
+│ > 1. [y] yes                                                                                                                             │
+│   2. [n] not now                                                                                                                         │
+│   3. [d] don't ask again                                                                                                                 │
+│                                                                                                                                          │
 │ Enter chooses · Esc keeps guidance · Ctrl+C exits                                                                                        │
 │ $ / @ / Ctrl+P / F1: normal prompt · Ctrl+G: expert/guided                                                                               │
-│                                                                                                                                          │
-│                                                                                                                                          │
 │                                                                                                                                          │
 │                                                                                                                                          │
 │                                                                                                                                          │

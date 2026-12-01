@@ -17,7 +17,7 @@
 > 🐛 **Found a bug?** [Open an issue](https://github.com/shoemoney/Squad/issues). More in [Known limitations](#-known-limitations-beta).
 
 
-## Guided start and expert mode (v0.8.0)
+## Guided mode
 
 Opening an idle room asks **What are you here to do?** Choose **Build a plan**, **Break something**, or **Just chat**. The first option is selected: arrows and Enter work, as do the displayed numbers and letters. Resumed rooms preserve their transcript with the same three choices on a compact line; incoming work dismisses it. Each door lists its modes with a short description and a cost hint. Enter the requested question or material, then press Enter for everyone or type member names (without `@`) to select participants. Normal admission, budget checks and cost approval still apply; free rooms say FREE.
 
@@ -33,7 +33,31 @@ Census belongs to Build because it collects and refines independent plans. Trace
 
 **Expert mode:** Ctrl+G toggles guidance and saves the choice to `menu-preferences.json` in the effective data directory. The command palette includes the same toggle. `squad --expert` and `squad --guided` override that saved choice for the current run. Expert startup shows `[p]lan  [b]reak  [c]hat  ·  $ lists every mode`. After three successful contests across sessions, guidance offers expert mode once: `[y] yes`, `[n] not now`, `[d] don't ask again`; any answer (including Esc) prevents future offers. Failed, stopped and cancelled runs do not count. Ctrl+C exits from every menu.
 
-The result-menu integration calls `App::guided_menus_enabled()` to select its expanded or compact renderer. Startup and result menus share `widgets::menu::Menu` keyboard selection; startup owns its layout and input steps.
+When a contest finishes, **Now what?** offers the next steps that fit the result. Squad saves your answer automatically. Follow-ups receive the original question and saved result in fresh context, and save beside the original with a suffix. Choose the leave option to return to the start menu in guided mode or the prompt in expert mode. Ctrl+C exits the application.
+
+```text
+What are you here to do?
+> 1. [p] Build a plan
+  2. [b] Break something
+  3. [c] Just chat
+
+Build a plan
+> 1. [a] tournament · FREE: Compete to choose the best plan
+  2. [b] forge · FREE: Merge drafts into one strong result
+  ...
+  [q] Back · Esc back
+
+Congratulations! Your champion's result is saved.
+Now what?
+> [b] Blow it up
+  [f] Forge it
+  [d] Turn it into a PRD
+  [r] Rematch
+  [a] Ask the champion
+  [q] I'm leaving with my winner as is
+```
+
+The same setting controls the expanded menus and compact expert result line, such as `>[b]low it up  [f]orge  [d]PRD  [r]ematch  [a]sk  [q]uit`. Patch appears after accepted attack findings; Negative Nancy appears when its mode is registered.
 
 
 ## Start free
@@ -341,8 +365,8 @@ Prices appear before paid follow-ups, which still pass normal budget admission;
 free rooms say **free**. Chained files stay beside the original with suffixes such
 as `-blown-up.md`, `-patched.md`, `-forged.md`, and `-prd.md`; existing files are preserved.
 Direct Grill needs a stored member reply, so it remains available through `$grill`
-and is omitted from the pasted-result menu. The compact renderer is ready for the
-expert setting through `now_what::expert_mode`.
+and is omitted from the pasted-result menu. Expert mode uses the same saved
+preference as startup and puts the available follow-ups on a compact line.
 
 ## 🥋 The arena: eighteen contest modes
 

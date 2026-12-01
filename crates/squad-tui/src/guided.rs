@@ -301,6 +301,9 @@ impl App {
                 self.save_guidance();
             }
             self.menu_back();
+            if screen == Screen::Offer && self.guided.enabled {
+                self.open_start_menu();
+            }
             return true;
         }
         // Startup and result menus share number/letter/arrow dispatch.
@@ -430,6 +433,9 @@ impl App {
                     }
                     self.save_guidance();
                     self.menu_screen(None);
+                    if self.guided.enabled {
+                        self.open_start_menu();
+                    }
                 }
                 true
             }
@@ -472,12 +478,29 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
     let Some(screen) = &app.guided.screen else {
         return;
     };
-    if *screen == Screen::Start && app.compact_start_menu() {
-        let line = Rect::new(area.x, area.y, area.width, 1);
-        Clear.render(line, buf);
-        Paragraph::new(COMPACT)
-            .style(app.theme.focus_label())
-            .render(line, buf);
+    if let Some(mut menu) = decision_menu(screen) {
+        menu.selected = app.guided.selected;
+        if *screen == Screen::Start && app.compact_start_menu() {
+            let line = Rect::new(area.x, area.y, area.width, 1);
+            Clear.render(line, buf);
+            Paragraph::new(format!("{}  ·  $ lists every mode", menu.compact()))
+                .style(app.theme.focus_label())
+                .render(line, buf);
+        } else {
+            if matches!(screen, Screen::Modes(_)) {
+                for option in &mut menu.options {
+                    if option.key != 'q' {
+                        option.price =
+                            Some(if app.free_room() { "FREE" } else { "preview" }.into());
+                    }
+                }
+            }
+            Clear.render(area, buf);
+            let panel = app.theme.panel("Start here");
+            let inner = panel.inner(area);
+            panel.render(area, buf);
+            menu.render(inner, buf, &app.theme, false);
+        }
         return;
     }
     let mut lines = Vec::new();
@@ -487,52 +510,6 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
         "cost preview before start"
     };
     match screen {
-        Screen::Start => {
-            lines.push("What are you here to do?".into());
-            lines.push(String::new());
-            for (i, text) in [
-                "1. [p] Build a plan    Start something new and make it good",
-                "2. [b] Break something Test, attack or improve what already exists",
-                "3. [c] Just chat       Open the room",
-            ]
-            .iter()
-            .enumerate()
-            {
-                lines.push(format!(
-                    "{} {text}",
-                    if app.guided.selected == i { ">" } else { " " }
-                ));
-            }
-            lines.push("Enter chooses · Esc opens plain chat · Ctrl+C exits".into());
-        }
-        Screen::Modes(d) => {
-            lines.push(format!("{} · {price}", d.label()));
-            for (i, (m, description)) in modes(*d).iter().enumerate() {
-                let number = if i < 9 {
-                    (i + 1).to_string()
-                } else {
-                    "-".to_owned()
-                };
-                // Keep descriptions below 80 columns, even for long mode names.
-                let short = mode_summary(m, description).to_owned();
-                let label = m.trim_start_matches('$').replace('_', " ");
-
-                lines.push(format!(
-                    "{} {number}/[{}] {label}: {short} · {}",
-                    if app.guided.selected == i { ">" } else { " " },
-                    mode_key(i),
-                    if app.free_room() { "FREE" } else { "preview" }
-                ));
-            }
-            lines.push(format!(
-                "{} 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits",
-                if app.guided.selected == modes(*d).len() {
-                    ">"
-                } else {
-                    " "
-                }
-            ));
-        }
         Screen::Input(_, m) => {
             lines.push(format!("{m} · {price}"));
             lines.push(input_hint(m).into());
@@ -556,19 +533,7 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
             ));
             lines.push("Enter starts via normal cost approval · Esc back · Ctrl+C exits".into());
         }
-        Screen::Offer => {
-            lines.push("You seem to know your way around. Switch to expert mode?".into());
-            for (i, text) in ["[y] yes", "[n] not now", "[d] don't ask again"]
-                .iter()
-                .enumerate()
-            {
-                lines.push(format!(
-                    "{} {text}",
-                    if app.guided.selected == i { ">" } else { " " }
-                ));
-            }
-            lines.push("Enter chooses · Esc keeps guidance · Ctrl+C exits".into());
-        }
+        _ => unreachable!("decision menus rendered above"),
     }
     lines.push(ESCAPE_HINT.into());
     let rect = Rect::new(area.x, area.y, area.width, area.height);
@@ -609,28 +574,83 @@ fn mode_key(index: usize) -> char {
 }
 fn decision_menu(screen: &Screen) -> Option<crate::widgets::menu::Menu<usize>> {
     use crate::widgets::menu::{Menu, OptionRow};
-    let keys: Vec<char> = match screen {
-        Screen::Start => vec!['p', 'b', 'c'],
-        Screen::Offer => vec!['y', 'n', 'd'],
-        Screen::Modes(d) => (0..modes(*d).len())
-            .map(mode_key)
-            .chain(std::iter::once('q'))
-            .collect(),
+    let (title, rows, exit, hint) = match screen {
+        Screen::Start => (
+            "What are you here to do?".to_owned(),
+            vec![
+                (
+                    'p',
+                    "Build a plan".into(),
+                    "Start something new and make it good".into(),
+                    Some("lan".into()),
+                ),
+                (
+                    'b',
+                    "Break something".into(),
+                    "Test, attack or improve what already exists".into(),
+                    Some("reak".into()),
+                ),
+                (
+                    'c',
+                    "Just chat".into(),
+                    "Open the room".into(),
+                    Some("hat".into()),
+                ),
+            ],
+            2,
+            "Enter chooses · Esc opens plain chat · Ctrl+C exits",
+        ),
+        Screen::Offer => (
+            "You seem to know your way around. Switch to expert mode?".to_owned(),
+            vec![
+                ('y', "yes".into(), String::new(), None),
+                ('n', "not now".into(), String::new(), None),
+                ('d', "don't ask again".into(), String::new(), None),
+            ],
+            1,
+            "Enter chooses · Esc keeps guidance · Ctrl+C exits",
+        ),
+        Screen::Modes(d) => {
+            let mut rows = modes(*d)
+                .iter()
+                .enumerate()
+                .map(|(i, (m, description))| {
+                    (
+                        mode_key(i),
+                        m.trim_start_matches('$').replace('_', " "),
+                        mode_summary(m, description).to_owned(),
+                        None,
+                    )
+                })
+                .collect::<Vec<_>>();
+            rows.push(('q', "Back".into(), String::new(), None));
+            let exit = rows.len() - 1;
+            (
+                d.label().to_owned(),
+                rows,
+                exit,
+                "0/[q] Back · Esc back · Enter chooses · Ctrl+C exits",
+            )
+        }
         _ => return None,
     };
-    let exit = keys.len() - 1;
-    Some(Menu::new(
-        vec![],
-        keys.into_iter()
+    let mut menu = Menu::new(
+        vec![title],
+        rows.into_iter()
             .enumerate()
-            .map(|(action, key)| OptionRow {
-                key,
-                label: String::new(),
-                description: String::new(),
-                price: None,
-                action,
-            })
+            .map(
+                |(action, (key, label, description, compact_label))| OptionRow {
+                    key,
+                    label,
+                    description,
+                    compact_label,
+                    price: None,
+                    action,
+                },
+            )
             .collect(),
         exit,
-    ))
+    );
+    menu.hint = format!("{hint}\n{ESCAPE_HINT}");
+    Some(menu)
 }

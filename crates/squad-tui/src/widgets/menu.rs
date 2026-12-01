@@ -126,20 +126,42 @@ impl<A: Clone> Menu<A> {
             return;
         }
         let mut lines: Vec<Line> = self.title.iter().cloned().map(Line::from).collect();
-        lines.push(Line::from(""));
+        let spaced = area.height as usize
+            >= self.title.len() + self.options.len() + self.hint.lines().count() + 2;
+        if spaced {
+            lines.push(Line::from(""));
+        }
         for (i, o) in self.options.iter().enumerate() {
             let price = o
                 .price
                 .as_ref()
                 .map(|p| format!(" · {p}"))
                 .unwrap_or_default();
-            let label = format!(
+            let mut label = format!(
                 "{}{}. [{}] {}{price}",
                 if i == self.selected { "> " } else { "  " },
-                i + 1,
+                if i < 9 {
+                    (i + 1).to_string()
+                } else {
+                    "-".into()
+                },
                 o.key,
                 o.label
             );
+            let separate_description =
+                area.height as usize >= self.title.len() + self.options.len() * 2 + 5;
+            if !separate_description && !o.description.is_empty() {
+                label.push_str(": ");
+                let mut width = unicode_width::UnicodeWidthStr::width(label.as_str());
+                for ch in o.description.chars() {
+                    let next = unicode_width::UnicodeWidthChar::width(ch).unwrap_or(0);
+                    if width + next > area.width as usize {
+                        break;
+                    }
+                    label.push(ch);
+                    width += next;
+                }
+            }
             lines.push(Line::from(Span::styled(
                 label,
                 if i == self.selected {
@@ -148,16 +170,16 @@ impl<A: Clone> Menu<A> {
                     theme.body()
                 },
             )));
-            if !o.description.is_empty()
-                && area.height as usize >= self.title.len() + self.options.len() * 2 + 5
-            {
+            if !o.description.is_empty() && separate_description {
                 lines.push(Line::from(Span::styled(
                     format!("    {}", o.description),
                     theme.quiet_chrome(),
                 )));
             }
         }
-        lines.push(Line::from(""));
+        if spaced {
+            lines.push(Line::from(""));
+        }
         lines.extend(self.hint.lines().map(|line| Line::from(line.to_owned())));
         // Wrapping preserves every key and option at the supported 80-column minimum.
         Paragraph::new(lines)

@@ -126,11 +126,22 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     }
     // Notice text has a bounded, stable height while visible.
     let rows = notice.as_ref().map_or(0, |text| {
-        (Paragraph::new(text.as_str())
+        let measured = Paragraph::new(text.as_str())
             .wrap(Wrap { trim: false })
             .line_count(area.width) as u16
-            + 1)
-        .clamp(4, area.height.saturating_sub(12).max(4))
+            + 1;
+        if matches!(
+            app.guided.screen,
+            Some(
+                crate::guided::Screen::Start
+                    | crate::guided::Screen::Modes(_)
+                    | crate::guided::Screen::Offer
+            )
+        ) {
+            measured.clamp(2, 3)
+        } else {
+            measured.clamp(4, area.height.saturating_sub(12).max(4))
+        }
     });
     geometry.transcript.height = geometry.transcript.height.saturating_sub(rows);
     geometry.participants.height = geometry.participants.height.saturating_sub(rows);

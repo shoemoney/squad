@@ -115,8 +115,84 @@ fn contexts() -> Vec<(&'static str, Build)> {
             a.awaiting_ack = true;
             a
         }),
+        ("guided start", |k| {
+            guided_context(k, squad_tui::guided::Screen::Start)
+        }),
+        ("guided Build door", |k| {
+            guided_context(
+                k,
+                squad_tui::guided::Screen::Modes(squad_tui::guided::Door::Build),
+            )
+        }),
+        ("guided Break door", |k| {
+            guided_context(
+                k,
+                squad_tui::guided::Screen::Modes(squad_tui::guided::Door::Break),
+            )
+        }),
+        ("guided input", |k| {
+            guided_context(
+                k,
+                squad_tui::guided::Screen::Input(
+                    squad_tui::guided::Door::Build,
+                    "$tournament".into(),
+                ),
+            )
+        }),
+        ("guided participants", |k| {
+            guided_context(
+                k,
+                squad_tui::guided::Screen::Participants(
+                    squad_tui::guided::Door::Build,
+                    "$tournament".into(),
+                    "A plan".into(),
+                ),
+            )
+        }),
+        ("expert offer", |k| {
+            guided_context(k, squad_tui::guided::Screen::Offer)
+        }),
+        ("result menu", |k| result_context(k, true)),
+        ("expert result menu", |k| result_context(k, false)),
         ("empty composer", |k| base(k, "")),
     ]
+}
+
+fn guided_context(kitty: bool, screen: squad_tui::guided::Screen) -> App {
+    let mut a = base(kitty, DRAFT);
+    a.guided.screen = Some(screen);
+    a
+}
+fn result_context(kitty: bool, guided: bool) -> App {
+    use squad_tui::{
+        now_what::Action,
+        widgets::menu::{Menu, OptionRow},
+    };
+    let mut a = base(kitty, DRAFT);
+    a.guided.enabled = guided;
+    a.now_what.menu = Some(Menu::new(
+        vec!["Now what?".into()],
+        vec![
+            OptionRow {
+                key: 'b',
+                label: "Blow it up".into(),
+                compact_label: None,
+                description: String::new(),
+                price: Some("~$1".into()),
+                action: Action::BlowUp,
+            },
+            OptionRow {
+                key: 'q',
+                label: "Leave with result".into(),
+                compact_label: None,
+                description: String::new(),
+                price: None,
+                action: Action::Leave,
+            },
+        ],
+        1,
+    ));
+    a
 }
 
 fn free(request: &Request) -> bool {

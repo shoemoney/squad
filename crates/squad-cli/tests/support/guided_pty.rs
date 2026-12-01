@@ -106,3 +106,83 @@ async fn guided_pty_back_escape_expert_and_saved_offer() {
         serde_json::from_slice(&std::fs::read(preferences).unwrap()).unwrap();
     assert_eq!(value["expertOfferAnswered"], true);
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
+    if pty_deadline::run_test(
+        "guided_pty::guided_and_expert_pty_chain_from_start_to_result_and_back",
+    ) {
+        return;
+    }
+    for expert in [false, true] {
+        let server = guided_offline::OfflineServer::start("happy", 0, 0)
+            .await
+            .unwrap();
+        let root = tempfile::tempdir().unwrap();
+        let mut pty = Pty::spawn_sized(root.path(), None, &environment(&server.base_url), 80, 24);
+        pty.wait_for("start menu", |s| s.contains("What are you here to do?"));
+        if expert {
+            pty.send(b"\x07");
+            pty.wait_for("expert start line", |s| s.contains("[p]lan"));
+            capture(&pty, "integration-expert-start");
+        } else {
+            capture(&pty, "integration-guided-start");
+        }
+        pty.send(b"p");
+        pty.wait_for("Build door", |s| {
+            s.contains("Compete to choose the best plan")
+        });
+        capture(&pty, "integration-build-door");
+        pty.send(b"\r");
+        pty.wait_for("plan question", |s| s.contains("Type below"));
+        pty.send(b"Design a useful offline marketplace\r");
+        pty.wait_for("participants", |s| s.contains("Who takes part"));
+        pty.send(b"\r");
+        pty.wait_for("saved tournament decision", |s| {
+            if expert {
+                s.contains("Congratulations!") && s.contains("[b]low it up")
+            } else {
+                s.contains("Now what?") && s.contains("Saved to") && s.contains("champion")
+            }
+        });
+        capture(
+            &pty,
+            if expert {
+                "integration-expert-result"
+            } else {
+                "integration-guided-result"
+            },
+        );
+        pty.send(b"b");
+        pty.wait_for("follow-up estimate", |s| {
+            s.contains("Continue to admission")
+        });
+        pty.send(b"y");
+        pty.wait_for("saved attack decision", |s| {
+            if expert {
+                s.to_lowercase().contains("blow it up") && s.contains("[p]atch")
+            } else {
+                s.contains("Now what?") && s.contains("-blown-up.md")
+            }
+        });
+        capture(
+            &pty,
+            if expert {
+                "integration-expert-attack"
+            } else {
+                "integration-guided-attack"
+            },
+        );
+        pty.send(b"q");
+        pty.wait_for("return destination", |s| {
+            if expert {
+                !s.contains("[b]low it up") && !s.contains("What are you here to do?")
+            } else {
+                s.contains("What are you here to do?")
+            }
+        });
+        pty.send(b"\x03");
+        assert_eq!(pty.wait_exit().exit_code(), 0);
+        assert_restored(&pty);
+    }
+}

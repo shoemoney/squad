@@ -82,6 +82,10 @@ fn help_coverage_commands_and_palette_leave_the_menu_without_losing_result() {
         let mut app = app();
         app.now_what.result = Some(plan(ContestKind::Tournament, LifecycleStatus::Complete));
         app.rebuild_now_what();
+        assert_eq!(
+            app.help_context(),
+            squad_tui::help::HelpContext::GuidedMenus
+        );
         app.handle(key(code), std::time::Duration::ZERO);
         assert!(app.now_what.menu.is_none());
         assert!(app.now_what.result.as_ref().unwrap().saved.is_some());
@@ -419,4 +423,73 @@ fn forging_a_new_plan_retires_findings_about_the_old_plan() {
             .iter()
             .any(|o| o.action == Action::Patch)
     );
+}
+
+#[test]
+fn shared_guidance_setting_controls_result_menus_and_leave_destination() {
+    for expert in [false, true] {
+        let root = tempfile::tempdir().unwrap();
+        let mut app = app();
+        app.configure_guidance(root.path(), Some(!expert));
+        app.open_start_menu();
+        app.now_what.result = Some(plan(ContestKind::Tournament, LifecycleStatus::Complete));
+        app.rebuild_now_what();
+        assert!(app.guided.screen.is_none());
+        assert_eq!(squad_tui::now_what::expert_mode(&app), expert);
+        app.handle(key(KeyCode::Char('q')), std::time::Duration::ZERO);
+        assert!(!app.quit);
+        assert!(app.now_what.menu.is_none());
+        assert_eq!(app.guided.screen.is_some(), !expert);
+        if !expert {
+            assert_eq!(app.guided.screen, Some(squad_tui::guided::Screen::Start));
+        }
+    }
+}
+
+#[test]
+fn expert_offer_waits_until_the_result_menu_is_dismissed() {
+    let mut app = app();
+    for _ in 0..3 {
+        app.guided.completed.insert(ContestId::new().to_string());
+    }
+    app.now_what.result = Some(plan(ContestKind::Tournament, LifecycleStatus::Complete));
+    app.rebuild_now_what();
+    app.track_completed_contests();
+    assert!(app.now_what.menu.is_some());
+    assert!(app.guided.screen.is_none());
+    app.handle(key(KeyCode::Esc), std::time::Duration::ZERO);
+    assert!(!app.quit);
+    assert_eq!(app.guided.screen, Some(squad_tui::guided::Screen::Offer));
+}
+
+#[test]
+fn background_save_keeps_the_start_menu_open_after_leaving_the_result() {
+    let mut app = app();
+    let mut result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
+    let saved = result.saved.take().unwrap();
+    let id = result.id;
+    app.now_what.result = Some(result);
+    app.now_what.saving = true;
+    app.rebuild_now_what();
+    app.handle(key(KeyCode::Esc), std::time::Duration::ZERO);
+    assert_eq!(app.guided.screen, Some(squad_tui::guided::Screen::Start));
+    app.finish_now_what_save(id, Ok(saved));
+    assert_eq!(app.guided.screen, Some(squad_tui::guided::Screen::Start));
+    assert!(app.now_what.menu.is_none());
+    assert!(!app.quit);
+}
+
+#[test]
+fn expert_paid_confirmation_names_the_approval_and_keeps_its_price() {
+    let mut app = app();
+    app.guided.enabled = false;
+    app.session.snapshot.models = vec![model()];
+    app.now_what.result = Some(plan(ContestKind::Tournament, LifecycleStatus::Complete));
+    app.rebuild_now_what();
+    let estimate = app.now_what.menu.as_ref().unwrap().options[0].price.clone();
+    app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+    let menu = app.now_what.menu.as_ref().unwrap();
+    assert!(menu.compact().contains("[y]Continue to admission"));
+    assert_eq!(menu.options[0].price, estimate);
+    assert!(app.pending.is_none());
 }

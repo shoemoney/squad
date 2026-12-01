@@ -242,7 +242,11 @@ async fn offline_each_menu_option_chains_saves_and_uses_fresh_provider_context()
     app.now_what.result = Some(attacked);
     app.rebuild_now_what();
     key(&mut app, 'q');
-    assert!(app.quit);
+    assert!(!app.quit);
+    assert_eq!(app.guided.screen, Some(squad_tui::guided::Screen::Offer));
+    key(&mut app, 'n');
+    assert_eq!(app.guided.screen, Some(squad_tui::guided::Screen::Start));
+    assert!(app.now_what.menu.is_none());
     room.shutdown().await.unwrap();
 }
 #[tokio::test]
@@ -308,7 +312,9 @@ async fn failed_offline_contest_has_recovery_menu_and_no_impossible_save_option(
         Event::Key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)),
         Duration::ZERO,
     );
-    assert!(app.quit);
+    assert!(!app.quit);
+    assert_eq!(app.guided.screen, Some(squad_tui::guided::Screen::Start));
+    assert!(app.now_what.menu.is_none());
     room.shutdown().await.unwrap();
 }
 
@@ -337,7 +343,7 @@ async fn dead_end_event_loop_automatically_opens_the_saved_contest_menu() {
         tokio::time::sleep(Duration::from_millis(100)).await;
         let _ = tx
             .send(Ok(Event::Key(KeyEvent::new(
-                KeyCode::Esc,
+                KeyCode::Down,
                 KeyModifiers::NONE,
             ))))
             .await;
@@ -352,10 +358,16 @@ async fn dead_end_event_loop_automatically_opens_the_saved_contest_menu() {
     )
     .await
     .unwrap();
-    assert!(app.quit);
+    assert!(app.quit, "the closed input channel exits after navigation");
+    assert!(app.guided.screen.is_none());
     assert!(
         app.now_what.menu.is_some(),
         "the real event loop must open the menu"
+    );
+    assert_eq!(
+        app.now_what.menu.as_ref().unwrap().selected,
+        1,
+        "Down must navigate the automatically opened result menu"
     );
     assert_eq!(
         app.now_what

@@ -210,7 +210,14 @@ fn offer_after_three_successes_once_for_every_answer_and_reopen() {
         key(&mut a, answer);
         assert!(a.guided.answered_offer);
         complete(&mut a, ContestId::new());
-        assert!(a.guided.screen.is_none());
+        assert_eq!(
+            a.guided.screen,
+            if answer == KeyCode::Char('y') {
+                None
+            } else {
+                Some(Screen::Start)
+            }
+        );
         let mut b = app();
         b.configure_guidance(root.path(), None);
         b.track_completed_contests();
