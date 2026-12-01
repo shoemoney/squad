@@ -302,6 +302,26 @@ Check the install any time with `squad --version` and `squad --help`.
 
 <p align="center"><img src="docs/media/divider.svg" alt="" width="100%"></p>
 
+## Now what? (v0.8.0)
+
+When a contest finishes, Squad saves its result and offers the next useful steps:
+**Blow it up**, **Forge it**, **Turn it into a PRD**, **Rematch**, and, when there is a
+winner, **Ask the champion**. **Patch the holes** appears after an attack has findings
+for that plan. **Negative Nancy** appears when that mode is available.
+
+The first option is selected. Use **↑/↓** or **j/k**, a displayed **number or letter**,
+and **Enter**. **Esc** selects the leave option. Failed and cancelled runs offer
+retry, model changes, available partial saving, and leaving. Type **$**, **@**, **/**,
+open the palette, or press **F1** to return to the normal prompt while retaining the result.
+
+Each follow-up receives saved material and the original question in fresh contexts.
+Prices appear before paid follow-ups, which still pass normal budget admission;
+free rooms say **free**. Chained files stay beside the original with suffixes such
+as `-blown-up.md`, `-patched.md`, `-forged.md`, and `-prd.md`; existing files are preserved.
+Direct Grill needs a stored member reply, so it remains available through `$grill`
+and is omitted from the pasted-result menu. The compact renderer is ready for the
+expert setting through `now_what::expert_mode`.
+
 ## 🥋 The arena: eighteen contest modes
 
 > 📱 **On a phone?** Wide commands and tables scroll sideways in this part: swipe → to read the whole line.

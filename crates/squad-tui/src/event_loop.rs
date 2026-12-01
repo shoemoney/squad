@@ -8,7 +8,6 @@ use crate::{
 };
 use crossterm::event::Event;
 use ratatui::{Terminal, backend::Backend};
-use squad_protocol::RequestResult;
 use std::{future::pending, io, sync::Arc, time::Duration};
 use tokio::{
     sync::{broadcast, mpsc},
@@ -300,19 +299,24 @@ where
         && app.terminal_replies.background.is_none()
         && std::env::var_os("COLORFGBG").is_none();
     let theme_hint_at = Instant::now() + THEME_HINT_AFTER;
-    let mut ack: Option<tokio::task::JoinHandle<RequestResult>> = None;
+    let mut ack: Option<tokio::task::JoinHandle<crate::save::SaveAcknowledgement>> = None;
     let mut restoration: Option<tokio::task::JoinHandle<RoomSnapshot>> = None;
+    let mut result_save: Option<tokio::task::JoinHandle<crate::save::GuidedSave>> = None;
     let result = async {
         while !app.quit {
             let now = app.now(); app.expire(now);
+            if result_save.is_none() && ack.is_none() && let Some((id,job))=app.prepare_now_what() {
+                let room=room.clone();
+                result_save=Some(tokio::spawn(async move { (id,crate::save::save_once(&*room,job).await) }));
+            }
             if let Some(request) = app.pending.take() {
-                let room = room.clone(); ack = Some(tokio::spawn(async move { room.submit(request).await }));
+                let room = room.clone(); ack = Some(tokio::spawn(async move { (room.submit(request).await,None) }));
             }
             if let Some(job) = app.pending_save.take() {
-                let room = room.clone(); ack = Some(tokio::spawn(async move { crate::save::save_file(&*room, job).await }));
+                let room = room.clone(); ack = Some(tokio::spawn(async move { crate::save::save_file_recorded(&*room, job).await }));
             }
             if let Some(job) = app.pending_export.take() {
-                let room = room.clone(); ack = Some(tokio::spawn(async move { crate::actions::export_file(&*room, job).await }));
+                let room = room.clone(); ack = Some(tokio::spawn(async move { (crate::actions::export_file(&*room, job).await,None) }));
             }
             let deadline = input_deadline(
                 now, app.dirty, input_pending,
@@ -347,8 +351,15 @@ where
                         app.dirty = true;
                     }
                 },
+                saved = async { match result_save.as_mut() { Some(task)=>task.await, None=>pending().await } } => {
+                    result_save=None;
+                    let (id,saved)=saved?; app.finish_now_what_save(id,saved);
+                },
                 response = async { match ack.as_mut() { Some(task) => task.await, None => pending().await } } => {
-                    ack = None; app.acknowledge(response?);
+                    ack = None;
+                    let (response,saved)=response?;
+                    if let Some((id,saved))=saved {app.now_what.saved.insert(id,saved);}
+                    app.acknowledge(response);
                 },
                 snapshot = async { match restoration.as_mut() { Some(task) => task.await, None => pending().await } } => {
                     restoration = None;
@@ -391,6 +402,14 @@ where
     if let Some(task) = ack {
         task.abort();
         let _ = task.await;
+    }
+    if let Some(task) = result_save {
+        if signalled.is_none() {
+            let (id, saved) = task.await?;
+            app.finish_now_what_save(id, saved);
+        } else {
+            task.abort();
+        }
     }
     if let Some(task) = restoration {
         task.abort();

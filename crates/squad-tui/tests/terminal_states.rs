@@ -1285,3 +1285,27 @@ async fn queued_human_command_dismissal_does_not_hide_terminal_transition() {
         assert!(app.composed.outcome_bar[0].contains("Complete"), "{mode}");
     }
 }
+
+#[tokio::test]
+async fn dead_end_every_contest_terminal_outcome_opens_now_what() {
+    use squad_tui::{app::App, fx::TerminalCaps};
+    for mode in MODES {
+        for status in ["COMPLETE", "STOPPED", "FAILED", "CANCELLED"] {
+            let room = FakeRoom::new();
+            let id = ContestId::new();
+            room.commit(Actor::System, payload(state(mode, id, status, 1)));
+            let mut app =
+                App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+            app.session.restore(room.state().await);
+            let _ = app.prepare_now_what();
+            let menu = app
+                .now_what
+                .menu
+                .as_ref()
+                .unwrap_or_else(|| panic!("{mode}/{status} lacks menu"));
+            assert_eq!(menu.selected, 0);
+            assert_eq!(menu.options[menu.exit].key, 'q');
+            assert!(menu.hint.contains("F1") && menu.hint.contains('$'));
+        }
+    }
+}

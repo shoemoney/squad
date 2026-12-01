@@ -137,6 +137,7 @@ pub fn prepare(
     threshold: f64,
     config: Option<&SquadConfig>,
     preconfirmed: bool,
+    fresh: bool,
 ) -> Result<RequestResult> {
     let active: bool = tx.query_row(
         "SELECT EXISTS(SELECT 1 FROM contests WHERE active=1)",
@@ -195,6 +196,9 @@ pub fn prepare(
         terminal_reason: None,
     };
     save(tx, group, id, &state, None)?;
+    if fresh {
+        super::fresh::mark(tx, contest)?;
+    }
     squad_store::contest_steps::private_map(
         tx,
         contest,
@@ -657,7 +661,7 @@ fn resolve_preflight(
                 tx,
                 &squad_store::history::attributed(
                     &e,
-                    ContextId(n.to_string()),
+                    super::fresh::context(tx, contest, &n)?,
                     "tournament.setup",
                     HistoryRole::User,
                     Some("squad".into()),
@@ -784,7 +788,7 @@ pub(crate) fn finish(
             tx,
             &squad_store::history::attributed(
                 &e,
-                ContextId(row.nick.to_string()),
+                super::fresh::context(tx, state.contest_id, &row.nick)?,
                 "tournament.result",
                 HistoryRole::User,
                 Some("squad".into()),

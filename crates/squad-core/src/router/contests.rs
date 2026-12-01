@@ -415,7 +415,7 @@ fn produce(
                     tx,
                     &squad_store::history::attributed(
                         &source,
-                        ContextId(nick.to_string()),
+                        super::fresh::context(tx, contest, &nick)?,
                         "debate.opening",
                         HistoryRole::User,
                         None,
@@ -450,7 +450,7 @@ fn produce(
                     tx,
                     &squad_store::history::attributed(
                         &source,
-                        ContextId(nick.to_string()),
+                        super::fresh::context(tx, contest, &nick)?,
                         "debate.setup",
                         HistoryRole::User,
                         None,

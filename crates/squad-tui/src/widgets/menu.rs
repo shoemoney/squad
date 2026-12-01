@@ -12,6 +12,7 @@ use ratatui::{
 pub struct OptionRow<A> {
     pub key: char,
     pub label: String,
+    pub compact_label: Option<String>,
     pub description: String,
     pub price: Option<String>,
     pub action: A,
@@ -95,14 +96,10 @@ impl<A: Clone> Menu<A> {
             .enumerate()
             .map(|(i, o)| {
                 format!(
-                    "{}[{}]{}{}",
+                    "{}[{}]{}",
                     if i == self.selected { ">" } else { "" },
                     o.key,
-                    o.label,
-                    o.price
-                        .as_ref()
-                        .map(|p| format!(" ({p})"))
-                        .unwrap_or_default()
+                    o.compact_label.as_deref().unwrap_or(&o.label)
                 )
             })
             .collect::<Vec<_>>()
@@ -111,13 +108,23 @@ impl<A: Clone> Menu<A> {
     pub fn render(&self, area: Rect, buf: &mut Buffer, theme: &Theme, expert: bool) {
         Clear.render(area, buf);
         if expert {
-            Paragraph::new(self.compact())
+            let lines = vec![
+                Line::from(self.title.first().cloned().unwrap_or_default()),
+                Line::from(self.compact()),
+                Line::from(format!(
+                    "{} · Enter choose · Esc leave · $/@/F1 prompt",
+                    self.options[self.selected]
+                        .price
+                        .as_deref()
+                        .unwrap_or("free")
+                )),
+            ];
+            Paragraph::new(lines)
                 .style(theme.body())
                 .wrap(Wrap { trim: false })
                 .render(area, buf);
             return;
         }
-        let width = area.width.saturating_sub(2).max(1) as usize;
         let mut lines: Vec<Line> = self.title.iter().cloned().map(Line::from).collect();
         lines.push(Line::from(""));
         for (i, o) in self.options.iter().enumerate() {
@@ -142,7 +149,7 @@ impl<A: Clone> Menu<A> {
                 },
             )));
             if !o.description.is_empty()
-                && area.height as usize >= self.title.len() + self.options.len() * 2 + 3
+                && area.height as usize >= self.title.len() + self.options.len() * 2 + 5
             {
                 lines.push(Line::from(Span::styled(
                     format!("    {}", o.description),
@@ -151,12 +158,57 @@ impl<A: Clone> Menu<A> {
             }
         }
         lines.push(Line::from(""));
-        lines.push(Line::from(self.hint.clone()));
+        lines.extend(self.hint.lines().map(|line| Line::from(line.to_owned())));
         // Wrapping preserves every key and option at the supported 80-column minimum.
-        let _ = width;
         Paragraph::new(lines)
             .style(theme.body())
             .wrap(Wrap { trim: false })
             .render(area, buf);
+    }
+}
+
+impl<A: Clone> Step<A> {
+    pub fn key(&mut self, key: KeyEvent) -> Choice<A> {
+        match self {
+            Self::Menu(menu) => menu.key(key),
+            Self::Input {
+                value,
+                accept,
+                cancel,
+                ..
+            } => match key.code {
+                KeyCode::Enter => Choice::Selected(accept.clone()),
+                KeyCode::Esc => Choice::Selected(cancel.clone()),
+                KeyCode::Backspace => {
+                    value.pop();
+                    Choice::Pending
+                }
+                KeyCode::Char(c)
+                    if !key
+                        .modifiers
+                        .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT) =>
+                {
+                    value.push(c);
+                    Choice::Pending
+                }
+                _ => Choice::Prompt,
+            },
+        }
+    }
+    pub fn render(&self, area: Rect, buf: &mut Buffer, theme: &Theme, expert: bool) {
+        match self {
+            Self::Menu(menu) => menu.render(area, buf, theme, expert),
+            Self::Input { title, value, .. } => {
+                Clear.render(area, buf);
+                Paragraph::new(vec![
+                    Line::from(title.clone()),
+                    Line::from(format!("> {value}")),
+                    Line::from("> [Enter] Continue   [Esc] Back   $/@/F1 normal prompt"),
+                ])
+                .style(theme.body())
+                .wrap(Wrap { trim: false })
+                .render(area, buf);
+            }
+        }
     }
 }

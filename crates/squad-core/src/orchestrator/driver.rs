@@ -71,6 +71,7 @@ fn carrier(payload: EnvelopePayload) -> ProducerEnvelope {
     envelope(EventId::new(), Actor::System, vec![Recipient::Me], payload)
 }
 struct Snapshot {
+    fresh: bool,
     state: DebateState,
     plan: Option<DebatePlan>,
     prior: Option<DebateState>,
@@ -106,7 +107,7 @@ impl Router {
             let scores=squad_store::round_scores::retained(db,id)?;
             let mut earlier=[false;2];
             for (i,n) in state.debaters.iter().enumerate(){earlier[i]=db.query_row("SELECT EXISTS(SELECT 1 FROM work WHERE target=? AND kind='reply' AND status IN ('queued','running') AND held_by_contest_id IS NULL)",[n.as_str()],|r|r.get(0))?;}
-            Ok(Snapshot{state,plan,prior,events,work,committed,scores,earlier})
+            Ok(Snapshot{fresh:crate::router::fresh::enabled(db,id)?,state,plan,prior,events,work,committed,scores,earlier})
         })
     }
     /// Called on the serialized router thread after every committed input and at
@@ -606,11 +607,19 @@ impl Router {
     }
     fn engine_barrier(&mut self, s: &Snapshot) -> Result<CommitOutcome> {
         let turns = turns(s, s.state.round)?;
-        let projections = if s.state.round == 0 {
+        let mut projections = if s.state.round == 0 {
             vec![]
         } else {
             rounds::barrier_projections(&s.state, &turns).map_err(policy)?
         };
+        if s.fresh {
+            for p in &mut projections {
+                if let Ok(nick) = p.context_id.0.parse::<MemberNick>() {
+                    p.context_id =
+                        ContextId(format!("contest:{}:followup:{nick}", s.state.debate_id));
+                }
+            }
+        }
         let state = s.state.clone();
         // Persist barrier allocation, deliveries and state advance in one commit.
         let id = EventId::new();
@@ -696,7 +705,13 @@ fn turns(s: &Snapshot, round: u32) -> Result<[CommittedEnvelope; 2]> {
 }
 fn engine_work(s: &Snapshot, target: Target, kind: WorkKind, round: Option<u32>) -> Result<Work> {
     let context = match &target {
-        Target::Member(n) => ContextId(n.to_string()),
+        Target::Member(n) => {
+            if s.fresh {
+                ContextId(format!("contest:{}:followup:{n}", s.state.debate_id))
+            } else {
+                ContextId(n.to_string())
+            }
+        }
         Target::Judge => cases::context(s.state.case_id.ok_or(StoreError::Unavailable)?),
     };
     Ok(Work {

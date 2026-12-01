@@ -1,0 +1,302 @@
+use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+use ratatui::{buffer::Buffer, layout::Rect};
+use squad_protocol::*;
+use squad_tui::{
+    app::App,
+    fx::{ColorTier, TerminalCaps, ThemeMode},
+    now_what::{Action, ResultPlan, followup_request},
+    save::SavedResult,
+    session::LifecycleStatus,
+    widgets::menu::{Choice, Menu, OptionRow},
+};
+use std::path::PathBuf;
+fn app() -> App {
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+    app.session.snapshot.context.roster = (0..4)
+        .map(|i| format!("member{i}").parse().unwrap())
+        .collect();
+    app
+}
+fn plan(kind: ContestKind, status: LifecycleStatus) -> ResultPlan {
+    ResultPlan {id:ContestId::new(),kind,question:"Design an offline marketplace".into(),rematch_prompt:"Design an offline marketplace".into(),plan:Some("Use a bounded queue".into()),action:None,champion:Some("member0".into()),members:(0..4).map(|i|format!("member{i}")).collect(),saved:Some(SavedResult{path:PathBuf::from("shoe-marketplace-plan.md"),markdown:"Use a bounded queue. @member3 can document `$tournament`.\n```rust\nlet capacity = 10;\n```\n".into(),acknowledgement:"saved".into()}),root:None,findings:None,status,error:None}
+}
+fn key(code: KeyCode) -> Event {
+    Event::Key(KeyEvent::new(code, KeyModifiers::NONE))
+}
+#[test]
+fn menu_keys_preselection_and_escape_exit() {
+    let mut menu = Menu::new(
+        vec!["Pick".into()],
+        vec![
+            OptionRow {
+                key: 'b',
+                label: "Build".into(),
+                compact_label: None,
+                description: "Build".into(),
+                price: Some("free".into()),
+                action: 1,
+            },
+            OptionRow {
+                key: 'q',
+                label: "Quit".into(),
+                compact_label: None,
+                description: "Leave".into(),
+                price: None,
+                action: 2,
+            },
+        ],
+        1,
+    );
+    assert_eq!(menu.selected, 0);
+    assert_eq!(
+        menu.key(KeyEvent::new(KeyCode::Char('j'), KeyModifiers::NONE)),
+        Choice::Pending
+    );
+    assert_eq!(menu.selected, 1);
+    menu.key(KeyEvent::new(KeyCode::Up, KeyModifiers::NONE));
+    assert_eq!(
+        menu.key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+        Choice::Selected(1)
+    );
+    assert_eq!(
+        menu.key(KeyEvent::new(KeyCode::Char('2'), KeyModifiers::NONE)),
+        Choice::Selected(2)
+    );
+    assert_eq!(
+        menu.key(KeyEvent::new(KeyCode::Char('b'), KeyModifiers::NONE)),
+        Choice::Selected(1)
+    );
+    assert_eq!(
+        menu.key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)),
+        Choice::Selected(2)
+    );
+}
+#[test]
+fn help_coverage_commands_and_palette_leave_the_menu_without_losing_result() {
+    for code in [
+        KeyCode::Char('$'),
+        KeyCode::Char('@'),
+        KeyCode::Char('/'),
+        KeyCode::F(1),
+    ] {
+        let mut app = app();
+        app.now_what.result = Some(plan(ContestKind::Tournament, LifecycleStatus::Complete));
+        app.rebuild_now_what();
+        app.handle(key(code), std::time::Duration::ZERO);
+        assert!(app.now_what.menu.is_none());
+        assert!(app.now_what.result.as_ref().unwrap().saved.is_some());
+        if code == KeyCode::F(1) {
+            assert!(app.help.is_some());
+        } else {
+            assert!(app.input.text().contains(match code {
+                KeyCode::Char(c) => c,
+                _ => unreachable!(),
+            }));
+        }
+    }
+}
+#[test]
+fn followups_have_only_the_saved_material_and_original_question() {
+    let mut app = app();
+    let mut result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
+    result.findings = Some("Missing queue limit".into());
+    for action in [
+        Action::BlowUp,
+        Action::Forge,
+        Action::Prd,
+        Action::Ask,
+        Action::Patch,
+    ] {
+        let request = followup_request(&result, action, &app.session.snapshot.context).unwrap();
+        let Request::FreshMessage { input, parsed } = request else {
+            panic!("expected fresh request")
+        };
+        let body = match parsed {
+            ParsedInput::Message { body, .. } => body,
+            ParsedInput::BlowItUp {
+                source: parser::PlanSource::Pasted { text },
+                ..
+            } => text,
+            ParsedInput::Forge { brief, .. } => brief,
+            ParsedInput::BassAckwardsPrd { end_result, .. } => end_result,
+            _ => panic!("wrong mode"),
+        };
+        assert!(body.contains(&result.question), "{action:?}: {body}");
+        if action != Action::Patch {
+            assert!(
+                body.contains(result.saved.as_ref().unwrap().markdown.trim_end()),
+                "{action:?}: {body}"
+            );
+        }
+        assert!(!input.text.as_str().contains("EARLIER_PRIVATE_TURN"));
+    }
+    app.now_what.result = Some(result);
+    app.rebuild_now_what();
+    assert!(
+        app.now_what
+            .menu
+            .as_ref()
+            .unwrap()
+            .options
+            .iter()
+            .any(|o| o.action == Action::Patch)
+    );
+    assert!(
+        !app.now_what
+            .menu
+            .as_ref()
+            .unwrap()
+            .options
+            .iter()
+            .any(|o| o.action == Action::Nancy)
+    );
+}
+#[test]
+fn cost_is_visible_before_a_paid_followup_and_confirmation_can_back_out() {
+    let mut app = app();
+    app.now_what.result = Some(plan(ContestKind::Tournament, LifecycleStatus::Complete));
+    app.session.snapshot.models = vec![model()];
+    app.rebuild_now_what();
+    assert!(
+        app.now_what.menu.as_ref().unwrap().options[0]
+            .price
+            .as_deref()
+            .unwrap()
+            .starts_with("~$")
+    );
+    app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+    assert!(app.pending.is_none());
+    assert_eq!(app.now_what.confirmation, Some(Action::BlowUp));
+    app.handle(key(KeyCode::Esc), std::time::Duration::ZERO);
+    assert!(app.pending.is_none());
+    assert!(!app.quit);
+    assert!(app.now_what.confirmation.is_none());
+}
+fn model() -> Model {
+    Model {
+        nick: Actor::Member("member0".parse().unwrap()),
+        requested_slug: "fixture/member0".parse().unwrap(),
+        resolved_slug: "fixture/member0".parse().unwrap(),
+        roster_order: Some(0),
+        context_length: 1000000,
+        pricing: serde_json::json!({"prompt":"0.000001","completion":"0.000002"}),
+        resolved_at: "2026-12-01T00:00:00Z".parse().unwrap(),
+    }
+}
+#[test]
+fn menu_snapshots_all_themes_sizes_and_end_states() {
+    for (width, height) in [(80, 24), (140, 42)] {
+        for (mode, tier, name) in [
+            (ThemeMode::Dark, ColorTier::TrueColor, "dark"),
+            (ThemeMode::Light, ColorTier::TrueColor, "light"),
+            (ThemeMode::Dark, ColorTier::NoColor, "mono"),
+        ] {
+            for (kind, status, label, expert) in [
+                (
+                    ContestKind::Tournament,
+                    LifecycleStatus::Complete,
+                    "tournament",
+                    false,
+                ),
+                (
+                    ContestKind::Debate,
+                    LifecycleStatus::Complete,
+                    "debate",
+                    false,
+                ),
+                (
+                    ContestKind::Tournament,
+                    LifecycleStatus::Failed,
+                    "failed",
+                    false,
+                ),
+                (
+                    ContestKind::Tournament,
+                    LifecycleStatus::Complete,
+                    "expert",
+                    true,
+                ),
+            ] {
+                let mut app = app();
+                app.now_what.result = Some(plan(kind, status));
+                app.rebuild_now_what();
+                let theme = squad_tui::theme::Theme::with_mode(tier, mode);
+                let area = Rect::new(0, 0, width, height);
+                let mut buffer = Buffer::empty(area);
+                app.now_what
+                    .menu
+                    .as_ref()
+                    .unwrap()
+                    .render(area, &mut buffer, &theme, expert);
+                let text = (0..height)
+                    .map(|y| {
+                        (0..width)
+                            .map(|x| buffer[(x, y)].symbol())
+                            .collect::<String>()
+                    })
+                    .collect::<Vec<_>>()
+                    .join("\n");
+                assert!(text.contains("[q]"), "exit clipped: {text}");
+                if !expert {
+                    assert!(
+                        text.contains("normal prompt; result kept"),
+                        "hint clipped: {text}"
+                    );
+                }
+                insta::assert_snapshot!(format!("now_what_{label}_{name}_{width}x{height}"), text);
+            }
+        }
+    }
+}
+
+#[test]
+fn reusable_input_step_has_visible_continue_and_back_controls() {
+    use squad_tui::widgets::menu::Step;
+    let mut step = Step::Input {
+        title: "Ask the champion".into(),
+        value: String::new(),
+        accept: 1,
+        cancel: 2,
+    };
+    step.key(KeyEvent::new(KeyCode::Char('x'), KeyModifiers::NONE));
+    assert!(matches!(&step,Step::Input{value,..} if value=="x"));
+    assert_eq!(
+        step.key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+        Choice::Selected(1)
+    );
+    assert_eq!(
+        step.key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)),
+        Choice::Selected(2)
+    );
+    let mut buffer = Buffer::empty(Rect::new(0, 0, 80, 24));
+    step.render(
+        buffer.area,
+        &mut buffer,
+        &squad_tui::theme::Theme::new(ColorTier::NoColor),
+        false,
+    );
+    let text = buffer
+        .content
+        .iter()
+        .map(|c| c.symbol())
+        .collect::<String>();
+    assert!(text.contains("[Enter] Continue") && text.contains("[Esc] Back"));
+}
+
+#[test]
+fn free_rooms_label_followups_free_and_patch_requires_findings() {
+    let mut app = app();
+    let mut free = model();
+    free.pricing = serde_json::json!({"prompt":"0","completion":"0"});
+    app.session.snapshot.models = vec![free];
+    app.now_what.result = Some(plan(ContestKind::Tournament, LifecycleStatus::Complete));
+    app.rebuild_now_what();
+    let menu = app.now_what.menu.as_ref().unwrap();
+    assert!(!menu.options.iter().any(|o| o.action == Action::Patch));
+    assert!(
+        menu.options
+            .iter()
+            .filter_map(|o| o.price.as_deref())
+            .all(|p| p == "free")
+    );
+}

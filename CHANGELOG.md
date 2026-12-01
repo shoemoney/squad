@@ -6,6 +6,12 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### 0.8.0 (unreleased)
+
+- Show a preselected “Now what?” menu when any contest completes, fails, stops or is cancelled. Save results automatically, reuse prior saves, and offer applicable follow-ups with catalog price previews and normal budget admission.
+- Chain attacks, champion revisions, Forge, PRD, rematches and champion chat using isolated contexts and suffixed result files. Negative Nancy appears when its command is registered.
+- Add a reusable numbered menu with letter keys, nested choices, text input and a compact expert renderer. Existing commands, help and the palette remain available from the result menu.
+
 ## [0.7.0] - 2026-11-30
 
 Squad now starts you on a free path. With no key it walks you through getting one, checks every model before the room opens, and picks free models that actually answer. It also gains a live catalog of free models, a peer-voted tournament, an in-room session picker, ordinary questions over MCP, and a fix for the vanished-terminal problem that was the known issue in 0.6.0.

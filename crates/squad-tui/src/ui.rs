@@ -816,6 +816,19 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     {
         theme.dim_outside(frame.buffer_mut(), area, rect);
     }
+    if let Some(menu) = &app.now_what.menu {
+        let rect = if crate::now_what::expert_mode(app) {
+            Rect::new(area.x, area.bottom().saturating_sub(3), area.width, 3)
+        } else {
+            area
+        };
+        menu.render(
+            rect,
+            frame.buffer_mut(),
+            &theme,
+            crate::now_what::expert_mode(app),
+        );
+    }
     if let Some(picker) = &app.session_picker {
         crate::session_picker::render(picker, area, frame.buffer_mut());
     }

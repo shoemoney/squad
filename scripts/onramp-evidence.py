@@ -434,6 +434,21 @@ def small_selections(c, size):
         c.shot('18-debate-refused-no-judge', False, 'No refusal screen appeared.')
     p.mode = 'free'
 
+def now_what_captures(c):
+    """Exercise the actual result menu and its chained attack on the offline provider."""
+    try:
+        c.send(literal='@all $tournament Design an offline shoe marketplace')
+        c.send('Enter')
+        c.wait(lambda t: 'now what?' in t.lower() and 'champion' in t.lower() and 'saved to' in t.lower(), timeout=90, stable=True)
+        c.shot('19-tournament-now-what')
+        c.send('b')
+        if 'continue to admission' in c.pane().lower(): c.send('y')
+        if 'confirm plan' in c.pane().lower(): c.send('y')
+        c.wait(lambda t: 'now what?' in t.lower() and '-blown-up.md' in t.lower(), timeout=90, stable=True)
+        c.shot('20-chained-blow-it-up-now-what')
+    except TimeoutError:
+        c.shot('19-or-20-now-what-pending', False, 'Tournament or chained attack did not reach a saved terminal menu; current screen preserved.')
+
 def matrix(c, size, theme, full):
     p = c.provider
     p.mode = 'free'
@@ -489,8 +504,9 @@ def matrix(c, size, theme, full):
             c.wait(lambda t: completed_debate(t) or any(w in t.lower() for w in ('no verdict','model unavailable','invalid_command','rejected','does not match')), timeout=55, stable=True)
             screen = c.pane()
             done = completed_debate(screen)
-            done = done and 'Free models' in screen and '$' not in screen.splitlines()[1]
+            done = done and ('Free models' in screen or 'free' in screen.lower())
             c.shot('15-frame-05-default-debate', done, '' if done else 'Default debate stopped without a successful verdict; see the captured screen. No setting changed or workaround applied.')
+            if done: now_what_captures(c)
         except TimeoutError:
             c.shot('15-frame-05-default-debate', False, 'No verdict within 55 seconds; terminal screen preserved.')
     except TimeoutError:

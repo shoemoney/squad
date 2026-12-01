@@ -735,3 +735,20 @@ async fn completed_pick_saves_answers_without_partial_label() {
             .contains("Collected answer")
     );
 }
+
+#[tokio::test]
+async fn guided_autosave_reuses_a_manual_save_by_exact_contest_provenance() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = app();
+    finished_forge(&mut app);
+    let room = Stub(FORGE_EXPORT.into());
+    let saved = save::save_artifact(&room, job(&app, None, dir.path().into()))
+        .await
+        .unwrap();
+    let again = save::save_once(&room, job(&app, None, dir.path().into()))
+        .await
+        .unwrap();
+    assert_eq!(saved.path, again.path);
+    assert_eq!(saved.markdown, again.markdown);
+    assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
+}

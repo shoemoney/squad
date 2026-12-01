@@ -511,7 +511,17 @@ fn topic_from_export(md: &str) -> Option<String> {
         .map(|t| t.trim().to_owned())
         .filter(|t| !t.is_empty())
 }
-pub async fn save_file(room: &dyn RoomPort, job: SaveJob) -> RequestResult {
+#[derive(Clone, Debug)]
+pub struct SavedResult {
+    pub path: PathBuf,
+    pub markdown: String,
+    pub acknowledgement: String,
+}
+/// Structured save completion used by guided chaining; no parsing of UI notices.
+async fn prepare_artifact(
+    room: &dyn RoomPort,
+    job: &SaveJob,
+) -> Result<(String, ResultMeta, String, bool), String> {
     let partial = matches!(
         job.source,
         SaveSource::Partial { .. } | SaveSource::PartialText(_)
@@ -544,21 +554,21 @@ pub async fn save_file(room: &dyn RoomPort, job: SaveJob) -> RequestResult {
             result::render(&md, kind, &meta)
         }
         (SaveSource::Partial { .. }, _) => {
-            return reject(
-                job.request_id,
-                format!(
-                    "No partial {} result is available for ‘{}’. Try /export {} to inspect this contest.",
-                    job.mode, prompt, job.mode
-                ),
-            );
+            return Err(format!(
+                "No partial {} result is available for ‘{}’. Try /export {} to inspect this contest.",
+                job.mode, prompt, job.mode
+            ));
         }
         (SaveSource::Export { .. }, Some(Ok(md))) => result::render(&md, kind, &meta),
-        (SaveSource::Export { .. }, Some(Err(e))) => return reject(job.request_id, e.message),
+        (SaveSource::Export { .. }, Some(Err(e))) => return Err(e.message),
         (SaveSource::Export { .. }, None) => unreachable!("export sources always export"),
     };
+    Ok((markdown, meta, prompt, partial))
+}
+pub async fn save_artifact(room: &dyn RoomPort, job: SaveJob) -> Result<SavedResult, String> {
+    let (markdown, meta, prompt, partial) = prepare_artifact(room, &job).await?;
     let lines = result::line_count(&markdown);
     let cwd = job.cwd.clone();
-    let request_id = job.request_id;
     let explicit = job.explicit.as_ref().map(|p| {
         if p.is_absolute() {
             p.clone()
@@ -574,14 +584,17 @@ pub async fn save_file(room: &dyn RoomPort, job: SaveJob) -> RequestResult {
     let destination = explicit
         .clone()
         .unwrap_or_else(|| cwd.join(format!("{name}-{}.md", next_number(&cwd, &name, "md"))));
+    let saved_markdown = markdown.clone();
     match tokio::task::spawn_blocking(move || match explicit {
         Some(path) => write_explicit(&path, &markdown),
         None => write_numbered(&cwd, &name, &markdown),
     })
     .await
     {
-        Ok(Ok(path)) => RequestResult::Internal(InternalResult::Text {
-            text: format!(
+        Ok(Ok(path)) => Ok(SavedResult {
+            path: path.clone(),
+            markdown: saved_markdown,
+            acknowledgement: format!(
                 "Saved {} ({lines} lines) → {}",
                 match job.kind {
                     None => "message".to_owned(),
@@ -591,7 +604,78 @@ pub async fn save_file(room: &dyn RoomPort, job: SaveJob) -> RequestResult {
                 path.display()
             ),
         }),
-        Ok(Err(e)) => reject(request_id, write_error(&destination, &e)),
-        Err(e) => reject(request_id, format!("Could not save: {e}")),
+        Ok(Err(e)) => Err(write_error(&destination, &e)),
+        Err(e) => Err(format!("Could not save: {e}")),
+    }
+}
+
+/// Existing /save clients keep their acknowledgement contract.
+pub type SaveAcknowledgement = (RequestResult, Option<(ContestId, SavedResult)>);
+pub type GuidedSave = (ContestId, Result<SavedResult, String>);
+pub async fn save_file_recorded(room: &dyn RoomPort, job: SaveJob) -> SaveAcknowledgement {
+    let request_id = job.request_id;
+    let contest = job
+        .meta
+        .contest_id
+        .as_ref()
+        .and_then(|s| s.parse::<ContestId>().ok());
+    match save_artifact(room, job).await {
+        Ok(saved) => (
+            RequestResult::Internal(InternalResult::Text {
+                text: saved.acknowledgement.clone(),
+            }),
+            contest.map(|id| (id, saved)),
+        ),
+        Err(message) => (reject(request_id, message), None),
+    }
+}
+pub async fn save_file(room: &dyn RoomPort, job: SaveJob) -> RequestResult {
+    save_file_recorded(room, job).await.0
+}
+
+/// Reuse a result already saved by /save or an earlier TUI session. Only files
+/// with this result's filename prefix and exact provenance marker are read.
+pub async fn save_once(room: &dyn RoomPort, job: SaveJob) -> Result<SavedResult, String> {
+    let lookup = job.clone();
+    let existing = tokio::task::spawn_blocking(move || {
+        let contest = lookup.meta.contest_id.as_ref()?;
+        let marker = format!("- **Contest ID:** `{contest}`");
+        let prefix = slug(&lookup.prompt);
+        let suffix = match lookup.kind {
+            Some(ContestKind::BlowItUp) => Some("-blown-up"),
+            Some(ContestKind::Forge) => Some("-forged"),
+            Some(ContestKind::BassAckwardsPrd) => Some("-prd"),
+            Some(ContestKind::Grill) => Some("-grilled"),
+            _ => None,
+        };
+        let mut paths = std::fs::read_dir(&lookup.cwd)
+            .ok()?
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| {
+                p.extension().is_some_and(|e| e == "md")
+                    && p.file_name().is_some_and(|n| {
+                        n.to_string_lossy().starts_with(&prefix)
+                            || suffix.is_some_and(|suffix| n.to_string_lossy().contains(suffix))
+                    })
+            })
+            .collect::<Vec<_>>();
+        if let Some(path) = lookup.explicit {
+            paths.insert(0, path);
+        }
+        paths.into_iter().find_map(|path| {
+            let markdown = std::fs::read_to_string(&path).ok()?;
+            markdown.lines().any(|l| l == marker).then(|| SavedResult {
+                acknowledgement: format!("Saved to {}", path.display()),
+                path,
+                markdown,
+            })
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    match existing {
+        Some(saved) if prepare_artifact(room, &job).await?.0 == saved.markdown => Ok(saved),
+        _ => save_artifact(room, job).await,
     }
 }
