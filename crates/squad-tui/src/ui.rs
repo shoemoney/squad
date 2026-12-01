@@ -184,10 +184,29 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
             _ => String::new(),
         })
         .collect();
+    let paid_names: Vec<String> = app
+        .session
+        .snapshot
+        .models
+        .iter()
+        .filter(|m| !m.free())
+        .filter_map(|m| match &m.nick {
+            squad_protocol::Actor::Member(n) => Some(n.to_string()),
+            squad_protocol::Actor::Judge => Some("judge".into()),
+            _ => None,
+        })
+        .collect();
     if !free.is_empty() {
         // The resumed-session line shares this row: wipe it so none of its tail shows.
         ratatui::widgets::Clear.render(geometry.status, buffer);
-        Paragraph::new(free_header(&free, usize::from(geometry.status.width)))
+        let width = usize::from(geometry.status.width);
+        // A mixed room must not read as free: the names that cost money lead the line.
+        let line = if paid_names.is_empty() {
+            free_header(&free, width)
+        } else {
+            mixed_header(&paid_names, free.len(), width)
+        };
+        Paragraph::new(line)
             .style(theme.quiet_chrome())
             .render(geometry.status, buffer);
     }
@@ -994,6 +1013,89 @@ fn free_header(names: &[String], width: usize) -> String {
         return count;
     }
     format!(" SQUAD · FREE: {}", names.len())
+}
+
+/// The header of a room with both paid and free members: the paid names first, because those
+/// are the ones that cost money, then how many are free. Like the free header it keeps whole
+/// names, then `+N more`, then plain counts, so it never ends mid-word.
+fn mixed_header(paid: &[String], free: usize, width: usize) -> String {
+    use unicode_width::UnicodeWidthStr;
+    let head = " SQUAD · PAID: ";
+    let tail = format!(" · {free} free");
+    let full = format!("{head}{}{tail}", paid.join(", "));
+    if full.width() <= width {
+        return full;
+    }
+    for shown in (1..paid.len()).rev() {
+        let line = format!(
+            "{head}{}, +{} more{tail}",
+            paid[..shown].join(", "),
+            paid.len() - shown
+        );
+        if line.width() <= width {
+            return line;
+        }
+    }
+    let counts = format!(" SQUAD · {} paid · {free} free", paid.len());
+    if counts.width() <= width {
+        return counts;
+    }
+    format!(" SQUAD · {} paid", paid.len())
+}
+
+#[cfg(test)]
+mod mixed_header_tests {
+    use super::mixed_header;
+    use unicode_width::UnicodeWidthStr;
+
+    fn paid(n: usize) -> Vec<String> {
+        ["claude", "fable", "openai", "gemini", "grok"][..n]
+            .iter()
+            .map(ToString::to_string)
+            .collect()
+    }
+
+    #[test]
+    fn paid_names_lead_and_free_is_counted() {
+        assert_eq!(
+            mixed_header(&paid(3), 9, 80),
+            " SQUAD · PAID: claude, fable, openai · 9 free"
+        );
+        assert!(!mixed_header(&paid(3), 9, 80).contains("FREE"));
+    }
+
+    #[test]
+    fn a_narrow_header_keeps_whole_names_then_counts() {
+        for width in [20, 30, 40, 50, 60, 80] {
+            for count in 1..=5 {
+                let line = mixed_header(&paid(count), 9, width);
+                assert!(line.width() <= width.max(16), "{width} {count}: {line}");
+                if !line.starts_with(" SQUAD · PAID: ") {
+                    assert!(line.contains(" paid"), "{width} {count}: {line}");
+                    continue;
+                }
+                for name in line
+                    .trim_start_matches(" SQUAD · PAID: ")
+                    .split(" · ")
+                    .next()
+                    .unwrap()
+                    .split(", ")
+                {
+                    assert!(
+                        paid(5).iter().any(|n| n == name)
+                            || name.starts_with('+')
+                            || name.contains("paid"),
+                        "{width} {count}: `{name}` in {line}"
+                    );
+                }
+            }
+        }
+        assert_eq!(
+            mixed_header(&paid(5), 7, 46),
+            " SQUAD · PAID: claude, fable, +3 more · 7 free"
+        );
+        assert_eq!(mixed_header(&paid(5), 7, 24), " SQUAD · 5 paid · 7 free");
+    }
 }
 
 #[cfg(test)]

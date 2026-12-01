@@ -186,3 +186,31 @@ fn flow_rows(text: &str, width: usize) -> Vec<String> {
     }
     output
 }
+
+#[cfg(test)]
+mod flow_tests {
+    use super::flow_rows;
+
+    #[test]
+    fn a_model_id_moves_to_the_next_line_whole() {
+        let id = "nvidia/nemotron-3-ultra-550b-a55b:free";
+        for width in [40, 58, 60, 76] {
+            let rows = flow_rows(
+                &format!("Round tally 70 : 70 · Judge {id} because @ernie is debating."),
+                width,
+            );
+            assert!(rows.iter().any(|r| r.contains(id)), "{width}: {rows:?}");
+            assert!(
+                rows.iter().all(|r| r.chars().count() <= width),
+                "{width}: {rows:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_word_wider_than_the_line_is_still_split_rather_than_dropped() {
+        let rows = flow_rows("abcdefghijklmnopqrstuvwxyz", 10);
+        assert_eq!(rows.concat(), "abcdefghijklmnopqrstuvwxyz");
+        assert!(rows.iter().all(|r| r.chars().count() <= 10));
+    }
+}
