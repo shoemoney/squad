@@ -206,6 +206,24 @@ fn peer_round_progress_and_grouped_verdict_use_committed_ballots() {
         view.champion_answer(),
         Some("Use stderr and suggest a fix.")
     );
+    let winner = view
+        .rounds
+        .last_mut()
+        .unwrap()
+        .entries
+        .iter_mut()
+        .find(|e| e.nick == "alpha")
+        .unwrap();
+    winner.text = "Noted.".into();
+    assert_eq!(view.champion_answer(), Some("Did not answer"));
+    view.rounds
+        .last_mut()
+        .unwrap()
+        .entries
+        .iter_mut()
+        .find(|e| e.nick == "alpha")
+        .unwrap()
+        .text = "Use stderr and suggest a fix.".into();
     let mut buf = Buffer::empty(Rect::new(0, 0, 80, 80));
     squad_tui::widgets::tournament::render(
         view,

@@ -158,6 +158,21 @@ pub async fn member_messages(
             .get("tournament_frozen_instruction")
             .ok_or(ContextError::InvalidWork)?
             .clone();
+        // Older admitted contests retain instructions frozen before the question
+        // was embedded. Their authenticated setup remains in scoped history.
+        if let Some(setup) = history.iter().find(|entry| {
+            matches!(&entry.meta,
+            HistoryMetadata::Attributed { projection_key, .. }
+                if projection_key.as_str() == "tournament.setup")
+        }) && !task.contains(&setup.content)
+        {
+            task.push_str("\n\nOriginal question:\n");
+            task.push_str(&setup.content);
+        }
+        task = format!(
+            "Tournament entry task: round {}.\n\n{task}",
+            grant.work.round.ok_or(ContextError::InvalidWork)?
+        );
         for entry in &history {
             if matches!(&entry.meta, HistoryMetadata::Attributed { projection_key, .. }
                 if projection_key.as_str() == "tournament.result")

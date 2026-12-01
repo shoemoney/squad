@@ -103,7 +103,9 @@ impl TournamentView {
             .iter()
             .find(|e| &e.nick == champion)
             .map(|e| {
-                if e.text.is_empty() {
+                if e.text.is_empty()
+                    || squad_core::export::result::is_tournament_acknowledgement(&e.text)
+                {
                     "Did not answer"
                 } else {
                     e.text.as_str()

@@ -6,6 +6,8 @@
 //! IDs and provenance live. No raw JSON is emitted and no UUID appears before the
 //! appendix. A contest that did not finish is labelled PARTIAL at the top.
 use serde_json::Value;
+/// Shared classification for rendering retained tournament entries.
+pub use squad_agents::agents::tournament::is_acknowledgement as is_tournament_acknowledgement;
 use squad_protocol::ContestKind;
 use std::fmt::Write;
 
@@ -616,9 +618,7 @@ fn tournament(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         || "Did not answer".into(),
         |a| {
             let text = clean(&a.body);
-            if squad_agents::agents::tournament::is_acknowledgement(&text)
-                || text.starts_with("Forfeit:")
-            {
+            if is_tournament_acknowledgement(&text) || text.starts_with("Forfeit:") {
                 format!("Did not answer: {text}")
             } else {
                 text

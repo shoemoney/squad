@@ -88,7 +88,12 @@ impl WorkReader for Fixture {
                     ("tournament_frozen_system".into(), "FROZEN SYSTEM".into()),
                     (
                         "tournament_frozen_instruction".into(),
-                        format!("Round {round}. Original question: What makes a useful CLI?"),
+                        if round == 3 {
+                            // A contest admitted before questions were embedded in frozen instructions.
+                            "Round 3.".into()
+                        } else {
+                            format!("Round {round}. Original question: What makes a useful CLI?")
+                        },
                     ),
                 ]));
             }
@@ -1113,6 +1118,11 @@ async fn accounting_rejection_after_dispatch_never_retries_a_paid_call() {
 async fn tournament_rounds_end_with_current_task_and_own_critiques() {
     for round in 1..=3 {
         let f = Fixture::new("alice", "What makes a useful CLI?");
+        if let HistoryMetadata::Attributed { projection_key, .. } =
+            &mut f.history.lock().unwrap()[0].meta
+        {
+            *projection_key = Text::new("tournament.setup").unwrap();
+        }
         {
             let mut g = f.grant.lock().unwrap();
             g.work.contest_id = Some(ContestId::new());
