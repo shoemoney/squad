@@ -137,6 +137,14 @@ impl Picker {
         true
     }
     pub fn render(&self, area: Rect, buffer: &mut Buffer) {
+        self.render_with_judge_notice(area, buffer, None);
+    }
+    pub fn render_with_judge_notice(
+        &self,
+        area: Rect,
+        buffer: &mut Buffer,
+        judge_notice: Option<&str>,
+    ) {
         let available = usize::from(area.height.saturating_sub(9));
         let start = self.selected.saturating_sub(available.saturating_sub(1));
         let mut lines = vec![" Squad setup · Choose models".into(), "".into()];
@@ -194,6 +202,9 @@ impl Picker {
                 self.message.clone()
             },
         );
+        if let Some(notice) = judge_notice {
+            lines.push(notice.into());
+        }
         lines.push(" ↑/↓ or j/k Move · Space Toggle · f All free · Enter Save and open".into());
         lines.push(" r Retry scan · Esc Back · q Quit · ? Help".into());
         Paragraph::new(lines.join("\n"))

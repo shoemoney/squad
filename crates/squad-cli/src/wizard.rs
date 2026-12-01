@@ -470,11 +470,15 @@ pub async fn run(
         }
         let mut picker = Picker::new(candidates, report, free_only);
         loop {
-            if let Some((_, Some(notice))) = debate_judge(&picker) {
-                picker.message = notice;
-            }
+            let judge_notice = debate_judge(&picker).and_then(|(_, notice)| notice);
             terminal
-                .draw(|f| picker.render(f.area(), f.buffer_mut()))
+                .draw(|f| {
+                    picker.render_with_judge_notice(
+                        f.area(),
+                        f.buffer_mut(),
+                        judge_notice.as_deref(),
+                    )
+                })
                 .map_err(|_| "Cannot draw model picker.")?;
             let input = next_event(&mut guard, &mut pending)
                 .await
@@ -560,7 +564,14 @@ pub fn debate_judge(picker: &Picker) -> Option<(&str, Option<String>)> {
         .zip(&picker.checked)
         .filter_map(|(c, checked)| checked.then_some(c))
         .collect();
-    let outside = |id: &str| !selected.iter().any(|c| c.id == id);
+    let matches = |c: &PickerCandidate, id: &str| {
+        c.id == id
+            || picker
+                .results
+                .iter()
+                .any(|r| r.nick == c.nick && r.model == id)
+    };
+    let outside = |id: &str| !selected.iter().any(|c| matches(c, id));
     let eligible = |r: &&PingResult| r.ok && r.price_known && (!picker.free_only || r.free);
     let recommended = picker.judge.as_ref().filter(eligible);
     let spare = recommended.filter(|r| outside(&r.model)).or_else(|| {
@@ -578,7 +589,7 @@ pub fn debate_judge(picker: &Picker) -> Option<(&str, Option<String>)> {
         let nick = picker
             .candidates
             .iter()
-            .find(|c| c.id == judge)
+            .find(|c| matches(c, judge))
             .map_or(judge, |c| c.nick.as_str());
         format!("{nick} will judge debates; it is not in the room")
     });
@@ -851,5 +862,57 @@ mod recheck_tests {
                 );
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod alias_judge_recheck {
+    use super::*;
+    use squad_core::ping::PingReport;
+    #[test]
+    fn judge_selection_compares_resolved_alias_identities() {
+        let candidates = (0..3)
+            .map(|i| PickerCandidate {
+                id: format!("~fixture/m{i}-latest"),
+                nick: format!("m{i}"),
+                free: true,
+                note: None,
+                order: i,
+                hidden: false,
+            })
+            .collect::<Vec<_>>();
+        let mut results = candidates
+            .iter()
+            .enumerate()
+            .map(|(i, c)| PingResult {
+                nick: c.nick.clone(),
+                model: format!("fixture/m{i}"),
+                free: true,
+                price_known: true,
+                ok: true,
+                detail: "answered".into(),
+                response: None,
+                latency_ms: 0,
+                cached_age_seconds: None,
+            })
+            .collect::<Vec<_>>();
+        let mut recommended = results[0].clone();
+        recommended.nick = "judge".into();
+        results.push(recommended);
+        let mut picker = Picker::new(
+            candidates,
+            PingReport {
+                models: results,
+                notice: None,
+            },
+            true,
+        );
+        picker.checked = vec![true, true, false];
+        let (judge, notice) = debate_judge(&picker).unwrap();
+        assert_eq!(judge, "fixture/m2");
+        assert_eq!(
+            notice.as_deref(),
+            Some("m2 will judge debates; it is not in the room")
+        );
     }
 }
