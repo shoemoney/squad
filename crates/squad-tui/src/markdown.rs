@@ -565,7 +565,8 @@ fn wrap_lines_policy(lines: &[Line<'_>], width: usize, prose: bool) -> Vec<Line<
             .iter()
             .map(|span| span.content.as_ref())
             .collect();
-        let mut row = Vec::new();
+        let mut row: Vec<Span<'static>> = Vec::new();
+        let mut last_joinable = false;
         let mut cells = 0;
         let mut source_cells = 0;
         let mut soft_wrap = false;
@@ -626,7 +627,20 @@ fn wrap_lines_policy(lines: &[Line<'_>], width: usize, prose: bool) -> Vec<Line<
                 if prose && soft_wrap && row.is_empty() && crate::text::is_wrap_delimiter(part) {
                     continue;
                 }
-                row.push(Span::styled(part.to_owned(), style));
+                // Build ASCII style runs directly, avoiding per-grapheme
+                // allocation churn. Preserve Unicode span boundaries: joining
+                // them can change Ratatui clipping or contextual display width.
+                if let Some(last) = row.last_mut()
+                    && last.style == style
+                    && last_joinable
+                    && size > 0
+                    && part.is_ascii()
+                {
+                    last.content.to_mut().push_str(part);
+                } else {
+                    row.push(Span::styled(part.to_owned(), style));
+                }
+                last_joinable = size > 0 && part.is_ascii();
                 cells += size;
                 source_cells += size;
             }
@@ -645,10 +659,20 @@ fn padded(mut spans: Vec<Span<'static>>, padding: usize) -> Line<'static> {
 }
 
 fn trim_delimiters(row: &mut Vec<Span<'static>>) {
-    while row
-        .last()
-        .is_some_and(|s| crate::text::is_wrap_delimiter(&s.content))
-    {
-        row.pop();
+    while let Some(last) = row.last_mut() {
+        let end = last
+            .content
+            .grapheme_indices(true)
+            .rev()
+            .find(|(_, g)| !crate::text::is_wrap_delimiter(g))
+            .map_or(0, |(start, g)| start + g.len());
+        if end == 0 {
+            row.pop();
+        } else {
+            if end < last.content.len() {
+                last.content.to_mut().truncate(end);
+            }
+            break;
+        }
     }
 }

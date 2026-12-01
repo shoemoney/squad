@@ -14,7 +14,14 @@ use ratatui::{
     widgets::Widget,
 };
 use squad_protocol::{MessageId, UserMessage};
-use std::collections::HashMap;
+use std::{
+    cell::RefCell,
+    collections::{HashMap, VecDeque},
+};
+
+// Hold the 500-message navigation workload without reparsing; longer histories
+// evict least recently used layouts. Compacted style runs keep this affordable.
+const LAYOUT_CACHE_MESSAGES: usize = 512;
 use unicode_segmentation::UnicodeSegmentation;
 use unicode_width::UnicodeWidthStr;
 
@@ -93,7 +100,9 @@ struct AnchorRows {
 }
 struct CachedMessage {
     model: TranscriptMessage,
-    markdown: MarkdownRenderer,
+    markdown: RefCell<Option<MarkdownRenderer>>,
+    body_rows: usize,
+    source_graphemes: usize,
     prefix: Vec<Line<'static>>,
     suffix: Vec<Line<'static>>,
     source_rows: Vec<usize>,
@@ -102,7 +111,11 @@ struct CachedMessage {
 }
 impl CachedMessage {
     fn prepare(&mut self, width: usize) {
-        self.markdown.update(
+        let markdown = self
+            .markdown
+            .get_mut()
+            .get_or_insert_with(MarkdownRenderer::new);
+        markdown.update(
             &format!("{}:{}", self.model.id, self.model.attempt),
             &self.model.source,
             self.model.complete,
@@ -122,10 +135,10 @@ impl CachedMessage {
         // Source grapheme anchors use block-local wrapping rather than global
         // row ratios, so append-only tails cannot shift earlier block anchors.
         self.source_rows.clear();
-        let source = self.markdown.source();
+        let source = markdown.source();
         let mut base = 0;
         let mut previous_end = 0;
-        for (index, block) in self.markdown.blocks().iter().enumerate() {
+        for (index, block) in markdown.blocks().iter().enumerate() {
             let start = block.source_range.start;
             let end = block.source_range.end;
             base += source[previous_end..start].graphemes(true).count();
@@ -161,14 +174,16 @@ impl CachedMessage {
                 .extend(cached.rows.iter().map(|row| base + row));
             base += cached.graphemes;
         }
-        self.anchor_cache.truncate(self.markdown.blocks().len());
+        self.anchor_cache.truncate(markdown.blocks().len());
         base += source[previous_end..].graphemes(true).count();
-        self.source_rows.resize(self.markdown.row_count(), base);
-        self.height = self.header_rows()
-            + self.prefix.len()
-            + self.markdown.row_count()
-            + self.suffix.len()
-            + 1;
+        self.source_rows.resize(markdown.row_count(), base);
+        self.source_graphemes = base;
+        self.body_rows = markdown.row_count();
+        if self.model.complete {
+            self.anchor_cache = Vec::new();
+        }
+        self.height =
+            self.header_rows() + self.prefix.len() + self.body_rows + self.suffix.len() + 1;
     }
     fn header_rows(&self) -> usize {
         usize::from(self.model.widget_rows.is_empty())
@@ -221,6 +236,7 @@ pub struct TranscriptAnchor {
 #[derive(Default)]
 pub struct TranscriptView {
     messages: Vec<CachedMessage>,
+    layouts: RefCell<VecDeque<usize>>,
     indexes: HashMap<MessageId, usize>,
     heights: Vec<usize>,
     width: u16,
@@ -241,10 +257,27 @@ impl TranscriptView {
     pub fn total_rows(&self) -> usize {
         self.prefix(self.messages.len())
     }
+    // Called only for prepared or visible messages. Keep an LRU of layouts;
+    // source, row heights and canonical anchors survive eviction.
+    fn touch_layout(&self, index: usize) {
+        let mut layouts = self.layouts.borrow_mut();
+        if let Some(pos) = layouts.iter().position(|i| *i == index) {
+            layouts.remove(pos);
+        }
+        layouts.push_back(index);
+        while layouts.len() > LAYOUT_CACHE_MESSAGES {
+            let old = layouts.pop_front().expect("nonempty layout LRU");
+            self.messages[old].markdown.borrow_mut().take();
+        }
+    }
     pub fn cache_stats(&self, id: MessageId) -> Option<crate::markdown::CacheStats> {
-        self.indexes
-            .get(&id)
-            .map(|i| self.messages[*i].markdown.stats())
+        self.indexes.get(&id).and_then(|i| {
+            self.messages[*i]
+                .markdown
+                .borrow()
+                .as_ref()
+                .map(MarkdownRenderer::stats)
+        })
     }
     pub fn message(&self, id: MessageId) -> Option<&TranscriptMessage> {
         self.indexes.get(&id).map(|i| &self.messages[*i].model)
@@ -252,6 +285,7 @@ impl TranscriptView {
     /// Update in place: concurrent streams cannot reorder reserved cards. Call
     /// once per reducer batch; terminal outcomes may call immediately.
     pub fn upsert(&mut self, model: TranscriptMessage) {
+        let model_id = model.id;
         if let Some(&i) = self.indexes.get(&model.id) {
             if self.messages[i].model == model {
                 return;
@@ -270,7 +304,9 @@ impl TranscriptView {
             self.indexes.insert(model.id, i);
             let mut cached = CachedMessage {
                 model,
-                markdown: MarkdownRenderer::new(),
+                markdown: RefCell::new(None),
+                body_rows: 0,
+                source_graphemes: 0,
                 prefix: vec![],
                 suffix: vec![],
                 source_rows: vec![],
@@ -288,14 +324,16 @@ impl TranscriptView {
             let value = self.prefix(i) - self.prefix(first) + self.messages[i].height;
             self.heights.push(value);
         }
+        self.touch_layout(self.indexes[&model_id]);
     }
     pub fn resize(&mut self, width: u16) {
         if self.width == width {
             return;
         }
         self.width = width;
-        for message in &mut self.messages {
-            message.prepare(usize::from(width.saturating_sub(1)));
+        for i in 0..self.messages.len() {
+            self.messages[i].prepare(usize::from(width.saturating_sub(1)));
+            self.touch_layout(i);
         }
         self.reindex();
     }
@@ -325,6 +363,12 @@ impl TranscriptView {
         self.indexes.get(&id).map(|i| self.prefix(*i))
     }
     fn reindex(&mut self) {
+        self.layouts.get_mut().clear();
+        for i in 0..self.messages.len() {
+            if self.messages[i].markdown.borrow().is_some() {
+                self.touch_layout(i);
+            }
+        }
         self.indexes.clear();
         self.heights = vec![0; self.messages.len() + 1];
         for (i, message) in self.messages.iter().enumerate() {
@@ -369,7 +413,7 @@ impl TranscriptView {
                 .source_rows
                 .get(body)
                 .copied()
-                .unwrap_or_else(|| message.markdown.source().graphemes(true).count()),
+                .unwrap_or(message.source_graphemes),
             row_in_header: (local < message.body_start()).then_some(local),
         })
     }
@@ -403,8 +447,9 @@ pub struct TranscriptRects {
     pub rows_drawn: usize,
     pub messages_visited: usize,
 }
-/// Paint exactly the clipped visible rows, with zero overscan. No parsing,
-/// highlighting, source cloning, or history-wide iteration occurs here.
+/// Paint exactly the clipped visible rows, with zero overscan. A cold visible
+/// layout is reconstructed once and enters the bounded LRU; cache hits do no
+/// parsing or highlighting. No history-wide iteration occurs here.
 pub fn render(
     view: &TranscriptView,
     top: usize,
@@ -436,10 +481,22 @@ pub fn render(
             message.model.slot,
         );
         let body_start = message.body_start();
-        let body_end = body_start + message.markdown.row_count();
+        view.touch_layout(index);
+        let mut layout = message.markdown.borrow_mut();
+        let markdown = layout.get_or_insert_with(|| {
+            let mut renderer = MarkdownRenderer::new();
+            renderer.update(
+                &format!("{}:{}", message.model.id, message.model.attempt),
+                &message.model.source,
+                message.model.complete,
+                usize::from(view.width.saturating_sub(1)),
+            );
+            renderer
+        });
+        let body_end = body_start + message.body_rows;
         let visible_body_start = local.max(body_start);
         let visible_body_end = (local + take).min(body_end);
-        let body = message.markdown.visible_rows(
+        let body = markdown.visible_rows(
             visible_body_start.saturating_sub(body_start)
                 ..visible_body_end.saturating_sub(body_start),
         );
@@ -542,6 +599,70 @@ mod anchor_tests {
                 let (actual, count) = anchor_source_rows(source, width);
                 assert_eq!(actual, expected, "source={source:?} width={width}");
                 assert_eq!(count, source.graphemes(true).count());
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod layout_eviction_tests {
+    use super::*;
+
+    #[test]
+    fn old_layouts_rebuild_identically_and_stay_bounded() {
+        let mut view = TranscriptView::new(80);
+        for n in 1..=LAYOUT_CACHE_MESSAGES + 8 {
+            let id = format!("01900000-0000-7000-8000-{n:012x}").parse().unwrap();
+            view.upsert(TranscriptMessage::new(
+                id,
+                "claude",
+                "**Hello** 世界\t👩‍💻\n\n```rust\nlet x = 1;\n```",
+            ));
+        }
+        let area = Rect::new(0, 0, 80, 24);
+        let palette = Palette::new(crate::fx::ColorTier::TrueColor);
+        for width in [80, 40, 140, 80] {
+            view.resize(width);
+            for i in 0..view.len() {
+                let id = view.messages[i].model.id;
+                let anchor = view.anchor_at(view.start_row(id).unwrap() + 3).unwrap();
+                let mut expected = TranscriptView::new(width);
+                expected.upsert(view.messages[i].model.clone());
+                let mut actual = Buffer::empty(area);
+                render(
+                    &view,
+                    view.start_row(id).unwrap(),
+                    area,
+                    &mut actual,
+                    &palette,
+                );
+                // Clip to this card: later cards are intentionally absent in the oracle.
+                let height = view.messages[i].height.min(24) as u16;
+                let clipped = Rect::new(0, 0, 80, height);
+                actual = Buffer::empty(clipped);
+                let mut oracle = Buffer::empty(clipped);
+                render(
+                    &view,
+                    view.start_row(id).unwrap(),
+                    clipped,
+                    &mut actual,
+                    &palette,
+                );
+                render(&expected, 0, clipped, &mut oracle, &palette);
+                assert_eq!(actual, oracle);
+                assert_eq!(
+                    view.row_for_anchor(anchor),
+                    expected
+                        .row_for_anchor(anchor)
+                        .map(|row| row + view.start_row(id).unwrap())
+                );
+                assert!(
+                    view.messages
+                        .iter()
+                        .filter(|m| m.markdown.borrow().is_some())
+                        .count()
+                        <= LAYOUT_CACHE_MESSAGES
+                );
             }
         }
     }

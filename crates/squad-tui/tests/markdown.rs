@@ -264,7 +264,7 @@ fn prose_wraps_at_words_across_style_spans() {
         lines[1]
             .spans
             .iter()
-            .find(|s| s.content == "r")
+            .find(|s| s.content.starts_with("respon"))
             .unwrap()
             .style
             .fg,
@@ -274,7 +274,7 @@ fn prose_wraps_at_words_across_style_spans() {
         lines[1]
             .spans
             .iter()
-            .find(|s| s.content == "v")
+            .find(|s| s.content.ends_with("siveness"))
             .unwrap()
             .style
             .fg,

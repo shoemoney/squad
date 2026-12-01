@@ -28,8 +28,8 @@ with tempfile.TemporaryDirectory(prefix="squad-speed-") as root:
                 if mode == "resume": command.append("-r")
                 print(f"mode={mode} run={run+1} seed={seed} scenario={scenario}", flush=True)
                 subprocess.run(["uptime"], check=True)
-                count = subprocess.run("pgrep -af 'cargo|rustc' | wc -l", shell=True, capture_output=True, text=True)
-                print("cargo_rustc_processes=" + count.stdout.strip(), flush=True)
+                count = subprocess.run(["pgrep", "-x", "cargo|rustc"], capture_output=True, text=True)
+                print("cargo_rustc_processes=" + str(len(count.stdout.splitlines())), flush=True)
                 start = time.monotonic()
                 subprocess.run(["tmux", "-L", "r4h", "new-session", "-d", "-s", "speed", "-x", "140", "-y", "42", shlex.join(command)], check=True)
                 while True:
@@ -68,7 +68,7 @@ status=0
 for run in 1 2 3 4 5; do
     {
         echo "run=$run date=$(date -Is) host=$(hostname)"
-        printf 'cargo_rustc_processes='; pgrep -af 'cargo|rustc' | wc -l
+        printf 'cargo_rustc_processes='; { pgrep -x 'cargo|rustc' || true; } | wc -l
         uptime
         printf 'command='; printf '%q ' "$@"; echo
         if "$@"; then

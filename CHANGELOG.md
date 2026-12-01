@@ -6,6 +6,11 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Fixed
+
+- Long rooms retain much less presentation memory. Markdown rows now build adjacent ASCII text with the same style together instead of keeping a separate span and allocation for every grapheme. The transcript keeps at most 512 recently used Markdown layouts, evicts the least recently used layout, and rebuilds older layouts when visited. Original message text, row heights, and source anchors remain available for history, search, selection, and resizing. Finished replies also release incremental anchor-source copies. Unicode boundaries and rendered cells are preserved, including clipped standalone zero-width characters.
+- Added an isolated memory-growth regression test with a 24 KiB per-message budget after the layout cache warms, plus a repeatable offline twelve-member memory soak with a 64 KiB per-reply budget for the whole app with a fixed 1 MiB sampling allowance. The speed runner now works when there are no Cargo or rustc processes, as required for a quiet measurement.
+
 ## [0.6.0] - 2026-11-30
 
 ### Upgrade note

@@ -1,0 +1,66 @@
+{
+  "startup": {
+    "first_mib": 35.36328125,
+    "last_mib": 35.3671875,
+    "max_mib": 35.3671875,
+    "slope_mib_min": 0.11545566502463053,
+    "first_replies": 0,
+    "last_replies": 0
+  },
+  "active": {
+    "first_mib": 39.95703125,
+    "last_mib": 187.80078125,
+    "max_mib": 187.80078125,
+    "slope_mib_min": 14.98343629952478,
+    "first_replies": 0,
+    "last_replies": 2160
+  },
+  "settle": {
+    "first_mib": 187.80078125,
+    "last_mib": 187.80078125,
+    "max_mib": 187.80078125,
+    "slope_mib_min": 0.0,
+    "first_replies": 2160,
+    "last_replies": 2160
+  },
+  "idle": {
+    "first_mib": 187.80078125,
+    "last_mib": 187.80078125,
+    "max_mib": 187.80078125,
+    "slope_mib_min": 0.0,
+    "first_replies": 2160,
+    "last_replies": 2160
+  },
+  "paging": {
+    "first_mib": 187.8046875,
+    "last_mib": 130.515625,
+    "max_mib": 187.8046875,
+    "slope_mib_min": -63.933912909073946,
+    "first_replies": 2160,
+    "last_replies": 2160
+  },
+  "search": {
+    "first_mib": 135.125,
+    "last_mib": 135.125,
+    "max_mib": 135.125,
+    "slope_mib_min": 0.0,
+    "first_replies": 2160,
+    "last_replies": 2160
+  },
+  "resize": {
+    "first_mib": 135.6875,
+    "last_mib": 135.6875,
+    "max_mib": 135.6875,
+    "slope_mib_min": 0.0,
+    "first_replies": 2160,
+    "last_replies": 2160
+  },
+  "final": {
+    "first_mib": 135.6875,
+    "last_mib": 135.6875,
+    "max_mib": 135.6875,
+    "slope_mib_min": 0.0,
+    "first_replies": 2160,
+    "last_replies": 2160
+  }
+}
