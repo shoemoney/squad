@@ -48,9 +48,11 @@ if [[ -n $state_dir ]]; then
     if [[ -d $state_dir && ! -f $state_dir/.squad-fixture && -n $(ls -A -- "$state_dir") ]]; then
         echo 'Use an empty owned directory or an existing fixture state directory' >&2; exit 2
     fi
-    mkdir -p -- "$state_dir"
+    # Prefix relative paths so leading '-' is safe without GNU option markers.
+    [[ $state_dir = /* ]] || state_dir=./$state_dir
+    mkdir -p "$state_dir"
     [[ -O $state_dir ]] || { echo 'State directory must be owned by you' >&2; exit 2; }
-    chmod 700 -- "$state_dir"
+    chmod 700 "$state_dir"
     root=$(cd -- "$state_dir" && pwd)
     touch "$root/.squad-fixture"
     persistent=true
