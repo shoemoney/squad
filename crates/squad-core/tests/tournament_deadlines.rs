@@ -584,13 +584,18 @@ async fn spending_stop_does_not_claim_the_tournament_continues() {
         );
     }
     let contest = work.contest_id.unwrap();
+    let work_id = work.work_id;
     f.store
         .call(move |db| {
             assert!(squad_store::tournaments::entries(db, contest, 1, 0)?.is_empty());
-            assert_eq!(
-                squad_store::tournaments::state(db, contest)?.state,
-                TournamentStatus::Failed
-            );
+            let (status, raw): (String, String) = db.query_row(
+                "SELECT status,error_json FROM work WHERE work_id=?",
+                [work_id.to_string()],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )?;
+            assert_eq!(status, "failed");
+            let error: ErrorPayload = serde_json::from_str(&raw)?;
+            assert_eq!(error.code, ErrorCode::DAILY_MAX_REACHED);
             Ok(())
         })
         .unwrap();
