@@ -33,7 +33,7 @@ pub fn reason(error: &ErrorPayload) -> String {
         (_, Some(402)) => "its provider required account credits".into(),
         (_, Some(400 | 422)) => "its provider rejected the request".into(),
         (_, Some(404)) => "its provider could not find the model".into(),
-        (_, Some(502 | 503 | 504)) => "its provider was temporarily unavailable".into(),
+        (_, Some(502..=504)) => "its provider was temporarily unavailable".into(),
         (ErrorCode::PROVIDER_NETWORK_ERROR, _) => "the connection to its provider failed".into(),
         (
             ErrorCode::JUDGE_INVALID_VERDICT
