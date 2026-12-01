@@ -173,7 +173,6 @@ pub static GuidedMenus: HelpTopic = HelpTopic {
         ("Enter", "Choose / next / start"),
         ("Esc", "Back / plain chat"),
         ("Ctrl+G", "Toggle expert mode"),
-        ("w", "Write or revise the PRD in a result menu"),
         ("F1", "Open help"),
         ("Ctrl+C", "Exit"),
     ],
@@ -183,7 +182,7 @@ pub static GuidedMenus: HelpTopic = HelpTopic {
         ("--expert / --guided", "Override the saved menu preference"),
     ],
     tips: &[
-        "Now what? groups Keep going and Finish. Write the PRD is always available, with the original question, current plan and fixed/surviving/accepted findings in fresh context. The private session chain manifest survives quit/resume; new startup plans create separate chains.",
+        "Now what? groups Keep going and Finish. Its displayed w choice writes or revises the PRD, with the original question, current plan and fixed, surviving or accepted findings in fresh context. The private session chain manifest survives quit and resume; new startup plans create separate chains.",
         "$, @, /, Ctrl+P or F1 leave any menu for the normal prompt. Ctrl+G persists the preference. After three completed contests, the expert offer appears once; every answer dismisses it permanently.",
     ],
     see_also: &[HelpContext::Composer, HelpContext::Palette],
