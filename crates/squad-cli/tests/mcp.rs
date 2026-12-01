@@ -21,14 +21,19 @@ use fake_openrouter::{FakeOpenRouter, MODEL};
 const PROTOCOL_VERSION: &str = "2025-11-25";
 const JUDGE: &str = "fixture/judge";
 const REPLY: &str = "Use Supabase with a reviewed migration and a rollback drill.";
-const TOOLS: [&str; 8] = [
+const TOOLS: [&str; 13] = [
     "squad_ask",
+    "squad_blow_it_up",
     "squad_contest_cancel",
     "squad_contest_confirm",
     "squad_contest_result",
     "squad_contest_status",
     "squad_contests_list",
+    "squad_forge",
+    "squad_grill",
+    "squad_negative_nancy",
     "squad_roster",
+    "squad_tournament",
     "squad_tournament_start",
 ];
 
@@ -84,6 +89,14 @@ fn check_tools(list: &Value) {
         .collect();
     names.sort_unstable();
     assert_eq!(names, TOOLS);
+    for (name, max) in [("squad_negative_nancy", 5.0), ("squad_grill", 10.0)] {
+        let tool = tools.iter().find(|tool| tool["name"] == name).unwrap();
+        assert_eq!(
+            tool["inputSchema"]["properties"]["rounds"]["maximum"].as_f64(),
+            Some(max),
+            "{tool}"
+        );
+    }
     let start = tools
         .iter()
         .find(|tool| tool["name"] == "squad_tournament_start")
@@ -116,10 +129,15 @@ struct StdioMcp {
     input: ChildStdin,
     output: Lines<BufReader<ChildStdout>>,
     next_id: u64,
+    progress: Vec<Value>,
 }
 
 impl StdioMcp {
     async fn start(command: &mut Command) -> Self {
+        Self::start_params(command, initialize_params()).await
+    }
+
+    async fn start_params(command: &mut Command, params: Value) -> Self {
         let mut child = command
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
@@ -131,8 +149,9 @@ impl StdioMcp {
             output: BufReader::new(child.stdout.take().unwrap()).lines(),
             child,
             next_id: 0,
+            progress: Vec::new(),
         };
-        let result = session.call("initialize", initialize_params()).await;
+        let result = session.call("initialize", params).await;
         check_initialize(&result);
         session.write(initialized()).await;
         session
@@ -166,6 +185,9 @@ impl StdioMcp {
                     .unwrap_or_else(|_| panic!("Expected JSON-RPC on stdout, got {line:?}"));
                 if message.get("id").is_some() {
                     return rpc_result(message, id);
+                }
+                if message["method"] == "notifications/progress" {
+                    self.progress.push(message.clone());
                 }
                 assert_eq!(message["jsonrpc"], "2.0", "{message}");
                 assert!(
@@ -1316,5 +1338,620 @@ async fn stdio_peer_jury_argument_estimate_and_vote_export() {
     assert!(markdown.contains("Judge (fallback):"), "{result}");
     assert!(markdown.contains("Supported proposal with a rollback drill."));
     assert!(!markdown.contains("score 9.000/10"));
+    session.finish().await;
+}
+
+fn offline_squad(root: &Path, provider: &offline::OfflineServer) -> Command {
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_squad"));
+    cmd.env_clear()
+        .envs([
+            ("HOME", root.to_str().unwrap()),
+            ("SQUAD_PING", "off"),
+            ("OPENROUTER_BASE_URL", &provider.base_url),
+            ("OPENROUTER_API_KEY", "fixture-key"),
+            ("SQUAD_MODEL_MEMBER0", "fixture/member0"),
+            ("SQUAD_MODEL_MEMBER1", "fixture/member1"),
+            ("SQUAD_MODEL_MEMBER2", "fixture/member2"),
+            ("SQUAD_JUDGE_MODEL", "fixture/judge"),
+            ("SQUAD_DEBATE_CONFIRM_USD", "100000"),
+        ])
+        .current_dir(root)
+        .args(["--env-file", "/dev/null", "--data-dir", "room", "mcp"])
+        .kill_on_drop(true);
+    cmd
+}
+
+fn mode_call(name: &str, args: Value) -> Value {
+    json!({"name":name,"arguments":args,"_meta":{"progressToken":"review"}})
+}
+
+fn assert_review(root: &Path, result: &Value) {
+    assert_ne!(result["isError"], true, "{result}");
+    let result = &result["structuredContent"];
+    assert_eq!(result["status"], "COMPLETE", "{result}");
+    assert!(
+        !result["revised_plan"].as_str().unwrap().is_empty(),
+        "{result}"
+    );
+    assert!(
+        !result["findings"].as_array().unwrap().is_empty(),
+        "{result}"
+    );
+    assert_eq!(result["findings"][0]["rank"], 1);
+    assert!(result["findings"][0]["raised_by"].is_array());
+    assert!(result["cost"]["calls"].as_u64().unwrap() > 0);
+    let path = Path::new(result["report_path"].as_str().unwrap());
+    assert!(path.starts_with(root));
+    assert!(path.is_file());
+    assert!(
+        !std::fs::read_to_string(path)
+            .unwrap()
+            .contains("fixture-key")
+    );
+}
+
+#[tokio::test]
+async fn modes_stdio_nancy_progress_report_chain_and_refusals() {
+    let root = tempfile::tempdir().unwrap();
+    let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let mut session = StdioMcp::start(&mut offline_squad(root.path(), &provider)).await;
+    std::fs::write(
+        root.path().join("plan.md"),
+        "All requests are accepted without authentication.",
+    )
+    .unwrap();
+    let args = json!({"path":"plan.md","members":["member0","member1","member2"],"rounds":1,"max_usd":100});
+    let response = session
+        .call("tools/call", mode_call("squad_negative_nancy", args))
+        .await;
+    assert_review(root.path(), &response);
+    assert!(
+        session.progress.iter().any(|p| p["params"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("Round started")),
+        "{:?}",
+        session.progress
+    );
+    assert!(session.progress.iter().any(|p| {
+        p["params"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("Member answered")
+    }));
+    let path = &response["structuredContent"]["report_path"];
+    let chained=session.call("tools/call",mode_call("squad_negative_nancy",json!({"path":path,"members":["member0","member1","member2"],"rounds":1,"max_usd":100}))).await;
+    assert_review(root.path(), &chained);
+    let requests = provider.chat_bodies().len();
+    for args in [
+        json!({"subject":"Plan","members":["member0"]}),
+        json!({"subject":"Plan","max_usd":0}),
+        json!({"path":"../outside.md"}),
+        json!({"subject":"Plan","rounds":6}),
+    ] {
+        let err = session.tool_error("squad_negative_nancy", args).await;
+        assert_eq!(err["options"].as_array().unwrap().len(), 3, "{err}");
+        assert_eq!(err["options"][0]["selected"], true);
+    }
+    assert_eq!(
+        provider.chat_bodies().len(),
+        requests,
+        "Refusals must not dispatch provider calls"
+    );
+    session.finish().await;
+}
+
+#[tokio::test]
+async fn modes_other_fronts_use_existing_engines() {
+    let root = tempfile::tempdir().unwrap();
+    let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let mut session = StdioMcp::start(&mut offline_squad(root.path(), &provider)).await;
+    for name in [
+        "squad_blow_it_up",
+        "squad_tournament",
+        "squad_grill",
+        "squad_forge",
+    ] {
+        let mut args = json!({"subject":"Build a database service with authentication and rollback","members":["member0","member1","member2"],"max_usd":100});
+        if name == "squad_grill" {
+            args["rounds"] = json!(1);
+        }
+        let response = session.call("tools/call", mode_call(name, args)).await;
+        assert_ne!(response["isError"], true, "{name}: {response}");
+        let result = &response["structuredContent"];
+        assert_eq!(result["status"], "COMPLETE", "{name}: {result}");
+        assert!(Path::new(result["report_path"].as_str().unwrap()).is_file());
+        if name == "squad_tournament" {
+            assert!(result["champion_answer"].is_string(), "{result}");
+        }
+    }
+    session.finish().await;
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn modes_http_nancy_progress_and_chain() {
+    use std::os::unix::fs::PermissionsExt;
+    let root = tempfile::tempdir().unwrap();
+    let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let token = "offline-mcp-token-0123456789abcdef";
+    let token_path = root.path().join("token");
+    std::fs::write(&token_path, token).unwrap();
+    std::fs::set_permissions(&token_path, std::fs::Permissions::from_mode(0o600)).unwrap();
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = listener.local_addr().unwrap();
+    drop(listener);
+    let mut child = offline_squad(root.path(), &provider)
+        .args(["--http", &addr.to_string(), "--token-file"])
+        .arg(token_path)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::inherit())
+        .spawn()
+        .unwrap();
+    let client = reqwest::Client::builder().no_proxy().build().unwrap();
+    let endpoint = format!("http://{addr}/mcp");
+    let post = || {
+        client
+            .post(&endpoint)
+            .bearer_auth(token)
+            .header("Accept", "application/json, text/event-stream")
+    };
+    let response =
+        squad_test_support::timeout(Duration::from_secs(10), "MCP HTTP startup", async {
+            loop {
+                match post()
+                    .json(&request(1, "initialize", initialize_params()))
+                    .send()
+                    .await
+                {
+                    Ok(r) => break r,
+                    Err(e) if e.is_connect() => sleep(Duration::from_millis(20)).await,
+                    Err(e) => panic!("{e}"),
+                }
+            }
+        })
+        .await
+        .unwrap();
+    let session = response.headers()["Mcp-Session-Id"].clone();
+    let init = rpc_result(http_message(response).await, 1);
+    let version = check_initialize(&init);
+    let post = || {
+        post()
+            .header("Mcp-Session-Id", session.clone())
+            .header("MCP-Protocol-Version", version)
+    };
+    assert_eq!(
+        post().json(&initialized()).send().await.unwrap().status(),
+        202
+    );
+    let mut report = Value::Null;
+    for id in 2..=3 {
+        let args = if id == 2 {
+            json!({"subject":"All requests are accepted without authentication.","members":["member0","member1","member2"],"rounds":1,"max_usd":100})
+        } else {
+            json!({"path":report,"members":["member0","member1","member2"],"rounds":1,"max_usd":100})
+        };
+        let mut response = post()
+            .json(&request(
+                id,
+                "tools/call",
+                mode_call("squad_negative_nancy", args),
+            ))
+            .send()
+            .await
+            .unwrap()
+            .error_for_status()
+            .unwrap();
+        let (message, progress) =
+            squad_test_support::timeout(Duration::from_secs(30), "HTTP Nancy response", async {
+                let mut pending = String::new();
+                let mut progress = vec![];
+                while let Some(chunk) = response.chunk().await.unwrap() {
+                    pending.push_str(&String::from_utf8_lossy(&chunk));
+                    while let Some(end) = pending.find('\n') {
+                        let line = pending.drain(..=end).collect::<String>();
+                        if let Some(data) = line.strip_prefix("data:") {
+                            if data.trim().is_empty() {
+                                continue;
+                            }
+                            let value: Value = serde_json::from_str(data.trim()).unwrap();
+                            if value["method"] == "notifications/progress" {
+                                progress.push(value.clone());
+                            }
+                            if value.get("id").is_some() {
+                                return (value, progress);
+                            }
+                        }
+                    }
+                }
+                panic!("HTTP stream closed without result")
+            })
+            .await
+            .unwrap();
+        let result = rpc_result(message, id);
+        assert_review(root.path(), &result);
+        assert!(progress.len() > 3, "{progress:?}");
+        report = result["structuredContent"]["report_path"].clone();
+    }
+    child.kill().await.unwrap();
+}
+
+#[tokio::test]
+async fn modes_cancelled_request_releases_unstarted_reservations() {
+    let root = tempfile::tempdir().unwrap();
+    let provider = offline::OfflineServer::start("happy", 0, 1500)
+        .await
+        .unwrap();
+    let mut session = StdioMcp::start(&mut offline_squad(root.path(), &provider)).await;
+    session.next_id += 1;
+    let call_id = session.next_id;
+    session.write(request(call_id,"tools/call",mode_call("squad_negative_nancy",json!({"subject":"Plan","members":["member0","member1","member2"],"rounds":5,"max_usd":100})))).await;
+    squad_test_support::timeout(Duration::from_secs(15), "Nancy has begun", async {
+        loop {
+            let line = session.output.next_line().await.unwrap().unwrap();
+            let event: Value = serde_json::from_str(&line).unwrap();
+            if event["method"] == "notifications/progress" {
+                break;
+            }
+            assert!(event.get("id").is_none(), "{event}");
+        }
+    })
+    .await
+    .unwrap();
+    squad_test_support::timeout(
+        Duration::from_secs(5),
+        "provider call is in flight",
+        async {
+            while provider.chat_bodies().is_empty() {
+                sleep(Duration::from_millis(10)).await;
+            }
+        },
+    )
+    .await
+    .unwrap();
+    session.write(json!({"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":call_id,"reason":"test cancellation"}})).await;
+    // Cancellation intentionally has no RPC result. Read the authoritative room from another request.
+    let roster = session.tool("squad_roster", json!({})).await;
+    let session_dir = squad_cli::sessions::select(&root.path().join("room"), Some(""), false)
+        .unwrap()
+        .data_dir;
+    let db = rusqlite::Connection::open(session_dir.join("squad.db")).unwrap();
+    squad_test_support::timeout(Duration::from_secs(5),"reservation cleanup",async {
+        loop {
+            let active:i64=db.query_row("SELECT COUNT(*) FROM contests WHERE active=1",[],|r|r.get(0)).unwrap();
+            let reserved:i64=db.query_row("SELECT COALESCE(SUM(reserved_micros),0) FROM spend_daily",[],|r|r.get(0)).unwrap();
+            let attempts:i64=db.query_row("SELECT COALESCE(SUM(amount_micros),0) FROM reservations WHERE attempt IS NOT NULL",[],|r|r.get(0)).unwrap();
+            let plans:i64=db.query_row("SELECT COUNT(*) FROM reservations WHERE attempt IS NULL",[],|r|r.get(0)).unwrap();
+            let pending:i64=db.query_row("SELECT COUNT(*) FROM work WHERE contest_id IS NOT NULL AND status IN ('queued','running')",[],|r|r.get(0)).unwrap();
+            if active==0 && reserved==attempts && plans==0 && pending==0 {break;}
+            sleep(Duration::from_millis(20)).await;
+        }
+    }).await.unwrap();
+    assert!(roster.is_object());
+    session.finish().await;
+}
+
+#[tokio::test]
+async fn modes_tasks_extension_completes_and_cancels() {
+    let root = tempfile::tempdir().unwrap();
+    let provider = offline::OfflineServer::start("happy", 0, 50).await.unwrap();
+    let mut init = initialize_params();
+    init["capabilities"] = json!({"extensions":{"io.modelcontextprotocol/tasks":{}}});
+    let mut session =
+        StdioMcp::start_params(&mut offline_squad(root.path(), &provider), init).await;
+    let start = session
+        .call(
+            "tools/call",
+            mode_call(
+                "squad_negative_nancy",
+                json!({"subject":"Plan","rounds":1,"max_usd":100}),
+            ),
+        )
+        .await;
+    assert_eq!(start["resultType"], "task", "{start}");
+    let task_id = start["taskId"].clone();
+    let result = squad_test_support::timeout(Duration::from_secs(20), "Task completion", async {
+        loop {
+            let task = session.call("tasks/get", json!({"taskId":task_id})).await;
+            if task["status"] == "completed" {
+                break task["result"].clone();
+            }
+            assert_eq!(task["status"], "working", "{task}");
+            sleep(Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .unwrap();
+    assert_review(root.path(), &result);
+    let start = session
+        .call(
+            "tools/call",
+            mode_call(
+                "squad_negative_nancy",
+                json!({"subject":"Plan","rounds":5,"max_usd":100}),
+            ),
+        )
+        .await;
+    let task_id = start["taskId"].clone();
+    session
+        .call("tasks/cancel", json!({"taskId":task_id}))
+        .await;
+    squad_test_support::timeout(Duration::from_secs(5), "Task cancellation", async {
+        loop {
+            let task = session.call("tasks/get", json!({"taskId":task_id})).await;
+            if task["status"] == "cancelled" {
+                break;
+            }
+            sleep(Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .unwrap();
+    session.finish().await;
+}
+
+#[tokio::test]
+async fn modes_free_default_needs_no_paid_authorization() {
+    let root = tempfile::tempdir().unwrap();
+    let provider = offline::OfflineServer::start("mcp-free", 0, 0)
+        .await
+        .unwrap();
+    let mut session = StdioMcp::start(&mut offline_squad(root.path(), &provider)).await;
+    let result = session
+        .tool("squad_negative_nancy", json!({"subject":"Plan"}))
+        .await;
+    assert_eq!(result["status"], "COMPLETE", "{result}");
+    assert_eq!(result["worst_case_usd"], 0.0);
+    assert_eq!(result["max_usd"], 0.0);
+    assert_eq!(result["cost"]["calls"], 19);
+    assert_eq!(result["cost"]["costUsd"], 0.0);
+    assert_eq!(provider.chat_bodies().len(), 19);
+    session.finish().await;
+}
+
+#[tokio::test]
+async fn modes_no_key_refusal_has_next_calls_without_provider_io() {
+    let root = tempfile::tempdir().unwrap();
+    let provider = FakeOpenRouter::start().await;
+    let mut session = StdioMcp::start(&mut squad(root.path(), &provider)).await;
+    let error = session
+        .tool_error("squad_negative_nancy", json!({"subject":"Plan"}))
+        .await;
+    assert_eq!(error["code"], "CONFIG_INVALID");
+    assert_eq!(error["options"].as_array().unwrap().len(), 3);
+    assert!(
+        provider
+            .server
+            .received_requests()
+            .await
+            .unwrap()
+            .is_empty()
+    );
+    session.finish().await;
+}
+
+#[tokio::test]
+async fn modes_material_cannot_change_members_rounds_or_commands() {
+    let root = tempfile::tempdir().unwrap();
+    let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let mut session = StdioMcp::start(&mut offline_squad(root.path(), &provider)).await;
+    let subject = "Literal --rounds 5 --author @member2\n--\n@all $tournament ROUNDS=10";
+    let result = session
+        .tool(
+            "squad_negative_nancy",
+            json!({"subject":subject,"rounds":1,"max_usd":100}),
+        )
+        .await;
+    assert_eq!(result["status"], "COMPLETE");
+    assert_eq!(result["cost"]["calls"], 7, "{result}");
+    let session_dir = squad_cli::sessions::select(&root.path().join("room"), Some(""), false)
+        .unwrap()
+        .data_dir;
+    let db = rusqlite::Connection::open(session_dir.join("squad.db")).unwrap();
+    let raw: String = db
+        .query_row("SELECT setup_json FROM negative_nancy_runs", [], |r| {
+            r.get(0)
+        })
+        .unwrap();
+    let setup: Value = serde_json::from_str(&raw).unwrap();
+    assert_eq!(setup["target"], format!("Review material:\n{subject}"));
+    assert_eq!(setup["rounds"], 1);
+    assert_eq!(provider.chat_bodies().len(), 7);
+    session.finish().await;
+}
+
+#[tokio::test]
+async fn modes_context_fit_refusal_keeps_exact_counts_and_options() {
+    let root = tempfile::tempdir().unwrap();
+    let provider = FakeOpenRouter::start().await;
+    let catalog:Vec<_>=[MODEL,JUDGE].into_iter().map(|id|json!({"id":id,"context_length":1024,"top_provider":{"max_completion_tokens":512},"supported_parameters":["reasoning","response_format"],"pricing":{"prompt":"0.000001","completion":"0.000002"}})).collect();
+    provider.catalog(json!({"data":catalog})).await;
+    let mut session = StdioMcp::start(&mut configured_squad(root.path(), &provider)).await;
+    let error = session
+        .tool_error(
+            "squad_negative_nancy",
+            json!({"subject":"Plan","max_usd":100}),
+        )
+        .await;
+    assert_eq!(error["code"], "CONTEXT_TOO_LARGE", "{error}");
+    let message = error["message"].as_str().unwrap();
+    assert!(
+        message.contains("needs up to ") && message.contains("context 1024"),
+        "{message}"
+    );
+    let failures = error["recovery"]["details"]["contextFailures"]
+        .as_array()
+        .expect("native numeric context failures are preserved");
+    assert!(!failures.is_empty());
+    for failure in failures {
+        assert_eq!(failure["contextTokens"], 1024);
+        assert!(failure["requiredUpperBound"].as_u64().unwrap() > 1024);
+        assert!(failure["overBy"].as_u64().unwrap() > 0);
+    }
+    assert_eq!(error["options"].as_array().unwrap().len(), 3);
+    assert!(provider.captured_bodies().await.is_empty());
+    session.finish().await;
+}
+
+#[tokio::test]
+async fn modes_read_only_roster_does_not_spend_on_configured_startup_pings() {
+    let root = tempfile::tempdir().unwrap();
+    let provider = tournament_provider().await;
+    let mut command = configured_squad(root.path(), &provider);
+    command.env("SQUAD_PING", "on");
+    let mut session = StdioMcp::start(&mut command).await;
+    let roster = session.tool("squad_roster", json!({})).await;
+    assert!(
+        roster["models"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|m| m["pricing"]["prompt"] == "0.000001")
+    );
+    assert!(
+        provider.captured_bodies().await.is_empty(),
+        "Roster inspection must not make provider calls even when startup pings are configured"
+    );
+    session.finish().await;
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn modes_http_generates_private_token_once_and_reuses_it() {
+    use std::os::unix::fs::PermissionsExt;
+    let root = tempfile::tempdir().unwrap();
+    let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let mut original = None;
+    for attempt in 0..2 {
+        let mut child = offline_squad(root.path(), &provider)
+            .args(["--mcp-http", "127.0.0.1:0"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut lines = BufReader::new(child.stderr.take().unwrap()).lines();
+        let (address, token_shown) = squad_test_support::timeout(
+            Duration::from_secs(10),
+            "HTTP generated token startup",
+            async {
+                let mut shown = false;
+                loop {
+                    let line = lines
+                        .next_line()
+                        .await
+                        .unwrap()
+                        .expect("Server exited before listening");
+                    shown |= line.contains("bearer token (shown once)");
+                    if let Some(address) = line.strip_prefix("Squad MCP HTTP listening on ") {
+                        break (address.to_owned(), shown);
+                    }
+                }
+            },
+        )
+        .await
+        .unwrap();
+        assert_eq!(token_shown, attempt == 0);
+        let session =
+            squad_cli::sessions::select(&root.path().join("room"), Some(""), false).unwrap();
+        let path = session.data_dir.join("mcp-http.token");
+        assert_eq!(
+            std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
+        let token = std::fs::read_to_string(&path).unwrap();
+        if let Some(previous) = &original {
+            assert_eq!(&token, previous);
+        } else {
+            original = Some(token.clone());
+        }
+        let client = reqwest::Client::builder().no_proxy().build().unwrap();
+        let endpoint = format!("http://{address}");
+        let denied = client
+            .post(&endpoint)
+            .header("Accept", "application/json, text/event-stream")
+            .json(&request(1, "initialize", initialize_params()))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(denied.status(), 401);
+        let allowed = client
+            .post(&endpoint)
+            .header("Accept", "application/json, text/event-stream")
+            .bearer_auth(token)
+            .json(&request(1, "initialize", initialize_params()))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(allowed.status(), 200);
+        check_initialize(&rpc_result(http_message(allowed).await, 1));
+        child.kill().await.unwrap();
+    }
+    assert!(provider.chat_bodies().is_empty());
+}
+
+#[tokio::test]
+async fn modes_grill_preserves_native_ten_round_limit() {
+    let root = tempfile::tempdir().unwrap();
+    let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let mut session = StdioMcp::start(&mut offline_squad(root.path(), &provider)).await;
+    let result=session.tool("squad_grill",json!({"subject":"Build a database service with rollback and authentication.","members":["member0","member1"],"rounds":10,"max_usd":100})).await;
+    assert_eq!(result["status"], "COMPLETE", "{result}");
+    assert!(
+        result["revised_plan"]
+            .as_str()
+            .is_some_and(|s| !s.is_empty())
+    );
+    let dir = squad_cli::sessions::select(&root.path().join("room"), Some(""), false)
+        .unwrap()
+        .data_dir;
+    let db = rusqlite::Connection::open(dir.join("squad.db")).unwrap();
+    let (round,total):(u32,u32)=db.query_row("SELECT json_extract(state_json,'$.round'),json_extract(state_json,'$.totalRounds') FROM contests WHERE kind='grill'",[],|r|Ok((r.get(0)?,r.get(1)?))).unwrap();
+    assert_eq!((round, total), (10, 10));
+    assert!(result["cost"]["calls"].as_u64().unwrap() >= 10);
+    assert_eq!(result["options"][0]["call"]["name"], "squad_grill");
+    assert_eq!(result["options"][0]["call"]["arguments"]["rounds"], 10);
+    assert_eq!(
+        result["options"][0]["call"]["arguments"]["members"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+    session.finish().await;
+}
+
+#[tokio::test]
+async fn modes_unpriced_aliases_are_refused_before_any_resolution_probe() {
+    let root = tempfile::tempdir().unwrap();
+    let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let mut command = offline_squad(root.path(), &provider);
+    command.env("SQUAD_MODEL_MEMBER0", "~openai/gpt-sol-latest");
+    let mut session = StdioMcp::start(&mut command).await;
+    for (name, args) in [
+        ("squad_roster", json!({})),
+        ("squad_negative_nancy", json!({"subject":"Plan"})),
+        (
+            "squad_negative_nancy",
+            json!({"subject":"Plan","max_usd":100}),
+        ),
+    ] {
+        let error = session.tool_error(name, args).await;
+        assert_eq!(error["code"], "CONFIG_INVALID");
+        assert!(
+            error["message"]
+                .as_str()
+                .unwrap()
+                .contains("1 unpriced selector(s) in SQUAD_MODEL_MEMBER0"),
+            "{error}"
+        );
+        assert_eq!(error["options"].as_array().unwrap().len(), 3);
+        assert_eq!(error["options"][0]["steps"][0]["command"], "squad catalog");
+    }
+    assert!(
+        provider.chat_bodies().is_empty(),
+        "Alias resolution must not dispatch a generation probe before a bounded quote exists"
+    );
     session.finish().await;
 }

@@ -14,6 +14,22 @@ pub enum OpenMode {
 // Keep the shared by-value API specified by section 02.
 #[allow(clippy::large_enum_variant)]
 pub enum Request {
+    /// Noninteractive contest admission. Always previews before dispatch, including free work.
+    ContestPreview {
+        input: UserMessageInput,
+        parsed: ParsedInput,
+        /// Literal content, installed only after validating the control-only command.
+        material: String,
+        focus: Option<String>,
+    },
+    /// Cross-examine supplied material using the normal Grill runner, without generating a draft first.
+    GrillPlanPreview {
+        input: UserMessageInput,
+        plan: String,
+        participants: Vec<MemberNick>,
+        rounds: u8,
+        focus: String,
+    },
     /// An explicit one-shot follow-up with an isolated member context.
     FreshMessage {
         input: UserMessageInput,

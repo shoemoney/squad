@@ -87,6 +87,22 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
         }
         return Ok(0);
     }
+    if let Some(addr) = cli.mcp_http {
+        match &mut cli.command {
+            None => {
+                cli.command = Some(Command::Mcp(Box::new(cli::Mcp {
+                    http: Some(addr),
+                    ..Default::default()
+                })))
+            }
+            Some(Command::Mcp(args)) => args.http = Some(addr),
+            _ => {
+                return Err("--mcp-http is used alone or with the mcp command"
+                    .to_owned()
+                    .into());
+            }
+        }
+    }
     let cwd =
         std::env::current_dir().map_err(|_| "Cannot resolve working directory.".to_owned())?;
     // One snapshot is passed to the sole configuration loader. Terminal detection

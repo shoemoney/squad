@@ -512,32 +512,55 @@ impl Router {
         let roster = self.roster.clone();
         let bindings = self.bindings.clone();
         let engine_config = self.engine_config.clone();
-        let self_threshold = self.confirmation_threshold;
+        // MCP previews must never dispatch before their caller checks the bounded cost.
+        let preview = matches!(
+            request,
+            Request::ContestPreview { .. } | Request::GrillPlanPreview { .. }
+        );
+        let admission_threshold = if preview {
+            -1.0
+        } else {
+            self.confirmation_threshold
+        };
+        let self_threshold = admission_threshold;
         let clear = matches!(request, Request::Clear { .. });
         let storage_capacity = self.storage_capacity;
         let generates = admits_generation(&request);
         let defaults = self.variable_defaults;
         let tournament_max = self.daily_max;
-        let tournament_threshold = self.confirmation_threshold;
+        let tournament_threshold = admission_threshold;
         let tournament_config = self.engine_config.clone();
         let config = self.engine_config.clone();
         let max = self.daily_max;
-        let threshold = self.confirmation_threshold;
+        let threshold = admission_threshold;
         let survey_config = self.engine_config.clone();
         let survey_max = self.daily_max;
-        let survey_threshold = self.confirmation_threshold;
+        let survey_threshold = admission_threshold;
         let outcome=self.store.commit(id,"me".into(),digest,move |tx,group| {
             if generates && let Some((code,text))=storage_refusal(squad_store::storage::ensure_capacity(tx,storage_capacity)) {
                 return Ok(RequestResult::Rejected {request_id:id,error:error(code,text)});
             }
+            if let Request::ContestPreview {parsed,..}=&request
+                && !matches!(parsed, ParsedInput::NegativeNancy {..}|ParsedInput::BlowItUp {..}|ParsedInput::Tournament {..}|ParsedInput::Forge {..}) {
+                return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,"ContestPreview accepts only supported contest modes"));
+            }
+            let literal=if let Request::ContestPreview {material,focus,..}=&request {Some((material.clone(),focus.clone()))}else{None};
             let (request,fresh) = match request {
-                Request::FreshMessage {input,parsed} => {
+                Request::FreshMessage {input,parsed} | Request::ContestPreview {input,parsed,..} => {
                     if input.quote.is_some() || input.reply_to.is_some() { return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,"Fresh follow-ups cannot reference room history")); }
                     (Request::UserMessage {input,parsed,preconfirmed:false},true)
                 }
                 request => (request,false),
             };
             match request {
+                Request::GrillPlanPreview { input, plan, participants, rounds, focus } => {
+                    let unique: std::collections::BTreeSet<_> = participants.iter().collect();
+                    if participants.len()<2 || unique.len()!=participants.len() || participants.iter().any(|n|!roster.contains(n)) || !(1..=10).contains(&rounds) || plan.trim().is_empty() {
+                        return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,"Grill needs 2 or more distinct roster members, 1 to 10 rounds and a nonempty plan"));
+                    }
+                    let setup=GrillSetup {contest_id:ContestId::new(),leader:participants[0].clone(),grillers:participants[1..].to_vec(),source_message_id:input.message_id,initial_plan:plan,focus,total_rounds:u32::from(rounds)};
+                    return grill::prepare(tx,group,id,input,setup,&bindings,max,threshold,false,engine_config.as_ref().ok_or(StoreError::Unavailable)?,false);
+                }
                 Request::QuestionStart {input,parsed,preconfirmed} => {
                     questions::prepare(tx,group,id,input,parsed,preconfirmed,&roster,&bindings,
                         engine_config.as_ref().ok_or(StoreError::Unavailable)?,max,threshold)?;
@@ -562,6 +585,15 @@ impl Router {
                     let ctx=snapshot(tx,roster.clone())?;
                     let authoritative=match parse(input.text.as_str(),&meta,&ctx) {Ok(parsed)=>parsed,Err(e)=>return Ok(RequestResult::Rejected {request_id:id,error:error(e.code,e.message)})};
                     if authoritative!=parsed {return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,"Parsed input does not match authoritative state"));}
+                    let mut parsed=parsed;
+                    if let Some((material,focus))=literal {
+                        match &mut parsed {
+                            ParsedInput::NegativeNancy {source,scope,..}|ParsedInput::BlowItUp {source,scope,..}=>{*source=parser::PlanSource::Pasted{text:material};*scope=focus;}
+                            ParsedInput::Forge {brief,constraints,..}=>{*brief=material;*constraints=focus;}
+                            ParsedInput::Tournament {prompt,..}=>{*prompt=material;if let Some(focus)=focus {prompt.push_str("\nReview focus: ");prompt.push_str(&focus);}}
+                            _=>return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,"Unsupported literal contest")),
+                        }
+                    }
                     if let Some(kind)=new_mode_parsed_kind(&parsed) { return preflight::prepare_new_mode(kind,tx,group,id,&input,&parsed,&NewModeAdmission{bindings:&bindings,config:engine_config.as_ref(),daily_max:max,confirmation_threshold:threshold,preconfirmed}); }
                     if matches!(parsed,ParsedInput::Survey {..}) {return survey::admit(tx,group,id,input,parsed,&bindings,survey_max,survey_threshold,preconfirmed,survey_config.as_ref());}
                     if matches!(parsed,ParsedInput::QuestionFirst {..}) {picks::collect(tx,group,id,input,parsed,&bindings,fresh)?;return Ok(group.accepted(id));}
@@ -1204,6 +1236,8 @@ fn trace_outcome(request_id: EventId, outcome: &CommitOutcome) {
 pub fn request_id(request: &Request) -> EventId {
     match request {
         Request::UserMessage { input, .. }
+        | Request::ContestPreview { input, .. }
+        | Request::GrillPlanPreview { input, .. }
         | Request::QuestionStart { input, .. }
         | Request::FreshMessage { input, .. } => input
             .message_id
@@ -1474,6 +1508,8 @@ fn admits_generation(request: &Request) -> bool {
             ParsedInput::Assignment { .. } | ParsedInput::Slash { .. }
         ),
         Request::FreshMessage { .. }
+        | Request::ContestPreview { .. }
+        | Request::GrillPlanPreview { .. }
         | Request::QuestionStart { .. }
         | Request::QuestionConfirm { confirm: true, .. }
         | Request::ContestConfirm { .. }

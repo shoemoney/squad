@@ -1940,6 +1940,67 @@ still settle every actual charge against the daily cap.
 
 <p align="center"><img src="docs/media/divider.svg" alt="" width="100%"></p>
 
+## Use Squad from your coding agent
+
+Ask Squad to attack a plan, apply the fixes in your repository, then attack the saved result again.
+The five review tools run the same engines and reports as the terminal:
+`squad_negative_nancy`, `squad_blow_it_up`, `squad_tournament` (peer voting),
+`squad_grill`, and `squad_forge` (use the plan as a design brief).
+
+Pin model settings to explicit IDs from `squad catalog`; MCP refuses `~` aliases
+whose discovery probes have unquoted costs. Register a stdio server with your private Squad configuration. Launch from the repository
+whose files you want reviewed; file access defaults to that working directory.
+Replace the absolute paths below with your installation paths.
+
+```sh
+claude mcp add --transport stdio squad -- \
+  /absolute/path/squad --env-file /absolute/path/squad.env --data-dir /absolute/path/squad-room mcp
+codex mcp add squad -- \
+  /absolute/path/squad --env-file /absolute/path/squad.env --data-dir /absolute/path/squad-room mcp
+```
+
+Or run authenticated Streamable HTTP:
+
+```sh
+squad --env-file /absolute/path/squad.env --data-dir /absolute/path/squad-room \
+  --mcp-http 127.0.0.1:8790
+```
+
+Connect to `http://127.0.0.1:8790/mcp` with `Authorization: Bearer <token>`.
+Squad generates a private token file in the session directory and prints its value once
+on stderr at first creation. Subsequent starts reuse it. `mcp --http ADDR --token-file FILE`
+accepts an existing private token. Non-loopback listeners require `mcp --allow-remote`
+and an HTTPS `--public-url`; keep TLS at the reverse proxy.
+
+A worked tool loop (JSON arguments for `tools/call`):
+
+```json
+{"name":"squad_negative_nancy","arguments":{"path":"docs/plan.md","rounds":3}}
+```
+
+With `max_usd` absent, only verified free members can run, including any required judge.
+To authorize a paid roster, add a ceiling such as `"max_usd": 2.0`; the complete
+worst-case run including retries must fit, and the daily cap still applies.
+The result contains ranked findings, who raised them, whether the revision fixed them
+or they survived, the full `revised_plan`, ledger cost, warnings, and `report_path`.
+“Fixed by revision” is the author's claim unless later attacks raise the reason again.
+
+Apply the changes to `docs/plan.md` and the implementation, then review the updated file.
+To attack Squad's full saved result instead, use the exact `report_path` returned above:
+
+```json
+{"name":"squad_negative_nancy","arguments":{"path":"/your/repo/.squad/mcp-reports/<contest-id>.md","rounds":3}}
+```
+
+The caller can also inspect prices with `squad_roster`, or finish without another call.
+Supply `_meta.progressToken` for step notifications. Task-capable clients receive a task
+and poll `tasks/get`; other clients keep the call open. Cancel with `tasks/cancel` or
+`notifications/cancelled`. See [MCP details and schemas](docs/mcp.md).
+
+Squad ships the official stdio and Streamable HTTP transports. WebSocket is not an
+official MCP transport and its proposal is dormant. Squad will follow the specification
+as it evolves; no custom WebSocket transport is provided.
+
 ## 🔌 MCP server
 
 > 📱 **On a phone?** Wide commands and tables scroll sideways in this part: swipe → to read the whole line.
@@ -1993,7 +2054,7 @@ Local clients use stdio. Remote clients use Streamable HTTP through an HTTPS pro
 | `squad_contest_cancel` | Cancels a run. Provider requests already started can still incur charges. |
 | `squad_contests_list` | Run summaries in this room. |
 
-> 🔐 **Locked down by default.** An MCP client cannot approve spend: `confirm: true` returns a fixed error until a human confirms in the TUI, or you restart `squad mcp` with `--allow-self-confirm`. The daily cap always applies. Full setup for Claude Code, Codex, HTTP, the OpenAI Responses API and ChatGPT OAuth, plus a Supabase product-planning brief, is in [docs/mcp.md](docs/mcp.md).
+> 🔐 **Legacy start/confirm policy.** An MCP client cannot approve pending legacy estimates: `confirm: true` returns a fixed error until a human confirms in the TUI, or you restart `squad mcp` with `--allow-self-confirm`. The daily cap always applies. Full setup for Claude Code, Codex, HTTP, the OpenAI Responses API and ChatGPT OAuth, plus a Supabase product-planning brief, is in [docs/mcp.md](docs/mcp.md).
 
 <p align="center"><img src="docs/media/divider.svg" alt="" width="100%"></p>
 

@@ -13,6 +13,11 @@ All notable changes to Squad will be documented in this file, following
 - Add `squad theme list` and `squad theme new <name> --from <built-in>` plus semantic TOML theme files, inheritance and recoverable file/line diagnostics. Keep the original dark/light/mono rendering and map new themes safely to true colour, 256 or 16 colours.
 - Show a suggested path and aligned icon column in grouped result menus, using semantic heading, trail and icon colours.
 - Audit every editor theme's role pairs and member colours for contrast, and add `scripts/onramp-evidence.py --themes` with an 80×24 screenshot grid.
+- MCP requires explicit catalog model IDs: unresolved `~` selectors are refused before unquoted generation probes, with the exact settings and configuration/retry steps.
+
+- Expose Negative Nancy, Blow It Up, peer-voted tournaments, Grill and Forge as direct MCP review tools with bounded paid authorization, free-only defaults, confined file inputs, structured results and chainable saved reports.
+- Emit contest progress and honor request/task cancellation through core reservation cleanup; support the tasks extension available in the pinned rmcp 3.11.0.
+- Add `--mcp-http` with generated private bearer credentials and explicit non-loopback opt-in, retaining stdio and Streamable HTTP.
 - Write the PRD from any result, or keep improving the plan. Group next steps into Keep going and Finish; recommend Patch after findings and PRD after a patch. Saved PRDs offer attacks, revision and leave.
 - Remember each plan’s saved files, current version and finding dispositions across quit/resume. PRDs use the latest plan, fixed and surviving reasons, accepted risks and original question in fresh context; the confirmation names the inputs and price. New plans start separate chains.
 - Detect macOS terminal loss during startup as well as room use; support Darwin terminal-loss fixtures without TIOCNOTTY, use native wizard config paths, and preserve the user's saved-plan directory spelling.

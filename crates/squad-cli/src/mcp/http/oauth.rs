@@ -484,6 +484,7 @@ mod tests {
         use crate::mcp::{SquadMcp, backend::Backend};
         let server = SquadMcp::new(Arc::new(Backend::new(Err("unconfigured".into()), false)));
         let options_http = HttpOptions {
+            allow_remote: false,
             listen: "127.0.0.1:0".parse().unwrap(),
             public_url: Url::parse("https://squad.example/mcp").unwrap(),
             auth: AuthOptions::OAuth(options),
