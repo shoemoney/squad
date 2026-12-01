@@ -60,6 +60,20 @@ impl Palette {
             let mut unavailable = None;
             if binding.context == Some(HelpContext::ScanConsent) {
                 unavailable = Some("Use squad setup to choose model scan options".into());
+            } else if binding.action == Action::MenuChoice {
+                unavailable = if let Some(reason) = app.palette_insert_blocked() {
+                    Some(reason.into())
+                } else if app.session.active_contest() {
+                    Some("Finish or stop the current contest first".into())
+                } else if app.export_path.is_some() || app.session_picker.is_some() {
+                    Some("Finish or cancel the current selection first".into())
+                } else if app.now_what.saving {
+                    Some("Saving the result; wait for the saved files or close the palette".into())
+                } else if app.now_what.result.is_none() {
+                    Some("Complete a contest first; Esc closes the palette".into())
+                } else {
+                    None
+                };
             } else if matches!(
                 binding.action,
                 Action::Retry | Action::Regenerate | Action::Confirm
@@ -508,6 +522,14 @@ impl App {
         match &entry.effect {
             Effect::Key(i) => {
                 let b = &BINDINGS[*i];
+                if b.action == Action::MenuChoice {
+                    // Reopening a paid confirmation is never its approval.
+                    self.help = None;
+                    self.now_what.confirmation = None;
+                    self.rebuild_now_what();
+                    self.choose_now_what(crate::now_what::Action::Prd);
+                    return Ok(());
+                }
                 let before = self.input.text().to_owned();
                 let previous_notice = self.notice.clone();
                 let continuing = self.palette_edit_tail.as_deref() == Some(before.as_str());

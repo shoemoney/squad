@@ -1,5 +1,7 @@
 //! No palette entry may send paid work or lose what the user typed, in any
 //! context, whatever key the entry replays and whatever the terminal supports.
+#[path = "support/saved_followups.rs"]
+mod saved_followups;
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
 use squad_protocol::{
     DebateEstimate, DebateId, DebatePreflight, Nick, PendingPreflight, PlanId, Request,
@@ -310,4 +312,58 @@ fn session_navigation_without_a_host_is_unavailable_and_keeps_draft() {
     assert!(app.run_palette_entry(&entry, Duration::ZERO).is_err());
     assert_eq!(app.input.text(), DRAFT);
     assert!(app.pending.is_none());
+}
+
+#[test]
+fn result_palette_keeps_its_context_and_reopens_prd_confirmation_without_approval() {
+    use squad_protocol::{ContestId, ContestKind};
+    use squad_tui::now_what::{Action, ResultPlan};
+    let mut a = base(false, DRAFT);
+    let mut result = ResultPlan {
+        repeat: None,
+        chain: None,
+        id: ContestId::new(),
+        kind: ContestKind::Survey,
+        question: "A bounded plan".into(),
+        rematch_prompt: "A bounded plan".into(),
+        rematch_command: None,
+        plan: Some("Use a bounded queue".into()),
+        action: None,
+        champion: Some("claude".into()),
+        members: vec!["claude".into()],
+        saved: None,
+        root: None,
+        findings: None,
+        status: squad_tui::session::LifecycleStatus::Complete,
+        error: None,
+        can_save: true,
+    };
+    saved_followups::attach(&mut a, &mut result);
+    a.now_what.result = Some(result);
+    a.rebuild_now_what();
+    for _ in 0..2 {
+        let all = Palette::from_app(&a);
+        let entry = all
+            .entries
+            .iter()
+            .find(|e| e.title == "Write or revise the PRD in a result menu")
+            .unwrap();
+        assert!(entry.unavailable.is_none());
+        activate(&mut a, entry, &all);
+        assert_eq!(a.now_what.confirmation, Some(Action::Prd));
+        assert!(
+            a.pending.is_none(),
+            "opening a confirmation cannot approve provider work"
+        );
+        assert_eq!(a.input.text(), DRAFT);
+        assert!(
+            a.now_what
+                .menu
+                .as_ref()
+                .unwrap()
+                .title
+                .iter()
+                .any(|s| s.starts_with("Using:"))
+        );
+    }
 }

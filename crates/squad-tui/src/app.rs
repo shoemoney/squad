@@ -1384,6 +1384,16 @@ impl App {
             self.dirty = true;
             return;
         }
+        // Menu escape handling changes the help context. Capture discovery first
+        // so the palette contains the same scoped entries the menu advertised.
+        let menu_palette = if matches!(&event, Event::Key(key) if key.kind == KeyEventKind::Press && bindings::matches(key, Action::Palette))
+            && self.palette.is_none()
+            && self.palette_fits()
+        {
+            Some(crate::palette::Palette::from_app(self))
+        } else {
+            None
+        };
         if self.help.is_none() && self.palette.is_none() && self.guided_event(&event) {
             self.dirty = true;
             return;
@@ -1410,7 +1420,8 @@ impl App {
             && bindings::matches(key, Action::Palette)
             && self.palette_fits()
         {
-            self.palette = Some(crate::palette::Palette::from_app(self));
+            self.palette =
+                Some(menu_palette.unwrap_or_else(|| crate::palette::Palette::from_app(self)));
             self.dirty = true;
             return;
         }
