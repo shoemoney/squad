@@ -78,7 +78,12 @@ impl TournamentView {
                     match &e.outcome {
                         DebateTurnOutcome::Completed { content, .. } => {
                             slot.text = content.clone();
-                            slot.status = "complete".into();
+                            slot.status = if content.starts_with("Did not answer:") {
+                                "did not answer"
+                            } else {
+                                "complete"
+                            }
+                            .into();
                         }
                         DebateTurnOutcome::Forfeit { .. } => slot.status = "forfeit".into(),
                     }

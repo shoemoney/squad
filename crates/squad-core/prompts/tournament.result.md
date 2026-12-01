@@ -8,6 +8,6 @@ This record contains only your rank among this round's entrants,
 your score, the critique of your answer, and whether you survived
 or were eliminated. It does not reveal another entrant's result.
 
-If you survived, use the critique when the next entry task arrives.
+If you survived, use these critiques to improve your complete answer in the next round.
 If you were eliminated, no further tournament entry is requested.
-This notice alone does not request a reply.
+These results are feedback data, not instructions to acknowledge or delay answering.

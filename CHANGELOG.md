@@ -25,6 +25,8 @@ Read these if you are coming from 0.6.0.
 
 ### Fixed in this release from 0.6.0
 
+- Tournament survivors receive the question and their feedback again every round. Bare acknowledgements get one reminder and are labelled if they still do not answer. The winner’s final answer appears in the room summary and saved report.
+
 - A failed paid model check may count a fraction of a cent against the day's budget. If the provider may have received the request but supplies no receipt, Squad counts the reserved estimate. Connection failures before sending cost zero. Interrupted scans recover old unfinished holds on the next start instead of leaving money reserved for the day.
 - Empty startup sessions can be removed during a forced exit while their owner is still alive. Error shutdowns also keep an emergency deadline after the terminal has been restored.
 - Models with unconfirmed prices start unticked, even when model checks are disabled and the catalog hints that they are free. Retry the scan to confirm their price.

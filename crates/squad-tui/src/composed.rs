@@ -1061,6 +1061,12 @@ impl Composed {
                                 view.peer_verdict()
                                     .unwrap_or_else(|| "Peer tournament".into()),
                             );
+                            if view.champion.is_some() {
+                                lines.push(format!(
+                                    "Champion's final answer: {}",
+                                    view.champion_answer().unwrap_or("Did not answer")
+                                ));
+                            }
                         }
                         if expanded {
                             let mut scratch =
@@ -1077,6 +1083,10 @@ impl Composed {
                     } else {
                         if let Some(champion) = &view.champion {
                             lines.push(format!("Champion: @{champion}"));
+                            lines.push(format!(
+                                "Champion's final answer: {}",
+                                view.champion_answer().unwrap_or("Did not answer")
+                            ));
                         }
                         if !view.placements.is_empty() {
                             lines.push("Final placements".into());

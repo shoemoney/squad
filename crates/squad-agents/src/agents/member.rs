@@ -144,6 +144,23 @@ impl WorkExecutor for MemberExecutor {
                 };
                 match outcome {
                     Ok(output) => {
+                        if grant.work.kind == WorkKind::Reply
+                            && grant.work.round.is_some()
+                            && grant.work.attempt < u32::from(constants::REPLY_ATTEMPTS)
+                            && super::tournament::is_acknowledgement(&output.content)
+                        {
+                            let mut reminder = grant.clone();
+                            reminder.work.attempt += 1;
+                            let input_tokens = self.estimate_input(context, &reminder).await;
+                            grant = start_attempt_sized(
+                                context,
+                                &grant,
+                                reminder.work.attempt,
+                                input_tokens,
+                            )
+                            .await?;
+                            continue;
+                        }
                         let payload = match &grant.work.target {
                             Target::Member(entrant)
                                 if grant.work.kind == WorkKind::Reply

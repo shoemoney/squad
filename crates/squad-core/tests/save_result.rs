@@ -96,3 +96,19 @@ fn saved_debate_has_no_empty_verdict_heading() {
     assert!(saved.contains("Better evidence."));
     assert!(!saved.contains("## Verdict · debate"), "{saved}");
 }
+
+#[test]
+fn tournament_summary_includes_the_champions_final_answer_or_non_answer_label() {
+    for answer in ["Use stderr and suggest a fix.", "Did not answer: Noted."] {
+        let source = format!(
+            "# Tournament\n\n## Round 1 · replay 0 · alice · attempt 2\n\n{answer}\n\n## Accepted ranking · round 1 · replay 0\n\n1. alice\n\n## Champion: alice · trophies 1\n\n1. alice\n2. bob\n"
+        );
+        let saved = result::render(&source, ContestKind::Tournament, &ResultMeta::default());
+        let summary = saved.split("## Full result").next().unwrap();
+        assert!(summary.contains(answer), "{saved}");
+        assert!(
+            saved.contains(&format!("### Champion's final answer\n\n{answer}")),
+            "{saved}"
+        );
+    }
+}

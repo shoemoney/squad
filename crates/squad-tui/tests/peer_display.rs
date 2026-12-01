@@ -194,6 +194,18 @@ fn peer_round_progress_and_grouped_verdict_use_committed_ballots() {
         view.peer_verdict().as_deref(),
         Some("Champion: @alpha 9.0/10 over @beta 7.0/10 · entrants voted")
     );
+    view.rounds
+        .last_mut()
+        .unwrap()
+        .entries
+        .iter_mut()
+        .find(|e| e.nick == "alpha")
+        .unwrap()
+        .text = "Use stderr and suggest a fix.".into();
+    assert_eq!(
+        view.champion_answer(),
+        Some("Use stderr and suggest a fix.")
+    );
     let mut buf = Buffer::empty(Rect::new(0, 0, 80, 80));
     squad_tui::widgets::tournament::render(
         view,
@@ -202,9 +214,28 @@ fn peer_round_progress_and_grouped_verdict_use_committed_ballots() {
         &Palette::new(ColorTier::NoColor),
     );
     let rendered = buf.content.iter().map(|c| c.symbol()).collect::<String>();
+    assert!(rendered.contains("Champion's final answer"));
+    assert!(rendered.contains("Use stderr and suggest a fix."));
     assert!(!rendered.contains("9.000"));
     assert!(rendered.contains("Voter 2: Clear recovery steps."));
     assert!(rendered.contains("Eliminated: @beta · lowest median"));
+    let summary = squad_tui::widgets::contest_status::result_summary(
+        &s,
+        &ContestState::Tournament(TournamentState {
+            contest_id: id,
+            state: TournamentStatus::Complete,
+            state_version: 3,
+            round: 1,
+            replay: 0,
+            survivors: vec![nick("alpha")],
+            eliminated: vec![nick("beta")],
+            terminal_reason: None,
+        }),
+    );
+    assert!(
+        summary.contains("Use stderr and suggest a fix."),
+        "{summary}"
+    );
     let snap = ExportSnapshot {
         events: vec![
             s.snapshot.events[0].clone(),

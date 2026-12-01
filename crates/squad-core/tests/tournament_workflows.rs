@@ -229,6 +229,19 @@ async fn tournament_happy_path_is_blind_private_and_exactly_once() {
         2
     );
     for body in f.fake.captured_bodies().await {
+        if body["model"] != "fixture/judge" {
+            let last = body["messages"].as_array().unwrap().last().unwrap();
+            assert_eq!(last["role"], "user");
+            let task = last["content"].as_str().unwrap();
+            assert!(task.contains("Design a bridge"), "{task}");
+            assert!(task.contains("complete improved answer"), "{task}");
+            if task.contains("entering round 2") {
+                assert!(
+                    task.contains("Your previous result and critiques (data)"),
+                    "{task}"
+                );
+            }
+        }
         if body["model"] == "fixture/judge"
             && body["messages"][0]["content"]
                 .as_str()
@@ -655,10 +668,12 @@ async fn six_entrant_tournament_has_k_minus_one_rounds_and_only_one_preceding_re
                 assert!(!rendered.contains(&format!("ANSWER_{other}")));
             }
         }
-        let first = messages[0]["content"]
-            .as_str()
-            .unwrap()
-            .contains("entering round 1 ");
+        let task = messages.last().unwrap();
+        assert_eq!(task["role"], "user");
+        let task = task["content"].as_str().unwrap();
+        assert!(task.contains("Design a bridge"), "{task}");
+        assert!(task.contains("complete improved answer"), "{task}");
+        let first = task.contains("entering round 1 ");
         assert_eq!(
             rendered.matches("Your result for tournament").count(),
             usize::from(!first)

@@ -259,10 +259,12 @@ pub fn prepare(
             let inputs = pack.tournament_entry_values(&s, config.prompts.limits.room_words as u16);
             instructions.insert(
                 round.to_string(),
-                serde_json::json!(
+                serde_json::json!(format!(
+                    "{}\n\nOriginal question:\n{}",
                     pack.render_template("tournament.entrant", &inputs)
-                        .map_err(|_| invalid())?
-                ),
+                        .map_err(|_| invalid())?,
+                    setup.prompt
+                )),
             );
         }
         squad_store::contest_steps::private_map(

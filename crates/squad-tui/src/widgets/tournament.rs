@@ -93,6 +93,23 @@ pub struct TournamentRects {
     pub champion: Rect,
 }
 impl TournamentView {
+    pub fn champion_answer(&self) -> Option<&str> {
+        let champion = self.champion.as_ref()?;
+        self.rounds
+            .iter()
+            .rev()
+            .find(|r| !r.ranking.is_empty())?
+            .entries
+            .iter()
+            .find(|e| &e.nick == champion)
+            .map(|e| {
+                if e.text.is_empty() {
+                    "Did not answer"
+                } else {
+                    e.text.as_str()
+                }
+            })
+    }
     pub fn peer_verdict(&self) -> Option<String> {
         if self.judge_model != "peers" {
             return None;
@@ -301,6 +318,13 @@ pub fn render(
                 .peer_verdict()
                 .unwrap_or_else(|| format!("CHAMPION · @{champion}")),
             heading(palette),
+        );
+    }
+    if view.champion.is_some() {
+        p.text("Champion's final answer", heading(palette));
+        p.text(
+            view.champion_answer().unwrap_or("Did not answer"),
+            Style::default(),
         );
     }
     if let Some(rule) = &view.jury_rule

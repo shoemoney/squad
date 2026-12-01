@@ -612,9 +612,20 @@ fn tournament(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         .iter()
         .rev()
         .find(|s| s.title.starts_with("Round ") && s.title.contains(&format!("· {name} ·")));
-    if let Some(a) = answer {
-        let _ = write!(body, "### Champion's final answer\n\n{}\n", clean(&a.body));
-    }
+    let final_answer = answer.map_or_else(
+        || "Did not answer".into(),
+        |a| {
+            let text = clean(&a.body);
+            if squad_agents::agents::tournament::is_acknowledgement(&text)
+                || text.starts_with("Forfeit:")
+            {
+                format!("Did not answer: {text}")
+            } else {
+                text
+            }
+        },
+    );
+    let _ = write!(body, "### Champion's final answer\n\n{final_answer}\n");
     let rankings = doc.prefixed("Accepted ranking").count();
     let rounds = doc
         .prefixed("Accepted ranking")
@@ -627,13 +638,14 @@ fn tournament(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     }
     Some(Parts {
         summary: format!(
-            "{name} won the tournament after {} ({rankings} accepted rankings, including replays).{}",
+            "{name} won the tournament after {} ({rankings} accepted rankings, including replays).{} Champion's final answer: {}",
             plural(rounds, "elimination round", "elimination rounds"),
             if jury.is_empty() {
                 String::new()
             } else {
                 format!(" {final_vote}")
-            }
+            },
+            final_answer
         ),
         body,
         appendix,

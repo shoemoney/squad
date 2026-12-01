@@ -144,6 +144,7 @@ pub async fn member_messages(
         .render
         .render(&prompt.system, &prompt.values(grant)?)?;
     let tournament = grant.work.kind == WorkKind::Reply && grant.work.round.is_some();
+    let mut tournament_task = None;
     if tournament {
         let values = context
             .work
@@ -153,19 +154,49 @@ pub async fn member_messages(
             .get("tournament_frozen_system")
             .ok_or(ContextError::InvalidWork)?
             .clone();
-        system.push_str("\n\n");
-        system.push_str(
-            values
-                .get("tournament_frozen_instruction")
-                .ok_or(ContextError::InvalidWork)?,
-        );
+        let mut task = values
+            .get("tournament_frozen_instruction")
+            .ok_or(ContextError::InvalidWork)?
+            .clone();
+        for entry in &history {
+            if matches!(&entry.meta, HistoryMetadata::Attributed { projection_key, .. }
+                if projection_key.as_str() == "tournament.result")
+            {
+                task.push_str("\n\nYour previous result and critiques (data):\n");
+                task.push_str(&entry.content);
+            }
+        }
+        task.push_str("\n\nGive your complete improved answer to the original question now. Do not acknowledge the result or announce readiness.");
+        if grant.work.attempt > 1 {
+            task.push_str(
+                "\nAnswer the original question now; an acknowledgement is not an answer.",
+            );
+        }
+        tournament_task = Some(task);
     }
     let mut messages = vec![ChatMessage {
         role: "system".into(),
         name: None,
         content: system,
     }];
-    messages.extend(history.iter().map(|h| member_message(h, nick)));
+    // The own-result notice is included once, as data in the fresh entry task.
+    messages.extend(
+        history
+            .iter()
+            .filter(|h| {
+                !(tournament
+                    && matches!(&h.meta, HistoryMetadata::Attributed { projection_key, .. }
+            if projection_key.as_str() == "tournament.result"))
+            })
+            .map(|h| member_message(h, nick)),
+    );
+    if let Some(task) = tournament_task {
+        messages.push(ChatMessage {
+            role: "user".into(),
+            name: Some("squad".into()),
+            content: task,
+        });
+    }
     if let Some(prompt_ref) = &grant.work.prompt_ref
         && !tournament
     {

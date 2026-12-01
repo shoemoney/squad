@@ -848,6 +848,7 @@ pub fn result_summary(session: &crate::session::Session, state: &ContestState) -
                 v.peer_verdict()
                     .map(|s| s.replace("/10", ""))
                     .unwrap_or_else(|| format!("Champion: @{winner}"))
+                    + &format!(" · {}", v.champion_answer().unwrap_or("Did not answer"))
             })
         });
     }
