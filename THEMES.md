@@ -93,7 +93,8 @@ All colours are quoted six-digit `#RRGGBB` strings. Supported colour keys are
 `background`, `surface`, `border`, `text`, `dim_text`, `accent`, `selection`,
 `selection_text`, `success`, `warning`, `error`, `info`, `free`, `paid`, `code`,
 `diff_added`, `diff_removed`, `heading`, `link`, `trail`; `members` is an array
-of exactly twelve colour strings. `light` is a boolean. Without `inherits`,
+of exactly twelve colour strings. `light` is an optional boolean; when omitted,
+the background determines the dark/light group and basic-terminal mapping. Without `inherits`,
 every colour key and the member array is required. Unknown keys, invalid values,
 bad TOML and missing parents name the file and line in the diagnostic.
 Unreadable custom backgrounds are rejected. A failed startup load falls back to

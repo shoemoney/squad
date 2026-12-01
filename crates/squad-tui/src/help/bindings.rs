@@ -41,6 +41,7 @@ pub enum Action {
     DeleteWord,
     KillLine,
     LineEnd,
+    MenuChoice,
 }
 pub struct Binding {
     pub context: Option<HelpContext>,
@@ -418,6 +419,14 @@ pub const BINDINGS: &[Binding] = &[
         modifiers: M::NONE,
         action: Action::Confirm,
         description: "Approve paid model checks",
+    },
+    Binding {
+        context: Some(HelpContext::GuidedMenus),
+        key: "w",
+        code: KeyCode::Char('w'),
+        modifiers: M::NONE,
+        action: Action::MenuChoice,
+        description: "Write or revise the PRD in a result menu",
     },
 ];
 pub fn key(action: Action) -> &'static str {

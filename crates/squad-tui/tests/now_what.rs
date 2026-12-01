@@ -688,3 +688,59 @@ fn typing_a_command_cancels_deferred_return_and_its_waiting_notice() {
     app.track_completed_contests();
     assert!(app.guided.screen.is_none());
 }
+
+#[tokio::test]
+async fn a_restored_result_never_masks_newer_chat_and_current_reply_results_still_restore() {
+    use squad_tui::session::{FakeRoom, RoomPort};
+    let room = FakeRoom::new();
+    let mut app = app();
+    let result = plan(ContestKind::Debate, LifecycleStatus::Complete);
+    let commit = |message_id, contest_id| {
+        room.commit(
+            Actor::Me,
+            EnvelopePayload::UserMessage(UserMessage {
+                input: UserMessageInput {
+                    message_id,
+                    text: Text::new("@member0 question").unwrap(),
+                    quote: None,
+                    reply_to: None,
+                    tournament_entry_tokens: None,
+                },
+                body: "question".into(),
+                resolved_quotes: vec![],
+                debate_id: None,
+                case_id: None,
+                contest_id,
+            }),
+        )
+    };
+    commit(MessageId::new(), Some(result.id));
+    app.session.restore(room.state().await);
+    app.now_what.result = Some(result.clone());
+    app.rebuild_now_what();
+    assert!(app.now_what.menu.is_some());
+    let newer = MessageId::new();
+    commit(newer, None);
+    app.session.restore(room.state().await);
+    app.rebuild_now_what();
+    assert!(
+        app.now_what.menu.is_none(),
+        "the newer chat must remain visible after resume"
+    );
+    assert_eq!(
+        app.now_what.result.as_ref().unwrap().id,
+        result.id,
+        "retain the saved result and provenance"
+    );
+    for action in [Action::Ask, Action::Patch] {
+        let mut reply = result.clone();
+        reply.id = newer.to_string().parse().unwrap();
+        reply.action = Some(action);
+        app.now_what.result = Some(reply);
+        app.rebuild_now_what();
+        assert!(
+            app.now_what.menu.is_some(),
+            "the current {action:?} reply still owns its menu"
+        );
+    }
+}

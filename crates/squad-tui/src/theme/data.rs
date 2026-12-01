@@ -225,20 +225,22 @@ pub fn load(name: &str, dir: &Path) -> Result<ThemeData, String> {
     parse(name, &source, &path)
 }
 pub fn parse(name: &str, source: &str, path: &Path) -> Result<ThemeData, String> {
-    let table: toml::Table = source
-        .parse()
+    let table: BTreeMap<String, toml::Spanned<toml::Value>> = toml::from_str(source)
         .map_err(|e: toml::de::Error| format!("{}: {}", path.display(), e))?;
     let error = |key: &str, why: &str| {
-        let line = source
-            .lines()
-            .position(|l| l.trim_start().starts_with(key))
-            .map_or(1, |n| n + 1);
+        let offset = table.get(key).map_or(0, |value| value.span().start);
+        let line = source[..offset]
+            .bytes()
+            .filter(|byte| *byte == b'\n')
+            .count()
+            + 1;
         format!("{}:{line}: {key}: {why}", path.display())
     };
     let parent = table
         .get("inherits")
         .map(|v| {
-            v.as_str()
+            v.get_ref()
+                .as_str()
                 .ok_or_else(|| error("inherits", "expected built-in name"))
         })
         .transpose()?;
@@ -254,6 +256,7 @@ pub fn parse(name: &str, source: &str, path: &Path) -> Result<ThemeData, String>
     };
     data.name = name.into();
     for (key, value) in &table {
+        let value = value.get_ref();
         match key.as_str() {
             "inherits" => {}
             "light" => {
@@ -289,6 +292,11 @@ pub fn parse(name: &str, source: &str, path: &Path) -> Result<ThemeData, String>
         if !data.colors.contains_key(*role) {
             return Err(error(role, "missing role (or specify inherits)"));
         }
+    }
+    if !table.contains_key("light") {
+        data.light = crate::fx::Background::from_rgb(
+            to_rgb(data.color("background")).expect("validated theme colour"),
+        ) == crate::fx::Background::Light;
     }
     if data.members.contains(&Color::Reset) {
         return Err(error("members", "missing 12 member colours"));

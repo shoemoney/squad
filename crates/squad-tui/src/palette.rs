@@ -46,7 +46,9 @@ impl Palette {
         let context = app.help.as_ref().map_or(app.help_context(), |h| h.context);
         let mut entries = Vec::new();
         for (i, binding) in BINDINGS.iter().enumerate() {
-            if binding.context.is_some_and(|c| c != context) || binding.action == Action::Palette {
+            if binding.context.is_some_and(|c| c != context)
+                || matches!(binding.action, Action::Palette | Action::MenuChoice)
+            {
                 continue;
             }
             // Help aliases share a single destination; F1 works in every editor.

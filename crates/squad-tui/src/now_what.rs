@@ -172,8 +172,43 @@ pub fn mode_price_preview(app: &App, mode: &str, bytes: usize) -> String {
     price_preview(app, action, bytes)
 }
 impl App {
+    /// A restored result may own the screen only while it represents the newest
+    /// admitted user work. Reply-derived Ask/Patch results use the message UUID.
+    fn result_matches_latest_user(&self, id: ContestId) -> bool {
+        let expected = id.to_string();
+        self.session
+            .snapshot
+            .events
+            .iter()
+            .rev()
+            .find_map(|event| {
+                let EnvelopePayload::UserMessage(message) = &event.content else {
+                    return None;
+                };
+                Some(
+                    message
+                        .contest_id
+                        .is_some_and(|id| id.to_string() == expected)
+                        || message
+                            .debate_id
+                            .is_some_and(|id| id.to_string() == expected)
+                        || message.case_id.is_some_and(|id| id.to_string() == expected)
+                        || message.input.message_id.to_string() == expected,
+                )
+            })
+            .unwrap_or(true)
+    }
     /// Called after committed feed reduction, also on resume. Exactly once per contest.
     pub fn prepare_now_what(&mut self) -> Option<(ContestId, SaveJob)> {
+        if self
+            .now_what
+            .result
+            .as_ref()
+            .is_some_and(|result| !self.result_matches_latest_user(result.id))
+            && self.now_what.menu.take().is_some()
+        {
+            self.dirty = true;
+        }
         if self.awaiting_ack || self.now_what.saving || self.session.active_contest() {
             return None;
         }
@@ -197,6 +232,10 @@ impl App {
             .map_or(0, |s| crate::widgets::contest_status::identity(s).1);
         if !lifecycle.status.is_terminal() || self.now_what.seen.contains(&(lifecycle.id, version))
         {
+            return None;
+        }
+        if !self.result_matches_latest_user(lifecycle.id) {
+            self.now_what.seen.insert((lifecycle.id, version));
             return None;
         }
         if self.now_what.seen.iter().any(|(id, _)| *id == lifecycle.id) {
@@ -533,6 +572,11 @@ impl App {
         let Some(result) = self.now_what.result.as_ref() else {
             return;
         };
+        if !self.result_matches_latest_user(result.id) {
+            self.now_what.menu = None;
+            self.dirty = true;
+            return;
+        }
         let good = matches!(
             result.status,
             LifecycleStatus::Complete

@@ -303,7 +303,8 @@ where
     let mut feed_open = true;
     // A terminal that never answers the background query leaves the dark theme in place, which
     // is unreadable on a white terminal. Say so once, after a grace period, with the way out.
-    let mut theme_hint = app.terminal_replies.probed
+    let mut theme_hint = app.fx.caps().wants_background_query()
+        && app.terminal_replies.probed
         && app.terminal_replies.background.is_none()
         && std::env::var_os("COLORFGBG").is_none();
     let theme_hint_at = Instant::now() + THEME_HINT_AFTER;
@@ -354,7 +355,7 @@ where
                 },
                 _ = async { if theme_hint { tokio::time::sleep_until(theme_hint_at).await } else { pending().await } } => {
                     theme_hint = false;
-                    if app.terminal_replies.background.is_none() && app.notice.is_none() {
+                    if app.terminal_replies.background.is_none() && app.notice.is_none() && !app.theme_manual {
                         app.notice = Some(THEME_HINT.into());
                         app.dirty = true;
                     }

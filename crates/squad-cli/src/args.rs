@@ -191,6 +191,9 @@ fn has_positional(args: impl Iterator<Item = std::ffi::OsString>) -> bool {
 #[derive(Debug, Subcommand)]
 pub enum Command {
     /// List themes or create a custom TOML theme
+    #[command(
+        after_help = "Examples:\n  squad theme list\n  squad theme new my-theme --from dracula"
+    )]
     Theme {
         #[command(subcommand)]
         command: ThemeCommand,
@@ -742,9 +745,17 @@ mod resume_tests {
 
 #[derive(Debug, Subcommand)]
 pub enum ThemeCommand {
+    /// Print built-in and custom theme names without opening a room
+    #[command(after_help = "Examples:\n  squad theme list")]
     List,
+    /// Create a TOML starter without replacing an existing file
+    #[command(
+        after_help = "Examples:\n  squad theme new my-theme --from dracula\n  squad --theme my-theme"
+    )]
     New {
+        /// New theme name: lowercase letters, digits, hyphens or underscores
         name: String,
+        /// Built-in palette to inherit and copy into the starter
         #[arg(long, default_value = "dracula")]
         from: String,
     },

@@ -726,3 +726,33 @@ fn grouped_menu_trail_icons_and_nine_choices_fit_and_stay_readable_in_every_them
         }
     }
 }
+
+#[test]
+fn custom_theme_diagnostics_use_toml_spans_for_quoted_and_escaped_role_keys() {
+    use squad_tui::theme::data;
+    let path = std::path::Path::new("custom.toml");
+    for source in [
+        "inherits = \"nord\"\n\n\"accent\" = \"bad\"\n",
+        "inherits = \"nord\"\n\n'accent' = false\n",
+        "inherits = \"nord\"\n\n\"acc\\u0065nt\" = \"bad\"\n",
+    ] {
+        let error = data::parse("custom", source, path).unwrap_err();
+        assert!(error.contains("custom.toml:3: accent:"), "{error}");
+    }
+}
+
+#[test]
+fn user_theme_background_infers_light_group_and_basic_terminal_mapping() {
+    use squad_tui::{fx::ColorTier, theme::data};
+    let data = data::parse(
+        "paper",
+        "inherits = \"dracula\"\nbackground = \"#ffffff\"\nsurface = \"#ffffff\"",
+        std::path::Path::new("paper.toml"),
+    )
+    .unwrap();
+    assert!(data.light);
+    assert_eq!(
+        data.background("background", ColorTier::Ansi16),
+        ratatui::style::Color::White
+    );
+}
