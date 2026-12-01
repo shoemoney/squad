@@ -472,7 +472,8 @@ def matrix(c, size, theme, full):
         c.launch(size, theme)
         c.key_step()
         c.shot('15-frame-01-key')
-    p.delay = 1.2
+    # Keep the real scan visible through three PNG/OCR captures at both sizes.
+    p.delay = 5.0
     c.submit(capture=True)
     c.wait(lambda t: 'Asking each model' in t and 'waiting' in t)
     text = c.shot('05-ping-progress', stable=False)
