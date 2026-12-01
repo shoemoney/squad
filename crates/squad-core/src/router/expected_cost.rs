@@ -108,7 +108,7 @@ mod tests {
     #[test]
     fn roster_weighting_prices_each_member_instead_of_multiplying_the_dearest() {
         let (db, mut bindings, mut steps) = fixture();
-        db.execute("INSERT INTO catalog VALUES ('fixture/expensive',1000000,'{\"prompt\":\"0.00001\",\"completion\":\"0.00002\"}','[]')",[]).unwrap();
+        db.execute("INSERT INTO catalog VALUES ('fixture/expensive',1000000,'{\"prompt\":\"0.00001\",\"completion\":\"0.00002\"}','[]',NULL)",[]).unwrap();
         bindings.insert(
             "b".into(),
             ExecutorBinding {

@@ -360,7 +360,11 @@ impl fmt::Display for TransportError {
             status, message, ..
         } = self
         {
-            return write!(f, "OpenRouter provider {status:?}: {message}");
+            return if let Some(status) = status {
+                write!(f, "OpenRouter HTTP {status}: {message}")
+            } else {
+                write!(f, "OpenRouter provider: {message}")
+            };
         }
         if let Self::HttpMessage { status, message } = self {
             return write!(f, "OpenRouter HTTP {status}: {message}");

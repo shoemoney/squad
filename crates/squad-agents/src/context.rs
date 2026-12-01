@@ -391,6 +391,11 @@ pub fn compact_tournament_feedback(text: &str, cap: usize) -> String {
     }
     let suffix = " [Shortened for provider input limit; full feedback in report.]";
     let mut kept = critique;
+    // A serialized JSON string cannot be shorter than its UTF-8 payload. Bound
+    // the prefix first so legacy oversized feedback does not cause quadratic work.
+    while kept.len() > cap {
+        kept.pop();
+    }
     while serde_json::to_string(&format!("{kept}{suffix}")).map_or(true, |v| v.len() > cap) {
         if kept.pop().is_none() {
             return text.into();

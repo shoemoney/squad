@@ -438,9 +438,19 @@ pub async fn failed_with(
         format!("{} {error}.", grant.work.target)
     } else {
         match (provider_status, &provider_message) {
-            (Some(status), Some(message)) => format!("{code:?} (HTTP {status}): {message}"),
+            (Some(status), Some(message)) => format!(
+                "{code:?} (HTTP {status}): {}",
+                transport
+                    .and_then(TransportError::provider_reason)
+                    .unwrap_or(message)
+            ),
             (Some(status), None) => format!("{code:?} (HTTP {status})"),
-            (None, Some(message)) => format!("{code:?}: {message}"),
+            (None, Some(message)) => format!(
+                "{code:?}: {}",
+                transport
+                    .and_then(TransportError::provider_reason)
+                    .unwrap_or(message)
+            ),
             _ => format!("{code:?}"),
         }
     };
