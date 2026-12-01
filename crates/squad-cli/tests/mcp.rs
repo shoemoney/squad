@@ -940,7 +940,10 @@ async fn offline_empty_directory_tournament_estimates_and_resumed_details() {
                 .unwrap();
             command.env(name, value.trim_matches('\''));
         }
-        command.env("SQUAD_DAILY_MAX_USD", "1");
+        // The 8,192-token entry allowance needs a larger seven-entrant forecast,
+        // while the worst-case reservation must still exceed this fixture cap.
+        let daily_cap = if count == 4 { 1.0 } else { 3.0 };
+        command.env("SQUAD_DAILY_MAX_USD", daily_cap.to_string());
         // No TUI, session helper, credentials or pre-existing data directory.
         assert!(!root.path().join("room").exists());
         let mut client = StdioMcp::start(&mut command).await;
@@ -950,8 +953,9 @@ async fn offline_empty_directory_tournament_estimates_and_resumed_details() {
             if count == 4 { 5 } else { 7 }
         );
         let start = client.tool("squad_tournament_start", if count == 4 {json!({"prompt":"Propose a service", "participants":["member0","member1","member2","member3"]})} else {json!({"prompt":"Propose a service"})}).await;
-        assert!(start["reservedUsd"].as_f64().unwrap() < 1.);
-        assert!(start["worstCaseUsd"].as_f64().unwrap() > 1.);
+        assert!(start["estimatedUsd"].as_f64().unwrap() < daily_cap);
+        assert!(start["reservedUsd"].as_f64().unwrap() < daily_cap);
+        assert!(start["worstCaseUsd"].as_f64().unwrap() > daily_cap);
         eprintln!("R5 estimate {count} entrants: {start}");
         let result = squad_test_support::timeout(
             Duration::from_secs(60),
