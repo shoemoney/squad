@@ -89,7 +89,8 @@ async fn settle(app: &mut App, room: &RoomHandle) {
             }
             let busy=app.session.snapshot.events.iter().filter_map(|e|if let EnvelopePayload::WorkState(w)=&e.content{Some((w.work_id,w.status.clone()))}else{None}).collect::<BTreeMap<_,_>>().values().any(|s|matches!(s,WorkStatus::Queued|WorkStatus::Running));
             let reply_seen=app.now_what.pending_reply.is_none_or(|(_,trigger)|app.session.snapshot.events.iter().any(|e|matches!(&e.content,EnvelopePayload::WorkState(w) if w.trigger_event_id==trigger)));
-            if !app.session.active_contest() && !busy && reply_seen && app.replies_in_progress()==0 && app.session.snapshot.participants.iter().all(|p|p.queue_depth==0){return;}
+            let terminal_seen=app.session.latest_lifecycle().is_none_or(|l|l.status.is_terminal());
+            if terminal_seen && !app.session.active_contest() && !busy && reply_seen && app.replies_in_progress()==0 && app.session.snapshot.participants.iter().all(|p|p.queue_depth==0){return;}
             tokio::time::sleep(Duration::from_millis(10)).await;
         }
     }).await.unwrap();
@@ -132,18 +133,40 @@ async fn save(app: &mut App, room: &RoomHandle, root: &std::path::Path) {
         std::fs::write(dir.join(name), text + "\n").unwrap();
     }
 }
+async fn accept_menu_request(app: &mut App, room: &RoomHandle, request: Request) {
+    let mut result = room.submit(request).await;
+    if let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Contest(plan),
+        ..
+    } = &result
+    {
+        // Exercise the normal second admission decision for a frozen rematch ceiling.
+        assert!(plan.confirmation_required);
+        assert!(
+            plan.estimate.estimated_usd.is_finite()
+                && plan.estimate.reserved_usd >= plan.estimate.estimated_usd
+        );
+        let confirm = Request::ContestConfirm {
+            request_id: EventId::new(),
+            contest_id: plan.contest_id,
+            plan_id: plan.plan_id,
+        };
+        app.acknowledge(result);
+        result = room.submit(confirm).await;
+    }
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
+    app.acknowledge(result);
+}
 async fn select(app: &mut App, room: &RoomHandle, letter: char) {
     key(app, letter);
     if app.now_what.confirmation.is_some() {
         key(app, 'y');
     }
     let request = app.pending.take().expect("menu action queues request");
-    let result = room.submit(request).await;
-    assert!(
-        matches!(result, RequestResult::Accepted { .. }),
-        "{result:?}"
-    );
-    app.acknowledge(result);
+    accept_menu_request(app, room, request).await;
 }
 #[tokio::test]
 async fn offline_each_menu_option_chains_saves_and_uses_fresh_provider_context() {
@@ -688,12 +711,7 @@ async fn realistic_large_tournament_keeps_every_option_and_loads_only_selected_a
             }
         }
         let before = server.chat_bodies().len();
-        let accepted = room.submit(request).await;
-        assert!(
-            matches!(accepted, RequestResult::Accepted { .. }),
-            "{letter}: {accepted:?}"
-        );
-        app.acknowledge(accepted);
+        accept_menu_request(&mut app, &room, request).await;
         settle(&mut app, &room).await;
         let bodies = server.chat_bodies();
         assert!(bodies.len() > before, "{letter}: follow-up must start");
@@ -726,5 +744,60 @@ async fn realistic_large_tournament_keeps_every_option_and_loads_only_selected_a
             );
         }
     }
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn standalone_native_prd_can_be_revised_and_admitted_intent_survives_resume() {
+    let root = tempfile::tempdir().unwrap();
+    let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let room = open(root.path(), &server).await;
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+    app.configure_guidance(&root.path().join("data"), Some(true));
+    send(
+        &mut app,
+        &room,
+        "@all $bass_ackwards_prd STANDALONE_PRD_GOAL a bounded marketplace",
+    )
+    .await;
+    settle(&mut app, &room).await;
+    save(&mut app, &room, root.path()).await;
+    assert!(app.session.snapshot.events.iter().any(|e| matches!(&e.content,EnvelopePayload::BassAckwardsPrdSetup(s) if s.settings["endResult"].as_str().is_some_and(|s|s.contains("STANDALONE_PRD_GOAL")))));
+    let (source, content) = app
+        .followup_preview(app.now_what.result.as_ref().unwrap(), Action::Prd)
+        .unwrap();
+    assert!(content.question.contains("STANDALONE_PRD_GOAL"));
+    assert!(!content.plan.is_empty());
+    assert_eq!(source.mode, FollowupMode::Prd);
+    // Persist the exact reference intent, then recreate the UI before completion.
+    key(&mut app, 'w');
+    key(&mut app, 'y');
+    let request = app.pending.take().unwrap();
+    let accepted = room.submit(request).await;
+    assert!(
+        matches!(accepted, RequestResult::Accepted { .. }),
+        "{accepted:?}"
+    );
+    app.acknowledge(accepted);
+    refresh(&mut app, &room).await;
+    let mut resumed = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+    resumed.configure_guidance(&root.path().join("data"), Some(true));
+    refresh(&mut resumed, &room).await;
+    resumed.restore_plan_chain_intent();
+    assert!(
+        resumed.pending.is_none(),
+        "resume must not queue a second request"
+    );
+    assert!(
+        resumed.now_what.lineage.is_some(),
+        "scripted admission preserves the current chain"
+    );
+    settle(&mut resumed, &room).await;
+    save(&mut resumed, &room, root.path()).await;
+    assert!(
+        resumed
+            .followup_preview(resumed.now_what.result.as_ref().unwrap(), Action::Prd)
+            .is_ok()
+    );
     room.shutdown().await.unwrap();
 }

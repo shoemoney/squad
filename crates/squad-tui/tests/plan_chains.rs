@@ -198,7 +198,7 @@ fn patch_preserves_ledger_and_recommends_prd_with_current_plan() {
             .unwrap()
             .title
             .join(" ")
-            .contains("1 surviving findings, 1 fixed")
+            .contains("1 surviving finding, 1 fixed")
     );
     assert!(a.pending.is_none());
 }
@@ -513,4 +513,117 @@ fn resumed_result_does_not_cover_newer_ordinary_work_but_retains_patch_reply_ide
             "old plan remains archived"
         );
     }
+}
+
+#[test]
+fn scripted_prd_freshness_uses_its_first_state_not_later_workflow_progress() {
+    for started_after_input in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let mut a = app();
+        a.configure_guidance(dir.path(), None);
+        let mut r = result(&dir.path().join("plan.md"));
+        r.kind = ContestKind::BassAckwardsPrd;
+        saved_followups::attach(&mut a, &mut r);
+        let mut newest = a
+            .session
+            .snapshot
+            .events
+            .iter()
+            .find_map(|e| {
+                if let EnvelopePayload::UserMessage(m) = &e.content {
+                    Some(m.clone())
+                } else {
+                    None
+                }
+            })
+            .unwrap();
+        newest.contest_id = None;
+        newest.input.message_id = MessageId::new();
+        newest.body = "NEW_ORDINARY_WORK".into();
+        let state = EnvelopePayload::BassAckwardsPrdState(BassAckwardsPrdState {
+            contest_id: r.id,
+            state_version: 1,
+            state: BassAckwardsPrdStatus::Preflight,
+            step_id: None,
+            round: 0,
+            artifact_event_ids: vec![],
+            terminal_reason: None,
+        });
+        let first = saved_followups::committed(state.clone());
+        let progress = saved_followups::committed(state);
+        let input = saved_followups::committed(EnvelopePayload::UserMessage(newest));
+        a.now_what.result = Some(r);
+        a.persist_plan_chains().unwrap();
+        let mut resumed = app();
+        resumed.configure_guidance(dir.path(), None);
+        resumed.session.snapshot.events = if started_after_input {
+            vec![input, first, progress]
+        } else {
+            vec![first, input, progress]
+        };
+        resumed.restore_plan_chain_intent();
+        resumed.rebuild_now_what();
+        assert_eq!(resumed.now_what.menu.is_some(), started_after_input);
+        assert_eq!(resumed.now_what.chains.len(), 1);
+    }
+}
+
+#[test]
+fn admitted_script_intent_keeps_lineage_when_later_ordinary_input_is_queued() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut a = app();
+    a.configure_guidance(dir.path(), None);
+    let mut r = result(&dir.path().join("plan.md"));
+    saved_followups::attach(&mut a, &mut r);
+    let request = followup_request(&r, Action::Prd, &a.session.snapshot.context).unwrap();
+    let Request::FollowupStart { request_id, .. } = request.clone() else {
+        panic!("reference")
+    };
+    a.now_what.result = Some(r.clone());
+    a.now_what.lineage = Some((r, Action::Prd));
+    a.now_what.pending_request = Some(request);
+    let mut admitted = saved_followups::committed(EnvelopePayload::BassAckwardsPrdState(
+        BassAckwardsPrdState {
+            contest_id: ContestId::new(),
+            state_version: 1,
+            state: BassAckwardsPrdStatus::Preflight,
+            step_id: None,
+            round: 0,
+            artifact_event_ids: vec![],
+            terminal_reason: None,
+        },
+    ));
+    admitted.base.correlation_id = request_id;
+    let mut input = a
+        .session
+        .snapshot
+        .events
+        .iter()
+        .find_map(|e| {
+            if let EnvelopePayload::UserMessage(m) = &e.content {
+                Some(m.clone())
+            } else {
+                None
+            }
+        })
+        .unwrap();
+    input.input.message_id = MessageId::new();
+    input.contest_id = None;
+    input.body = "LATER_ORDINARY_INPUT".into();
+    a.session.snapshot.events.extend([
+        admitted,
+        saved_followups::committed(EnvelopePayload::UserMessage(input)),
+    ]);
+    a.persist_plan_chains().unwrap();
+    let events = a.session.snapshot.events.clone();
+    let mut resumed = app();
+    resumed.configure_guidance(dir.path(), None);
+    resumed.session.snapshot.events = events;
+    resumed.restore_plan_chain_intent();
+    assert!(resumed.now_what.lineage.is_some());
+    assert!(resumed.now_what.pending_request.is_some());
+    assert!(
+        resumed.pending.is_none(),
+        "admitted work is never queued again"
+    );
 }

@@ -178,6 +178,11 @@ pub fn stored_question(payload: &EnvelopePayload) -> Option<String> {
         {
             Some(m.body.clone())
         }
+        EnvelopePayload::BassAckwardsPrdSetup(s) => s
+            .settings
+            .get("endResult")
+            .and_then(|v| v.as_str())
+            .map(str::to_owned),
         EnvelopePayload::TournamentSetup(s) => Some(s.prompt.clone()),
         EnvelopePayload::DebateSetup(s) => Some(s.topic_text.clone()),
         _ => None,

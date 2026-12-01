@@ -57,9 +57,14 @@ impl PlanChain {
     }
     pub fn using(&self) -> String {
         format!(
-            "Using: {}, {} surviving findings, {} fixed",
+            "Using: {}, {} surviving {}, {} fixed",
             self.plan_label,
             self.surviving(),
+            if self.surviving() == 1 {
+                "finding"
+            } else {
+                "findings"
+            },
             self.fixed()
         )
     }
@@ -72,7 +77,10 @@ impl PlanChain {
         }
         let findings = self.findings.len();
         if findings > 0 {
-            labels.push(format!("{findings} findings"));
+            labels.push(format!(
+                "{findings} finding{}",
+                if findings == 1 { "" } else { "s" }
+            ));
         }
         if labels.is_empty() {
             "Saved so far: nothing yet".into()
@@ -378,6 +386,10 @@ impl App {
     /// An intent saved before admission is not permission to pay again on restart.
     /// A saved result cannot mask work admitted after it (including ordinary replies).
     fn discard_stale_plan_menu(&mut self) {
+        // Resolve an in-flight admission before comparing completed-result freshness.
+        if self.now_what.lineage.is_some() && self.now_what.pending_request.is_some() {
+            return;
+        }
         let Some(latest) =
             self.session
                 .snapshot
@@ -403,6 +415,26 @@ impl App {
             return;
         };
         let id = result.id.to_string();
+        let latest_input = self
+            .session
+            .snapshot
+            .events
+            .iter()
+            .rposition(|e| matches!(e.content, EnvelopePayload::UserMessage(_)))
+            .expect("latest input exists");
+        if self
+            .session
+            .snapshot
+            .events
+            .iter()
+            .position(|e| {
+                matches!(&e.content,
+            EnvelopePayload::BassAckwardsPrdState(state) if state.contest_id == result.id)
+            })
+            .is_some_and(|index| index > latest_input)
+        {
+            return;
+        }
         if latest.contest_id == Some(result.id)
             || latest.debate_id.is_some_and(|v| v.to_string() == id)
             || latest.case_id.is_some_and(|v| v.to_string() == id)
@@ -427,7 +459,13 @@ impl App {
             }
             _ => return,
         };
-        if self.session.snapshot.events.iter().any(|e| matches!(&e.content,EnvelopePayload::UserMessage(m) if m.input.message_id==message_id)){return;}
+        let request_id: EventId = message_id.to_string().parse().expect("same UUID");
+        if self.session.snapshot.events.iter().any(|e| {
+            matches!(&e.content, EnvelopePayload::UserMessage(m) if m.input.message_id == message_id)
+                || e.base.correlation_id == request_id && matches!(&e.content,
+                    EnvelopePayload::BassAckwardsPrdSetup(_) | EnvelopePayload::BassAckwardsPrdState(_) |
+                    EnvelopePayload::ContestPreflight(ContestPreflight {kind: ContestKind::BassAckwardsPrd, ..}))
+        }) { return; }
         self.now_what.pending_request = None;
         self.now_what.lineage = None;
         self.now_what.pending_reply = None;

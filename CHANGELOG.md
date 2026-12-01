@@ -12,6 +12,7 @@ All notable changes to Squad will be documented in this file, following
 - Keep guided choices and the original material after an admission refusal. Cancel returns to the door; Edit returns to the material step, including after choosing different models.
 
 - Write the PRD from any result, or keep improving the plan. Group next steps into Keep going and Finish; recommend Patch after findings and PRD after a patch. Saved PRDs offer attacks, revision and leave.
+- Resume PRD drafting without starting it again, and revise a PRD that was started on its own.
 - Remember each plan’s saved files, current version and finding dispositions across quit/resume. PRDs use the latest plan, fixed and surviving reasons, accepted risks and original question in fresh context; the confirmation names the inputs and price. New plans start separate chains.
 
 - Keep long rooms lighter by retaining at most 512 Markdown layouts and combining adjacent text with the same style. Older messages rebuild when visited; history, search and source anchors remain available.

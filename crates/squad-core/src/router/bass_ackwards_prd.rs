@@ -320,6 +320,25 @@ pub fn prepare(
     };
     save(tx, g, id, &s, None)?;
     store::put(tx, contest, "setup", &setup)?;
+    // Native scripts do not emit a UserMessage. Retain the requested goal as a
+    // canonical source event for saved-result follow-ups and session replay.
+    let source_seq = g.push(
+        tx,
+        super::envelope(
+            id,
+            Actor::System,
+            vec![Recipient::Me],
+            EnvelopePayload::BassAckwardsPrdSetup(ContestSetup {
+                contest_id: contest,
+                kind: ContestKind::BassAckwardsPrd,
+                script_version: Text::new("bass-ackwards-prd-v1").map_err(|_| invalid())?,
+                participants: participants.clone(),
+                source_event_ids: vec![],
+                settings: json!({"endResult":setup.end_result,"today":setup.today}),
+            }),
+        ),
+    )?;
+    squad_store::contests::associate(tx, contest, ContestKind::BassAckwardsPrd, source_seq)?;
     store::put(tx, contest, "prompts", &prompts)?;
     super::variables::apply(tx, g, id, &conversation.variable_updates)?;
     let seq = g.push(

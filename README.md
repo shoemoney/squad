@@ -55,6 +55,8 @@ Now what?
 Keep going
 > [b] Blow it up
   [n] Negative Nancy
+  [p] Patch the holes (requires findings)
+  [g] Grill the plan
   [f] Forge it
   [r] Rematch
   [a] Ask the champion
@@ -70,7 +72,7 @@ Finish
 
 <p><img src="docs/reports/onramp-evidence/80x24-dark-23-guided-tournament-result.png" alt="Now what after a tournament: the champion and saved file, preselected Blow It Up, Negative Nancy and the leave option." width="560"></p>
 
-The same setting controls expanded menus and compact expert result lines, such as `>[b]low it up [n]ancy [f]orge [r]ematch [a]sk [w]rite PRD [q]uit`. Patch uses the current best plan and unresolved findings, preserving fixed and accepted dispositions in the chain ledger.
+The same setting controls expanded menus and compact expert result lines, such as `>[b]low it up [n]ancy [p]atch [g]rill [f]orge [r]ematch [a]sk [w]rite PRD [q]uit`. Patch uses the current best plan and unresolved findings, preserving fixed and accepted dispositions in the chain ledger.
 
 
 ## Start free

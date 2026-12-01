@@ -165,6 +165,30 @@ pub fn resolve(
         });
     }
     if source.mode == FollowupMode::RepeatOriginal {
+        if let Some(EnvelopePayload::BassAckwardsPrdSetup(setup)) = payloads.get(&source.question) {
+            let mut parsed = parse(
+                &format!("{selectors} $bass_ackwards_prd saved-goal"),
+                &Default::default(),
+                &ctx,
+            )
+            .map_err(|e| StoreError::DomainOwned(e.code, e.message))?;
+            if let ParsedInput::BassAckwardsPrd {
+                end_result, today, ..
+            } = &mut parsed
+            {
+                *end_result = content.question;
+                *today = setup
+                    .settings
+                    .get("today")
+                    .and_then(|v| v.as_str())
+                    .map(str::to_owned);
+            }
+            return Ok(Resolved {
+                input,
+                parsed: Some(parsed),
+                grill: None,
+            });
+        }
         let Some(EnvelopePayload::UserMessage(original)) = payloads.get(&source.question) else {
             return Err(StoreError::Domain(
                 ErrorCode::INVALID_REFERENCE,

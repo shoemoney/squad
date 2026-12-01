@@ -976,9 +976,15 @@ impl App {
                                     let subject = if content.plan.is_empty() {
                                         "the original question (no final plan yet)".into()
                                     } else if action == Action::Forge {
-                                        format!("all {} final entries", content.final_entries.len())
+                                        if source.summary {
+                                            format!("extractive summaries of all {} final entries (partial coverage)", content.final_entries.len())
+                                        } else { format!("all {} final entries", content.final_entries.len()) }
                                     } else if source.summary {
                                         "an extractive summary (partial coverage)".into()
+                                    } else if r.chain.as_ref().is_some_and(|c| c.plan_label == "PRD") {
+                                        "the PRD".into()
+                                    } else if r.chain.as_ref().is_some_and(|c| c.plan_label == "forged plan") {
+                                        "the forged plan".into()
                                     } else if r
                                         .chain
                                         .as_ref()
@@ -1003,7 +1009,9 @@ impl App {
                                         content
                                             .final_entries
                                             .iter()
-                                            .map(|s| s.split_whitespace().count())
+                                            .map(|s| if source.summary {
+                                                squad_protocol::extractive_summary(s).split_whitespace().count()
+                                            } else { s.split_whitespace().count() })
                                             .sum()
                                     } else if source.summary {
                                         squad_protocol::extractive_summary(&content.plan)
@@ -1017,8 +1025,9 @@ impl App {
                                             .as_ref()
                                             .map(|c| {
                                                 format!(
-                                                    ", {} surviving findings, {} fixed",
+                                                    ", {} surviving {}, {} fixed",
                                                     c.surviving(),
+                                                    if c.surviving() == 1 { "finding" } else { "findings" },
                                                     c.fixed()
                                                 )
                                             })

@@ -18,6 +18,7 @@ fn belongs(e: &EnvelopePayload, id: ContestId) -> bool {
         EnvelopePayload::UserMessage(m) => {
             m.contest_id == Some(id) || m.debate_id.is_some_and(|d| d.to_string() == id.to_string())
         }
+        EnvelopePayload::BassAckwardsPrdSetup(s) => s.contest_id == id,
         EnvelopePayload::TournamentSetup(s) => s.contest_id == id,
         EnvelopePayload::DebateSetup(s) => s.debate_id.to_string() == id.to_string(),
         _ => false,
