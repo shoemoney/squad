@@ -101,4 +101,10 @@ The service completed all stages and exited **0**; see [validation](validation.j
 
 No feature implementation or validation issue remains open. The integrator can
 merge `origin/integration/v0.8.0-features` into its own branch in one step.
-Push and target-cleanup confirmation follow below.
+The passing branch was pushed at `4b62fc70e62c6ccd36c576ca991277c822c0ae18`,
+and `git ls-remote` matched the local head. The following documentation-only
+commit adds cleanup evidence. `cargo clean` for the assigned target removed
+**14,751 files / 135.5 GiB**; the target directory is absent. Compiler caches
+outside that target were retained. No main branch, release tag or other
+integration branch was changed. The worktree is clean after the final evidence
+commit and push. Remaining issues: **none**.
