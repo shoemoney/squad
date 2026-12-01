@@ -94,8 +94,15 @@ fn scaffold_registers_question_storage_and_all_eighteen_kinds() {
     assert_eq!(
         db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
             .unwrap(),
-        23
+        24
     );
+    let work_sql: String = db
+        .query_row("SELECT sql FROM sqlite_schema WHERE name='work'", [], |r| {
+            r.get(0)
+        })
+        .unwrap();
+    assert!(work_sql.contains("'followup:' || trigger_event_id"));
+    assert!(work_sql.contains("':followup:' || target"));
     for kind in [
         "debate",
         "tournament",
@@ -224,7 +231,7 @@ fn a_v0_6_0_database_upgrades_in_one_step_without_losing_rows() {
     assert_eq!(
         db.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))
             .unwrap(),
-        23
+        24
     );
     let kept: (String, String) = db
         .query_row(
