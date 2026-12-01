@@ -572,6 +572,24 @@ fn debate(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
     })
 }
 
+fn tournament_answer(body: &str) -> String {
+    if let Some(answer) = body
+        .trim_start()
+        .strip_prefix(super::tournament::ANSWER_MARKER)
+    {
+        answer
+            .strip_prefix('\n')
+            .unwrap_or(answer)
+            .trim_end_matches('\n')
+            .lines()
+            .map(|line| line.strip_prefix("> ").unwrap_or(line))
+            .collect::<Vec<_>>()
+            .join("\n")
+    } else {
+        clean(body)
+    }
+}
+
 fn tournament(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     let at = doc
         .secs
@@ -626,11 +644,15 @@ fn tournament(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
         .filter(|s| s.title.starts_with("Round ") && s.title.contains(&format!("· {name} ·")))
         .collect::<Vec<_>>();
     let answer = answers.last().copied();
-    let previous = answers.iter().rev().nth(1).map(|s| clean(&s.body));
+    let previous = answers
+        .iter()
+        .rev()
+        .nth(1)
+        .map(|s| tournament_answer(&s.body));
     let final_answer = answer.map_or_else(
         || "Did not answer".into(),
         |a| {
-            let text = clean(&a.body);
+            let text = tournament_answer(&a.body);
             if (is_tournament_non_answer(&text, previous.as_deref())
                 && !text.starts_with("Did not answer:"))
                 || text.starts_with("Forfeit:")

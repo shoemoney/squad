@@ -184,7 +184,15 @@ pub async fn member_messages_with_visible_limit(
             .ok_or(ContextError::InvalidWork)?
             .clone();
         system = without_room_default(system);
-        task = without_room_default(task);
+        // Only remove the engine's length instruction, never quoted words in the question.
+        task = if let Some((instruction, question)) = task.split_once("\n\nOriginal question:\n") {
+            format!(
+                "{}\n\nOriginal question:\n{question}",
+                without_room_default(instruction.into())
+            )
+        } else {
+            without_room_default(task)
+        };
         // Older admitted contests retain instructions frozen before the question
         // was embedded. Their authenticated setup remains in scoped history.
         if let Some(setup) = history.iter().find(|entry| {
@@ -208,7 +216,7 @@ pub async fn member_messages_with_visible_limit(
                 task.push_str(&entry.content);
             }
         }
-        task.push_str(&format!("\n\nFollow the original task's requested length and depth. This tournament entry has no 500-word room default. Upper bound: {} words, within {} visible output tokens; use fewer words if the task asks for brevity.", (visible_limit / 2).max(1), visible_limit));
+        task.push_str(&format!("\n\nFollow the original task's requested length and depth. This tournament entry has no ordinary room word limit. Upper bound: {} words, within {} visible output tokens; use fewer words if the task asks for brevity.", (visible_limit / 2).max(1), visible_limit));
         task.push_str("\n\nGive your complete improved answer to the original question now. Do not acknowledge the result or announce readiness.");
         if grant.work.attempt > 1 {
             task.push_str(
@@ -286,6 +294,7 @@ pub async fn member_messages_with_visible_limit(
 fn without_room_default(mut text: String) -> String {
     for (start, end) in [
         ("Keep ordinary replies within ", " words."),
+        ("The ordinary room's ", "default does not apply here."),
         ("Answer the delivered tournament prompt within ", "words."),
     ] {
         if let Some(from) = text.find(start)

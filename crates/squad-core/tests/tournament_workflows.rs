@@ -235,6 +235,14 @@ async fn tournament_happy_path_is_blind_private_and_exactly_once() {
             let task = last["content"].as_str().unwrap();
             assert!(task.contains("Design a bridge"), "{task}");
             assert!(task.contains("complete improved answer"), "{task}");
+            assert!(
+                !body["messages"][0]["content"]
+                    .as_str()
+                    .unwrap()
+                    .contains("Keep ordinary replies within")
+            );
+            assert!(!task.contains("500-word default"));
+            assert!(task.contains("Upper bound:"));
             if task.contains("entering round 2") {
                 assert!(
                     task.contains("Your previous result and critiques (data)"),
@@ -1374,6 +1382,12 @@ async fn legacy_v050_judge_tournament_reopens_with_identical_events_and_export()
     room.shutdown().await.unwrap();
 }
 
+fn long_entry_text() -> String {
+    format!(
+        "BEGIN_FULL_ENTRY\n## Plan\n{}\n### Milestone 1\nVerify acceptance criteria.\n```json\n{{\"check\":\"# preserved\"}}\n```\nEND_FULL_ENTRY",
+        "A concrete milestone with acceptance criteria. ".repeat(450)
+    )
+}
 #[derive(Clone)]
 struct LongEntries;
 impl Respond for LongEntries {
@@ -1386,14 +1400,7 @@ impl Respond for LongEntries {
         {
             Answers.respond(request)
         } else {
-            raw_sse(stream_body_chunked(
-                &format!(
-                    "BEGIN_FULL_ENTRY {} END_FULL_ENTRY",
-                    "A concrete milestone with acceptance criteria. ".repeat(450)
-                ),
-                "stop",
-                512,
-            ))
+            raw_sse(stream_body_chunked(&long_entry_text(), "stop", 512))
         }
     }
 }
@@ -1435,8 +1442,8 @@ async fn ballots_receive_complete_long_entries_and_end_with_strict_json_instruct
             .unwrap();
         for entry in data["entries"].as_array().unwrap() {
             let answer = entry["answer"].as_str().unwrap();
-            assert!(answer.starts_with("BEGIN_FULL_ENTRY "));
-            assert!(answer.ends_with(" END_FULL_ENTRY"));
+            assert!(answer.starts_with("BEGIN_FULL_ENTRY\n"));
+            assert!(answer.ends_with("\nEND_FULL_ENTRY"));
             assert_eq!(
                 answer
                     .matches("A concrete milestone with acceptance criteria.")
@@ -1451,5 +1458,24 @@ async fn ballots_receive_complete_long_entries_and_end_with_strict_json_instruct
         );
     }
     assert_eq!(ballots, 12);
+    let raw: String = f
+        .db()
+        .query_row(
+            "SELECT contest_id FROM contests WHERE kind='tournament'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    let exported = room
+        .export(ExportScope::Tournament, Some(raw.parse().unwrap()))
+        .await
+        .unwrap();
+    let saved =
+        squad_core::export::result::render(&exported, ContestKind::Tournament, &Default::default());
+    assert!(
+        saved.contains(&long_entry_text()),
+        "The champion's entire Markdown plan must survive /save"
+    );
+    assert!(!saved.contains("<!-- squad tournament answer -->"));
     room.shutdown().await.unwrap();
 }

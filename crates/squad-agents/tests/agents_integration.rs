@@ -89,8 +89,10 @@ impl WorkReader for Fixture {
                     (
                         "tournament_frozen_instruction".into(),
                         if round == 3 {
+                            "Round 3.\n\nOriginal question:\nExplain the rule: Keep ordinary replies within 500 words.".into()
+                        } else if round == 4 {
                             // A contest admitted before questions were embedded in frozen instructions.
-                            "Round 3.".into()
+                            "Round 4.".into()
                         } else {
                             format!("Round {round}. Original question: What makes a useful CLI?")
                         },
@@ -1116,7 +1118,7 @@ async fn accounting_rejection_after_dispatch_never_retries_a_paid_call() {
 
 #[tokio::test]
 async fn tournament_rounds_end_with_current_task_and_own_critiques() {
-    for round in 1..=3 {
+    for round in 1..=4 {
         let f = Fixture::new("alice", "What makes a useful CLI?");
         if let HistoryMetadata::Attributed { projection_key, .. } =
             &mut f.history.lock().unwrap()[0].meta
@@ -1140,6 +1142,10 @@ async fn tournament_rounds_end_with_current_task_and_own_critiques() {
             }
             f.history.lock().unwrap().push(notice);
         }
+        if round == 3 {
+            f.history.lock().unwrap()[0].content =
+                "Explain the rule: Keep ordinary replies within 500 words.".into();
+        }
         let (ctx, _) = f.context();
         let g = f.grant.lock().unwrap().clone();
         let messages = member_messages(&ctx, &g, &prompt(), 32768, 1536)
@@ -1147,7 +1153,20 @@ async fn tournament_rounds_end_with_current_task_and_own_critiques() {
             .unwrap();
         let last = messages.last().unwrap();
         assert_eq!(last.role, "user");
-        assert!(last.content.contains("What makes a useful CLI?"));
+        assert_eq!(
+            last.content.matches("Original question:").count(),
+            1,
+            "{}",
+            last.content
+        );
+        if round == 3 {
+            assert!(
+                last.content
+                    .contains("Explain the rule: Keep ordinary replies within 500 words.")
+            );
+        } else {
+            assert!(last.content.contains("What makes a useful CLI?"));
+        }
         assert!(last.content.contains(&format!("Round {round}")));
         assert!(last.content.contains("complete improved answer"));
         assert_eq!(last.content.contains("give a concrete example"), round > 1);

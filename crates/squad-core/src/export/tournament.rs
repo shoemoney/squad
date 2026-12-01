@@ -1,5 +1,15 @@
 use super::{heading, paragraph};
 use squad_protocol::*;
+pub(super) const ANSWER_MARKER: &str = "<!-- squad tournament answer -->";
+fn answer(out: &mut String, text: &str) {
+    // Quote every line so model headings cannot become transcript section headers.
+    let quoted = text
+        .split('\n')
+        .map(|line| format!("> {line}"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    paragraph(out, &format!("{ANSWER_MARKER}\n{quoted}"));
+}
 pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
     match payload {
         EnvelopePayload::TournamentSetup(s) => {
@@ -90,9 +100,9 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
                     if *finish_reason == FinishReason::Length
                         && !content.starts_with("Cut off by output limit:")
                     {
-                        paragraph(out, &format!("Cut off by output limit: {content}"));
+                        answer(out, &format!("Cut off by output limit: {content}"));
                     } else {
-                        paragraph(out, content);
+                        answer(out, content);
                     }
                 }
                 DebateTurnOutcome::Forfeit { text, .. } => {
