@@ -1519,7 +1519,16 @@ impl Session {
                     case.failure = Some(
                         w.error
                             .as_ref()
-                            .map(|e| if w.contest_id.is_some() { format!("No decision from this call: {}. The contest will use its remaining recovery steps.",squad_core::contest_failure::reason(e)) } else {e.text.to_string()})
+                            .map(|e| {
+                                if w.contest_id.is_some() {
+                                    format!(
+                                        "No decision from this call: {}. F7 opens call details.",
+                                        squad_core::contest_failure::reason(e)
+                                    )
+                                } else {
+                                    e.text.to_string()
+                                }
+                            })
                             .unwrap_or_else(|| "Work ended before a ruling".into()),
                     );
                 }
