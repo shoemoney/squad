@@ -52,6 +52,9 @@ pub struct Cli {
     /// Disable catalog network requests (also SQUAD_CATALOG=off in config or environment)
     #[arg(long, global = true)]
     pub no_catalog_update: bool,
+    /// Serve MCP over authenticated Streamable HTTP (shortcut for mcp --http ADDR)
+    #[arg(long, value_name = "ADDR")]
+    pub mcp_http: Option<std::net::SocketAddr>,
     #[command(subcommand)]
     pub command: Option<Command>,
 }
@@ -245,14 +248,20 @@ pub enum Command {
     },
 }
 
-#[derive(Debug, Args)]
+#[derive(Debug, Default, Args)]
 pub struct Mcp {
     /// Allow MCP clients to approve paid runs without human confirmation in the TUI
     #[arg(long)]
     pub allow_self_confirm: bool,
     /// Listen on a loopback address for Streamable HTTP; otherwise use stdio
-    #[arg(long, value_name = "ADDR")]
+    #[arg(long, alias = "mcp-http", value_name = "ADDR")]
     pub http: Option<std::net::SocketAddr>,
+    /// Explicitly permit a non-loopback listener. Keep bearer authentication and use TLS off-host.
+    #[arg(long, requires = "http")]
+    pub allow_remote: bool,
+    /// Additional canonical directory roots whose files MCP mode tools may read
+    #[arg(long, value_name = "DIR")]
+    pub allow_path: Vec<PathBuf>,
     /// Private bearer-token file for HTTP clients; never pass a token as an argument
     #[arg(long, requires = "http", conflicts_with = "oauth_issuer")]
     pub token_file: Option<PathBuf>,

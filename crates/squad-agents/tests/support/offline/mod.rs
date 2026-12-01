@@ -33,6 +33,7 @@ mod tune;
 
 pub const SCENARIOS: &[&str] = &[
     "happy",
+    "mcp-free",
     "ping-all-pass",
     "ping-member-failed",
     "ping-rate-limited",
@@ -491,9 +492,11 @@ async fn serve(
             } else {
                 catalog_for(members)
             };
-            if scenario == "ping-free" || scenario == "ping-mixed" {
+            if matches!(scenario, "ping-free" | "ping-mixed" | "mcp-free") {
                 for model in catalog["data"].as_array_mut().unwrap() {
-                    if scenario == "ping-free" || model["id"] == "fixture/member0" {
+                    if matches!(scenario, "ping-free" | "mcp-free")
+                        || model["id"] == "fixture/member0"
+                    {
                         model["pricing"] =
                             json!({"prompt":"0","completion":"0","request":"0","web_search":"0"});
                     }
@@ -546,7 +549,7 @@ async fn serve(
                 "Ping!"
             };
             let mut ping_usage = usage();
-            if scenario == "ping-free"
+            if matches!(scenario, "ping-free" | "mcp-free")
                 || (scenario == "ping-mixed" && target)
                 || model.ends_with(":free")
                 || model == "openrouter/free"
@@ -605,7 +608,7 @@ async fn serve(
             .ok()
             .and_then(|v| v["model"].as_str().map(str::to_owned))
             .is_some_and(|m| {
-                scenario == "ping-free"
+                matches!(scenario, "ping-free" | "mcp-free")
                     || (scenario == "ping-mixed" && m == "fixture/member0")
                     || m.ends_with(":free")
                     || m == "openrouter/free"

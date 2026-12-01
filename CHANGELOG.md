@@ -8,6 +8,10 @@ All notable changes to Squad will be documented in this file, following
 
 ### 0.8.0 (unreleased)
 
+- Expose Negative Nancy, Blow It Up, peer-voted tournaments, Grill and Forge as direct MCP review tools with bounded paid authorization, free-only defaults, confined file inputs, structured results and chainable saved reports.
+- Emit contest progress and honor request/task cancellation through core reservation cleanup; support the tasks extension available in the pinned rmcp 3.11.0.
+- Add `--mcp-http` with generated private bearer credentials and explicit non-loopback opt-in, retaining stdio and Streamable HTTP.
+
 - Keep long rooms lighter by retaining at most 512 Markdown layouts and combining adjacent text with the same style. Older messages rebuild when visited; history, search and source anchors remain available.
 - Use at most four asynchronous worker threads by default on many-core machines, reducing spare allocator memory while keeping all members concurrent. `TOKIO_WORKER_THREADS` remains an explicit override.
 - Add offline memory-growth and terminal-timing checks, with pauses recorded when builds or low available RAM interrupt measurement.

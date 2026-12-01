@@ -2,7 +2,7 @@
 
 `squad mcp` gives an MCP client access to ordinary questions and the tournament workflow in one persistent Squad room. The server uses the room's existing roster, judge, OpenRouter credentials, and daily budget. Clients can initialize and discover tools before the room opens or makes provider requests.
 
-By default, MCP clients cannot approve pending estimates: `confirm: true` on start or confirmation returns a fixed error. A human must confirm pending estimates in the TUI (stop the MCP server first to release the room lock), or restart `squad mcp` with `--allow-self-confirm`. This flag lets the calling model approve its own paid runs without human intervention; enable it only if that risk is acceptable. Paid work with an estimated cost at or below `SQUAD_DEBATE_CONFIRM_USD` (default **$2**) starts automatically, without a confirmation prompt. Larger estimates require approval; declines remain available. `SQUAD_DAILY_MAX_USD` (default **$150 per day**) always applies, including with `--allow-self-confirm` and `send --yes`. There is no per-run hard cap. Every start result includes `estimatedUsd` and `reservedUsd`, including automatic starts. The estimate is a forecast; the reservation is a conservative allowance for admission, not a separately configurable run limit.
+By default, MCP clients cannot approve pending estimates: `confirm: true` on start or confirmation returns a fixed error. A human must confirm pending estimates in the TUI (stop the MCP server first to release the room lock), or restart `squad mcp` with `--allow-self-confirm`. This flag lets the calling model approve its own paid runs without human intervention; enable it only if that risk is acceptable. Paid work with an estimated cost at or below `SQUAD_DEBATE_CONFIRM_USD` (default **$2**) starts automatically, without a confirmation prompt. Larger estimates require approval; declines remain available. `SQUAD_DAILY_MAX_USD` (default **$150 per day**) always applies, including with `--allow-self-confirm` and `send --yes`. The legacy start/ask interfaces have no per-run hard cap; the five review tools below require an explicit cap for paid work. Every start result includes `estimatedUsd` and `reservedUsd`, including automatic starts. The estimate is a forecast; the reservation is a conservative allowance for admission, not a separately configurable run limit.
 
 ## Local clients over stdio
 
@@ -78,6 +78,100 @@ squad --env-file /path/to/squad.env --data-dir /path/to/squad-room mcp \
 
 Configure the provider for the authorization-code flow with S256 PKCE, OAuth discovery metadata, and a ChatGPT-supported client registration method. Register the ChatGPT redirect URI if using a predefined client. Configure the provider to accept the MCP resource identifier and issue signed JWT access tokens with Squad's expected audience and owner subject. Route `/.well-known/oauth-protected-resource/mcp` and `/mcp` through the proxy and let the `WWW-Authenticate` challenge reach ChatGPT. Create the custom MCP connection using the HTTPS endpoint and OAuth authentication. Choose OAuth mode for this connection. See [ChatGPT MCP authentication](https://developers.openai.com/plugins/build/auth) and [ChatGPT connection setup](https://developers.openai.com/plugins/deploy/connect-chatgpt).
 
+## Contest review tools (v0.8)
+
+Prefer these fronts for coding-agent review loops. They use core preflight, reservations,
+runner, context limits, reports and the daily ledger. Every run previews before dispatch.
+`max_usd` authorizes this particular bounded call without `--allow-self-confirm`;
+that flag governs only the older start/confirm workflow below.
+
+| Tool | Behavior | Rounds |
+| --- | --- | --- |
+| `squad_negative_nancy` | Attack, full author revision, attack again | 3 per half by default; 1–5 |
+| `squad_blow_it_up` | Attack, challenge, judge, ranked surviving findings | Engine-defined steps |
+| `squad_tournament` | Peer-voted elimination; configured judge fallback | Computed from entrant count |
+| `squad_grill` | First member leads supplied plan; others cross-examine and leader rebuilds | 3 by default; 1–5 |
+| `squad_forge` | Supplied plan becomes the design brief for drafts, critiques and fusion | Engine-defined steps |
+
+Shared JSON input schema (all fields optional individually; exactly one material field
+is required semantically, and extra fields are rejected):
+
+```json
+{
+  "type":"object",
+  "additionalProperties":false,
+  "properties":{
+    "subject":{"type":["string","null"],"description":"Literal material; supply subject or path"},
+    "path":{"type":["string","null"],"description":"UTF-8 file under working directory or --allow-path roots; previous report_path accepted"},
+    "focus":{"type":["string","null"],"description":"Review priorities"},
+    "members":{"type":["array","null"],"items":{"type":"string"},"description":"Distinct configured nicknames; entrants is an input alias; omit for roster"},
+    "max_usd":{"type":["number","null"],"minimum":0,"description":"Complete worst-case USD ceiling; required for paid or unknown pricing"},
+    "rounds":{"type":["integer","null"],"minimum":1,"maximum":5,"description":"Nancy/Grill only; default 3"}
+  }
+}
+```
+
+Omitting `max_usd` selects verified free members only. Explicit paid members, an unknown
+price or a paid required/fallback judge refuse before provider dispatch. The adapter
+compares the core all-attempt upper bound against the ceiling; this can conservatively
+refuse a run whose expected cost is smaller. Reduce rounds or members, select free models,
+or retry with a deliberately chosen larger ceiling. The daily cap always applies.
+Startup model pings are disabled when a review tool first opens the room, so checking
+admission does not itself make a paid reachability call. Legacy roster/ask/start calls
+retain their existing startup checks and threshold policy.
+
+Results include `status`, ranked `findings`, `placements`, `revised_plan` or
+`champion_answer` in full, `cost` (known ledger charges, calls and unresolved calls),
+`worst_case_usd`, `warnings`, and an absolute `report_path`. Detailed mode-native evidence
+is included in `report` where applicable. Reports save under `.squad/mcp-reports` in the
+server working directory; pass `report_path` as the next tool's `path`.
+Terminal and refusal results contain a labelled `options` list with a selected first
+option, concrete next calls and an exit action. A refusal sets `isError` with structured
+`code`, `message`, `fix` and `options`. No provider credential is returned.
+
+File inputs are canonicalized and confined, including symlinks. `--allow-path DIR`
+may repeat for explicitly permitted roots. Environment files are refused. Inputs must
+be nonempty UTF-8 regular files no larger than 1 MiB, and normal room context-fit checks
+still apply. `subject` is always text and cannot trigger the core's saved-file shortcut.
+
+### Progress, cancellation and tasks
+
+The lockfile pins **rmcp 3.11.0**. Its installed source includes server `TaskManager`,
+`tasks/get`, `tasks/update` and `tasks/cancel`, so Squad advertises and supports the
+`io.modelcontextprotocol/tasks` extension. A client declaring that extension receives a
+task immediately for these five tools, polls `tasks/get`, and gets the completed tool
+result in the terminal task payload. Other clients use a blocking tool call.
+Task handles/results live in memory and do not survive server restart; room execution
+and billing remain durable. Keep the server running until completion or cancellation.
+
+Include `"_meta":{"progressToken":"review-1"}` in `tools/call` parameters.
+Notifications describe round/phase start and finish, member completion, and provider
+rate-limit waits with seconds from the core status notices. For example:
+
+```json
+{"method":"notifications/progress","params":{"progressToken":"review-1","progress":1,"message":"Round started: Round 1 / ATTACKING. Cancel with notifications/cancelled or tasks/cancel."}}
+{"method":"notifications/progress","params":{"progressToken":"review-1","progress":2,"message":"Member answered: member0"}}
+```
+
+Send `notifications/cancelled` with the request ID, or `tasks/cancel` with the task ID.
+Cancellation stops the specific core contest and releases unstarted reservations;
+already started provider calls may retain unknown-charge holds until reconciliation.
+A dropped request does not abort the cleanup worker.
+
+### HTTP defaults and transport policy
+
+`squad --mcp-http 127.0.0.1:8790` starts the same Streamable HTTP service as
+`squad mcp --http 127.0.0.1:8790`. If neither `--token-file` nor OAuth settings are
+provided, Squad generates `mcp-http.token` in its session directory with mode 0600,
+prints the generated token once on stderr and reuses the file thereafter. Explicit
+`--token-file` continues to enforce private permissions and reject symlinks.
+Non-loopback binds require `mcp --allow-remote`, an HTTPS public endpoint, and
+authentication. Loopback remains the default binding policy.
+
+stdio and Streamable HTTP are official MCP transports. WebSocket is not an official
+transport and SEP-1288 is dormant; Squad will follow the spec and does not add a custom
+WebSocket transport. See the [research and primary sources](plans/v0.8.0-mcp-research.md).
+
 ## Room tools
 
 | Tool | Arguments | Result |
@@ -124,9 +218,7 @@ removes question history while preserving billing.
 The normal confirmation threshold applies. MCP approval requires
 `--allow-self-confirm`; enable it only when the operator authorizes the client
 to approve paid work. Question previews are approved through MCP, while their
-started replies appear in the ordinary room transcript. Other contest modes
-retain their CLI/TUI interfaces; this change does not add their distinct
-continuation or human-input contracts to MCP.
+started replies appear in the ordinary room transcript. The review tools below add direct contest calls; modes with distinct human-input contracts retain their terminal interfaces.
 
 The start schema is identical for `squad_ask` and `squad_tournament_start`:
 
