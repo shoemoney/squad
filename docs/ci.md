@@ -126,6 +126,11 @@ Keep runner credential files private; do not include them in support archives.
 
 ## Completion deadlines under load
 
+Self-hosted Rust and native setup jobs run `cargo clean --offline` in an
+`always()` cleanup step. This prunes the configured persistent target directory
+after success or failure while retaining downloaded crates, toolchains and the
+shared compiler cache.
+
 Tests share `squad-test-support` (a development dependency only). Set
 `SQUAD_TEST_TIMEOUT_MULTIPLIER` to a positive integer to scale completion guards.
 It defaults to **1**; malformed, zero, negative, non-Unicode and overflowing values
