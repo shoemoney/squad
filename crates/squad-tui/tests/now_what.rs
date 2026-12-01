@@ -899,3 +899,42 @@ fn one_to_one_actions_use_only_their_recipient_for_context_and_price() {
         "never silently use another member for Ask the champion"
     );
 }
+
+#[test]
+fn saving_menus_keep_options_visible_but_wait_until_followups_are_ready() {
+    let mut app = app();
+    let mut result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
+    saved_followups::attach(&mut app, &mut result);
+    let saved = result.saved.take().unwrap();
+    let id = result.id;
+    app.now_what.result = Some(result);
+    app.now_what.saving = true;
+    app.rebuild_now_what();
+    let menu = app.now_what.menu.as_ref().unwrap();
+    assert_eq!(menu.options.len(), 9);
+    for (index, option) in menu.options.iter().enumerate() {
+        assert_eq!(
+            menu.unavailable.contains_key(&index),
+            option.action != Action::Leave
+        );
+    }
+    assert!(menu.compact().contains("[w]"));
+    assert!(menu.title.iter().any(|line| line == "Saving result…"));
+    app.handle(key(KeyCode::Char('w')), std::time::Duration::ZERO);
+    assert!(app.pending.is_none());
+    assert!(app.now_what.confirmation.is_none());
+    assert!(
+        app.notice
+            .as_deref()
+            .is_some_and(|n| n.contains("Saving result"))
+    );
+    app.finish_now_what_save(id, Ok(saved));
+    assert!(
+        app.notice.is_none(),
+        "a completed save must not leave a stale waiting notice"
+    );
+    let menu = app.now_what.menu.as_ref().unwrap();
+    assert!(menu.options.iter().any(|row| row.action == Action::Prd));
+    app.handle(key(KeyCode::Char('w')), std::time::Duration::ZERO);
+    assert_eq!(app.now_what.confirmation, Some(Action::Prd));
+}

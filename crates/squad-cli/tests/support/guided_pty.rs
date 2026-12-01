@@ -288,7 +288,13 @@ async fn guided_and_expert_pty_short_prd_path_survives_quit_and_resume() {
         pty.wait_for("participants", |s| s.contains("Who takes part"));
         pty.send(b"\r");
         pty.wait_for("tournament has PRD option", |s| {
-            s.contains("Congratulations!") && s.contains("[w]")
+            s.contains("Congratulations!")
+                && s.contains("[w]")
+                && if expert {
+                    s.contains("Saved ·")
+                } else {
+                    s.contains("Saved to")
+                }
         });
         pty.send(b"w");
         pty.wait_for("PRD confirmation", |s| {

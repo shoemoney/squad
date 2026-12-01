@@ -561,6 +561,13 @@ impl App {
         let visible = self.now_what.menu.is_some();
         let guided_screen = self.guided.screen.clone();
         self.now_what.saving = false;
+        if self
+            .notice
+            .as_deref()
+            .is_some_and(|n| n.starts_with("Saving result… wait for the saved files"))
+        {
+            self.notice = None;
+        }
         if let Some(result) = &mut self.now_what.result
             && result.id == id
         {
@@ -882,6 +889,14 @@ impl App {
         menu.groups = vec![(0, "Keep going".into()), (finish, "Finish".into())];
         menu.selected = selected;
         for (index, option) in menu.options.iter().enumerate() {
+            if self.now_what.saving && option.action != Action::Leave {
+                menu.unavailable.insert(
+                    index,
+                    "Saving result… wait for the saved files, or leave while saving continues."
+                        .into(),
+                );
+                continue;
+            }
             if matches!(option.action, Action::Leave | Action::Models | Action::Save) {
                 continue;
             }
@@ -973,6 +988,12 @@ impl App {
                 self.focus_input = true;
             }
             self.track_completed_contests();
+            self.dirty = true;
+            return;
+        }
+        if self.now_what.saving {
+            self.notice =
+                Some("Saving result… wait for the saved files · Esc leave · $ prompt".into());
             self.dirty = true;
             return;
         }

@@ -239,7 +239,12 @@ impl<A: Clone> Menu<A> {
             "Saving result… · Esc leave · $/@/F1 prompt".into()
         } else {
             format!(
-                "{} · Enter choose · Esc leave · $/@/F1 prompt",
+                "{}{} · Enter choose · Esc leave · $/@/F1 prompt",
+                if self.title.iter().any(|line| line.starts_with("Saved to ")) {
+                    "Saved · "
+                } else {
+                    ""
+                },
                 self.options[self.selected]
                     .price
                     .as_deref()
