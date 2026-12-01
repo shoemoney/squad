@@ -44,7 +44,9 @@ pub fn export_scopes() -> Vec<&'static str> {
     std::iter::once("room")
         .chain(Verb::NAMES.iter().copied().filter(|name| {
             let verb = Verb::from_name(name).unwrap();
-            !verb.reserved() && verb.new_mode_kind().is_none_or(super::mode_enabled)
+            *name != "why_it_fails"
+                && !verb.reserved()
+                && verb.new_mode_kind().is_none_or(super::mode_enabled)
         }))
         .collect()
 }
@@ -69,7 +71,14 @@ pub fn command_help() -> String {
     text.push_str("\nTournament jury: @all $tournament <brief> @peers — all original entrants vote; omit @peers for one judge.\n");
     text.push_str("\nModes\n");
     for mode in export_scopes().into_iter().filter(|m| *m != "room") {
-        text.push_str(&format!("@all ${mode} <prompt>\n"));
+        if mode == "negative_nancy" {
+            text.push_str(&format!(
+                "@all ${mode} <plan> (alias $why_it_fails) — {}\n",
+                crate::negative_nancy::DESCRIPTION
+            ));
+        } else {
+            text.push_str(&format!("@all ${mode} <prompt>\n"));
+        }
     }
     text.push_str(&format!(
         "\nExport scopes: {}\nContest IDs: copy the ID beside a contest heading in /export room.\nTry: /export debate",

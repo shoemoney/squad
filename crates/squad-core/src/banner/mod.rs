@@ -65,7 +65,7 @@ impl Banner {
             Self::Decide => "DECIDE".into(),
             Self::Negotiate => "NEGOTIATE".into(),
             Self::BlowItUp => "BLOW IT UP".into(),
-            Self::NegativeNancy => "NEGATIVE NANCY".into(),
+            Self::NegativeNancy => "Reasons this will fail".into(),
             Self::Readback => "READBACK".into(),
             Self::Debugging => "DEBUG".into(),
             Self::Trace => "TRACE".into(),

@@ -1,6 +1,5 @@
 ---
 source: crates/squad-tui/tests/palette.rs
-assertion_line: 813
 expression: screen
 ---
 XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX
@@ -22,7 +21,7 @@ XX┃   Page down                                                   runs PgDn  �
 XX┃   Return live                                                  runs End  ┃XX
 XX┃ Clear and repaint the screen                                             ┃XX
 XX┃ Up / Down move · PgUp / PgDn page                                        ┃XX
-XX┃ Enter run / insert · Esc close · 1 of 153                                ┃XX
+XX┃ Enter run / insert · Esc close · 1 of 154                                ┃XX
 XX┃                                                                          ┃XX
 XX┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛XX
 XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX

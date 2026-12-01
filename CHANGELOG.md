@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## 0.8.0 (unreleased)
 
+- Add `$why_it_fails` as a plain alias for `$negative_nancy`, and explain the mode
+  beside its nickname in listings. Result headings use plain words.
 - Add Negative Nancy: the room lists only reasons a plan will fail, rewrites it once,
   then attacks it again. Choose one to five rounds per half (three by default).
 - Keep repeated reasons together with who raised them and when. Show which reasons

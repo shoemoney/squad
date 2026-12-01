@@ -29,8 +29,9 @@ const MODE_INVENTORY: &[(&str, &str)] = &[
     ),
     (
         "$negative_nancy",
-        "Repeated attacks, one rewrite, then more attacks",
+        squad_protocol::negative_nancy::DESCRIPTION,
     ),
+    ("$why_it_fails", squad_protocol::negative_nancy::DESCRIPTION),
     ("$readback", "Find where a spec reads two ways and fix it"),
     ("$debug", "Narrow a failure with tests you run"),
     (
@@ -134,6 +135,7 @@ pub fn examples(ctx: &ParseContext) -> Vec<String> {
         "@all $decide choose a database\n--\nSQLite\nManaged PostgreSQL".into(),
         "@all $blow_it_up ```All requests are accepted without authentication.```".into(),
         "@all $negative_nancy ```All requests are accepted without authentication.```".into(),
+        "@all $why_it_fails ```Launch without a rollback plan.```".into(),
         "@all $readback The service retains records.".into(),
         "@all $debug Requests stall after deployment\n--\nInspect local logs only".into(),
         "@all $trace When is support available?\n--\nSupport is available Monday through Friday."
@@ -182,7 +184,7 @@ pub fn enabled(token: &str) -> bool {
         "$decide" => squad_protocol::decide::ENABLED,
         "$negotiate" => squad_protocol::negotiate::ENABLED,
         "$blow_it_up" => squad_protocol::blow_it_up::ENABLED,
-        "$negative_nancy" => squad_protocol::negative_nancy::ENABLED,
+        "$negative_nancy" | "$why_it_fails" => squad_protocol::negative_nancy::ENABLED,
         "$readback" => squad_protocol::readback::ENABLED,
         "$debug" => squad_protocol::debugging::ENABLED,
         "$trace" => squad_protocol::trace::ENABLED,
@@ -191,7 +193,7 @@ pub fn enabled(token: &str) -> bool {
     }
 }
 
-const fn enabled_modes() -> ([(&'static str, &'static str); 19], usize) {
+const fn enabled_modes() -> ([(&'static str, &'static str); 20], usize) {
     let flags = [
         true,
         true,
@@ -206,6 +208,7 @@ const fn enabled_modes() -> ([(&'static str, &'static str); 19], usize) {
         squad_protocol::negotiate::ENABLED,
         squad_protocol::blow_it_up::ENABLED,
         squad_protocol::negative_nancy::ENABLED,
+        squad_protocol::negative_nancy::ENABLED,
         squad_protocol::readback::ENABLED,
         squad_protocol::debugging::ENABLED,
         squad_protocol::trace::ENABLED,
@@ -213,10 +216,10 @@ const fn enabled_modes() -> ([(&'static str, &'static str); 19], usize) {
         squad_protocol::tune::ENABLED,
         squad_protocol::bass_ackwards_prd::ENABLED,
     ];
-    let mut values = [("", ""); 19];
+    let mut values = [("", ""); 20];
     let mut len = 0;
     let mut i = 0;
-    while i < 19 {
+    while i < 20 {
         if flags[i] {
             values[len] = MODE_INVENTORY[i];
             len += 1;
@@ -225,7 +228,7 @@ const fn enabled_modes() -> ([(&'static str, &'static str); 19], usize) {
     }
     (values, len)
 }
-const ENABLED_MODES: ([(&str, &str); 19], usize) = enabled_modes();
+const ENABLED_MODES: ([(&str, &str); 20], usize) = enabled_modes();
 pub const MODES: &[(&str, &str)] = ENABLED_MODES.0.split_at(ENABLED_MODES.1).0;
 
 pub const KEY_TIPS: &[&str] = if squad_protocol::readback::ENABLED

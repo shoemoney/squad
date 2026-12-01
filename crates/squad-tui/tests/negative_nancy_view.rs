@@ -45,6 +45,8 @@ fn registered_result_wraps_every_row_at_80_columns() {
             "round 1",
             "round 2",
             "REVISED PLAN",
+            "Reasons this will fail",
+            "What the revision fixed",
             "Authenticate requests",
             "/save",
             "/quit",

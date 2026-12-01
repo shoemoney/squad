@@ -1,4 +1,4 @@
-# Negative Nancy
+# Negative Nancy: every model lists the reasons it will fail, the plan is revised, then they try again
 
 `@all $negative_nancy <plan or saved-result.md> [--rounds N] [--author nick] [-- focus]`
 
@@ -37,3 +37,5 @@ Next steps:
 - **Keep result (default):** `/save`.
 - **Read all evidence:** `/export negative_nancy`.
 - **Leave:** `/quit`.
+
+`$why_it_fails` is a plain alias for `$negative_nancy`, with the same options and results.

@@ -144,7 +144,12 @@ fn help_coverage_mode_start_examples_parse() {
                 .split_whitespace()
                 .find(|word| word.starts_with('$'))
                 .unwrap();
-            assert_eq!(t.id, mode.trim_start_matches('$'), "{context:?}");
+            assert_eq!(
+                squad_protocol::parser::Verb::from_name(t.id).expect("registered help mode"),
+                squad_protocol::parser::Verb::from_name(mode.trim_start_matches('$'))
+                    .expect("registered command spelling"),
+                "{context:?}"
+            );
             assert!(
                 squad_protocol::parse(command, &SubmissionMeta::default(), &ctx).is_ok(),
                 "{context:?}: {command}: {:?}",

@@ -2,7 +2,7 @@
 use squad_protocol::{negative_nancy::*, *};
 use std::fmt::Write;
 pub fn report_text(r: &NegativeNancyReport, _expanded: bool) -> String {
-    let mut out = format!("NEGATIVE NANCY\n\nWHAT SURVIVED\n\n{}\n\n", r.summary);
+    let mut out = format!("Reasons this will fail\n\n{}\n\n", r.summary);
     for reason in &r.reasons {
         let _ = writeln!(
             out,
@@ -31,7 +31,7 @@ pub fn report_text(r: &NegativeNancyReport, _expanded: bool) -> String {
     }
     out.push_str("\nREVISED PLAN\n\n");
     out.push_str(r.revision.plan.as_str());
-    out.push_str("\n\nRevision decisions\n");
+    out.push_str("\n\nWhat the revision fixed\n");
     for d in &r.revision.dispositions {
         let _ = writeln!(
             out,
@@ -117,7 +117,7 @@ pub fn render(
     }
     if out.is_empty() {
         out.push_str(
-            "# NEGATIVE NANCY\n\nPartial evidence; the contest has no completed report.\n\n",
+            "# Reasons this will fail\n\nPartial evidence; the contest has no completed report.\n\n",
         );
     }
     if let Some(status) = status {

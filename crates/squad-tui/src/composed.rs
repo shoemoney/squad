@@ -771,7 +771,7 @@ impl Composed {
                         let mut view = contest.negative_nancy.clone();
                         view.details_expanded = expanded;
                         Some((
-                            "NEGATIVE NANCY",
+                            "Reasons this will fail",
                             widgets::negative_nancy::styled_lines(&view),
                         ))
                     }

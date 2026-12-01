@@ -645,8 +645,9 @@ macro_rules! verbs {
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub enum Verb { $($variant),+ }
         impl Verb {
-            pub const NAMES: &'static [&'static str] = &[$($name),+];
+            pub const NAMES: &'static [&'static str] = &[$($name),+, "why_it_fails"];
             pub fn from_name(name: &str) -> Option<Self> {
+                let name = if name == "why_it_fails" { "negative_nancy" } else { name };
                 match name { $($name => Some(Self::$variant),)+ _ => None }
             }
         }
