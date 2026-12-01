@@ -7,6 +7,7 @@ Only --live reads aigate-key. Credentials stay in memory, tmux paste buffer (the
 deleted), and the app's private temporary configuration, never this report tree.
 """
 import argparse
+from collections import deque
 import contextlib
 import importlib.util
 import json
@@ -49,6 +50,21 @@ class Driver(BASE.Capture):
         self.watch_stop = threading.Event()
         self.watch_thread = None
         print(json.dumps({'ready':True,'live':live,'commit':self.commit,'socket':self.socket,'temporary_state':str(self.state)}),flush=True)
+
+    def check_retry_loop(self):
+        guard=getattr(self.provider,'guard',None)
+        if guard is not None and guard.fault:
+            self.write('retry-loop.json',guard.fault)
+            if not getattr(self,'retry_loop_stopped',False):
+                self.retry_loop_stopped=True
+                self.tm('send-keys','-t','evidence','C-c')
+            raise RuntimeError(guard.fault['text'])
+
+    def wait(self,predicate,timeout=25,stable=False):
+        def checked(text):
+            self.check_retry_loop()
+            return predicate(text)
+        return super().wait(checked,timeout=timeout,stable=stable)
 
     def check_key(self,text):
         compact = re.sub(r'\s','',text)
@@ -267,28 +283,46 @@ class Driver(BASE.Capture):
 
 
 
+class RetryLoopGuard:
+    """Observe post-429 requests without pacing or blocking them.
+
+    The seventh subsequent request to one model in a rolling 60 seconds
+    flags a product fault. Further 429s do not reset an armed model's history.
+    """
+    def __init__(self, clock=time.monotonic):
+        self.clock=clock;self.armed=set();self.starts={};self.fault=None
+        self.lock=threading.Lock()
+
+    def rate_limited(self, model):
+        with self.lock:self.armed.add(model)
+
+    def request(self, model):
+        with self.lock:
+            if model not in self.armed:return
+            now=self.clock();history=self.starts.setdefault(model,deque())
+            while history and history[0]<=now-60:history.popleft()
+            history.append(now)
+            if len(history)>6 and self.fault is None:
+                self.fault={'kind':'product_retry_loop','model':model,'requests':len(history),
+                    'window_seconds':60,'observed_at_unix':time.time(),
+                    'request_times_monotonic':list(history),
+                    'text':f'Product fault: {model} received more than 6 requests within 60 seconds after HTTP 429'}
+
+
 class LiveProvider:
     """Credential-preserving loopback relay; forwards real HTTPS, never logs bodies.
 
-    Pace starts after setup. Free 429s set a global >=61s gate; paid waits are native. Client timeouts
-    remain real application behavior; disconnected queued calls are discarded.
+    Requests are forwarded immediately, including after HTTP 429. Native
+    Retry-After/backoff is preserved. Only the retry-loop guard can abort a run.
     """
     def __init__(self,temp):
         import http.server
-        self.requests=[];self.pace=0.;self.cooldown=0.;self.next_start=0.;self.blocked_until=0.
-        self.lock=threading.Lock();self.stopping=threading.Event()
+        self.requests=[];self.guard=RetryLoopGuard()
         owner=self
         class Handler(http.server.BaseHTTPRequestHandler):
             def log_message(self,*args):pass
             def do_GET(self):self.forward()
             def do_POST(self):self.forward()
-            def connected(self):
-                import select,socket
-                poll=select.poll();poll.register(self.connection,select.POLLIN)
-                ready=poll.poll(0)
-                if not ready:return True
-                if ready[0][1] & (select.POLLERR|select.POLLNVAL):return False
-                return self.connection.recv(1,socket.MSG_PEEK)!=b''
             def forward(self):
                 body=self.rfile.read(int(self.headers.get('Content-Length',0)))
                 value=json.loads(body) if body else {}
@@ -304,19 +338,8 @@ class LiveProvider:
                             reminder_instruction='Answer the original question now; an acknowledgement is not an answer.' in text,
                             previous_critique='Your previous result and critiques (data):' in text,
                             task_sha256=__import__('hashlib').sha256(text.encode()).hexdigest())
+                record['received_at']=record['queued_at']  # legacy field retained for earlier run readers
                 owner.requests.append(record)
-                if chat:
-                    while not owner.stopping.is_set():
-                        with owner.lock:
-                            now=time.monotonic()
-                            wait=max(owner.blocked_until,owner.next_start)-now
-                            if wait<=0:
-                                owner.next_start=now+owner.pace
-                                break
-                        if not self.connected():record['cancelled_before_upstream']=True;return
-                        owner.stopping.wait(min(wait,.1))
-                    if owner.stopping.is_set():return
-                    if not self.connected():record['cancelled_before_upstream']=True;return
                 path=self.path
                 if path=='/test-catalog/models':path='/api/v1/models'
                 url='https://openrouter.ai'+path
@@ -327,14 +350,13 @@ class LiveProvider:
                 if self.headers.get('Authorization') and 'openrouter.ai/' in url:
                     headers['Authorization']=self.headers['Authorization']
                 record['started_at']=time.time()
+                if chat:owner.guard.request(record['model'])
                 try:
                     req=urllib.request.Request(url,data=body if self.command=='POST' else None,headers=headers,method=self.command)
-                    try:response=urllib.request.urlopen(req,timeout=180)
+                    try:response=urllib.request.urlopen(req,timeout=None)
                     except urllib.error.HTTPError as e:response=e
                     record['status']=response.status
-                    if response.status==429:
-                        with owner.lock:owner.blocked_until=max(owner.blocked_until,time.monotonic()+owner.cooldown)
-                        record['cooldown_seconds']=owner.cooldown
+                    if chat and response.status==429:owner.guard.rate_limited(record['model'])
                     record['retry_after']=response.headers.get('Retry-After')
                     self.send_response(response.status)
                     if response.headers.get('Retry-After'):self.send_header('Retry-After',response.headers['Retry-After'])
@@ -355,7 +377,7 @@ class LiveProvider:
         self.thread=threading.Thread(target=self.server.serve_forever,daemon=True);self.thread.start()
         self.url=f'http://127.0.0.1:{self.server.server_port}/api/v1/'
     def close(self):
-        self.stopping.set();self.server.shutdown();self.server.server_close();self.thread.join()
+        self.server.shutdown();self.server.server_close();self.thread.join()
 
 
 def database(d):
@@ -467,8 +489,71 @@ def export_run(d,mode,chosen,problem=None):
     d.write('result.md',summary['verdict']+'\n\n'+
         f"Product `{d.commit}`. {'Live OpenRouter' if d.live else 'OFFLINE synthetic rehearsal'}. Five entrants; default four elimination rounds; peer votes.\n\n"+
         '```json\n'+json.dumps(summary,indent=2)+'\n```\n\n'+
-        'Evidence: `session.cast` records launch through quit; `index.json` maps screenshots to elapsed seconds; `actions.json` records inputs and enforced cooldowns. `report.md` is copied without changes from /save. `database.json` preserves full entries, events, attempts and ledger; `ballots.json` preserves scores, critiques and label mappings. OpenRouter key usage difference is in `openrouter-usage-delta.json`; concurrent use of this key can affect that difference.\n')
+        'Evidence: `session.cast` records launch through quit; `index.json` maps screenshots to elapsed seconds; `actions.json` records inputs and launch settings. `report.md` is copied without changes from /save. `database.json` preserves full entries, events, attempts and ledger; `ballots.json` preserves scores, critiques and label mappings. OpenRouter key usage difference is in `openrouter-usage-delta.json`; concurrent use of this key can affect that difference.\n')
     return summary
+
+
+def waiting_experience(events, timeline, origin):
+    """Keep viewport wording separate from native outcomes that were not visible."""
+    def footer(text):
+        rows=text.splitlines()
+        end=next((i for i,row in enumerate(rows) if row.lstrip('─━═ ').startswith('Input ·')),None)
+        if end is None:return ''
+        block=rows[max(0,end-12):end]
+        while block and not block[-1].strip():block.pop()
+        divider=max((i for i,row in enumerate(block) if '│' in row),default=-1)
+        block=block[divider+1:]
+        first=next((i for i,row in enumerate(block) if re.search(r'(?i)wait|trying again|retry|rate.limit|cool.?down|back.off|provider work.*elapsed',row)),None)
+        if first is None:return ''
+        while first>0 and block[first-1].strip():first-=1
+        return '\n'.join(row.rstrip() for row in block[first:])
+    notices=[];previous=''
+    for frame in timeline:
+        wording=footer(frame['text'])
+        if wording and wording!=previous:
+            notices.append({'cast_seconds':frame['since_launch_seconds'],'since_launch_seconds':frame['since_launch_seconds'],'text':wording})
+        previous=wording
+    forfeits=[]
+    for event in events:
+        if event['kind']!='tournament.entry':continue
+        entry=event['payload'];outcome=entry['outcome']
+        if outcome['status']!='forfeit':continue
+        from datetime import datetime
+        seconds=datetime.fromisoformat(event['accepted_at'].replace('Z','+00:00')).timestamp()-origin if origin is not None else None
+        shown=[];related=[]
+        for frame in timeline:
+            if seconds is None or not seconds-1<=frame['since_launch_seconds']<=seconds+3:continue
+            for row in frame['text'].splitlines():
+                native=outcome.get('text','')
+                actor=re.search(r'@'+re.escape(entry['entrant'])+r'\b',row)
+                if (native and native in row) or (actor and 'forfeit' in row.lower()):
+                    if row not in shown:shown.append(row)
+                elif actor and re.search(r'(?i)failed|did not answer',row):
+                    if row not in related:related.append(row)
+        forfeits.append({'round':entry['round'],'entrant':entry['entrant'],'cast_seconds':seconds,
+            'native_text':outcome.get('text',''),'visible_text':shown,'related_status_text':related})
+    return {'waiting_notices':notices,'forfeits':forfeits}
+
+
+def waiting_experience_markdown(experience):
+    def at(seconds):
+        return f'{int(seconds//60):02d}:{seconds%60:04.1f}' if seconds is not None else 'timestamp unavailable'
+    def quote(text):return ['> '+line for line in text.splitlines()] if text else ['> (empty)']
+    lines=['','## What the user saw while waiting','',
+        'Cast timestamps are approximate. Wording and wrapping below come from captured terminal frames; repeated countdown changes are retained.','',
+        '### Waiting notices','']
+    if not experience['waiting_notices']:lines+=['No waiting notice was captured.']
+    for notice in experience['waiting_notices']:
+        lines+=['Cast '+at(notice['cast_seconds'])+':','',*quote(notice['text']),'']
+    lines+=['','### Forfeits','']
+    if not experience['forfeits']:lines+=['No entry forfeited.']
+    for entry in experience['forfeits']:
+        lines+=[f"Round {entry['round']} · @{entry['entrant']} · cast {at(entry['cast_seconds'])}:",'']
+        if entry['visible_text']:lines+=['Captured screen text (verbatim):','',*quote('\n'.join(entry['visible_text'])),'']
+        else:lines+=['No forfeit label or native forfeit text was visible in the captured viewport around this event.','']
+        if entry['related_status_text']:lines+=['Related captured status text (verbatim):','',*quote('\n'.join(entry['related_status_text'])),'']
+        lines+=['Native forfeit text (verbatim; this is not evidence that the viewport displayed it):','',*quote(entry['native_text']),'']
+    return lines
 
 
 def render_result(out,summary):
@@ -567,25 +652,18 @@ def render_result(out,summary):
         if r.get('status')==429:
             retry=next((n for n in chat[i+1:] if n.get('model')==r.get('model')),None)
             if retry:
-                lines+=['',f"After 429 for `{r['model']}`, the next same-model request reached the relay {retry['queued_at']-r.get('ended_at',r['started_at']):.3f}s after the error finished; its upstream start was {retry['started_at']-r['started_at']:.3f}s after the failed upstream start. This separates application request scheduling from the relay's enforced cooldown; the next same-model request can be a retry or different work."]
+                lines+=['',f"After 429 for `{r['model']}`, the next same-model request reached the relay {retry['queued_at']-r.get('ended_at',r['started_at']):.3f}s after the error finished; its upstream start was {retry['started_at']-r['started_at']:.3f}s after the failed upstream start. The relay adds no backoff or pacing; the next same-model request can be a retry or different work."]
     if not short and not http_errors and not work_errors and not summary.get('problem'):lines+=['No errors or short-entry anomalies observed.']
     timeline=read('tournament.timeline.json',[])
-    waits=[];previous=set()
-    for frame in timeline:
-        messages={line.strip() for line in frame['text'].splitlines() if re.search(r'(?i)is rate limited|Trying again in',line)}
-        for message in sorted(messages-previous):
-            waits.append({'since_launch_seconds':frame['since_launch_seconds'],'text':message})
-        previous=messages
-    (out/'visible-waits.json').write_text(json.dumps(waits,indent=2)+'\n')
-    if waits:
-        lines+=['','Visible waiting notices (exact screen lines, including countdown changes):']
-        for notice in waits:
-            seconds=notice['since_launch_seconds'];lines.append(f"- Cast {int(seconds//60):02d}:{seconds%60:04.1f}: {notice['text']}")
+    experience=waiting_experience(events,timeline,origin)
+    (out/'waiting-experience.json').write_text(json.dumps(experience,indent=2)+'\n')
+    (out/'visible-waits.json').write_text(json.dumps(experience['waiting_notices'],indent=2)+'\n')
+    lines+=waiting_experience_markdown(experience)
     room_text=room.read_text() if room.exists() else ''
     lines+=['',f"Free-room copy at startup: no-charge wording={'Free models: no charge' in room_text}; separate judge in header={', judge' in room_text.splitlines()[0] if room_text else None}."]
     if not (out/'report.md').exists():
         lines=[line.replace('[Native saved report](report.md) · ','') for line in lines]
-    lines+=['','Setup screenshots precede the recorded resumed launch. The cast runs from that launch through quit; credential entry is excluded. The free relay spaces completion starts by 3.2 seconds and gates upstream calls for at least 61 seconds after a 429. Paid calls use native backoff and retain Retry-After headers. Reported timings include those waits. [Screen/cast timeline](tournament.timeline.json), [capture index](index.json), [inputs and launch settings](actions.json), [credential audit](secret-audit.json), [cleanup proof](cleanup.json).','',
+    lines+=['','Setup screenshots precede the recorded resumed launch. The cast runs from that launch through quit; credential entry is excluded. The relay observes timing/status and forwards immediately without pacing, cooldown holds or queued-request drops. All waiting is native. More than six requests to the same model in a rolling 60 seconds after its first 429 aborts the run as a product retry-loop fault. [Screen/cast timeline](tournament.timeline.json), [capture index](index.json), [inputs and launch settings](actions.json), [credential audit](secret-audit.json), [cleanup proof](cleanup.json).','',
             'Only the reusable harness belongs in git. This run, its brief, plans and recordings remain in private storage.']
     (out/'result.md').write_text('\n'.join(lines)+'\n')
 
@@ -668,7 +746,6 @@ def run_one(args,mode):
                 if estimate>args.paid_budget:raise RuntimeError(f'Conservative paid estimate ${estimate:.2f} exceeds the configured cap; no paid calls made')
                 d.cap=str(args.paid_budget)
             if d.live:d.usage()
-            if d.live:d.provider.cooldown=61. if mode=='free' else 0.
             d.launch();d.paste_secret();d.send('Enter')
             d.wait(lambda t:'Scan models before choosing' in t,timeout=30)
             d.shot('01-scan-consent');d.send('f')
@@ -707,19 +784,16 @@ def run_one(args,mode):
                 shutil.rmtree(d.state/'data')
             else:d.send('C-c');time.sleep(.5)
             d.write('models.json',chosen)
-            if d.live and mode=='free':d.provider.pace=3.2
             d.record=True;d.launch(['-r'] if mode=='free' else [])
             d.wait(lambda t:'F1 help' in t,timeout=180)
             d.shot('04-room')
-            if d.live and mode=='free':
-                d.note('cooldown',seconds=61,reason='Separate wizard scan from tournament request window; application keeps running')
-                time.sleep(61)
             brief=args.prompt_file.read_text().rstrip('\n')
             d.start_watch('tournament')
             submitted_at=time.monotonic()
             submit(d,'@all $tournament '+brief+' @peers')
-            deadline=time.monotonic()+3600;last_round=None;last_screen_check=0;paid_confirmation_sent=False;last_usage_check=0
-            while time.monotonic()<deadline:
+            last_round=None;last_screen_check=0;paid_confirmation_sent=False;last_usage_check=0
+            while True:
+                d.check_retry_loop()
                 if time.monotonic()-last_screen_check>1:
                     if '[PROCESS EXIT' in d.pane():raise RuntimeError('Application exited before terminal tournament state')
                     screen=d.pane()
@@ -751,7 +825,6 @@ def run_one(args,mode):
                 if rounds!=last_round:
                     print(json.dumps({'mode':mode,'round_records':rounds,'calls':len(attempts)}),flush=True);last_round=rounds
                 time.sleep(.05)
-            else:raise RuntimeError('Tournament exceeded one hour')
             d.stop_watch();d.shot('05-terminal')
             if database(d).get('contests'):
                 d.send('Escape');submit(d,'/save');time.sleep(2);d.shot('06-saved')
@@ -770,6 +843,9 @@ def run_one(args,mode):
         finally:
             native_log=d.state/'data/logs/squad.jsonl'
             if native_log.exists():d.write('native-log.jsonl',native_log.read_text())
+            guard=getattr(d.provider,'guard',None)
+            if guard is not None and guard.fault:
+                problem=guard.fault['text'];d.write('retry-loop.json',guard.fault)
             summary=export_run(d,mode,chosen,problem)
             d.close()
             cast=out/'session.cast'
@@ -811,7 +887,7 @@ def main():
         summary=run_one(args,mode);summaries.append(summary)
         readme=args.out.parent/'README.md'
         if not readme.exists():
-            readme.write_text('# Recorded tournament regression test\n\nFive models write successive plans and vote on their peers; one entrant is eliminated in each of four default rounds. The private brief and all run artifacts remain outside the public repository. Free models use the wizard ranking among successful zero-price pings. Paid models use five makers and require a conservative estimate under its configured cap (maximum $50).\n\nThe runner builds the candidate with four Cargo jobs when HEAD changes. Pass the parent directory to --out; it atomically reserves run-NN-DATE-SHA across dates and candidates, using the same number for both tiers. Then run:\n\n```sh\nscripts/shoe-tournament-test.sh both --out /absolute/private/runs --prompt-file /absolute/private/prompt.txt\n```\n\nUse `free` or `paid` for one tier, `--offline` for synthetic rehearsal. Requires tmux, X11 DISPLAY=:1, xterm, xdotool, ImageMagick, Tesseract, asciinema, agg and ffmpeg for portable recordings. Live credentials are read through `aigate-key openrouter`, stored only in a temporary wizard configuration, and deleted after cleanup. The recording starts at a fresh launch after setup, so no credential input is recorded. Screenshots cover setup. A loopback relay forwards real HTTPS and spaces free completion starts by 3.2 seconds after setup. Any upstream 429 gates subsequent upstream calls for at least 61 seconds, while application deadlines remain active. Queued calls whose clients disconnect are discarded. The relay never records bodies or credentials; sanitized HTTP timings are in network-requests.json. Costs include a key-wide OpenRouter difference whose concurrent usage cannot be excluded. No harness retry loop.\n\n`run-NN-TIER-report.md` is the native saved report; plans and ballots come from the native database. `run-NN-TIER.cast`, `.mp4`, and a GIF under 25 MB use the same number. Plan files are `plans/run-NN-TIER-round-R-model.md`; the write-up is `run-NN-TIER-result.md`. `database.json`, `summary.json`, timeline and screenshots preserve evidence. A complete tournament with brief acknowledgement entries is marked **did not work**. Keep the checkout built while waiting for a fixed candidate.\n\n| Date | Version | Tier | Verdict | Run |\n|---|---|---|---|---|\n')
+            readme.write_text('# Recorded tournament regression test\n\nFive models write successive plans and vote on their peers; one entrant is eliminated in each of four default rounds. The private brief and all run artifacts remain outside the public repository. Free models use the wizard ranking among successful zero-price pings. Paid models use five makers and require a conservative estimate under its configured cap (maximum $50).\n\nThe runner builds the candidate with four Cargo jobs when HEAD changes. Pass the parent directory to --out; it atomically reserves run-NN-DATE-SHA across dates and candidates, using the same number for both tiers. Then run:\n\n```sh\nscripts/shoe-tournament-test.sh both --out /absolute/private/runs --prompt-file /absolute/private/prompt.txt\n```\n\nUse `free` or `paid` for one tier, `--offline` for synthetic rehearsal. Requires tmux, X11 DISPLAY=:1, xterm, xdotool, ImageMagick, Tesseract, asciinema, agg and ffmpeg for portable recordings. Live credentials are read through `aigate-key openrouter`, stored only in a temporary wizard configuration, and deleted after cleanup. The recording starts at a fresh launch after setup, so no credential input is recorded. Screenshots cover setup. A loopback relay observes real HTTPS without delaying or dropping requests. Native backoff and Retry-After headers pass through. The only relay safety intervention aborts a run if one model receives more than six requests in a rolling 60 seconds after its first 429. The relay never records bodies or credentials; sanitized HTTP timings are in network-requests.json. Costs include a key-wide OpenRouter difference whose concurrent usage cannot be excluded. No harness retry loop.\n\n`run-NN-TIER-report.md` is the native saved report; plans and ballots come from the native database. `run-NN-TIER.cast`, `.mp4`, and a GIF under 25 MB use the same number. Plan files are `plans/run-NN-TIER-round-R-model.md`; the write-up is `run-NN-TIER-result.md`. `database.json`, `summary.json`, timeline and screenshots preserve evidence. A complete tournament with brief acknowledgement entries is marked **did not work**. Keep the checkout built while waiting for a fixed candidate.\n\n| Date | Version | Tier | Verdict | Run |\n|---|---|---|---|---|\n')
         with readme.open('a') as f:
             f.write(f"| {__import__('datetime').datetime.now().astimezone().isoformat()} | {summary['product_commit'][:12]} | {mode}{' (offline)' if args.offline else ''} | {summary['verdict']} | [{args.out.name}/{mode}]({args.out.name}/{mode}/{artifact_prefix(args.out/mode)}-result.md) |\n")
     if any(s['problem'] or (not args.offline and s['verdict']!='worked') for s in summaries):raise SystemExit(1)
