@@ -93,18 +93,19 @@ impl SquadMcp {
     ) -> CallToolResult {
         let backend = self.backend.clone();
         // A protocol cancellation may drop the request future. Keep cleanup alive until core has stopped the contest.
-        let options = backend::modes::options(name, &args);
+        let recovery_args = args.clone();
         let response = match tokio::spawn(async move { backend.mode(name, args, ctx).await }).await
         {
             Ok(Ok(value)) => CallToolResult::structured(value),
             Ok(Err(error)) => {
+                let options = backend::modes::options(name, &recovery_args, Some(error.code));
                 let response = result(Err(error));
                 let mut value = response.structured_content.unwrap_or_default();
                 value["options"] = options.clone();
                 CallToolResult::structured_error(value)
             }
             Err(_) => CallToolResult::structured_error(
-                json!({"message":"Contest worker stopped unexpectedly","options":options}),
+                json!({"message":"Contest worker stopped unexpectedly","options":backend::modes::options(name,&recovery_args,None)}),
             ),
         };
         self.backend.redact_result(response)

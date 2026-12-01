@@ -83,17 +83,53 @@ pub fn material(args: &ModeArgs, cwd: &Path, allow: &[PathBuf]) -> Result<String
     }
 }
 
-pub fn options(tool: &str, args: &ModeArgs) -> Value {
+pub fn options(tool: &str, args: &ModeArgs, code: Option<ErrorCode>) -> Value {
     let mut retry = serde_json::to_value(args).unwrap_or_default();
+    let exit =
+        json!({"label":"Stop here", "action":"Return to the caller without making another call"});
+    if args.subject.is_some() && args.path.is_some() {
+        let mut text = retry.clone();
+        text.as_object_mut().expect("arguments").remove("path");
+        let mut file = retry;
+        file.as_object_mut().expect("arguments").remove("subject");
+        return json!([
+            {"label":"Review only the supplied subject", "selected":true,"call":{"name":tool,"arguments":text}},
+            {"label":"Review only the supplied file", "call":{"name":tool,"arguments":file}},
+            exit
+        ]);
+    }
+    if code == Some(ErrorCode::CONTEXT_TOO_LARGE)
+        && matches!(tool, "squad_negative_nancy" | "squad_grill")
+        && args.rounds.unwrap_or(3) > 1
+    {
+        retry["rounds"] = json!(1);
+        return json!([
+            {"label":"Retry with one round", "selected":true,"call":{"name":tool,"arguments":retry}},
+            {"label":"Inspect larger-context roster models", "call":{"name":"squad_roster","arguments":{}}},
+            exit
+        ]);
+    }
     // Never invent approval to spend money. The caller must choose the ceiling.
     if let Some(m) = retry.as_object_mut() {
         m.remove("max_usd");
         m.remove("members");
+        if args.rounds.is_some_and(|r| !(1..=5).contains(&r)) {
+            m.insert("rounds".into(), json!(1));
+        }
+        if !matches!(tool, "squad_negative_nancy" | "squad_grill") {
+            m.remove("rounds");
+        }
+        if args.subject.is_none() && args.path.is_none() {
+            m.insert(
+                "subject".into(),
+                json!("Paste the plan text to review here"),
+            );
+        }
     }
     json!([
         {"label":"Retry with free members", "selected":true,"call":{"name":tool,"arguments":retry}},
         {"label":"Inspect roster and prices", "call":{"name":"squad_roster","arguments":{}}},
-        {"label":"Stop here", "action":"Return to the caller without making another call"}
+        exit
     ])
 }
 
@@ -697,6 +733,34 @@ mod tests {
     fn args(value: Value) -> ModeArgs {
         serde_json::from_value(value).unwrap()
     }
+    #[test]
+    fn recovery_calls_separate_conflicting_material_and_reduce_context_rounds() {
+        let choices = options(
+            "squad_negative_nancy",
+            &args(json!({"subject":"Plan","path":"plan.md","max_usd":2})),
+            Some(ErrorCode::INVALID_COMMAND),
+        );
+        let first: ModeArgs =
+            serde_json::from_value(choices[0]["call"]["arguments"].clone()).unwrap();
+        let second: ModeArgs =
+            serde_json::from_value(choices[1]["call"]["arguments"].clone()).unwrap();
+        assert!(first.subject.is_some() && first.path.is_none());
+        assert!(second.subject.is_none() && second.path.is_some());
+        let choices = options(
+            "squad_negative_nancy",
+            &args(json!({"subject":"Plan","max_usd":2})),
+            Some(ErrorCode::CONTEXT_TOO_LARGE),
+        );
+        assert_eq!(choices[0]["call"]["arguments"]["rounds"], 1);
+        assert_eq!(choices[0]["call"]["arguments"]["max_usd"], 2.0);
+        let choices = options(
+            "squad_negative_nancy",
+            &args(json!({"subject":"Plan","rounds":6})),
+            Some(ErrorCode::INVALID_COMMAND),
+        );
+        assert_eq!(choices[0]["call"]["arguments"]["rounds"], 1);
+    }
+
     #[test]
     fn paths_confine_symlinks_traversal_allow_roots_and_reject_environment() {
         let root = tempfile::tempdir().unwrap();
