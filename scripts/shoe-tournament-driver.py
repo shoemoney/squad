@@ -11,6 +11,7 @@ from collections import deque
 import contextlib
 import importlib.util
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -410,6 +411,107 @@ def pick_paid(catalog):
     return choices
 
 
+def price_envelope(pricing):
+    """Highest documented rates across token tiers and time-of-day overrides."""
+    keys=('prompt','completion','internal_reasoning','request','input_cache_read','input_cache_write','input_cache_write_1h')
+    result={k:0.0 for k in keys}
+    def visit(value):
+        if isinstance(value,dict):
+            for key,item in value.items():
+                if key in result:
+                    rate=float(item)
+                    if not math.isfinite(rate) or rate<0:raise ValueError('Invalid catalog price')
+                    result[key]=max(result[key],rate)
+                elif isinstance(item,(list,dict)):visit(item)
+        elif isinstance(value,list):
+            for item in value:visit(item)
+    visit(pricing)
+    result['input_upper']=max(result[k] for k in ('prompt','input_cache_read','input_cache_write','input_cache_write_1h'))
+    return result
+
+
+def paid_estimate(chosen, cap):
+    rows=[]
+    for model in chosen:
+        p=price_envelope(model['pricing'])
+        # Forty calls overstates the 34 ordinary entry/vote calls. Ten paid
+        # startup checks overstate the usual six; free wizard checks cost zero.
+        contest=8*(40000*p['input_upper']+12288*p['completion']+4096*p['internal_reasoning']+p['request'])
+        checks=2*(4096*p['input_upper']+2048*p['completion']+2048*p['internal_reasoning']+p['request'])
+        rows.append({'id':model['id'],'upper_rates_usd_per_token':p,'contest_usd':contest,'startup_usd':checks,'usd':contest+checks})
+    amount=sum(r['usd'] for r in rows)
+    return {'usd':amount,'limit_usd':cap,'with_three_attempts_usd':3*amount,
+        'assumptions':'40 contest calls, 40K input + 12288 completion + an additional 4096 internal-reasoning tokens each; 10 paid startup checks. Maximum documented tier/time/cache rates; no cache discounts. Internal reasoning is conservatively added even when it may already be included in completion. Optional web search is disabled. Retries are shown separately; the app and observer enforce the cap.',
+        'models':chosen,'breakdown':rows}
+
+
+def pick_paid_cheap(catalog):
+    candidates=[]
+    for m in catalog:
+        ident=m.get('id','');pricing=m.get('pricing') or {};arch=m.get('architecture') or {}
+        provider=m.get('top_provider') or {};reasoning=m.get('reasoning') or {}
+        if '/' not in ident or ident.startswith('~') or ':' in ident:continue
+        if arch.get('output_modalities')!=['text'] or 'text' not in arch.get('input_modalities',[]):continue
+        if (provider.get('max_completion_tokens') or 0)<16384:continue
+        if (provider.get('context_length') or m.get('context_length') or 0)<65536:continue
+        if re.search(r'(?i)embedding|safeguard|moderation|contributor|lingsante',ident):continue
+        efforts=reasoning.get('supported_efforts')
+        if efforts and 'medium' not in efforts:continue
+        try:
+            envelope=price_envelope(pricing)
+            if float(pricing.get('prompt',0))<=0 or float(pricing.get('completion',0))<=0:continue
+        except (ValueError,TypeError):continue
+        maker=ident.split('/')[0].lower();maker={'meta-llama':'meta','x-ai':'xai','alibaba':'qwen','google-deepmind':'google','bytedance':'bytedance-seed'}.get(maker,maker)
+        overrides=pricing.get('overrides') or pricing.get('tiers') or []
+        token_tiers=any(isinstance(row,dict) and any('token' in k for k in row) for row in overrides) if isinstance(overrides,list) else bool(overrides)
+        thresholds=[float(row['min_prompt_tokens']) for row in overrides if isinstance(row,dict) and row.get('min_prompt_tokens')] if isinstance(overrides,list) else []
+        long_reasoning=bool(reasoning.get('mandatory') and re.search(r'(?i)long.horizon|extended thinking|long.reasoning|deliberat|test.time|deepseek.r1',ident+' '+m.get('description','')))
+        reasoner=bool(reasoning.get('mandatory') and not re.search(r'(?i)(?:^|[-/])(?:flash|fast|nano|lite)(?:[-/]|$)',ident))
+        row={'nick':re.sub('[^a-z0-9]','',maker),'maker':maker,'id':ident,'pricing':pricing,
+             'price_envelope':envelope,'max_completion_tokens':provider['max_completion_tokens'],
+             'first_token_tier_threshold':min(thresholds,default=None),
+             'reasoning':reasoning,'coverage':{'internal_reasoning':envelope['internal_reasoning']>0,
+             'price_override':bool(overrides),'token_tiers':token_tiers,'long_reasoning':long_reasoning,'mandatory_reasoner':reasoner}}
+        row['selection_unit_usd']=40000*envelope['input_upper']+12288*envelope['completion']+4096*envelope['internal_reasoning']+envelope['request']
+        candidates.append(row)
+    chosen=[]
+    def take(pool, purpose):
+        pool=[m for m in pool if m['maker'] not in {c['maker'] for c in chosen}]
+        if not pool:return False
+        # Keep every pick at <= $1/M when a suitable maker/coverage option exists.
+        cheap=[m for m in pool if m['price_envelope']['completion']<=.000001]
+        m=min(cheap or pool,key=lambda m:(m['selection_unit_usd'],m['id'])).copy()
+        upper=m['price_envelope']['completion']*1e6
+        m['reason']=f'{purpose}; maker {m["maker"]}, positive paid input/output rates, text output, {m["max_completion_tokens"]} output-token capacity, completion upper bound ${upper:g}/M including overrides.'
+        if upper>1:m['reason']+=' No <=$1/M distinct-maker candidate met this coverage slot.'
+        chosen.append(m);return True
+    # Exercise both historic pricing paths when inexpensive representatives exist.
+    internal=[m for m in candidates if m['coverage']['internal_reasoning'] and m['price_envelope']['completion']<=.000001]
+    tiers=[m for m in candidates if m['coverage']['price_override'] and m['price_envelope']['completion']<=.000001]
+    take(internal,'Separate internal-reasoning price coverage')
+    token_tiers=[m for m in tiers if m['coverage']['token_tiers']]
+    reachable=[m for m in token_tiers if m['first_token_tier_threshold'] is not None and m['first_token_tier_threshold']<=40000]
+    take(reachable or token_tiers or tiers,'Price-override coverage (token tiers within the 40K forecast preferred)')
+    if not chosen:
+        if not take([m for m in candidates if m['coverage']['internal_reasoning'] or m['coverage']['price_override']],
+                    'Pricing-edge coverage; no <=$1/M representative available'):
+            raise RuntimeError('No eligible paid pricing-edge model; no provider calls made')
+    slow=[m for m in candidates if m['coverage']['long_reasoning'] and m['price_envelope']['completion']<=.000001]
+    if not slow:slow=[m for m in candidates if m['coverage']['mandatory_reasoner'] and m['price_envelope']['completion']<=.000001]
+    existing=next((m for m in chosen if (m['coverage']['long_reasoning'] or
+        (not any(c['coverage']['long_reasoning'] for c in slow) and m['coverage']['mandatory_reasoner']))
+        and m['price_envelope']['completion']<=.000001),None)
+    if existing:
+        existing['coverage']['slow_reasoning_candidate']=True
+        existing['reason']+=' Also covers mandatory long-horizon reasoning; latency not measured.'
+    elif take(slow,'Slow-path reasoning candidate; catalog-based, latency not measured'):
+        chosen[-1]['coverage']['slow_reasoning_candidate']=True
+    while len(chosen)<5:
+        if not take(candidates,'Lowest forecast cost among remaining makers'):break
+    if len(chosen)!=5:raise RuntimeError('Fewer than five eligible paid makers; no provider calls made')
+    return chosen
+
+
 def export_run(d,mode,chosen,problem=None):
     data=database(d)
     # Strip credential-derived provider scopes before preserving database evidence.
@@ -687,8 +789,8 @@ def allocate_run(base, commit):
 
 def artifact_prefix(out):
     match=re.match(r'^(run-\d+)-',out.parent.name)
-    if not match or out.name not in ('free','paid'):
-        raise ValueError('Expected a numbered run directory and free/paid tier')
+    if not match or out.name not in ('free','paid','paid-cheap','paid-flagship'):
+        raise ValueError('Expected a numbered run directory and a tournament tier')
     return match[1]+'-'+out.name
 
 
@@ -727,6 +829,7 @@ def name_artifacts(out):
 
 
 def run_one(args,mode):
+    budget=5 if mode=='paid-cheap' else args.paid_budget
     out=(args.out/mode).resolve()
     if out.exists():raise RuntimeError('Refusing to overwrite existing run: '+str(out))
     out.mkdir(parents=True,mode=0o700)
@@ -737,15 +840,15 @@ def run_one(args,mode):
         try:
             catalog=json.loads(urllib.request.urlopen('https://openrouter.ai/api/v1/models',timeout=30).read())['data'] if d.live else json.loads((ROOT/'crates/squad-agents/src/catalog/builtin-models.json').read_text())['data']
             d.write('catalog.json',{'source':'https://openrouter.ai/api/v1/models' if d.live else 'offline builtin fixture','fetched_at':__import__('datetime').datetime.now(__import__('datetime').timezone.utc).isoformat(),'data':catalog})
-            if mode=='paid':
-                chosen=pick_paid(catalog)
+            if mode!='free':
+                chosen=pick_paid_cheap(catalog) if mode=='paid-cheap' else pick_paid(catalog)
                 d.write('models.json',chosen)
-                # Conservative full roster every round, one entry and one ballot,
-                # 40K input + 8K output per call, including reasoning tokens.
-                estimate=sum(8*(40000*float(m['pricing']['prompt'])+8192*float(m['pricing']['completion'])) for m in chosen)
-                d.write('estimate.json',{'usd':estimate,'limit_usd':args.paid_budget,'retry_allowance_usd':2*estimate,'assumptions':'Full roster in all four rounds (40 calls vs 34 without retries); 40K input and 8192 output per call including reasoning; no caches assumed. Retries can double this forecast; the app enforces the configured paid cap.','models':chosen})
-                if estimate>args.paid_budget:raise RuntimeError(f'Conservative paid estimate ${estimate:.2f} exceeds the configured cap; no paid calls made')
-                d.cap=str(args.paid_budget)
+                forecast=paid_estimate(chosen,budget);estimate=forecast['usd']
+                d.write('estimate.json',forecast)
+                d.write('selection.json',{'tier':mode,'source':'live OpenRouter public catalog' if d.live else 'offline builtin fixture','features':[{'id':m['id'],'coverage':m.get('coverage',{})} for m in chosen],
+                    'latency':'No generation probes; reasoning coverage is catalog-based, not a measured latency guarantee.'})
+                if estimate>budget:raise RuntimeError(f'Conservative paid estimate ${estimate:.2f} exceeds the ${budget:.2f} {mode} cap; no paid calls made')
+                d.cap=str(budget)
             if d.live:d.usage()
             d.launch();d.paste_secret();d.send('Enter')
             d.wait(lambda t:'Scan models before choosing' in t,timeout=30)
@@ -772,7 +875,7 @@ def run_one(args,mode):
                     d.send('Down')
                 d.shot('03-five-selected')
             d.send('Enter');d.wait(lambda t:'F1 help' in t,timeout=45)
-            if mode=='paid':
+            if mode!='free':
                 # Save the key with the wizard, then configure a clean exact paid roster.
                 d.send('C-c');time.sleep(.5)
                 settings=d.state/'settings.conf'
@@ -812,16 +915,16 @@ def run_one(args,mode):
                 if contests:
                     state=json.loads(contests[-1]['state_json'])
                     if state.get('state') in ('COMPLETE','FAILED','STOPPED'):break
-                    if mode=='paid' and not paid_confirmation_sent and state.get('state')=='PREFLIGHT' and 'Y Confirm' in d.pane():
+                    if mode!='free' and not paid_confirmation_sent and state.get('state')=='PREFLIGHT' and 'Y Confirm' in d.pane():
                         d.shot('paid-cost-confirmation');d.send('y');paid_confirmation_sent=True
                 attempts=data.get('attempts',[])
                 spent=sum(float(r.get('spent_micros',0))/1e6 for r in data.get('spend_daily',[]))
-                if mode=='paid' and spent>args.paid_budget:raise RuntimeError('Spend passed the configured paid cap')
-                if mode=='paid' and d.live and time.monotonic()-last_usage_check>30:
+                if mode!='free' and spent>budget:raise RuntimeError('Spend passed the configured paid cap')
+                if mode!='free' and d.live and time.monotonic()-last_usage_check>30:
                     last_usage_check=time.monotonic()
                     with contextlib.suppress(urllib.error.URLError):
                         delta=d.usage(after=True)
-                        if delta.get('usage',0)>args.paid_budget:raise RuntimeError('OpenRouter key usage difference passed the configured paid cap')
+                        if delta.get('usage',0)>budget:raise RuntimeError('OpenRouter key usage difference passed the configured paid cap')
                 rounds=len(data.get('tournament_rounds',[]))
                 if rounds!=last_round:
                     print(json.dumps({'mode':mode,'round_records':rounds,'calls':len(attempts)}),flush=True);last_round=rounds
@@ -904,12 +1007,16 @@ def append_run_index(readme, out, summary, synthetic=False):
 
 def main():
     p=argparse.ArgumentParser(description='Recorded real TUI peer tournament; private brief and outputs stay outside git.')
-    p.add_argument('mode',choices=['free','paid','both']);p.add_argument('--out',type=Path,required=True,help='Private run root; allocates run-NN-DATE-SHA automatically')
+    p.add_argument('mode',choices=['free','paid-cheap','paid-flagship','both'],help='both runs paid-cheap then free; flagship requires its explicit name');p.add_argument('--out',type=Path,required=True,help='Private run root; allocates run-NN-DATE-SHA automatically')
     p.add_argument('--prompt-file',type=Path,required=True);p.add_argument('--offline',action='store_true')
-    p.add_argument('--paid-budget',type=float,default=50,help='Paid cap, at most $50; one tournament submission')
+    p.add_argument('--paid-budget',type=float,help='Flagship cap, at most $50 (default $50); cheap/both cap is fixed at $5')
     args=p.parse_args();args.out=args.out.resolve();args.prompt_file=args.prompt_file.resolve()
     if args.out.is_relative_to(ROOT) or args.prompt_file.is_relative_to(ROOT):p.error('Outputs and prompt must be outside the public checkout')
-    if not 0<args.paid_budget<=50:p.error('Paid budget must be positive and at most $50')
+    if args.mode in ('both','paid-cheap'):
+        if args.paid_budget is not None and args.paid_budget!=5:p.error('paid-cheap/both has a fixed $5 cap; use paid-flagship only when explicitly requested')
+        args.paid_budget=5
+    else:args.paid_budget=50 if args.paid_budget is None else args.paid_budget
+    if not math.isfinite(args.paid_budget) or not 0<args.paid_budget<=50:p.error('Paid budget must be positive and at most $50')
     if not args.prompt_file.is_file():p.error('Prompt file does not exist')
     for cmd in ('asciinema','agg','ffmpeg','tmux','xterm','xdotool','import','tesseract'):
         if not __import__('shutil').which(cmd):p.error('Required tool missing: '+cmd)
@@ -926,11 +1033,11 @@ def main():
     args.out=allocate_run(args.out,commit)
     print(json.dumps({'run_directory':str(args.out)}),flush=True)
     summaries=[]
-    for mode in (['paid','free'] if args.mode=='both' else [args.mode]):
+    for mode in (['paid-cheap','free'] if args.mode=='both' else [args.mode]):
         summary=run_one(args,mode);summaries.append(summary)
         readme=args.out.parent/'README.md'
         if not readme.exists():
-            readme.write_text('# Recorded tournament regression test\n\nFive models write successive plans and vote on their peers; one entrant is eliminated in each of four default rounds. The private brief and all run artifacts remain outside the public repository. Free models use the wizard ranking among successful zero-price pings. Paid models use five makers and require a conservative estimate under its configured cap (maximum $50).\n\nThe runner builds the candidate with four Cargo jobs when HEAD changes. Pass the parent directory to --out; it atomically reserves run-NN-DATE-SHA across dates and candidates, using the same number for both tiers. Then run:\n\n```sh\nscripts/shoe-tournament-test.sh both --out /absolute/private/runs --prompt-file /absolute/private/prompt.txt\n```\n\nUse `free` or `paid` for one tier, `--offline` for synthetic rehearsal. Requires tmux, X11 DISPLAY=:1, xterm, xdotool, ImageMagick, Tesseract, asciinema, agg and ffmpeg for portable recordings. Live credentials are read through `aigate-key openrouter`, stored only in a temporary wizard configuration, and deleted after cleanup. The recording starts at a fresh launch after setup, so no credential input is recorded. Screenshots cover setup. A loopback relay observes real HTTPS without delaying or dropping requests. Native backoff and Retry-After headers pass through. The only relay safety intervention aborts a run if one model receives more than six requests in a rolling 60 seconds after its first 429. The relay never records bodies or credentials; sanitized HTTP timings are in network-requests.json. Costs include a key-wide OpenRouter difference whose concurrent usage cannot be excluded. No harness retry loop.\n\n`run-NN-TIER-report.md` is the native saved report; plans and ballots come from the native database. `run-NN-TIER.cast`, `.mp4`, and a GIF under 25 MB use the same number. Plan files are `plans/run-NN-TIER-round-R-model.md`; the write-up is `run-NN-TIER-result.md`. `database.json`, `summary.json`, timeline and screenshots preserve evidence. A complete tournament with brief acknowledgement entries is marked **did not work**. Keep the checkout built while waiting for a fixed candidate.\n\n| Date | Version | Tier | Verdict | Run |\n|---|---|---|---|---|\n')
+            readme.write_text('# Recorded tournament regression test\n\nFive models write successive plans and vote on their peers; one entrant is eliminated in each of four default rounds. The private brief and all run artifacts remain outside the public repository. Free models use the wizard ranking among successful zero-price pings. paid-cheap selects five inexpensive makers with pricing/reasoning coverage and a fixed $5 cap. both runs paid-cheap then free. paid-flagship retains the five full flagships and must be named explicitly, only when requested; its cap is at most $50.\n\nThe runner builds the candidate with four Cargo jobs when HEAD changes. Pass the parent directory to --out; it atomically reserves run-NN-DATE-SHA across dates and candidates, using the same number for both tiers. Then run:\n\n```sh\nscripts/shoe-tournament-test.sh both --out /absolute/private/runs --prompt-file /absolute/private/prompt.txt\n```\n\nUse `free`, `paid-cheap` or explicitly requested `paid-flagship` for one tier, `--offline` for synthetic rehearsal. Requires tmux, X11 DISPLAY=:1, xterm, xdotool, ImageMagick, Tesseract, asciinema, agg and ffmpeg for portable recordings. Live credentials are read through `aigate-key openrouter`, stored only in a temporary wizard configuration, and deleted after cleanup. The recording starts at a fresh launch after setup, so no credential input is recorded. Screenshots cover setup. A loopback relay observes real HTTPS without delaying or dropping requests. Native backoff and Retry-After headers pass through. The only relay safety intervention aborts a run if one model receives more than six requests in a rolling 60 seconds after its first 429. The relay never records bodies or credentials; sanitized HTTP timings are in network-requests.json. Costs include a key-wide OpenRouter difference whose concurrent usage cannot be excluded. No harness retry loop.\n\n`run-NN-TIER-report.md` is the native saved report; plans and ballots come from the native database. `run-NN-TIER.cast`, `.mp4`, and a GIF under 25 MB use the same number. Plan files are `plans/run-NN-TIER-round-R-model.md`; the write-up is `run-NN-TIER-result.md`. `database.json`, `summary.json`, timeline and screenshots preserve evidence. A complete tournament with brief acknowledgement entries is marked **did not work**. New paid folders/file prefixes name paid-cheap or paid-flagship; historical paid folders are flagship evidence. Review bundles are generated for every tier.\n\n| Run | Date (Central) | Candidate | Tier | Verdict | Placements | Ledger / actual calls | Ledger / OpenRouter cost | Report |\n|---|---|---|---|---|---|---|---|---|\n')
         append_run_index(readme,args.out,summary,args.offline)
     if any(s['problem'] or (not args.offline and s['verdict']!='worked') for s in summaries):raise SystemExit(1)
 
