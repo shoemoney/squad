@@ -15,11 +15,11 @@ idle W0 L0           |  SOURCE_particle-ai/particle-1:free
 gemma · FREE         |flint · complete
 idle W0 L0           |  SOURCE_recursive/flint-v1.0:free
 28 tok · $0.000      |
-particle · FREE      |gemma_26b · complete
-idle W0 L0           |  SOURCE_google/gemma-4-26b-a4b-it:free
-28 tok · $0.000      |
-flint · FREE         |nano · complete
+particle · FREE      |nano · complete
 idle W0 L0           |  SOURCE_nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
+28 tok · $0.000      |
+flint · FREE         |gemma_26b · complete
+idle W0 L0           |  SOURCE_google/gemma-4-26b-a4b-it:free
 28 tok · $0.000      |
 nano · FREE          │CHOOSE YOUR DEBATE BROS
 idle W0 L0           │Select: @ernie @super · names only · Esc to cancel

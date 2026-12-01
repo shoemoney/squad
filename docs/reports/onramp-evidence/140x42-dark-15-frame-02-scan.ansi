@@ -1,24 +1,22 @@
-[1m[38;2;255;210;63m┏ Squad setup · 2 of 3 · Checking which models answer ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃[0m [1m[38;2;255;210;63m                                                       ___  ___  _   _  _   ___[0m                                                          [1m[38;2;255;210;63m┃
-┃[0m [1m[38;2;255;210;63m                                                      / __|/ _ \| | | |/_\ |   \[0m                                                         [1m[38;2;255;210;63m┃
-┃[0m [1m[38;2;255;210;63m                                                      \__ \ (_) | |_| / _ \| |) |[0m                                                        [1m[38;2;255;210;63m┃
-┃[0m [1m[38;2;255;210;63m                                                      |___/\__\_\\___/_/ \_\___/[0m                                                         [1m[38;2;255;210;63m┃
-┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
-┃[0m [1m[38;2;255;210;63mAsking each model for a one-word reply…[0;2m  0 of 10 · 0.9s[0m                                                                                  [1m[38;2;255;210;63m┃
-┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
-┃[0m [2mUpdated model list (OpenRouter) and Squad's notes (Squad repo on GitHub).[0m                                                                [1m[38;2;255;210;63m┃
-┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
-┃[0m   [ ] [1m[38;2;224;130;90mernie          [38;2;80;220;140mFREE[0m [2m· waiting for an answer[0m                                                                                        [1m[38;2;255;210;63m┃
-┃[0m   [ ] [1m[38;2;167;139;250msuper          [38;2;80;220;140mFREE[0m [2m· waiting for an answer[0m                                                                                        [1m[38;2;255;210;63m┃
-┃[0m   [ ] [1m[38;2;25;195;154multra          [38;2;80;220;140mFREE[0m [2m· waiting for an answer[0m                                                                                        [1m[38;2;255;210;63m┃
-┃[0m   [ ] [1m[38;2;91;155;255mlightning      [38;2;80;220;140mFREE[0m [2m· waiting for an answer[0m                                                                                        [1m[38;2;255;210;63m┃
-┃[0m   [ ] [1m[38;2;230;233;239mgemma          [38;2;80;220;140mFREE[0m [2m· waiting for an answer[0m                                                                                        [1m[38;2;255;210;63m┃
-┃[0m   [ ] [1m[38;2;255;79;163mparticle       [38;2;80;220;140mFREE[0m [2m· waiting for an answer[0m                                                                                        [1m[38;2;255;210;63m┃
-┃[0m   [ ] [1m[38;2;172;214;76mflint          [38;2;80;220;140mFREE[0m [2m· waiting for an answer[0m                                                                                        [1m[38;2;255;210;63m┃
-┃[0m   [ ] [1m[38;2;0;191;222mnano           [38;2;80;220;140mFREE[0m [2m· waiting for an answer[0m                                                                                        [1m[38;2;255;210;63m┃
-┃[0m   [ ] [1m[38;2;215;161;12mgemma_26b      [38;2;80;220;140mFREE[0m [2m· waiting for an answer[0m                                                                                        [1m[38;2;255;210;63m┃
-┃[0m   [ ] [1m[38;2;217;136;224mjudge          [38;2;80;220;140mFREE[0m [2m· waiting for an answer[0m                                                                                        [1m[38;2;255;210;63m┃
-┃[0m [2mUsing free models. Have fun, but they are limited and not reliable.                                                                     [0m [1m[38;2;255;210;63m┃
+[1m[38;2;255;210;63m┏ Squad setup · 3 of 3 · Choose models ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m [1m[38;2;80;220;140mFREE[0;2m  no cost; limited and not always reliable[0m                                                                                           [1m[38;2;255;210;63m┃
+┃[0m [7m> [x] ernie          FREE ✓ ok            smartest free one                                                                             [0m [1m[38;2;255;210;63m┃
+┃[0m   [x] [1m[38;2;167;139;250msuper          [38;2;80;220;140mFREE[0m [1m[38;2;80;220;140m✓ ok            [0;2mreads images and video[0m                                                                         [1m[38;2;255;210;63m┃
+┃[0m   [x] [1m[38;2;25;195;154multra          [38;2;80;220;140mFREE[0m [1m[38;2;80;220;140m✓ ok            [0;2mbig open model, popular[0m                                                                        [1m[38;2;255;210;63m┃
+┃[0m   [x] [1m[38;2;91;155;255mlightning      [38;2;80;220;140mFREE[0m [1m[38;2;80;220;140m✓ ok            [0;2mopen model, fast[0m                                                                               [1m[38;2;255;210;63m┃
+┃[0m   [x] [1m[38;2;230;233;239mgemma          [38;2;80;220;140mFREE[0m [1m[38;2;80;220;140m✓ ok            [0;2mGoogle open model, good chat[0m                                                                   [1m[38;2;255;210;63m┃
+┃[0m   [x] [1m[38;2;255;79;163mparticle       [38;2;80;220;140mFREE[0m [1m[38;2;80;220;140m✓ ok            [0;2mnew, quick, lightly tested[0m                                                                     [1m[38;2;255;210;63m┃
+┃[0m   [x] [1m[38;2;172;214;76mflint          [38;2;80;220;140mFREE[0m [1m[38;2;80;220;140m✓ ok            [0;2mbuilt for coding[0m                                                                               [1m[38;2;255;210;63m┃
+┃[0m   [x] [1m[38;2;0;191;222mnano           [38;2;80;220;140mFREE[0m [1m[38;2;80;220;140m✓ ok            [0;2mopen model, small and fast[0m                                                                     [1m[38;2;255;210;63m┃
+┃[0m   [x] [1m[38;2;215;161;12mgemma_26b      [38;2;80;220;140mFREE[0m [1m[38;2;80;220;140m✓ ok            [0;2mopen model, smart[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;150;50mPAID[0;2m  need credits on your OpenRouter account[0m                                                                                            [1m[38;2;255;210;63m┃
+┃[0m   [ ] [1m[38;2;224;130;90mclaude         [38;2;255;150;50mPAID[0m [2m○ needs credits strong general reasoning[0m                                                                       [1m[38;2;255;210;63m┃
+┃[0m   [ ] [1m[38;2;167;139;250mfable          [38;2;255;150;50mPAID[0m [2m○ needs credits built for coding[0m                                                                               [1m[38;2;255;210;63m┃
+┃[0m   [ ] [1m[38;2;25;195;154mopenai         [38;2;255;150;50mPAID[0m [2m○ needs credits general chat and reasoning[0m                                                                     [1m[38;2;255;210;63m┃
+┃[0m   [ ] [1m[38;2;91;155;255mgemini         [38;2;255;150;50mPAID[0m [2m○ needs credits reads images, quick replies[0m                                                                    [1m[38;2;255;210;63m┃
+┃[0m   [ ] [1m[38;2;230;233;239mgrok           [38;2;255;150;50mPAID[0m [2m○ needs credits general chat and reasoning[0m                                                                     [1m[38;2;255;210;63m┃
+┃[0m   [ ] [1m[38;2;255;79;163mmuse           [38;2;255;150;50mPAID[0m [2m○ needs credits open model, creative writing[0m                                                                   [1m[38;2;255;210;63m┃
+┃[0m   [ ] [1m[38;2;172;214;76mperplexity     [38;2;255;150;50mPAID[0m [2m○ needs credits searches the web[0m                                                                               [1m[38;2;255;210;63m┃
 ┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
 ┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
 ┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
@@ -34,9 +32,11 @@
 ┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
 ┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
 ┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;224;130;90mernie[0;2m  baidu/ernie-5.5-flash-preview:free[0m                                                                                                [1m[38;2;255;210;63m┃
+┃[0m smartest free one. Answered in 1222 ms.                                                                                                  [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;210;63mSelected 9 of 12 (maximum 12)[0m                                                                                                            [1m[38;2;255;210;63m┃
+┃[0m [2mDebate judge: ernie (FREE)[0m                                                                                                               [1m[38;2;255;210;63m┃
+┃[0m [2mUsing free models. Have fun, but they are limited and not reliable.[0m                                                                      [1m[38;2;255;210;63m┃
 ┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
-┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
-┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
-┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
-┃[0m [1m[38;2;255;210;63mEsc[0m Quit[2m · [0;1m[38;2;255;210;63m?[0m Help                                                                                                                        [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;210;63m↑/↓[0m Move[2m · [0;1m[38;2;255;210;63mSpace[0m Tick[2m · [0;1m[38;2;255;210;63mf[0m All free[2m · [0;1m[38;2;255;210;63mEnter[0m Save and open[2m · [0;1m[38;2;255;210;63mr[0m Retry scan[2m · [0;1m[38;2;255;210;63mEsc[0m Back[2m · [0;1m[38;2;255;210;63mq[0m Quit[2m · [0;1m[38;2;255;210;63m?[0m Help                                     [1m[38;2;255;210;63m┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

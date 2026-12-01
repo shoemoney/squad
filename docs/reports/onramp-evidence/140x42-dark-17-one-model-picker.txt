@@ -33,7 +33,7 @@
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃ lightning  nvidia/nemotron-3.5-lightning:free                                                                                            ┃
-┃ open model, fast. Answered in 363 ms.                                                                                                    ┃
+┃ open model, fast. Answered in 365 ms.                                                                                                    ┃
 ┃ Selected 1 of 12 (maximum 12)                                                                                                            ┃
 ┃ ernie will judge debates; it is not in the room (FREE)                                                                                   ┃
 ┃ Using free models. Have fun, but they are limited and not reliable.                                                                      ┃

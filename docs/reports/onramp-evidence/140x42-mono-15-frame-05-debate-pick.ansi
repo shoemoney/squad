@@ -15,11 +15,11 @@
 [1mgemma · FREE        [0m [2m|[0;1mflint · complete
 [0;2midle W0 L0[0m           [2m|[0m  SOURCE_recursive/flint-v1.0:free
 [2m28 tok · $0.000     [0m [2m|[0m
-[1mparticle · FREE     [0m [2m|[0;1mgemma_26b · complete
-[0;2midle W0 L0[0m           [2m|[0m  SOURCE_google/gemma-4-26b-a4b-it:free
-[2m28 tok · $0.000     [0m [2m|[0m
-[1mflint · FREE        [0m [2m|[0;1mnano · complete
+[1mparticle · FREE     [0m [2m|[0;1mnano · complete
 [0;2midle W0 L0[0m           [2m|[0m  SOURCE_nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
+[2m28 tok · $0.000     [0m [2m|[0m
+[1mflint · FREE        [0m [2m|[0;1mgemma_26b · complete
+[0;2midle W0 L0[0m           [2m|[0m  SOURCE_google/gemma-4-26b-a4b-it:free
 [2m28 tok · $0.000     [0m [2m|[0m
 [1mnano · FREE         [0m │[1mCHOOSE YOUR DEBATE BROS[0m
 [2midle W0 L0[0m           │Select: @ernie @super · names only · Esc to cancel
