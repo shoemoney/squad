@@ -11,6 +11,7 @@ All notable changes to Squad will be documented in this file, following
 - Add familiar editor colour themes with credited upstream palettes: Dracula, Gruvbox dark/light, Nord, Catppuccin Mocha/Latte, Solarized dark/light, Tokyo Night, One Dark, Monokai, Rosé Pine, Everforest dark, Kanagawa and GitHub dark/light.
 - Add `/theme` and a command-palette picker with live preview, Enter to save and Esc to restore. `--theme`, `SQUAD_THEME` and the saved setting choose a palette; terminal background detection remains automatic on first run.
 - Add `squad theme list` and `squad theme new <name> --from <built-in>` plus semantic TOML theme files, inheritance and recoverable file/line diagnostics. Keep the original dark/light/mono rendering and map new themes safely to true colour, 256 or 16 colours.
+- Show a suggested path and aligned icon column in grouped result menus, using semantic heading, trail and icon colours.
 - Audit every editor theme's role pairs and member colours for contrast, and add `scripts/onramp-evidence.py --themes` with an 80×24 screenshot grid.
 - Write the PRD from any result, or keep improving the plan. Group next steps into Keep going and Finish; recommend Patch after findings and PRD after a patch. Saved PRDs offer attacks, revision and leave.
 - Remember each plan’s saved files, current version and finding dispositions across quit/resume. PRDs use the latest plan, fixed and surviving reasons, accepted risks and original question in fresh context; the confirmation names the inputs and price. New plans start separate chains.

@@ -41,7 +41,7 @@ product from the original Monokai palette.
 ## Role mapping and contrast
 
 A theme supplies background, surface, border, text, dim text, accent, selection,
-selection text, success, warning, error, info, free/paid tags, code, diff added/
+selection text, success, warning, error, info (the menu icon column), free/paid tags, code, diff added/
 removed, heading, link, suggested-path trail and twelve member colours.
 Signature colours lead the member list; additional slots use distinct swatches and tonal variations of the palette. Nick labels remain the primary identity;
 small palettes and ANSI-16 repeat hues, so no member relies on colour alone.
@@ -97,7 +97,7 @@ of exactly twelve colour strings. `light` is a boolean. Without `inherits`,
 every colour key and the member array is required. Unknown keys, invalid values,
 bad TOML and missing parents name the file and line in the diagnostic.
 Unreadable custom backgrounds are rejected. A failed startup load falls back to
-dark with a notice; a failed preview retains the last readable theme. Choose
+the detected dark/light default (or mono) with a notice; a failed preview retains the last readable theme. Choose
 another with Up/Down or restore with Esc.
 
 ## Evidence

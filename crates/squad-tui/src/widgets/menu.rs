@@ -25,6 +25,8 @@ pub struct Menu<A> {
     pub exit: usize,
     pub hint: String,
     pub groups: Vec<(usize, String)>,
+    pub trail: Option<String>,
+    pub icons: Vec<(char, String)>,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Choice<A> {
@@ -50,6 +52,8 @@ impl<A: Clone> Menu<A> {
             title,
             options,
             groups: vec![],
+            trail: None,
+            icons: vec![],
             selected: 0,
             exit,
             hint: "↑/↓ j/k · number/letter · Enter choose · Esc leave".into(),
@@ -107,11 +111,76 @@ impl<A: Clone> Menu<A> {
             .collect::<Vec<_>>()
             .join(if self.groups.is_empty() { "  " } else { " " })
     }
+    fn icon_row(
+        &self,
+        i: usize,
+        option: &OptionRow<A>,
+        width: usize,
+        theme: &Theme,
+    ) -> Line<'static> {
+        use unicode_width::UnicodeWidthStr;
+        let selected = i == self.selected;
+        let style = if selected {
+            if theme.is_mono() || !theme.palette.legacy {
+                theme.selected().patch(theme.focus_label())
+            } else {
+                theme.focus_label()
+            }
+        } else {
+            theme.body()
+        };
+        let prefix = format!(
+            "{}{}. [{}] ",
+            if selected { "> " } else { "  " },
+            i + 1,
+            option.key
+        );
+        let icon = self
+            .icons
+            .iter()
+            .find(|(key, _)| *key == option.key)
+            .map_or("", |(_, icon)| icon.as_str());
+        let icon = compact_text(icon, 2);
+        let icon = format!(
+            "{}{} ",
+            icon,
+            " ".repeat(2usize.saturating_sub(icon.width()))
+        );
+        let price = option
+            .price
+            .as_ref()
+            .map(|p| format!(" · {p}"))
+            .unwrap_or_default();
+        let tail = format!(
+            "{}{price}{}",
+            option.label,
+            if option.description.is_empty() {
+                String::new()
+            } else {
+                format!(": {}", option.description)
+            }
+        );
+        let tail = compact_text(&tail, width.saturating_sub(prefix.width() + icon.width()));
+        Line::from(vec![
+            Span::styled(prefix, style),
+            Span::styled(
+                icon,
+                if selected {
+                    style
+                } else {
+                    theme.role_style("info")
+                },
+            ),
+            Span::styled(tail, style),
+        ])
+    }
     fn render_grouped(&self, area: Rect, buf: &mut Buffer, theme: &Theme) {
         let list_only = self.options.iter().all(|o| o.key == '\0');
         let width = usize::from(area.width);
         let hint_height = self.hint.lines().count().min(usize::from(area.height));
-        let title_limit = (usize::from(area.height) / 3).min(8);
+        let title_limit = (usize::from(area.height) / 3)
+            .min(8)
+            .saturating_sub(usize::from(self.trail.is_some()));
         let mut title: Vec<Line> = self
             .title
             .iter()
@@ -132,6 +201,12 @@ impl<A: Clone> Menu<A> {
                     .skip(self.title.len() - (title_limit - 3))
                     .map(|s| Line::from(compact_text(s, width))),
             );
+        }
+        if let Some(trail) = &self.trail {
+            title.push(Line::styled(
+                compact_text(trail, width),
+                theme.role_style("trail"),
+            ));
         }
         let title_height = title.len().min(usize::from(area.height)) as u16;
         Paragraph::new(title)
@@ -185,6 +260,10 @@ impl<A: Clone> Menu<A> {
                     if i == self.selected { "> " } else { "  " },
                     o.label
                 );
+            }
+            if !self.icons.is_empty() {
+                lines.push(self.icon_row(i, o, width, theme));
+                continue;
             }
             lines.push(Line::from(Span::styled(
                 compact_text(&label, width),

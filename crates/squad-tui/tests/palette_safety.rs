@@ -619,3 +619,110 @@ fn markdown_block_roles_change_live_without_reparsing_or_rewrapping() {
     }
     assert_eq!(renderer.stats(), stats);
 }
+
+#[test]
+fn bad_startup_theme_falls_back_with_a_notice_and_preserves_no_color_and_light_detection() {
+    for (background, no_color, expected) in [
+        ("15", false, "light"),
+        ("0", false, "dark"),
+        ("15", true, "mono"),
+    ] {
+        let caps = TerminalCaps::resolve(
+            |key| match key {
+                "SQUAD_THEME" => Some("../bad-theme".into()),
+                "COLORFGBG" => Some(background.into()),
+                "COLORTERM" => Some("truecolor".into()),
+                "NO_COLOR" if no_color => Some("1".into()),
+                _ => None,
+            },
+            false,
+            (80, 24).into(),
+        )
+        .unwrap();
+        let app = App::new(caps);
+        assert_eq!(app.theme.name(), expected);
+        assert!(
+            app.notice
+                .as_ref()
+                .unwrap()
+                .contains(&format!("Falling back to {expected}"))
+        );
+        assert!(!app.quit && !app.theme_manual);
+    }
+}
+
+#[test]
+fn grouped_menu_trail_icons_and_nine_choices_fit_and_stay_readable_in_every_theme_tier() {
+    use ratatui::{buffer::Buffer, layout::Rect};
+    use squad_tui::{
+        fx::{
+            ColorTier,
+            palette::{contrast_ratio, to_rgb},
+        },
+        theme::{Theme, data::BUILTINS},
+        widgets::menu::{Menu, OptionRow},
+    };
+    for (name, _, _) in BUILTINS {
+        for tier in [
+            ColorTier::TrueColor,
+            ColorTier::Indexed256,
+            ColorTier::Ansi16,
+        ] {
+            let theme = Theme::named(tier, name, std::path::Path::new("/unused")).unwrap();
+            let options = (0..9)
+                .map(|i| OptionRow {
+                    key: (b'a' + i) as char,
+                    label: format!("Option {i}"),
+                    compact_label: None,
+                    description: "A useful next step with its cost visible".into(),
+                    price: Some("free".into()),
+                    action: i,
+                })
+                .collect();
+            let mut menu = Menu::new(
+                (0..9).map(|i| format!("Result detail {i}")).collect(),
+                options,
+                8,
+            );
+            menu.groups = vec![(0, "Keep going".into()), (7, "Finish".into())];
+            menu.icons = (0..9)
+                .map(|i| {
+                    (
+                        (b'a' + i) as char,
+                        if i == 0 { "💣".into() } else { "✎".into() },
+                    )
+                })
+                .collect();
+            menu.trail = Some("Suggested path: Plan → Attack → Patch → Write the PRD".into());
+            menu.hint = "↑/↓ choose · Enter keep\nEsc leave · Ctrl+C exit".into();
+            menu.selected = 2;
+            let mut buffer = Buffer::empty(Rect::new(0, 0, 80, 24));
+            menu.render(buffer.area, &mut buffer, &theme, false);
+            theme.palette.finish_buffer(&mut buffer);
+            let text = buffer
+                .content
+                .iter()
+                .map(|c| c.symbol())
+                .collect::<String>();
+            for i in 0..9 {
+                assert!(
+                    text.contains(&format!("Option {i}")),
+                    "{name}/{tier:?}: {text}"
+                );
+            }
+            for label in ["Suggested path:", "Keep going", "Finish", "Esc leave"] {
+                assert!(text.contains(label), "{name}/{tier:?}: missing {label}");
+            }
+            for cell in &buffer.content {
+                if cell.symbol().chars().any(char::is_alphanumeric) {
+                    assert!(
+                        contrast_ratio(to_rgb(cell.fg).unwrap(), to_rgb(cell.bg).unwrap()) + 1e-8
+                            >= 4.5,
+                        "{name}/{tier:?}: {:?}",
+                        cell.symbol()
+                    );
+                }
+            }
+        }
+    }
+}

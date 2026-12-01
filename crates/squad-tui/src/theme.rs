@@ -121,7 +121,7 @@ impl Theme {
     pub fn border(&self) -> Style {
         self.rule()
     }
-    /// The highlighted row of a list. Reverse video survives every colour tier.
+    /// Semantic tags, headings and trail text share the active palette.
     pub fn role_style(&self, role: &str) -> Style {
         if self.palette.legacy {
             return match role {
@@ -135,6 +135,7 @@ impl Theme {
         }
         Style::default().fg(self.palette.semantic(role))
     }
+    /// The highlighted row of a list. Reverse video survives every colour tier.
     pub fn selected(&self) -> Style {
         Style::default().add_modifier(Modifier::REVERSED)
     }

@@ -27,6 +27,21 @@ pub enum Action {
     Back,
 }
 impl Action {
+    pub fn icon(self) -> &'static str {
+        match self {
+            Self::BlowUp => "💣",
+            Self::Nancy => "!",
+            Self::Patch => "✎",
+            Self::Forge => "⚒",
+            Self::Prd => "▤",
+            Self::Rematch => "↻",
+            Self::Ask => "?",
+            Self::Models => "⚙",
+            Self::Save => "↓",
+            Self::Leave => "→",
+            Self::Back => "←",
+        }
+    }
     pub fn suffix(self) -> &'static str {
         match self {
             Self::BlowUp => "blown-up",
@@ -503,10 +518,10 @@ impl App {
                 Err(message) => result.error = Some(message),
             }
         }
-        if let Err(message) = self.persist_plan_chains() {
-            if let Some(result) = &mut self.now_what.result {
-                result.error = Some(message);
-            }
+        if let Err(message) = self.persist_plan_chains()
+            && let Some(result) = &mut self.now_what.result
+        {
+            result.error = Some(message);
         }
         self.rebuild_now_what();
         if !visible {
@@ -625,7 +640,7 @@ impl App {
         if good && result.saved.is_some() {
             options.push(row(
                 'b',
-                "Blow it up 💣",
+                "Blow it up",
                 "Everyone attacks the plan; keep the holes that survive",
                 price(Action::BlowUp),
                 Action::BlowUp,
@@ -793,6 +808,26 @@ impl App {
             .unwrap_or(0);
         let mut menu = Menu::new(title, options, exit);
         menu.groups = vec![(0, "Keep going".into()), (finish, "Finish".into())];
+        menu.icons = menu
+            .options
+            .iter()
+            .map(|row| (row.key, row.action.icon().to_owned()))
+            .collect();
+        menu.trail = Some(format!(
+            "Suggested path: {}",
+            if !good {
+                "Recover → Review result → Write the PRD"
+            } else if is_prd {
+                "PRD → Attack → Revise the PRD"
+            } else {
+                match menu.options[selected].action {
+                    Action::Prd => "Patched plan → Write the PRD",
+                    Action::Patch => "Findings → Patch → Write the PRD",
+                    Action::BlowUp => "Plan → Attack → Patch → Write the PRD",
+                    _ => "Review result → Rematch → Write the PRD",
+                }
+            }
+        ));
         menu.selected = selected;
         menu.hint="↑/↓ j/k · number/letter · Enter · Esc leave\n$ / @ / F1 / palette: normal prompt; result kept".into();
         self.guided.screen = None;

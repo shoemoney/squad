@@ -604,6 +604,7 @@ impl Palette {
             let quiet = self.semantic("dim_text");
             let selection = self.selection().unwrap();
             let mut cache = HashMap::new();
+            let mut text_cache = HashMap::new();
             for cell in &mut buffer.content {
                 // Explicit selection colours are already mapped. Reverse styles must also
                 // retain a readable pair when their foreground becomes the background.
@@ -617,6 +618,26 @@ impl Palette {
                         cell.bg = bg;
                     }
                     cell.fg = *cache.entry(cell.fg).or_insert_with(|| self.adapt(cell.fg));
+                    // A border swatch is allowed 3:1; if cached syntax or a custom
+                    // role shares that swatch, ordinary letters still need 4.5:1.
+                    if cell.symbol().chars().any(char::is_alphanumeric) {
+                        let pair = (cell.fg, cell.bg);
+                        cell.fg = *text_cache.entry(pair).or_insert_with(|| {
+                            if contrast_ratio(to_rgb(pair.0).unwrap(), to_rgb(pair.1).unwrap())
+                                + 1e-8
+                                < TEXT_CONTRAST
+                            {
+                                data.emitted(
+                                    pair.0,
+                                    self.tier,
+                                    &[data.color("background"), data.color("surface")],
+                                    TEXT_CONTRAST,
+                                )
+                            } else {
+                                pair.0
+                            }
+                        });
+                    }
                 }
                 if cell.modifier.contains(Modifier::DIM) {
                     cell.modifier.remove(Modifier::DIM);

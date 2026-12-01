@@ -277,18 +277,20 @@ impl App {
         H::Composer
     }
 
-    pub fn new(caps: TerminalCaps) -> Self {
+    pub fn new(mut caps: TerminalCaps) -> Self {
         let clock = SystemClock::default();
         let theme = crate::theme::Theme::with_mode(caps.color, caps.theme);
         let (theme, theme_notice) = if let Some(name) = &caps.theme_name {
             match crate::theme::Theme::named(caps.color, name, &crate::theme::data::config_dir()) {
                 Ok(theme) => (theme, None),
-                Err(error) => (
-                    crate::theme::Theme::with_mode(caps.color, crate::fx::ThemeMode::Dark),
-                    Some(format!(
-                        "{error} · Falling back to dark. /theme chooses another; Esc returns."
-                    )),
-                ),
+                Err(error) => {
+                    caps.theme_auto = true;
+                    let notice = format!(
+                        "{error} · Falling back to {}. /theme chooses another; Esc returns.",
+                        theme.name()
+                    );
+                    (theme, Some(notice))
+                }
             }
         } else {
             (theme, None)
