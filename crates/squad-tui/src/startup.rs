@@ -89,19 +89,7 @@ impl StartupScreen {
     pub fn new(config: &SquadConfig) -> Self {
         Self {
             notice: None,
-            free: config
-                .agents
-                .iter()
-                .filter(|a| a.model.ends_with(":free"))
-                .map(|a| a.nick.to_string())
-                .chain(
-                    config
-                        .judge
-                        .model
-                        .ends_with(":free")
-                        .then(|| "judge".to_owned()),
-                )
-                .collect(),
+            free: Vec::new(),
             catalog_status: None,
             saved: peek_saved_line(),
             setup: false,
@@ -311,7 +299,11 @@ impl StartupScreen {
                     theme.quiet_chrome(),
                 ),
             };
-            let badge = crate::wizard::free_badge(theme, free);
+            let badge = if free || matches!(result, Some(Ok(_))) {
+                crate::wizard::free_badge(theme, free)
+            } else {
+                Span::raw("    ")
+            };
             rows.push(Line::from(vec![
                 Span::raw("  [ ] "),
                 Span::styled(
@@ -507,6 +499,44 @@ pub async fn wait<T>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn free_slug_has_no_tier_until_resolved_and_request_fee_is_paid() {
+        let root = tempfile::tempdir().unwrap();
+        let options = squad_protocol::config::LoadOptions {
+            env_file: Some("/dev/null".into()),
+            working_dir: root.path().into(),
+            config_dir: None,
+            data_dir: Some(root.path().into()),
+            default_data_dir: root.path().into(),
+        };
+        let mut config = SquadConfig::load_with_env(
+            &options,
+            &std::collections::BTreeMap::from([("OPENROUTER_API_KEY".into(), "synthetic".into())]),
+        )
+        .unwrap();
+        config.agents.truncate(1);
+        config.agents[0].model = "vendor/model:free".into();
+        let nick = config.agents[0].nick.to_string();
+        let mut screen = StartupScreen::new(&config);
+        let mut buffer = ratatui::buffer::Buffer::empty(Rect::new(0, 0, 80, 24));
+        screen.render(buffer.area, &mut buffer, Duration::ZERO);
+        let text: String = buffer.content.iter().map(|c| c.symbol()).collect();
+        assert!(!text.contains("FREE") && !text.contains("PAID"), "{text}");
+        let free = squad_protocol::pricing_is_free(
+            &serde_json::json!({"prompt":"0", "completion":"0", "request":"0.01"}),
+        );
+        assert!(!free);
+        screen.update(SeatProgress {
+            nick,
+            free,
+            result: Ok("answered".into()),
+        });
+        buffer.reset();
+        screen.render(buffer.area, &mut buffer, Duration::ZERO);
+        let text: String = buffer.content.iter().map(|c| c.symbol()).collect();
+        assert!(text.contains("PAID") && !text.contains("FREE"), "{text}");
+    }
+
     #[test]
     fn startup_checklist() {
         let mut screen = StartupScreen {
