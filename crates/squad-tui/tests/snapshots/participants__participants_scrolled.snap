@@ -2,15 +2,15 @@
 source: crates/squad-tui/tests/participants.rs
 expression: "screen(80, 12, 12)"
 ---
+24.5 tok/s · q2
+persona_3_with_a_very_long_name · 4.7
+replying
+7 wins, 2 losses
+24.5 tok/s · q2
 persona_4_with_a_very_long_name · 4.7
-live W7 L2
-24.5 tok/s · q2
-persona_5_with_a_very_long_name · 4.7
-live W7 L2
-24.5 tok/s · q2
-persona_6_with_a_very_long_name · 4.7
-live W7 L2
+replying
+7 wins, 2 losses
 24.5 tok/s · q2
 
 
-+5 more · scroll
++7 more · scroll

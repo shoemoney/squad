@@ -5,26 +5,26 @@ expression: output
  SQUAD   /   main   ·   many minds, one room
 $0.42 ▰▒▱▱▱▱▱▱ $2.00 · pending $0.16 · remaining $1.42
 claude · claude-opus │  Trust starts with a receipt. Give one writer ownership of the durable log. A token is a preview; a committed
-idle W0 L0           │  answer is a promise.
-n/a tok · n/a        │  ```rust
-fable · claude-fable │  commit(outcome).await?;
-idle W0 L0           │  acknowledge(receipt);
-n/a tok · n/a        │  Recovery should replay facts, never repeat side effects.
-openai · gpt-sol-lat
-idle W0 L0           │fable · complete
-n/a tok · n/a        │  I picture a quiet control room: the coloured rails, one clear draft, and room to think. Let the models disagree
-gemini · 4-neon      │  without making the person fight the interface. Motion should explain a change, then get out of the way.
-idle W0 L0
-n/a tok · n/a        │openai · complete
-grok · grok-latest   │  Make the contract executable. Typed requests enter one validated parser; a bounded scheduler prioritizes keyboard
-idle W0 L0           │  input. Keep provisional tokens separate from final outcomes.
-n/a tok · n/a        │  • Preserve rejected drafts
-muse · muse-wonder   │  • Deduplicate by message and attempt
-idle W0 L0           │  • Measure latency during twelve simultaneous streams
-n/a tok · n/a
-perplexity · sonar-p │gemini · complete
-idle W0 L0           │  The interesting failure is a restart between commit and acknowledgement. Give each operation an identity and
-n/a tok · n/a        │  return its original receipt on retry. Then test the same history at every interruption point. A reliable room
+ready                │  answer is a promise.
+fable · claude-fable │  ```rust
+ready                │  commit(outcome).await?;
+openai · gpt-sol-lat │  acknowledge(receipt);
+ready                │  Recovery should replay facts, never repeat side effects.
+gemini · 4-neon
+ready                │fable · complete
+grok · grok-latest   │  I picture a quiet control room: the coloured rails, one clear draft, and room to think. Let the models disagree
+ready                │  without making the person fight the interface. Motion should explain a change, then get out of the way.
+muse · muse-wonder
+ready                │openai · complete
+perplexity · sonar-p │  Make the contract executable. Typed requests enter one validated parser; a bounded scheduler prioritizes keyboard
+ready                │  input. Keep provisional tokens separate from final outcomes.
+                     │  • Preserve rejected drafts
+                     │  • Deduplicate by message and attempt
+                     │  • Measure latency during twelve simultaneous streams
+
+                     │gemini · complete
+                     │  The interesting failure is a restart between commit and acknowledgement. Give each operation an identity and
+                     │  return its original receipt on retry. Then test the same history at every interruption point. A reliable room
                      │  makes recovery boring, even when its models are surprising.
 
                      │grok · complete
@@ -41,6 +41,6 @@ n/a tok · n/a        │  return its original receipt on retry. Then test the s
                      │  Check time-sensitive claims against primary sources. Keep source URLs beside the answer so the reader can inspect
                      │  the evidence and its date.
 
-─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 > @all your question…  ·  F1 help
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

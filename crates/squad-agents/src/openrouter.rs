@@ -477,7 +477,11 @@ impl OpenRouterClient {
             body.extend_from_slice(&chunk);
         }
         let value: Value = serde_json::from_slice(&body).unwrap_or(Value::Null);
-        if status == 400 && model_not_found(&value) {
+        self.provider_error(status, &value)
+    }
+
+    fn provider_error(&self, status: u16, value: &Value) -> TransportError {
+        if status == 400 && model_not_found(value) {
             return TransportError::ModelNotFound;
         }
         let Some(message) = value.pointer("/error/message").and_then(Value::as_str) else {
@@ -659,12 +663,15 @@ impl OpenRouterClient {
             .await
             .map_err(|_| TransportError::MalformedEvent)?;
         if let Some(error) = value.get("error") {
-            return Err(TransportError::Provider(
-                error
-                    .get("code")
-                    .and_then(Value::as_u64)
-                    .and_then(|n| u16::try_from(n).ok()),
-            ));
+            let code = error
+                .get("code")
+                .and_then(Value::as_u64)
+                .and_then(|n| u16::try_from(n).ok());
+            // Some providers encode a failed call inside a successful HTTP response.
+            // Keep its sanitized reason, just as for a non-success HTTP response.
+            return Err(code.map_or(TransportError::Provider(None), |code| {
+                self.provider_error(code, &value)
+            }));
         }
         Ok(value)
     }
@@ -1037,6 +1044,28 @@ mod tests {
         assert!(!text.contains("header-secret"));
         assert!(!text.contains('\u{1b}'));
         assert!(!error.retryable());
+    }
+
+    #[tokio::test]
+    async fn embedded_provider_error_keeps_its_reason_and_redacts_credentials() {
+        use wiremock::{
+            Mock, MockServer, ResponseTemplate,
+            matchers::{method, path},
+        };
+        let server = MockServer::start().await;
+        Mock::given(method("POST")).and(path("/chat/completions"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({"error":{"code":503,"message":"Model overloaded; Bearer fixture-secret\u{1b}"}})))
+            .expect(1).mount(&server).await;
+        let client =
+            OpenRouterClient::new(&format!("{}/", server.uri()), "fixture-secret").unwrap();
+        let error = client
+            .ping("fixture/model", 16, None, Duration::from_secs(5))
+            .await
+            .unwrap_err();
+        assert_eq!(error.http_status(), Some(503));
+        assert!(error.to_string().contains("Model overloaded"));
+        assert!(!error.to_string().contains("fixture-secret"));
+        assert!(!error.to_string().contains('\u{1b}'));
     }
 
     #[tokio::test(start_paused = true)]

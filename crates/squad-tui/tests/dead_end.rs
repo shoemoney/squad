@@ -599,10 +599,10 @@ fn first_run_screens_stay_readable_and_honest_in_mono_and_at_both_sizes() {
             for needle in [
                 "FREE",
                 "PAID",
-                "✓ ok",
+                "✓ answered",
                 "✗ not found",
                 "○ needs credits",
-                "Selected 1 of 12 (maximum 12)",
+                "1 ticked. You can tick up to 12.",
                 "Save and open",
             ] {
                 assert!(

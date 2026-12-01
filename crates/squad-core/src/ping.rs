@@ -39,12 +39,30 @@ pub enum FailureKind {
     TimedOut,
     /// A paid model that was not checked because paid checks were not approved.
     NotChecked,
+    CheckBlocked,
+    Connection,
+    Overloaded,
+    Unavailable,
+    Rejected,
+    BadResponse,
     Other,
 }
 impl FailureKind {
     /// Read the kind back from a result's detail text, which always opens with it.
     pub fn from_detail(d: &str) -> Self {
-        if d.starts_with("rate limited") {
+        if d.starts_with("budget/accounting refused") {
+            Self::CheckBlocked
+        } else if d.starts_with("connection failed") {
+            Self::Connection
+        } else if d.starts_with("overloaded") {
+            Self::Overloaded
+        } else if d.starts_with("temporarily unavailable") {
+            Self::Unavailable
+        } else if d.starts_with("request rejected") {
+            Self::Rejected
+        } else if d.starts_with("bad response") {
+            Self::BadResponse
+        } else if d.starts_with("rate limited") {
             Self::Busy
         } else if d.starts_with("no access; needs credits") {
             Self::NeedsCredits
@@ -63,13 +81,19 @@ impl FailureKind {
     /// Two or three words for a table cell.
     pub fn short(self) -> &'static str {
         match self {
-            Self::Busy => "busy",
+            Self::Busy => "request limit",
             Self::NoAccess => "no access",
             Self::NeedsCredits => "needs credits",
             Self::NotFound => "not found",
             Self::TimedOut => "timed out",
             Self::NotChecked => "not checked",
-            Self::Other => "error",
+            Self::CheckBlocked => "check blocked",
+            Self::Connection => "cannot connect",
+            Self::Overloaded => "model overloaded",
+            Self::Unavailable => "unavailable now",
+            Self::Rejected => "request rejected",
+            Self::BadResponse => "unreadable reply",
+            Self::Other => "no reason given",
         }
     }
     /// One true sentence about what happened, with no instruction in it.
@@ -77,22 +101,64 @@ impl FailureKind {
         match self {
             Self::Busy => "OpenRouter says this model is busy (rate limited) right now.",
             Self::NoAccess => "OpenRouter would not let your key use this model.",
-            Self::NeedsCredits => "OpenRouter says your account needs credits.",
+            Self::NeedsCredits => {
+                "OpenRouter requires account credits for these requests, free models included."
+            }
             Self::NotFound => "OpenRouter has no model by this name any more.",
             Self::TimedOut => "The model did not answer in time.",
             Self::NotChecked => "Paid models were not checked, so nothing is known about this one.",
-            Self::Other => "OpenRouter returned an error for this model.",
+            Self::CheckBlocked => {
+                "Squad blocked this check. Run squad doctor to check your budget and saved data."
+            }
+            Self::Connection => "Could not reach OpenRouter. Check your connection, then retry.",
+            Self::Overloaded => "Overloaded right now. Wait a minute, then retry.",
+            Self::Unavailable => "Temporarily unavailable. Wait a minute, then retry.",
+            Self::Rejected => "Request rejected. Choose another model or check your key.",
+            Self::BadResponse => "The answer could not be read. Retry or choose another model.",
+            Self::Other => "OpenRouter gave no reason. Retry or choose another model.",
         }
     }
     /// Only a busy provider is worth retrying unchanged; the rest need a different choice.
     pub fn temporary(self) -> bool {
-        matches!(self, Self::Busy | Self::TimedOut)
+        matches!(
+            self,
+            Self::Busy | Self::TimedOut | Self::Overloaded | Self::Unavailable
+        )
     }
 }
 impl PingResult {
     /// `None` when the model answered.
     pub fn failure(&self) -> Option<FailureKind> {
         (!self.ok).then(|| FailureKind::from_detail(&self.detail))
+    }
+    pub fn short_reason(&self) -> String {
+        if self.failure() == Some(FailureKind::Other)
+            && let Some((_, tail)) = self.detail.split_once("(code ")
+            && let Some((code, _)) = tail.split_once(')')
+            && code.chars().all(|c| c.is_ascii_digit())
+        {
+            return format!("no reason ({code})");
+        }
+        self.failure()
+            .map_or_else(|| "answered".into(), |k| k.short().into())
+    }
+    pub fn explanation(&self) -> String {
+        if self.detail.contains("negative account balance") {
+            return "OpenRouter blocks all models, free ones included, while your account balance is negative. Add credits.".into();
+        }
+        if self.failure() == Some(FailureKind::Other)
+            && self.detail.starts_with("OpenRouter gave no reason")
+        {
+            return format!(
+                "{}. Retry or choose another model.",
+                self.detail
+                    .split(';')
+                    .next()
+                    .unwrap_or("OpenRouter gave no reason")
+            );
+        }
+        self.failure()
+            .map_or_else(|| "Answered".into(), |kind| kind.sentence().into())
     }
     pub fn line(&self) -> String {
         format!(
@@ -124,19 +190,63 @@ impl PingReport {
         )
     }
 }
-fn reason(error: &TransportError) -> &'static str {
-    match error.http_status() {
+/// Classify sanitized transport or resolver text without displaying provider payloads or IDs.
+pub fn failure_detail(status: Option<u16>, text: &str) -> String {
+    let lower = text.to_ascii_lowercase();
+    let reason = match status {
+        Some(402) if lower.contains("negative") => {
+            "no access; needs credits: negative account balance blocks all models, free ones included"
+        }
         Some(402) => "no access; needs credits on your OpenRouter account",
-        Some(429) => "rate limited (not a broken model); wait and retry, or use another model",
         Some(401 | 403) => "no access; check your OpenRouter key and model access",
         Some(404) => "not found; OpenRouter has no model with this name",
-        _ => match error {
-            TransportError::ModelNotFound => "not found; OpenRouter has no model with this name",
-            TransportError::Deadline
-            | TransportError::FirstTokenTimeout { .. }
-            | TransportError::IdleTimeout => "timed out; retry or choose another model",
-            _ => "provider error; retry or choose another model",
-        },
+        Some(429) => "rate limited; wait a minute, then retry",
+        _ if lower.contains("overload") || lower.contains("capacity") => {
+            "overloaded; wait a minute, then retry"
+        }
+        _ if lower.contains("timed out")
+            || lower.contains("timeout")
+            || lower.contains("deadline")
+            || lower.contains("produced no output for")
+            || lower.contains("sent no provider activity for")
+            || status == Some(408)
+            || status == Some(504) =>
+        {
+            "timed out; retry or choose another model"
+        }
+        Some(503) => "temporarily unavailable; wait a minute, then retry",
+        _ if lower.contains("temporarily unavailable") => {
+            "temporarily unavailable; wait a minute, then retry"
+        }
+        Some(400 | 422) => "request rejected; choose another model or check your key",
+        _ if lower.contains("reject") => "request rejected; choose another model or check your key",
+        _ if lower.contains("malformed")
+            || lower.contains("empty")
+            || lower.contains("bad response") =>
+        {
+            "bad response; retry or choose another model"
+        }
+        _ => {
+            return status.map_or_else(
+                || "OpenRouter gave no reason; retry or choose another model".into(),
+                |code| {
+                    format!(
+                        "OpenRouter gave no reason (code {code}); retry or choose another model"
+                    )
+                },
+            );
+        }
+    };
+    reason.into()
+}
+fn reason(error: &TransportError) -> String {
+    match error {
+        TransportError::ModelNotFound => failure_detail(Some(404), ""),
+        TransportError::Provider(code) => failure_detail(*code, ""),
+        TransportError::Network | TransportError::RequestNotSent | TransportError::Disconnected => {
+            "connection failed; check your connection, then retry".into()
+        }
+        _ => failure_detail(error.http_status(), &format!("{error:?}")),
     }
 }
 
@@ -237,21 +347,19 @@ pub async fn check(
                                 result.detail = format!("ok ({} ms)",result.latency_ms);
                                 let endpoint = cache_scope(config); let id = model.id.clone();
                                 cache_store.save(&endpoint,&id,now,&content)?;
-                            } else { result.detail = "provider error (empty answer); retry or choose another model".into(); }
+                            } else { result.detail = "bad response (empty answer); retry or choose another model".into(); }
                         }
-                        Err(error) => result.detail = reason(&error).into(),
+                        Err(error) => result.detail = reason(&error),
                     }
                 }
             }
         } else {
-            result.detail = match seat.probes.iter().rev().find_map(|p|p.error.as_deref()) {
-                Some(s) if s.contains("402") => "no access; needs credits on your OpenRouter account",
-                Some(s) if s.contains("429") => "rate limited (not a broken model); wait and retry",
-                Some(s) if s.contains("401") || s.contains("403") => "no access; check your OpenRouter key",
-                Some(s) if s.contains("Deadline") || s.contains("Timeout") => "timed out; retry resolution",
-                Some(s) if !s.contains("404") => "provider error; retry resolution",
-                _ => "not found; OpenRouter has no model with this name",
-            }.into();
+            let text = seat.probes.iter().rev().find_map(|p| p.error.as_deref()).unwrap_or("not found");
+            let status = [400, 401, 402, 403, 404, 408, 422, 429, 500, 502, 503, 504]
+                .into_iter().find(|code| text.contains(&code.to_string()));
+            result.detail = if status.is_none() && text.contains("not found") {
+                "not found; OpenRouter has no model with this name".into()
+            } else { failure_detail(status, text) };
         }
         // A forced failure invalidates any earlier pass; failures never become cache entries.
         if !result.ok {
@@ -333,5 +441,44 @@ mod tests {
         ] {
             assert_eq!(super::visible_content(&value), None);
         }
+    }
+}
+
+#[cfg(test)]
+mod plain_failure_tests {
+    use super::*;
+    #[test]
+    fn classifies_status_and_provider_reason_without_leaking_payloads() {
+        for (status, message, kind) in [
+            (
+                503,
+                "Model overloaded: private/model",
+                FailureKind::Overloaded,
+            ),
+            (503, "Unavailable", FailureKind::Unavailable),
+            (400, "Rejected", FailureKind::Rejected),
+            (504, "Deadline", FailureKind::TimedOut),
+            (502, "Malformed response", FailureKind::BadResponse),
+            (502, "", FailureKind::Other),
+            (
+                402,
+                "Account balance is negative",
+                FailureKind::NeedsCredits,
+            ),
+        ] {
+            let detail = failure_detail(Some(status), message);
+            assert_eq!(FailureKind::from_detail(&detail), kind, "{detail}");
+            assert!(!detail.contains("private/model"));
+            if kind == FailureKind::Other {
+                assert!(detail.contains("OpenRouter gave no reason (code 502)"));
+            }
+            if status == 402 {
+                assert!(
+                    detail
+                        .contains("negative account balance blocks all models, free ones included")
+                );
+            }
+        }
+        assert!(!failure_detail(Some(402), "Insufficient credits").contains("negative"));
     }
 }

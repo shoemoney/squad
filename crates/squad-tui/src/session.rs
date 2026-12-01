@@ -812,14 +812,8 @@ impl Session {
         } else if let Some(pick) = self.pick.as_ref().filter(|p| p.request.contest_id == id) {
             status = LifecycleStatus::HumanWaiting;
             format!(
-                "Choose {}: {}",
-                pick.request.required_picks,
-                pick.request
-                    .eligible
-                    .iter()
-                    .map(|n| format!("@{n}"))
-                    .collect::<Vec<_>>()
-                    .join(" ")
+                "Choose {} @names from the answers above; Enter sends, Esc cancels.",
+                pick.request.required_picks
             )
         } else {
             contest_status::command("/stop").into()

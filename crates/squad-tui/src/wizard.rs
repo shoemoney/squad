@@ -141,6 +141,26 @@ pub fn render_key_themed(
     status: &str,
     tone: Tone,
 ) {
+    render_key_at(
+        theme,
+        area,
+        buffer,
+        length,
+        status,
+        tone,
+        "~/.config/squad/.env",
+    );
+}
+
+pub fn render_key_at(
+    theme: &Theme,
+    area: Rect,
+    buffer: &mut Buffer,
+    length: usize,
+    status: &str,
+    tone: Tone,
+    path: &str,
+) {
     let body = frame(
         theme,
         area,
@@ -211,9 +231,10 @@ pub fn render_key_themed(
         y += used + 1;
     }
     if y < body.bottom() {
-        Paragraph::new(
-            "Your key stays on this computer. Nothing is saved until you finish choosing models.",
-        )
+        Paragraph::new(format!(
+            "Saved only after you choose models, where only you can read it:\n{}",
+            crate::startup::wrap_path(path, usize::from(body.width))
+        ))
         .style(theme.quiet_chrome())
         .wrap(Wrap { trim: false })
         .render(Rect::new(body.x, y, body.width, body.bottom() - y), buffer);
@@ -251,6 +272,9 @@ pub fn render_scan_consent(theme: &Theme, area: Rect, buffer: &mut Buffer, estim
             ratatui::text::Span::styled("(billed)", theme.quiet_chrome()),
         ]),
         ratatui::text::Line::styled(estimate.to_owned(), theme.warning()),
+        ratatui::text::Line::from(
+            "Change it: quit, then run SQUAD_DAILY_MAX_USD=5 squad (sets $5/day).",
+        ),
         ratatui::text::Line::from(""),
         ratatui::text::Line::styled(
             "No paid model is called unless you choose a.",
@@ -269,6 +293,7 @@ pub struct Picker {
     pub selected: usize,
     pub message: String,
     pub free_only: bool,
+    pub reply_prices: std::collections::BTreeMap<String, f64>,
     top: Cell<usize>,
 }
 impl Picker {
@@ -331,6 +356,7 @@ impl Picker {
             selected,
             message: String::new(),
             free_only,
+            reply_prices: Default::default(),
             top: Cell::new(0),
         }
     }
@@ -364,9 +390,8 @@ impl Picker {
                 self.message.clear();
             } else {
                 self.message = match result.failure() {
-                    Some(FailureKind::NeedsCredits | FailureKind::NotChecked) => {
-                        "That model is paid and cannot be used yet. Tick one of the others.".into()
-                    }
+                    Some(FailureKind::NeedsCredits) => result.explanation(),
+                    Some(FailureKind::NotChecked) => "That paid model was not checked. Press r, then a to include it.".into(),
                     _ => "That model did not answer, so it cannot be ticked. Tick one that did, or press r to check again."
                         .into(),
                 };
@@ -422,15 +447,10 @@ impl Picker {
         if self.results.iter().any(|r| r.free && r.ok) {
             footer.push(("f", "All free"));
         }
+        if self.count() > 0 {
+            footer.push(("Enter", "Save and open"));
+        }
         footer.extend([
-            (
-                "Enter",
-                if self.count() == 0 {
-                    "Tick models first"
-                } else {
-                    "Save and open"
-                },
-            ),
             ("r", "Retry scan"),
             ("Esc", "Back"),
             ("q", "Quit"),
@@ -527,6 +547,29 @@ impl Picker {
         if !self.message.is_empty() {
             bottom.push(Line::styled(self.message.clone(), theme.warning()));
         }
+        if paid_n > 0 {
+            let total: f64 = self
+                .candidates
+                .iter()
+                .zip(&self.checked)
+                .filter(|(c, tick)| **tick && !c.free)
+                .filter_map(|(c, _)| self.reply_prices.get(&c.nick))
+                .sum();
+            let missing = self
+                .candidates
+                .iter()
+                .zip(&self.checked)
+                .any(|(c, tick)| *tick && !c.free && !self.reply_prices.contains_key(&c.nick));
+            bottom.push(Line::raw(format!(
+                "Ticked replies: about ${total:.3}{}; 500 input + 500 output tokens each.",
+                if missing { " + unpriced models" } else { "" }
+            )));
+        } else if self.candidates.iter().any(|c| !c.free) {
+            bottom.push(Line::styled(
+                "Prices per reply: 500 input + 500 output tokens (about 375 words each).",
+                theme.quiet_chrome(),
+            ));
+        }
         let bottom_rows = Paragraph::new(bottom.clone())
             .wrap(Wrap { trim: false })
             .line_count(body.width) as u16;
@@ -586,43 +629,23 @@ impl Picker {
                 .filter(|(i, _)| i.is_some())
                 .count();
         let more_below = top + list_height < total;
-        let at_limit = count >= MAX_MEMBERS;
-        let left = format!("Selected {count} of {MAX_MEMBERS} (maximum {MAX_MEMBERS})");
-        let hint = if at_limit {
-            " · untick one to add another"
-        } else {
-            ""
-        };
-        let range = if total > list_height {
-            format!(
-                "showing {}–{} of {}{}{}",
-                rows_first + 1,
-                rows_last,
-                self.candidates.len(),
-                if top > 0 { " ▲" } else { "" },
-                if more_below { " ▼" } else { "" }
-            )
-        } else {
-            String::new()
-        };
-        let mut summary = vec![Span::styled(
-            left.clone(),
+        let mut summary = format!("{count} ticked. You can tick up to {MAX_MEMBERS}.");
+        if more_below {
+            summary.push_str(&format!(
+                " {} more models below ↓",
+                self.candidates.len() - rows_last
+            ));
+        } else if rows_first > 0 {
+            summary.push_str(&format!(" {rows_first} more models above ↑"));
+        }
+        bottom[summary_index] = Line::styled(
+            summary,
             if count == 0 {
                 theme.error()
             } else {
                 theme.chrome()
             },
-        )];
-        let mut used = left.width();
-        if !hint.is_empty() && used + hint.width() + 3 + range.width() <= width {
-            summary.push(Span::styled(hint, theme.quiet_chrome()));
-            used += hint.width();
-        }
-        if !range.is_empty() && used + 3 + range.width() <= width {
-            summary.push(Span::raw(" ".repeat(width - used - range.width())));
-            summary.push(Span::styled(range, theme.quiet_chrome()));
-        }
-        bottom[summary_index] = Line::from(summary);
+        );
         Paragraph::new(bottom).wrap(Wrap { trim: false }).render(
             Rect::new(body.x, body.y + list_height as u16, body.width, bottom_rows),
             buffer,
@@ -646,12 +669,12 @@ impl Picker {
     /// The status cell for a row: a symbol and a short word, so colour is never the only cue.
     fn status_cell(&self, theme: &Theme, r: &PingResult) -> (String, Style) {
         match r.failure() {
-            None => ("✓ ok".into(), theme.success()),
+            None => ("✓ answered".into(), theme.success()),
             Some(FailureKind::Busy) => ("✗ busy".into(), theme.warning()),
             Some(kind @ (FailureKind::NeedsCredits | FailureKind::NotChecked)) => {
                 (format!("○ {}", kind.short()), theme.quiet_chrome())
             }
-            Some(kind) => (format!("✗ {}", kind.short()), theme.error()),
+            Some(_) => (format!("✗ {}", r.short_reason()), theme.error()),
         }
     }
 
@@ -673,6 +696,16 @@ impl Picker {
             .clone()
             .filter(|n| !n.trim().is_empty())
             .unwrap_or_else(|| maker(&c.id));
+        let note = if !c.free {
+            self.reply_prices.get(&c.nick).map_or_else(
+                || "price unavailable; retry scan".into(),
+                |price| format!("about ${price:.3} per reply"),
+            )
+        } else if r.failure().is_some() {
+            r.explanation()
+        } else {
+            note
+        };
         let selected = i == self.selected;
         let mut spans = vec![
             Span::raw(format!(
@@ -717,7 +750,7 @@ impl Picker {
         };
         let first = Line::from(vec![
             Span::styled(c.nick.clone(), theme.author(&c.nick, self.selected)),
-            Span::styled(format!("  {}", c.id), theme.quiet_chrome()),
+            Span::styled(format!("  OpenRouter ID: {}", c.id), theme.quiet_chrome()),
         ]);
         // One true sentence per kind that fits a single row at 80 columns, with the step that
         // helps: here the next step is always in this picker (untick, tick another, r).
@@ -730,9 +763,7 @@ impl Picker {
                     .unwrap_or_default(),
                 r.latency_ms
             ),
-            Some(FailureKind::NeedsCredits) => {
-                "Paid, and this key has no credits. Add some at openrouter.ai/credits.".into()
-            }
+            Some(FailureKind::NeedsCredits) => r.explanation(),
             Some(FailureKind::NotChecked) => {
                 "Paid, not checked yet. Press r, then a, to include paid models.".into()
             }
@@ -748,9 +779,7 @@ impl Picker {
             Some(FailureKind::TimedOut) => {
                 "No answer in time. Leave it unticked, or press r to check again.".into()
             }
-            Some(FailureKind::Other) => {
-                "OpenRouter returned an error. Leave it unticked, or press r to retry.".into()
-            }
+            Some(_) => r.explanation(),
         };
         let style = match r.failure() {
             None => Style::default(),
@@ -815,10 +844,8 @@ impl Picker {
         let answered_check = checked
             .iter()
             .filter(|r| {
-                !matches!(
-                    r.failure(),
-                    Some(FailureKind::NeedsCredits | FailureKind::NotChecked)
-                )
+                r.failure() != Some(FailureKind::NotChecked)
+                    && !(r.failure() == Some(FailureKind::NeedsCredits) && !r.price_known)
             })
             .count();
         if self.candidates.is_empty() {
@@ -861,7 +888,8 @@ impl Picker {
         for r in &checked {
             if let Some(kind) = r.failure()
                 && !kinds.contains(&kind)
-                && !matches!(kind, FailureKind::NeedsCredits | FailureKind::NotChecked)
+                && kind != FailureKind::NotChecked
+                && !(kind == FailureKind::NeedsCredits && !r.price_known)
             {
                 kinds.push(kind);
             }
@@ -879,7 +907,15 @@ impl Picker {
                     if n == 1 { "it" } else { "them" }
                 )
             } else {
-                format!("{n} {noun}: {}. {}", kind.short(), kind.sentence())
+                format!(
+                    "{n} {noun}: {}. {}",
+                    kind.short(),
+                    checked
+                        .iter()
+                        .find(|r| r.failure() == Some(*kind))
+                        .map(|r| r.explanation())
+                        .unwrap_or_default()
+                )
             };
             lines.push(Line::styled(sentence, theme.error()));
         }

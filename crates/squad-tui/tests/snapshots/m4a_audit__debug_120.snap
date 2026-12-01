@@ -5,14 +5,14 @@ expression: debug
  SQUAD   /   main   ·   many minds, one room
 Free · paid requests disabled · request limits apply
 alpha                ╭ Diagnostics ────────────────────────────────────────────────────────────────────────────────────╮
-idle W0 L0           │ Diagnostics · Esc / q / F12 close · draws 23 · feed 41                                          │
-n/a tok · n/a        │ draws = frames · feed = events · max_feed_batch = peak events per tick                          │
-beta                 │                                                                                                 │
-idle W0 L0           │ draws 23                                                                                        │
-n/a tok · n/a        │ feed_items 41                                                                                   │
-gamma                │ max_feed_batch 17                                                                               │
-idle W0 L0           │                                                                                                 │
-n/a tok · n/a        │                                                                                                 │
+ready                │ Diagnostics · Esc / q / F12 close · draws 23 · feed 41                                          │
+beta                 │ draws = frames · feed = events · max_feed_batch = peak events per tick                          │
+ready                │                                                                                                 │
+gamma                │ draws 23                                                                                        │
+ready                │ feed_items 41                                                                                   │
+                     │ max_feed_batch 17                                                                               │
+                     │                                                                                                 │
+                     │                                                                                                 │
                      │                                                                                                 │
                      │                                                                                                 │
                      │                                                                                                 │
@@ -30,7 +30,7 @@ Next: Write @all and a question, then press Enter.
 
 
 Esc close
-─ Input · To squad · quotes 0 ───────────────────────────────────────────────────────────────────────────── line 10/10 ─
+─ Input · To squad ──────────────────────────────────────────────────────────────────────────────────────── line 10/10 ─
 > line 1
   line 2
   line 3

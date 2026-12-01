@@ -5,26 +5,26 @@ expression: output
  SQUAD   /   main   ·   many minds, one room
 $1.57 ▰▰▰▰▰▰▱▱ $2.00 · pending $0.10 · remaining $0.33
 claude · claude-opus │  Opening: protect the human loop. A durable answer is useful only if the person can still type while all models
-idle W1 L0           │  stream. Drain a bounded feed batch, paint the newest prepared rows, and service input first. Put a measurable
-n/a tok · n/a        │  latency target in the contract.
+ready                │  stream. Drain a bounded feed batch, paint the newest prepared rows, and service input first. Put a measurable
+1 win, 0 losses      │  latency target in the contract.
 fable · claude-fable │  Round 2 · @claude
-idle W0 L0           │  Your scheduling contract is necessary, but what does it preserve after a crash? Keep transient deltas outside the
-n/a tok · n/a        │  authoritative log. The reducer must replace previews with committed outcomes by message and attempt, so a
-openai · gpt-sol-lat │  reconnect cannot turn one answer into three copies.
-idle W0 L1           │  Round 2 · @openai
-n/a tok · n/a        │  Agreed on identities. Now test the hostile path: a long code fence, a resize, and a delayed verdict while twelve
-gemini · 4-neon      │  replies arrive. Cache Markdown blocks, virtualize visible rows, and reserve a frame deadline. Correct recovery and
-idle W0 L0           │  responsive presentation should share one test harness.
-n/a tok · n/a        │  Round 3 · @claude
-grok · grok-latest   │  Closing: start with one source of truth. Commit receipts, usage, and final outcomes atomically. Replay
-idle W0 L0           │  reconstructs the room without replaying celebrations. I accept the input-first scheduler as part of the delivery
-n/a tok · n/a        │  contract: durability is the foundation, and latency is how people experience it.
-muse · muse-wonder   │  Round 3 · @openai
-idle W0 L0           │  Closing: make both promises observable. Track commit receipts and p99 draw time in the same rehearsal. Fail the
-n/a tok · n/a        │  release if either regresses. Keep the writer small, keep input immediate, and let a deterministic demo prove the
-perplexity · sonar-p │  product before a real provider is connected.
-idle W0 L0           │  /save · /export debate · F7 details
-n/a tok · n/a
+ready                │  Your scheduling contract is necessary, but what does it preserve after a crash? Keep transient deltas outside the
+openai · gpt-sol-lat │  authoritative log. The reducer must replace previews with committed outcomes by message and attempt, so a
+ready                │  reconnect cannot turn one answer into three copies.
+0 wins, 1 loss       │  Round 2 · @openai
+gemini · 4-neon      │  Agreed on identities. Now test the hostile path: a long code fence, a resize, and a delayed verdict while twelve
+ready                │  replies arrive. Cache Markdown blocks, virtualize visible rows, and reserve a frame deadline. Correct recovery and
+grok · grok-latest   │  responsive presentation should share one test harness.
+ready                │  Round 3 · @claude
+muse · muse-wonder   │  Closing: start with one source of truth. Commit receipts, usage, and final outcomes atomically. Replay
+ready                │  reconstructs the room without replaying celebrations. I accept the input-first scheduler as part of the delivery
+perplexity · sonar-p │  contract: durability is the foundation, and latency is how people experience it.
+ready                │  Round 3 · @openai
+                     │  Closing: make both promises observable. Track commit receipts and p99 draw time in the same rehearsal. Fail the
+                     │  release if either regresses. Keep the writer small, keep input immediate, and let a deterministic demo prove the
+                     │  product before a real provider is connected.
+                     │  /save · /export debate · F7 details
+
                      │╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
                      ││VERDICT                                                                                                             │
                      ││Winner: @claude                                                                                                     │
@@ -41,6 +41,6 @@ n/a tok · n/a
 
 debate · Complete · Winner: @claude
 /save · /export debate · F7 details · Esc dismiss
-─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 > @all your question…  ·  F1 help
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -48,6 +48,18 @@ pub fn tidy_path(path: &std::path::Path) -> String {
     }
 }
 
+/// Wrap at directory separators; never split a path component in the middle.
+pub fn wrap_path(path: &str, width: usize) -> String {
+    let mut lines = vec![String::new()];
+    for part in path.split_inclusive('/') {
+        if lines.last().unwrap().width() + part.width() > width && !lines.last().unwrap().is_empty()
+        {
+            lines.push(String::new());
+        }
+        lines.last_mut().unwrap().push_str(part);
+    }
+    lines.join("\n")
+}
 /// The one line that says the key was saved, where, and who can read it.
 pub fn saved_line(path: &std::path::Path) -> String {
     let who = if cfg!(unix) {
@@ -55,7 +67,11 @@ pub fn saved_line(path: &std::path::Path) -> String {
     } else {
         ""
     };
-    format!("Key and members saved to {}{who}.", tidy_path(path))
+    format!(
+        "Key and members saved to:\n{}\n{}",
+        tidy_path(path),
+        who.trim_start_matches(". ")
+    )
 }
 
 /// Setup calls this once after it writes the file; the next screens show the line once.
@@ -84,6 +100,7 @@ pub struct StartupScreen {
     /// Drawn as step 2 of the first-run setup rather than as a room opening.
     setup: bool,
     theme: Theme,
+    judge_model: String,
 }
 impl StartupScreen {
     pub fn new(config: &SquadConfig) -> Self {
@@ -93,6 +110,7 @@ impl StartupScreen {
             catalog_status: None,
             saved: peek_saved_line(),
             setup: false,
+            judge_model: config.judge.model.clone(),
             theme: crate::wizard::setup_theme(None),
             seats: config
                 .agents
@@ -208,22 +226,8 @@ impl StartupScreen {
             })
             .sum();
         let free_line = usize::from(!self.free.is_empty());
-        let fixed =
-            2 + status_height + usize::from(status_height > 0) + self.seats.len() + free_line;
-        let mode = if usize::from(body.height) >= fixed + 6 {
-            squad_core::banner::BannerMode::Compact
-        } else {
-            squad_core::banner::BannerMode::Off
-        };
-        let banner = squad_core::banner::render("SQUAD", width, mode);
-        let mut lines: Vec<Line<'_>> = banner
-            .lines
-            .into_iter()
-            .map(|l| Line::styled(l, theme.chrome()))
-            .collect();
-        if !lines.is_empty() {
-            lines.push(Line::from(""));
-        }
+        // The frame title is the header throughout setup, regardless of list height.
+        let mut lines: Vec<Line<'_>> = Vec::new();
         let done = self.answered();
         lines.push(Line::from(vec![
             Span::styled(
@@ -263,7 +267,11 @@ impl StartupScreen {
         if status_height > 0 {
             y += 1;
         }
-        let nick_width = 14;
+        let judge_name = squad_protocol::roster::picker_candidates()
+            .iter()
+            .find(|c| c.id == self.judge_model)
+            .map_or_else(|| "judge".to_owned(), |c| format!("judge ({})", c.nick));
+        let nick_width = 14.max(judge_name.width());
         let mut rows = Vec::new();
         for (slot, StartupSeat { nick, result }) in self.seats.iter().enumerate() {
             let free = self.free.contains(nick);
@@ -284,9 +292,19 @@ impl StartupScreen {
                     ("✓", theme.success(), said, Style::default())
                 }
                 Some(Err(reason)) => {
+                    // Use the same classifier as the finished report, without displaying raw payloads.
                     let kind = squad_core::ping::FailureKind::from_detail(reason);
-                    // Provider errors can contain raw model IDs. Keep row summaries human-facing.
-                    let said = kind.short().to_owned();
+                    let said = if kind == squad_core::ping::FailureKind::Other
+                        && reason.starts_with("OpenRouter gave no reason")
+                    {
+                        reason
+                            .split(';')
+                            .next()
+                            .unwrap_or("OpenRouter gave no reason")
+                            .to_owned()
+                    } else {
+                        kind.short().to_owned()
+                    };
                     ("✗", theme.error(), said, theme.error())
                 }
                 None => (
@@ -304,7 +322,17 @@ impl StartupScreen {
             rows.push(Line::from(vec![
                 Span::raw("  [ ] "),
                 Span::styled(
-                    format!("{:nick_width$} ", fit_nick(nick, nick_width)),
+                    format!(
+                        "{:nick_width$} ",
+                        fit_nick(
+                            &if nick == "judge" {
+                                judge_name.clone()
+                            } else {
+                                nick.clone()
+                            },
+                            nick_width
+                        )
+                    ),
                     theme.author(nick, slot),
                 ),
                 badge,
@@ -542,6 +570,7 @@ mod tests {
             catalog_status: None,
             saved: None,
             setup: false,
+            judge_model: String::new(),
             theme: crate::wizard::setup_theme(None),
             seats: vec![
                 StartupSeat {
@@ -593,6 +622,7 @@ mod tests {
                 "Key and members saved to ~/.config/squad/.env. Only you can read it.".into(),
             ),
             setup: true,
+            judge_model: String::new(),
             theme: crate::wizard::setup_theme(None),
             seats: ["ernie", "super", "judge"]
                 .into_iter()
@@ -674,6 +704,7 @@ pub enum Recovery {
     Continue,
     ChooseModels,
     Quit,
+    Interrupted,
 }
 
 pub fn render_ping_failure(
@@ -719,27 +750,42 @@ pub fn render_ping_failure_themed(
         )),
         Line::raw(""),
     ];
-    let mut kinds = Vec::new();
+    let mut groups = Vec::new();
     for model in report.models.iter().filter(|m| !m.ok) {
-        if let Some(kind) = model.failure()
-            && !kinds.contains(&kind)
-        {
-            kinds.push(kind);
+        if let Some(kind) = model.failure() {
+            let group = (kind, model.explanation());
+            if !groups.contains(&group) {
+                groups.push(group);
+            }
         }
     }
-    let compact = kinds.len() * 2 + 6 + usize::from(can_continue) + usize::from(credits)
+    let compact = groups.len() * 2 + 6 + usize::from(can_continue) + usize::from(credits)
         > usize::from(body.height);
-    for kind in kinds {
-        let names: Vec<_> = report
+    for (kind, explanation) in groups {
+        let mut names: Vec<_> = report
             .models
             .iter()
-            .filter(|m| m.failure() == Some(kind))
-            .map(|m| m.nick.as_str())
+            .filter(|m| m.failure() == Some(kind) && m.explanation() == explanation)
+            .map(|m| {
+                if m.nick == "judge" {
+                    format!(
+                        "the judge ({})",
+                        report
+                            .models
+                            .iter()
+                            .find(|c| c.nick != "judge" && c.model == m.model)
+                            .map_or("separate model", |c| c.nick.as_str())
+                    )
+                } else {
+                    m.nick.clone()
+                }
+            })
             .collect();
+        names.sort_by_key(|name| !name.starts_with("the judge ("));
         if !compact {
             lines.push(Line::from(vec![
                 Span::styled(format!("{}: ", kind.short()), theme.error()),
-                Span::raw(kind.sentence()),
+                Span::raw(explanation.clone()),
             ]));
         }
         let mut shown = names.len();
@@ -750,7 +796,27 @@ pub fn render_ping_failure_themed(
                 String::new()
             };
             let prefix = if compact {
-                format!("{}: ", kind.short())
+                format!(
+                    "{} ({}): ",
+                    if kind == FailureKind::Other {
+                        explanation
+                            .split(". Retry")
+                            .next()
+                            .unwrap_or("OpenRouter gave no reason")
+                            .to_owned()
+                    } else {
+                        kind.short().to_owned()
+                    },
+                    if kind == FailureKind::Other {
+                        "retry"
+                    } else if kind.temporary() {
+                        "wait, retry"
+                    } else if kind == FailureKind::NeedsCredits {
+                        "add credits"
+                    } else {
+                        "change model"
+                    }
+                )
             } else {
                 "  ".into()
             };
@@ -888,7 +954,7 @@ pub async fn recover(
                     KeyCode::Esc if !help => (),
                     KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => {
                         return Ok((
-                            Recovery::Quit,
+                            Recovery::Interrupted,
                             StartupSession {
                                 guard,
                                 terminal,

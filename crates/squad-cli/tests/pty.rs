@@ -812,7 +812,8 @@ fn missing_key_starts_masked_wizard_and_quit_restores_terminal_without_saving() 
     assert!(!String::from_utf8_lossy(&pty.raw()).contains("offline-masked-value"));
     pty.send(b"\x1b");
     let status = pty.wait_exit();
-    assert_eq!(status.exit_code(), 130);
+    assert_eq!(status.exit_code(), 0);
+    assert!(pty.contents().contains("No setup changes were saved."));
     assert!(!root.path().join(".config/squad/.env").exists());
     let raw = pty.raw();
     assert!(last(&raw, b"\x1b[?1049h").is_some());
@@ -1303,7 +1304,7 @@ async fn wizard_free_path_and_room_picker_work_at_both_sizes() {
         pty.send(b"fixture-key\r");
         pty.wait_for("free model checklist", |s| {
             s.contains("Choose models")
-                && s.contains("smartest free one")
+                && s.contains("general chat and reasoning")
                 && s.contains("FREE")
                 && s.contains("need credits")
         });
@@ -1371,7 +1372,11 @@ async fn wizard_rejected_key_retries_and_quit_leaves_no_config() {
     pty.send(b"fixture-key\r");
     pty.wait_for("model picker", |s| s.contains("Choose models"));
     pty.send(b"q");
-    assert_eq!(pty.wait_exit().exit_code(), 130);
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert!(
+        pty.contents()
+            .contains("Run squad again when you are ready.")
+    );
     assert!(!root.path().join(".config/squad/.env").exists());
     let raw = pty.raw();
     let output = String::from_utf8_lossy(&raw);
@@ -1408,7 +1413,8 @@ async fn wizard_all_failed_picker_has_retry_back_and_quit() {
         s.contains("OpenRouter key") && s.contains("Nothing saved")
     });
     pty.send(b"\x1b");
-    assert_eq!(pty.wait_exit().exit_code(), 130);
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert!(pty.contents().contains("No setup changes were saved."));
     assert!(!root.path().join(".config/squad/.env").exists());
 }
 
@@ -1438,7 +1444,7 @@ async fn wizard_paid_scan_needs_consent_and_defaults_to_free_seats() {
         s.contains("Choose models") && s.contains("PAID")
     });
     pty.wait_for("free-only default selection", |s| {
-        s.contains("Selected 9 of 12") && s.contains("maximum 12")
+        s.contains("9 ticked.") && s.contains("tick up to 12")
     });
     assert_eq!(pty.contents().matches("[x]").count(), 9);
     onramp_capture("paid-default-free-only-80x24", &pty);
@@ -1487,7 +1493,8 @@ async fn wizard_paid_scan_needs_consent_and_defaults_to_free_seats() {
     quit.send(b"fixture-key\r");
     quit.wait_for("consent", |s| s.contains("Check paid models too"));
     quit.send(b"q");
-    assert_eq!(quit.wait_exit().exit_code(), 130);
+    assert_eq!(quit.wait_exit().exit_code(), 0);
+    assert!(quit.contents().contains("No setup changes were saved."));
     assert!(!fresh.path().join(".config/squad/.env").exists());
 }
 
@@ -1550,7 +1557,8 @@ async fn startup_ping_recovery_cases_at_both_sizes() {
                 assert_eq!(pty.wait_exit().exit_code(), 0);
             } else {
                 pty.send(b"q");
-                assert_eq!(pty.wait_exit().exit_code(), 130);
+                assert_eq!(pty.wait_exit().exit_code(), 0);
+                assert!(pty.contents().contains("Your saved settings were kept."));
             }
             assert!(pty.cooked());
         }
@@ -1756,7 +1764,11 @@ async fn foreground_browser_opener_does_not_block_wizard_quit() {
     .await
     .unwrap();
     pty.send(b"q");
-    assert_eq!(pty.wait_exit().exit_code(), 130);
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert!(
+        pty.contents()
+            .contains("Run squad again when you are ready.")
+    );
     assert!(pty.cooked());
     assert!(pidfile.exists());
     assert!(!root.path().join(".config/squad/.env").exists());

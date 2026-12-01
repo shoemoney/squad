@@ -8,7 +8,7 @@ pub const FREE_MODELS: &[Candidate] = &[
     Candidate {
         nick: "ernie",
         model: "baidu/ernie-5.5-flash-preview:free",
-        note: Some("smartest free one"),
+        note: Some("general chat and reasoning"),
     },
     Candidate {
         nick: "super",
@@ -18,12 +18,12 @@ pub const FREE_MODELS: &[Candidate] = &[
     Candidate {
         nick: "ultra",
         model: "nvidia/nemotron-3-ultra-550b-a55b:free",
-        note: Some("big popular open model"),
+        note: Some("large open model"),
     },
     Candidate {
         nick: "lightning",
         model: "nvidia/nemotron-3.5-lightning:free",
-        note: Some("open model, fast"),
+        note: Some("open model for chat"),
     },
     Candidate {
         nick: "gemma",
@@ -86,12 +86,12 @@ pub fn picker_candidates() -> Vec<PickerCandidate> {
 /// Built-in notes for paid defaults when discovery is unavailable.
 pub fn picker_note(id: &str) -> Option<&'static str> {
     match id.trim_start_matches('~') {
-        "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free" => Some("open model, small and fast"),
-        "google/gemma-4-26b-a4b-it:free" => Some("open model, smart"),
-        "anthropic/claude-opus-latest" => Some("strong general reasoning"),
+        "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free" => Some("small open model"),
+        "google/gemma-4-26b-a4b-it:free" => Some("open model for chat"),
+        "anthropic/claude-opus-latest" => Some("general reasoning"),
         "anthropic/claude-fable-latest" => Some("built for coding"),
         "openai/gpt-sol-latest" => Some("general chat and reasoning"),
-        "google/gemini-4-neon" => Some("reads images, quick replies"),
+        "google/gemini-4-neon" => Some("reads images and text"),
         "x-ai/grok-latest" => Some("general chat and reasoning"),
         "meta/muse-wonder" => Some("open model, creative writing"),
         "perplexity/sonar-pro-search" => Some("searches the web"),
