@@ -481,7 +481,12 @@ impl App {
         };
         let mut title = vec![headline, save_line, "Now what?".into()];
         if let Some(error) = &result.error {
-            title.push(error.clone());
+            let first = error.lines().next().unwrap_or(error);
+            let mut summary = first.chars().take(120).collect::<String>();
+            if first.chars().count() > 120 {
+                summary.push('…');
+            }
+            title.push(summary);
         }
         let mut options = vec![];
         let bytes = result.saved.as_ref().map_or(0, |s| s.markdown.len());

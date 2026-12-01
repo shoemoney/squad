@@ -360,3 +360,32 @@ fn failed_champion_reply_has_failure_wording_and_retries_the_same_action() {
     app.handle(key(KeyCode::Char('r')), std::time::Duration::ZERO);
     assert_eq!(app.now_what.confirmation, Some(Action::Ask));
 }
+
+#[test]
+fn a_long_failed_plan_cannot_push_the_menu_and_exit_off_screen() {
+    let mut app = app();
+    let mut result = plan(ContestKind::BlowItUp, LifecycleStatus::Failed);
+    result.saved = None;
+    result.can_save = false;
+    result.error = Some(format!(
+        "No partial result for {}",
+        "a very large pasted plan ".repeat(1000)
+    ));
+    app.now_what.result = Some(result);
+    app.rebuild_now_what();
+    let area = Rect::new(0, 0, 80, 24);
+    let mut buffer = Buffer::empty(area);
+    app.now_what.menu.as_ref().unwrap().render(
+        area,
+        &mut buffer,
+        &squad_tui::theme::Theme::new(ColorTier::NoColor),
+        false,
+    );
+    let text = buffer
+        .content
+        .iter()
+        .map(|c| c.symbol())
+        .collect::<String>();
+    assert!(text.contains("[q] Leave with what exists"));
+    assert!(text.contains("normal prompt; result kept"));
+}
