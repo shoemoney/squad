@@ -43,6 +43,9 @@ jobs:
       SQUAD_TEST_TIMEOUT_MULTIPLIER: ${{ matrix.os == 'ubuntu-latest' && github.event_name != 'pull_request' && vars.CI_LINUX_RUNNER != '' && '10' || '1' }}
     steps:
       - uses: actions/checkout@v4
+      - name: Bound self-hosted target storage before building
+        if: ${{ runner.environment == 'self-hosted' }}
+        run: bash scripts/prune-ci-target.sh
       - name: Install pinned toolchain and development tools
         run: |
           ./setup.sh --yes --no-build

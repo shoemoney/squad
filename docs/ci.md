@@ -126,6 +126,14 @@ Keep runner credential files private; do not include them in support archives.
 
 ## Completion deadlines under load
 
+Before compiling, self-hosted Rust CI and release artifact jobs run
+`scripts/prune-ci-target.sh`. It prints target usage and filesystem free space,
+then clears the target contents if usage exceeds 150 GB or free space is below
+100 GB (decimal units). The target directory itself, downloaded crates,
+toolchains and shared compiler cache are retained. Hosted runners are a no-op.
+The Linux target volume can therefore recover even after an interrupted job
+left artifacts behind.
+
 Self-hosted Rust and native setup jobs run `cargo clean --offline` in an
 `always()` cleanup step. This prunes the configured persistent target directory
 after success or failure while retaining downloaded crates, toolchains and the

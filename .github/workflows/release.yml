@@ -119,6 +119,9 @@ jobs:
         with:
           persist-credentials: false
           submodules: recursive
+      - name: Bound self-hosted target storage before building
+        if: ${{ runner.environment == 'self-hosted' }}
+        run: bash scripts/prune-ci-target.sh
       - name: Install Rust non-interactively if not already installed
         if: ${{ matrix.container }}
         run: |
