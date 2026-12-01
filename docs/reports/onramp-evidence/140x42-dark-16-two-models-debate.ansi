@@ -3,18 +3,18 @@
 [1m[38;2;224;130;90msuper · FREE        [0m [38;2;224;130;90m│[39m  CURRENT_TURN_nvidia/nemotron-3-ultra-550b-a55b:free
 [2midle W1 L0[0m           [38;2;224;130;90m│[39m  Round 7 · @super
 [2m28 tok · $0.000     [0m [38;2;224;130;90m│[39m  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
-[1m[38;2;167;139;250multra · FREE        [0m [38;2;224;130;90m│[39m  Round 8 · @super
-[2midle W0 L1[0m           [38;2;224;130;90m│[39m  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
-[2m28 tok · $0.000     [0m [38;2;224;130;90m│[39m  Round 8 · @ultra
-                     [38;2;224;130;90m│[39m  CURRENT_TURN_nvidia/nemotron-3-ultra-550b-a55b:free
+[1m[38;2;167;139;250multra · FREE        [0m [38;2;224;130;90m│[39m  Round 8 · @ultra
+[2midle W0 L1[0m           [38;2;224;130;90m│[39m  CURRENT_TURN_nvidia/nemotron-3-ultra-550b-a55b:free
+[2m28 tok · $0.000     [0m [38;2;224;130;90m│[39m  Round 8 · @super
+                     [38;2;224;130;90m│[39m  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
                      [38;2;224;130;90m│[39m  Round 9 · @ultra
                      [38;2;224;130;90m│[39m  CURRENT_TURN_nvidia/nemotron-3-ultra-550b-a55b:free
                      [38;2;224;130;90m│[39m  Round 9 · @super
                      [38;2;224;130;90m│[39m  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
-                     [38;2;224;130;90m│[39m  Round 10 · @ultra
-                     [38;2;224;130;90m│[39m  CURRENT_TURN_nvidia/nemotron-3-ultra-550b-a55b:free
                      [38;2;224;130;90m│[39m  Round 10 · @super
                      [38;2;224;130;90m│[39m  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
+                     [38;2;224;130;90m│[39m  Round 10 · @ultra
+                     [38;2;224;130;90m│[39m  CURRENT_TURN_nvidia/nemotron-3-ultra-550b-a55b:free
                      [38;2;224;130;90m│[39m  /save · /export debate · F7 details
                      [38;2;224;130;90m [39m
                      [38;2;224;130;90m│[1m[38;2;255;210;63m▾ Accepted verdict · @judge · baidu/ernie-5.5-flash-preview:free[0m

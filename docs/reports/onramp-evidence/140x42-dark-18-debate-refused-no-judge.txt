@@ -3,11 +3,11 @@ Free models: no charge
 super · FREE         │me · complete
 idle W0 L0           │  Compare designs @judge
 28 tok · $0.000
-lightning · FREE     │super · complete
-idle W0 L0           │  SOURCE_nvidia/nemotron-3.5-super-vl:free
+lightning · FREE     │lightning · complete
+idle W0 L0           │  SOURCE_nvidia/nemotron-3.5-lightning:free
 28 tok · $0.000
-                     │lightning · complete
-                     │  SOURCE_nvidia/nemotron-3.5-lightning:free
+                     │super · complete
+                     │  SOURCE_nvidia/nemotron-3.5-super-vl:free
 
                      │DEBATE
                      │  Failed

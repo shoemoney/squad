@@ -87,7 +87,7 @@
     "kind": "startup",
     "trial": 1,
     "condition": "baseline",
-    "seconds": 1.0068268349859864,
+    "seconds": 0.9561067160684615,
     "ping_requests": 0,
     "models_endpoint_requests": 1
   },
@@ -95,7 +95,7 @@
     "kind": "startup",
     "trial": 1,
     "condition": "cold",
-    "seconds": 1.3722176752053201,
+    "seconds": 1.3322994709014893,
     "ping_requests": 10,
     "models_endpoint_requests": 1
   },
@@ -103,7 +103,7 @@
     "kind": "startup",
     "trial": 1,
     "condition": "warm",
-    "seconds": 0.8689954541623592,
+    "seconds": 0.8627364130225033,
     "ping_requests": 0,
     "models_endpoint_requests": 1
   },
@@ -111,7 +111,7 @@
     "kind": "startup",
     "trial": 2,
     "condition": "baseline",
-    "seconds": 0.9894753301050514,
+    "seconds": 0.9934750190004706,
     "ping_requests": 0,
     "models_endpoint_requests": 1
   },
@@ -119,7 +119,7 @@
     "kind": "startup",
     "trial": 2,
     "condition": "cold",
-    "seconds": 1.297234560828656,
+    "seconds": 1.3724976449739188,
     "ping_requests": 10,
     "models_endpoint_requests": 1
   },
@@ -127,7 +127,7 @@
     "kind": "startup",
     "trial": 2,
     "condition": "warm",
-    "seconds": 0.8379704752005637,
+    "seconds": 0.8594766880851239,
     "ping_requests": 0,
     "models_endpoint_requests": 1
   },
@@ -135,7 +135,7 @@
     "kind": "startup",
     "trial": 3,
     "condition": "baseline",
-    "seconds": 1.0066360051278025,
+    "seconds": 0.9956889450550079,
     "ping_requests": 0,
     "models_endpoint_requests": 1
   },
@@ -143,7 +143,7 @@
     "kind": "startup",
     "trial": 3,
     "condition": "cold",
-    "seconds": 1.3801408160943538,
+    "seconds": 1.307961091864854,
     "ping_requests": 10,
     "models_endpoint_requests": 1
   },
@@ -151,7 +151,7 @@
     "kind": "startup",
     "trial": 3,
     "condition": "warm",
-    "seconds": 0.8638860650826246,
+    "seconds": 0.845949178095907,
     "ping_requests": 0,
     "models_endpoint_requests": 1
   },
@@ -159,7 +159,7 @@
     "kind": "startup",
     "trial": 4,
     "condition": "baseline",
-    "seconds": 1.004295671125874,
+    "seconds": 0.9573718120809644,
     "ping_requests": 0,
     "models_endpoint_requests": 1
   },
@@ -167,7 +167,7 @@
     "kind": "startup",
     "trial": 4,
     "condition": "cold",
-    "seconds": 1.3770890920422971,
+    "seconds": 1.3348917809780687,
     "ping_requests": 10,
     "models_endpoint_requests": 1
   },
@@ -175,7 +175,7 @@
     "kind": "startup",
     "trial": 4,
     "condition": "warm",
-    "seconds": 0.8718282638583332,
+    "seconds": 0.8445936171337962,
     "ping_requests": 0,
     "models_endpoint_requests": 1
   }
