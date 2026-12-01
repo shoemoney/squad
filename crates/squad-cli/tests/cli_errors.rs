@@ -255,7 +255,7 @@ fn sessions_is_in_help_and_exit_hint_is_one_tidy_line() {
     let hint = squad_cli::sessions::exit_hint("0193abcd");
     assert_eq!(
         hint,
-        "Resume this session: squad -r 0193abcd · a bare squad starts a new one."
+        "Resume this session: squad -r 0193abcd · start a new session: squad."
     );
     assert!(!hint.contains('\n'));
     let ids = vec![

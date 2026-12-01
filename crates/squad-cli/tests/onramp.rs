@@ -1164,7 +1164,9 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
                 }
             }
             assert!(
-                !row.contains("✗ error") && !row.contains("Enter Tick models first"),
+                !row.contains("✗ error")
+                    && !row.contains("✗ busy")
+                    && !row.contains("Enter Tick models first"),
                 "Unhelpful status or action: {row}"
             );
             assert!(!row.contains("maker/m"), "Model ID outside detail: {row}");

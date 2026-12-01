@@ -286,7 +286,7 @@ class Capture:
         assert self.tm('display-message', '-p', '-t', 'evidence', '#{pane_width}x#{pane_height}').strip() == size
     def shot(self, name, reached=True, reason='', stable=True):
         text = self.wait(lambda t: bool(t.strip()), stable=stable)
-        for forbidden in ('✗ error', 'Tick models first', 'smartest free one', 'W0 L0', 'quotes 0'):
+        for forbidden in ('✗ error', '✗ busy', 'Tick models first', 'smartest free one', 'W0 L0', 'quotes 0'):
             if forbidden in text:
                 raise RuntimeError(f'Unhelpful wording in {name}: {forbidden}')
         if name in ('15-frame-01-key', '15-frame-04-room'):

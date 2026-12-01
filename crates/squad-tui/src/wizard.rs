@@ -670,7 +670,7 @@ impl Picker {
     fn status_cell(&self, theme: &Theme, r: &PingResult) -> (String, Style) {
         match r.failure() {
             None => ("✓ answered".into(), theme.success()),
-            Some(FailureKind::Busy) => ("✗ busy".into(), theme.warning()),
+            Some(FailureKind::Busy) => (format!("✗ {}", r.short_reason()), theme.warning()),
             Some(kind @ (FailureKind::NeedsCredits | FailureKind::NotChecked)) => {
                 (format!("○ {}", kind.short()), theme.quiet_chrome())
             }

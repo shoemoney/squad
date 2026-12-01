@@ -619,7 +619,7 @@ async fn at_all_hello_streams_replies_and_ctrl_c_restores_the_terminal() {
         .expect("one-line exit hint");
     let short = hint.split_whitespace().next().unwrap();
     assert!(short.len() >= 8 && session.id.starts_with(short), "{short}");
-    assert!(hint.contains("a bare squad starts a new one."), "{hint}");
+    assert!(hint.contains("start a new session: squad."), "{hint}");
     assert!(!terminal.contains("resume with:"));
     assert!(!terminal.contains("Router commit accepted"));
     for line in log.lines() {
