@@ -27,7 +27,11 @@ pub struct FakeOpenRouter {
 }
 impl FakeOpenRouter {
     pub async fn start() -> Self {
-        let server = MockServer::start().await;
+        // A dedicated listener opts out of wiremock's process-global pool, which
+        // otherwise retains one listener + Tokio reactor per peak concurrent
+        // fixture until process exit (not just until this fixture is dropped).
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let server = MockServer::builder().listener(listener).start().await;
         Mock::given(method("POST")).and(path("/api/v1/chat/completions"))
             .and(wiremock::matchers::body_partial_json(json!({"messages":[{"role":"user","content":"Answer with one word \"ping\"."}]})))
             .respond_with(ResponseTemplate::new(200).set_body_json(json!({"choices":[{"message":{"content":"Ping."}}],"usage":{"prompt_tokens":8,"completion_tokens":2,"total_tokens":10,"cost":0.0}})))

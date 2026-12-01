@@ -20,6 +20,14 @@ use std::{
 const WAIT: Duration = Duration::from_secs(30);
 const POLL: Duration = Duration::from_millis(15);
 
+fn wizard_config_path(home: &Path) -> std::path::PathBuf {
+    if cfg!(target_os = "macos") {
+        home.join("Library/Application Support/squad/.env")
+    } else {
+        home.join(".config/squad/.env")
+    }
+}
+
 struct Pty {
     child: Box<dyn Child + Send + Sync>,
     master: Option<Box<dyn MasterPty + Send>>,
@@ -77,15 +85,12 @@ impl Pty {
                 pixel_height: 0,
             })
             .unwrap();
-        let mut command = if extra.iter().any(|(key, _)| *key == "SQUAD_TEST_NO_CTTY") {
-            // No controlling terminal means master loss cannot be masked by the
-            // kernel delivering SIGHUP: exercise EOF/hangup detection itself.
-            let mut command = CommandBuilder::new("/usr/bin/python3");
-            command.args(["-c", "import os,signal,fcntl,termios,sys; signal.signal(signal.SIGHUP,signal.SIG_IGN); fcntl.ioctl(0,termios.TIOCNOTTY); signal.signal(signal.SIGHUP,signal.SIG_DFL); os.execv(sys.argv[1],sys.argv[1:])", env!("CARGO_BIN_EXE_squad")]);
-            command
-        } else {
-            CommandBuilder::new(env!("CARGO_BIN_EXE_squad"))
-        };
+        let mut command = CommandBuilder::new(env!("CARGO_BIN_EXE_squad"));
+        // portable-pty calls setsid before exec. Leave the slave connected to
+        // stdin/stdout but do not acquire it as the controlling terminal, so
+        // master loss exercises polling rather than a kernel-delivered SIGHUP.
+        // Unlike detaching with TIOCNOTTY, this also works on Darwin.
+        command.set_controlling_tty(!extra.iter().any(|(key, _)| *key == "SQUAD_TEST_NO_CTTY"));
         command.env_clear();
         if provider.is_some() {
             command.env("SQUAD_PING", "off");
@@ -813,7 +818,7 @@ fn missing_key_starts_masked_wizard_and_quit_restores_terminal_without_saving() 
     pty.send(b"\x1b");
     let status = pty.wait_exit();
     assert_eq!(status.exit_code(), 130);
-    assert!(!root.path().join(".config/squad/.env").exists());
+    assert!(!wizard_config_path(root.path()).exists());
     let raw = pty.raw();
     assert!(last(&raw, b"\x1b[?1049h").is_some());
     assert!(last(&raw, b"\x1b[?1049l").is_some());
@@ -1314,7 +1319,7 @@ async fn wizard_free_path_and_room_picker_work_at_both_sizes() {
         pty.send(b"\r");
         pty.wait_for("free room", |s| s.contains("FREE:") && s.contains("Input"));
         onramp_capture(&format!("free-room-{width}x{height}-{theme}"), &pty);
-        let config = root.path().join(".config/squad/.env");
+        let config = wizard_config_path(root.path());
         assert!(config.is_file());
         #[cfg(unix)]
         {
@@ -1372,7 +1377,7 @@ async fn wizard_rejected_key_retries_and_quit_leaves_no_config() {
     pty.wait_for("model picker", |s| s.contains("Choose models"));
     pty.send(b"q");
     assert_eq!(pty.wait_exit().exit_code(), 130);
-    assert!(!root.path().join(".config/squad/.env").exists());
+    assert!(!wizard_config_path(root.path()).exists());
     let raw = pty.raw();
     let output = String::from_utf8_lossy(&raw);
     assert!(!output.contains("bad-fixture-key") && !output.contains("fixture-key"));
@@ -1409,7 +1414,7 @@ async fn wizard_all_failed_picker_has_retry_back_and_quit() {
     });
     pty.send(b"\x1b");
     assert_eq!(pty.wait_exit().exit_code(), 130);
-    assert!(!root.path().join(".config/squad/.env").exists());
+    assert!(!wizard_config_path(root.path()).exists());
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -1447,7 +1452,7 @@ async fn wizard_paid_scan_needs_consent_and_defaults_to_free_seats() {
     pty.wait_for("free room after approved paid scan", |s| {
         s.contains("FREE:") && s.contains("Input")
     });
-    let saved = std::fs::read_to_string(root.path().join(".config/squad/.env")).unwrap();
+    let saved = std::fs::read_to_string(wizard_config_path(root.path())).unwrap();
     assert_eq!(
         saved
             .lines()
@@ -1488,7 +1493,7 @@ async fn wizard_paid_scan_needs_consent_and_defaults_to_free_seats() {
     quit.wait_for("consent", |s| s.contains("Check paid models too"));
     quit.send(b"q");
     assert_eq!(quit.wait_exit().exit_code(), 130);
-    assert!(!fresh.path().join(".config/squad/.env").exists());
+    assert!(!wizard_config_path(fresh.path()).exists());
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -1759,7 +1764,7 @@ async fn foreground_browser_opener_does_not_block_wizard_quit() {
     assert_eq!(pty.wait_exit().exit_code(), 130);
     assert!(pty.cooked());
     assert!(pidfile.exists());
-    assert!(!root.path().join(".config/squad/.env").exists());
+    assert!(!wizard_config_path(root.path()).exists());
 }
 
 #[path = "../../squad-agents/tests/support/offline/mod.rs"]

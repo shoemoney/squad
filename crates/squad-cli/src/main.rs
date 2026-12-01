@@ -2,6 +2,7 @@ mod cli;
 mod doctor;
 mod logging;
 mod paths;
+mod resource_limits;
 
 use cli::{Cli, Command};
 use squad_protocol::ErrorCode;
@@ -35,6 +36,7 @@ impl CliFailure {
 
 fn main() -> ExitCode {
     let cli = Cli::validated();
+    resource_limits::warn_if_low();
     let json = matches!(&cli.command, Some(Command::Send(args)) if args.json)
         || matches!(&cli.command, Some(Command::Sessions { json: true }));
     match run(cli) {

@@ -69,7 +69,7 @@ mock_pid=
 # shellcheck disable=SC2317,SC2329
 cleanup() {
     tmux -L "$sock" kill-server 2>/dev/null || true
-    if [[ -f $root/pids ]]; then xargs -r kill < "$root/pids" 2>/dev/null || true; fi
+    if [[ -s $root/pids ]]; then xargs kill < "$root/pids" 2>/dev/null || true; fi
     if [[ -n $mock_pid ]]; then kill "$mock_pid" 2>/dev/null || true; wait "$mock_pid" 2>/dev/null || true; fi
     rm -rf -- "$root"
 }
@@ -87,7 +87,10 @@ for ((i = 0; i < 400; i++)); do
 done
 $ready || { echo 'Fixture startup timed out' >&2; exit 1; }
 sed -e 's/^export //' -e "s/'//g" "$root/environment" > "$root/exports"
-[[ $fx == on ]] && sed -i '/^SQUAD_FX=/d' "$root/exports"
+if [[ $fx == on ]]; then
+    sed '/^SQUAD_FX=/d' "$root/exports" > "$root/exports.tmp"
+    mv "$root/exports.tmp" "$root/exports"
+fi
 mkdir -p "$root/home" "$root/data"
 
 cat > "$root/run-squad.sh" <<EOF

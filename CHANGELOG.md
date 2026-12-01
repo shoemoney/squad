@@ -8,6 +8,10 @@ All notable changes to Squad will be documented in this file, following
 
 ### 0.8.0 (unreleased)
 
+- Support Darwin terminal-loss fixtures without TIOCNOTTY, use native wizard config paths, and preserve the user's saved-plan directory spelling.
+- Fix BSD shell portability in the offline launcher and soak script; release provider fixture reactors at fixture teardown and warn about small open-file limits with a shell fix.
+- Document the macOS gate runner and its bounded reusable build cache.
+
 - Keep long rooms lighter by retaining at most 512 Markdown layouts and combining adjacent text with the same style. Older messages rebuild when visited; history, search and source anchors remain available.
 - Use at most four asynchronous worker threads by default on many-core machines, reducing spare allocator memory while keeping all members concurrent. `TOKIO_WORKER_THREADS` remains an explicit override.
 - Add offline memory-growth and terminal-timing checks, with pauses recorded when builds or low available RAM interrupt measurement.

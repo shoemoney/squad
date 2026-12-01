@@ -148,7 +148,9 @@ pub fn prepare(
         ));
     }
     let saved_result_path = if source_path.is_file() {
-        let source_path = source_path.canonicalize().map_err(|_| invalid())?;
+        // Keep the spelling the user supplied (including symlinked directories).
+        // Resolving /var to /private/var on macOS makes a saved path unfamiliar.
+        let source_path = source_path.to_path_buf();
         if !source_path
             .extension()
             .is_some_and(|e| e == "md" || e == "txt")
