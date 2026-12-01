@@ -5,24 +5,24 @@ expression: output
  SQUAD   /   main   ·   many minds, one room
 $1.57 ▰▰▰▰▰▰▱▱ $2.00 · pending $0.10 · remaining $0.33
 claude · claude- │  /save · /export debate · F7 details
-idle W1 L0
-fable · claude-f │╭────────────────────────────────────────────────────────────╮
-idle W0 L0       ││VERDICT                                                     │
-openai · gpt-sol ││Winner: @claude                                             │
-idle W0 L1       ││Weighted score                                              │
-gemini · 4-neon  ││claude 8.00 : 7.00 openai                                   │
-idle W0 L0       ││Round tally 24 : 21 · Judge: judge                          │
-grok · grok-late ││Decision                                                    │
-idle W0 L0       ││Durability wins the foundation; take bounded, input-first   │
-muse · muse-wond ││scheduling from the other proposal. Together they make a    │
-idle W0 L0       ││responsive room that survives restarts.                     │
-perplexity · son ││Takeaway · What to steal from the loser                     │
-idle W0 L0       ││• Bounded input-first scheduling                            │
-                 ││F7 Expand scores & reasons · Follow up with @judge          │
-                 │╰────────────────────────────────────────────────────────────╯
+ready
+1 win, 0 losses  │╭────────────────────────────────────────────────────────────╮
+fable · claude-f ││VERDICT                                                     │
+ready            ││Winner: @claude                                             │
+openai · gpt-sol ││Weighted score                                              │
+ready            ││claude 8.00 : 7.00 openai                                   │
+0 wins, 1 loss   ││Round tally 24 : 21 · Judge: judge                          │
+gemini · 4-neon  ││Decision                                                    │
+ready            ││Durability wins the foundation; take bounded, input-first   │
+grok · grok-late ││scheduling from the other proposal. Together they make a    │
+ready            ││responsive room that survives restarts.                     │
+muse · muse-wond ││Takeaway · What to steal from the loser                     │
+ready            ││• Bounded input-first scheduling                            │
+perplexity · son ││F7 Expand scores & reasons · Follow up with @judge          │
+ready            │╰────────────────────────────────────────────────────────────╯
 
 debate · Complete · Winner: @claude
 /save · /export debate · F7 details · Esc dismiss
-─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+─ Input · To squad ─────────────────────────────────────────────────────────────
 > @all your question…  ·  F1 help
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

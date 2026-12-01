@@ -652,7 +652,18 @@ impl Session {
     }
     fn set_error(&mut self, error: &ErrorPayload) {
         self.recovery_dismissed = false;
-        self.last_error = Some(crate::actions::notice_message(error.text.as_str()));
+        self.last_error = Some(if error.contest_id.is_some() {
+            format!(
+                "One call could not finish: {}. {}. F7 details.",
+                squad_core::contest_failure::reason(error),
+                error
+                    .work_id
+                    .map(|work| self.retry_next_action(work))
+                    .unwrap_or("the contest keeps its recorded results")
+            )
+        } else {
+            crate::actions::notice_message(error.text.as_str())
+        });
         self.error_payload = Some(error.clone());
         self.error_request = None;
         self.error_kind = None;
@@ -815,14 +826,8 @@ impl Session {
         } else if let Some(pick) = self.pick.as_ref().filter(|p| p.request.contest_id == id) {
             status = LifecycleStatus::HumanWaiting;
             format!(
-                "Choose {}: {}",
-                pick.request.required_picks,
-                pick.request
-                    .eligible
-                    .iter()
-                    .map(|n| format!("@{n}"))
-                    .collect::<Vec<_>>()
-                    .join(" ")
+                "Choose {} @names from the answers above; Enter sends, Esc cancels.",
+                pick.request.required_picks
             )
         } else {
             contest_status::command("/stop").into()
@@ -974,7 +979,11 @@ impl Session {
         let next = self.failure_next_step(work, error);
         let message = format!(
             "{}\n{next}",
-            crate::actions::notice_message(error.text.as_str()),
+            if error.contest_id.is_some() {
+                squad_core::contest_failure::reason(error)
+            } else {
+                crate::actions::notice_message(error.text.as_str())
+            },
         );
         let mut changed = Vec::new();
         for card in self
@@ -1021,6 +1030,7 @@ impl Session {
             match notice.code.as_str() {
                 "PROVIDER_LIMITS" => {
                     self.provider_limits.insert(work, notice.text.to_string());
+                    self.provider_retry.remove(&work);
                 }
                 "PROVIDER_RETRY" => {
                     self.provider_retry.insert(work, notice.text.to_string());
@@ -1524,7 +1534,16 @@ impl Session {
                     case.failure = Some(
                         w.error
                             .as_ref()
-                            .map(|e| e.text.to_string())
+                            .map(|e| {
+                                if w.contest_id.is_some() {
+                                    format!(
+                                        "No decision from this call: {}. F7 opens call details.",
+                                        squad_core::contest_failure::reason(e)
+                                    )
+                                } else {
+                                    e.text.to_string()
+                                }
+                            })
                             .unwrap_or_else(|| "Work ended before a ruling".into()),
                     );
                 }
@@ -1646,6 +1665,15 @@ impl Session {
                     .entry(e.contest_id)
                     .or_default()
                     .apply_payload(content);
+                if matches!(e.outcome, DebateTurnOutcome::Forfeit { .. })
+                    && self
+                        .error_payload
+                        .as_ref()
+                        .is_some_and(|error| error.work_id == Some(e.generation.work_id))
+                {
+                    // The durable entrant card now owns this outcome and its next action.
+                    self.dismiss_error();
+                }
             }
             EnvelopePayload::TournamentRanking(r) => {
                 cue = self
@@ -2531,6 +2559,7 @@ impl FakeRoom {
                 retry_action: None,
                 contest_id: None,
                 provider_status: None,
+                recovery: None,
                 provider_message: None,
             },
         }
@@ -2645,6 +2674,7 @@ impl FakeRoom {
             Actor::Me,
             EnvelopePayload::UserMessage(UserMessage {
                 input: UserMessageInput {
+                    tournament_entry_tokens: None,
                     message_id: question,
                     text: Text::new("@all How should we build a reliable agent room?").unwrap(),
                     quote: None,
@@ -3227,6 +3257,7 @@ impl RoomPort for FakeRoom {
                             retry_action: None,
                             contest_id: None,
                             provider_status: None,
+                            recovery: None,
                             provider_message: None,
                         },
                     };
@@ -3347,10 +3378,20 @@ impl Session {
             .provider_limits
             .iter()
             .filter(|(id, _)| active(id))
-            .map(|(_, text)| text.as_str())
-            .next()
-            .unwrap_or("Waiting for provider");
-        let line = format!("{elapsed}s {limits} · ▶ Wait · /stop");
+            .map(|(_, text)| text.lines().next().unwrap_or("waiting for provider"))
+            .min_by_key(|text| {
+                !(text.contains(": no response for ") || text.contains(": silent for "))
+            })
+            .unwrap_or("waiting for provider");
+        let line = if limits.contains(": no response for ") || limits.contains(": silent for ") {
+            format!("{limits} · /stop cancels")
+        } else {
+            format!(
+                "Working {}:{:02} · {limits} · ▶ Wait · /stop cancels",
+                elapsed / 60,
+                elapsed % 60
+            )
+        };
         let retry = self
             .provider_retry
             .iter()
@@ -3358,8 +3399,80 @@ impl Session {
             .map(|(_, text)| text.as_str())
             .next();
         Some(match retry {
-            Some(text) => format!("{text} /stop"),
+            Some(_) => "Retrying the model · ▶ Wait · /stop cancels · F7 details".into(),
             None => line,
         })
+    }
+}
+
+impl Session {
+    pub fn provider_limit_details(&self) -> String {
+        self.provider_limits
+            .iter()
+            .filter(|(id, _)| self.work_started.contains_key(id))
+            .map(|(id, text)| {
+                let who = self
+                    .work_states
+                    .get(id)
+                    .map(|(_, w)| w.target.to_string())
+                    .unwrap_or_else(|| "Model".into());
+                format!("{who}: {text}")
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+    pub fn contest_call_details(&self) -> String {
+        let mut recorded_limits = BTreeMap::new();
+        for event in &self.snapshot.events {
+            if let EnvelopePayload::SystemNotice(n) = &event.content
+                && n.code.as_str() == "PROVIDER_LIMITS"
+                && let Some(work) = n.work_id
+            {
+                recorded_limits.insert(
+                    work,
+                    n.text
+                        .as_str()
+                        .lines()
+                        .skip(1)
+                        .collect::<Vec<_>>()
+                        .join("\n"),
+                );
+            }
+        }
+        let mut lines: Vec<String> = recorded_limits
+            .into_iter()
+            .filter(|(_, text)| !text.is_empty())
+            .map(|(work, text)| {
+                let who = self
+                    .work_states
+                    .get(&work)
+                    .map(|(_, w)| w.target.to_string())
+                    .unwrap_or_else(|| "Model".into());
+                format!("{who} · recorded call limits: {text}")
+            })
+            .collect();
+        for event in &self.snapshot.events {
+            if let EnvelopePayload::WorkState(w) = &event.content
+                && w.contest_id.is_some()
+                && let Some(error) = &w.error
+            {
+                lines.push(format!(
+                    "{} · attempt {} · code {:?}{}: {}",
+                    w.target,
+                    w.attempt,
+                    error.code,
+                    error
+                        .provider_status
+                        .map(|s| format!(" (HTTP {s})"))
+                        .unwrap_or_default(),
+                    error.text
+                ));
+            }
+        }
+        lines
+            .into_iter()
+            .filter(|s| !s.is_empty())
+            .collect::<Vec<_>>()
+            .join("\n")
     }
 }

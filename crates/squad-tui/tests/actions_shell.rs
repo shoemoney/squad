@@ -45,6 +45,7 @@ async fn file_export_writes_core_text_and_preserves_existing_destination() {
         Actor::Me,
         EnvelopePayload::UserMessage(UserMessage {
             input: UserMessageInput {
+                tournament_entry_tokens: None,
                 message_id,
                 text: Text::new("@claude export fixture").unwrap(),
                 quote: None,

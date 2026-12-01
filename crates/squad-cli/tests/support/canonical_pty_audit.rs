@@ -225,7 +225,7 @@ async fn canonical_flow_commands_quotes_recall_search_regeneration_export_stop_a
     });
     pty.send(b"\r");
     pty.wait_for("attached quote", |screen| {
-        screen.contains("Quoted 1") || screen.contains("quotes 1")
+        screen.contains("Quoted 1") || screen.contains("1 quoted reply")
     });
     pty.wait_for("quote focuses composer", |screen| {
         screen.contains("INPUT ·") && screen.contains("type your follow-up")

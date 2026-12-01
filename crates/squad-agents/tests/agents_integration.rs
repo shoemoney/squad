@@ -497,7 +497,7 @@ async fn permanent_member_failure_is_reported_without_engine_transition_or_retry
     task.await.unwrap().unwrap();
     assert_eq!(server.captured_bodies().await.len(), 1);
     let requests = f.requests.lock().unwrap().clone();
-    assert!(requests.iter().any(|r| matches!(r, ExecutorRequest::Failed { error, .. } if error.code == ErrorCode::PROVIDER_ERROR && error.retry_action.is_some())));
+    assert!(requests.iter().any(|r| matches!(r, ExecutorRequest::Failed { error, .. } if error.code == ErrorCode::PROVIDER_ERROR && !error.retryable && error.retry_action.is_none())));
     assert!(
         !requests
             .iter()
@@ -542,7 +542,7 @@ async fn provider_http_error_status_and_message_reach_failure_record_without_sec
     assert_eq!(error.provider_status, Some(400));
     assert_eq!(
         error.text.as_str(),
-        "PROVIDER_ERROR (HTTP 400): Only one of \"reasoning.effort\" and \"reasoning.max_tokens\" can be specified"
+        "alice's provider rejected the request: Only one of \"reasoning.effort\" and \"reasoning.max_tokens\" can be specified"
     );
     let json = serde_json::to_string(&error).unwrap();
     assert!(json.contains("providerStatus") && json.contains("providerMessage"));
@@ -1311,7 +1311,24 @@ async fn first_output_timeout_announces_the_cause_before_a_paid_retry() {
         tokio::task::yield_now().await;
     }
     tokio::time::pause();
-    tokio::time::advance(Duration::from_secs(181)).await;
+    tokio::time::advance(Duration::from_secs(90)).await;
+    let warning_limit = std::time::Instant::now() + Duration::from_secs(5);
+    loop {
+        let warning = fixture.requests.lock().unwrap().iter().any(|r| matches!(r, ExecutorRequest::ProviderStatus { limits:true,text,.. } if text.as_str().contains("openai: no response for") && text.as_str().contains("stops at 180s")));
+        if warning {
+            break;
+        }
+        assert!(
+            std::time::Instant::now() < warning_limit,
+            "live silence warning missing"
+        );
+        tokio::task::yield_now().await;
+    }
+    assert!(
+        !task.is_finished(),
+        "warning must not shorten the enforced timeout"
+    );
+    tokio::time::advance(Duration::from_secs(91)).await;
     let wall_limit = std::time::Instant::now() + Duration::from_secs(5);
     loop {
         let has_notice = fixture

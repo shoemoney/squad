@@ -110,10 +110,7 @@ impl std::fmt::Display for RoomError {
 impl std::error::Error for RoomError {}
 impl From<StoreError> for RoomError {
     fn from(value: StoreError) -> Self {
-        let code = match &value {
-            StoreError::Domain(code, _) | StoreError::DomainOwned(code, _) => *code,
-            _ => ErrorCode::INTERNAL_ERROR,
-        };
+        let code = value.domain_code().unwrap_or(ErrorCode::INTERNAL_ERROR);
         Self::new(code, value.to_string())
     }
 }

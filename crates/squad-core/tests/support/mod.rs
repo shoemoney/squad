@@ -261,6 +261,7 @@ impl Fixture {
                     group,
                     id,
                     UserMessageInput {
+                        tournament_entry_tokens: None,
                         message_id: MessageId::from_event(id),
                         text: Text::new("@judge decide").unwrap(),
                         quote: Some(vec![quote]),

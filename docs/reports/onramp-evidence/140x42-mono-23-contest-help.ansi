@@ -1,0 +1,42 @@
+[2m SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
+Free models: no char[0;1m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓[0;2m
+[1mernie · FREE        [0;1m┃[0m [1mErrors and recovery[0m                                                                              [1m┃[2m
+[0;2mready               [0;1m┃[0m Wait for accounting to settle, or press Esc to dismiss this notice. Cost unknown: pending is a   [1m┃[0;2m
+[1msuper · FREE        [0;1m┃[0m held reserve, unknown counts calls without a final cost. Use /help participants for the budget   [1m┃[0;2m
+[1mthinking            [0;1m┃[0m terms before another run.                                                                        [1m┃[0;2m
+[1multra · FREE        [0;1m┃[0m Call limits                                                                                      [1m┃[0;2m
+[1mthinking            [0;1m┃[0m super: each model has up to 10 min                                                               [1m┃[0;2m
+[1mlightning · FREE    [0;1m┃[0m Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop    [1m┃[0;2m
+ready               [0;1m┃[0m after 90 s of silence. After a response: stop after 30 s without provider activity. Model        [1m┃[0;2m
+[1mgemma · FREE        [0;1m┃[0m cooldown can add up to 180 s per attempt.                                                        [1m┃[0;2mugh. The tournament
+ready               [0;1m┃[0m ultra: each model has up to 10 min                                                               [1m┃[0;2m
+[1mparticle · FREE     [0;1m┃[0m Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop    [1m┃[0;2m
+ready               [0;1m┃[0m after 90 s of silence. After a response: stop after 30 s without provider activity. Model        [1m┃[0;2m
+[1mflint · FREE        [0;1m┃[0m cooldown can add up to 180 s per attempt.                                                        [1m┃[0;2m
+ready               [0;1m┃[0m F7 opens call details; Esc closes help.                                                          [1m┃[0;2m
+[1mnano · FREE         [0;1m┃[0m /help: Open contextual help                                                                      [1m┃[0;2m
+ready               [0;1m┃[0m Read the diagnostic before retrying. Only failed ordinary replies that have not been retried     [1m┃[0;2m
+[1mgemma_26b · FREE    [0;1m┃[0m offer t; cancelled replies: send again (Up recalls it); contest work: wait while it runs, or     [1m┃[0;2m
+ready               [0;1m┃[0m rerun after it ends; /help lists recovery topics.                                                [1m┃[0;2m
+                    [0;1m┃[0m Tip: 401/403: key wrong or revoked; run squad doctor. Check OPENROUTER_API_KEY in the selected   [1m┃[0;2m
+                    [0;1m┃[0m --env-file (default .env) or environment.                                                        [1m┃[0;2m
+                    [0;1m┃[0m Tip: 429: rate limited; wait for any provider retry-after detail before retrying.                [1m┃[0;2m
+                    [0;1m┃[0m Tip: 5xx or network: temporary provider problem; retry or ask another member.                    [1m┃[0;2m
+                    [0;1m┃[0m Tip: Daily max: raise SQUAD_DAILY_MAX_USD and restart, or wait for tomorrow's reset.             [1m┃[0;2m
+                    [0;1m┃[0m Tip: Malformed contest output: wait while remaining work runs; rerun the contest command after   [1m┃[0;2m
+                    [0;1m┃[0m it ends.                                                                                         [1m┃[0;2m
+                    [0;1m┃[0m Tip: Pending is a held cost reserve. Unknown counts calls whose final cost has not arrived;      [1m┃[0;2m
+                    [0;1m┃[0m accounting settles later. Esc dismisses the accounting notice after current errors and other     [1m┃[0;2m
+                    [0;1m┃[0m overlays.                                                                                        [1m┃[0;2m
+                    [0;1m┃[0m [1mLocal keys[0m                                                                                       [1m┃[0;2m
+                    [0;1m┃[0m F1: Help                                                                                         [1m┃[0;2m
+                    [0;1m┃[0m F6: Focus                                                                                        [1m┃[0;2m
+                    [0;1m┃[0m Up: Previous                                                                                     [1m┃[0;2m
+                    [0;1m┃[0m Down: Next                                                                                       [1m┃[0;2m
+Working 0:08 · each [0;1m┃[0m t: Retry reply                                                                                   [1m┃[0;2m
+Next: Wait for accou[0;1m┃[0m g: Global keys                                                                                   [1m┃[0;2mwn counts calls
+without a final cost[0;1m┃[0m                                                                                                  [1m┃[0;2m
+Esc close           [0;1m┃[0m [2mTopics: Errors and recovery · / search · Tab index                                              [0m [1m┃[0;2m
+[1m─ Input · To squad [0;2m─[0;1m┃[0m [2m1-35 of 35 · end                                                                                [0m [1m┃[0;2m────────────────────
+> @all your question[0;1m┗[2m PgUp/PgDn scroll · Tab index · / search · g globals [0;1m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛[0;2m
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

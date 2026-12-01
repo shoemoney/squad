@@ -1,0 +1,90 @@
+v0.7.0 final integration stages (offline, dev3, 2026-12-01)
+
+Stage 1: fourth onramp wording pass, first push ed04bb8e.
+Pushed head c1f8e28e8c1732e0f62af863e51306c8466302b1.
+Default-parallel fmt/Clippy/workspace gate: 2596 passed, 0 failed, 14 ignored,
+366 summaries. Both setup scripts, shellcheck, evidence Python 4/0 and catalog
+Python 7/0 passed. Evidence 312/312 reached, 318 PNGs. No merge conflicts.
+Reviewed key/scan/free and paid picker/all-fail/free-room/quit captures at 80x24.
+No clipping found. README aligned with setup wording, prices and exit behaviour.
+
+Stage 2: context-fit/refusal first push fa09a526.
+Source merge aa59955b; changelog reconciliation b5b835b.
+Default-parallel fmt/Clippy/workspace gate: 2618 passed, 0 failed, 14 ignored,
+368 summaries. No assertions weakened or tests ignored.
+The first gate was externally interrupted by SIGTERM without a failed assertion;
+the complete successful gate ran in a separate process session (setsid), with
+unchanged default parallel test threads. Debug symbols disabled for disk/build
+cost, with debug assertions retained. CARGO_BUILD_JOBS=8 throughout.
+
+Conflicts: generated captures restored from verified stage 1, then regenerated;
+no captures hand-merged. The only source conflict was the no-judge evidence
+assertion: retain the context branch's numbered decision screen and options.
+README retained both branches; CHANGELOG has one 0.7.0 section with the context
+fixes in Fixed and the obsolete debate-refusal options corrected.
+
+Intentional branch test expectation changes: default tournament worst-case
+reservation $45.79 -> $43.27 with the same 1% tolerance; seven-entrant MCP cap
+$3 -> $4 since corrected reserve is $3.107671, preserving forecast < cap < worst
+case assertions. Existing tiny-cap refusals remain. No-judge screen tests now
+require selected numbered model/edit/cancel choices and the retained draft.
+The transport audit still requires 11 records and remains in its isolated binary.
+
+Stage 2 remaining checks passed: both setup scripts, shellcheck, evidence Python
+4/0, catalog Python 7/0. Regenerated evidence: 312/312 reached, 318 PNGs;
+owned tmux and xterm gone and fixture reaped. Reviewed regenerated 80x24
+no-judge decision, catalog fallback, consent, paid picker, all-fail and free room;
+no clipping or conflicting wording found.
+
+Stage 3: wording second push 829d390d (source 4dbc6663).
+Merge 17c1f531 retained context recovery and appended immediate forfeit publishing.
+Conflicts: CHANGELOG retained both entries; tournaments.rs retained both appended
+function groups. Clippy found the publish helper after the context test module;
+d9a3cf2d moved it before tests without behaviour or assertion changes.
+README now matches plain live limits, F1/F7 details and immediate forfeits.
+Default-parallel full gate: 2622 passed, 0 failed, 14 ignored, 368 summaries.
+Both setup scripts, shellcheck, evidence Python 4/0 and catalog Python 7/0 passed.
+The new immediate-publication and spending-stop regressions passed unchanged.
+Inspected 80x24 working, forfeit, help and details PNGs: readable, no clipping.
+Existing capture concern: the free loopback fixture shows Wait for accounting to
+settle while sibling replies remain pending, as the worker also reported.
+
+Stage 3 regenerated evidence: 342/342 reached, 348 PNGs; owned fixture and
+terminal cleanup confirmed. Mono inactivity-warning frame also inspected: named
+model, elapsed silence, stop limit and cancellation all fit at 80x24.
+
+Stage 4: context/refusal second push 2ad7b7b6 (source 6baac40e).
+Merge f81143dc contains both final heads (829d390d and 2ad7b7b6).
+Conflicts: CHANGELOG kept one 0.7.0 section and placed the new rejection entry
+under Fixed, without duplicating moved context entries. HTTP and embedded-error
+parsing use the context branch's bounded nested-reason parser. Export ownership
+retains both WorkState and UsageRecord diagnostics. Forfeits retain the wording
+branch's plain sentence and include the context branch's actual provider reason.
+Integration repair: terminal-rejection early returns now publish the forfeit,
+just like exhausted transient retries. Added one regression covering all four
+statuses with a running sibling, one attempt, one forfeit, retry disabled and
+raw provider details retained in exports. No existing assertion was weakened.
+Intentional branch expectation change: the ordinary manual-retry audit uses
+two transient 503 failures instead of permanent 400 failures, preserving its
+new work identity and no duplicate question assertions. A separate regression
+requires that unchanged manual 400 retry is refused after exactly one call.
+
+The first final gate found one new-test failure: WorkState exports rendered
+only error.text, losing the separate raw providerMessage. Fixed the exporter to
+emit that retained message as a quoted provider-diagnostic section, using the
+same appendix-preservation contract as UsageRecord. Kept the failing assertion
+and also asserted that the saved report preserves the raw JSON verbatim.
+
+Final successful default-parallel gate at c69a80f1: 2631 passed, 0 failed,
+14 ignored across 369 summaries; formatting and all-target Clippy passed.
+The first final run was 2630/1/14; its new assertion was retained and strengthened.
+
+Final auxiliary checks: real setup-doctor passed; setup fixtures, shellcheck,
+evidence Python 4/0 and catalog Python 7/0 passed. Final regenerated evidence:
+342/342 reached, 348 PNGs, private tmux gone, xterm reaped, fixture terminated.
+Final 80x24 review covered catalog/scan/free and paid pickers/all-fail/free room,
+structured no-judge refusal, waiting, forfeit, F1 limits and F7 details. No new
+clipping or contradictory text found. The existing free-fixture accounting
+notice described above remains the sole capture concern.
+Both second pushes are integrated. This artifact commit is the FINAL candidate;
+no main push, tag, force push, real provider call or paid call was made.

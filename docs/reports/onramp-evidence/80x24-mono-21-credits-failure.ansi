@@ -1,14 +1,14 @@
-[1m┏[7m Model check needs attention [0;1m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+[1m┏ Model check needs attention ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃[0m 0 models answered; 10 did not.                                               [1m┃
 ┃[0m                                                                              [1m┃
-┃[0m [1mneeds credits: [0mOpenRouter says your account needs credits.                   [1m┃
-┃[0m [2m  ernie, super, ultra, lightning, gemma, particle, flint, nano and 2 more[0m    [1m┃
+┃[0m [1mneeds credits: [0mOpenRouter blocks all models, free ones included, while your  [1m┃
+┃[0m account balance is negative. Add credits.                                    [1m┃
+┃[0m [2m  the judge (ernie), ernie, super, ultra, lightning, gemma and 4 more[0m        [1m┃
 ┃[0m                                                                              [1m┃
 ┃[0m [1m> Enter/r  Retry the check[0m                                                   [1m┃
 ┃[0m   m        Choose different models                                           [1m┃
 ┃[0m   a        Add credits (show link)                                           [1m┃
 ┃[0m   q/Esc    Quit                                                              [1m┃
-┃[0m                                                                              [1m┃
 ┃[0m                                                                              [1m┃
 ┃[0m                                                                              [1m┃
 ┃[0m                                                                              [1m┃

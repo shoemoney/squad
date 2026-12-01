@@ -1,0 +1,201 @@
+use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+use ratatui::{Terminal, backend::TestBackend, layout::Size};
+use squad_protocol::*;
+use squad_tui::{app::App, fx::TerminalCaps, recovery};
+use std::time::Duration;
+fn app() -> App {
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
+    let mut error = squad_core::router::error(
+        ErrorCode::CONTEXT_TOO_LARGE,
+        "mistralai/extremely-long-model-name-with-a-version-and-suffix cannot fit its peer ballot. Context 131072 tokens; bound 167664; over by 36592. Bound uses UTF-8 bytes plus framing, not tokenizer counts.",
+    );
+    error.recovery.as_mut().unwrap().options.insert(
+        0,
+        RecoveryOption {
+            entry_tokens: Some(5888),
+            key: "1".into(),
+            label: "Shorter plans for all five entrants (5888 tokens, about 2944 words)".into(),
+            selected: true,
+            action: RecoveryAction::Submit,
+            draft: Some("@all @peers $tournament Design a bridge".into()),
+        },
+    );
+    error.recovery.as_mut().unwrap().options[1].key = "2".into();
+    error.recovery.as_mut().unwrap().options[1].selected = false;
+    app.session.last_error = Some(error.text.to_string());
+    app.session.error_payload = Some(error);
+    app
+}
+#[test]
+fn decision_at_80_columns_preserves_long_names_options_and_exit() {
+    let mut app = app();
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
+        .unwrap();
+    let text = terminal
+        .backend()
+        .buffer()
+        .content
+        .chunks(80)
+        .map(|row| {
+            row.iter()
+                .map(|c| c.symbol())
+                .collect::<String>()
+                .trim_end()
+                .to_owned()
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(text.contains("suffix"));
+    assert!(text.contains("> 1. Shorter plans"));
+    assert!(text.contains("2. Choose different models"));
+    assert!(text.contains("Esc. Cancel"));
+    assert!(text.contains("Ctrl+C exit"));
+    insta::assert_snapshot!(text);
+}
+#[test]
+fn models_cancel_navigation_and_default_enter_are_real_actions() {
+    let mut cancel = app();
+    assert!(recovery::key(
+        &mut cancel,
+        &KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)
+    ));
+    assert!(recovery::decision(&cancel).is_none());
+    assert!(!cancel.quit && cancel.pending.is_none());
+    let mut models = app();
+    assert!(recovery::key(
+        &mut models,
+        &KeyEvent::new(KeyCode::Char('2'), KeyModifiers::NONE)
+    ));
+    assert!(models.picker_requested && models.quit);
+    let mut nav = app();
+    recovery::key(&mut nav, &KeyEvent::new(KeyCode::Down, KeyModifiers::NONE));
+    recovery::key(&mut nav, &KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+    assert!(nav.picker_requested && nav.quit);
+}
+#[test]
+fn every_prestart_refusal_has_contextual_recovery_and_a_selected_way_forward() {
+    use squad_tui::help::{DeadEnd, classify_error};
+    for code in [
+        ErrorCode::CONTEXT_TOO_LARGE,
+        ErrorCode::DAILY_MAX_REACHED,
+        ErrorCode::TOURNAMENT_ENTRANTS_REQUIRED,
+        ErrorCode::GRILL_PARTICIPANTS_REQUIRED,
+        ErrorCode::CENSUS_PARTICIPANTS_REQUIRED,
+        ErrorCode::CROSSCHECK_PARTICIPANTS_REQUIRED,
+        ErrorCode::SURVEY_PARTICIPANTS_REQUIRED,
+        ErrorCode::PROBE_PARTICIPANTS_REQUIRED,
+        ErrorCode::MODEL_UNAVAILABLE,
+        ErrorCode::COST_UNKNOWN,
+        ErrorCode::RATE_LIMITED,
+    ] {
+        let error = squad_core::router::error(code, "Specific numeric details belong here");
+        assert_ne!(classify_error(&error), DeadEnd::Error, "{code:?}");
+        let choices = error.recovery.unwrap();
+        assert_eq!(choices.options.iter().filter(|o| o.selected).count(), 1);
+        assert!(
+            choices
+                .options
+                .iter()
+                .any(|o| o.action == RecoveryAction::Cancel)
+        );
+        assert!(
+            choices
+                .options
+                .iter()
+                .all(|o| !o.key.is_empty() && !o.label.is_empty())
+        );
+    }
+}
+
+#[test]
+fn model_selection_retains_the_draft_and_review_allowance_across_room_restart() {
+    use squad_tui::{room_adapter::RoomDraft, widgets::input::EditorAction};
+    let mut before = app();
+    let raw = "@all @peers $tournament Design a bridge";
+    before
+        .input
+        .apply(EditorAction::Insert(raw.into()))
+        .unwrap();
+    before.quotes.ids.push(EventId::new());
+    recovery::key(
+        &mut before,
+        &KeyEvent::new(KeyCode::Char('2'), KeyModifiers::NONE),
+    );
+    let draft = RoomDraft::capture(&before);
+    let mut after = App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
+    after.session.snapshot.context.roster = ["a", "b", "c"].map(|n| n.parse().unwrap()).into();
+    draft.restore(&mut after);
+    assert_eq!(after.input.text(), raw);
+    assert_eq!(after.quotes.ids, before.quotes.ids);
+    // Tournament input does not consume quote metadata; use the preserved draft
+    // on the restored roster and verify it requests a fresh review allowance.
+    after.quotes.ids.clear();
+    after.refresh_preview();
+    after.submit();
+    let Some(Request::UserMessage { input, .. }) = after.pending else {
+        panic!("restored draft did not submit");
+    };
+    assert_eq!(input.tournament_entry_tokens, Some(8192));
+}
+
+#[test]
+fn an_explicit_models_command_is_not_reopened_as_a_draft() {
+    use squad_tui::{room_adapter::RoomDraft, widgets::input::EditorAction};
+    let mut before = app();
+    before
+        .input
+        .apply(EditorAction::Insert("/models".into()))
+        .unwrap();
+    let draft = RoomDraft::capture(&before);
+    let mut after = app();
+    draft.restore(&mut after);
+    assert!(after.input.text().is_empty());
+}
+
+#[test]
+fn help_can_open_and_return_to_the_refusal_decision() {
+    use crossterm::event::Event;
+    let mut app = app();
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::F(1), KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert!(app.help.is_some());
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
+        .unwrap();
+    let text = terminal
+        .backend()
+        .buffer()
+        .content
+        .iter()
+        .map(|c| c.symbol())
+        .collect::<String>();
+    assert!(!text.contains("Request cannot start as configured"));
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert!(app.help.is_none());
+    assert!(recovery::decision(&app).is_some());
+}
+
+#[test]
+fn rejected_debate_planning_with_a_contest_id_still_gets_a_decision() {
+    let mut app = app();
+    let error = app.session.error_payload.as_mut().unwrap();
+    error.contest_id = Some(ContestId::new());
+    assert!(recovery::decision(&app).is_none());
+    app.session
+        .error_payload
+        .as_mut()
+        .unwrap()
+        .recovery
+        .as_mut()
+        .unwrap()
+        .details = serde_json::json!({"preStart":true});
+    assert!(recovery::decision(&app).is_some());
+}

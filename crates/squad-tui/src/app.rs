@@ -50,6 +50,8 @@ pub struct App {
     pub now_what: crate::now_what::NowWhat,
 
     pub guided: crate::guided::Guidance,
+    pub recovery_scroll: u16,
+    pub recovery_entry_tokens: Option<u32>,
     pub picker_requested: bool,
     pub(crate) terminal_replies: crate::terminal::BackgroundReplies,
     /// True while a palette entry replays a key: nothing it triggers may send
@@ -344,12 +346,25 @@ impl App {
             submitted_draft: None,
             submitted_recipients: vec![],
             working: None,
+            recovery_scroll: 0,
+            recovery_entry_tokens: None,
         }
     }
     pub fn now(&self) -> Duration {
         self.clock.now()
     }
-    pub fn queue(&mut self, request: Request) {
+    pub fn queue(&mut self, mut request: Request) {
+        if let Request::UserMessage {
+            parsed: ParsedInput::Tournament { .. },
+            input,
+            ..
+        } = &mut request
+        {
+            input.tournament_entry_tokens = self
+                .recovery_entry_tokens
+                .take()
+                .or(input.tournament_entry_tokens);
+        }
         if self.palette_replay
             && !matches!(
                 request,
@@ -423,7 +438,14 @@ impl App {
         }
         let meta = self.quotes.metadata();
         match validation::validate(self.input.text(), &meta, &self.session.snapshot.context) {
-            Err(e) => self.notice = Some(e.message),
+            Err(e) => {
+                let error = squad_core::router::error(e.code, e.message.clone());
+                if error.recovery.is_some() {
+                    self.session.last_error = Some(e.message.clone());
+                    self.session.error_payload = Some(error);
+                }
+                self.notice = Some(e.message);
+            }
             Ok(valid) => {
                 let id = EventId::new();
                 match Request::from_parsed_with_context(
@@ -1466,6 +1488,9 @@ impl App {
         }
         if let Event::Key(key) = &event {
             if key.kind == KeyEventKind::Release {
+                return;
+            }
+            if self.help.is_none() && crate::recovery::key(self, key) {
                 return;
             }
             if bindings::matches(key, Action::Redraw) {

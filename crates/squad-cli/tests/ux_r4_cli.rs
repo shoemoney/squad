@@ -682,6 +682,7 @@ async fn automatic_mcp_start_already_returns_cost_estimates() {
     let backend = squad_cli::mcp::backend::Backend::new(Ok(config), false);
     let result = backend
         .start_tournament(squad_cli::mcp::types::StartArgs {
+            entry_tokens: None,
             jury: None,
             prompt: "Propose a test plan".into(),
             participants: None,

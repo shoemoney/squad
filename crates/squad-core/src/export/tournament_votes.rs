@@ -38,7 +38,27 @@ pub fn missing_votes(p: &TournamentPeerRound, round: u32) -> String {
     p.ballots
         .iter()
         .filter(|b| b.response.is_none())
-        .map(|b| format!("{} did not vote in round {round}", b.voter))
+        .map(|b| {
+            let cause = b.failure.as_deref().unwrap_or("");
+            let reason = if cause.starts_with("its ")
+                || cause.starts_with("it ")
+                || cause.starts_with("the connection")
+            {
+                cause
+            } else if cause.contains("TIMEOUT") {
+                "ran out of time"
+            } else if cause.contains("INVALID") {
+                "returned a vote that could not be used"
+            } else if cause.contains("429") || cause.contains("RATE_LIMITED") {
+                "was rate limited"
+            } else {
+                "could not return a usable vote"
+            };
+            format!(
+                "{} did not vote in round {round}: {reason}; the other valid votes count",
+                b.voter
+            )
+        })
         .collect::<Vec<_>>()
         .join("; ")
 }

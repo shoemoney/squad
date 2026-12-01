@@ -1,7 +1,7 @@
 use super::{heading, paragraph};
 use squad_protocol::*;
 pub(super) const ANSWER_MARKER: &str = "<!-- squad tournament answer -->";
-fn answer(out: &mut String, text: &str) {
+pub(super) fn answer(out: &mut String, text: &str) {
     // Quote every line so model headings cannot become transcript section headers.
     let quoted = text
         .split('\n')
@@ -12,6 +12,18 @@ fn answer(out: &mut String, text: &str) {
 }
 pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
     match payload {
+        EnvelopePayload::UsageRecord(u) if u.provider_metadata.contains_key("provider_error") => {
+            if let Some(raw) = u.provider_metadata["provider_error"]["raw"].as_str() {
+                heading(
+                    out,
+                    &format!(
+                        "Provider diagnostic · {} · work {} · attempt {}",
+                        u.model, u.work_id, u.attempt
+                    ),
+                );
+                answer(out, raw);
+            }
+        }
         EnvelopePayload::TournamentSetup(s) => {
             super::banner(out, crate::banner::Banner::Tournament);
             heading(out, &format!("Tournament {}", s.contest_id));

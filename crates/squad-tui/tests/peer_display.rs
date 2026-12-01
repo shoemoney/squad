@@ -11,6 +11,7 @@ use squad_tui::{
     fx::{ColorTier, Palette},
     session::Session,
 };
+use std::collections::BTreeMap;
 
 fn nick(s: &str) -> MemberNick {
     s.parse().unwrap()
@@ -110,6 +111,7 @@ fn peer_round_progress_and_grouped_verdict_use_committed_ballots() {
         contest_id: Some(id),
     };
     let setup = EnvelopePayload::TournamentSetup(TournamentSetup {
+        entry_tokens: None,
         contest_id: id,
         prompt_message_id: MessageId::new(),
         prompt: "Plan recovery".into(),
@@ -377,4 +379,80 @@ fn retained_champion_text_and_label_are_preserved_without_reclassification() {
     assert_eq!(view.champion_answer(), Some(labelled.as_str()));
     view.rounds[1].entries[0].text = "Use stderr.".into();
     assert_eq!(view.champion_answer(), Some("Use stderr."));
+}
+
+#[test]
+fn provider_raw_diagnostic_is_available_in_f7_details_at_80_columns() {
+    for jury in [TournamentJury::Judge, TournamentJury::Peers] {
+        let id = ContestId::new();
+        let setup = EnvelopePayload::TournamentSetup(TournamentSetup {
+            entry_tokens: None,
+            contest_id: id,
+            prompt_message_id: MessageId::new(),
+            prompt: "Plan recovery".into(),
+            entrants: vec![nick("alpha"), nick("beta"), nick("gamma")],
+            judge_model: "fixture/judge".into(),
+            total_rounds: 2,
+            jury,
+        });
+        let state = EnvelopePayload::TournamentState(TournamentState {
+            contest_id: id,
+            state: TournamentStatus::Answering,
+            state_version: 1,
+            round: 1,
+            replay: 0,
+            survivors: vec![nick("alpha"), nick("beta"), nick("gamma")],
+            eliminated: vec![],
+            terminal_reason: None,
+        });
+        let usage = EnvelopePayload::UsageRecord(UsageRecord {
+            provider_metadata: BTreeMap::from([(
+                "provider_error".into(),
+                json!({"status":400,"raw":"FixtureCloud RAW_PROVIDER_DETAIL: prompt too long (limit 64000)."}),
+            )]),
+            work_id: WorkId::new(),
+            attempt: 1,
+            target: Target::Member(nick("alpha")),
+            context_id: ContextId("alpha".into()),
+            provider_request_id: None,
+            model: Text::new("reflection/beam-1.0-501b-a23b").unwrap(),
+            started_at: std::time::SystemTime::now().into(),
+            ended_at: None,
+            outcome: UsageOutcome::Failed,
+            usage: None,
+            estimated_cost_usd: None,
+            debate_id: None,
+            case_id: None,
+            contest_id: Some(id),
+            response_model: None,
+            day: "2026-12-01".into(),
+        });
+        let mut view = squad_tui::widgets::tournament::TournamentView::default();
+        view.apply_payload(&setup);
+        view.apply_payload(&state);
+        let mut session = Session::default();
+        session.tournaments.insert(id, view);
+        session.snapshot.events = vec![event(setup, 1), event(state, 2), event(usage, 3)];
+        let mut composed = Composed::default();
+        for expanded in [false, true] {
+            if composed.verdict_expanded != expanded {
+                composed.toggle_verdict();
+            }
+            composed.prepare(&session, 80, &Palette::new(ColorTier::NoColor));
+            let text = composed
+                .transcript
+                .message(id.to_string().parse().unwrap())
+                .unwrap()
+                .widget_rows
+                .iter()
+                .map(|l| l.to_string())
+                .collect::<Vec<_>>()
+                .join("\n");
+            assert!(
+                text.contains("Provider diagnostics") && text.contains("F7"),
+                "{text}"
+            );
+            assert_eq!(text.contains("RAW_PROVIDER_DETAIL"), expanded, "{text}");
+        }
+    }
 }

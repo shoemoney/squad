@@ -272,6 +272,9 @@ pub struct Mcp {
 
 #[derive(Debug, Args)]
 pub struct Send {
+    /// Smaller tournament entry ceiling; admission reprices it before any work
+    #[arg(long, value_parser = clap::value_parser!(u32).range(256..=8192))]
+    pub tournament_entry_tokens: Option<u32>,
     /// Message with recipients, for example @all hello
     #[arg(value_name = "message")]
     pub message: String,

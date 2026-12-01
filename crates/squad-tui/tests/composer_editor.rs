@@ -66,6 +66,7 @@ fn sent(text: &str, seq: i64) -> CommittedEnvelope {
         },
         content: EnvelopePayload::UserMessage(UserMessage {
             input: UserMessageInput {
+                tournament_entry_tokens: None,
                 message_id: id,
                 text: Text::new(text).unwrap(),
                 quote: None,

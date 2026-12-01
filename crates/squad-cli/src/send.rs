@@ -188,7 +188,8 @@ async fn execute<R: RoomApi>(
             ..
         }
     );
-    let request = match Request::from_parsed_with_context(id, parsed, &meta, &context, args.yes) {
+    let mut request = match Request::from_parsed_with_context(id, parsed, &meta, &context, args.yes)
+    {
         Ok(request) => request,
         Err(error) => {
             output
@@ -203,6 +204,9 @@ async fn execute<R: RoomApi>(
         .await?
         .last()
         .map(|event| event.commit.seq);
+    if let Request::UserMessage { input, .. } = &mut request {
+        input.tournament_entry_tokens = args.tournament_entry_tokens;
+    }
     let mut result = if args.no_wait {
         room.submit_commit_only(request).await
     } else {
@@ -222,7 +226,7 @@ async fn execute<R: RoomApi>(
                     error.text.as_str().to_owned()
                 };
                 output
-                    .error(Some(request_id), error.code, &message, error.retryable)
+                    .refusal(request_id, &error, &message)
                     .map_err(io_error)?;
                 return Ok(1);
             }

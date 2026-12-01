@@ -9,7 +9,8 @@ async fn user_retry_executes_new_work_without_repeating_the_human_message() {
     fixture
         .fake
         .completions(vec![
-            provider_error(400),
+            provider_error(503),
+            provider_error(503),
             streaming("recovered answer", "stop"),
         ])
         .await;
@@ -42,12 +43,46 @@ async fn user_retry_executes_new_work_without_repeating_the_human_message() {
     );
     assert_eq!(fixture.scalar("SELECT COUNT(*) FROM work"), 2);
     let calls = fixture.fake.captured_bodies().await;
-    assert_eq!(calls.len(), 2);
+    assert_eq!(calls.len(), 3);
     for request in calls {
         assert_eq!(
             request.to_string().matches("UNIQUE_RETRY_QUESTION").count(),
             1
         );
     }
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn a_manual_retry_cannot_replay_a_rejected_request_unchanged() {
+    let f = Fixture::new().await;
+    f.fake
+        .completions(vec![provider_error(400), streaming("MUST NOT RUN", "stop")])
+        .await;
+    let room = f.open(OpenMode::Interactive).await;
+    assert!(matches!(
+        room.submit(f.request("@member0 Fix this request")).await,
+        RequestResult::Accepted { .. }
+    ));
+    f.wait(|| f.scalar("SELECT COUNT(*) FROM work WHERE status='failed'") == 1)
+        .await;
+    let raw: String = f
+        .db()
+        .query_row("SELECT work_id FROM work", [], |r| r.get(0))
+        .unwrap();
+    let RequestResult::Rejected { error, .. } = room
+        .submit(Request::Retry {
+            request_id: EventId::new(),
+            work_id: raw.parse().unwrap(),
+        })
+        .await
+    else {
+        panic!("unchanged retry must be refused")
+    };
+    assert_eq!(error.code, ErrorCode::INVALID_COMMAND);
+    assert!(error.text.as_str().contains("HTTP 400"));
+    assert!(error.recovery.unwrap().options.iter().any(|o| o.selected));
+    assert_eq!(f.scalar("SELECT COUNT(*) FROM work"), 1);
+    assert_eq!(f.fake.captured_bodies().await.len(), 1);
     room.shutdown().await.unwrap();
 }

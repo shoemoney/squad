@@ -8,8 +8,8 @@
 ┃ │ ▏                                                        │                 ┃
 ┃ ╰──────────────────────────────────────────────────────────╯                 ┃
 ┃                                                                              ┃
-┃ Your key stays on this computer. Nothing is saved until you finish choosing  ┃
-┃ models.                                                                      ┃
+┃ Saved only after you choose models, where only you can read it:              ┃
+┃ /tmp/squad-onramp-jo2gp6ci/case-35/settings.conf                             ┃
 ┃                                                                              ┃
 ┃                                                                              ┃
 ┃                                                                              ┃

@@ -940,9 +940,9 @@ async fn offline_empty_directory_tournament_estimates_and_resumed_details() {
                 .unwrap();
             command.env(name, value.trim_matches('\''));
         }
-        // The 8,192-token entry allowance needs a larger seven-entrant forecast,
-        // while the worst-case reservation must still exceed this fixture cap.
-        let daily_cap = if count == 4 { 1.0 } else { 3.0 };
+        // Full-size entries plus retained replay answers raise the seven-entrant
+        // forecast. Keep forecast < cap < worst case; all money assertions stay.
+        let daily_cap = if count == 4 { 1.0 } else { 4.0 };
         command.env("SQUAD_DAILY_MAX_USD", daily_cap.to_string());
         // No TUI, session helper, credentials or pre-existing data directory.
         assert!(!root.path().join("room").exists());

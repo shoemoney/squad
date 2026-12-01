@@ -193,10 +193,8 @@ fn oversized_packet_is_rejected_by_structure_derived_pricing() {
         500,
     );
     let err=store.call(move|db|{for b in bindings.values(){db.execute("INSERT INTO catalog VALUES (?,32768,8192,'{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}','[]','2026-11-26T00:00:00Z')",[b.model.as_str()])?;}squad_core::router::bounds::price(db,&bindings,&steps)}).unwrap_err();
-    assert!(matches!(
-        err,
-        squad_store::StoreError::Domain(ErrorCode::CONTEXT_TOO_LARGE, _)
-    ));
+    assert_eq!(err.domain_code(), Some(ErrorCode::CONTEXT_TOO_LARGE));
+    assert!(err.to_string().contains("fixture/member"));
 }
 
 #[test]

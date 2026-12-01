@@ -422,7 +422,18 @@ pub fn exhausted(
                 voter,
                 labels: map,
                 response: None,
-                failure: Some(format!("no ballot: {}",tx.query_row("SELECT COALESCE(json_extract(error_json,'$.code'),'execution deadline or failure') FROM work WHERE work_id=?",[w.work_id.to_string()],|r|r.get::<_,String>(0))?)),
+                failure: Some({
+                    let raw: Option<String> = tx.query_row(
+                        "SELECT error_json FROM work WHERE work_id=?",
+                        [w.work_id.to_string()],
+                        |r| r.get(0),
+                    )?;
+                    raw.map(|raw| serde_json::from_str::<ErrorPayload>(&raw))
+                        .transpose()?
+                        .as_ref()
+                        .map(crate::contest_failure::reason)
+                        .unwrap_or_else(|| "it ran out of time before returning a vote".into())
+                }),
             }),
         )
     } else {
@@ -619,7 +630,7 @@ pub fn feedback(
             Some((
                 squad_store::commit::digest(&("feedback", id, round, entrant, &b.voter))
                     .expect("digest"),
-                redact_author(&row.critique, &b.voter, tokens),
+                bounded_feedback(&row.critique, &b.voter, tokens),
             ))
         })
         .collect::<Vec<_>>();
@@ -630,4 +641,14 @@ pub fn feedback(
         .map(|(i, (_, c))| format!("Voter {}: {c}", i + 1))
         .collect::<Vec<_>>()
         .join("\n")
+}
+
+fn bounded_feedback(text: &str, voter: &MemberNick, tokens: &[String]) -> String {
+    let blind = redact_author(text, voter, tokens);
+    if super::bounds::json_text(&blind) <= 1024 {
+        blind
+    } else {
+        "Critique exceeds the anonymous feedback allowance; original ballot saved in the report."
+            .into()
+    }
 }
