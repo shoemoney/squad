@@ -1,0 +1,51 @@
+{
+  "evidence_commit": "ea5b161b3b794f317defe362479c5350cc86681e",
+  "method": "Opened index.md and report.md first, inspected index.json, opened 29 distinct 80x24-dark text captures, and directly viewed 87 distinct PNGs: all 52 cases at 80x24 dark plus all seven 15-frame main-path captures at the other five size/theme combinations. No ANSI files, source code, changelog, or other repository reports were read; the app was not run or built. Overall is the arithmetic mean of the five scores. No material no-walls issue remains in the supplied screens: failures offer recovery and exit, the picker explains insufficient selections, and the room gives an explicit first action.",
+  "scores": {
+    "no_walls": 10,
+    "plain_words": 8,
+    "honesty": 9,
+    "layout_polish": 9,
+    "picker": 8
+  },
+  "overall": 8.8,
+  "findings": [
+    {
+      "criterion": "picker",
+      "severity": "confuses",
+      "capture": "80x24-dark-07-paid-picker-bottom.png",
+      "what": "Paid rows show PAID, response status, and capabilities. The highlighted perplexity row adds its full ID and response time, but no price or relative cost. The scan consent gave a combined scan estimate, not the cost of using each model afterward.",
+      "why_it_matters": "The free defaults are good, but someone deliberately choosing paid models cannot compare their financial tradeoffs from this picker. 'Each message is charged' establishes consent without supplying enough information to choose between paid options.",
+      "suggestion": "Add current input/output prices or a clearly qualified typical-message estimate to the highlighted paid model's detail area, including any separate search fee. If pricing is unavailable, say so and offer a labelled pricing link before selection. Keep paid models unticked by default."
+    },
+    {
+      "criterion": "plain_words",
+      "severity": "confuses",
+      "capture": "80x24-dark-20-mixed-scan-failures.png",
+      "what": "One failure group reads 'error: OpenRouter returned an error for this model.' Six models fall under that explanation. The neighboring groups explain not-found, access, and busy failures more specifically.",
+      "why_it_matters": "Repeating 'error' does not explain whether these models failed temporarily, rejected the request, or returned an unusable answer. The visible Retry option is useful, but the user cannot judge why retrying might help.",
+      "suggestion": "Translate the available failure into a short cause and action, such as 'OpenRouter could not complete these requests; try again shortly.' When the cause is unknown, explicitly say 'The service did not explain why' instead of a circular error description."
+    },
+    {
+      "criterion": "honesty",
+      "severity": "confuses",
+      "capture": "80x24-dark-15-frame-03-picker.png",
+      "what": "Ernie is described twice as 'smartest free one', without a qualification or basis. The preceding scan only asked for a one-word reply.",
+      "why_it_matters": "A newcomer can reasonably read this as a verified ranking, especially beside the successful check and default judge assignment. Answering the scan establishes availability, not that a model is the smartest.",
+      "suggestion": "Replace the absolute ranking with a concrete capability description, or label it explicitly as Squad's recommendation for a stated use case. Keep the availability result separate from quality claims."
+    },
+    {
+      "criterion": "layout_polish",
+      "severity": "cosmetic",
+      "capture": "80x24-dark-15-frame-05-debate-pick.png",
+      "what": "The bottom 'Choose 2' line repeats the participant names and cuts off at '@nano…'. Above it, the screen already contains the complete nine-row eligible roster, a selection example, a pending status, and a waiting status. The same crowding appears in the light and mono main-path captures.",
+      "why_it_matters": "The setup picker has disciplined columns and a useful showing-count indicator, but this next selection feels less finished. Repeated lists compete with the instruction the newcomer needs, and one visibly truncates at the target terminal size.",
+      "suggestion": "Keep the full eligible roster in one place and replace the bottom name list with a short action line such as 'Type two names, e.g. @ernie @super, then Enter · Esc Cancel'. Remove the redundant 'pick pending' line if the waiting status already communicates it."
+    }
+  ],
+  "not_assessed": [
+    "Live interaction, focus behavior, unrecorded key combinations, and failures absent from the evidence were not exercised; this was a capture-only review.",
+    "Real account creation, browser handoff success, provider availability, internet latency, actual charges, and filesystem permissions could not be verified from synthetic captures. Their visible explanations were assessed.",
+    "Every case was viewed at 80x24 dark, but only the main path was visually inspected in the other five size/theme combinations; theme-specific defects in the remaining failure captures may be unobserved."
+  ]
+}
