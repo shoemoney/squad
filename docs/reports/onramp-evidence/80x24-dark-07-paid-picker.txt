@@ -13,7 +13,7 @@
 ┃   [ ] claude         PAID ✓ ok strong general reasoning                      ┃
 ┃   [ ] fable          PAID ✓ ok built for coding                              ┃
 ┃ ernie  baidu/ernie-5.5-flash-preview:free                                    ┃
-┃ smartest free one. Answered in 362 ms.                                       ┃
+┃ smartest free one. Answered in 364 ms.                                       ┃
 ┃ Selected 9 of 12 (maximum 12)                           showing 1–11 of 16 ▼ ┃
 ┃ Debate judge: ernie (FREE)                                                   ┃
 ┃ Using free models. Have fun, but they are limited and not reliable.          ┃

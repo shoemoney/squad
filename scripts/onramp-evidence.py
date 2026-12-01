@@ -559,8 +559,9 @@ def matrix(c, size, theme, full):
     text=c.wait(lambda t: 'cannot fetch model list' in flat(t))
     c.shot('04-catalog-offline', 'using shipped list' in flat(text) or 'using last saved list' in flat(text), stable=False)
     p.mode='catalog-rejected'; c.launch(size,theme); c.key_step(); c.submit()
-    text=c.wait(lambda t:"model list is current" in flat(t))
-    c.shot('04-catalog-rejected', 'shipped with this version' in flat(text), stable=False)
+    rejection = 'model list current; cannot read notes; using shipped notes.'
+    text=c.wait(lambda t: rejection in flat(t))
+    c.shot('04-catalog-rejected', rejection in flat(text), stable=False)
     state=c.bootstrap(size,theme); c.launch(size,theme,state,flags=['--ping'])
     text=c.wait(lambda t:'up to date' in flat(t))
     c.shot('04-catalog-unchanged', stable=False)

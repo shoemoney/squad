@@ -52,6 +52,8 @@ pub struct Candidate {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Status {
     Updated {
+        models_fetched: bool,
+        notes_fetched: bool,
         count: usize,
         new: usize,
         gone: usize,
@@ -78,16 +80,41 @@ pub enum Status {
 impl fmt::Display for Status {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Updated { .. } => write!(
+            Self::Updated {
+                models_fetched,
+                notes_fetched,
+                ..
+            } => write!(
                 f,
-                "Updated model list (OpenRouter) and Squad's notes (Squad repo on GitHub)."
+                "{}",
+                match (models_fetched, notes_fetched) {
+                    (true, true) =>
+                        "Updated model list (OpenRouter) and Squad's notes (Squad repo on GitHub).",
+                    (true, false) =>
+                        "Updated model list (OpenRouter); Squad's notes are up to date.",
+                    (false, true) =>
+                        "Model list is up to date; updated Squad's notes (Squad repo on GitHub).",
+                    (false, false) => "Model list and Squad's notes are up to date.",
+                }
             ),
-            Self::NotesFallback { built_in: true, .. } => write!(
-                f,
-                "Model list is current; Squad's notes shipped with this version."
-            ),
-            Self::NotesFallback { .. } => {
-                write!(f, "Model list is current; using Squad's last saved notes.")
+            Self::NotesFallback {
+                built_in, reason, ..
+            } => {
+                let trouble = if reason.contains("512-entry limit") {
+                    "notes exceed the 512-entry limit"
+                } else if reason.contains("too large") || reason.contains("too many") {
+                    "notes are too large"
+                } else if matches!(reason.as_str(), "fetch failed" | "timed out") {
+                    "cannot fetch notes"
+                } else {
+                    "cannot read notes"
+                };
+                let copy = if *built_in {
+                    "shipped notes"
+                } else {
+                    "saved notes"
+                };
+                write!(f, "Model list current; {trouble}; using {copy}.")
             }
             Self::Unchanged { .. } => write!(f, "Model list is up to date."),
             Self::Fallback {
@@ -549,10 +576,12 @@ pub async fn load_with(options: &LoadOptions, fetcher: &impl Fetcher, now: u64) 
         } else {
             Status::Unchanged { count }
         }
-    } else if !models.fetched && !hints.fetched && previous.as_ref() == Some(&ids) {
+    } else if !models.fetched && !hints.fetched {
         Status::Unchanged { count }
     } else {
         Status::Updated {
+            models_fetched: models.fetched,
+            notes_fetched: hints.fetched,
             count,
             new: previous
                 .as_ref()

@@ -127,6 +127,8 @@ async fn cache_refresh_expiry_and_delta_are_offline_and_deterministic() {
     assert_eq!(
         first.status,
         Status::Updated {
+            models_fetched: true,
+            notes_fetched: true,
             count: 2,
             new: 0,
             gone: 0
@@ -144,6 +146,8 @@ async fn cache_refresh_expiry_and_delta_are_offline_and_deterministic() {
     assert_eq!(
         refreshed.status,
         Status::Updated {
+            models_fetched: true,
+            notes_fetched: true,
             count: 1,
             new: 1,
             gone: 2
@@ -300,6 +304,10 @@ async fn review_oversized_catalog_explains_rejection_in_startup_status() {
         "{}",
         loaded.status
     );
+    assert_eq!(
+        loaded.status.to_string(),
+        "Model list current; notes exceed the 512-entry limit; using shipped notes."
+    );
 }
 
 #[tokio::test]
@@ -321,7 +329,7 @@ async fn independent_source_outcomes_fit_one_startup_line() {
     let notes = load_with(&options, &fake, 100).await.status.to_string();
     assert_eq!(
         notes,
-        "Model list is current; Squad's notes shipped with this version."
+        "Model list current; cannot fetch notes; using shipped notes."
     );
     fake.fail = true;
     let mut refresh = options.clone();
@@ -374,4 +382,42 @@ async fn failed_notes_are_remembered_for_six_hours_without_warm_start_noise() {
     load_with(&options, &fake, 101 + FAILURE_TTL.as_secs()).await;
     assert_eq!(fake.calls.load(Ordering::SeqCst), 3);
     assert!(!dir.path().join("catalog/hints-failed.json").exists());
+}
+
+#[tokio::test]
+async fn independent_cache_expiry_reports_only_the_source_fetched() {
+    for (models_expired, notes_expired, expected) in [
+        (
+            true,
+            true,
+            "Updated model list (OpenRouter) and Squad's notes (Squad repo on GitHub).",
+        ),
+        (
+            true,
+            false,
+            "Updated model list (OpenRouter); Squad's notes are up to date.",
+        ),
+        (
+            false,
+            true,
+            "Model list is up to date; updated Squad's notes (Squad repo on GitHub).",
+        ),
+        (false, false, "Model list is up to date."),
+    ] {
+        let dir = tempfile::tempdir().unwrap();
+        let options = LoadOptions::new(dir.path());
+        let fake = Fake::new();
+        load_with(&options, &fake, 100).await;
+        for (expired, source) in [(models_expired, "models"), (notes_expired, "hints")] {
+            if expired {
+                // Removing one cache forces only that source to fetch again.
+                let path = dir.path().join("catalog").join(format!("{source}.json"));
+                std::fs::remove_file(path).unwrap();
+            }
+        }
+        assert_eq!(
+            load_with(&options, &fake, 101).await.status.to_string(),
+            expected
+        );
+    }
 }
