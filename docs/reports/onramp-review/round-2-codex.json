@@ -1,0 +1,68 @@
+{
+  "evidence_commit": "6fb9f7d22f05d03f3d98b1b25c4373426541d786",
+  "method": "Evidence-only review. Opened index.md, report.md and index.json; read the input sequences for all 41 small dark cases. Viewed 89 individual PNGs: all 41 cases at 80x24 dark, all 24 supplied 80x24 light/mono captures, all 21 main-path 15-frame captures at 140x42 across dark/light/mono, and the three 140x42 dark paid consent/picker captures. Opened all 41 80x24 dark TXT files and inspected excerpts from three ANSI files (dark paid picker, light main picker, mono main picker): 136 evidence files opened in total. Judgments use the actual PNGs where transient TXT frames differ. No source, changelog, other repository reports, application execution or builds. Overall is the arithmetic mean of the five scores.",
+  "scores": {
+    "no_walls": 8,
+    "plain_words": 8,
+    "honesty": 8,
+    "layout_polish": 8,
+    "picker": 8
+  },
+  "overall": 8,
+  "findings": [
+    {
+      "criterion": "no_walls",
+      "severity": "confuses",
+      "capture": "80x24-dark-18-debate-refused-no-judge.png",
+      "what": "The failed debate says to open /models and tick a third model. In the preceding 18-two-answer-picker capture, only super and lightning answered; every other free model is not found and paid models need credits. That picker gives no warning that the default pair cannot produce a judged debate.",
+      "why_it_matters": "The proposed recovery depends on a working third model that this user does not have. The user can still chat or quit, but the advertised debate path sends them back to an unavailable choice.",
+      "suggestion": "Warn in the two-answer picker that chat works but judged debates need another answering model. On refusal, offer concrete options to refresh/recheck availability, configure a paid judge with explicit consent, or return to chat. Explain when no currently available model can fill the role."
+    },
+    {
+      "criterion": "picker",
+      "severity": "confuses",
+      "capture": "80x24-dark-07-paid-picker.png",
+      "what": "After choosing 'Check paid models too', the picker already ticks claude, fable and openai alongside all nine free models, filling the 12-member limit. Enter accepts ongoing paid participation, although the preceding choice described billed test messages.",
+      "why_it_matters": "Permission to test availability can be mistaken for permission to keep those models in every @all question. The default also fills every slot before the newcomer has chosen which paid models they prefer.",
+      "suggestion": "Keep the default roster on answering free models after the paid scan, and let users explicitly tick paid members. Alternatively, make the scan choice clearly state that it also selects paid members for future messages."
+    },
+    {
+      "criterion": "honesty",
+      "severity": "confuses",
+      "capture": "80x24-dark-07-paid-picker-bottom.png",
+      "what": "Gemini is unticked, yet the footer says it will judge debates. The cost warning counts '3 paid models ticked' and does not explicitly label the separate judge as paid. The subsequent 07-paid-default-room capture lists four paid roles, including judge.",
+      "why_it_matters": "A newcomer can reasonably read unticked as unused and understand the warning as covering all paid participation. The fourth paid role becomes explicit only after saving.",
+      "suggestion": "Before saving, show 'Paid judge: gemini; debate judging also uses credits' beside the member charge summary. Let the user choose an answering free judge or explicitly accept the paid judge."
+    },
+    {
+      "criterion": "honesty",
+      "severity": "confuses",
+      "capture": "80x24-dark-07-paid-scan-consent.png",
+      "what": "Paid scanning is disclosed as billed, but 'tiny test messages' and 'your daily budget applies' give neither an estimated total nor the amount of that budget on the consent screen.",
+      "why_it_matters": "A first-run user has not established what tiny means or seen the budget they are being asked to rely on. Consent is explicit, but the financial scale is unspecified.",
+      "suggestion": "Show the number of paid checks, an estimated total or stated upper bound when available, and the current daily budget before the a key starts the scan. If the amount cannot be estimated, say that plainly."
+    },
+    {
+      "criterion": "plain_words",
+      "severity": "confuses",
+      "capture": "80x24-dark-15-frame-03-picker.png",
+      "what": "Several descriptions are raw model identifiers: nano gets 'nemotron-3-nano-omni-30b-a3b-reasoning', gemma_26b gets 'gemma-4-26b-a4b-it', and paid rows use identifiers such as 'claude-fable-latest'. Other rows have helpful descriptions such as 'built for coding'.",
+      "why_it_matters": "Developers unfamiliar with these model families cannot infer capabilities or reasons to choose them from parameter and release identifiers. The most useful decision column switches from plain guidance to unexplained names.",
+      "suggestion": "Give every row a short, factual capability or tradeoff description in ordinary words, or explicitly say the capability is unknown. Keep the exact model identifier in the existing highlighted-row detail."
+    },
+    {
+      "criterion": "layout_polish",
+      "severity": "cosmetic",
+      "capture": "80x24-dark-07-paid-picker.png",
+      "what": "The emphasized charge warning ends abruptly at 'OpenRouter cr'. The same clipping appears at the bottom of the paid list. In 09-too-few-ticked, the recovery sentence also stops after 'f ticks every free'.",
+      "why_it_matters": "Important warnings and recovery instructions look unfinished at the required minimum size, despite the surrounding list and navigation remaining readable.",
+      "suggestion": "Reserve space for wrapped warnings or shorten them to fit, for example '3 paid members selected; messages use your credits' and 'Choose 1–12. Space selects; f selects free models.'"
+    }
+  ],
+  "not_assessed": [
+    "Live account creation, real provider latency, actual charges, model quality and production catalog behavior: the supplied run uses synthetic answers, charges and loopback services. Synthetic SOURCE_/CURRENT_TURN answer text was not treated as a product wording defect.",
+    "Actual key storage permissions and network handling: the room visibly states the saved path and private access, but verifying those claims would require inspection outside the permitted screen evidence.",
+    "Uncaptured failures such as interrupted key saving, unwritable configuration, terminal resizing during setup, and recovery after a failed retry: screenshots establish only the supplied states. The retry-result capture shows a restarted check, not its eventual outcome.",
+    "140x42 non-main-path cases beyond the three paid consent/picker images were not visually inspected. Every indexed case was visually inspected at 80x24 dark; the main path was inspected in every supplied theme at both sizes."
+  ]
+}
