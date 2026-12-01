@@ -19,7 +19,7 @@
 
 ## Guided start and expert mode (v0.8.0)
 
-Opening an idle room asks **What are you here to do?** Choose **Build a plan**, **Break something**, or **Just chat**. The first option is selected: arrows and Enter work, as do the displayed numbers and letters. Each door lists its modes with a short description and a cost hint. Enter the requested question or material, then press Enter for everyone or type member names (without `@`) to select participants. Normal admission, budget checks and cost approval still apply; free rooms say FREE.
+Opening an idle room asks **What are you here to do?** Choose **Build a plan**, **Break something**, or **Just chat**. The first option is selected: arrows and Enter work, as do the displayed numbers and letters. Resumed rooms preserve their transcript with the same three choices on a compact line; incoming work dismisses it. Each door lists its modes with a short description and a cost hint. Enter the requested question or material, then press Enter for everyone or type member names (without `@`) to select participants. Normal admission, budget checks and cost approval still apply; free rooms say FREE.
 
 Paste material directly, or enter `file:/path/to/plan.md` to load a UTF-8 file up to 64 KiB. Modes that need multiple sections explain the `--` separator; Ctrl+J inserts a newline. Esc goes back at each step and opens plain chat at the first screen. `$`, `@`, `/`, Ctrl+P and F1 leave any menu for normal commands or help. `$` retains every registered mode and groups suggestions under the same doors.
 

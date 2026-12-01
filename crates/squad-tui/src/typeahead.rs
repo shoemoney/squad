@@ -96,11 +96,6 @@ pub fn describe(token: &str, models: &[Model]) -> String {
     if token == "/set" {
         return squad_protocol::parser::variable_usage();
     }
-    if token.starts_with('$')
-        && let Some((_, hint)) = MODES.iter().find(|(name, _)| *name == token)
-    {
-        return format!("{} · {hint}", crate::guided::door(token).label());
-    }
     MODES
         .iter()
         .filter(|(token, _)| crate::typeahead::enabled(token))

@@ -713,5 +713,20 @@ fn dead_end_guided_screens_always_show_next_back_and_exit() {
                 && text.contains("normal prompt"),
             "{screen:?}: {text}"
         );
+        app.notice = Some("Cannot open plan. Edit path; Esc back.".into());
+        terminal
+            .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
+            .unwrap();
+        let text: String = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect();
+        assert!(
+            text.contains("Cannot open plan.") && text.contains("normal prompt"),
+            "{screen:?}: {text}"
+        );
     }
 }

@@ -229,6 +229,7 @@ fn input_file_and_invalid_path_recovery_and_participant_selection() {
     key(&mut a, KeyCode::Enter);
     assert!(a.notice.as_ref().unwrap().contains("Esc goes back"));
     assert!(a.pending.is_none());
+    assert!(frame(&mut a, 80, 24).contains("Cannot inspect that file."));
     a.input.save_for_replacement();
     paste(&mut a, &format!("file:{}", path.display()));
     key(&mut a, KeyCode::Enter);
@@ -311,4 +312,78 @@ fn new_sessions_share_menu_preferences_and_pending_work_skips_start() {
     });
     b.open_start_menu();
     assert!(b.guided.screen.is_none());
+}
+
+#[test]
+fn resumed_history_keeps_start_choices_compact_and_new_work_dismisses_them() {
+    let mut a = app();
+    a.session.restored_messages = Some(3);
+    let text = frame(&mut a, 80, 24);
+    assert!(text.contains(squad_tui::guided::COMPACT));
+    assert!(!text.contains("What are you here to do?"));
+    a.session.snapshot.participants.push(Presence {
+        nick: "alpha".parse().unwrap(),
+        status: PresenceStatus::Thinking,
+        work_id: None,
+        queue_depth: 0,
+        error_code: None,
+        observed_at: "2026-12-01T00:00:00Z".parse().unwrap(),
+    });
+    a.track_completed_contests();
+    assert!(a.guided.screen.is_none());
+}
+
+#[test]
+fn process_overrides_do_not_change_the_saved_mode_when_counting_contests() {
+    for saved in [true, false] {
+        let root = tempfile::tempdir().unwrap();
+        let mut a = app();
+        a.configure_guidance(root.path(), None);
+        if !saved {
+            a.toggle_guidance();
+        }
+        let mut b = app();
+        b.configure_guidance(root.path(), Some(!saved));
+        complete(&mut b, ContestId::new());
+        let mut c = app();
+        c.configure_guidance(root.path(), None);
+        assert_eq!(c.guided_menus_enabled(), saved);
+        assert_eq!(c.guided.completed.len(), 1);
+    }
+}
+
+#[test]
+fn expert_toggle_answers_an_open_expert_offer() {
+    let mut a = app();
+    for _ in 0..3 {
+        complete(&mut a, ContestId::new());
+    }
+    assert_eq!(a.guided.screen, Some(Screen::Offer));
+    a.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char('g'), KeyModifiers::CONTROL)),
+        Duration::ZERO,
+    );
+    assert!(!a.guided_menus_enabled());
+    assert!(a.guided.answered_offer);
+    assert!(a.guided.screen.is_none());
+}
+
+#[test]
+fn expert_offer_waits_for_ordinary_replies_to_finish() {
+    let mut a = app();
+    a.session.snapshot.participants.push(Presence {
+        nick: "alpha".parse().unwrap(),
+        status: PresenceStatus::Thinking,
+        work_id: None,
+        queue_depth: 0,
+        error_code: None,
+        observed_at: "2026-12-01T00:00:00Z".parse().unwrap(),
+    });
+    for _ in 0..3 {
+        complete(&mut a, ContestId::new());
+    }
+    assert!(a.guided.screen.is_none());
+    a.session.snapshot.participants[0].status = PresenceStatus::Idle;
+    a.track_completed_contests();
+    assert_eq!(a.guided.screen, Some(Screen::Offer));
 }

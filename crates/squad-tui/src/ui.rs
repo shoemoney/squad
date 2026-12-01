@@ -46,7 +46,9 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         .last_error
         .clone()
         .or_else(|| app.notice.clone());
-    if let Some(state) = crate::help::dead_end(app) {
+    if app.guided.screen.is_none()
+        && let Some(state) = crate::help::dead_end(app)
+    {
         let next = crate::help::recovery_message(app, state);
         notice = Some(match notice {
             Some(text) if text.starts_with("Storage operation failed:") => format!(
@@ -121,6 +123,21 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     geometry.participants.height = geometry.participants.height.saturating_sub(rows);
     geometry.divider.height = geometry.divider.height.saturating_sub(rows);
     let notice_area = Rect::new(area.x, geometry.input.y - rows, area.width, rows);
+    let compact_start_area = if matches!(app.guided.screen, Some(crate::guided::Screen::Start))
+        && app.compact_start_menu()
+    {
+        let line = Rect::new(
+            geometry.transcript.x,
+            geometry.transcript.y,
+            geometry.transcript.width,
+            1,
+        );
+        geometry.transcript.y += 1;
+        geometry.transcript.height = geometry.transcript.height.saturating_sub(1);
+        Some(line)
+    } else {
+        None
+    };
     app.composed.set_outcome_width(area.width);
     app.composed
         .prepare(&app.session, geometry.transcript.width, &theme.palette);
@@ -547,7 +564,11 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         let paragraph = Paragraph::new(text).wrap(Wrap { trim: false });
         let clipped = paragraph.line_count(details.width) > usize::from(details.height);
         paragraph.render(details, frame.buffer_mut());
-        let hint = app.escape_action(now).hint();
+        let hint = if app.guided.screen.is_some() {
+            "Esc: back / plain chat · Ctrl+C: exit"
+        } else {
+            app.escape_action(now).hint()
+        };
         let hint = if hint.is_empty() && !app.session.transcript.follow {
             "End: back to live"
         } else {
@@ -831,18 +852,12 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     if app.guided.screen.is_some() {
         crate::guided::render(
             app,
-            if matches!(app.guided.screen, Some(crate::guided::Screen::Start))
-                && !app.guided_menus_enabled()
-            {
-                geometry.transcript
-            } else {
-                Rect::new(
-                    area.x,
-                    area.y + 2,
-                    area.width,
-                    geometry.input.y.saturating_sub(area.y + 2),
-                )
-            },
+            compact_start_area.unwrap_or(Rect::new(
+                area.x,
+                area.y + 2,
+                area.width,
+                notice_area.y.saturating_sub(area.y + 2),
+            )),
             frame.buffer_mut(),
         );
     }

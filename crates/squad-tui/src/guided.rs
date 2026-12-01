@@ -54,6 +54,7 @@ pub struct Guidance {
     pub screen: Option<Screen>,
     pub selected: usize,
     pub enabled: bool,
+    saved_enabled: bool,
     pub answered_offer: bool,
     pub completed: BTreeSet<String>,
     path: Option<PathBuf>,
@@ -64,6 +65,7 @@ impl Default for Guidance {
             screen: None,
             selected: 0,
             enabled: true,
+            saved_enabled: true,
             answered_offer: false,
             completed: BTreeSet::new(),
             path: None,
@@ -82,6 +84,7 @@ impl Guidance {
                     "Cannot read menu preferences. Ctrl+G retries saving; Ctrl+C exits.".to_owned()
                 })?;
                 out.enabled = value["guided"].as_bool().unwrap_or(true);
+                out.saved_enabled = out.enabled;
                 out.answered_offer = value["expertOfferAnswered"].as_bool().unwrap_or(false);
                 if let Some(ids) = value["completedContests"].as_array() {
                     out.completed
@@ -108,7 +111,7 @@ impl Guidance {
             std::fs::create_dir_all(parent)?;
         }
         let bytes = serde_json::to_vec_pretty(
-            &serde_json::json!({"guided":self.enabled,"expertOfferAnswered":self.answered_offer,"completedContests":self.completed}),
+            &serde_json::json!({"guided":self.saved_enabled,"expertOfferAnswered":self.answered_offer,"completedContests":self.completed}),
         )?;
         // Unique sibling avoids collisions with another room; rename is atomic.
         let temp = path.with_extension(format!("{}.tmp", squad_protocol::EventId::new()));
@@ -121,6 +124,13 @@ impl Guidance {
     }
 }
 impl App {
+    pub(crate) fn compact_start_menu(&self) -> bool {
+        !self.guided.enabled
+            || self
+                .session
+                .restored_messages
+                .is_some_and(|count| count > 0)
+    }
     pub fn guided_menus_enabled(&self) -> bool {
         self.guided.enabled
     }
@@ -159,6 +169,11 @@ impl App {
     }
     pub fn toggle_guidance(&mut self) {
         self.guided.enabled = !self.guided.enabled;
+        self.guided.saved_enabled = self.guided.enabled;
+        if self.guided.screen == Some(Screen::Offer) {
+            self.guided.answered_offer = true;
+            self.guided.screen = None;
+        }
         let saved = self.save_guidance();
         if saved {
             self.notice = Some(
@@ -200,13 +215,29 @@ impl App {
         if changed {
             self.save_guidance();
         }
-        if self.session.active_contest() || !self.session.snapshot.preflights.is_empty() {
+        if self.session.active_contest()
+            || !self.session.snapshot.preflights.is_empty()
+            || self.replies_in_progress() > 0
+            || self
+                .session
+                .snapshot
+                .participants
+                .iter()
+                .any(|p| p.queue_depth > 0)
+        {
             self.guided.screen = None;
         }
         if self.guided.enabled
             && !self.guided.answered_offer
             && self.guided.completed.len() >= 3
             && !self.session.active_contest()
+            && self.replies_in_progress() == 0
+            && self
+                .session
+                .snapshot
+                .participants
+                .iter()
+                .all(|p| p.queue_depth == 0)
             && self.session.snapshot.preflights.is_empty()
             && self.session.snapshot.context.pending_human.is_none()
             && self.input.text().is_empty()
@@ -331,6 +362,7 @@ impl App {
                             input = format!("```{input}```");
                         }
                         self.input.save_for_replacement();
+                        self.notice = None;
                         self.menu_screen(Some(Screen::Participants(d, m, input)));
                     }
                     Ok(_) => self.notice = Some("Enter a question or plan; Esc goes back.".into()),
@@ -392,6 +424,7 @@ impl App {
                     self.guided.answered_offer = true;
                     if i == 0 {
                         self.guided.enabled = false;
+                        self.guided.saved_enabled = false;
                     }
                     self.save_guidance();
                     self.menu_screen(None);
@@ -437,7 +470,7 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
     let Some(screen) = &app.guided.screen else {
         return;
     };
-    if *screen == Screen::Start && !app.guided.enabled {
+    if *screen == Screen::Start && app.compact_start_menu() {
         let line = Rect::new(area.x, area.y, area.width, 1);
         Clear.render(line, buf);
         Paragraph::new(COMPACT)
@@ -452,7 +485,6 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
         "cost preview before start"
     };
     match screen {
-        Screen::Start if !app.guided.enabled => lines.push(COMPACT.to_owned()),
         Screen::Start => {
             lines.push("What are you here to do?".into());
             lines.push(String::new());
