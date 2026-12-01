@@ -218,6 +218,21 @@ class Capture:
             if fields[19] == self.created.get(pid): os.kill(pid, signal.SIGTERM)
         except ProcessLookupError: pass
         except (FileNotFoundError, ProcessLookupError): pass
+    def wait_for_stopped(self):
+        """Wait for owned children to release their files before reusing a state directory."""
+        deadline = time.monotonic()+5
+        while True:
+            alive = []
+            for pid, identity in self.created.items():
+                if pid == self.server_pid: continue  # the private tmux server spans cases
+                try:
+                    fields = Path(f'/proc/{pid}/stat').read_text().split(') ', 1)[1].split()
+                    if fields[19] == identity and fields[0] != 'Z': alive.append(pid)
+                except (FileNotFoundError, ProcessLookupError): pass
+            if not alive: return
+            if time.monotonic() >= deadline:
+                raise RuntimeError(f'Owned evidence children did not stop: {alive}. Retry after they exit.')
+            time.sleep(.025)
     def stop_window(self):
         if self.server_pid:
             # Remember every descendant before terminating parent shells, by PID.
@@ -234,6 +249,7 @@ class Capture:
                 self.xterm.wait(timeout=10)
             self.xterm = None
         with contextlib.suppress(sp.CalledProcessError): self.tm('kill-session', '-t', 'evidence')
+        self.wait_for_stopped()
     def launch(self, size, theme, state=None, flags=(), doctor=False):
         self.stop_window()
         self.n += 1
