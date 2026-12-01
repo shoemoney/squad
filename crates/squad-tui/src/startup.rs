@@ -319,7 +319,7 @@ impl StartupScreen {
         }
         if free_line == 1 {
             let at = (y + self.seats.len() as u16).min(body.bottom().saturating_sub(1));
-            Paragraph::new(squad_core::ping::FREE_NOTICE)
+            Paragraph::new("Free models cost nothing. They may be busy or unavailable.")
                 .style(theme.quiet_chrome())
                 .render(Rect::new(body.x, at, body.width, 1), buffer);
         }
