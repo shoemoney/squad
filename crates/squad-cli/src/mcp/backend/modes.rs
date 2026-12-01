@@ -323,6 +323,7 @@ impl Backend {
             })?,
             quote: None,
             reply_to: None,
+            tournament_entry_tokens: None,
         };
         let request = if tool == "squad_grill" {
             Request::GrillPlanPreview {
