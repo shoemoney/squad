@@ -93,6 +93,17 @@ async fn failures_are_named_not_cached_and_headless_keeps_available_models() {
                 .await
                 .unwrap();
         assert!(room.startup_checks().failed());
+        assert!(report.models[0].cached_age_seconds.is_none());
+        assert!(room.startup_checks().models[0].cached_age_seconds.is_none());
+        if scenario == "ping-rate-limited" {
+            // The shared cooldown cannot fit this one-second probe budget.
+            // Report busy without dispatching another request or caching a failure.
+            assert!(
+                room.startup_checks().models[0]
+                    .detail
+                    .starts_with("rate limited")
+            );
+        }
         let state = room.try_state().await.unwrap();
         assert_eq!(
             state.models.iter().any(|m| m.nick.to_string() == "member0"),
@@ -105,7 +116,11 @@ async fn failures_are_named_not_cached_and_headless_keeps_available_models() {
                 .iter()
                 .filter(|m| *m == "fixture/member0")
                 .count(),
-            2
+            if scenario == "ping-rate-limited" {
+                1
+            } else {
+                2
+            }
         );
         let json: serde_json::Value = serde_json::from_str(&report.error().message).unwrap();
         assert!(
