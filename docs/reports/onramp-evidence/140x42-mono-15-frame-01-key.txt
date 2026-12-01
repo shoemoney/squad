@@ -9,7 +9,7 @@
 ┃ ╰──────────────────────────────────────────────────────────╯                                                                             ┃
 ┃                                                                                                                                          ┃
 ┃ Saved only after you choose models, where only you can read it:                                                                          ┃
-┃ /tmp/squad-onramp-kiwb4m_e/case-169/settings.conf                                                                                        ┃
+┃ /tmp/squad-onramp-_2bgmgdg/case-174/settings.conf                                                                                        ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃

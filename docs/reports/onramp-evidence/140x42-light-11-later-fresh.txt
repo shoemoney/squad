@@ -1,18 +1,18 @@
 ┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ Checking that each model answers…  10 of 10 · 0.4s                                                                                       ┃
+┃ Checking that each model answers…  10 of 10 · 0.5s                                                                                       ┃
 ┃                                                                                                                                          ┃
 ┃ Model list is up to date.                                                                                                                ┃
 ┃                                                                                                                                          ┃
 ┃   [ ] ernie          FREE ✓ answered (397 ms)                                                                                            ┃
-┃   [ ] super          FREE ✓ answered (397 ms)                                                                                            ┃
+┃   [ ] super          FREE ✓ answered (357 ms)                                                                                            ┃
 ┃   [ ] ultra          FREE ✓ answered (396 ms)                                                                                            ┃
 ┃   [ ] lightning      FREE ✓ answered (396 ms)                                                                                            ┃
 ┃   [ ] gemma          FREE ✓ answered (396 ms)                                                                                            ┃
-┃   [ ] particle       FREE ✓ answered (396 ms)                                                                                            ┃
-┃   [ ] flint          FREE ✓ answered (385 ms)                                                                                            ┃
-┃   [ ] nano           FREE ✓ answered (386 ms)                                                                                            ┃
-┃   [ ] gemma_26b      FREE ✓ answered (385 ms)                                                                                            ┃
-┃   [ ] judge (ernie)  FREE ✓ answered (385 ms)                                                                                            ┃
+┃   [ ] particle       FREE ✓ answered (395 ms)                                                                                            ┃
+┃   [ ] flint          FREE ✓ answered (395 ms)                                                                                            ┃
+┃   [ ] nano           FREE ✓ answered (394 ms)                                                                                            ┃
+┃   [ ] gemma_26b      FREE ✓ answered (394 ms)                                                                                            ┃
+┃   [ ] judge (ernie)  FREE ✓ answered (356 ms)                                                                                            ┃
 ┃ Free models cost nothing. They may be busy or unavailable.                                                                               ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃

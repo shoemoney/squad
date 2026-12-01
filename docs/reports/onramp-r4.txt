@@ -1,10 +1,10 @@
 Squad v0.7.0-rc3: fourth first-run wording and layout pass
 Branch: ux/onramp-r4-fixes
-Product source: dd95b5a74ef279c6bff9cca36909dda662f29089
-Gate source: 34dab1ef0326634c95f27c14419a8081a0d66199 (adds test clock repair only)
+Product and gate source for items 1-14: 4dbc6663ab8b7927ebfe873e1ce133f83deedbcd
 
 Owned scope: setup, model checks, recovery/picker, first-run room card,
-member rows, catalog notes and associated tests. Contest admission refusals
+member rows, catalog notes and associated tests; follow-up contest footer and
+forfeit/failure display, publication and tests. Contest admission refusals
 were left alone except the assigned no-judge options in item 6.
 
 1. Fixed. Response status and sanitized reason distinguish overloaded,
@@ -63,27 +63,62 @@ were left alone except the assigned no-judge options in item 6.
     available action survives; a six-reason test covers all three themes.
     Added status/message classification and separate-unknown-code regressions.
 
-Evidence: 312/312 reached, 318 PNGs including six strips, explicit exit 0.
-Every viewport/theme combination has 52 cases. Product commit in every case:
-dd95b5a74ef279c6bff9cca36909dda662f29089. All 156 individual 80x24 screens and
-key 140x42 screens were visually reviewed. Mono colour and synthetic-key checks
-passed. The private terminal and xterm are gone; the fixture was terminated and
-reaped. Provider traffic stayed on loopback fixtures; no real or paid calls.
+13. Fixed. The active line reads "Working 0:42 · each model has up to 10 min ·
+    ▶ Wait · /stop cancels". Allowances come from DeadlineClass and the same
+    constants used for enforcement. Full generation, first-output, initial
+    silence, inactivity and credited cooldown limits are in F1 help and F7.
+    Halfway through an actual inactivity allowance, a named warning says e.g.
+    "ultra: no response for 60s; stops at 90s · /stop cancels". Provider activity,
+    including thinking and keep-alives, clears it. Long names remain complete
+    with a shorter sentence. Retry summaries stay short; details retain causes.
+14. Fixed. Example: "ernie is out of this round: its provider was rate limiting
+    it; its last 3 retries did not get through. The tournament continues with
+    2 other entries." The transport reports the actual exhausted rate-limit
+    retry count. Other known causes cover timeout, connection, access, credits,
+    rejection, unavailable models and missing/invalid answers or votes. Cut-off
+    answers explain that judging uses the saved part; non-answers explain the
+    reminder and retained response. Raw code, HTTP status and sanitized provider
+    text remain in F7 and saved reports, with no raw error code in the normal
+    failure sentence. Collapsed rounds keep the explanation visible. Account-wide
+    spending stops keep their original cause and do not claim an entrant dropout
+    while promising that the tournament continues.
 
-The driver now waits for owned processes to exit before reusing a saved state.
-The workspace gate exposed old terminal-reply tests mixing wall-clock events
-with a simulated future expiry. The tests now use push_at consistently and
-also assert immediately before and exactly at the existing expiry. The
-production parser, its time windows, test concurrency and deadlines are unchanged.
-Python: evidence driver 4/0; catalog suite 7/0.
+    The approximately 212-second delay has a real cause: drive_tournaments did
+    not create missing forfeits until every entrant stopped being pending.
+    Terminal entrant failure now publishes a TournamentEntry in the same commit
+    as WorkState::Failed. The round still waits before judging. A regression
+    holds a sibling running, exhausts the failed entrant, checks immediate
+    publication and retained raw evidence, then drives again and checks there
+    is no duplicate. This was verified offline; no live tournament was rerun.
 
+Remaining visual concern: the existing "Wait for accounting to settle" notice
+also appears while the free loopback fixture holds sibling replies pending.
+The first-run and new contest strings are readable; this accounting notice
+was not changed by the two contest items. The fixture sends no real or paid calls.
+
+Verification for all fourteen items:
 Gate: exit 0. cargo fmt --all --check; cargo clippy --workspace --all-targets
 -- -D warnings; cargo test --workspace --no-fail-fast. Default parallel mode,
 CARGO_BUILD_JOBS=8; NO_COLOR, COLORTERM, SQUAD_THEME and COLORFGBG unset.
-366 test summaries: 2,596 passed, 0 failed, 14 existing ignores. Full output:
-docs/reports/onramp-r4-gate.txt.
+366 test summaries: 2,600 passed, 0 failed, 14 existing ignores. Full output:
+docs/reports/onramp-r4-gate.txt. No deadline was enlarged, ignore added or test
+concurrency reduced. The collapsed-round test checks the entire visible
+sentence across wrapped lines, plus cut-off and non-answer continuation labels.
 
-No remaining wording or clipping defect was found in the requested matrix.
-Models without catalog price data explicitly say the price is unavailable.
-Cargo clean: exit 0; removed 118,204 files, 181.1 GiB. No build remained running.
+Evidence: 342/342 reached, 348 PNGs including six strips; explicit exit 0.
+Each size/theme combination has 57 cases. Every case names product source
+4dbc6663ab8b7927ebfe873e1ce133f83deedbcd. All 171 individual 80x24 captures
+were visually reviewed in contact sheets, with critical frames checked at full
+size; all 30 new tournament frames and key 140x42 first-run frames were reviewed.
+Mono colour and synthetic-key checks passed. Runtime: 951.4 s including
+an 8.57 s build with eight jobs. The private terminal and xterm are
+gone; the loopback fixture was terminated and reaped (expected SIGTERM, -15).
+No real provider or paid calls were made.
+Cargo clean: exit 0; removed 110,788 files, 175.5 GiB. No build remained running.
 
+The evidence driver waits for owned processes to exit before reusing a saved
+state. The initial workspace gate exposed old terminal-reply tests mixing
+wall-clock events with simulated future expiry. The tests use push_at
+consistently and assert immediately before and exactly at the existing expiry.
+The production parser, time windows, test concurrency and deadlines are unchanged.
+Python: evidence driver 4/0; catalog suite 7/0.

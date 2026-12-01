@@ -32,7 +32,7 @@
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃ ernie  OpenRouter ID: baidu/ernie-5.5-flash-preview:free                                                                                 ┃
-┃ general chat and reasoning. Answered in 365 ms.                                                                                          ┃
+┃ general chat and reasoning. Answered in 374 ms.                                                                                          ┃
 ┃ 9 ticked. You can tick up to 12.                                                                                                         ┃
 ┃ Debate judge: ernie (FREE)                                                                                                               ┃
 ┃ Using free models. Have fun, but they are limited and not reliable.                                                                      ┃

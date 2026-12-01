@@ -14,7 +14,7 @@
 ┃[0m   [ ] [1m[38;2;167;139;250mfable          [38;2;255;150;50mPAID[0m [1m[38;2;80;220;140m✓ answered         [0;2mabout $0.002 per reply[0m          [1m[38;2;255;210;63m┃
 ┃[0m   [ ] [1m[38;2;25;195;154mopenai         [38;2;255;150;50mPAID[0m [1m[38;2;80;220;140m✓ answered         [0;2mabout $0.002 per reply[0m          [1m[38;2;255;210;63m┃
 ┃[0m [1m[38;2;224;130;90mclaude[0;2m  OpenRouter ID: ~anthropic/claude-opus-latest[0m                         [1m[38;2;255;210;63m┃
-┃[0m general reasoning. Answered in 387 ms.                                       [1m[38;2;255;210;63m┃
+┃[0m general reasoning. Answered in 359 ms.                                       [1m[38;2;255;210;63m┃
 ┃[0m [1m[38;2;255;95;95m0 ticked. You can tick up to 12. 4 more models below ↓[0m                       [1m[38;2;255;210;63m┃
 ┃[0m [1m[38;2;255;150;50mNo free model answered. Paid models cost money.[0m                              [1m[38;2;255;210;63m┃
 ┃[0m > Space Tick a paid model · r Retry the check · q Quit                       [1m[38;2;255;210;63m┃

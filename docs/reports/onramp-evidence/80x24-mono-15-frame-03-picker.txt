@@ -13,7 +13,7 @@
 ┃   [ ] claude         PAID ○ needs credits    about $0.002 per reply          ┃
 ┃   [ ] fable          PAID ○ needs credits    about $0.002 per reply          ┃
 ┃ ernie  OpenRouter ID: baidu/ernie-5.5-flash-preview:free                     ┃
-┃ general chat and reasoning. Answered in 5010 ms.                             ┃
+┃ general chat and reasoning. Answered in 5013 ms.                             ┃
 ┃ 9 ticked. You can tick up to 12. 5 more models below ↓                       ┃
 ┃ Debate judge: ernie (FREE)                                                   ┃
 ┃ Using free models. Have fun, but they are limited and not reliable.          ┃
