@@ -1,0 +1,83 @@
+{
+  "evidence_commit": "c02d0e9510fbdd09cc935436d1452dc08b7e3ec0",
+  "method": "Read REVIEW-TASK.md, index.md, and report.md; opened 41 text captures (.txt) and 15 PNG screenshots across 80x24 dark/light/mono, 140x42 dark, and the frame strips. Judged from the visible screens only; did not read source code or run the app.",
+  "scores": {
+    "no_walls": 7,
+    "plain_words": 7,
+    "honesty": 7,
+    "layout_polish": 5,
+    "picker": 8
+  },
+  "overall": 7,
+  "findings": [
+    {
+      "criterion": "no_walls",
+      "severity": "blocks",
+      "capture": "80x24-dark-10-all-models-fail.txt / 80x24-dark-10-all-models-fail.png",
+      "what": "Every free model is listed as 'FREE not found' and unticked, but the bottom hint still reads 'f All free · Enter Save and open'. Pressing Enter would fail with too-few-ticked; pressing f would select models that are all unavailable.",
+      "why_it_matters": "A newcomer whose key or network cannot reach any free model has no visible way forward. The screen looks like a normal picker but every actionable path leads to another error or a broken room.",
+      "suggestion": "When zero models are reachable, replace the picker with a single focused screen: explain that no models answered, list the most likely fix (check the key, wait and retry, or use a different network), and offer Retry, Back to key, and Quit—not a picker that cannot succeed."
+    },
+    {
+      "criterion": "layout_polish",
+      "severity": "confuses",
+      "capture": "80x24-dark-15-frame-04-room.txt / 80x24-dark-15-frame-04-room.png",
+      "what": "At 80x24 the header truncates the member list to 'SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, free8, fr', the 'Start here' help box draws over the member list, and the rest of the screen is mostly empty.",
+      "why_it_matters": "80x24 is a common default terminal size. Truncation and overlap make the app look unfinished and hide information the user needs, falling short of the lazygit/helix/k9s bar.",
+      "suggestion": "At 80x24, either collapse the member list into a compact sidebar, wrap the header, or put the help box on its own line so nothing overlaps and the full member count is visible."
+    },
+    {
+      "criterion": "layout_polish",
+      "severity": "confuses",
+      "capture": "80x24-dark-15-frame-05-default-debate.txt / 80x24-dark-15-frame-05-default-debate.png",
+      "what": "The verdict panel wraps the judge model ID badly: 'nvidia/nemotron-3-ultra-550b-' appears on one line and 'a55b:free' on the next, and the panel again overlaps the member list.",
+      "why_it_matters": "Bad wrapping inside a modal looks broken and makes the model name hard to read; the overlap reinforces the impression that the layout was not tested at the default size.",
+      "suggestion": "Wrap long IDs at word boundaries or truncate with a clear ellipsis inside the modal, and keep the member list and modal on separate columns at 80x24."
+    },
+    {
+      "criterion": "layout_polish",
+      "severity": "cosmetic",
+      "capture": "80x24-mono-frame-strip.png / 80x24-mono-15-frame-04-room.png",
+      "what": "The 'mono' theme renders with a dark background and the same colored member names and status badges as the dark theme; it is not monochrome.",
+      "why_it_matters": "A user who chooses mono expects a high-contrast, color-free display. Delivering a dark theme instead breaks that promise and can fail in environments configured for monochrome.",
+      "suggestion": "Render the mono theme with no color codes, using only bold/dim/underline for hierarchy, or remove the theme option until it is implemented."
+    },
+    {
+      "criterion": "plain_words",
+      "severity": "confuses",
+      "capture": "80x24-dark-12-failure-continue-offered.txt / 80x24-dark-12-failure-continue-offered.png",
+      "what": "A failed model shows 'not found; replace this model in your environment file'. The screen also says 'rate limits may be temporary' even though the failure reason is 'not found'.",
+      "why_it_matters": "'Environment file' is an internal term; a newcomer does not know whether that means .env, a config file, or something else. The rate-limit caveat is irrelevant to the actual error and adds confusion.",
+      "suggestion": "Say 'not found by OpenRouter; you can remove or replace this model later with squad setup' and keep the 'rate limits may be temporary' note only for rate-limited models."
+    },
+    {
+      "criterion": "plain_words",
+      "severity": "confuses",
+      "capture": "80x24-dark-04-catalog-offline.txt / 80x24-dark-04-catalog-rejected.txt",
+      "what": "Fallback messages read 'using built-in catalog: models fetch failed, hints unsupported schema' and 'using built-in catalog: models fetch failed, hints unsupported schema'. The word 'hints' appears without context.",
+      "why_it_matters": "'Hints' is an internal catalog concept. The user only needs to know the catalog could not be refreshed and the app is using its built-in list.",
+      "suggestion": "Replace with plain sentences: 'Could not refresh the model catalog (network offline). Using the built-in list.' and 'Could not refresh the model catalog (server returned an unsupported format). Using the built-in list.'"
+    },
+    {
+      "criterion": "honesty",
+      "severity": "confuses",
+      "capture": "80x24-dark-15-frame-01-key.txt / 80x24-dark-15-frame-01b-masked-key.txt",
+      "what": "After the user pastes a key and presses Enter, the app moves straight to the catalog screen without confirming where the key was stored or how it is protected.",
+      "why_it_matters": "New users deserve to know their credential was saved locally (and where) before the app starts making network calls with it.",
+      "suggestion": "Add a one-line confirmation such as 'Key saved to ~/.config/squad/settings.toml' (or the actual path) on the catalog screen, or briefly on the key screen before advancing."
+    },
+    {
+      "criterion": "layout_polish",
+      "severity": "cosmetic",
+      "capture": "80x24-dark-06-free-picker.txt / 80x24-dark-15-frame-03-picker.png",
+      "what": "At 80x24 the model IDs are heavily ellipsed, e.g. 'nvi…-3.5-super-vl:free' and 'nvidia/nemotron-3-nano-om…a3b-reasoning:free'.",
+      "why_it_matters": "The ID is the only way to verify which exact model is selected; aggressive truncation makes the picker feel cramped and untrustworthy at the default size.",
+      "suggestion": "Hide the full provider/model ID behind a detail toggle at 80x24, or widen the ID column by dropping the latency number once the scan is complete."
+    }
+  ],
+  "not_assessed": [
+    "Live provider behavior or genuine network failures; captures use synthetic fixtures with injected failures and local-loopback catalog transport.",
+    "Audio, animation, or interactive response timing beyond what is visible in static captures.",
+    "Accessibility beyond visual layout (screen-reader behavior, colorblind palettes, focus indicators)."
+  ]
+}
