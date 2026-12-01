@@ -45,6 +45,7 @@ pub struct ResultPlan {
     pub kind: ContestKind,
     pub question: String,
     pub rematch_prompt: String,
+    pub rematch_command: Option<String>,
     pub plan: Option<String>,
     pub action: Option<Action>,
     pub champion: Option<String>,
@@ -215,6 +216,21 @@ impl App {
                     .unwrap_or_else(|_| lifecycle.kind.as_str().into()),
             )
         };
+        let rematch_command = self
+            .session
+            .snapshot
+            .events
+            .iter()
+            .find_map(|e| match &e.content {
+                EnvelopePayload::UserMessage(m)
+                    if m.contest_id == Some(lifecycle.id)
+                        && m.input.quote.as_ref().is_none_or(Vec::is_empty)
+                        && m.input.reply_to.as_ref().is_none_or(Vec::is_empty) =>
+                {
+                    Some(m.input.text.to_string())
+                }
+                _ => None,
+            });
         let rematch_prompt = job
             .as_ref()
             .map(|j| j.prompt.clone())
@@ -231,6 +247,7 @@ impl App {
             kind: lifecycle.kind,
             question,
             rematch_prompt,
+            rematch_command,
             plan,
             action,
             champion,
@@ -525,7 +542,11 @@ impl App {
         }
         options.push(row(
             'q',
-            if good && matches!(result.kind, ContestKind::Tournament | ContestKind::Debate) {
+            if good && result.action == Some(Action::Patch) {
+                "I'm leaving with my patched plan"
+            } else if good && result.action == Some(Action::Ask) {
+                "I'm leaving with my champion's reply"
+            } else if good && matches!(result.kind, ContestKind::Tournament | ContestKind::Debate) {
                 "I'm leaving with my winner as is"
             } else if good
                 && (result.kind == ContestKind::BlowItUp
@@ -697,6 +718,11 @@ pub fn followup_request(
         Action::Nancy => format!("@all $negative_nancy {material} --rounds 3"),
         Action::Forge => format!("@all $forge {material}"),
         Action::Prd => format!("@all $bass_ackwards_prd {material}"),
+        Action::Rematch
+            if result.kind != ContestKind::Debate && result.rematch_command.is_some() =>
+        {
+            result.rematch_command.clone().unwrap()
+        }
         Action::Rematch => {
             let selector = if result.kind == ContestKind::Debate {
                 format!(
