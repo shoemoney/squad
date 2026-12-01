@@ -1,3 +1,5 @@
+ee=true
+flint (member): recursive/flint-v1.0:free -> recursive/flint-v1.0:free free=true
 nano (member): nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free -> nvidia/nemo
 tron-3-nano-omni-30b-a3b-reasoning:free free=true
 gemma_26b (member): google/gemma-4-26b-a4b-it:free -> google/gemma-4-26b-a4b-it:
@@ -9,8 +11,6 @@ Judge selection: baidu/ernie-5.5-flash-preview:free
 Judge fallbacks: super, ultra, lightning, gemma, particle, flint, nano, gemma_26
 b
 
-Root data directory: WARN - group/world access enabled; run: chmod 700 '/tmp/squ
-ad-onramp-gj4x8dru/case-23/data'
 Model catalog: 9 free models available locally (updates not checked)
 Catalog network check not run; use squad catalog --refresh.
 OpenRouter reachability: PASS

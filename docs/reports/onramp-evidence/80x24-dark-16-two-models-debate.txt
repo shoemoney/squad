@@ -1,0 +1,24 @@
+ SQUAD · FREE: super, ultra, judge
+Free models · no spend · request limits apply
+super · FREE     │Debate · Compare designs @judge
+idle W1 L0       │Ask a follow-up with @judge
+ultra · FREE     │[Follow up] · quotes this verdict to @judge only
+idle W0 L1
+                 │╭────────────────────────────────────────────────────────────╮
+                 ││VERDICT                                                     │
+                 ││Tie on score · judge picked @super                          │
+                 ││Weighted score                                              │
+                 ││super 5.00 : 5.00 ultra                                     │
+                 ││Round tally 70 : 70 · Judge                                 │
+                 ││baidu/ernie-5.5-flash-preview:free                          │
+                 ││Decision                                                    │
+                 ││Tie breaker                                                 │
+                 ││Takeaway · What to steal from the loser                     │
+                 ││F7 Expand scores & reasons · Follow up with @judge          │
+                 │╰────────────────────────────────────────────────────────────╯
+
+debate · Complete · Tie on score · judge picked @super
+/save · /export debate · F7 details · Esc dismiss
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -1,7 +1,7 @@
 ┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃                                    SQUAD                                     ┃
 ┃                                                                              ┃
-┃ Checking that each model answers…  10 of 10 · 0.0s                           ┃
+┃ Checking that each model answers…  10 of 10 · 0.1s                           ┃
 ┃                                                                              ┃
 ┃ The free-model list is up to date: 9 free models, same as last time.         ┃
 ┃                                                                              ┃

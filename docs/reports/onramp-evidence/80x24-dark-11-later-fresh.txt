@@ -5,13 +5,13 @@
 ┃                                                                              ┃
 ┃ The free-model list is up to date: 9 free models, same as last time.         ┃
 ┃                                                                              ┃
-┃ ✓ ernie     FREE  answered (387 ms)                                          ┃
-┃ ✓ super     FREE  answered (387 ms)                                          ┃
-┃ ✓ ultra     FREE  answered (378 ms)                                          ┃
-┃ ✓ lightning FREE  answered (386 ms)                                          ┃
-┃ ✓ gemma     FREE  answered (386 ms)                                          ┃
-┃ ✓ particle  FREE  answered (386 ms)                                          ┃
-┃ ✓ flint     FREE  answered (377 ms)                                          ┃
+┃ ✓ ernie     FREE  answered (386 ms)                                          ┃
+┃ ✓ super     FREE  answered (386 ms)                                          ┃
+┃ ✓ ultra     FREE  answered (385 ms)                                          ┃
+┃ ✓ lightning FREE  answered (385 ms)                                          ┃
+┃ ✓ gemma     FREE  answered (385 ms)                                          ┃
+┃ ✓ particle  FREE  answered (377 ms)                                          ┃
+┃ ✓ flint     FREE  answered (378 ms)                                          ┃
 ┃ ✓ nano      FREE  answered (377 ms)                                          ┃
 ┃ ✓ gemma_26b FREE  answered (377 ms)                                          ┃
 ┃ ✓ judge     FREE  answered (377 ms)                                          ┃

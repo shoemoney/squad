@@ -1,6 +1,6 @@
 # On-ramp evidence
 
-Product commit: `59923bc2dcbdd9793781fd0fdb1230aba7c954b4`.
+Product commit: `6fb9f7d22f05d03f3d98b1b25c4373426541d786`.
 
 All answers and charges are synthetic. Each independent case starts in a fresh HOME/data; later-run cases first complete genuine setup in that same disposable home. No inherited credentials or settings. Keys are in index.json in exact order; paste placeholders name the two fixed synthetic values in the driver. PNGs are actual private X11 xterm window captures, not text rendered to images.
 
@@ -28,6 +28,13 @@ All answers and charges are synthetic. Each independent case starts in a fresh H
 | 08-dead-and-rate-limited-bottom | 80x24 dark | REACHED | [txt](80x24-dark-08-dead-and-rate-limited-bottom.txt) [png](80x24-dark-08-dead-and-rate-limited-bottom.png) [ansi](80x24-dark-08-dead-and-rate-limited-bottom.ansi) |  |
 | 10-all-models-fail | 80x24 dark | REACHED | [txt](80x24-dark-10-all-models-fail.txt) [png](80x24-dark-10-all-models-fail.png) [ansi](80x24-dark-10-all-models-fail.ansi) |  |
 | 09-too-few-ticked | 80x24 dark | REACHED | [txt](80x24-dark-09-too-few-ticked.txt) [png](80x24-dark-09-too-few-ticked.png) [ansi](80x24-dark-09-too-few-ticked.ansi) |  |
+| 16-two-models-judge-outside | 80x24 dark | REACHED | [txt](80x24-dark-16-two-models-judge-outside.txt) [png](80x24-dark-16-two-models-judge-outside.png) [ansi](80x24-dark-16-two-models-judge-outside.ansi) |  |
+| 16-two-models-room | 80x24 dark | REACHED | [txt](80x24-dark-16-two-models-room.txt) [png](80x24-dark-16-two-models-room.png) [ansi](80x24-dark-16-two-models-room.ansi) |  |
+| 16-two-models-debate | 80x24 dark | REACHED | [txt](80x24-dark-16-two-models-debate.txt) [png](80x24-dark-16-two-models-debate.png) [ansi](80x24-dark-16-two-models-debate.ansi) |  |
+| 17-one-model-picker | 80x24 dark | REACHED | [txt](80x24-dark-17-one-model-picker.txt) [png](80x24-dark-17-one-model-picker.png) [ansi](80x24-dark-17-one-model-picker.ansi) |  |
+| 17-one-model-room | 80x24 dark | REACHED | [txt](80x24-dark-17-one-model-room.txt) [png](80x24-dark-17-one-model-room.png) [ansi](80x24-dark-17-one-model-room.ansi) |  |
+| 18-two-answer-picker | 80x24 dark | REACHED | [txt](80x24-dark-18-two-answer-picker.txt) [png](80x24-dark-18-two-answer-picker.png) [ansi](80x24-dark-18-two-answer-picker.ansi) |  |
+| 18-debate-refused-no-judge | 80x24 dark | REACHED | [txt](80x24-dark-18-debate-refused-no-judge.txt) [png](80x24-dark-18-debate-refused-no-judge.png) [ansi](80x24-dark-18-debate-refused-no-judge.ansi) |  |
 | 04-catalog-offline | 80x24 dark | REACHED | [txt](80x24-dark-04-catalog-offline.txt) [png](80x24-dark-04-catalog-offline.png) [ansi](80x24-dark-04-catalog-offline.ansi) |  |
 | 04-catalog-rejected | 80x24 dark | REACHED | [txt](80x24-dark-04-catalog-rejected.txt) [png](80x24-dark-04-catalog-rejected.png) [ansi](80x24-dark-04-catalog-rejected.ansi) |  |
 | 04-catalog-unchanged | 80x24 dark | REACHED | [txt](80x24-dark-04-catalog-unchanged.txt) [png](80x24-dark-04-catalog-unchanged.png) [ansi](80x24-dark-04-catalog-unchanged.ansi) |  |
@@ -86,6 +93,13 @@ All answers and charges are synthetic. Each independent case starts in a fresh H
 | 08-dead-and-rate-limited-bottom | 140x42 dark | REACHED | [txt](140x42-dark-08-dead-and-rate-limited-bottom.txt) [png](140x42-dark-08-dead-and-rate-limited-bottom.png) [ansi](140x42-dark-08-dead-and-rate-limited-bottom.ansi) |  |
 | 10-all-models-fail | 140x42 dark | REACHED | [txt](140x42-dark-10-all-models-fail.txt) [png](140x42-dark-10-all-models-fail.png) [ansi](140x42-dark-10-all-models-fail.ansi) |  |
 | 09-too-few-ticked | 140x42 dark | REACHED | [txt](140x42-dark-09-too-few-ticked.txt) [png](140x42-dark-09-too-few-ticked.png) [ansi](140x42-dark-09-too-few-ticked.ansi) |  |
+| 16-two-models-judge-outside | 140x42 dark | REACHED | [txt](140x42-dark-16-two-models-judge-outside.txt) [png](140x42-dark-16-two-models-judge-outside.png) [ansi](140x42-dark-16-two-models-judge-outside.ansi) |  |
+| 16-two-models-room | 140x42 dark | REACHED | [txt](140x42-dark-16-two-models-room.txt) [png](140x42-dark-16-two-models-room.png) [ansi](140x42-dark-16-two-models-room.ansi) |  |
+| 16-two-models-debate | 140x42 dark | REACHED | [txt](140x42-dark-16-two-models-debate.txt) [png](140x42-dark-16-two-models-debate.png) [ansi](140x42-dark-16-two-models-debate.ansi) |  |
+| 17-one-model-picker | 140x42 dark | REACHED | [txt](140x42-dark-17-one-model-picker.txt) [png](140x42-dark-17-one-model-picker.png) [ansi](140x42-dark-17-one-model-picker.ansi) |  |
+| 17-one-model-room | 140x42 dark | REACHED | [txt](140x42-dark-17-one-model-room.txt) [png](140x42-dark-17-one-model-room.png) [ansi](140x42-dark-17-one-model-room.ansi) |  |
+| 18-two-answer-picker | 140x42 dark | REACHED | [txt](140x42-dark-18-two-answer-picker.txt) [png](140x42-dark-18-two-answer-picker.png) [ansi](140x42-dark-18-two-answer-picker.ansi) |  |
+| 18-debate-refused-no-judge | 140x42 dark | REACHED | [txt](140x42-dark-18-debate-refused-no-judge.txt) [png](140x42-dark-18-debate-refused-no-judge.png) [ansi](140x42-dark-18-debate-refused-no-judge.ansi) |  |
 | 04-catalog-offline | 140x42 dark | REACHED | [txt](140x42-dark-04-catalog-offline.txt) [png](140x42-dark-04-catalog-offline.png) [ansi](140x42-dark-04-catalog-offline.ansi) |  |
 | 04-catalog-rejected | 140x42 dark | REACHED | [txt](140x42-dark-04-catalog-rejected.txt) [png](140x42-dark-04-catalog-rejected.png) [ansi](140x42-dark-04-catalog-rejected.ansi) |  |
 | 04-catalog-unchanged | 140x42 dark | REACHED | [txt](140x42-dark-04-catalog-unchanged.txt) [png](140x42-dark-04-catalog-unchanged.png) [ansi](140x42-dark-04-catalog-unchanged.ansi) |  |

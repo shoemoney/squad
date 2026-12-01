@@ -5,16 +5,16 @@
 ┃                                                                              ┃
 ┃ The free-model list is up to date: 9 free models, same as last time.         ┃
 ┃                                                                              ┃
-┃ · ernie     FREE  waiting for an answer                                      ┃
-┃ · super     FREE  waiting for an answer                                      ┃
-┃ · ultra     FREE  waiting for an answer                                      ┃
-┃ · lightning FREE  waiting for an answer                                      ┃
+┃ ✓ ernie     FREE  baidu/ernie-5.5-flash-preview:free                         ┃
+┃ ✓ super     FREE  nvidia/nemotron-3.5-super-vl:free                          ┃
+┃ ✓ ultra     FREE  nvidia/nemotron-3-ultra-550b-a55b:free                     ┃
+┃ ✓ lightning FREE  nvidia/nemotron-3.5-lightning:free                         ┃
 ┃ ✓ gemma     FREE  google/gemma-4-31b-it:free                                 ┃
 ┃ ✓ particle  FREE  particle-ai/particle-1:free                                ┃
-┃ ✓ flint     FREE  recursive/flint-v1.0:free                                  ┃
-┃ ✓ nano      FREE  nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free         ┃
-┃ ✓ gemma_26b FREE  google/gemma-4-26b-a4b-it:free                             ┃
-┃ ✓ judge     FREE  baidu/ernie-5.5-flash-preview:free                         ┃
+┃ · flint           waiting · recursive/flint-v1.0:free                        ┃
+┃ · nano            waiting · nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:f… ┃
+┃ · gemma_26b       waiting · google/gemma-4-26b-a4b-it:free                   ┃
+┃ · judge           waiting · baidu/ernie-5.5-flash-preview:free               ┃
 ┃ Using free models. Have fun, but they are limited and not reliable.          ┃
 ┃                                                                              ┃
 ┃                                                                              ┃

@@ -1,7 +1,7 @@
 [1m[38;2;255;210;63m┏ Squad setup · 2 of 3 · Checking which models answer ━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃[0m [1m[38;2;255;210;63m                                   SQUAD[0m                                     [1m[38;2;255;210;63m┃
 ┃[0m                                                                              [1m[38;2;255;210;63m┃
-┃[0m [1m[38;2;255;210;63mAsking each model for a one-word reply…[0;2m  0 of 10 · 0.3s[0m                      [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;210;63mAsking each model for a one-word reply…[0;2m  0 of 10 · 0.4s[0m                      [1m[38;2;255;210;63m┃
 ┃[0m                                                                              [1m[38;2;255;210;63m┃
 ┃[0m [2mFetched the free-model list from OpenRouter and the Squad repository: 9 free[0m [1m[38;2;255;210;63m┃
 ┃[0m [2mmodels.[0m                                                                      [1m[38;2;255;210;63m┃

@@ -1,0 +1,42 @@
+ SQUAD · FREE: super, ultra, judge
+Free models · no spend · request limits apply
+super · FREE         │  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
+idle W1 L0           │  Round 7 · @ultra
+28 tok · $0.000      │  CURRENT_TURN_nvidia/nemotron-3-ultra-550b-a55b:free
+ultra · FREE         │  Round 8 · @super
+idle W0 L1           │  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
+28 tok · $0.000      │  Round 8 · @ultra
+                     │  CURRENT_TURN_nvidia/nemotron-3-ultra-550b-a55b:free
+                     │  Round 9 · @ultra
+                     │  CURRENT_TURN_nvidia/nemotron-3-ultra-550b-a55b:free
+                     │  Round 9 · @super
+                     │  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
+                     │  Round 10 · @ultra
+                     │  CURRENT_TURN_nvidia/nemotron-3-ultra-550b-a55b:free
+                     │  Round 10 · @super
+                     │  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
+                     │  /save · /export debate · F7 details
+
+                     │▾ Accepted verdict · @judge · baidu/ernie-5.5-flash-preview:free
+                     │Follow-up to accepted verdict
+                     │Debate · Compare designs @judge
+                     │Ask a follow-up with @judge
+                     │[Follow up] · quotes this verdict to @judge only
+
+                     │╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+                     ││VERDICT                                                                                                             │
+                     ││Tie on score · judge picked @super                                                                                  │
+                     ││Weighted score                                                                                                      │
+                     ││super 5.00 : 5.00 ultra                                                                                             │
+                     ││Round tally 70 : 70 · Judge baidu/ernie-5.5-flash-preview:free                                                      │
+                     ││Decision                                                                                                            │
+                     ││Tie breaker                                                                                                         │
+                     ││Takeaway · What to steal from the loser                                                                             │
+                     ││F7 Expand scores & reasons · Follow up with @judge                                                                  │
+                     │╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+debate · Complete · Tie on score · judge picked @super
+/save · /export debate · F7 details · Esc dismiss
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

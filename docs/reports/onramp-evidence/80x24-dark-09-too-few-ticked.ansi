@@ -1,5 +1,4 @@
 [1m[38;2;255;210;63m┏ Squad setup · 3 of 3 · Choose models ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃[0m   [ ] [1m[38;2;91;155;255mlightning  [38;2;80;220;140mFREE[0m [1m[38;2;80;220;140m✓ ok            [0;2mopen model, fast[0m                       [1m[38;2;255;210;63m┃
 ┃[0m   [ ] [1m[38;2;230;233;239mgemma      [38;2;80;220;140mFREE[0m [1m[38;2;80;220;140m✓ ok            [0;2mGoogle open model, good chat[0m           [1m[38;2;255;210;63m┃
 ┃[0m   [ ] [1m[38;2;255;79;163mparticle   [38;2;80;220;140mFREE[0m [1m[38;2;80;220;140m✓ ok            [0;2mnew, quick, lightly tested[0m             [1m[38;2;255;210;63m┃
 ┃[0m   [ ] [1m[38;2;172;214;76mflint      [38;2;80;220;140mFREE[0m [1m[38;2;80;220;140m✓ ok            [0;2mbuilt for coding[0m                       [1m[38;2;255;210;63m┃
@@ -15,7 +14,8 @@
 ┃[0m [7m> [ ] perplexity PAID ○ needs credits sonar-pro-search                      [0m [1m[38;2;255;210;63m┃
 ┃[0m [1m[38;2;172;214;76mperplexity[0;2m  perplexity/sonar-pro-search[0m                                      [1m[38;2;255;210;63m┃
 ┃[0m [2mPaid, and this key has no credits. Add some at openrouter.ai/credits.[0m        [1m[38;2;255;210;63m┃
-┃[0m [1m[38;2;255;95;95mSelected 0 of 12 (maximum 12)[0m                           [2mshowing 4–16 of 16 ▲[0m [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;95;95mSelected 0 of 12 (maximum 12)[0m                           [2mshowing 5–16 of 16 ▲[0m [1m[38;2;255;210;63m┃
+┃[0m [2mernie will judge debates; it is not in the room[0m                              [1m[38;2;255;210;63m┃
 ┃[0m                                                                              [1m[38;2;255;210;63m┃
 ┃[0m [1m[38;2;255;150;50mSelected 0; choose 1 to 12 members. Space ticks a model; f ticks every free[0m  [1m[38;2;255;210;63m┃
 ┃[0m                                                                              [1m[38;2;255;210;63m┃

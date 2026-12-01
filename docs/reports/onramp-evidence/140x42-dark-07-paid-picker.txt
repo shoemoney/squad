@@ -32,10 +32,10 @@
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
-┃                                                                                                                                          ┃
 ┃ ernie  baidu/ernie-5.5-flash-preview:free                                                                                                ┃
 ┃ smartest free one. Answered in 367 ms.                                                                                                   ┃
 ┃ Selected 12 of 12 (maximum 12) · untick one to add another                                                                               ┃
+┃ gemini will judge debates; it is not in the room                                                                                         ┃
 ┃ 3 paid models ticked: every message to them is charged to your OpenRouter credits.                                                       ┃
 ┃                                                                                                                                          ┃
 ┃ ↑/↓ Move · Space Tick · f All free · Enter Save and open · r Retry scan · Esc Back · q Quit · ? Help                                     ┃

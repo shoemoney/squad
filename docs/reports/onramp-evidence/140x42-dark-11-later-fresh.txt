@@ -8,13 +8,13 @@
 ┃                                                                                                                                          ┃
 ┃ The free-model list is up to date: 9 free models, same as last time.                                                                     ┃
 ┃                                                                                                                                          ┃
-┃ ✓ ernie     FREE  answered (406 ms)                                                                                                      ┃
-┃ ✓ super     FREE  answered (407 ms)                                                                                                      ┃
-┃ ✓ ultra     FREE  answered (400 ms)                                                                                                      ┃
+┃ ✓ ernie     FREE  answered (402 ms)                                                                                                      ┃
+┃ ✓ super     FREE  answered (406 ms)                                                                                                      ┃
+┃ ✓ ultra     FREE  answered (406 ms)                                                                                                      ┃
 ┃ ✓ lightning FREE  answered (406 ms)                                                                                                      ┃
 ┃ ✓ gemma     FREE  answered (406 ms)                                                                                                      ┃
-┃ ✓ particle  FREE  answered (406 ms)                                                                                                      ┃
-┃ ✓ flint     FREE  answered (406 ms)                                                                                                      ┃
+┃ ✓ particle  FREE  answered (405 ms)                                                                                                      ┃
+┃ ✓ flint     FREE  answered (405 ms)                                                                                                      ┃
 ┃ ✓ nano      FREE  answered (405 ms)                                                                                                      ┃
 ┃ ✓ gemma_26b FREE  answered (405 ms)                                                                                                      ┃
 ┃ ✓ judge     FREE  answered (405 ms)                                                                                                      ┃

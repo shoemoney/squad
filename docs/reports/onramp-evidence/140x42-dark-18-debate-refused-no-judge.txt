@@ -1,0 +1,42 @@
+ SQUAD · FREE: super, lightning, judge
+Free models · no spend · request limits apply
+super · FREE         │me · complete
+idle W0 L0           │  Compare designs @judge
+28 tok · $0.000
+lightning · FREE     │super · complete
+idle W0 L0           │  SOURCE_nvidia/nemotron-3.5-super-vl:free
+28 tok · $0.000
+                     │lightning · complete
+                     │  SOURCE_nvidia/nemotron-3.5-lightning:free
+
+                     │DEBATE
+                     │  Failed
+                     │  A debate needs a judge that is not debating.
+                     │  Add a third model with /models.
+                     │  /save · /export debate · F7 details
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+debate · Failed · No verdict produced
+/save · /export debate · F7 details · Esc dismiss
+A debate needs a judge that is not debating. Add a third model with /models.
+Next: Open /models, tick a third model, then run the debate again.
+
+Esc close
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @super @lightning
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

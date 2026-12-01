@@ -1,0 +1,24 @@
+ SQUAD · FREE: lightning, judge
+Free models · no spend · request limits apply
+lightning · FREE ╭ Start here ─────────────────────────────────────────────────╮
+idle W0 L0       │ Key and members saved to                                    │
+                 │ /tmp/squad-onramp-3t0m1zae/case-10/settings.conf. Only you  │
+                 │ can read it.                                                │
+                 │ Ask everyone: @all <question>                               │
+                 │ Ask one: @lightning …                                       │
+                 │ Run a contest: type $ to see 18 modes                       │
+                 │ Ctrl+P commands · F1 help · Ctrl+C quit                     │
+                 │ TIP: @all what's the most underrated Unix command?          │
+                 ╰─────────────────────────────────────────────────────────────╯
+
+
+
+
+
+Next: Write @all and a question, then press Enter.
+
+
+
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
