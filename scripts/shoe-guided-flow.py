@@ -65,7 +65,8 @@ def run(d,args,chosen,database,submit):
         row.update(ended_at_unix=time.time(),end_event_seq=max((e['seq'] for e in data.get('events',[])),default=0),menu_text=screen,completed=True)
         collect(row['step']);write();return screen,data
     def choose_followup(key,name):
-        screen=d.pane();row=stage_start(name);row['menu_before']=screen;row['retyped']=False
+        screen,_=wait(lambda t,_:'Now what?' in t and 'Saved to' in t,timeout=15)
+        row=stage_start(name);row['menu_before']=screen;row['retyped']=False
         if '['+key+']' not in screen:
             row.update(offered=False,completed=False,error='Requested action is absent from the native result menu');write();shot('guided-'+name+'-not-offered');return False
         row['labelled_options']=bool('Esc' in screen and ('▶' in screen or '>' in screen) and ("I'm leaving" in screen or '[q]' in screen))
