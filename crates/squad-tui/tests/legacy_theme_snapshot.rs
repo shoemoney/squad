@@ -1,4 +1,4 @@
-//! Cell-level legacy style snapshots captured from ce0805709320be9636cb9aa8815affd5df54e662.
+//! Cell-level legacy style snapshots captured from d30852e071130f5146ecf025bb01ac2faba5b292.
 use squad_tui::{
     fx::{ColorTier, ThemeMode},
     theme::Theme,

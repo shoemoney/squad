@@ -5,13 +5,13 @@ expression: moved
  SQUAD   /   main   ·   many minds, one room
 Free · paid requests disabled · request limits apply
 claude           ╭ Start here ─────────────────────────────────────────────────╮
-idle W0 L0       │ Ask everyone: @all <question>                               │
+ready            │ Ask everyone: @all <question>                               │
 gemini           │ Ask one: @claude …                                          │
-idle W0 L0       │ Run a contest: type $ to see 18 modes                       │
+ready            │ Run a contest: type $ to see 18 modes                       │
 grok             │ Ctrl+P commands · F1 help · Ctrl+C quit                     │
-idle W0 L0       ╰─────────────────────────────────────────────────────────────╯
+ready            ╰─────────────────────────────────────────────────────────────╯
 openai
-idle W0 L0
+ready
 
 
 
@@ -23,6 +23,6 @@ Ne@gemini
   @grok
   @openai
 Es@all  Every room member
-─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+─ Input · To squad ─────────────────────────────────────────────────────────────
 > @
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

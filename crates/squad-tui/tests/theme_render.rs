@@ -147,13 +147,13 @@ fn rgb_is_never_emitted_below_truecolor() {
 }
 
 #[test]
-fn mono_focus_is_reversed_and_dim_rule_never_is() {
+fn mono_focus_is_bold_and_reverse_is_reserved_for_selected_rows() {
     let mut app = app(&[("TERM", "xterm-256color"), ("NO_COLOR", "1")]);
     let focused = draw(&mut app);
     let y = divider_row(&focused);
     assert!(
-        focused[(2, y)].modifier.contains(Modifier::REVERSED),
-        "label reversed when focused"
+        !focused[(2, y)].modifier.contains(Modifier::REVERSED),
+        "focus labels use bold without a selection bar"
     );
     assert!(focused[(2, y)].modifier.contains(Modifier::BOLD));
     let width = focused.area.width - 1;
@@ -187,7 +187,13 @@ fn divider_rule_is_dim_not_bright_and_label_is_the_only_bold_run() {
         let mut app = app(&vars);
         let buffer = draw(&mut app);
         let y = divider_row(&buffer);
-        let label_end = row_text(&buffer, y).find("quotes").unwrap() + 12;
+        let label_end = row_text(&buffer, y)
+            .chars()
+            .enumerate()
+            .skip(1)
+            .find(|(_, c)| *c == '─')
+            .map(|(x, _)| x)
+            .unwrap();
         let accent = buffer[(2, y)].fg;
         let rule = &buffer[(buffer.area.width - 1, y)];
         assert_ne!(
@@ -198,9 +204,9 @@ fn divider_rule_is_dim_not_bright_and_label_is_the_only_bold_run() {
         let bold_runs = (0..buffer.area.width)
             .filter(|x| buffer[(*x, y)].modifier.contains(Modifier::BOLD))
             .count();
-        assert!(
-            bold_runs <= label_end,
-            "{vars:?}: bold must stop at the label"
+        assert_eq!(
+            bold_runs, label_end,
+            "{vars:?}: bold must stop exactly at the label"
         );
     }
 }

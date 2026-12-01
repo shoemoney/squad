@@ -502,6 +502,7 @@ fn reject(request_id: EventId, message: String) -> RequestResult {
             retry_action: None,
             contest_id: None,
             provider_status: None,
+            recovery: None,
             provider_message: None,
         },
     }
@@ -514,7 +515,7 @@ fn topic_from_export(md: &str) -> Option<String> {
         .map(|t| t.trim().to_owned())
         .filter(|t| !t.is_empty())
 }
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct SavedResult {
     pub path: PathBuf,
     pub markdown: String,

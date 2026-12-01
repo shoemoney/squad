@@ -129,6 +129,7 @@ pub fn steps(
         .sum::<u64>();
     let base = json_text(question) + packet + 512;
     let make = |kind: WorkKind, target: String, t: usize, data: u64, attempts| Step {
+        repair_extra: Some(2048),
         schema: schema_bytes(trace::output_schema(&kind).expect("schema")),
         kind,
         target,

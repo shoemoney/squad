@@ -108,7 +108,7 @@ pub async fn execute(
                     rejected_output: output.content,
                     validation_errors: vec![reason.message],
                 });
-                return acknowledged(context.submit.submit(ExecutorRequest::Failed{work_id:grant.work.work_id,attempt:grant.work.attempt,fence:grant.fence,epoch:grant.epoch,repair,error:ErrorPayload{code:ErrorCode::MODE_INVALID_OUTPUT,text:Text::new("This member could not supply valid Nancy output. Other members continue; /stop leaves.").unwrap(),retryable:false,related_event_id:Some(grant.work.trigger_event_id),work_id:Some(grant.work.work_id),debate_id:None,case_id:None,earliest_cursor:None,retry_action:None,contest_id:grant.work.contest_id,provider_status:None,provider_message:None}}).await);
+                return acknowledged(context.submit.submit(ExecutorRequest::Failed{work_id:grant.work.work_id,attempt:grant.work.attempt,fence:grant.fence,epoch:grant.epoch,repair,error:ErrorPayload{recovery:None,code:ErrorCode::MODE_INVALID_OUTPUT,text:Text::new("This member could not supply valid Nancy output. Other members continue; /stop leaves.").unwrap(),retryable:false,related_event_id:Some(grant.work.trigger_event_id),work_id:Some(grant.work.work_id),debate_id:None,case_id:None,earliest_cursor:None,retry_action:None,contest_id:grant.work.contest_id,provider_status:None,provider_message:None}}).await);
             }
         }
     }

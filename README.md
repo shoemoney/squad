@@ -33,7 +33,9 @@ Census belongs to Build because it collects and refines independent plans. Trace
 
 **Expert mode:** Ctrl+G toggles guidance and saves the choice to `menu-preferences.json` in the effective data directory. The command palette includes the same toggle. `squad --expert` and `squad --guided` override that saved choice for the current run. Expert startup shows `[p]lan  [b]reak  [c]hat  ·  $ lists every mode`. After three successful contests across sessions, guidance offers expert mode once: `[y] yes`, `[n] not now`, `[d] don't ask again`; any answer (including Esc) prevents future offers. Failed, stopped and cancelled runs do not count. Ctrl+C exits from every menu.
 
-When a contest finishes, **Now what?** offers the next steps that fit the result. Squad saves your answer automatically. Follow-ups receive the original question and saved result in fresh context, and save beside the original with a suffix. Choose the leave option to return to the start menu in guided mode or the prompt in expert mode. Ctrl+C exits the application.
+When a contest finishes, **Now what?** groups choices into **Keep going** and **Finish**. You can **Write the PRD** under `[w]` at any step, including directly after a tournament. Attack or revise as much as useful, then finish the build spec with the existing `$bass_ackwards_prd` mode. After an attack, Patch is selected when findings remain; after a patch, Write the PRD is selected. After a PRD is saved, its filename is the headline and Keep going offers attacks and **Revise the PRD**.
+
+**Saved so far** lists the work in the current plan chain. The private `plan-chains.json` file inside the session directory preserves the original question, saved files, latest plan, and fixed, surviving or deliberately accepted findings across quit/resume. The confirmation names what goes into the PRD and its price (or free). Follow-ups use this saved context without earlier chat. A patch's explicit finding dispositions are retained; missing dispositions stay unresolved. Starting a plan from the start menu starts a separate chain. Choose leave to return to startup (guided) or the prompt (expert); Ctrl+C exits.
 
 ```text
 What are you here to do?
@@ -49,12 +51,16 @@ Build a plan
 
 Congratulations! Your champion's result is saved.
 Now what?
+
+Keep going
 > [b] Blow it up
   [n] Negative Nancy
   [f] Forge it
-  [d] Turn it into a PRD
   [r] Rematch
   [a] Ask the champion
+
+Finish
+  [w] Write the PRD
   [q] I'm leaving with my winner as is
 ```
 
@@ -64,7 +70,7 @@ Now what?
 
 <p><img src="docs/reports/onramp-evidence/80x24-dark-23-guided-tournament-result.png" alt="Now what after a tournament: the champion and saved file, preselected Blow It Up, Negative Nancy and the leave option." width="560"></p>
 
-The same setting controls expanded menus and compact expert result lines, such as `>[b]low it up  [n]ancy  [f]orge  [d]PRD  [r]ematch  [a]sk  [q]uit`. Patch appears after accepted attack findings; after Nancy it rewrites Nancy’s revised plan against only the reasons that survived.
+The same setting controls expanded menus and compact expert result lines, such as `>[b]low it up [n]ancy [f]orge [r]ematch [a]sk [w]rite PRD [q]uit`. Patch uses the current best plan and unresolved findings, preserving fixed and accepted dispositions in the chain ledger.
 
 
 ## Start free
@@ -358,16 +364,21 @@ Check the install any time with `squad --version` and `squad --help`.
 ## Now what? (v0.8.0)
 
 When a contest finishes, Squad saves its result and offers the next useful steps:
-**Blow it up**, **Forge it**, **Turn it into a PRD**, **Rematch**, and, when there is a
-winner, **Ask the champion**. **Patch the holes** appears after an attack has findings
-for that plan. **Negative Nancy** runs a repeated attack, revision and second attack on the plan.
+**Keep going** contains attacks, **Forge it**, **Rematch**, and, when there is a
+winner, **Ask the champion**. **Patch the holes** appears when unresolved findings
+exist. **Negative Nancy** runs repeated attacks around a complete revision.
+**Finish** always offers **[w] Write the PRD** and leave. After a PRD is saved,
+Keep going offers **Revise the PRD** alongside attacks.
 
-The first option is selected. Use **↑/↓** or **j/k**, a displayed **number or letter**,
+The most useful next step is selected: attack after a tournament, patch after findings,
+and PRD after a patch. Use **↑/↓** or **j/k**, a displayed **number or letter**,
 and **Enter**. **Esc** selects the leave option. Failed and cancelled runs offer
 retry, model changes, available partial saving, and leaving. Type **$**, **@**, **/**,
 open the palette, or press **F1** to return to the normal prompt while retaining the result.
 
-Each follow-up receives saved material and the original question in fresh contexts.
+Each follow-up receives the saved chain's current plan, finding ledger and original
+question in fresh contexts. The PRD confirmation names what will be used and the price.
+The session manifest preserves chain state across quit/resume; starting a new plan creates a separate chain.
 Prices appear before paid follow-ups, which still pass normal budget admission;
 free rooms say **free**. Chained files stay beside the original with suffixes such
 as `-blown-up.md`, `-nancy.md`, `-patched.md`, `-forged.md`, and `-prd.md`; existing files are preserved.
@@ -616,6 +627,10 @@ A knockout. Entrants answer, a blind judge ranks them, and the lowest-ranked ent
 - At least **three** entrants, and a prompt is required.
 - There is **no pick step**.
 
+A tournament freezes the ordinary room history available when you submit its
+brief. Earlier replies can finish in the room while entrants wait, and stay in
+the transcript. They do not enlarge the quoted tournament input.
+
 Every round repeats the original question and the entrant's own feedback before
 asking for a complete revised answer. Tournament entries can use up to 8,192
 visible output tokens, limited by the model; the task states its actual word
@@ -628,21 +643,41 @@ against spend. If the reminder is refused or fails, the original answer remains
 labelled “Did not answer”. The room summary and saved report preserve the winner's
 accepted answer and label.
 
+If a model cannot fit the planned requests, the decision names each affected
+model and step with its context, required bound and excess. It offers a smaller
+roster or shorter plans only when that choice passes context and budget checks.
+Choosing one opens a fresh cost confirmation. You can also choose different
+models or cancel and keep the draft. Context bounds use UTF-8 bytes as a safe
+token overestimate; they are not tokenizer counts. A normal English answer will
+often be much smaller than this worst case.
+
+Accepted plans have a serialized-text allowance of four bytes per visible
+output token, including anonymization; critiques have a 1,024-byte allowance.
+An oversized plan is labelled as a non-answer and its usage remains charged.
+An oversized critique must be repaired. CLI JSON and MCP refusals include the
+same recovery choices without prompting. For a smaller allowance, use
+`squad send --tournament-entry-tokens 4096 '@all $tournament Your brief'`
+or MCP `start_tournament` with `entry_tokens: 4096`.
+
 Tournament entries and reminders get five to ten minutes of generation time,
 scaled to their output allowance: 4,096 tokens get five minutes, 6,144 get seven
 minutes thirty seconds, and 8,192 get ten minutes. Actual rate-limit cooldowns
 can add at most three minutes per attempt; leases keep renewing during waits.
 A cooldown that exceeds the remaining bounded deadline fails promptly. Forfeits
-explain the cause, such as “member0 ran out of time after 10 minutes of generation
-time” or “member0 produced no output for 90 seconds”, and the card keeps that
-explanation. Before visible output, contest calls use their own deadline rather
-than a fixed 90-second first-token limit. Every nonempty stream chunk, including
-private reasoning and provider keep-alives, resets the 30-second inactivity
-limit. A connection that sends no stream bytes gets 90 seconds; ordinary chat
-from a catalog reasoning model gets 180 seconds of initial silence and up to its
+explain the cause in plain words and say what happens next. An exhausted entrant
+is marked out of the round immediately, while the tournament waits for other
+entries. Detailed provider errors remain in F7 and saved reports.
+Before visible output, contest calls use their own deadline rather than a fixed
+90-second first-token limit. Every nonempty stream chunk, including private
+reasoning and provider keep-alives, resets the 30-second inactivity limit.
+A connection that sends no stream bytes gets 90 seconds; ordinary chat from a
+catalog reasoning model gets 180 seconds of initial silence and up to its
 five-minute reply deadline for visible output. Other ordinary replies get
-90 seconds of initial silence; active thinking can use the reply deadline. The waiting footer uses the running call's limits,
-and a timeout retry announces the cause before starting another paid attempt.
+90 seconds of initial silence; active thinking can use the reply deadline.
+The waiting footer shows elapsed time and each model's allowance in plain words;
+F1 and F7 show the complete enforced limits. An inactivity warning appears when
+half the allowance has passed and clears when provider activity resumes.
+A timeout retry announces the cause before starting another paid attempt.
 
 #### Peer jury
 
@@ -2117,9 +2152,19 @@ and q to close; each panel also accepts its displayed toggle. Inside help's
 search field, q remains search text. The palette groups the F1 / ? aliases and
 lists keyboard actions; mouse gestures remain documented in composer help.
 
+A provider rejection (HTTP 400, 404, 413 or 422) is terminal for the unchanged
+request, including manual retry. The error shows the provider's own reason;
+its bounded, credential-redacted raw explanation stays with the attempt, in
+F7 tournament details, `/export`, and the saved tournament report's appendix.
+Published provider context and completion limits take precedence when smaller
+than the model's catalog context. A tournament size rejection can use one
+existing attempt with the previous critique shortened to 256 JSON bytes, only
+when that makes the request smaller. Squad announces the change and preserves
+the question, all own plans and the original full feedback in the report.
+
 While provider work is outstanding, the room shows elapsed time including queue
-time, first-token and idle limits, retry bounds and `/stop`. These are timeout
-limits, not an estimated completion time. Ordinary replies have a five-minute
+time, a plain allowance and `/stop`; F1 and F7 show first-output, silence,
+inactivity and retry limits. These are timeout limits, not an estimated completion time. Ordinary replies have a five-minute
 total budget including their automatic retry; contest calls have separate
 bounded attempts. On a rate limit, replies and judges wait and retry up to three times,
 honouring the provider’s wait time up to one minute. Calls to the same model share the
@@ -2823,7 +2868,10 @@ Run `squad` in a terminal with no key to start guided setup, or use `squad setup
 later. One free-to-create OpenRouter key runs both free and paid models. Paste it
 into the masked field; Enter checks it, `o` opens the key page, and Esc quits.
 Over SSH, Squad prints a link to copy instead. No key or roster is saved until
-model selection is confirmed; the saved file is private to its owner.
+model selection is confirmed; the saved file is private to its owner. Key entry
+shows that destination and its privacy before you save. Deliberate setup or
+recovery quit exits successfully, says what was kept or left unchanged, and tells
+you to run `squad` again when ready. Ctrl+C remains an interrupt with exit 130.
 
 The next screen checks the candidates before listing them. Free-tier accounts
 start with working free models selected. Other accounts can scan free models
@@ -2831,9 +2879,14 @@ alone or explicitly approve tiny paid probes against the daily budget.
 Move with arrows or `j`/`k`, toggle with Space, select working free models with
 `f`, and confirm 1–12 members with Enter. `r` retries, Esc goes back, and `q`
 quits. Free models are listed first and paid models below, each marked `FREE` or
-`PAID` with a status (`✓ ok`, `✗ not found`, `✗ busy`, `○ needs credits`); the
+`PAID` with a status (`✓ ok`, `✗ not found`, `✗ request limit`, `○ needs credits`); the
 highlighted row shows the full model name and what to do about a failure, and the
-screen always shows how many of the 12 allowed are ticked. Ticked paid models are
+screen always shows how many of the 12 allowed are ticked. Model identifiers are
+labelled `OpenRouter ID:`. Paid rows show an estimated typical-reply cost, based on
+500 input and 500 output tokens, or say when no price is available. The selected
+paid models' estimates are summed; they are estimates rather than final charges.
+Change the daily budget before setup with, for example, `SQUAD_DAILY_MAX_USD=5 squad`.
+Ticked paid models are
 called out in one summary of free and paid selections, because every message to a
 paid model is charged to your OpenRouter credits. If only paid models answered,
 the picker highlights a usable paid row without ticking it and offers Space to
@@ -2853,7 +2906,8 @@ key and members were saved; the file is readable only by you. The setup screens 
 the same frame, colours and key hints as the room, and read the same in the mono and
 16-colour themes because the words carry the meaning. `/models` in a room opens the same picker after saving and
 closing active room workers, then reopens the room with the selected roster.
-On a later failed model check, the screen groups affected member names by reason
+New room members say “ready”; zero scores, quotes and unused usage counters stay
+hidden. On a later failed model check, the screen groups affected member names by reason
 and shows the available actions:
 
 - **Enter/r — Retry** (selected by default).
@@ -2862,6 +2916,10 @@ and shows the available actions:
 - **a — Show the credits link**, when OpenRouter reports a credits failure; Enter/Esc returns.
 - **q/Esc — Quit**; `?` opens help.
 
+Scan failures distinguish overloaded, unavailable, rejected, timed-out and
+unreadable responses. Only an explicit negative-balance response says the account
+blocks all models, including free ones. A generic credits error describes the
+failed request. Unknown errors retain their numeric code and available next steps.
 Debate verdicts name the judge; expanded details retain the model identifier.
 Non-interactive commands never run setup: configure the key with `squad setup`
 in a terminal first. `squad models` remains the read-only cache inspector.

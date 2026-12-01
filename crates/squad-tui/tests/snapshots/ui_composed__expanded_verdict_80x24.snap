@@ -5,24 +5,24 @@ expression: expanded
  SQUAD   /   main   ·   many minds, one room
 $1.57 ▰▰▰▰▰▰▱▱ $2.00 · pending $0.10 · remaining $0.33
 claude · claude- │╭────────────────────────────────────────────────────────────╮
-idle W1 L0       ││VERDICT                                                     │
-fable · claude-f ││Winner: @claude                                             │
-idle W0 L0       ││Weighted score                                              │
-openai · gpt-sol ││claude 8.00 : 7.00 openai                                   │
-idle W0 L1       ││Round tally 24 : 21 · Judge: judge (demo/judge)             │
-gemini · 4-neon  ││Decision                                                    │
-idle W0 L0       ││Durability wins the foundation; take bounded, input-first   │
-grok · grok-late ││scheduling from the other proposal. Together they make a    │
-idle W0 L0       ││responsive room that survives restarts.                     │
-muse · muse-wond ││Takeaway · What to steal from the loser                     │
-idle W0 L0       ││• Bounded input-first scheduling                            │
-perplexity · son ││Fit                                                         │
-idle W0 L0       ││@claude: 8/10                                               │
-                 ││@openai: 7/10                                               │
-                 ││@claude: A concrete, testable proposal supported by the     │
+ready            ││VERDICT                                                     │
+1 win, 0 losses  ││Winner: @claude                                             │
+fable · claude-f ││Weighted score                                              │
+ready            ││claude 8.00 : 7.00 openai                                   │
+openai · gpt-sol ││Round tally 24 : 21 · Judge: judge (demo/judge)             │
+ready            ││Decision                                                    │
+0 wins, 1 loss   ││Durability wins the foundation; take bounded, input-first   │
+gemini · 4-neon  ││scheduling from the other proposal. Together they make a    │
+ready            ││responsive room that survives restarts.                     │
+grok · grok-late ││Takeaway · What to steal from the loser                     │
+ready            ││• Bounded input-first scheduling                            │
+muse · muse-wond ││Fit                                                         │
+ready            ││@claude: 8/10                                               │
+perplexity · son ││@openai: 7/10                                               │
+ready            ││@claude: A concrete, testable proposal supported by the     │
                  ││discussion.                                                 │
                  ││@openai: A concrete, testable proposal supported by the     │
                  ││discussion.                                                 │
-─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+─ Input · To squad ─────────────────────────────────────────────────────────────
 > @all your question…  ·  F1 help
 End: back to live · INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit

@@ -1240,7 +1240,7 @@ expression: snapshots
     "result": {
       "Err": {
         "code": "TOURNAMENT_ENTRANTS_REQUIRED",
-        "message": "$tournament needs at least three entrants.",
+        "message": "Tournament needs at least 3 entrants; 2 selected. Add @members or choose them in /models; Esc cancels and keeps your draft.",
         "span": {
           "end": 45,
           "start": 0
@@ -1253,7 +1253,7 @@ expression: snapshots
     "result": {
       "Err": {
         "code": "TOURNAMENT_ENTRANTS_REQUIRED",
-        "message": "$tournament needs at least three entrants.",
+        "message": "Tournament needs at least 3 entrants; 2 selected. Add @members or choose them in /models; Esc cancels and keeps your draft.",
         "span": {
           "end": 51,
           "start": 0

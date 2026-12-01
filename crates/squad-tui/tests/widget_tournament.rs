@@ -207,3 +207,48 @@ fn timeout_forfeit_keeps_the_plain_language_reason_in_the_card() {
     let (buffer, _) = screen(&view, 100, 40);
     assert!(self::text(&buffer).contains("ran out of time"));
 }
+
+#[test]
+fn collapsed_round_keeps_forfeit_cause_and_next_step_visible() {
+    let mut view = fixture();
+    view.judge_model = "peers".into();
+    view.state = "ANSWERING".into();
+    view.current_round = 1;
+    view.champion = None;
+    view.placements.clear();
+    view.survivors = view.entrants.iter().map(|e| e.nick.clone()).collect();
+    view.rounds.truncate(1);
+    let round = &mut view.rounds[0];
+    round.expanded = false;
+    round.ranking.clear();
+    round.peer_progress = Some("Waiting for the other entries".into());
+    round.entries.push(Entry {
+        nick: "claude".into(),
+        status: "forfeit".into(),
+        text: "claude is out of this round: its provider was rate limiting it; its last 3 retries did not get through. The tournament continues with 2 other entries.".into(),
+    });
+    let expected = round.entries[0].text.clone();
+    let (buf, _) = screen(&view, 80, 42);
+    let shown = text(&buf).split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(shown.contains(&expected), "{shown}");
+    assert!(shown.contains("rate limiting"), "{shown}");
+    assert!(shown.contains("3 retries"), "{shown}");
+    assert!(shown.contains("tournament continues"), "{shown}");
+    assert!(!shown.contains("PROVIDER_ERROR"));
+    view.rounds[0].peer_progress = None;
+    for (status, expected) in [
+        (
+            "cut off",
+            "answer hit the length limit; saved part used for judging",
+        ),
+        (
+            "did not answer",
+            "no usable answer after a reminder; response kept for judging",
+        ),
+    ] {
+        view.rounds[0].entries[0].status = status.into();
+        let (buf, _) = screen(&view, 80, 42);
+        let shown = text(&buf).split_whitespace().collect::<Vec<_>>().join(" ");
+        assert!(shown.contains(expected), "{shown}");
+    }
+}

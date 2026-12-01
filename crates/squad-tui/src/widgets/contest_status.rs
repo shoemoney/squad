@@ -67,7 +67,13 @@ impl WorkCard {
             },
             attempt: w.attempt,
             status: w.status.clone(),
-            error: w.error.as_ref().map(|e| e.text.to_string()),
+            error: w.error.as_ref().map(|e| {
+                if w.contest_id.is_some() {
+                    squad_core::contest_failure::reason(e)
+                } else {
+                    e.text.to_string()
+                }
+            }),
         }
     }
     pub fn line(&self) -> String {
@@ -226,7 +232,7 @@ pub fn terminal_lines(state: &ContestState) -> Option<Vec<String>> {
         format!("Save the result: {}", command("/save"))
     } else if no_judge {
         format!(
-            "Draft kept for editing.\n▶ Chat: edit the draft, then Enter Send.\nModels: {} then Enter to retry the scan.\nCredits: openrouter.ai/credits.\nEsc Dismiss · Ctrl+C Quit",
+            "Draft kept for editing.\n▶ Enter: send the edited draft as chat.\nModels: type {}, press Enter, then r to retry.\nCredits: open openrouter.ai/credits.\nEsc: dismiss · Ctrl+C: quit",
             command("/models")
         )
     } else {
@@ -472,7 +478,8 @@ pub fn has_details(state: &ContestState) -> bool {
 }
 pub fn any_details(session: &crate::session::Session) -> bool {
     // Typed setup events can publish a live widget before its first state event.
-    !session.debates.is_empty()
+    !session.provider_limit_details().is_empty()
+        || !session.debates.is_empty()
         || !crate::failure_groups::collapse(session, false)
             .leaders
             .is_empty()

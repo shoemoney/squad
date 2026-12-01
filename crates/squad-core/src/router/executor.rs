@@ -133,6 +133,16 @@ pub fn failed(
         if failure.work_id != Some(work_id) || failure.case_id != work.case_id || failure.contest_id != work.contest_id || failure.debate_id != work.debate_id {
             return Err(super::authorization::forbidden());
         }
+        // Request rejections cannot succeed unchanged. An executor may admit
+        // a genuinely smaller input before reporting failure; never requeue it here.
+        if matches!(failure.provider_status, Some(400 | 404 | 413 | 422)) || failure.code == ErrorCode::CONTEXT_TOO_LARGE {
+            failure.retryable = false;
+            failure.retry_action = None;
+            terminal(tx, group, id, &work, failure)?;
+            super::tournaments::publish_forfeit(tx, group, id, &work)?;
+            super::picks::refresh(tx,group,id)?;
+            return Ok(group.accepted(id));
+        }
         let repair_used: bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM judge_repairs WHERE work_id=?1 UNION ALL SELECT 1 FROM mode_repairs WHERE work_id=?1)",[work_id.to_string()],|r|r.get(0))?;
         let failure_class=if matches!(failure.code,ErrorCode::JUDGE_INVALID_VERDICT|ErrorCode::JUDGE_INVALID_MODE_OUTPUT|ErrorCode::MODE_INVALID_OUTPUT) { crate::orchestrator::types::FailureClass::InvalidOutput } else if failure.code==ErrorCode::PROVIDER_TIMEOUT { crate::orchestrator::types::FailureClass::Timeout } else { crate::orchestrator::types::FailureClass::Transport };
         // Judge transport/deadline failures are terminal; only invalid output
@@ -173,6 +183,12 @@ pub fn failed(
                 let raw:String=tx.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='tournament.identities'",[work.contest_id.ok_or(StoreError::Unavailable)?.to_string()],|r|r.get(0))?;
                 let value:serde_json::Value=serde_json::from_str(&raw)?;let tokens:Vec<String>=serde_json::from_value(value["tokens"].clone())?;
                 repair.rejected_output=crate::orchestrator::tournament::redact(&repair.rejected_output,&tokens);
+                if super::bounds::json_text(&repair.rejected_output) > u64::from(constants::FINAL_JUDGE_VISIBLE_TOKENS) * super::bounds::OUTPUT_BYTES_PER_TOKEN {
+                    repair.rejected_output = "Previous output exceeded the repair evidence allowance. Return a fresh complete ranking.".into();
+                }
+                if serde_json::to_string(&repair.validation_errors)?.len() > 1024 {
+                    repair.validation_errors = vec!["Ranking failed validation. Follow the supplied schema and include every label exactly once.".into()];
+                }
             }
 
             if !matches!(decision, crate::orchestrator::types::AttemptDecision::Retry { repair: true, .. }) { return Err(super::authorization::forbidden()); }
@@ -194,7 +210,11 @@ pub fn failed(
             tx.execute("UPDATE work SET status='queued',lease_fence=lease_fence+1,lease_owner=NULL,lease_until=NULL,execution_deadline=CASE WHEN kind LIKE 'probe.%' OR kind LIKE 'grill.%' THEN NULL ELSE execution_deadline END WHERE work_id=?",[work_id.to_string()])?;
             return Ok(group.accepted(id));
         }
+        let stops_contest = failure.code == ErrorCode::DAILY_MAX_REACHED;
         terminal(tx, group, id, &work, failure)?;
+        if !stops_contest {
+            super::tournaments::publish_forfeit(tx, group, id, &work)?;
+        }
         super::picks::refresh(tx,group,id)?;
         Ok(group.accepted(id))
     })

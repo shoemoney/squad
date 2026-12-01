@@ -107,6 +107,15 @@ impl HelpState {
                 None => fix,
             });
         }
+        let limits = app.session.provider_limit_details();
+        if !limits.is_empty() {
+            help.notice = Some(match help.notice.take() {
+                Some(text) => format!(
+                    "{text}\nCall limits\n{limits}\nF7 opens call details; Esc closes help."
+                ),
+                None => format!("Call limits\n{limits}\nF7 opens call details; Esc closes help."),
+            });
+        }
         help
     }
     /// Refresh dynamic context only; browsing, filters and scroll remain owned by the reader.

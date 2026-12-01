@@ -5,6 +5,7 @@ pub enum StoreError {
     Sql(rusqlite::Error),
     Json(serde_json::Error),
     DomainOwned(ErrorCode, String),
+    Refusal(Box<squad_protocol::ErrorPayload>),
     Domain(ErrorCode, &'static str),
     Unavailable,
     AtPath(std::path::PathBuf, Box<StoreError>),
@@ -12,6 +13,7 @@ pub enum StoreError {
 impl std::fmt::Display for StoreError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            Self::Refusal(error) => f.write_str(error.text.as_str()),
             Self::DomainOwned(_, message) => f.write_str(message),
             Self::Domain(_, message) => f.write_str(message),
             Self::Sql(error) => write!(f, "Storage operation failed: {}", sql_remedy(error)),
@@ -48,6 +50,7 @@ impl StoreError {
     pub fn domain_code(&self) -> Option<ErrorCode> {
         match self {
             Self::Domain(code, _) | Self::DomainOwned(code, _) => Some(*code),
+            Self::Refusal(error) => Some(error.code),
             Self::AtPath(_, error) => error.domain_code(),
             _ => None,
         }

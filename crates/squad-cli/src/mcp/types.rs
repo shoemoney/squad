@@ -4,6 +4,8 @@ use serde::Deserialize;
 #[derive(Clone, Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct StartArgs {
+    /// Optional smaller entry ceiling (256–8192 tokens), repriced before confirmation.
+    pub entry_tokens: Option<u32>,
     /// Jury: judge (default) or peers (all original entrants vote every round).
     pub jury: Option<String>,
     /// The brief each entrant should answer.

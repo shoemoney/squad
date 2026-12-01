@@ -78,13 +78,9 @@ impl Theme {
     pub fn accent(&self) -> Style {
         Style::default().fg(self.palette.chrome())
     }
-    /// A focused panel's label. Colour alone must not say "focused", so mono reverses it.
+    /// Focus labels use bold; reverse video is reserved for selected rows.
     pub fn focus_label(&self) -> Style {
-        if self.is_mono() || !self.palette.legacy {
-            self.chrome().add_modifier(Modifier::REVERSED)
-        } else {
-            self.chrome()
-        }
+        self.chrome()
     }
     pub fn event_accent(&self) -> Style {
         Style::default()
@@ -133,10 +129,11 @@ impl Theme {
                 "paid" => self.warning(),
                 "diff_removed" => self.error(),
                 "dim_text" => self.quiet_chrome(),
+                "heading" => self.focus_label(),
                 _ => self.accent(),
             };
         }
-        Style::default().fg(self.palette.data.foreground(role, self.palette.tier))
+        Style::default().fg(self.palette.semantic(role))
     }
     pub fn selected(&self) -> Style {
         Style::default().add_modifier(Modifier::REVERSED)
@@ -179,7 +176,7 @@ impl Theme {
         }
     }
     /// A surface that owns the screen: heavy border in the accent, the title as the focus
-    /// label. Mono has no hue, so the heavy border and the reversed title carry it.
+    /// label. Mono uses a heavy border and bold title.
     pub fn overlay<'a>(&self, title: &'a str) -> Block<'a> {
         let edge = if self.is_mono() {
             Style::default().add_modifier(Modifier::BOLD)

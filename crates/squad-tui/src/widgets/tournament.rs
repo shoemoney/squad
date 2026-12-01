@@ -52,6 +52,8 @@ pub struct TournamentView {
     pub reason: Option<String>,
     pub judge_model: String,
     pub jury_rule: Option<String>,
+    pub provider_details: Vec<String>,
+    pub provider_details_expanded: bool,
     pub entrants: Vec<Entrant>,
     pub survivors: Vec<String>,
     pub current_round: u32,
@@ -199,6 +201,17 @@ pub fn render(
             rects.eliminations.push((entrant.nick.clone(), r));
         }
     }
+    if !view.provider_details.is_empty() {
+        p.text(
+            "Provider diagnostics · F7 show/hide details",
+            heading(palette),
+        );
+        if view.provider_details_expanded {
+            for diagnostic in &view.provider_details {
+                p.text(diagnostic, Style::default());
+            }
+        }
+    }
     for round in &view.rounds {
         let label = if round.remaining == 2 {
             "FINAL".into()
@@ -211,6 +224,15 @@ pub fn render(
         );
         if !r.is_empty() {
             rects.rounds.push((round.number, r));
+        }
+        if !round.expanded {
+            for entry in round
+                .entries
+                .iter()
+                .filter(|entry| entry.status == "forfeit")
+            {
+                p.text(&entry.text, Style::default());
+            }
         }
         if !round.expanded && view.judge_model != "peers" {
             continue;
@@ -275,8 +297,13 @@ pub fn render(
             continue;
         }
         for (i, entry) in round.entries.iter().enumerate() {
+            let status = match entry.status.as_str() {
+                "cut off" => "answer hit the length limit; saved part used for judging",
+                "did not answer" => "no usable answer after a reminder; response kept for judging",
+                other => other,
+            };
             let r = p.text(
-                &format!("@{} · {}", entry.nick, entry.status),
+                &format!("@{} · {status}", entry.nick),
                 Style::default().fg(palette.member(&entry.nick, i)),
             );
             if !r.is_empty() {

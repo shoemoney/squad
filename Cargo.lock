@@ -3857,6 +3857,7 @@ dependencies = [
  "pulldown-cmark",
  "ratatui",
  "rustix",
+ "serde",
  "serde_json",
  "squad-agents",
  "squad-core",

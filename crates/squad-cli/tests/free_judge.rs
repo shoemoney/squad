@@ -127,6 +127,28 @@ async fn exercise(mut cfg: config::SquadConfig, server: MockServer, all_pairs: b
             {
                 let rendered = format!("{receipt:?}");
                 assert!(rendered.contains("A debate needs a judge that is not debating. Add a third model with /models."), "{rendered}");
+                let RequestResult::Rejected { error, .. } = receipt else {
+                    panic!("{rendered}")
+                };
+                assert!(
+                    error
+                        .text
+                        .as_str()
+                        .contains("Eligible judges: 0; required: 1")
+                );
+                let recovery = error.recovery.expect("pre-start judge recovery");
+                assert!(recovery.options.iter().any(|o| o.selected));
+                assert!(
+                    recovery
+                        .options
+                        .iter()
+                        .any(|o| o.action == squad_protocol::RecoveryAction::Cancel)
+                );
+                // Engine preparation already has a contest id; the marker keeps
+                // the decision visible without treating runtime failures as setup.
+                if error.contest_id.is_some() {
+                    assert_eq!(recovery.details["preStart"], true);
+                }
                 room.shutdown().await.unwrap();
                 return;
             }

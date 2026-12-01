@@ -428,6 +428,7 @@ impl Request {
             }
             _ => Self::UserMessage {
                 input: UserMessageInput {
+                    tournament_entry_tokens: None,
                     message_id: MessageId::from_event(request_id),
                     text: Text::new(parsed.raw())
                         .map_err(|e| crate::validation::ValidationError { message: e.into() })?,

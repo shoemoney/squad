@@ -150,15 +150,9 @@ fn survey_extraction_holds_exactly_twenty_five_claims() {
 
 #[tokio::test]
 async fn context_that_cannot_fit_fails_admission_before_any_provider_call() {
-    for (text, message) in [
-        (
-            "@all $census A plan to review",
-            "Census input exceeds model context",
-        ),
-        (
-            "@all $probe Requests stall after deploy; inspect logs and metrics.",
-            "Probe evidence does not fit the model context",
-        ),
+    for text in [
+        "@all $census A plan to review",
+        "@all $probe Requests stall after deploy; inspect logs and metrics.",
     ] {
         let f = rich().await;
         let room = f.open(OpenMode::OneShot).await;
@@ -169,7 +163,23 @@ async fn context_that_cannot_fit_fails_admission_before_any_provider_call() {
         match &result {
             RequestResult::Rejected { error, .. } => {
                 assert_eq!(error.code, ErrorCode::CONTEXT_TOO_LARGE, "{text}");
-                assert_eq!(error.text.as_str(), message, "{text}");
+                assert!(
+                    error.text.as_str().contains("context 3000"),
+                    "{text}: {error:?}"
+                );
+                assert!(error.text.as_str().contains("fixture/member0"));
+                let choices = error.recovery.as_ref().expect("structured choices");
+                assert!(
+                    choices.details["contextFailures"]
+                        .as_array()
+                        .is_some_and(|rows| !rows.is_empty())
+                );
+                assert!(
+                    choices
+                        .options
+                        .iter()
+                        .any(|o| o.action == RecoveryAction::Cancel)
+                );
             }
             // Otherwise the refusal is committed as the contest's preflight result.
             _ => assert!(

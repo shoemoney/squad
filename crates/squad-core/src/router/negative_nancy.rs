@@ -82,6 +82,7 @@ pub fn steps(
     let mut out = vec![];
     for n in &setup.participants {
         out.push(Step {
+            repair_extra: Some(2048),
             kind: WorkKind::NegativeNancyAttack,
             target: n.to_string(),
             alternatives: vec![],
@@ -94,6 +95,7 @@ pub fn steps(
         });
     }
     out.push(Step {
+        repair_extra: Some(2048),
         kind: WorkKind::NegativeNancyRevision,
         target: setup.author.to_string(),
         alternatives: vec![],

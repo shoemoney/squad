@@ -64,10 +64,10 @@ impl ParticipantView {
     }
     pub fn lines(&self, palette: &Palette) -> Vec<Line<'static>> {
         let status = match self.presence {
-            PresenceStatus::Idle => "idle",
+            PresenceStatus::Idle => "ready",
             PresenceStatus::Thinking => "thinking",
             PresenceStatus::Streaming => "streaming",
-            PresenceStatus::Error => "error",
+            PresenceStatus::Error => "reply failed",
             PresenceStatus::Offline => "offline",
         };
         vec![
@@ -140,11 +140,11 @@ impl ParticipantView {
     }
     fn compact_rows(&self, width: u16, palette: &Palette) -> Vec<Line<'static>> {
         let status = match self.presence {
-            PresenceStatus::Idle => "idle",
-            PresenceStatus::Thinking => "think",
-            PresenceStatus::Streaming => "live",
-            PresenceStatus::Error => "error",
-            PresenceStatus::Offline => "off",
+            PresenceStatus::Idle => "ready",
+            PresenceStatus::Thinking => "thinking",
+            PresenceStatus::Streaming => "replying",
+            PresenceStatus::Error => "reply failed",
+            PresenceStatus::Offline => "not connected",
         };
         let heading = format!(
             "{}{}",
@@ -161,32 +161,39 @@ impl ParticipantView {
                 .fg(palette.member(&self.nick, self.slot))
                 .add_modifier(Modifier::BOLD),
         )];
-        rows.push(Line::from(vec![
-            ratatui::text::Span::styled(
-                format!("{status} "),
-                match self.presence {
-                    PresenceStatus::Idle | PresenceStatus::Offline => {
-                        Style::default().add_modifier(Modifier::DIM)
-                    }
-                    PresenceStatus::Thinking | PresenceStatus::Streaming => Style::default()
-                        .fg(palette.member(&self.nick, self.slot))
-                        .add_modifier(Modifier::BOLD),
-                    PresenceStatus::Error => Style::default()
-                        .fg(palette.role(crate::fx::Role::Error))
-                        .add_modifier(Modifier::BOLD),
-                },
-            ),
-            ratatui::text::Span::styled(
+        rows.push(Line::styled(
+            status,
+            match self.presence {
+                PresenceStatus::Thinking | PresenceStatus::Streaming => Style::default()
+                    .fg(palette.member(&self.nick, self.slot))
+                    .add_modifier(Modifier::BOLD),
+                PresenceStatus::Error => Style::default()
+                    .fg(palette.role(crate::fx::Role::Error))
+                    .add_modifier(Modifier::BOLD),
+                _ => Style::default().add_modifier(Modifier::DIM),
+            },
+        ));
+        if self.wins > 0 || self.losses > 0 {
+            rows.push(Line::styled(
                 format!(
-                    "W{} L{}{}",
+                    "{} {}, {} {}",
                     self.wins,
+                    if self.wins == 1 { "win" } else { "wins" },
                     self.losses,
-                    if self.eliminated { " out" } else { "" }
+                    if self.losses == 1 { "loss" } else { "losses" }
                 ),
                 Style::default().add_modifier(Modifier::DIM),
-            ),
-        ]));
-        if width >= 20 {
+            ));
+        }
+        if self.eliminated {
+            rows.push(Line::raw("out of contest"));
+        }
+        if width >= 20
+            && (self.presence == PresenceStatus::Streaming
+                || self.queue_depth > 0
+                || self.tokens.is_some()
+                || self.cost_usd.is_some())
+        {
             let rate = self.tokens_per_second.filter(|n| n.is_finite() && *n >= 0.);
             let metric = if self.presence == PresenceStatus::Streaming || self.queue_depth > 0 {
                 format!(

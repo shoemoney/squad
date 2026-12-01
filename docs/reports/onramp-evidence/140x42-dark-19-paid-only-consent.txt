@@ -4,9 +4,9 @@
 ┃ f  Check the free models (no charge)                                                                                                     ┃
 ┃ a  Check paid models too (billed)                                                                                                        ┃
 ┃ Scan: about $0.10 at most for 7 models. Daily budget: $150.00.                                                                           ┃
+┃ Change it: quit, then run SQUAD_DAILY_MAX_USD=5 squad (sets $5/day).                                                                     ┃
 ┃                                                                                                                                          ┃
 ┃ No paid model is called unless you choose a.                                                                                             ┃
-┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃

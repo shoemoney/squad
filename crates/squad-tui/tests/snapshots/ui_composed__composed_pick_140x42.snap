@@ -5,26 +5,26 @@ expression: output
  SQUAD   /   main   ·   many minds, one room
 $1.57 ▰▰▰▰▰▰▱▱ $2.00 · pending $0.10 · remaining $0.33
 claude · claude-opus │  responsive presentation should share one test harness.
-idle W1 L0           │  Round 3 · @claude
-n/a tok · n/a        │  Closing: start with one source of truth. Commit receipts, usage, and final outcomes atomically. Replay
+ready                │  Round 3 · @claude
+1 win, 0 losses      │  Closing: start with one source of truth. Commit receipts, usage, and final outcomes atomically. Replay
 fable · claude-fable │  reconstructs the room without replaying celebrations. I accept the input-first scheduler as part of the delivery
-idle W0 L0           │  contract: durability is the foundation, and latency is how people experience it.
-n/a tok · n/a        │  Round 3 · @openai
-openai · gpt-sol-lat │  Closing: make both promises observable. Track commit receipts and p99 draw time in the same rehearsal. Fail the
-idle W0 L1           │  release if either regresses. Keep the writer small, keep input immediate, and let a deterministic demo prove the
-n/a tok · n/a        │  product before a real provider is connected.
-gemini · 4-neon      │  /save · /export debate · F7 details
-idle W0 L0
-n/a tok · n/a        │╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-grok · grok-latest   ││VERDICT                                                                                                             │
-idle W0 L0           ││Winner: @claude                                                                                                     │
-n/a tok · n/a        ││Weighted score                                                                                                      │
-muse · muse-wonder   ││claude 8.00 : 7.00 openai                                                                                           │
-idle W0 L0           ││Round tally 24 : 21 · Judge: judge                                                                                  │
-n/a tok · n/a        ││Decision                                                                                                            │
-perplexity · sonar-p ││Durability wins the foundation; take bounded, input-first scheduling from the other proposal. Together they make a  │
-idle W0 L0           ││responsive room that survives restarts.                                                                             │
-n/a tok · n/a        ││Takeaway · What to steal from the loser                                                                             │
+ready                │  contract: durability is the foundation, and latency is how people experience it.
+openai · gpt-sol-lat │  Round 3 · @openai
+ready                │  Closing: make both promises observable. Track commit receipts and p99 draw time in the same rehearsal. Fail the
+0 wins, 1 loss       │  release if either regresses. Keep the writer small, keep input immediate, and let a deterministic demo prove the
+gemini · 4-neon      │  product before a real provider is connected.
+ready                │  /save · /export debate · F7 details
+grok · grok-latest
+ready                │╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+muse · muse-wonder   ││VERDICT                                                                                                             │
+ready                ││Winner: @claude                                                                                                     │
+perplexity · sonar-p ││Weighted score                                                                                                      │
+ready                ││claude 8.00 : 7.00 openai                                                                                           │
+                     ││Round tally 24 : 21 · Judge: judge                                                                                  │
+                     ││Decision                                                                                                            │
+                     ││Durability wins the foundation; take bounded, input-first scheduling from the other proposal. Together they make a  │
+                     ││responsive room that survives restarts.                                                                             │
+                     ││Takeaway · What to steal from the loser                                                                             │
                      ││• Bounded input-first scheduling                                                                                    │
                      ││F7 Expand scores & reasons · Follow up with @judge                                                                  │
                      │╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
@@ -40,7 +40,7 @@ n/a tok · n/a        ││Takeaway · What to steal from the loser            
                      │▸ @grok · answered · eligible
 
 grill · waiting for you · Choose participants
-Choose 1: @grok · F1 help
-─ Input · To squad · Pick: @grok · quotes 0 ────────────────────────────────────────────────────────────────────────────────────────────────
+Choose 1 @names from the answers above; Enter sends, Esc cancels. · F1 help
+─ Input · To squad · Pick: @grok ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 > @all your question…  ·  F1 help
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

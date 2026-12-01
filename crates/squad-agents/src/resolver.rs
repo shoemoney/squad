@@ -263,8 +263,11 @@ pub fn normalize_catalog(value: Value) -> Result<Catalog, ResolutionError> {
         };
         let context_length =
             number(entry.get("context_length")).ok_or(ResolutionError::InvalidCatalog)?;
-        let output_limit =
-            number(entry.pointer("/top_provider/max_completion_tokens")).unwrap_or(context_length);
+        let context_length = number(entry.pointer("/top_provider/context_length"))
+            .map_or(context_length, |provider| context_length.min(provider));
+        let output_limit = number(entry.pointer("/top_provider/max_completion_tokens"))
+            .unwrap_or(context_length)
+            .min(context_length);
         let strings = |key: &str| {
             entry
                 .get(key)

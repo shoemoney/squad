@@ -419,6 +419,7 @@ async fn early_provider_timeout_is_not_relabelled_as_the_ten_minute_budget() {
                         earliest_cursor: None,
                         retry_action: None,
                         provider_status: None,
+                        recovery: None,
                         provider_message: Some("produced no output for 90 seconds".into()),
                     },
                 })),
@@ -430,6 +431,7 @@ async fn early_provider_timeout_is_not_relabelled_as_the_ten_minute_budget() {
         } else {
             assert!(result.events.iter().any(|e| matches!(&e.content, EnvelopePayload::WorkState(w) if w.error.as_ref().is_some_and(|e| e.text.as_str() == text))));
             let work = grant.work;
+            let entrant = work.target.to_string();
             let outcome = f
                 .store
                 .call(move |db| {
@@ -439,8 +441,261 @@ async fn early_provider_timeout_is_not_relabelled_as_the_ten_minute_budget() {
             let DebateTurnOutcome::Forfeit { text: cause, .. } = outcome else {
                 panic!("forfeit");
             };
-            assert_eq!(cause.as_str(), text);
+            assert!(cause.as_str().contains("no response for 90 seconds"));
+            assert!(cause.as_str().contains("is out of this round"));
+            assert!(cause.as_str().contains("tournament continues"));
+            assert!(result.events.iter().any(|e| matches!(&e.content, EnvelopePayload::TournamentEntry(entry) if entry.entrant.to_string() == entrant)));
             assert!(!cause.as_str().contains("10 minutes"));
         }
     }
+}
+
+#[tokio::test]
+async fn exhausted_entrant_is_published_before_siblings_finish_and_only_once() {
+    let (f, mut router, works) = tournament().await;
+    let (work, owner) = &works[0];
+    let sibling = start(&mut router, &works[1].0, &works[1].1);
+    for attempt in 1..=2 {
+        let grant = start(&mut router, work, owner);
+        let error: ErrorPayload = serde_json::from_value(serde_json::json!({
+            "code":"PROVIDER_ERROR","text":"PROVIDER_ERROR (HTTP 429): Provider returned error; retry-after: 43.632 seconds; rate-limit retries exhausted: 3",
+            "retryable":true,"workId":work.work_id,"contestId":work.contest_id,
+            "relatedEventId":work.trigger_event_id,"providerStatus":429,
+            "providerMessage":"Provider returned error; retry-after: 43.632 seconds; rate-limit retries exhausted: 3"
+        })).unwrap();
+        let out = router
+            .process(
+                Request::Internal(InternalRequest::Executor(ExecutorRequest::Failed {
+                    work_id: work.work_id,
+                    attempt,
+                    fence: grant.fence,
+                    epoch: grant.epoch,
+                    error,
+                    repair: None,
+                })),
+                Some(owner.clone()),
+            )
+            .unwrap();
+        let entries: Vec<_> = out
+            .events
+            .iter()
+            .filter_map(|e| {
+                if let EnvelopePayload::TournamentEntry(entry) = &e.content {
+                    Some(entry)
+                } else {
+                    None
+                }
+            })
+            .collect();
+        if attempt == 1 {
+            assert!(entries.is_empty(), "retry is still available");
+        } else {
+            assert_eq!(entries.len(), 1);
+            let DebateTurnOutcome::Forfeit { text, .. } = &entries[0].outcome else {
+                panic!("forfeit")
+            };
+            assert!(
+                text.as_str().contains("provider was rate limiting it"),
+                "{text}"
+            );
+            assert!(
+                text.as_str().contains("3 retries did not get through"),
+                "{text}"
+            );
+            assert!(!text.as_str().contains("PROVIDER_ERROR") && !text.as_str().contains("43.632"));
+        }
+    }
+    let contest = work.contest_id.unwrap();
+    let sibling_id = sibling.work.work_id;
+    f.store
+        .call(move |db| {
+            let entries = squad_store::tournaments::entries(db, contest, 1, 0)?;
+            assert_eq!(entries.len(), 1);
+            let status: String = db.query_row(
+                "SELECT status FROM work WHERE work_id=?",
+                [sibling_id.to_string()],
+                |r| r.get(0),
+            )?;
+            assert_eq!(status, "running");
+            assert_eq!(
+                squad_store::tournaments::state(db, contest)?.state,
+                TournamentStatus::Answering
+            );
+            let raw: String = db.query_row(
+                "SELECT error_json FROM work WHERE work_id=?",
+                [entries[0].1.generation.work_id.to_string()],
+                |r| r.get(0),
+            )?;
+            assert!(raw.contains("PROVIDER_ERROR") && raw.contains("43.632"));
+            Ok(())
+        })
+        .unwrap();
+    let saved =
+        squad_core::export::export(&f.store, ExportScope::Tournament, Some(contest)).unwrap();
+    assert!(
+        saved.contains("Call failure details")
+            && saved.contains("HTTP 429")
+            && saved.contains("43.632")
+    );
+    router.drive_contests().unwrap();
+    f.store
+        .call(move |db| {
+            assert_eq!(
+                squad_store::tournaments::entries(db, contest, 1, 0)?.len(),
+                1
+            );
+            Ok(())
+        })
+        .unwrap();
+}
+
+#[tokio::test]
+async fn rejected_entrant_is_published_immediately_with_provider_reason_and_no_retry() {
+    for status in [400, 404, 413, 422] {
+        let (f, mut router, works) = tournament().await;
+        let (work, owner) = &works[0];
+        let sibling = start(&mut router, &works[1].0, &works[1].1);
+        let grant = start(&mut router, work, owner);
+        let error = serde_json::from_value(serde_json::json!({
+            "code":"PROVIDER_ERROR",
+            "text":"member0's provider rejected the request: unsupported message role",
+            "retryable":true,"workId":work.work_id,"contestId":work.contest_id,
+            "relatedEventId":work.trigger_event_id,"providerStatus":status,
+            "providerMessage":"{\"error\":\"unsupported message role\",\"provider_name\":\"fixture\"}"
+        })).unwrap();
+        let out = router
+            .process(
+                Request::Internal(InternalRequest::Executor(ExecutorRequest::Failed {
+                    work_id: work.work_id,
+                    attempt: 1,
+                    fence: grant.fence,
+                    epoch: grant.epoch,
+                    error,
+                    repair: None,
+                })),
+                Some(owner.clone()),
+            )
+            .unwrap();
+        let entries: Vec<_> = out
+            .events
+            .iter()
+            .filter_map(|e| {
+                if let EnvelopePayload::TournamentEntry(entry) = &e.content {
+                    Some(entry)
+                } else {
+                    None
+                }
+            })
+            .collect();
+        assert_eq!(
+            entries.len(),
+            1,
+            "HTTP {status}: terminal failure must publish immediately"
+        );
+        let DebateTurnOutcome::Forfeit { text, .. } = &entries[0].outcome else {
+            panic!("forfeit")
+        };
+        assert!(text.as_str().contains("is out of this round"), "{text}");
+        assert!(
+            text.as_str()
+                .contains("its provider rejected the request: unsupported message role"),
+            "{text}"
+        );
+        assert!(!text.as_str().contains("PROVIDER_ERROR"), "{text}");
+        let contest = work.contest_id.unwrap();
+        let work_id = work.work_id;
+        let sibling_id = sibling.work.work_id;
+        router.drive_contests().unwrap();
+        f.store
+            .call(move |db| {
+                assert_eq!(
+                    squad_store::tournaments::entries(db, contest, 1, 0)?.len(),
+                    1
+                );
+                let (state, attempt, raw): (String, u32, String) = db.query_row(
+                    "SELECT status,attempt,error_json FROM work WHERE work_id=?",
+                    [work_id.to_string()],
+                    |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+                )?;
+                assert_eq!(state, "failed");
+                assert_eq!(attempt, 1);
+                let failure: ErrorPayload = serde_json::from_str(&raw)?;
+                assert!(!failure.retryable);
+                assert_eq!(failure.provider_status, Some(status));
+                assert!(failure.provider_message.unwrap().contains("provider_name"));
+                let sibling_state: String = db.query_row(
+                    "SELECT status FROM work WHERE work_id=?",
+                    [sibling_id.to_string()],
+                    |r| r.get(0),
+                )?;
+                assert_eq!(sibling_state, "running");
+                Ok(())
+            })
+            .unwrap();
+        let saved =
+            squad_core::export::export(&f.store, ExportScope::Tournament, Some(contest)).unwrap();
+        assert!(saved.contains("unsupported message role") && saved.contains("provider_name"));
+        let report = squad_core::export::result::render(
+            &saved,
+            ContestKind::Tournament,
+            &squad_core::export::result::ResultMeta::default(),
+        );
+        assert!(
+            report
+                .contains("{\"error\":\"unsupported message role\",\"provider_name\":\"fixture\"}")
+        );
+    }
+}
+
+#[tokio::test]
+async fn spending_stop_does_not_claim_the_tournament_continues() {
+    let (f, mut router, works) = tournament().await;
+    let (work, owner) = &works[0];
+    for attempt in 1..=2 {
+        let grant = start(&mut router, work, owner);
+        let code = if attempt == 1 {
+            "PROVIDER_ERROR"
+        } else {
+            "DAILY_MAX_REACHED"
+        };
+        let error = serde_json::from_value(serde_json::json!({
+            "code":code,"text":"The daily spending limit was reached.","retryable":false,
+            "workId":work.work_id,"contestId":work.contest_id,"relatedEventId":work.trigger_event_id
+        }))
+        .unwrap();
+        let out = router
+            .process(
+                Request::Internal(InternalRequest::Executor(ExecutorRequest::Failed {
+                    work_id: work.work_id,
+                    attempt,
+                    fence: grant.fence,
+                    epoch: grant.epoch,
+                    error,
+                    repair: None,
+                })),
+                Some(owner.clone()),
+            )
+            .unwrap();
+        assert!(
+            !out.events
+                .iter()
+                .any(|e| matches!(e.content, EnvelopePayload::TournamentEntry(_)))
+        );
+    }
+    let contest = work.contest_id.unwrap();
+    let work_id = work.work_id;
+    f.store
+        .call(move |db| {
+            assert!(squad_store::tournaments::entries(db, contest, 1, 0)?.is_empty());
+            let (status, raw): (String, String) = db.query_row(
+                "SELECT status,error_json FROM work WHERE work_id=?",
+                [work_id.to_string()],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )?;
+            assert_eq!(status, "failed");
+            let error: ErrorPayload = serde_json::from_str(&raw)?;
+            assert_eq!(error.code, ErrorCode::DAILY_MAX_REACHED);
+            Ok(())
+        })
+        .unwrap();
 }

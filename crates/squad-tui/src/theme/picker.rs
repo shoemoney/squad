@@ -33,20 +33,22 @@ impl Picker {
             })
             .collect::<Vec<_>>();
         entries.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.cmp(&b.1)));
+        let mut groups = Vec::new();
+        for (index, (group, _)) in entries.iter().enumerate() {
+            let label = match group {
+                0 => "Dark",
+                1 => "Light",
+                _ => "Mono",
+            };
+            if index == 0 || entries[index - 1].0 != *group {
+                groups.push((index, label.to_owned()));
+            }
+        }
         let options = entries
             .into_iter()
-            .map(|(group, name)| OptionRow {
+            .map(|(_, name)| OptionRow {
                 key: '\0',
-                label: format!(
-                    "{} · {name}",
-                    if name == "mono" {
-                        "Mono"
-                    } else if group == 1 {
-                        "Light"
-                    } else {
-                        "Dark"
-                    }
-                ),
+                label: name.clone(),
                 compact_label: None,
                 description: String::new(),
                 price: None,
@@ -54,6 +56,7 @@ impl Picker {
             })
             .collect();
         let mut menu = Menu::new(vec!["Themes · live preview".into()], options, 0);
+        menu.groups = groups;
         menu.selected = menu
             .options
             .iter()
@@ -82,17 +85,6 @@ impl Picker {
                 }
             }
         }
-        let visible = (area.height as usize)
-            .saturating_sub(menu.title.len() + 4)
-            .max(1);
-        let start = menu
-            .selected
-            .saturating_sub(visible / 2)
-            .min(menu.options.len().saturating_sub(visible));
-        let end = (start + visible).min(menu.options.len());
-        menu.options = menu.options[start..end].to_vec();
-        menu.selected -= start;
-        menu.exit = 0;
         menu.render(area, buf, theme, false);
     }
 }

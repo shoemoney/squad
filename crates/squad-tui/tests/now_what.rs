@@ -18,7 +18,7 @@ fn app() -> App {
     app
 }
 fn plan(kind: ContestKind, status: LifecycleStatus) -> ResultPlan {
-    ResultPlan {id:ContestId::new(),kind,question:"Design an offline marketplace".into(),rematch_prompt:"Design an offline marketplace".into(),rematch_command:None,plan:Some("Use a bounded queue".into()),action:None,champion:Some("member0".into()),members:(0..4).map(|i|format!("member{i}")).collect(),saved:Some(SavedResult{path:PathBuf::from("shoe-marketplace-plan.md"),markdown:"Use a bounded queue. @member3 can document `$tournament`.\n```rust\nlet capacity = 10;\n```\n".into(),acknowledgement:"saved".into()}),root:None,findings:None,status,error:None,can_save:true}
+    ResultPlan {chain:None,id:ContestId::new(),kind,question:"Design an offline marketplace".into(),rematch_prompt:"Design an offline marketplace".into(),rematch_command:None,plan:Some("Use a bounded queue".into()),action:None,champion:Some("member0".into()),members:(0..4).map(|i|format!("member{i}")).collect(),saved:Some(SavedResult{path:PathBuf::from("shoe-marketplace-plan.md"),markdown:"Use a bounded queue. @member3 can document `$tournament`.\n```rust\nlet capacity = 10;\n```\n".into(),acknowledgement:"saved".into()}),root:None,findings:None,status,error:None,can_save:true}
 }
 fn key(code: KeyCode) -> Event {
     Event::Key(KeyEvent::new(code, KeyModifiers::NONE))

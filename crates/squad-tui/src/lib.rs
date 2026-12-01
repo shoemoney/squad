@@ -40,3 +40,6 @@ pub mod wizard;
 pub mod now_what;
 
 pub mod guided;
+pub mod recovery;
+
+pub mod plan_chain;

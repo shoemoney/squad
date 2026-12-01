@@ -1373,9 +1373,27 @@ fn strip_saved_line(full: &str) -> &str {
 /// Render the shareable artifact. An export whose shape is not recognised is kept
 /// whole, cleaned of JSON, rather than dropped.
 pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
-    let doc = parse(strip_saved_line(strip_note(full)));
+    let mut doc = parse(strip_saved_line(strip_note(full)));
+    // Provider evidence is already sanitized at transport. Keep its original
+    // text in the appendix instead of turning raw JSON into a cleaned summary.
+    let diagnostics = if kind == ContestKind::Tournament {
+        doc.prefixed("Provider diagnostic ·")
+            .map(|s| format!("### {}\n\n{}", s.title, s.body))
+            .collect::<Vec<_>>()
+    } else {
+        vec![]
+    };
+    if !diagnostics.is_empty() {
+        doc.secs
+            .retain(|s| !s.title.starts_with("Provider diagnostic ·"));
+    }
     let parts = parts(kind, &doc, meta).unwrap_or_else(|| unrecognised(&doc, meta));
-    compose(parts, meta)
+    let mut rendered = compose(parts, meta);
+    for raw in diagnostics {
+        rendered.push_str(&raw);
+        rendered.push('\n');
+    }
+    rendered
 }
 
 /// Answers collected from the room before a pick or a final result existed.

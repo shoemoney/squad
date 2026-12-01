@@ -97,7 +97,11 @@ pub fn admit(db: &Connection, day: &str, additional: i64, max: i64) -> Result<()
     {
         return Err(StoreError::DomainOwned(
             ErrorCode::DAILY_MAX_REACHED,
-            daily_max_text(max, Some((spend.spent_micros, additional))),
+            format!(
+                "{}{}",
+                daily_max_text(max, Some((spend.spent_micros, additional))),
+                held_budget_text(max, spend.spent_micros, spend.reserved_micros)
+            ),
         ));
     }
     Ok(())
@@ -125,6 +129,29 @@ pub fn preview_refusal(estimated: f64, reserved_micros: i64, max: i64, spent: i6
     format!(
         "{common} Expected cost ${estimated:.6}; reservation ${reserved:.6}; daily limit ${:.6}. The reservation exceeds the remaining daily budget. Choose fewer or cheaper members, shorten the prompt/history, wait until tomorrow, or raise SQUAD_DAILY_MAX_USD.",
         max as f64 / 1e6
+    )
+}
+
+fn held_budget_text(max: i64, spent: i64, held: i64) -> String {
+    let available = max.saturating_sub(spent).saturating_sub(held).max(0);
+    format!(
+        " Already held for other work ${:.6}; available now ${:.6}.",
+        held as f64 / 1e6,
+        available as f64 / 1e6
+    )
+}
+/// Preview diagnostics include outstanding holds as well as actual spend.
+pub fn preview_refusal_with_held(
+    estimated: f64,
+    reserved: i64,
+    max: i64,
+    spent: i64,
+    held: i64,
+) -> String {
+    format!(
+        "{}{}",
+        preview_refusal(estimated, reserved, max, spent),
+        held_budget_text(max, spent, held)
     )
 }
 
@@ -808,5 +835,17 @@ mod review_refusal_tests {
         assert!(owned(&super::preview_refusal(
             0.123456, 10000, 20000, 15000
         )));
+    }
+}
+
+#[cfg(test)]
+mod held_refusal_tests {
+    #[test]
+    fn refusal_distinguishes_spend_holds_and_available_money() {
+        let text = super::preview_refusal_with_held(0.2, 400000, 5000000, 100000, 4800000);
+        assert!(text.contains("Spent $0.100000"));
+        assert!(text.contains("other work $4.800000"));
+        assert!(text.contains("available now $0.100000"));
+        assert!(text.contains("reservation $0.400000"));
     }
 }

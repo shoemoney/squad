@@ -1,9 +1,4 @@
 ┏ Squad setup · 2 of 3 · Checking which models answer ━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃                          ___  ___  _   _  _   ___                            ┃
-┃                         / __|/ _ \| | | |/_\ |   \                           ┃
-┃                         \__ \ (_) | |_| / _ \| |) |                          ┃
-┃                         |___/\__\_\\___/_/ \_\___/                           ┃
-┃                                                                              ┃
 ┃ Asking each model for a one-word reply…  0 of 10 · 0.0s                      ┃
 ┃                                                                              ┃
 ┃ Could not read descriptions. Using included ones. Model list is current.     ┃
@@ -17,7 +12,12 @@
 ┃   [ ] flint               · waiting for an answer                            ┃
 ┃   [ ] nano                · waiting for an answer                            ┃
 ┃   [ ] gemma_26b           · waiting for an answer                            ┃
-┃   [ ] judge               · waiting for an answer                            ┃
+┃   [ ] judge (ernie)       · waiting for an answer                            ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
 ┃                                                                              ┃
 ┃                                                                              ┃
 ┃ Esc Quit · ? Help                                                            ┃

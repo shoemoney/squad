@@ -301,6 +301,7 @@ pub struct Palette {
     slots: [Color; 12],
     pub data: std::sync::Arc<crate::theme::data::ThemeData>,
     pub legacy: bool,
+    mapped_roles: std::sync::Arc<std::collections::BTreeMap<&'static str, Color>>,
 }
 impl Palette {
     /// The dark palette; the tier alone decides how it degrades.
@@ -373,6 +374,7 @@ impl Palette {
             slots,
             data: std::sync::Arc::new(data),
             legacy: true,
+            mapped_roles: std::sync::Arc::new(Default::default()),
         }
     }
     pub fn from_data(tier: ColorTier, data: crate::theme::data::ThemeData) -> Self {
@@ -386,10 +388,21 @@ impl Palette {
                     TEXT_CONTRAST,
                 )
             });
+            palette.mapped_roles = std::sync::Arc::new(
+                crate::theme::data::ROLES
+                    .iter()
+                    .copied()
+                    .filter(|r| !["background", "surface", "selection"].contains(r))
+                    .map(|r| (r, data.foreground(r, tier)))
+                    .collect(),
+            );
             palette.data = std::sync::Arc::new(data);
             palette.legacy = false;
         }
         palette
+    }
+    pub fn semantic(&self, role: &str) -> Color {
+        self.mapped_roles.get(role).copied().unwrap_or(Color::Reset)
     }
     pub fn named(&self) -> Option<&str> {
         (!self.legacy).then_some(self.data.name.as_str())
@@ -405,13 +418,13 @@ impl Palette {
         if self.legacy {
             Color::Reset
         } else {
-            self.data.foreground("text", self.tier)
+            self.semantic("text")
         }
     }
     pub fn selection(&self) -> Option<(Color, Color)> {
         (!self.legacy).then(|| {
             (
-                self.data.foreground("selection_text", self.tier),
+                self.semantic("selection_text"),
                 self.data.background("selection", self.tier),
             )
         })
@@ -460,7 +473,6 @@ impl Palette {
     /// quiet roles in dark themes and for every role in mono: callers dim instead.
     pub fn role(&self, role: Role) -> Color {
         if !self.legacy {
-            let data = &self.data;
             let key = match role {
                 Role::Accent => "accent",
                 Role::Error => "error",
@@ -471,7 +483,7 @@ impl Palette {
                 Role::Muted => "dim_text",
                 Role::Rule => "border",
             };
-            return data.foreground(key, self.tier);
+            return self.semantic(key);
         }
         match self.tier {
             ColorTier::NoColor => Color::Reset,
@@ -523,7 +535,7 @@ impl Palette {
             if color == Color::Reset {
                 return self.text();
             }
-            if self.slots.contains(&color) {
+            if self.slots.contains(&color) || self.mapped_roles.values().any(|c| *c == color) {
                 return color;
             }
             let semantic = match color {
@@ -535,7 +547,7 @@ impl Palette {
                 _ => None,
             };
             if let Some(role) = semantic {
-                return data.foreground(role, self.tier);
+                return self.semantic(role);
             }
             // Syntax and effect output is mapped to the nearest semantic swatch.
             let swatch = data
@@ -588,24 +600,27 @@ impl Palette {
         if !self.legacy {
             let data = &self.data;
             let bg = self.background();
+            let surface = data.background("surface", self.tier);
+            let quiet = self.semantic("dim_text");
+            let selection = self.selection().unwrap();
             let mut cache = HashMap::new();
             for cell in &mut buffer.content {
                 // Explicit selection colours are already mapped. Reverse styles must also
                 // retain a readable pair when their foreground becomes the background.
                 if cell.modifier.contains(Modifier::REVERSED) {
-                    let (fg, bg) = self.selection().unwrap();
+                    let (fg, bg) = selection;
                     cell.fg = fg;
                     cell.bg = bg;
                     cell.modifier.remove(Modifier::REVERSED | Modifier::DIM);
                 } else {
-                    if cell.bg != data.background("surface", self.tier) {
+                    if cell.bg != surface {
                         cell.bg = bg;
                     }
                     cell.fg = *cache.entry(cell.fg).or_insert_with(|| self.adapt(cell.fg));
                 }
                 if cell.modifier.contains(Modifier::DIM) {
                     cell.modifier.remove(Modifier::DIM);
-                    cell.fg = data.foreground("dim_text", self.tier);
+                    cell.fg = quiet;
                 }
             }
             return;

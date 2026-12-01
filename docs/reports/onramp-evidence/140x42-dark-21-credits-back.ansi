@@ -1,8 +1,8 @@
 [1m[38;2;255;210;63m┏ Model check needs attention ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃[0m 0 models answered; 10 did not.                                                                                                           [1m[38;2;255;210;63m┃
 ┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
-┃[0m [1m[38;2;255;95;95mneeds credits: [0mOpenRouter says your account needs credits.                                                                               [1m[38;2;255;210;63m┃
-┃[0m [2m  ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b, judge[0m                                                         [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;95;95mneeds credits: [0mOpenRouter blocks all models, free ones included, while your account balance is negative. Add credits.                    [1m[38;2;255;210;63m┃
+┃[0m [2m  the judge (ernie), ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b[0m                                             [1m[38;2;255;210;63m┃
 ┃[0m                                                                                                                                          [1m[38;2;255;210;63m┃
 ┃[0m [1m[38;2;255;210;63m> Enter/r  Retry the check[0m                                                                                                               [1m[38;2;255;210;63m┃
 ┃[0m   m        Choose different models                                                                                                       [1m[38;2;255;210;63m┃

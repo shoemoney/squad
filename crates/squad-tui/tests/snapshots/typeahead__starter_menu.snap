@@ -5,11 +5,11 @@ expression: "screen(&mut app, 80)"
  SQUAD   /   main   ·   many minds, one room
 Free · paid requests disabled · request limits apply
 ···· · grok-reso ╭ Start here ─────────────────────────────────────────────────╮
-idle W0 L0       │ Ask everyone: @all <question>                               │
+ready            │ Ask everyone: @all <question>                               │
 ········ · deeps │ Ask one: @grok …                                            │
-idle W0 L0       │ Run a contest: type $ to see 18 modes                       │
+ready            │ Run a contest: type $ to see 18 modes                       │
 ······· · debora │ Ctrl+P commands · F1 help · Ctrl+C quit                     │
-idle W0 L0       ╰─────────────────────────────────────────────────────────────╯
+ready            ╰─────────────────────────────────────────────────────────────╯
 
 
 
@@ -23,6 +23,6 @@ Ne@deepseek  vendor/deepseek-resolved
   @deborah  vendor/deborah-resolved
   $tournament  Elimination rounds to choose a winner
 Es$debate  Head-to-head arguments and a judge
-─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+─ Input · To squad ─────────────────────────────────────────────────────────────
 > @all your question…  ·  F1 help
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

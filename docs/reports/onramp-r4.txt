@@ -1,0 +1,124 @@
+Squad v0.7.0-rc3: fourth first-run wording and layout pass
+Branch: ux/onramp-r4-fixes
+Product and gate source for items 1-14: 4dbc6663ab8b7927ebfe873e1ce133f83deedbcd
+
+Owned scope: setup, model checks, recovery/picker, first-run room card,
+member rows, catalog notes and associated tests; follow-up contest footer and
+forfeit/failure display, publication and tests. Contest admission refusals
+were left alone except the assigned no-judge options in item 6.
+
+1. Fixed. Response status and sanitized reason distinguish overloaded,
+   temporarily unavailable, rejected, timed out, unreadable answers, connection
+   failures, access and request limits. Example: "Overloaded right now. Wait a
+   minute, then retry." Only unknown failures say "OpenRouter gave no reason
+   (code 502). Retry or choose another model." Scan and picker rows carry short
+   reasons; unknown status codes stay distinct in the failure list. Checked
+   judge rows read "judge (ernie)" and failures name "the judge (ernie)".
+2. Fixed. A 402 saying the balance is negative reads "OpenRouter blocks all
+   models, free ones included, while your account balance is negative. Add
+   credits." A generic 402 names the failed request, and explicitly says
+   "even for free models" only for a free request. It does not claim a
+   negative balance or a universal block without that response. Options stay.
+   A blocked free request is counted as a checked model in replacement setup,
+   including when resolution failed before pricing was confirmed. Untried
+   paid rows say "This paid model needs account credits" without claiming
+   that free requests are blocked.
+3. Fixed. Every paid picker row has a catalog price hint such as "about $0.002
+   per reply"; very small positive charges say "under $0.001". The footer states 500 input + 500 output tokens (about 375 words
+   each); paid selections show the sum for those replies. Missing price data
+   explicitly says it is unavailable. Consent says "Change it: quit, then run
+   SQUAD_DAILY_MAX_USD=5 squad (sets $5/day)." No paid choice is ticked by default.
+4. Fixed. Ernie's note is "general chat and reasoning". Unsupported speed,
+   popularity and intelligence claims were removed from both catalog copies,
+   the protocol roster, seed fixture and matching free example comments.
+5. Fixed. "OpenRouter ID:" labels the detail. One footer sentence says
+   "9 ticked. You can tick up to 12. 5 more models below ↓" (count follows
+   the actual viewport). Enter Save appears only with a valid nonempty choice;
+   Space Tick and the one validation instruction explain an empty selection.
+6. Fixed. The retained draft card offers "▶ Enter: send the edited draft as
+   chat.", "Models: type /models, press Enter, then r to retry.",
+   "Credits: open openrouter.ai/credits.", "Esc: dismiss · Ctrl+C: quit".
+7. Fixed. Deliberate setup quit exits 0: "No setup changes were saved. Run
+   squad again when you are ready." Later-run quit exits 0: "Your saved
+   settings were kept. Run squad again when you are ready." Setup and recovery
+   Ctrl+C preserve 130; signal exits retain their existing signal status.
+8. Fixed. Key entry previews the actual destination: "Saved only after you
+   choose models, where only you can read it:" followed by the path. The room
+   card puts the destination on its own line, abbreviates home as ~, and wraps
+   directory paths at separators. Permission wording stays on a separate line.
+9. Fixed. New member rows say "ready" without unused win/loss counters. Scores
+   that become meaningful get their own line, e.g. "1 win, 0 losses". The
+   composer hides zero quoted-reply counts and uses "1 quoted reply" once one
+   is attached. Unknown usage metrics stay hidden until there is usage to show. The lifecycle hint reads "Choose 2
+   @names from the answers above; Enter sends, Esc cancels." The playful pick
+   heading retains its plain instruction and examples immediately below it.
+10. Fixed. Mono titles and key labels are bold. Reverse video identifies the
+    selected list row, rather than looking like a second title-shaped selection.
+11. Fixed. The framed Squad setup step title is the header throughout the
+    wizard. Scan/catalog status changes no longer resize a logo.
+12. Fixed. Extended the 80-column/all-theme rendering sweep and evidence
+    checks for labelled IDs, plain reasons/actions, path components, empty
+    selections, zero counters, price estimates and explicit quit output/status.
+    Crowded recovery reports measure wrapped explanation height so every
+    available action survives; a six-reason test covers all three themes.
+    Added status/message classification and separate-unknown-code regressions.
+
+13. Fixed. The active line reads "Working 0:42 · each model has up to 10 min ·
+    ▶ Wait · /stop cancels". Allowances come from DeadlineClass and the same
+    constants used for enforcement. Full generation, first-output, initial
+    silence, inactivity and credited cooldown limits are in F1 help and F7.
+    Halfway through an actual inactivity allowance, a named warning says e.g.
+    "ultra: no response for 60s; stops at 90s · /stop cancels". Provider activity,
+    including thinking and keep-alives, clears it. Long names remain complete
+    with a shorter sentence. Retry summaries stay short; details retain causes.
+14. Fixed. Example: "ernie is out of this round: its provider was rate limiting
+    it; its last 3 retries did not get through. The tournament continues with
+    2 other entries." The transport reports the actual exhausted rate-limit
+    retry count. Other known causes cover timeout, connection, access, credits,
+    rejection, unavailable models and missing/invalid answers or votes. Cut-off
+    answers explain that judging uses the saved part; non-answers explain the
+    reminder and retained response. Raw code, HTTP status and sanitized provider
+    text remain in F7 and saved reports, with no raw error code in the normal
+    failure sentence. Collapsed rounds keep the explanation visible. Account-wide
+    spending stops keep their original cause and do not claim an entrant dropout
+    while promising that the tournament continues.
+
+    The approximately 212-second delay has a real cause: drive_tournaments did
+    not create missing forfeits until every entrant stopped being pending.
+    Terminal entrant failure now publishes a TournamentEntry in the same commit
+    as WorkState::Failed. The round still waits before judging. A regression
+    holds a sibling running, exhausts the failed entrant, checks immediate
+    publication and retained raw evidence, then drives again and checks there
+    is no duplicate. This was verified offline; no live tournament was rerun.
+
+Remaining visual concern: the existing "Wait for accounting to settle" notice
+also appears while the free loopback fixture holds sibling replies pending.
+The first-run and new contest strings are readable; this accounting notice
+was not changed by the two contest items. The fixture sends no real or paid calls.
+
+Verification for all fourteen items:
+Gate: exit 0. cargo fmt --all --check; cargo clippy --workspace --all-targets
+-- -D warnings; cargo test --workspace --no-fail-fast. Default parallel mode,
+CARGO_BUILD_JOBS=8; NO_COLOR, COLORTERM, SQUAD_THEME and COLORFGBG unset.
+366 test summaries: 2,600 passed, 0 failed, 14 existing ignores. Full output:
+docs/reports/onramp-r4-gate.txt. No deadline was enlarged, ignore added or test
+concurrency reduced. The collapsed-round test checks the entire visible
+sentence across wrapped lines, plus cut-off and non-answer continuation labels.
+
+Evidence: 342/342 reached, 348 PNGs including six strips; explicit exit 0.
+Each size/theme combination has 57 cases. Every case names product source
+4dbc6663ab8b7927ebfe873e1ce133f83deedbcd. All 171 individual 80x24 captures
+were visually reviewed in contact sheets, with critical frames checked at full
+size; all 30 new tournament frames and key 140x42 first-run frames were reviewed.
+Mono colour and synthetic-key checks passed. Runtime: 951.4 s including
+an 8.57 s build with eight jobs. The private terminal and xterm are
+gone; the loopback fixture was terminated and reaped (expected SIGTERM, -15).
+No real provider or paid calls were made.
+Cargo clean: exit 0; removed 110,788 files, 175.5 GiB. No build remained running.
+
+The evidence driver waits for owned processes to exit before reusing a saved
+state. The initial workspace gate exposed old terminal-reply tests mixing
+wall-clock events with simulated future expiry. The tests use push_at
+consistently and assert immediately before and exactly at the existing expiry.
+The production parser, time windows, test concurrency and deadlines are unchanged.
+Python: evidence driver 4/0; catalog suite 7/0.

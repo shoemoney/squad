@@ -184,7 +184,9 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
         }
         pty.wait_for("saved Nancy decision", |s| {
             if expert {
-                s.to_lowercase().contains("negative nancy") && s.contains("[q]uit")
+                s.to_lowercase().contains("negative nancy")
+                    && s.contains("[p]atch")
+                    && s.contains("[w]rite PRD")
             } else {
                 s.contains("Now what?") && s.contains("-nancy.md")
             }
@@ -197,6 +199,44 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
                 "integration-guided-nancy"
             },
         );
+        pty.send(b"p");
+        pty.wait_for("patch admitted or estimated", |s| {
+            s.contains("Continue to admission") || s.contains("Champion patched the plan")
+        });
+        if pty.contents().contains("Continue to admission") {
+            pty.send(b"y");
+        }
+        pty.wait_for("saved patch recommends PRD", |s| {
+            s.contains("Champion patched the plan") && s.contains("[w]")
+        });
+        capture(
+            &pty,
+            if expert {
+                "integration-expert-patch"
+            } else {
+                "integration-guided-patch"
+            },
+        );
+        pty.send(b"w");
+        pty.wait_for("PRD source and estimate", |s| {
+            s.contains("Using:") && s.contains("Continue to admission")
+        });
+        assert!(pty.contents().contains("patched plan"));
+        pty.send(b"y");
+        pty.wait_for("saved PRD decision", |s| {
+            s.contains("PRD saved:") && s.contains("-prd.md") && s.contains("[w]")
+        });
+        capture(
+            &pty,
+            if expert {
+                "integration-expert-prd"
+            } else {
+                "integration-guided-prd"
+            },
+        );
+        if !expert {
+            assert!(pty.contents().contains("Revise the PRD"));
+        }
         pty.send(b"q");
         if !expert {
             pty.wait_for("expert offer after third successful contest", |s| {
@@ -214,5 +254,76 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
         pty.send(b"\x03");
         assert_eq!(pty.wait_exit().exit_code(), 0);
         assert_restored(&pty);
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn guided_and_expert_pty_short_prd_path_survives_quit_and_resume() {
+    if pty_deadline::run_test(
+        "guided_pty::guided_and_expert_pty_short_prd_path_survives_quit_and_resume",
+    ) {
+        return;
+    }
+    for expert in [false, true] {
+        let server = guided_offline::OfflineServer::start("happy", 0, 0)
+            .await
+            .unwrap();
+        let root = tempfile::tempdir().unwrap();
+        let mut pty = Pty::spawn_sized(root.path(), None, &environment(&server.base_url), 80, 24);
+        pty.wait_for("start", |s| s.contains("What are you here to do?"));
+        if expert {
+            pty.send(b"\x07");
+            pty.wait_for("expert start", |s| s.contains("[p]lan"));
+        }
+        pty.send(b"p");
+        pty.wait_for("build", |s| s.contains("Compete to choose the best plan"));
+        pty.send(b"\r");
+        pty.wait_for("question", |s| s.contains("Type below"));
+        pty.send(b"Design a bounded offline marketplace\r");
+        pty.wait_for("participants", |s| s.contains("Who takes part"));
+        pty.send(b"\r");
+        pty.wait_for("tournament has PRD option", |s| {
+            s.contains("Congratulations!") && s.contains("[w]")
+        });
+        pty.send(b"w");
+        pty.wait_for("PRD confirmation", |s| {
+            s.contains("Using:") && s.contains("Continue to admission")
+        });
+        pty.send(b"y");
+        pty.wait_for("short path PRD saved", |s| {
+            s.contains("PRD saved:") && s.contains("-prd.md") && s.contains("[w]")
+        });
+        capture(
+            &pty,
+            if expert {
+                "short-expert-prd"
+            } else {
+                "short-guided-prd"
+            },
+        );
+        pty.send(b"\x03");
+        assert_eq!(pty.wait_exit().exit_code(), 0);
+        assert_restored(&pty);
+        let mut resumed =
+            Pty::spawn_sized(root.path(), None, &environment(&server.base_url), 80, 24);
+        resumed.wait_for("resumed PRD chain decision", |s| {
+            s.contains("PRD saved:") && s.contains("-prd.md") && s.contains("[w]")
+        });
+        if !expert {
+            assert!(resumed.contents().contains("Saved so far:"));
+            assert!(resumed.contents().contains("Revise the PRD"));
+        }
+        resumed.send(b"q");
+        resumed.wait_for("leave returned", |s| {
+            if expert {
+                !s.contains("[w]rite PRD")
+            } else {
+                s.contains("What are you here to do?")
+                    || (s.contains("[p]lan") && s.contains("[b]reak") && s.contains("[c]hat"))
+            }
+        });
+        resumed.send(b"\x03");
+        assert_eq!(resumed.wait_exit().exit_code(), 0);
+        assert_restored(&resumed);
     }
 }

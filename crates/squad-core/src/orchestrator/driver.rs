@@ -200,6 +200,7 @@ impl Router {
             squad_store::commit::digest(&(state.debate_id, state.state_version, code))?,
             move |tx, group| {
                 let version = state.state_version;
+                let pre_start = state.state == DebateStatus::Preparing;
                 let prior:Option<String>=tx.query_row("SELECT json_extract(pending_request_json,'$.priorState') FROM contests WHERE contest_id=?",[state.debate_id.to_string()],|r|r.get(0))?;
                 if state.state==DebateStatus::Preparing && let Some(prior)=prior {
                     state=serde_json::from_str(&prior)?;
@@ -208,7 +209,14 @@ impl Router {
                     state.terminal_reason=Some(format!("{code:?}"));
                 }
                 state.state_version=version+1;
-                let mut error = crate::router::error(code, if code == ErrorCode::MODEL_UNAVAILABLE { super::judge::NO_ELIGIBLE_JUDGE } else { "Contest could not advance" });
+                let mut error = match failure {
+                    StoreError::Refusal(error) => *error,
+                    other => crate::router::error(code, other.to_string()),
+                };
+                if pre_start && let Some(recovery) = error.recovery.as_mut() {
+                    if !recovery.details.is_object() { recovery.details = serde_json::json!({}); }
+                    recovery.details["preStart"] = true.into();
+                }
                 error.debate_id = Some(state.debate_id);
                 error.contest_id = Some(state.debate_id);
                 group.push(tx, carrier(EnvelopePayload::Error(error.clone())))?;

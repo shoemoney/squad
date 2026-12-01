@@ -206,6 +206,11 @@ pub fn valid_name(name: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-' || c == b'_')
 }
 pub fn load(name: &str, dir: &Path) -> Result<ThemeData, String> {
+    if name == "auto" {
+        return Err(
+            "auto selects the terminal background; choose a different custom theme name.".into(),
+        );
+    }
     if let Some(data) = builtin(name) {
         return Ok(data);
     }
@@ -326,7 +331,7 @@ pub fn names(dir: &Path) -> Vec<String> {
                     .file_stem()
                     .and_then(|n| n.to_str())
                     .map(str::to_owned)
-                    .filter(|n| valid_name(n) && !names.contains(n))
+                    .filter(|n| valid_name(n) && n != "auto" && !names.contains(n))
             })
             .collect::<Vec<_>>();
         custom.sort();
@@ -335,7 +340,10 @@ pub fn names(dir: &Path) -> Vec<String> {
     names
 }
 pub fn starter(name: &str, from: &str, dir: &Path) -> Result<PathBuf, String> {
-    if !valid_name(name) || ["dark", "light", "mono"].contains(&name) || builtin(name).is_some() {
+    if !valid_name(name)
+        || ["auto", "dark", "light", "mono"].contains(&name)
+        || builtin(name).is_some()
+    {
         return Err("Choose a new theme name with lowercase letters, digits, - or _.".into());
     }
     let data = builtin(from).ok_or("--from must name a built-in editor theme")?;

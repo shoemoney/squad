@@ -5,24 +5,24 @@ expression: output
  SQUAD   /   main   ·   many minds, one room
 $0.42 ▰▒▱▱▱▱▱▱ $2.00 · pending $0.16 · remaining $1.42
 claude · claude- │grok · complete
-idle W0 L0       │  Twelve models talking at once? Excellent way to discover
+ready            │  Twelve models talking at once? Excellent way to discover
 fable · claude-f │  your supposedly asynchronous UI is a slideshow. Set a
-idle W0 L0       │  frame budget, bound the queues, and inject a slow judge.
+ready            │  frame budget, bound the queues, and inject a slow judge.
 openai · gpt-sol │  If typing stutters, the benchmark fails. Pretty pixels do
-idle W0 L0       │  not get an exemption.
+ready            │  not get an exemption.
 gemini · 4-neon
-idle W0 L0       │muse · complete
+ready            │muse · complete
 grok · grok-late │  Ship a rehearsal before asking for credentials. Let
-idle W0 L0       │  someone watch an idea grow, survive a challenge, and
+ready            │  someone watch an idea grow, survive a challenge, and
 muse · muse-wond │  become a better plan. The first minute should show the
-idle W0 L0       │  whole journey: question, disagreement, evidence, and a
+ready            │  whole journey: question, disagreement, evidence, and a
 perplexity · son │  verdict that keeps the best part of both answers.
-idle W0 L0
+ready
                  │perplexity · complete
                  │  Check time-sensitive claims against primary sources. Keep
                  │  source URLs beside the answer so the reader can inspect
                  │  the evidence and its date.
 
-─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+─ Input · To squad ─────────────────────────────────────────────────────────────
 > @all your question…  ·  F1 help
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

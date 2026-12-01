@@ -1,0 +1,129 @@
+Squad v0.7.0 provider rejection follow-up
+
+Source commit: 6baac40ed14224a79a0b6689b6f3451b4d0babf3
+Branch: fix/v0.7.0-context-fit-refusal
+
+Incident and limits of reproduction
+-----------------------------------
+The real report names reflection/beam-1.0-501b-a23b: round one worked, then a
+round-two HTTP 400 became a forfeit after unchanged retries. The original HTTP
+body, private question and request were not supplied. No real provider calls,
+paid calls, catalog fetches, credentials or .env files were used in this repair.
+All provider requests in the regressions stay on loopback fixtures.
+
+What the code and fixtures establish
+------------------------------------
+1. The transport already marked 400/404/413/422 non-transient. The router's
+   Failed handler classified them as generic transport failures and requeued
+   contest work anyway, overriding that decision. The router now terminates
+   those failures before every kind-specific retry branch. A manual ordinary
+   /retry also refuses these unchanged requests with explicit edit/cancel
+   options. Alias verification's separate 400 recovery changes max_tokens from
+   16 to 2,048; it is not a replay of an unchanged tournament request.
+2. HTTP errors previously retained only error.message (often just 'Provider
+   returned error'); SSE errors discarded even that text. Both now parse the
+   provider's nested metadata.raw explanation, retain provider metadata in the
+   original bounded diagnostic, and expose the actual status. The HTTP status
+   wins over a conflicting JSON code. Actual authorization values are redacted;
+   headers are never copied. Raw bodies are bounded, not an unbounded log.
+3. A hidden-limit fixture uses the same byte-plus-message-framing estimator as
+   Squad. With an advertised 1,000,000 context but a simulated upstream 64,000
+   input-unit limit, round one is 45,015 and succeeds; round two grows to 73,847
+   and receives 400. Its short critique cannot be reduced, so round two makes
+   exactly one HTTP request and becomes a plain forfeit. These are fixture input
+   units, not live model-token measurements. This reproduces the reported shape
+   of failure and supports a lower upstream context limit as a plausible cause.
+   A 400 can also mean unsupported roles/parameters or another invalid request;
+   the discarded production raw reason prevents a definitive diagnosis.
+4. A second fixture supplies maximum accepted critiques. A size rejection gets
+   one genuinely smaller request with only the authenticated critique field
+   shortened to at most 256 serialized JSON bytes. The current question, frozen
+   system, original question history and every own plan remain byte-identical.
+   Both successful and rejected smaller requests are tested; a second rejection
+   forfeits without another replay. No smaller request is attempted if feedback
+   is already short, cannot be safely parsed, the resulting input is not smaller,
+   or the existing attempt allowance has been consumed. A visible notice names
+   the provider reason, the feedback cap and before/after input bounds.
+
+Persistence, presentation and limits
+------------------------------------
+The usage.record event for the rejected work/attempt includes provider_error
+with status, summary, raw diagnostic and sizeRejected. ErrorPayload retains
+providerStatus and the raw providerMessage; its one-line text is readable:
+
+member0's provider rejected the request: prompt too long for this provider
+(limit 64,000 tokens)
+
+The durable TournamentEntry forfeit carries this reason rather than a generic
+exhausted-retries message. F7 tournament details show the bounded raw text with
+model, work and attempt labels; the collapsed view advertises F7. Both judge and
+peer tournament layouts are tested at 80 columns. /export includes the raw
+explanation, and /save retains it verbatim in the evidence appendix instead of
+cleaning its JSON into a summary. Usage reconciliation does not remove older
+provider diagnostics from the event history.
+
+A prior size rejection is available through the scoped WorkReader, so reopening
+between authorizing the smaller attempt and sending it cannot restore full
+feedback accidentally. Full critiques remain in the original result and report.
+This uses existing event metadata and needs no database migration.
+
+Catalog normalization now uses min(model.context_length,
+top_provider.context_length) when the latter is published and positive. The
+completion ceiling is min(top_provider.max_completion_tokens, effective
+context); absent/unknown provider fields retain the existing fallback. These
+normalized limits reach bindings, execution and admission. Tournament admission
+also reserves the actual clamped visible output allowance; a completion ceiling
+that cannot fit reasoning plus any visible answer is a named pre-start refusal.
+Repair evidence retains its enforced full artifact allowance so a lower output
+ceiling cannot shrink its reservation below text that may actually be resent.
+
+Money and retries
+------------------
+The feedback retry consumes the existing second member attempt. It goes through
+StartAttempt's normal sizing, reservation, daily-cap and ledger checks. Every
+rejected call remains durably accounted, including unknown charges. No charges
+are erased or assumed free because of HTTP status. No money-safety assertion,
+fixture deadline, retry ceiling or tolerance was relaxed. The manual-retry audit
+now uses two bounded 503 failures before a user retry, preserving its original
+new-identity and no-duplicate-question assertions. A separate test refuses an
+unchanged manual 400 retry and verifies one work identity and one HTTP call.
+
+Verification
+------------
+Focused offline suites passed: provider HTTP/SSE status preservation and key
+redaction; model resolution and lower limits; four new real-router rejection
+regressions; ordinary manual-retry audit; all 30 original tournament workflows;
+F7 presentation and saved-report diagnostics. Final workspace gate, evidence,
+cleanup and pushed head are recorded below after completion.
+
+Final required gate
+--------------------
+Dev3, source 6baac40ed14224a79a0b6689b6f3451b4d0babf3: exit 0.
+2,620 reported passes, 0 failures, 14 ignored, 369 test-result summaries.
+Formatting and workspace all-target Clippy with warnings denied passed.
+CARGO_BUILD_JOBS=8; default parallel test mode (RUST_TEST_THREADS unset).
+The four requested color/theme variables were unset. Exact chain:
+
+CARGO_BUILD_JOBS=8 env -u RUST_TEST_THREADS -u NO_COLOR -u COLORTERM \
+-u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check &&
+cargo clippy --workspace --all-targets -- -D warnings &&
+cargo test --workspace --no-fail-fast'
+
+Gate log: /tmp/provider-rejection-gate.log
+
+Final terminal evidence
+------------------------
+The on-ramp driver exited 0 from the same source commit. All 312/312 cases
+reached their assertions, producing 318 PNGs. Runtime was 599.1 seconds including
+a 67.6-second build. cleanup.json confirms the private tmux server was removed,
+xterm reaped and the fixture provider terminated. The provider-rejection-specific
+F7 and saved-report cases are covered by the offline Rust fixtures described
+above; the captured matrix checks the existing terminal flows across sizes and
+themes. Evidence index: docs/reports/onramp-evidence/index.md.
+
+No release, merge, tag or force push was performed. The exact live Reflection
+400 cause remains unverified because its original provider response was absent;
+the confirmed retry/diagnostic defects and lower-limit reproduction are fixed
+and covered by the final gate.
+
+Final cargo clean removed 113,735 files / 177.4 GiB from this worktree.

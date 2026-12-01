@@ -12,6 +12,8 @@ All notable changes to Squad will be documented in this file, following
 - Add `/theme` and a command-palette picker with live preview, Enter to save and Esc to restore. `--theme`, `SQUAD_THEME` and the saved setting choose a palette; terminal background detection remains automatic on first run.
 - Add `squad theme list` and `squad theme new <name> --from <built-in>` plus semantic TOML theme files, inheritance and recoverable file/line diagnostics. Keep the original dark/light/mono rendering and map new themes safely to true colour, 256 or 16 colours.
 - Audit every editor theme's role pairs and member colours for contrast, and add `scripts/onramp-evidence.py --themes` with an 80×24 screenshot grid.
+- Write the PRD from any result, or keep improving the plan. Group next steps into Keep going and Finish; recommend Patch after findings and PRD after a patch. Saved PRDs offer attacks, revision and leave.
+- Remember each plan’s saved files, current version and finding dispositions across quit/resume. PRDs use the latest plan, fixed and surviving reasons, accepted risks and original question in fresh context; the confirmation names the inputs and price. New plans start separate chains.
 
 - Keep long rooms lighter by retaining at most 512 Markdown layouts and combining adjacent text with the same style. Older messages rebuild when visited; history, search and source anchors remain available.
 - Use at most four asynchronous worker threads by default on many-core machines, reducing spare allocator memory while keeping all members concurrent. `TOKIO_WORKER_THREADS` remains an explicit override.
@@ -36,7 +38,7 @@ All notable changes to Squad will be documented in this file, following
 - Patch Nancy’s revised plan against its surviving findings. Keep existing rooms and queued follow-ups when upgrading either v0.8 development database.
 
 
-## [0.7.0] - 2026-11-30
+## [0.7.0] - 2026-12-01
 
 Squad now starts you on a free path. With no key it walks you through getting one, checks every model before the room opens, and picks free models that actually answer. It also gains a live catalog of free models, a peer-voted tournament, an in-room session picker, ordinary questions over MCP, and a fix for the vanished-terminal problem that was the known issue in 0.6.0.
 
@@ -55,6 +57,12 @@ Read these if you are coming from 0.6.0.
 
 ### Fixed in this release from 0.6.0
 
+- Provider request rejections (400, 404, 413 and 422) stop unchanged retries. Tournament failures show the provider's reason, keep its raw explanation with the attempt and in F7 details and saved reports, and use lower published provider limits. A size rejection can use one existing retry with shorter critiques when that reduces the input; the question and own plans stay intact.
+- Tournament context refusals name every affected model and step, show the required allowance and excess, and offer checked smaller-roster or shorter-plan choices before a fresh cost confirmation. Model selection and cancellation are explicit. CLI and MCP errors include the same choices.
+- New tournaments freeze available room history at submission and exclude previous tournaments from their new input bounds. Single-judge bounds cover every permitted replay, and repair bounds include the frozen repair template. Budget refusals distinguish money spent, money held by other work, and money still available.
+- Tournament bounds account for the entries each voter actually reads, only the latest feedback, actual model reasoning support, and reply reminders without a rejected-answer resend. Accepted plans and critiques have enforced size allowances so escaping and anonymization cannot outrun their reservations. Oversized plans are visibly labelled and remain fully charged. Pre-start budget, member-count, missing-model, missing-price and rate-limit errors have recovery choices; generic notices explain how to keep and edit the draft.
+- Contest waiting now shows elapsed time and the current allowance in words, with actual inactivity warnings and complete limits in F1/F7. Entrant failures explain the cause and continuation; raw provider details stay in F7 and saved reports. Exhausted tournament entrants are published immediately while other entries are still running, instead of waiting for the whole round.
+
 - Reasoning and provider keep-alives now keep answer streams alive. Contest calls can think until their own deadline, and ordinary reasoning models get longer to begin answering. Silent connections still time out. Retry notices and forfeits name the limit that fired, the waiting footer shows the active call's enforced limits, and recovery hints let a running contest continue.
 - Failed model checks name the affected members and let you retry, choose replacements in setup, continue with working members, or view the credits link. Setup explains one-model limits and paid-only choices, keeps one payment summary, and aligns status columns. Catalog notices use plain sentences, and debate verdicts name the judge instead of showing a model ID.
 
@@ -69,7 +77,7 @@ Read these if you are coming from 0.6.0.
 - Rate-limited replies and debate judges now wait and retry up to three times, respect the provider’s wait time (up to a minute), and share a cooldown for the same model. The room shows a countdown while waiting; cancellation still works immediately.
 - Setup warnings and key hints fit an 80-column terminal. Model scans keep names and price badges in the same columns as the picker, and model notes use plain words.
 - Paid checks show a price estimate and your daily budget. Paid answers start unticked, and setup prefers a free debate judge and names the judge's price tier.
-- Two-model rooms explain which modes work before saving. A refused debate offers chat, a new scan or adding credits, and explains why your draft is kept.
+- Two-model rooms explain which modes work before saving. A refused debate offers a model picker, editing or cancellation, keeps the draft, and explains why another judge is needed.
 - Tournament entries that promise to answer later get one reminder when they shrink sharply from the previous answer. Tournament tasks allow up to 8,192 answer tokens, follow the requested depth, show their actual word bound, and label answers cut off by the output limit. Peer ballots end with a clear JSON example, keep full entries, and name missing voters in the result.
 
 - Tournament survivors receive the question and their feedback again every round. Bare acknowledgements get one reminder and are labelled if they still do not answer. The winner’s final answer appears in the room summary and saved report.
@@ -119,6 +127,8 @@ Read these if you are coming from 0.6.0.
 - **Setup says where it saved your key.** After you confirm your models, the next screens say where the key and members were saved and that only you can read the file, once.
 
 ### Fixed
+
+- First-run screens classify failed replies in plain language, explain credit blocks on free models, label the judge and model IDs, and show catalog prices with a typical-question estimate. Setup previews the private save location, uses consistent headers and bold mono titles, and leaves clear controls on every screen. Deliberate setup and recovery quits print how to return and exit successfully; interrupts retain their signal status. Room member rows hide unused counters and keep meaningful scores readable.
 
 - When no model answers during setup, the picker is replaced by a screen that says so and offers only retry, going back to change the key, and quit. Before, it still offered "All free" and "Save and open".
 - The debate participant picker no longer shows its heading twice, and the input title no longer cuts the list of names off mid-name; it says "Pick: choose two of 9" when the names do not fit.

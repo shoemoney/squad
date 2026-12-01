@@ -206,6 +206,22 @@ impl MarkdownRenderer {
 
     /// Clone only requested cached rows. Out-of-range/empty ranges yield empty text.
     pub fn visible_rows(&self, rows: Range<usize>) -> Text<'static> {
+        self.visible_rows_with_palette(rows, None)
+    }
+    /// Resolve semantic block roles at paint time, so live theme previews do not
+    /// invalidate parsing, wrapping, source offsets or syntax-state caches.
+    pub fn visible_rows_themed(
+        &self,
+        rows: Range<usize>,
+        palette: &crate::fx::Palette,
+    ) -> Text<'static> {
+        self.visible_rows_with_palette(rows, Some(palette))
+    }
+    fn visible_rows_with_palette(
+        &self,
+        rows: Range<usize>,
+        palette: Option<&crate::fx::Palette>,
+    ) -> Text<'static> {
         let mut offset = 0;
         let mut lines = Vec::new();
         for block in &self.blocks {
@@ -217,7 +233,35 @@ impl MarkdownRenderer {
                 let start = rows.start.saturating_sub(offset);
                 let stop = rows.end.saturating_sub(offset).min(block.wrapped.len());
                 if start < stop {
-                    lines.extend_from_slice(&block.wrapped[start..stop]);
+                    for source in &block.wrapped[start..stop] {
+                        let mut line = source.clone();
+                        if let Some(palette) = palette.filter(|p| !p.legacy) {
+                            let role = match &block.kind {
+                                BlockKind::Heading => Some("heading"),
+                                BlockKind::Code { language } if language == "diff" => {
+                                    let text = line
+                                        .spans
+                                        .iter()
+                                        .map(|s| s.content.as_ref())
+                                        .collect::<String>();
+                                    match text.trim_start().chars().next() {
+                                        Some('+') => Some("diff_added"),
+                                        Some('-') => Some("diff_removed"),
+                                        _ => None,
+                                    }
+                                }
+                                _ => None,
+                            };
+                            if let Some(role) = role {
+                                let color = palette.semantic(role);
+                                line.style.fg = Some(color);
+                                for span in &mut line.spans {
+                                    span.style.fg = Some(color);
+                                }
+                            }
+                        }
+                        lines.push(line);
+                    }
                 }
             }
             offset = end;

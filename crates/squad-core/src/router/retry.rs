@@ -20,6 +20,18 @@ pub fn apply(
             "Only failed ordinary work can be retried",
         ));
     }
+    if let Some(failure) = &record.error
+        && matches!(failure.provider_status, Some(400 | 404 | 413 | 422))
+    {
+        return Err(StoreError::DomainOwned(
+            ErrorCode::INVALID_COMMAND,
+            format!(
+                "This request was rejected by the provider (HTTP {}): {}. Edit the draft and send a changed request, choose a different model with /models, or cancel; retrying the same request cannot fix it.",
+                failure.provider_status.unwrap(),
+                failure.text
+            ),
+        ));
+    }
     let already: bool = tx.query_row(
         "SELECT EXISTS(SELECT 1 FROM superseded WHERE superseded_message_id=?)",
         [work.message_id.to_string()],

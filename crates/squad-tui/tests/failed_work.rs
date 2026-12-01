@@ -546,6 +546,7 @@ fn recovery_freshness_uses_sequence_even_when_uuid_order_is_reversed() {
     event.commit.seq = Cursor::new(2).unwrap();
     event.content = EnvelopePayload::UserMessage(UserMessage {
         input: UserMessageInput {
+            tournament_entry_tokens: None,
             message_id: MessageId::new(),
             text: Text::new("@claude new question").unwrap(),
             quote: None,

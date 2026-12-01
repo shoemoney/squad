@@ -478,6 +478,7 @@ async fn preserved_admission_errors_and_daily_cap_text_reach_the_caller_unchange
                 retry_action: None,
                 contest_id: None,
                 provider_status: None,
+                recovery: None,
                 provider_message: None,
             },
         });
@@ -653,5 +654,59 @@ async fn send_exits_promptly_after_terminal_over_a_large_usage_log() {
         started.elapsed() < std::time::Duration::from_secs(2),
         "send took {:?} after the terminal commit",
         started.elapsed()
+    );
+}
+
+#[tokio::test]
+async fn headless_context_refusal_keeps_structured_choices_and_never_prompts() {
+    let room = FakeRoom::default();
+    let error = squad_core::router::error(
+        ErrorCode::CONTEXT_TOO_LARGE,
+        "mistralai/mistral-nemo: context 131072; peer ballot requires 158000; over by 26928",
+    );
+    room.results
+        .borrow_mut()
+        .push_back(RequestResult::Rejected {
+            request_id: ID.parse().unwrap(),
+            error,
+        });
+    let (code, output, _) = send(&room, &args("@all $survey q", true, false), None).await;
+    assert_eq!(code, 1);
+    let record = &lines(&output)[0];
+    assert!(
+        record["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("131072")
+    );
+    assert_eq!(record["error"]["recovery"]["options"][0]["selected"], true);
+    assert_eq!(
+        record["error"]["recovery"]["options"][1]["action"],
+        "cancel"
+    );
+}
+
+#[tokio::test]
+async fn headless_parser_member_count_refusal_has_selected_edit_and_cancel_options() {
+    let room = FakeRoom::default();
+    let (code, output, _) = send(
+        &room,
+        &args("@alpha @beta $tournament q", true, false),
+        None,
+    )
+    .await;
+    assert_eq!(code, 1);
+    let record = &lines(&output)[0];
+    assert_eq!(record["error"]["code"], "TOURNAMENT_ENTRANTS_REQUIRED");
+    assert!(
+        record["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("2 selected")
+    );
+    assert_eq!(record["error"]["recovery"]["options"][0]["selected"], true);
+    assert_eq!(
+        record["error"]["recovery"]["options"][1]["action"],
+        "cancel"
     );
 }

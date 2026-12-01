@@ -510,8 +510,9 @@ fn mono_can_preview_colour_again_but_no_color_still_wins_and_groups_stay_correct
                 .menu
                 .options
                 .iter()
-                .any(|o| o.label == "Light · catppuccin-latte")
+                .any(|o| o.label == "catppuccin-latte")
         );
+        assert!(picker.menu.groups.iter().any(|(_, group)| group == "Light"));
         assert!(picker.menu.options.last().unwrap().action == "mono");
         press(&mut app, KeyCode::Down, KeyModifiers::NONE);
         assert_eq!(
@@ -577,4 +578,44 @@ fn picker_enter_persists_and_an_invalid_custom_preview_keeps_a_usable_exit() {
     assert_eq!(app.theme.name(), "nord");
     assert!(!app.quit && app.pending.is_none());
     assert!(Theme::named(app.theme.palette.tier, "broken", temp.path()).is_err());
+}
+
+#[test]
+fn markdown_block_roles_change_live_without_reparsing_or_rewrapping() {
+    use squad_tui::{
+        fx::{ColorTier, Palette},
+        markdown::MarkdownRenderer,
+        theme::data,
+    };
+    let source = "# Heading\n\n```diff\n+ added\n- removed\n```\n";
+    let mut renderer = MarkdownRenderer::new();
+    renderer.update("live", source, true, 80);
+    let stats = renderer.stats();
+    let path = std::path::Path::new("theme.toml");
+    let data=data::parse("custom","inherits = \"dracula\"\nheading = \"#8be9fd\"\ndiff_added = \"#f1fa8c\"\ndiff_removed = \"#ff79c6\"",path).unwrap();
+    let custom = Palette::from_data(ColorTier::TrueColor, data);
+    for palette in [
+        &custom,
+        &Palette::from_data(ColorTier::TrueColor, data::builtin("nord").unwrap()),
+    ] {
+        let text = renderer.visible_rows_themed(0..renderer.row_count(), palette);
+        for (needle, role) in [
+            ("Heading", "heading"),
+            ("+ added", "diff_added"),
+            ("- removed", "diff_removed"),
+        ] {
+            let line = text
+                .lines
+                .iter()
+                .find(|line| line.to_string().contains(needle))
+                .unwrap();
+            assert_eq!(line.style.fg, Some(palette.semantic(role)), "{role}");
+            assert!(
+                line.spans
+                    .iter()
+                    .all(|span| span.style.fg == Some(palette.semantic(role)))
+            );
+        }
+    }
+    assert_eq!(renderer.stats(), stats);
 }

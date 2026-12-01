@@ -3,7 +3,7 @@
 use ratatui::{
     buffer::Buffer,
     layout::{Position, Rect},
-    style::{Color, Style},
+    style::Style,
     widgets::{Paragraph, Widget},
 };
 use squad_tui::fx::{
@@ -16,7 +16,7 @@ pub fn canned() -> Verdict {
         contenders: [
             Contender {
                 nick: "claude".into(),
-                hue: Color::Rgb(224, 130, 90),
+                hue: squad_tui::fx::palette::SIGNATURES[0],
                 art: vec![
                     "  ____ _      _   _   _ ____  _____".into(),
                     " / ___| |    / \\ | | | |  _ \\| ____|".into(),
@@ -30,7 +30,7 @@ pub fn canned() -> Verdict {
             },
             Contender {
                 nick: "gemini".into(),
-                hue: Color::Rgb(91, 155, 255),
+                hue: squad_tui::fx::palette::SIGNATURES[3],
                 art: vec!["G E M I N I".into()],
                 compact_art: vec!["GEMINI".into()],
             },
@@ -129,9 +129,9 @@ pub fn paint(effect: CatalogueEffect, b: &mut Buffer, t: Duration, level: FxLeve
             no_color: false,
             palette: meter::Palette {
                 gold,
-                orange: Color::LightRed,
-                red: Color::Red,
-                pending: Color::Gray,
+                orange: squad_tui::theme::legacy::BRIGHT_RED,
+                red: squad_tui::theme::legacy::ERROR,
+                pending: squad_tui::theme::legacy::SECONDARY,
             },
         }
         .render(
@@ -180,8 +180,8 @@ pub fn paint(effect: CatalogueEffect, b: &mut Buffer, t: Duration, level: FxLeve
                     ..row
                 },
                 hue: colors[0],
-                text: Color::White,
-                error: Color::Red,
+                text: squad_tui::theme::legacy::TEXT,
+                error: squad_tui::theme::legacy::ERROR,
                 level,
                 no_color: false,
                 moment: bubble::Moment::Arrival,
@@ -566,8 +566,8 @@ pub fn showcase(b: &mut Buffer, rect: Rect, elapsed: Duration, reveal: &verdict:
                 }),
                 status: Rect::new(rect.right() - 3, rect.y + y, 2, 1),
                 hue: colors[i],
-                text: Color::White,
-                error: Color::Red,
+                text: squad_tui::theme::legacy::TEXT,
+                error: squad_tui::theme::legacy::ERROR,
                 level,
                 no_color: false,
                 moment,
