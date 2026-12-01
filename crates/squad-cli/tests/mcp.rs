@@ -1903,3 +1903,37 @@ async fn modes_grill_preserves_native_ten_round_limit() {
     assert!(result["cost"]["calls"].as_u64().unwrap() >= 10);
     session.finish().await;
 }
+
+#[tokio::test]
+async fn modes_unpriced_aliases_are_refused_before_any_resolution_probe() {
+    let root = tempfile::tempdir().unwrap();
+    let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let mut command = offline_squad(root.path(), &provider);
+    command.env("SQUAD_MODEL_MEMBER0", "~openai/gpt-sol-latest");
+    let mut session = StdioMcp::start(&mut command).await;
+    for (name, args) in [
+        ("squad_roster", json!({})),
+        ("squad_negative_nancy", json!({"subject":"Plan"})),
+        (
+            "squad_negative_nancy",
+            json!({"subject":"Plan","max_usd":100}),
+        ),
+    ] {
+        let error = session.tool_error(name, args).await;
+        assert_eq!(error["code"], "CONFIG_INVALID");
+        assert!(
+            error["message"]
+                .as_str()
+                .unwrap()
+                .contains("1 unpriced selector(s) in SQUAD_MODEL_MEMBER0"),
+            "{error}"
+        );
+        assert_eq!(error["options"].as_array().unwrap().len(), 3);
+        assert_eq!(error["options"][0]["steps"][0]["command"], "squad catalog");
+    }
+    assert!(
+        provider.chat_bodies().is_empty(),
+        "Alias resolution must not dispatch a generation probe before a bounded quote exists"
+    );
+    session.finish().await;
+}

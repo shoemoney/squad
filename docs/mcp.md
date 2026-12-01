@@ -118,6 +118,12 @@ price or a paid required/fallback judge refuse before provider dispatch. The ada
 compares the core all-attempt upper bound against the ceiling; this can conservatively
 refuse a run whose expected cost is smaller. Reduce rounds or members, select free models,
 or retry with a deliberately chosen larger ceiling. The daily cap always applies.
+Unresolved `~` model aliases are refused before opening the room: discovering their
+identity requires a generation probe with an unquoted cost. Run `squad catalog`,
+set the named model variables to explicit catalog IDs and restart MCP. The refusal
+includes the selector count and the exact variable names, with configuration steps
+and the next `squad_roster` call. This applies even when `max_usd` is supplied,
+because the unknown alias price cannot safely be bounded by the preview.
 Startup model pings are disabled for MCP room opens, so roster inspection and checking
 admission do not themselves make a paid reachability call. Run `squad doctor --online`
 in a terminal for explicit model health checks. Legacy ask/start calls retain their

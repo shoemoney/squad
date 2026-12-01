@@ -1888,7 +1888,8 @@ The five review tools run the same engines and reports as the terminal:
 `squad_negative_nancy`, `squad_blow_it_up`, `squad_tournament` (peer voting),
 `squad_grill`, and `squad_forge` (use the plan as a design brief).
 
-Register a stdio server with your private Squad configuration. Launch from the repository
+Pin model settings to explicit IDs from `squad catalog`; MCP refuses `~` aliases
+whose discovery probes have unquoted costs. Register a stdio server with your private Squad configuration. Launch from the repository
 whose files you want reviewed; file access defaults to that working directory.
 Replace the absolute paths below with your installation paths.
 

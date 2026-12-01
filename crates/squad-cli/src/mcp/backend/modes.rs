@@ -83,6 +83,18 @@ pub fn material(args: &ModeArgs, cwd: &Path, allow: &[PathBuf]) -> Result<String
     }
 }
 
+pub fn alias_options() -> Value {
+    json!([
+        {"label":"Pin the configured roster IDs", "selected":true,
+         "steps":[{"command":"squad catalog"},{"action":"Set the model variables named in the error to explicit catalog IDs and restart the MCP server"}],
+         "call":{"name":"squad_roster","arguments":{}}},
+        {"label":"Configure a pinned free roster",
+         "steps":[{"command":"squad catalog"},{"action":"Choose at least three free catalog model IDs and a free judge, set the server model variables, and restart"}],
+         "call":{"name":"squad_roster","arguments":{}}},
+        {"label":"Stop here", "action":"Return to caller without model calls"}
+    ])
+}
+
 pub fn options(tool: &str, args: &ModeArgs, code: Option<ErrorCode>) -> Value {
     let mut retry = serde_json::to_value(args).unwrap_or_default();
     let exit =

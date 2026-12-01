@@ -32,6 +32,11 @@ fn result(value: Result<Value, BackendError>) -> CallToolResult {
     match value {
         Ok(value) => CallToolResult::structured(value),
         Err(error) => {
+            if error.message.starts_with(backend::ALIAS_PIN_REQUIRED) {
+                return CallToolResult::structured_error(
+                    json!({"code":error.code,"message":error.message,"fix":"Run squad catalog, pin explicit model IDs and restart the server.","options":backend::modes::alias_options()}),
+                );
+            }
             if let Ok(report) = serde_json::from_str::<squad_core::ping::PingReport>(&error.message)
             {
                 return CallToolResult::structured_error(
@@ -98,7 +103,11 @@ impl SquadMcp {
         {
             Ok(Ok(value)) => CallToolResult::structured(value),
             Ok(Err(error)) => {
-                let options = backend::modes::options(name, &recovery_args, Some(error.code));
+                let options = if error.message.starts_with(backend::ALIAS_PIN_REQUIRED) {
+                    backend::modes::alias_options()
+                } else {
+                    backend::modes::options(name, &recovery_args, Some(error.code))
+                };
                 let response = result(Err(error));
                 let mut value = response.structured_content.unwrap_or_default();
                 value["options"] = options.clone();

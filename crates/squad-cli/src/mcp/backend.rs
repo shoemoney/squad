@@ -1,5 +1,6 @@
 //! MCP operations over the same room, receipts, and budget ledger as the CLI.
 pub mod modes;
+pub const ALIAS_PIN_REQUIRED: &str = "MCP aliases require explicit catalog model IDs";
 use super::types::{AskArgs, ConfirmArgs, RunArgs, StartArgs};
 use crate::{adapter::State, room_api::RoomApi};
 use serde_json::{Value, json};
@@ -157,6 +158,31 @@ impl Backend {
                 crate::explain::human(ErrorCode::CONFIG_INVALID, message, "squad doctor"),
             )
         })?;
+        if !ping {
+            let aliases = config
+                .agents
+                .iter()
+                .filter(|a| a.model.starts_with('~'))
+                .map(|a| format!("SQUAD_MODEL_{}", a.nick.as_str().to_uppercase()))
+                .chain(
+                    config
+                        .judge
+                        .model
+                        .starts_with('~')
+                        .then_some("SQUAD_JUDGE_MODEL".to_owned()),
+                )
+                .collect::<Vec<_>>();
+            if !aliases.is_empty() {
+                return Err(BackendError::new(
+                    ErrorCode::CONFIG_INVALID,
+                    format!(
+                        "{ALIAS_PIN_REQUIRED}: {} unpriced selector(s) in {}. Alias identity requires generation probes whose price cannot be bounded before resolution. Run squad catalog and pin these variables to explicit model IDs, then restart. 0 provider calls started.",
+                        aliases.len(),
+                        aliases.join(", ")
+                    ),
+                ));
+            }
+        }
         let mut mode_config = config.clone();
         mode_config.ping.enabled &= ping;
         let room = RoomHandle::open_headless(mode_config)
