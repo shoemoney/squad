@@ -63,6 +63,22 @@ def footer(text):
     return '\n'.join(line.strip() for line in rows[start:end] if line.strip())
 
 
+
+def display_lines(screen):
+    """Preserve pyte cells, rendering an erased wide-character stub as blank."""
+    from wcwidth import wcwidth
+    lines=[]
+    for y in range(screen.lines):
+        cells=[];skip=False
+        for x in range(screen.columns):
+            if skip:skip=False;continue
+            value=screen.buffer[y][x].data
+            if not value:cells.append(' ');continue
+            cells.append(value);skip=wcwidth(value[0])==2
+        lines.append(''.join(cells))
+    return lines
+
+
 def screens(events, width, height):
     import pyte
     screen=pyte.Screen(width,height);stream=pyte.Stream(screen)
@@ -70,7 +86,7 @@ def screens(events, width, height):
     for i,event in enumerate(events):
         if event[1]=='o':stream.feed(event[2])
         if i+1<len(events) and events[i+1][0]-event[0]<.035:continue
-        text='\n'.join(line.rstrip() for line in screen.display).rstrip()
+        text='\n'.join(line.rstrip() for line in display_lines(screen)).rstrip()
         if text.strip():rows.append({'time':float(event[0]),'event':i,'text':text})
     return rows
 
@@ -250,7 +266,7 @@ def generate(out):
             visible=footer(text)
             if name=='paid-cost-confirmation':
                 visible=' '.join(line.strip(' ┃') for line in text.splitlines() if re.search(r'(?i)estimate|reserve|confirm|cancel',line))
-            add(t,label,visible or label,'original screenshot; approximate cast alignment',dense=any(word in name.lower() for word in ('menu','guided-','expert-','now-what','price')),image=target.name)
+            add(t,label,visible or label,'original screenshot; approximate cast alignment',dense=name in read(out/'guided-flow.json',{}).get('captures',[]) or any(word in name.lower() for word in ('menu','guided-','expert-','now-what','price')),image=target.name)
     if snapshots:
         add(snapshots[0]['time'],'Recorded launch',footer(snapshots[0]['text']))
         add(duration,'Quit / recording end',footer(snapshots[-1]['text']))
