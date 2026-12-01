@@ -393,7 +393,8 @@ fn a_long_failed_plan_cannot_push_the_menu_and_exit_off_screen() {
         .iter()
         .map(|c| c.symbol())
         .collect::<String>();
-    assert!(text.contains("[q] Leave with what exists"));
+    assert!(text.contains("[q] →  Leave with what exists"));
+    assert!(text.contains("Suggested path: Recover"));
     assert!(text.contains("normal prompt; result kept"));
 }
 
@@ -686,4 +687,163 @@ fn typing_a_command_cancels_deferred_return_and_its_waiting_notice() {
     assert!(app.now_what.result.as_ref().unwrap().saved.is_some());
     app.track_completed_contests();
     assert!(app.guided.screen.is_none());
+}
+
+#[tokio::test]
+async fn a_restored_result_never_masks_newer_chat_and_current_reply_results_still_restore() {
+    use squad_tui::session::{FakeRoom, RoomPort};
+    let room = FakeRoom::new();
+    let mut app = app();
+    let result = plan(ContestKind::Debate, LifecycleStatus::Complete);
+    let commit = |message_id, contest_id| {
+        room.commit(
+            Actor::Me,
+            EnvelopePayload::UserMessage(UserMessage {
+                input: UserMessageInput {
+                    message_id,
+                    text: Text::new("@member0 question").unwrap(),
+                    quote: None,
+                    reply_to: None,
+                    tournament_entry_tokens: None,
+                },
+                body: "question".into(),
+                resolved_quotes: vec![],
+                debate_id: None,
+                case_id: None,
+                contest_id,
+            }),
+        )
+    };
+    commit(MessageId::new(), Some(result.id));
+    app.session.restore(room.state().await);
+    app.now_what.result = Some(result.clone());
+    app.restore_now_what();
+    assert!(app.now_what.menu.is_some());
+    let newer = MessageId::new();
+    commit(newer, None);
+    app.session.restore(room.state().await);
+    app.restore_now_what();
+    assert!(
+        app.now_what.menu.is_none(),
+        "the newer chat must remain visible after resume"
+    );
+    assert_eq!(
+        app.now_what.result.as_ref().unwrap().id,
+        result.id,
+        "retain the saved result and provenance"
+    );
+    app.rebuild_now_what();
+    assert!(
+        app.now_what.menu.is_some(),
+        "explicit historical plans remain usable"
+    );
+    app.restore_now_what();
+    assert!(
+        app.now_what.menu.is_none(),
+        "automatic resume remains guarded"
+    );
+    for action in [Action::Ask, Action::Patch] {
+        let mut reply = result.clone();
+        reply.id = newer.to_string().parse().unwrap();
+        reply.action = Some(action);
+        app.now_what.result = Some(reply);
+        app.restore_now_what();
+        assert!(
+            app.now_what.menu.is_some(),
+            "the current {action:?} reply still owns its menu"
+        );
+    }
+}
+
+#[tokio::test]
+async fn scripted_results_restore_without_a_user_event_but_late_updates_do_not_mask_new_work() {
+    use squad_tui::session::{FakeRoom, RoomPort};
+    let room = FakeRoom::new();
+    let mut app = app();
+    let result = plan(ContestKind::BassAckwardsPrd, LifecycleStatus::Complete);
+    let message = |text: &str| {
+        room.commit(
+            Actor::Me,
+            EnvelopePayload::UserMessage(UserMessage {
+                input: UserMessageInput {
+                    message_id: MessageId::new(),
+                    text: Text::new(text).unwrap(),
+                    quote: None,
+                    reply_to: None,
+                    tournament_entry_tokens: None,
+                },
+                body: text.into(),
+                resolved_quotes: vec![],
+                debate_id: None,
+                case_id: None,
+                contest_id: None,
+            }),
+        )
+    };
+    message("@all the previous plan");
+    let mut state = BassAckwardsPrdState {
+        contest_id: result.id,
+        state_version: 1,
+        state: BassAckwardsPrdStatus::Preflight,
+        step_id: None,
+        round: 0,
+        artifact_event_ids: vec![],
+        terminal_reason: None,
+    };
+    room.commit(
+        Actor::System,
+        EnvelopePayload::BassAckwardsPrdState(state.clone()),
+    );
+    state.state_version = 2;
+    state.state = BassAckwardsPrdStatus::Complete;
+    state.terminal_reason = Some(Text::new("complete").unwrap());
+    room.commit(
+        Actor::System,
+        EnvelopePayload::BassAckwardsPrdState(state.clone()),
+    );
+    app.session.restore(room.state().await);
+    app.now_what.result = Some(result);
+    app.restore_now_what();
+    assert!(
+        app.now_what.menu.is_some(),
+        "scripted admission owns its result"
+    );
+    message("/continue");
+    app.session.restore(room.state().await);
+    app.restore_now_what();
+    assert!(
+        app.now_what.menu.is_some(),
+        "workflow controls preserve the result"
+    );
+    message("@all a newer ordinary question");
+    state.state_version = 3;
+    room.commit(Actor::System, EnvelopePayload::BassAckwardsPrdState(state));
+    app.session.restore(room.state().await);
+    app.restore_now_what();
+    assert!(
+        app.now_what.menu.is_none(),
+        "late state updates cannot cover newer work"
+    );
+    assert!(app.now_what.result.as_ref().unwrap().saved.is_some());
+}
+
+#[test]
+fn saving_menus_offer_only_leaving_until_followups_are_ready() {
+    let mut app = app();
+    let mut result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
+    let saved = result.saved.take().unwrap();
+    let id = result.id;
+    app.now_what.result = Some(result);
+    app.now_what.saving = true;
+    app.rebuild_now_what();
+    let menu = app.now_what.menu.as_ref().unwrap();
+    assert_eq!(menu.options.len(), 1);
+    assert_eq!(menu.options[0].action, Action::Leave);
+    assert!(!menu.compact().contains("[w]"));
+    assert!(menu.title.iter().any(|line| line == "Saving result…"));
+    app.finish_now_what_save(id, Ok(saved));
+    let menu = app.now_what.menu.as_ref().unwrap();
+    assert!(menu.options.iter().any(|row| row.action == Action::Prd));
+    app.handle(key(KeyCode::Char('w')), std::time::Duration::ZERO);
+    assert_eq!(app.now_what.confirmation, Some(Action::Prd));
 }

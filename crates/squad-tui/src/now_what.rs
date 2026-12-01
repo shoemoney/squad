@@ -27,6 +27,21 @@ pub enum Action {
     Back,
 }
 impl Action {
+    pub fn icon(self) -> &'static str {
+        match self {
+            Self::BlowUp => "💣",
+            Self::Nancy => "!",
+            Self::Patch => "✎",
+            Self::Forge => "⚒",
+            Self::Prd => "▤",
+            Self::Rematch => "↻",
+            Self::Ask => "?",
+            Self::Models => "⚙",
+            Self::Save => "↓",
+            Self::Leave => "→",
+            Self::Back => "←",
+        }
+    }
     pub fn suffix(self) -> &'static str {
         match self {
             Self::BlowUp => "blown-up",
@@ -157,6 +172,38 @@ pub fn mode_price_preview(app: &App, mode: &str, bytes: usize) -> String {
     price_preview(app, action, bytes)
 }
 impl App {
+    /// A restored result may own the screen only while it represents the newest
+    /// admitted user work. Scripted modes can start without a UserMessage event;
+    /// their first state must follow the latest ordinary question. Later state
+    /// updates cannot reclaim the screen from a newer question.
+    fn result_matches_latest_user(&self, id: ContestId) -> bool {
+        use crate::widgets::contest_status::{event_contest_id, is_contest_control};
+        let events = &self.session.snapshot.events;
+        let Some((latest, message)) = events.iter().enumerate().rev().find_map(|(i, event)| {
+            let EnvelopePayload::UserMessage(message) = &event.content else {
+                return None;
+            };
+            (!is_contest_control(message.input.text.as_str())).then_some((i, message))
+        }) else {
+            return true;
+        };
+        let expected = id.to_string();
+        if message
+            .contest_id
+            .is_some_and(|id| id.to_string() == expected)
+            || message
+                .debate_id
+                .is_some_and(|id| id.to_string() == expected)
+            || message.case_id.is_some_and(|id| id.to_string() == expected)
+            || message.input.message_id.to_string() == expected
+        {
+            return true;
+        }
+        events
+            .iter()
+            .position(|event| event_contest_id(&event.content) == Some(id))
+            .is_some_and(|first| first > latest)
+    }
     /// Called after committed feed reduction, also on resume. Exactly once per contest.
     pub fn prepare_now_what(&mut self) -> Option<(ContestId, SaveJob)> {
         if self.awaiting_ack || self.now_what.saving || self.session.active_contest() {
@@ -182,6 +229,10 @@ impl App {
             .map_or(0, |s| crate::widgets::contest_status::identity(s).1);
         if !lifecycle.status.is_terminal() || self.now_what.seen.contains(&(lifecycle.id, version))
         {
+            return None;
+        }
+        if !self.result_matches_latest_user(lifecycle.id) {
+            self.now_what.seen.insert((lifecycle.id, version));
             return None;
         }
         if self.now_what.seen.iter().any(|(id, _)| *id == lifecycle.id) {
@@ -503,15 +554,32 @@ impl App {
                 Err(message) => result.error = Some(message),
             }
         }
-        if let Err(message) = self.persist_plan_chains() {
-            if let Some(result) = &mut self.now_what.result {
-                result.error = Some(message);
-            }
+        if let Err(message) = self.persist_plan_chains()
+            && let Some(result) = &mut self.now_what.result
+        {
+            result.error = Some(message);
         }
         self.rebuild_now_what();
         if !visible {
             self.now_what.menu = None;
             self.guided.screen = guided_screen;
+        }
+    }
+    /// Restore a persisted menu only after receiving the authoritative room snapshot.
+    /// Explicitly opening a historical saved plan still uses rebuild_now_what.
+    pub fn restore_now_what(&mut self) {
+        if self.now_what.lineage.is_none()
+            && !self.session.active_contest()
+            && self
+                .now_what
+                .result
+                .as_ref()
+                .is_some_and(|result| self.result_matches_latest_user(result.id))
+        {
+            self.rebuild_now_what();
+        } else {
+            self.now_what.menu = None;
+            self.dirty = true;
         }
     }
     pub fn rebuild_now_what(&mut self) {
@@ -615,6 +683,24 @@ impl App {
             }
             title.push(summary);
         }
+        if self.now_what.saving {
+            let mut menu = Menu::new(
+                title,
+                vec![row(
+                    'q',
+                    "Leave while saving",
+                    "The save continues in the background",
+                    None,
+                    Action::Leave,
+                )],
+                0,
+            );
+            menu.hint = "Wait for the saved result · q/Enter/Esc leave · $/@/F1 prompt".into();
+            self.guided.screen = None;
+            self.now_what.menu = Some(menu);
+            self.dirty = true;
+            return;
+        }
         let mut options = vec![];
         let bytes = result
             .chain
@@ -625,7 +711,7 @@ impl App {
         if good && result.saved.is_some() {
             options.push(row(
                 'b',
-                "Blow it up 💣",
+                "Blow it up",
                 "Everyone attacks the plan; keep the holes that survive",
                 price(Action::BlowUp),
                 Action::BlowUp,
@@ -793,6 +879,26 @@ impl App {
             .unwrap_or(0);
         let mut menu = Menu::new(title, options, exit);
         menu.groups = vec![(0, "Keep going".into()), (finish, "Finish".into())];
+        menu.icons = menu
+            .options
+            .iter()
+            .map(|row| (row.key, row.action.icon().to_owned()))
+            .collect();
+        menu.trail = Some(format!(
+            "Suggested path: {}",
+            if !good {
+                "Recover → Review result → Write the PRD"
+            } else if is_prd {
+                "PRD → Attack → Revise the PRD"
+            } else {
+                match menu.options[selected].action {
+                    Action::Prd => "Patched plan → Write the PRD",
+                    Action::Patch => "Findings → Patch → Write the PRD",
+                    Action::BlowUp => "Plan → Attack → Patch → Write the PRD",
+                    _ => "Review result → Rematch → Write the PRD",
+                }
+            }
+        ));
         menu.selected = selected;
         menu.hint="↑/↓ j/k · number/letter · Enter · Esc leave\n$ / @ / F1 / palette: normal prompt; result kept".into();
         self.guided.screen = None;

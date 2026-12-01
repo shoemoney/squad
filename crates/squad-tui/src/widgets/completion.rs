@@ -188,7 +188,7 @@ impl CompletionState {
             candidates.extend(
                 squad_protocol::parser::SLASH_COMMANDS
                     .iter()
-                    .chain(std::iter::once(&("/sessions", "List and switch sessions")))
+                    .chain(crate::typeahead::LOCAL_COMMANDS.iter())
                     .map(|(name, _)| name.to_string()),
             );
         }
@@ -225,7 +225,7 @@ impl CompletionState {
                 candidates.extend(
                     squad_protocol::parser::SLASH_COMMANDS
                         .iter()
-                        .chain(std::iter::once(&("/sessions", "List and switch sessions")))
+                        .chain(crate::typeahead::LOCAL_COMMANDS.iter())
                         .map(|(name, _)| name.to_string()),
                 );
             }

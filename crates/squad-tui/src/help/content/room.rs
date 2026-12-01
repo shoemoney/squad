@@ -183,7 +183,7 @@ pub static GuidedMenus: HelpTopic = HelpTopic {
         ("--expert / --guided", "Override the saved menu preference"),
     ],
     tips: &[
-        "Now what? groups Keep going and Finish. Write the PRD is always available, with the original question, current plan and fixed/surviving/accepted findings in fresh context. The private session chain manifest survives quit/resume; new startup plans create separate chains.",
+        "Now what? groups Keep going and Finish. Write the PRD is always available, with the original question, current plan and fixed, surviving and accepted findings in fresh context. Saved work and the current plan survive quitting and resuming; new plans create separate chains.",
         "$, @, /, Ctrl+P or F1 leave any menu for the normal prompt. Ctrl+G persists the preference. After three completed contests, the expert offer appears once; every answer dismisses it permanently.",
     ],
     see_also: &[HelpContext::Composer, HelpContext::Palette],

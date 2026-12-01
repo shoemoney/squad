@@ -324,7 +324,9 @@ fn every_help_token_is_registered() {
                         SLASH_COMMANDS
                             .iter()
                             .any(|(cmd, _)| *cmd == format!("/{word}"))
-                            || word == "sessions",
+                            || squad_tui::typeahead::LOCAL_COMMANDS
+                                .iter()
+                                .any(|(cmd, _)| *cmd == format!("/{word}")),
                         "{ctx:?}: /{word}"
                     );
                 } else {
@@ -443,6 +445,27 @@ fn every_binding_drives_real_dispatch() {
             }
             Action::Select => a.msg_focus = Some(EventId::new()),
             Action::Retry | Action::Regenerate | Action::Stop => {}
+            Action::MenuChoice => {
+                a.now_what.result = Some(squad_tui::now_what::ResultPlan {
+                    chain: None,
+                    id: ContestId::new(),
+                    kind: ContestKind::Survey,
+                    question: "A plan".into(),
+                    rematch_prompt: "A plan".into(),
+                    rematch_command: None,
+                    plan: Some("A plan".into()),
+                    action: None,
+                    champion: None,
+                    members: vec![],
+                    saved: None,
+                    root: None,
+                    findings: None,
+                    status: squad_tui::session::LifecycleStatus::Complete,
+                    error: None,
+                    can_save: true,
+                });
+                a.rebuild_now_what();
+            }
             Action::Confirm | Action::Cancel => {
                 a.session
                     .snapshot
@@ -510,6 +533,16 @@ fn every_binding_drives_real_dispatch() {
             Action::Retry => assert!(a.notice.as_deref().unwrap().contains("retry")),
             Action::Regenerate => assert!(matches!(a.pending, Some(Request::Regen { .. }))),
             Action::Stop => assert!(a.notice.as_deref().unwrap().contains("Stop")),
+            Action::MenuChoice => {
+                assert_eq!(
+                    a.now_what.confirmation,
+                    Some(squad_tui::now_what::Action::Prd)
+                );
+                assert!(
+                    a.pending.is_none(),
+                    "the menu first shows the price and data to be used"
+                );
+            }
             Action::Confirm => assert!(matches!(a.pending, Some(Request::DebateConfirm { .. }))),
             Action::Cancel => assert!(matches!(a.pending, Some(Request::DebateCancel { .. }))),
         }

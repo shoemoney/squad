@@ -496,9 +496,10 @@ pub fn render(
         let body_end = body_start + message.body_rows;
         let visible_body_start = local.max(body_start);
         let visible_body_end = (local + take).min(body_end);
-        let body = markdown.visible_rows(
+        let body = markdown.visible_rows_themed(
             visible_body_start.saturating_sub(body_start)
                 ..visible_body_end.saturating_sub(body_start),
+            palette,
         );
         for offset in 0..take {
             let row = local + offset;

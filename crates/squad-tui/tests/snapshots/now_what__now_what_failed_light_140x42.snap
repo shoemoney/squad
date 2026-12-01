@@ -5,16 +5,16 @@ expression: text
 tournament · Failed                                                                                                                         
 Saved to shoe-marketplace-plan.md                                                                                                           
 Now what?                                                                                                                                   
+Suggested path: Recover → Review result → Write the PRD                                                                                     
                                                                                                                                             
 Keep going                                                                                                                                  
-> 1. [r] Retry · quote at start: Same prompt, same models, run it again                                                                     
-  2. [m] Change models: Open the model picker                                                                                               
-  3. [s] Save what exists: Retry saving the result to disk                                                                                  
+> 1. [r] ↻  Retry · quote at start: Same prompt, same models, run it again                                                                  
+  2. [m] ⚙  Change models: Open the model picker                                                                                            
+  3. [s] ↓  Save what exists: Retry saving the result to disk                                                                               
                                                                                                                                             
 Finish                                                                                                                                      
-  4. [w] Write the PRD · quote at start: Turn everything so far into a build spec and save it                                               
-  5. [q] Leave with what exists                                                                                                             
-                                                                                                                                            
+  4. [w] ▤  Write the PRD · quote at start: Turn everything so far into a build spec and save it                                            
+  5. [q] →  Leave with what exists                                                                                                          
                                                                                                                                             
                                                                                                                                             
                                                                                                                                             

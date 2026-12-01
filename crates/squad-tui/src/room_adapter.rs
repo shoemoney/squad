@@ -290,6 +290,7 @@ pub async fn run_started_navigable(
     caps.debug = config.fx_debug;
     if config.no_color {
         caps.color = crate::fx::ColorTier::NoColor;
+        caps.available_color = crate::fx::ColorTier::NoColor;
         caps.theme = crate::fx::ThemeMode::Mono;
     }
     let mut app = crate::app::App::new(caps.clone());
@@ -383,6 +384,8 @@ pub async fn run_started_navigable(
                 room = next_room;
                 app.quit = false;
                 let mut next = crate::app::App::new(caps.clone());
+                next.theme = app.theme.clone();
+                next.theme_manual = app.theme_manual;
                 if let Some((input, quotes)) = saved.remove(&target) {
                     next.input = input;
                     next.quotes = quotes;

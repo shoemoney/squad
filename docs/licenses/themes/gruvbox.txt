@@ -1,0 +1,6 @@
+Gruvbox by morhetz (Pavel Pertsev)
+https://github.com/morhetz/gruvbox
+
+The project's README declares its licence as MIT/X11:
+https://github.com/morhetz/gruvbox/blob/master/README.md#license
+The source has no separate licence file. This notice preserves that declaration.

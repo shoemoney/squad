@@ -25,6 +25,8 @@ pub struct Menu<A> {
     pub exit: usize,
     pub hint: String,
     pub groups: Vec<(usize, String)>,
+    pub trail: Option<String>,
+    pub icons: Vec<(char, String)>,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Choice<A> {
@@ -50,6 +52,8 @@ impl<A: Clone> Menu<A> {
             title,
             options,
             groups: vec![],
+            trail: None,
+            icons: vec![],
             selected: 0,
             exit,
             hint: "↑/↓ j/k · number/letter · Enter choose · Esc leave".into(),
@@ -107,10 +111,76 @@ impl<A: Clone> Menu<A> {
             .collect::<Vec<_>>()
             .join(if self.groups.is_empty() { "  " } else { " " })
     }
+    fn icon_row(
+        &self,
+        i: usize,
+        option: &OptionRow<A>,
+        width: usize,
+        theme: &Theme,
+    ) -> Line<'static> {
+        use unicode_width::UnicodeWidthStr;
+        let selected = i == self.selected;
+        let style = if selected {
+            if theme.is_mono() || !theme.palette.legacy {
+                theme.selected().patch(theme.focus_label())
+            } else {
+                theme.focus_label()
+            }
+        } else {
+            theme.body()
+        };
+        let prefix = format!(
+            "{}{}. [{}] ",
+            if selected { "> " } else { "  " },
+            i + 1,
+            option.key
+        );
+        let icon = self
+            .icons
+            .iter()
+            .find(|(key, _)| *key == option.key)
+            .map_or("", |(_, icon)| icon.as_str());
+        let icon = compact_text(icon, 2);
+        let icon = format!(
+            "{}{} ",
+            icon,
+            " ".repeat(2usize.saturating_sub(icon.width()))
+        );
+        let price = option
+            .price
+            .as_ref()
+            .map(|p| format!(" · {p}"))
+            .unwrap_or_default();
+        let tail = format!(
+            "{}{price}{}",
+            option.label,
+            if option.description.is_empty() {
+                String::new()
+            } else {
+                format!(": {}", option.description)
+            }
+        );
+        let tail = compact_text(&tail, width.saturating_sub(prefix.width() + icon.width()));
+        Line::from(vec![
+            Span::styled(prefix, style),
+            Span::styled(
+                icon,
+                if selected {
+                    style
+                } else {
+                    theme.role_style("info")
+                },
+            ),
+            Span::styled(tail, style),
+        ])
+    }
     fn render_grouped(&self, area: Rect, buf: &mut Buffer, theme: &Theme) {
+        let list_only = self.options.iter().all(|o| o.key == '\0');
         let width = usize::from(area.width);
         let hint_height = self.hint.lines().count().min(usize::from(area.height));
-        let title_limit = (usize::from(area.height) / 3).min(8);
+        let title_limit = (usize::from(area.height) / 3)
+            .min(8)
+            .saturating_sub(usize::from(self.trail.is_some()));
         let mut title: Vec<Line> = self
             .title
             .iter()
@@ -132,6 +202,12 @@ impl<A: Clone> Menu<A> {
                     .map(|s| Line::from(compact_text(s, width))),
             );
         }
+        if let Some(trail) = &self.trail {
+            title.push(Line::styled(
+                compact_text(trail, width),
+                theme.role_style("trail"),
+            ));
+        }
         let title_height = title.len().min(usize::from(area.height)) as u16;
         Paragraph::new(title)
             .style(theme.body())
@@ -139,15 +215,24 @@ impl<A: Clone> Menu<A> {
         let body_y = area.y + title_height;
         let body_height = area
             .height
-            .saturating_sub(title_height + hint_height as u16 + 1);
-        let mut lines = vec![Line::from("")];
+            .saturating_sub(title_height + hint_height as u16 + u16::from(!list_only));
+        let mut lines = if list_only {
+            vec![]
+        } else {
+            vec![Line::from("")]
+        };
         let mut selected_row = 0;
         for (i, o) in self.options.iter().enumerate() {
             if let Some((_, name)) = self.groups.iter().find(|(start, _)| *start == i) {
-                if i > 0 {
+                if i > 0 && !list_only {
                     lines.push(Line::from(""));
                 }
-                lines.push(Line::from(Span::styled(name.clone(), theme.focus_label())));
+                lines.push(Line::from(Span::styled(
+                    name.clone(),
+                    theme
+                        .role_style("heading")
+                        .add_modifier(ratatui::style::Modifier::BOLD),
+                )));
             }
             if i == self.selected {
                 selected_row = lines.len();
@@ -157,7 +242,7 @@ impl<A: Clone> Menu<A> {
                 .as_ref()
                 .map(|p| format!(" · {p}"))
                 .unwrap_or_default();
-            let label = format!(
+            let mut label = format!(
                 "{}{}. [{}] {}{price}{}",
                 if i == self.selected { "> " } else { "  " },
                 i + 1,
@@ -169,10 +254,21 @@ impl<A: Clone> Menu<A> {
                     format!(": {}", o.description)
                 }
             );
+            if list_only {
+                label = format!(
+                    "{}{}",
+                    if i == self.selected { "> " } else { "  " },
+                    o.label
+                );
+            }
+            if !self.icons.is_empty() {
+                lines.push(self.icon_row(i, o, width, theme));
+                continue;
+            }
             lines.push(Line::from(Span::styled(
                 compact_text(&label, width),
                 if i == self.selected {
-                    if theme.is_mono() {
+                    if theme.is_mono() || !theme.palette.legacy {
                         theme.selected().patch(theme.focus_label())
                     } else {
                         theme.focus_label()
@@ -255,6 +351,13 @@ impl<A: Clone> Menu<A> {
                 o.key,
                 o.label
             );
+            if o.key == '\0' {
+                label = format!(
+                    "{}{}",
+                    if i == self.selected { "> " } else { "  " },
+                    o.label
+                );
+            }
             let separate_description =
                 area.height as usize >= self.title.len() + self.options.len() * 2 + 5;
             if !separate_description && !o.description.is_empty() {
@@ -272,7 +375,7 @@ impl<A: Clone> Menu<A> {
             lines.push(Line::from(Span::styled(
                 label,
                 if i == self.selected {
-                    if theme.is_mono() {
+                    if theme.is_mono() || !theme.palette.legacy {
                         theme.selected().patch(theme.focus_label())
                     } else {
                         theme.focus_label()
