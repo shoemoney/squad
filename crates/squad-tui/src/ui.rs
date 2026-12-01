@@ -242,7 +242,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     };
     let spend_area = geometry.spend;
     let budget_rects = if app.free_room() {
-        crate::widgets::budget::render_free(spend_area, buffer, spend.unknown_calls)
+        crate::widgets::budget::render_free(spend_area, buffer, app.replies_in_progress())
     } else {
         crate::widgets::budget::render_effect(
             &budget,

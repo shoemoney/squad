@@ -54,6 +54,7 @@ fn all_free_room_keeps_no_charge_wording_while_replies_run() {
         let rows = screen(&mut app);
         let text = rows.join("\n");
         assert!(text.contains("Free models: no charge"), "{text}");
+        assert_eq!(text.contains("2 replies in progress"), calls == 2, "{text}");
         assert!(!text.contains("No paid budget"));
         assert!(!text.contains("unknown"));
         assert!(!app.accounting_visible());
@@ -110,4 +111,5 @@ fn free_room_does_not_hide_unresolved_costs_from_other_or_finished_work() {
     let text = screen(&mut app).join("\n");
     let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
     assert!(flat.contains("Cost unknown"), "{text}");
+    assert!(!text.contains("replies in progress"), "{text}");
 }

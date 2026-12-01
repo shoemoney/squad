@@ -1166,7 +1166,8 @@ mod scan_price_tests {
             {"id":"meta/muse-wonder", "context_length":4096, "pricing":{"prompt":"0", "completion":"0", "web_search":"0.5"}},
             {"id":"unrelated/expensive", "context_length":4096, "pricing":{"prompt":"100", "completion":"100"}}
         ]})).unwrap();
-        assert_eq!(scan_estimate(&catalog, 2.0), Some((0.01, 1, 6)));
+        // Optional web-search prices do not make a text-only candidate unpriceable.
+        assert_eq!(scan_estimate(&catalog, 2.0), Some((0.01, 2, 5)));
     }
 
     #[test]
