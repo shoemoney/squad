@@ -251,9 +251,10 @@ impl App {
         if key.kind != KeyEventKind::Press {
             return false;
         }
-        if matches!(key.code, KeyCode::Char('$' | '@') | KeyCode::F(1))
+        if matches!(key.code, KeyCode::Char('$' | '@') | KeyCode::F(_))
             || (key.code == KeyCode::Char('/') && self.input.text().is_empty())
             || crate::help::bindings::matches(key, crate::help::bindings::Action::Palette)
+            || crate::help::bindings::matches(key, crate::help::bindings::Action::Search)
         {
             self.menu_screen(None);
             return false;
