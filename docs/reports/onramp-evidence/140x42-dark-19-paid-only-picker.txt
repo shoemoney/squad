@@ -33,7 +33,7 @@
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃ claude  ~anthropic/claude-opus-latest                                                                                                    ┃
-┃ strong general reasoning. Answered in 363 ms.                                                                                            ┃
+┃ strong general reasoning. Answered in 360 ms.                                                                                            ┃
 ┃ Selected 0 of 12 (maximum 12)                                                                                                            ┃
 ┃ No free model answered. Paid models cost money.                                                                                          ┃
 ┃ > Space Tick a paid model · r Retry the check · q Quit                                                                                   ┃

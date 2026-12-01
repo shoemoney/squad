@@ -2,10 +2,10 @@
 Free models: no charge
 ernie · FREE         │  Round 7 · @super
 idle W1 L0           │  Argument from super.
-28 tok · $0.000      │  Round 8 · @super
-super · FREE         │  Argument from super.
-idle W0 L1           │  Round 8 · @ernie
-28 tok · $0.000      │  Argument from ernie.
+28 tok · $0.000      │  Round 8 · @ernie
+super · FREE         │  Argument from ernie.
+idle W0 L1           │  Round 8 · @super
+28 tok · $0.000      │  Argument from super.
 ultra · FREE         │  Round 9 · @super
 idle W0 L0           │  Argument from super.
 28 tok · $0.000      │  Round 9 · @ernie

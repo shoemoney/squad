@@ -12,7 +12,7 @@
 ┃ PAID  need credits on your OpenRouter account                                ┃
 ┃   [ ] claude         PAID ○ needs credits    strong general reasoning        ┃
 ┃ lightning  nvidia/nemotron-3.5-lightning:free                                ┃
-┃ open model, fast. Answered in 363 ms.                                        ┃
+┃ open model, fast. Answered in 357 ms.                                        ┃
 ┃ Selected 1 of 12 (maximum 12)                           showing 1–10 of 16 ▼ ┃
 ┃ Using free models. Have fun, but they are limited and not reliable.          ┃
 ┃ One model can chat. Tournaments need three entrants.                         ┃

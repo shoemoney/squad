@@ -1,16 +1,16 @@
  SQUAD · FREE: super, ultra
 Free models: no charge
-super · FREE         │  Argument from ultra.
-idle W1 L0           │  Round 7 · @super
-28 tok · $0.000      │  Argument from super.
+super · FREE         │  Argument from super.
+idle W1 L0           │  Round 7 · @ultra
+28 tok · $0.000      │  Argument from ultra.
 ultra · FREE         │  Round 8 · @super
 idle W0 L1           │  Argument from super.
 28 tok · $0.000      │  Round 8 · @ultra
                      │  Argument from ultra.
-                     │  Round 9 · @ultra
-                     │  Argument from ultra.
                      │  Round 9 · @super
                      │  Argument from super.
+                     │  Round 9 · @ultra
+                     │  Argument from ultra.
                      │  Round 10 · @super
                      │  Argument from super.
                      │  Round 10 · @ultra

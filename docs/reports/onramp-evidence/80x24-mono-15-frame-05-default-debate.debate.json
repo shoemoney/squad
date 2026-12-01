@@ -1,6 +1,6 @@
 {
   "state": {
-    "debateId": "01a23247-39cb-71c6-ac32-65486cfb3a34",
+    "debateId": "01a23285-f5f8-7423-bd35-7b12af50ec43",
     "state": "COMPLETED",
     "debaters": [
       "ernie",
@@ -12,9 +12,9 @@
     "judgeRequested": true,
     "stateVersion": 28,
     "terminalReason": null,
-    "caseId": "01a23247-3d7c-7006-b9cd-fd9d0fec8910",
+    "caseId": "01a23285-f937-7701-a12d-86ed32c2e5b1",
     "caseIds": [
-      "01a23247-3d7c-7006-b9cd-fd9d0fec8910"
+      "01a23285-f937-7701-a12d-86ed32c2e5b1"
     ]
   },
   "committed_verdicts": 1,

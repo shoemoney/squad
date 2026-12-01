@@ -14,7 +14,7 @@
 ┃[0m   [ ] [1m[38;2;105;77;175mfable          [38;2;166;72;0mPAID[0m [1m[38;2;0;104;52m✓ ok               [0m[38;2;89;89;89mbuilt for coding[39m                [1m[38;2;138;86;0m┃
 ┃[0m   [ ] [1m[38;2;0;117;91mopenai         [38;2;166;72;0mPAID[0m [1m[38;2;0;104;52m✓ ok               [0m[38;2;89;89;89mgeneral chat and reasoning[39m      [1m[38;2;138;86;0m┃
 ┃[0m [1m[38;2;157;70;28mernie[0m[38;2;89;89;89m  baidu/ernie-5.5-flash-preview:free[39m                                    [1m[38;2;138;86;0m┃
-┃[0m smartest free one. Answered in 366 ms.                                       [1m[38;2;138;86;0m┃
+┃[0m smartest free one. Answered in 372 ms.                                       [1m[38;2;138;86;0m┃
 ┃[0m [1m[38;2;138;86;0mSelected 9 of 12 (maximum 12)[0m                           [38;2;89;89;89mshowing 1–12 of 16 ▼[39m [1m[38;2;138;86;0m┃
 ┃[0m [38;2;89;89;89mDebate judge: ernie (FREE)[39m                                                   [1m[38;2;138;86;0m┃
 ┃[0m [38;2;89;89;89mUsing free models. Have fun, but they are limited and not reliable.[39m          [1m[38;2;138;86;0m┃

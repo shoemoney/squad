@@ -10,10 +10,10 @@ ultra · FREE         │  Round 9 · @super
 idle W0 L0           │  Argument from super.
 28 tok · $0.000      │  Round 9 · @ernie
 lightning · FREE     │  Argument from ernie.
-idle W0 L0           │  Round 10 · @ernie
-28 tok · $0.000      │  Argument from ernie.
-gemma · FREE         │  Round 10 · @super
-idle W0 L0           │  Argument from super.
+idle W0 L0           │  Round 10 · @super
+28 tok · $0.000      │  Argument from super.
+gemma · FREE         │  Round 10 · @ernie
+idle W0 L0           │  Argument from ernie.
 28 tok · $0.000      │  /save · /export debate · F7 details
 particle · FREE
 idle W0 L0           │▾ Accepted verdict · @judge · Judge: ultra
