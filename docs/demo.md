@@ -20,6 +20,7 @@ no key, credential or personal data is on screen (the fixture key is the literal
 | Debate | `docs/demo/debate.tape` | `debate.gif` (1.32 MB, 24 s) | `/set ROUNDS 3`, then a three-round judged debate and its verdict card |
 | Tournament | `docs/demo/tournament.tape` | `tournament.gif` (0.67 MB, 18 s) | Six entrants, a blind judge eliminating one per round, a champion |
 | Peer-voted tournament | `docs/demo/peer-tournament.tape` | `tournament-peers.gif` (README cut) and `full/tournament-peers.{gif,mp4}` (about 60 s, v0.7.0 candidate, 2026-11-30) | Five entrants, every model scoring every other model's entry, the lowest eliminated, survivors rewriting from the critiques, a champion with its score |
+| First run | `docs/demo/first-run.tape` | `first-run.gif` (README cut, 2.1 MB) and `full/first-run.{gif,mp4}` (44 s, v0.7.0 candidate, 2026-11-30) | The one-line install, `squad` with no key, a masked key paste, the model list fetched and each model checked, the picker with the free models ticked, the room opening with the free-models notice, and one debate between two free models to its verdict |
 | Command palette | `docs/demo/palette.tape` | `palette.gif` (1.04 MB, 22 s) | `Ctrl+P`, filtering by `save`, `export` and `repaint` |
 | Help search | `docs/demo/help-search.tape` | `help-search.gif` (0.85 MB, 20 s) | `/help`, then `/` to filter topics by `Ctrl+J` and `export` |
 | Light theme | `docs/demo/light-theme.tape` | `light-theme.gif` (0.86 MB, 18 s) | `SQUAD_THEME=light` in a light terminal: a survey and `/save` |
@@ -432,6 +433,23 @@ What differs from the other clips, and why:
 - **The score table is reached through the palette.** VHS cannot send `F7`, so the tape presses `Ctrl+P`, types `details` and Enter, which runs the same command. The report then scrolls page by page.
 
 What the room shows, as recorded: entries appear as each model finishes; each ballot is a card `Judging · @judge · fixture/memberN · awaiting ruling` that never shows its score; the roster marks the eliminated member `out`; the scores and per-voter critiques exist only in the expanded report after the contest completes.
+
+---
+
+## 🚀 Walkthrough: First run (`first-run.tape`)
+
+**Recorded 2026-11-30 on the v0.7.0 release candidate** (`integration/v0.7.0-rc2`, which carries `fix/v0.7.0-recheck`) against the offline fixture: synthetic answers, a made-up key, no network, no spend, real time. The story: paste the README's one-line install, run `squad` with no key, paste one key, press Enter twice, and watch two free models debate to a verdict.
+
+Re-record with `docs/demo/record-first-run.sh` (needs `vhs`, `ffmpeg`, `gifsicle`, `tesseract`, and `sudo` once for the empty home directory). Outputs: `docs/media/full/first-run.mp4` (the master, 1200x844), `docs/media/full/first-run.gif` and the README cut `docs/media/first-run.gif` (960 wide), plus six key frames in `docs/media/full/first-run-beats/`. The terminal, theme, font and caption band are the peer-tournament clip's.
+
+What is real and what is canned:
+
+- **The installer is the real `install.sh` from this checkout**, run unmodified by `bash`, as the README's command pipes it. Only the network is replaced: `docs/demo/first-run-shell.sh` puts a `curl` stand-in first on `PATH` that serves `install.sh` for the README's URL, answers the "latest release" lookup with this build's version, and serves a release archive built from this checkout's own binary (`record-first-run.sh` strips a copy, tars it as `squad-cli-<target>.tar.xz` and writes the `.sha256`). The installer then really downloads (from disk), verifies the SHA-256, unpacks and installs, so every line it prints is its own. The stand-in sleeps 1.2 s on the archive so the step can be read, and refuses every other URL. Nothing is published or installed outside the scratch home. The band says so while it plays: `real install.sh, release served locally`.
+- **The home directory is empty and ordinary-looking.** The recording runs with `HOME=/home/you` (created once with `sudo`, removed by the script if it created it), so the installer prints `/home/you/.local/bin/squad` instead of the recording account's path.
+- **The catalog step is a real fetch.** `SQUAD_TEST_CATALOG_MODELS_URL` and `SQUAD_TEST_CATALOG_HINTS_URL` point at the fixture's `/api/v1/models` and `/catalog.json`, so the wizard shows its own `Fetched the free-model list ... 9 free models` line from an actual update. The line names OpenRouter and the Squad repository, as the product does; the loopback fixture stands in for both.
+- **The fixture scenario `first-run-showcase`** ([offline-fixture.md](offline-fixture.md)) answers the model checks one after another, so the list fills in model by model, and gives the debate two distinct arguments and a judge verdict worth reading. The replies are scripted: the band reads `offline fixture · synthetic replies` from the key screen on. The room runs one round (`SQUAD_ROUNDS=1`): an opening, one rebuttal, a verdict.
+- **The key is a made-up string with the usual `sk-or-v1-` prefix (the tape types it in two pieces so no key-shaped text is committed).** The fixture accepts it; it is masked on screen and never appears in clear. No real `.env` is read.
+- **VHS cannot paste.** The install command and the key are typed fast (6 ms and 4 ms a key), which looks like a paste; the tape holds long enough on each screen to read it.
 
 ---
 

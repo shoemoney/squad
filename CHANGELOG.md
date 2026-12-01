@@ -6,6 +6,10 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+### Documentation
+
+- **A first-run clip: from nothing to free models arguing.** `docs/media/full/first-run.mp4` (the master), `docs/media/full/first-run.gif` and the README-sized `docs/media/first-run.gif` show the one-line install, the key screen with a masked paste, the model list fetched and each model checked, the picker with the free models ticked, the room's free-models notice and one debate between two free models to its verdict. It is the real binary against the offline fixture (a new `first-run-showcase` scenario); re-record it with `docs/demo/record-first-run.sh`.
+
 ## [0.7.0] - 2026-11-30
 
 Squad now starts you on a free path. With no key it walks you through getting one, checks every model before the room opens, and picks free models that actually answer. It also gains a live catalog of free models, a peer-voted tournament, an in-room session picker, ordinary questions over MCP, and a fix for the vanished-terminal problem that was the known issue in 0.6.0.

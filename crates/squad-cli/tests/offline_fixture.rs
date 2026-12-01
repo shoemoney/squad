@@ -230,7 +230,7 @@ mode!(
 
 #[test]
 fn list_names_every_scenario() {
-    assert_eq!(offline::SCENARIOS.len(), 27);
+    assert_eq!(offline::SCENARIOS.len(), 28);
     for name in [
         "happy",
         "slow",
@@ -248,6 +248,7 @@ fn list_names_every_scenario() {
         "soak",
         "peer-jury",
         "peer-showcase",
+        "first-run-showcase",
     ] {
         assert!(offline::SCENARIOS.contains(&name));
     }
@@ -258,6 +259,15 @@ async fn peer_showcase_runs_a_full_peer_voted_tournament_without_failed_work() {
     run_scenario(
         "@member0 @member1 @member2 @member3 @member4 $tournament Pitch a tool that ends works on my machine @peers",
         "peer-showcase",
+    )
+    .await;
+}
+
+#[tokio::test]
+async fn first_run_showcase_streams_a_debate_without_failed_work() {
+    run_scenario(
+        "@member0 @member1 $debate Is it ever okay to deploy on a Friday? @judge",
+        "first-run-showcase",
     )
     .await;
 }

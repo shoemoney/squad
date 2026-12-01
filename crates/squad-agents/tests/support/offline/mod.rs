@@ -17,6 +17,7 @@ mod crosscheck;
 mod debate;
 mod debugging;
 mod decide;
+mod first_run_showcase;
 mod forecast;
 mod forge;
 mod grill;
@@ -58,6 +59,7 @@ pub const SCENARIOS: &[&str] = &[
     "soak",
     "peer-jury",
     "peer-showcase",
+    "first-run-showcase",
 ];
 /// Completion requests a `fail-once-*` scenario rejects for `fixture/member0`.
 /// One ordinary reply makes `REPLY_ATTEMPTS` (2) attempts, so rejecting exactly that many
@@ -299,6 +301,11 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
     {
         return reply;
     }
+    if scenario == "first-run-showcase"
+        && let Some(reply) = first_run_showcase::respond(&v)
+    {
+        return reply;
+    }
     if let Some(reply) = tournament::respond(&v, scenario) {
         return reply;
     }
@@ -473,7 +480,8 @@ async fn serve(
         )
     } else if path.starts_with("/api/v1/models") {
         ResponseTemplate::new(if scenario == "catalog-down" { 503 } else { 200 }).set_body_json({
-            let mut catalog = if scenario.starts_with("wizard-") {
+            let mut catalog = if scenario.starts_with("wizard-") || scenario == "first-run-showcase"
+            {
                 setup_catalog(members)
             } else {
                 catalog_for(members)
@@ -548,7 +556,7 @@ async fn serve(
             } else if target && scenario == "ping-rate-limited" {
                 provider_error(429)
             } else {
-                ResponseTemplate::new(200).set_body_json(json!({"id":GENERATION,"model":model.trim_start_matches('~'),"choices":[{"message":{"content":visible}}],"usage":ping_usage})).set_delay(if target && scenario == "ping-timeout" { Duration::from_secs(60) } else if scenario=="ping-all-pass" {Duration::from_millis(delay_ms)} else { Duration::ZERO })
+                ResponseTemplate::new(200).set_body_json(json!({"id":GENERATION,"model":model.trim_start_matches('~'),"choices":[{"message":{"content":visible}}],"usage":ping_usage})).set_delay(if target && scenario == "ping-timeout" { Duration::from_secs(60) } else if scenario=="ping-all-pass" {Duration::from_millis(delay_ms)} else if scenario == "first-run-showcase" { first_run_showcase::ping_delay(&model, delay_ms) } else { Duration::ZERO })
             };
             tokio::time::sleep(response.delay).await;
             traffic.2.fetch_sub(1, std::sync::atomic::Ordering::Relaxed);
@@ -668,6 +676,15 @@ async fn serve(
             tokio::time::sleep(Duration::from_millis(20)).await;
         }
         socket.write_all(&reply.body.as_bytes()[end..]).await?;
+    } else if scenario == "first-run-showcase" && reply.sse {
+        // One SSE event at a time, a beat after each piece of text, so a reply types itself out.
+        for event in reply.body.split_inclusive("\r\n\r\n") {
+            socket.write_all(event.as_bytes()).await?;
+            socket.flush().await?;
+            if event.contains("\"content\"") {
+                tokio::time::sleep(Duration::from_millis(first_run_showcase::TYPING_MS)).await;
+            }
+        }
     } else if matches!(scenario, "slow" | "peer-showcase") && reply.sse {
         for chunk in reply.body.as_bytes().chunks(96) {
             socket.write_all(chunk).await?;
