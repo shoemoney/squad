@@ -696,31 +696,38 @@ fn grouped_menu_trail_icons_and_nine_choices_fit_and_stay_readable_in_every_them
             menu.trail = Some("Suggested path: Plan → Attack → Patch → Write the PRD".into());
             menu.hint = "↑/↓ choose · Enter keep\nEsc leave · Ctrl+C exit".into();
             menu.selected = 2;
-            let mut buffer = Buffer::empty(Rect::new(0, 0, 80, 24));
-            menu.render(buffer.area, &mut buffer, &theme, false);
-            theme.palette.finish_buffer(&mut buffer);
-            let text = buffer
-                .content
-                .iter()
-                .map(|c| c.symbol())
-                .collect::<String>();
-            for i in 0..9 {
-                assert!(
-                    text.contains(&format!("Option {i}")),
-                    "{name}/{tier:?}: {text}"
-                );
-            }
-            for label in ["Suggested path:", "Keep going", "Finish", "Esc leave"] {
-                assert!(text.contains(label), "{name}/{tier:?}: missing {label}");
-            }
-            for cell in &buffer.content {
-                if cell.symbol().chars().any(char::is_alphanumeric) {
+            for expert in [false, true] {
+                let mut buffer = Buffer::empty(Rect::new(0, 0, 80, 24));
+                menu.render(buffer.area, &mut buffer, &theme, expert);
+                theme.palette.finish_buffer(&mut buffer);
+                let text = buffer
+                    .content
+                    .iter()
+                    .map(|c| c.symbol())
+                    .collect::<String>();
+                for i in 0..9 {
                     assert!(
-                        contrast_ratio(to_rgb(cell.fg).unwrap(), to_rgb(cell.bg).unwrap()) + 1e-8
-                            >= 4.5,
-                        "{name}/{tier:?}: {:?}",
-                        cell.symbol()
+                        text.contains(&format!("Option {i}")),
+                        "{name}/{tier:?}: {text}"
                     );
+                }
+                for label in if expert {
+                    vec!["[a]", "[i]"]
+                } else {
+                    vec!["Suggested path:", "Keep going", "Finish", "Esc leave"]
+                } {
+                    assert!(text.contains(label), "{name}/{tier:?}: missing {label}");
+                }
+                for cell in &buffer.content {
+                    if cell.symbol().chars().any(char::is_alphanumeric) {
+                        assert!(
+                            contrast_ratio(to_rgb(cell.fg).unwrap(), to_rgb(cell.bg).unwrap())
+                                + 1e-8
+                                >= 4.5,
+                            "{name}/{tier:?}: {:?}",
+                            cell.symbol()
+                        );
+                    }
                 }
             }
         }

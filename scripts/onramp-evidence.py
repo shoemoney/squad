@@ -18,6 +18,7 @@ import threading
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
+TARGET = Path(os.environ.get('CARGO_TARGET_DIR', ROOT/'target')).resolve()
 KEY = 'evidence-synthetic-key'
 BAD_KEY = 'bad-fixture-key'
 ENV = {'PATH': '/usr/local/bin:/usr/bin:/bin', 'DISPLAY': ':1', 'LANG': 'C.UTF-8'}
@@ -55,7 +56,7 @@ class Provider:
         self.delay = .35
         self.requests = []
         self.log = open(temp / 'fixture-exports', 'w+')
-        self.proc = sp.Popen([ROOT/'target/debug/examples/mock_openrouter', '--scenario', 'wizard-paid'],
+        self.proc = sp.Popen([TARGET/'debug/examples/mock_openrouter', '--scenario', 'wizard-paid'],
                              stdout=self.log, env={'PATH': ENV['PATH']})
         end = time.monotonic()+15
         while time.monotonic() < end:
@@ -278,7 +279,7 @@ class Capture:
                'SQUAD_TEST_CATALOG_HINTS_URL': self.provider.url.removesuffix('/api/v1/')+'/test-catalog/catalog.json'}
         if theme == 'mono': env['NO_COLOR'] = '1'
         command = ['env', '-i']+[f'{k}={v}' for k,v in env.items()]+[
-            str(ROOT/'target/debug/squad'), '--env-file', str(self.state/'settings.conf'),
+            str(TARGET/'debug/squad'), '--env-file', str(self.state/'settings.conf'),
             '--data-dir', str(self.state/'data'), *flags]
         if doctor: command += ['doctor', '--online']
         # Keep the final real pane after exit. Shell never echoes pasted keys.
@@ -817,14 +818,19 @@ def theme_matrix(c):
         c.send(literal='@all $survey Why test software?'); c.send('Enter')
         c.wait(lambda t:'Now what?' in t and 'Saved to' in t,timeout=60,stable=True)
         c.shot('theme-now-what')
+        c.send('C-g')
+        c.wait(lambda t:'[q]' in t and 'Keep going' not in t,stable=True)
+        c.shot('theme-expert')
+        c.send('C-g')
+        c.wait(lambda t:'Keep going' in t,stable=True)
         c.send('C-p'); c.send(literal='Themes'); c.send('Enter')
         c.wait(lambda t:'Themes · live preview' in t and 'Esc restore previous' in t,stable=True)
         c.shot('theme-picker')
         c.send('Escape')
-    lines=['# Themes at 80×24','', 'Real terminal captures; synthetic offline streamed answers. Each row links all four full-size PNGs and their terminal text.','', '| Theme | Start | Markdown/code | Now what? | Picker |','|---|---|---|---|---|']
+    lines=['# Themes at 80×24','', 'Real terminal captures; synthetic offline streamed answers. Each row links all five full-size PNGs and their terminal text.','', '| Theme | Start | Markdown/code | Now what? | Expert | Picker |','|---|---|---|---|---|---|']
     for theme in names:
         cells=[]
-        for screen in ['start','markdown','now-what','picker']:
+        for screen in ['start','markdown','now-what','expert','picker']:
             stem=f'80x24-{theme}-theme-{screen}'
             cells.append(f'[![{theme} {screen}]({stem}.png)]({stem}.png) [text]({stem}.txt)')
         lines.append('| '+theme+' | '+' | '.join(cells)+' |')
@@ -951,7 +957,7 @@ def main():
         available = int(re.search(r'MemAvailable:\s+(\d+)', Path('/proc/meminfo').read_text())[1])/1024**2
         if available < 8: raise RuntimeError('Less than 8 GiB available; retry when release-prep build frees memory')
         sp.run(['cargo', 'build', '-p', 'squad-cli', '--bin', 'squad', '--example', 'mock_openrouter'],
-               env={**os.environ, 'CARGO_BUILD_JOBS':os.environ.get('CARGO_BUILD_JOBS', '4'), 'CARGO_TARGET_DIR':str(ROOT/'target')}, check=True)
+               env={**os.environ, 'CARGO_BUILD_JOBS':os.environ.get('CARGO_BUILD_JOBS', '4'), 'CARGO_TARGET_DIR':str(TARGET)}, check=True)
         build_seconds = time.monotonic()-build_started
     with tempfile.TemporaryDirectory(prefix='squad-onramp-') as temporary:
         c = Capture(out, Path(temporary))

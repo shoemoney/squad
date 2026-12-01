@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### 0.8.0 (unreleased)
 
+- Keep theme-picker help and exit discoverable: F1 restores the previous palette and opens command help; show Ctrl+C exit alongside preview, keep and restore.
+
 - Add familiar editor colour themes with credited upstream palettes: Dracula, Gruvbox dark/light, Nord, Catppuccin Mocha/Latte, Solarized dark/light, Tokyo Night, One Dark, Monokai, Rosé Pine, Everforest dark, Kanagawa and GitHub dark/light.
 - Add `/theme` and a command-palette picker with live preview, Enter to save and Esc to restore. `--theme`, `SQUAD_THEME` and the saved setting choose a palette; terminal background detection remains automatic on first run.
 - Add `squad theme list` and `squad theme new <name> --from <built-in>` plus semantic TOML theme files, inheritance and recoverable file/line diagnostics. Keep the original dark/light/mono rendering and map new themes safely to true colour, 256 or 16 colours.

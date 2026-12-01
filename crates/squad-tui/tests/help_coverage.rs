@@ -1430,3 +1430,18 @@ fn help_coverage_nancy_is_distinct_from_blow_it_up_and_lists_rounds() {
         }
     }
 }
+
+#[test]
+fn theme_help_teaches_preview_keep_and_restore() {
+    let reference = help::reference(HelpContext::Commands, &Default::default());
+    for label in ["/theme", "Up/Down preview", "Enter keep", "Esc restore"] {
+        assert!(reference.contains(label), "missing {label}: {reference}");
+    }
+    let mut a = app();
+    a.handle(Event::Paste("/theme".into()), Duration::ZERO);
+    press(&mut a, KeyCode::Enter);
+    assert!(a.theme_picker.is_some());
+    assert!(a.pending.is_none());
+    press(&mut a, KeyCode::F(1));
+    assert!(a.help.is_some());
+}

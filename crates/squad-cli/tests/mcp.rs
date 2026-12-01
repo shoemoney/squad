@@ -97,6 +97,24 @@ fn check_tools(list: &Value) {
             "{tool}"
         );
     }
+    // Discovery is the help surface for MCP callers. Keep every new direct
+    // tool's pricing, cancellation and chaining instructions discoverable.
+    for name in [
+        "squad_negative_nancy",
+        "squad_blow_it_up",
+        "squad_tournament",
+        "squad_grill",
+        "squad_forge",
+    ] {
+        let tool = tools.iter().find(|tool| tool["name"] == name).unwrap();
+        let description = tool["description"].as_str().unwrap();
+        for instruction in ["max_usd", "daily cap", "cancellation", "report_path"] {
+            assert!(
+                description.contains(instruction),
+                "{name}: missing {instruction}"
+            );
+        }
+    }
     let start = tools
         .iter()
         .find(|tool| tool["name"] == "squad_tournament_start")
@@ -1953,5 +1971,38 @@ async fn modes_unpriced_aliases_are_refused_before_any_resolution_probe() {
         provider.chat_bodies().is_empty(),
         "Alias resolution must not dispatch a generation probe before a bounded quote exists"
     );
+    session.finish().await;
+}
+
+#[tokio::test]
+async fn dead_end_direct_mcp_tools_offer_recovery_without_provider_calls() {
+    let root = tempfile::tempdir().unwrap();
+    let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let mut session = StdioMcp::start(&mut offline_squad(root.path(), &provider)).await;
+    for name in [
+        "squad_negative_nancy",
+        "squad_blow_it_up",
+        "squad_tournament",
+        "squad_grill",
+        "squad_forge",
+    ] {
+        let error = session
+            .tool_error(name, json!({"path":"../outside.md"}))
+            .await;
+        let options = error["options"].as_array().unwrap();
+        assert_eq!(options.len(), 3, "{name}: {error}");
+        assert_eq!(options[0]["selected"], true, "{name}: {error}");
+        for option in options {
+            assert!(
+                !option["label"].as_str().unwrap().is_empty(),
+                "{name}: {error}"
+            );
+        }
+        assert!(
+            options.iter().any(|o| o["action"].is_string()),
+            "{name}: no way out: {error}"
+        );
+    }
+    assert!(provider.chat_bodies().is_empty());
     session.finish().await;
 }
