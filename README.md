@@ -2794,6 +2794,21 @@ The workspace denies `unsafe` code and treats Clippy warnings as errors.
 
 Squad is built in public at [github.com/shoemoney/squad](https://github.com/shoemoney/squad). Before you open a pull request, run the [development checks](#-development-checks) above from the repository root with the pinned toolchain.
 
+### Testing on macOS
+
+macOS arm64 is supported. From a dev box, run the offline gate on hueb with:
+
+```bash
+ssh shoemoney@192.168.1.3 '~/squad-runner/run-gate.sh fix/v0.8.0-macos-gate'
+```
+
+Push the ref first. The runner fetches it and runs formatting, Clippy and the
+full suite with default test parallelism. It prints totals, elapsed seconds and
+its log directory (`~/squad-runner/logs/`). It raises the file limit and disables
+incremental output; one target directory is reused and pruned below 60 GiB free.
+For local testing, use the development checks above; if Squad warns about a low
+file limit, run `ulimit -n 1024` before starting it again.
+
 ## 📜 Notices
 
 Squad embeds two FIGlet fonts, **Standard** and **Small**, for its banners. They are unmodified copies from the figlet-rs 1.0.0 distribution. The original FIGlet project is licensed under **BSD-3-Clause**. The credits are in [NOTICE](NOTICE), and the full licence text is in `crates/squad-core/src/banner/fonts/LICENSE-FIGlet.txt`.

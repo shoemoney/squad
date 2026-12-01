@@ -16,6 +16,12 @@
 # `tmux capture-pane` until it is drawn, so every figure includes tmux's own cost; a baseline
 # against a pane running `cat` measures that floor and is reported beside the TUI figures.
 set -euo pipefail
+# This measurement harness uses procfs, procps and pidstat. The application and
+# the offline launcher support macOS; these Linux CPU/RSS measurements do not.
+if [[ $(uname -s) != Linux ]]; then
+    echo 'This CPU/RSS harness requires Linux. Run it on a Linux dev box, or use scripts/offline-room.sh for an interactive macOS fixture; exit status 2.' >&2
+    exit 2
+fi
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 minutes=30 members=12 interval=20 size=140x42 fx=on max_load=6 wait_quiet=20 force=false out=
 while (($#)); do
@@ -69,7 +75,7 @@ mock_pid=
 # shellcheck disable=SC2317,SC2329
 cleanup() {
     tmux -L "$sock" kill-server 2>/dev/null || true
-    if [[ -f $root/pids ]]; then xargs -r kill < "$root/pids" 2>/dev/null || true; fi
+    if [[ -s $root/pids ]]; then xargs kill < "$root/pids" 2>/dev/null || true; fi
     if [[ -n $mock_pid ]]; then kill "$mock_pid" 2>/dev/null || true; wait "$mock_pid" 2>/dev/null || true; fi
     rm -rf -- "$root"
 }
@@ -87,7 +93,10 @@ for ((i = 0; i < 400; i++)); do
 done
 $ready || { echo 'Fixture startup timed out' >&2; exit 1; }
 sed -e 's/^export //' -e "s/'//g" "$root/environment" > "$root/exports"
-[[ $fx == on ]] && sed -i '/^SQUAD_FX=/d' "$root/exports"
+if [[ $fx == on ]]; then
+    sed '/^SQUAD_FX=/d' "$root/exports" > "$root/exports.tmp"
+    mv "$root/exports.tmp" "$root/exports"
+fi
 mkdir -p "$root/home" "$root/data"
 
 cat > "$root/run-squad.sh" <<EOF
