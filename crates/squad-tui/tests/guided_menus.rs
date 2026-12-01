@@ -387,3 +387,22 @@ fn expert_offer_waits_for_ordinary_replies_to_finish() {
     a.track_completed_contests();
     assert_eq!(a.guided.screen, Some(Screen::Offer));
 }
+
+#[test]
+fn back_from_long_material_keeps_mode_choices_and_exit_visible_at_eighty_columns() {
+    let mut a = app();
+    key(&mut a, KeyCode::Char('p'));
+    key(&mut a, KeyCode::Enter);
+    let material = "A paragraph of the plan.\n".repeat(30);
+    paste(&mut a, &material);
+    key(&mut a, KeyCode::Esc);
+    let text = frame(&mut a, 80, 24);
+    assert!(
+        text.contains("census") && text.contains("0/[q] Back") && text.contains("normal prompt")
+    );
+    assert_eq!(a.input.text(), material);
+    key(&mut a, KeyCode::Enter);
+    assert!(matches!(a.guided.screen, Some(Screen::Input(..))));
+    assert_eq!(a.input.text(), material);
+    assert!(a.pending.is_none());
+}

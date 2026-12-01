@@ -26,8 +26,21 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
 fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits: &[String]) {
     let area = frame.area();
     app.viewport_size = area.as_size();
-    let mut geometry =
-        layout::with_input_rows(area, app.input.desired_height(area.width, area.height));
+    // Choice lists retain the draft but reserve their rows; multiline editing
+    // resumes when the user returns to the material step or normal prompt.
+    let input_rows = if matches!(
+        app.guided.screen,
+        Some(
+            crate::guided::Screen::Start
+                | crate::guided::Screen::Modes(_)
+                | crate::guided::Screen::Offer
+        )
+    ) {
+        2
+    } else {
+        app.input.desired_height(area.width, area.height)
+    };
+    let mut geometry = layout::with_input_rows(area, input_rows);
     app.input_area = geometry.input;
     let theme = app.theme.clone();
     if geometry.viewport == layout::Viewport::TooSmall {
