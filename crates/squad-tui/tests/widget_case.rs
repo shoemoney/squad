@@ -60,6 +60,7 @@ fn screen(buf: &Buffer) -> String {
 fn standalone_ruling_and_followup_viewports() {
     let opened = opened();
     let mut view = CaseView::from(&opened);
+    view.judge_name = "ultra".into();
     let mut accepted = ruling(&opened);
     accepted.in_reply_to_event_id = "01900000-0000-7000-8000-000000000004".parse().unwrap();
     assert!(view.add_ruling(&accepted));
@@ -79,6 +80,8 @@ fn standalone_ruling_and_followup_viewports() {
         assert_eq!(rects.followups.len(), 1);
         let text = screen(&buf);
         assert!(!text.contains("Winner:"));
+        assert!(!text.contains("judge/actual"), "{text}");
+        assert!(text.contains("Judge: ultra"), "{text}");
         assert!(!text.contains("/10"));
         insta::assert_snapshot!(format!("case_{width}x{height}"), text);
     }

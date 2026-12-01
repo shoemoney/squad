@@ -9,7 +9,7 @@ idle W1 L0       ││VERDICT                                                  
 fable · claude-f ││Winner: @claude                                             │
 idle W0 L0       ││Weighted score                                              │
 openai · gpt-sol ││claude 8.00 : 7.00 openai                                   │
-idle W0 L1       ││Round tally 24 : 21 · Judge demo/judge                      │
+idle W0 L1       ││Round tally 24 : 21 · Judge: judge (demo/judge)             │
 gemini · 4-neon  ││Decision                                                    │
 idle W0 L0       ││Durability wins the foundation; take bounded, input-first   │
 grok · grok-late ││scheduling from the other proposal. Together they make a    │

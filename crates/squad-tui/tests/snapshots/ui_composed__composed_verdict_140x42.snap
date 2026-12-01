@@ -30,7 +30,7 @@ n/a tok · n/a
                      ││Winner: @claude                                                                                                     │
                      ││Weighted score                                                                                                      │
                      ││claude 8.00 : 7.00 openai                                                                                           │
-                     ││Round tally 24 : 21 · Judge demo/judge                                                                              │
+                     ││Round tally 24 : 21 · Judge: judge                                                                                  │
                      ││Decision                                                                                                            │
                      ││Durability wins the foundation; take bounded, input-first scheduling from the other proposal. Together they make a  │
                      ││responsive room that survives restarts.                                                                             │
