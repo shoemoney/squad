@@ -123,6 +123,8 @@ def run(d,args,chosen,database,submit):
                 state=json.loads(tours[-1]['state_json'])
                 if state['state'] in ('COMPLETE','FAILED','STOPPED'):break
             if 'Y Confirm' in screen:shot(label+'-admission');d.send('y')
+            if not tours and 'Contest step does not fit the model context' in screen:
+                row.update(completed=False,error='Native context admission refused the tournament',screen=screen);write();shot(label+'-refused');return False
             if time.time()-row['started_at_unix']>45 and not tours:
                 row.update(completed=False,error='Menu tournament admission did not create a contest',screen=screen);write();shot(label+'-refused');return False
             time.sleep(.2)
