@@ -255,37 +255,57 @@ impl CompletionState {
 }
 pub fn render(view: &CompletionState, area: Rect, buf: &mut Buffer) {
     Clear.render(area, buf);
-    let first = view.selected.saturating_sub(5);
-    for (row, item) in view
+    let grouped = view
         .items
         .iter()
-        .enumerate()
-        .skip(first)
-        .take(6.min(usize::from(area.height)))
-    {
+        .all(|s| s.starts_with('$') && crate::typeahead::MODES.iter().any(|(m, _)| m == s));
+    let first = view.selected.saturating_sub(if grouped { 2 } else { 5 });
+    let mut y = area.y;
+    let mut last_door = None;
+    for (row, item) in view.items.iter().enumerate().skip(first) {
+        let d = crate::guided::door(item);
+        if grouped && last_door != Some(d) {
+            if y >= area.bottom() {
+                break;
+            }
+            buf.set_stringn(
+                area.x,
+                y,
+                d.label(),
+                usize::from(area.width),
+                Style::default().add_modifier(Modifier::BOLD),
+            );
+            y += 1;
+            last_door = Some(d);
+        }
+        if y >= area.bottom() {
+            break;
+        }
         let style = if row == view.selected {
             Style::default().add_modifier(Modifier::REVERSED)
         } else {
             Style::default()
         };
-        buf.set_stringn(
-            area.x,
-            area.y + (row - first) as u16,
-            item,
-            usize::from(area.width),
-            style,
-        );
+        buf.set_stringn(area.x, y, item, usize::from(area.width), style);
         let offset = item.chars().count() as u16 + 2;
         if offset < area.width
             && let Some(description) = view.descriptions.get(row)
         {
+            let description = if grouped {
+                description
+                    .split_once(" · ")
+                    .map_or(description.as_str(), |(_, hint)| hint)
+            } else {
+                description.as_str()
+            };
             buf.set_stringn(
                 area.x + offset,
-                area.y + (row - first) as u16,
+                y,
                 description,
                 usize::from(area.width - offset),
                 style.add_modifier(Modifier::DIM),
             );
         }
+        y += 1;
     }
 }

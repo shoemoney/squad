@@ -260,6 +260,7 @@ pub async fn run_started_navigable(
     app.terminal_replies = guard.take_replies();
     app.session_id = session_id;
     app.tips_enabled = config.tips;
+    app.configure_guidance(&config.data_dir, config.guided_menus);
     app.input_events = crate::input_events::InputEvents {
         kitty: guard.capabilities().keyboard_enhancement,
     };
@@ -357,6 +358,7 @@ pub async fn run_started_navigable(
                 next.quit = false;
                 next.dirty = true;
                 next.tips_enabled = config.tips;
+                next.configure_guidance(&config.data_dir, config.guided_menus);
                 next.input_events = app.input_events;
                 saved.insert(
                     current,

@@ -48,6 +48,8 @@ impl EscapeAction {
 }
 pub struct App {
     pub now_what: crate::now_what::NowWhat,
+
+    pub guided: crate::guided::Guidance,
     pub picker_requested: bool,
     pub(crate) terminal_replies: crate::terminal::BackgroundReplies,
     /// True while a palette entry replays a key: nothing it triggers may send
@@ -180,6 +182,9 @@ impl App {
             return crate::help::HelpContext::ModelCheck;
         }
         use crate::help::HelpContext as H;
+        if self.guided.screen.is_some() {
+            return H::GuidedMenus;
+        }
         if self.session_picker.is_some() {
             return H::Sessions;
         }
@@ -272,6 +277,7 @@ impl App {
         let clock = SystemClock::default();
         let theme = crate::theme::Theme::with_mode(caps.color, caps.theme);
         Self {
+            guided: Default::default(),
             terminal_replies: Default::default(),
             palette_replay: false,
             palette_edit_tail: None,
@@ -1318,7 +1324,18 @@ impl App {
         }
     }
     fn handle_filtered(&mut self, event: Event, now: Duration) {
-        if self.now_what_event(&event) {
+        if let Event::Key(key) = &event
+            && key.kind == KeyEventKind::Press
+            && bindings::matches(key, Action::Guidance)
+        {
+            self.toggle_guidance();
+            return;
+        }
+        if self.help.is_none() && self.palette.is_none() && self.guided_event(&event) {
+            self.dirty = true;
+            return;
+        }
+        if self.help.is_none() && self.palette.is_none() && self.now_what_event(&event) {
             return;
         }
         if let Event::Resize(width, height) = event {

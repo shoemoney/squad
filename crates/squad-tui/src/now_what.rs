@@ -65,16 +65,14 @@ pub struct NowWhat {
     pub saved: BTreeMap<ContestId, SavedResult>,
     pub lineage: Option<(ResultPlan, Action)>,
     pub confirmation: Option<Action>,
-    /// Integration seam: M3 can return its persisted expert setting here.
-    pub expert: bool,
     pub saving: bool,
     pub pending_reply: Option<(MessageId, EventId)>,
     pub retry_save: Option<(ContestId, SaveJob)>,
     pub retry_save_requested: bool,
 }
-/// Kept deliberately small for the settings worker to wire.
+/// Both startup and result menus use the persisted guidance preference.
 pub fn expert_mode(app: &App) -> bool {
-    app.now_what.expert
+    !app.guided_menus_enabled()
 }
 
 fn row(
@@ -670,7 +668,15 @@ impl App {
             return;
         }
         if action == Action::Leave {
-            self.quit = true;
+            self.now_what.menu = None;
+            self.now_what.confirmation = None;
+            if self.guided_menus_enabled() {
+                self.open_start_menu();
+            } else {
+                self.focus_input = true;
+            }
+            self.track_completed_contests();
+            self.dirty = true;
             return;
         }
         if action == Action::Models {

@@ -1,0 +1,28 @@
+---
+source: crates/squad-tui/tests/guided_menus.rs
+expression: text
+---
+ SQUAD   /   main   ·   many minds, one room
+Free · paid requests disabled · request limits apply
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ You seem to know your way around. Switch to expert mode?                     │
+│ > [y] yes                                                                    │
+│   [n] not now                                                                │
+│   [d] don't ask again                                                        │
+│ Enter chooses · Esc keeps guidance · Ctrl+C exits                            │
+│ $ / @ / Ctrl+P / F1: normal prompt · Ctrl+G: expert/guided                   │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

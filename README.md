@@ -16,6 +16,26 @@
 > 💸 **It spends real money on your own OpenRouter key,** guarded by a daily cap (default `$150`) and a cost preview before anything runs.
 > 🐛 **Found a bug?** [Open an issue](https://github.com/shoemoney/Squad/issues). More in [Known limitations](#-known-limitations-beta).
 
+
+## Guided start and expert mode (v0.8.0)
+
+Opening an idle room asks **What are you here to do?** Choose **Build a plan**, **Break something**, or **Just chat**. The first option is selected: arrows and Enter work, as do the displayed numbers and letters. Resumed rooms preserve their transcript with the same three choices on a compact line; incoming work dismisses it. Each door lists its modes with a short description and a cost hint. Enter the requested question or material, then press Enter for everyone or type member names (without `@`) to select participants. Normal admission, budget checks and cost approval still apply; free rooms say FREE.
+
+Paste material directly, or enter `file:/path/to/plan.md` to load a UTF-8 file up to 64 KiB. Modes that need multiple sections explain the `--` separator; Ctrl+J inserts a newline. Esc goes back at each step and opens plain chat at the first screen. `$`, `@`, `/`, Ctrl+P and F1 leave any menu for normal commands or help. `$` retains every registered mode and groups suggestions under the same doors.
+
+| Door | Modes |
+|---|---|
+| Build a plan | `tournament`, `forge`, `debate`, `decide`, `forecast`, `bass_ackwards_prd`, `negotiate`, `rank`, `survey`, `census` |
+| Break something | `blow_it_up`, `grill`, `debug`, `trace`, `probe`, `crosscheck`, `readback`, `tune` |
+| More | None of the current modes needs this category. |
+
+Census belongs to Build because it collects and refines independent plans. Trace and Probe investigate supplied material or evidence, so they belong to Break. Negative Nancy will appear under Break when its mode is registered; it is absent from this milestone's 18-mode base.
+
+**Expert mode:** Ctrl+G toggles guidance and saves the choice to `menu-preferences.json` in the effective data directory. The command palette includes the same toggle. `squad --expert` and `squad --guided` override that saved choice for the current run. Expert startup shows `[p]lan  [b]reak  [c]hat  ·  $ lists every mode`. After three successful contests across sessions, guidance offers expert mode once: `[y] yes`, `[n] not now`, `[d] don't ask again`; any answer (including Esc) prevents future offers. Failed, stopped and cancelled runs do not count. Ctrl+C exits from every menu.
+
+The result-menu integration calls `App::guided_menus_enabled()` to select its expanded or compact renderer. Startup and result menus share `widgets::menu::Menu` keyboard selection; startup owns its layout and input steps.
+
+
 ## Start free
 
 ```bash

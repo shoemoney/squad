@@ -26,8 +26,21 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
 fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits: &[String]) {
     let area = frame.area();
     app.viewport_size = area.as_size();
-    let mut geometry =
-        layout::with_input_rows(area, app.input.desired_height(area.width, area.height));
+    // Choice lists retain the draft but reserve their rows; multiline editing
+    // resumes when the user returns to the material step or normal prompt.
+    let input_rows = if matches!(
+        app.guided.screen,
+        Some(
+            crate::guided::Screen::Start
+                | crate::guided::Screen::Modes(_)
+                | crate::guided::Screen::Offer
+        )
+    ) {
+        2
+    } else {
+        app.input.desired_height(area.width, area.height)
+    };
+    let mut geometry = layout::with_input_rows(area, input_rows);
     app.input_area = geometry.input;
     let theme = app.theme.clone();
     if geometry.viewport == layout::Viewport::TooSmall {
@@ -46,7 +59,9 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         .last_error
         .clone()
         .or_else(|| app.notice.clone());
-    if let Some(state) = crate::help::dead_end(app) {
+    if app.guided.screen.is_none()
+        && let Some(state) = crate::help::dead_end(app)
+    {
         let next = crate::help::recovery_message(app, state);
         notice = Some(match notice {
             Some(text) if text.starts_with("Storage operation failed:") => format!(
@@ -121,6 +136,21 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     geometry.participants.height = geometry.participants.height.saturating_sub(rows);
     geometry.divider.height = geometry.divider.height.saturating_sub(rows);
     let notice_area = Rect::new(area.x, geometry.input.y - rows, area.width, rows);
+    let compact_start_area = if matches!(app.guided.screen, Some(crate::guided::Screen::Start))
+        && app.compact_start_menu()
+    {
+        let line = Rect::new(
+            geometry.transcript.x,
+            geometry.transcript.y,
+            geometry.transcript.width,
+            1,
+        );
+        geometry.transcript.y += 1;
+        geometry.transcript.height = geometry.transcript.height.saturating_sub(1);
+        Some(line)
+    } else {
+        None
+    };
     app.composed.set_outcome_width(area.width);
     app.composed
         .prepare(&app.session, geometry.transcript.width, &theme.palette);
@@ -318,7 +348,10 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     app.composed.roster_area = participants_area;
     app.composed.roster_rows = roster.total_rows;
     app.composed.logo = Rect::default();
-    if app.composed.transcript.is_empty() {
+    if app.composed.transcript.is_empty()
+        && app.guided.screen.is_none()
+        && app.guided_menus_enabled()
+    {
         let first = app
             .session
             .snapshot
@@ -544,7 +577,11 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         let paragraph = Paragraph::new(text).wrap(Wrap { trim: false });
         let clipped = paragraph.line_count(details.width) > usize::from(details.height);
         paragraph.render(details, frame.buffer_mut());
-        let hint = app.escape_action(now).hint();
+        let hint = if app.guided.screen.is_some() {
+            "Esc: back / plain chat · Ctrl+C: exit"
+        } else {
+            app.escape_action(now).hint()
+        };
         let hint = if hint.is_empty() && !app.session.transcript.follow {
             "End: back to live"
         } else {
@@ -632,7 +669,13 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         && !app.participant_details
         && app.export_path.is_none()
     {
-        let height = (app.completion.items.len().min(6) as u16).min(geometry.transcript.height);
+        let grouped = app
+            .completion
+            .items
+            .iter()
+            .all(|s| s.starts_with('$') && crate::typeahead::MODES.iter().any(|(m, _)| m == s));
+        let height = ((app.completion.items.len().min(6) + if grouped { 2 } else { 0 }) as u16)
+            .min(geometry.transcript.height);
         completion::render(
             &app.completion,
             Rect::new(
@@ -831,6 +874,18 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     }
     if let Some(picker) = &app.session_picker {
         crate::session_picker::render(picker, area, frame.buffer_mut());
+    }
+    if app.guided.screen.is_some() {
+        crate::guided::render(
+            app,
+            compact_start_area.unwrap_or(Rect::new(
+                area.x,
+                area.y + 2,
+                area.width,
+                notice_area.y.saturating_sub(area.y + 2),
+            )),
+            frame.buffer_mut(),
+        );
     }
     if let Some(help) = &app.help {
         if let Some(rect) = crate::widgets::help::modal_rect(area) {

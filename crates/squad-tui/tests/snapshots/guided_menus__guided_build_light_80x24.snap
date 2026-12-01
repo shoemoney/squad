@@ -1,0 +1,28 @@
+---
+source: crates/squad-tui/tests/guided_menus.rs
+expression: text
+---
+ SQUAD   /   main   ·   many minds, one room
+Free · paid requests disabled · request limits apply
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Build a plan · cost preview before start                                     │
+│ > 1/[a] tournament: Compete to choose the best plan · preview                │
+│   2/[b] forge: Merge drafts into one strong result · preview                 │
+│   3/[c] debate: Compare opposing arguments · preview                         │
+│   4/[d] decide: Score options against a rubric · preview                     │
+│   5/[e] forecast: Estimate probability and key risks · preview               │
+│   6/[f] bass ackwards prd: Work backwards into a build spec · preview        │
+│   7/[g] negotiate: Prepare and rehearse a negotiation · preview              │
+│   8/[h] rank: Put a list in priority order · preview                         │
+│   9/[i] survey: Compare independent answers · preview                        │
+│   -/[l] census: Collect and refine independent plans · preview               │
+│   0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                       │
+│ $ / @ / Ctrl+P / F1: normal prompt · Ctrl+G: expert/guided                   │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

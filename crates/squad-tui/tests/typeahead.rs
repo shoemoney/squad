@@ -167,6 +167,12 @@ fn empty_partial_and_next_token_tab_menus() {
                     ]
                     .contains(&item.as_str())
             });
+            app.completion.descriptions = app
+                .completion
+                .items
+                .iter()
+                .map(|item| typeahead::describe(item, &app.session.snapshot.models))
+                .collect();
             insta::assert_snapshot!("starter_menu", screen(&mut app, 80));
         }
     }

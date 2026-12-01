@@ -1753,3 +1753,8 @@ async fn foreground_browser_opener_does_not_block_wizard_quit() {
     assert!(pidfile.exists());
     assert!(!root.path().join(".config/squad/.env").exists());
 }
+
+#[path = "../../squad-agents/tests/support/offline/mod.rs"]
+mod guided_offline;
+#[path = "support/guided_pty.rs"]
+mod guided_pty;

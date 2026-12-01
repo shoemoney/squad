@@ -465,9 +465,16 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
             message,
         });
     }
-    let config = config.map_err(|errors| {
+    let mut config = config.map_err(|errors| {
         CliFailure::config(squad_cli::onboarding::config_errors(&errors, &options))
     })?;
+    config.guided_menus = if cli.expert {
+        Some(false)
+    } else if cli.guided {
+        Some(true)
+    } else {
+        None
+    };
     squad_core::room::check_data_dir(&config.data_dir).map_err(|error| CliFailure {
         code: error.code,
         message: error.message,

@@ -21,8 +21,8 @@ idle W0 L0       ╰────────────────────
   @grok  vendor/grok-resolved
 Ne@deepseek  vendor/deepseek-resolved
   @deborah  vendor/deborah-resolved
-  $debate  Head-to-head arguments and a judge
-Es$tournament  Elimination rounds to choose a winner
+  $tournament  Elimination rounds to choose a winner
+Es$debate  Head-to-head arguments and a judge
 ─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
 > @all your question…  ·  F1 help
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

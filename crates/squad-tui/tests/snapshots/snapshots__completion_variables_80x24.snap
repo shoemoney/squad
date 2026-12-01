@@ -15,14 +15,14 @@ idle W0 L0
 
 
 
-
-
-  $debate  Head-to-head arguments and a judge
+  Build a plan
   $tournament  Elimination rounds to choose a winner
-Ne$grill  Question one model in rounds
-  $census  Collect and refine independent plans
-  $crosscheck  Audit a plan for gaps and risks
-Es$survey  Compare independent answers
+  $forge  Blind drafts fused into one best artifact
+  $debate  Head-to-head arguments and a judge
+Ne$decide  Score options on a frozen rubric and see what flips it
+  $forecast  A pooled probability with cruxes and signposts
+  $bass_ackwards_prd  Plan backward from the end result into a saved PRD
+Es$negotiate  Prepare and rehearse a negotiation
 ─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
 > $
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

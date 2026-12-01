@@ -370,6 +370,7 @@ fn every_binding_drives_real_dispatch() {
         let mut a = app();
         a.focus_input = false;
         match binding.action {
+            Action::Guidance => {}
             Action::Palette => {}
             Action::Editor | Action::Globals => unreachable!(),
             Action::Redraw | Action::Suspend => {}
@@ -468,6 +469,7 @@ fn every_binding_drives_real_dispatch() {
             Duration::ZERO,
         );
         match binding.action {
+            Action::Guidance => assert!(!a.guided_menus_enabled()),
             Action::Palette => assert!(a.palette.is_some()),
             Action::Editor | Action::Globals => unreachable!(),
             Action::Redraw => assert!(a.redraw),
@@ -1344,5 +1346,26 @@ fn startup_teaches_ping_recovery_and_free_notice() {
     let topic = squad_tui::help::topic(squad_tui::help::HelpContext::Startup);
     for text in ["/ping", "Retry", "quit", "Free", "Rate limits"] {
         assert!(topic.summary.contains(text), "{text}");
+    }
+}
+
+#[test]
+fn help_coverage_guided_screens_leave_for_normal_help() {
+    use squad_tui::guided::{Door, Screen};
+    for screen in [
+        Screen::Start,
+        Screen::Modes(Door::Build),
+        Screen::Modes(Door::Break),
+        Screen::Input(Door::Build, "$tournament".into()),
+        Screen::Participants(Door::Build, "$tournament".into(), "A plan".into()),
+        Screen::Offer,
+    ] {
+        let mut app = app();
+        app.guided.screen = Some(screen);
+        assert_eq!(app.help_context(), HelpContext::GuidedMenus);
+        press(&mut app, KeyCode::F(1));
+        assert!(app.guided.screen.is_none());
+        assert!(app.help.is_some());
+        assert!(app.pending.is_none());
     }
 }
