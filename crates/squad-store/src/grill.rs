@@ -70,8 +70,20 @@ pub fn retain(db: &Connection, event: &CommittedEnvelope) -> Result<()> {
     match &event.content {
         EnvelopePayload::GrillSetup(v) if v == &frozen.setup => {}
         EnvelopePayload::GrillPlan(v) => {
-            v.validate(frozen.plan_words).map_err(|_| invalid())?;
             let initial = v.version == 1 && v.round == 0 && v.text == frozen.setup.initial_plan;
+            // A stored source plan is input, not a newly generated rebuild.
+            let limit = if initial {
+                frozen.plan_words.max(
+                    v.text
+                        .split_whitespace()
+                        .count()
+                        .try_into()
+                        .map_err(|_| invalid())?,
+                )
+            } else {
+                frozen.plan_words
+            };
+            v.validate(limit).map_err(|_| invalid())?;
             if v.leader != current.leader
                 || (!initial
                     && (current.state != GrillStatus::Rebuilding

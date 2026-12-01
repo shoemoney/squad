@@ -14,6 +14,11 @@ pub enum OpenMode {
 // Keep the shared by-value API specified by section 02.
 #[allow(clippy::large_enum_variant)]
 pub enum Request {
+    /// Engine-loaded canonical result parts. Human command byte limits are unchanged.
+    FollowupStart {
+        request_id: EventId,
+        source: SavedFollowup,
+    },
     /// An explicit one-shot follow-up with an isolated member context.
     FreshMessage {
         input: UserMessageInput,

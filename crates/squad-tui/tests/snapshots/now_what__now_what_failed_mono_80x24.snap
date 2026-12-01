@@ -4,23 +4,23 @@ expression: text
 ---
 tournament · Failed                                                             
 Saved to shoe-marketplace-plan.md                                               
+Saved so far: nothing yet                                                       
 Now what?                                                                       
                                                                                 
 Keep going                                                                      
-> 1. [r] Retry · quote at start: Same prompt, same models, run it again         
-  2. [m] Change models: Open the model picker                                   
-  3. [s] Save what exists: Retry saving the result to disk                      
+  1. [b] Blow it up 💣  · quote at start: Everyone attacks the plan; keep the ho…
+  2. [n] Negative Nancy · quote at start: Every model lists why it fails; revis…
+  3. [p] Patch the holes · quote at start: No surviving findings yet. Run an at…
+  4. [g] Grill the plan · quote at start: Cross-examine the current final plan  
+  5. [f] Forge it · quote at start: Merge all final accepted entries            
+> 6. [r] Retry · quote at start: Same prompt, same models, run it again         
+  7. [m] Change models: Open the model picker                                   
+  8. [a] Ask the champion · quote at start: One-on-one chat about the plan      
+  9. [s] Save what exists: Retry saving the result to disk                      
                                                                                 
 Finish                                                                          
-  4. [w] Write the PRD · quote at start: Turn everything so far into a build sp…
-  5. [q] Leave with what exists                                                 
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
-                                                                                
+  -. [w] Write the PRD · quote at start: Turn everything so far into a build sp…
+  -. [q] Leave with what exists                                                 
                                                                                 
                                                                                 
                                                                                 

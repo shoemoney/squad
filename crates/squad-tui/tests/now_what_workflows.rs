@@ -13,6 +13,13 @@ fn key(app: &mut App, c: char) {
     );
 }
 async fn open(root: &std::path::Path, server: &offline::OfflineServer) -> RoomHandle {
+    open_sized(root, server, 4).await
+}
+async fn open_sized(
+    root: &std::path::Path,
+    server: &offline::OfflineServer,
+    members: usize,
+) -> RoomHandle {
     let options = config::LoadOptions {
         env_file: None,
         data_dir: Some(root.join("data")),
@@ -25,11 +32,12 @@ async fn open(root: &std::path::Path, server: &offline::OfflineServer) -> RoomHa
         &BTreeMap::from([
             ("OPENROUTER_API_KEY".into(), "fixture-key".into()),
             ("SQUAD_ROUNDS".into(), "1".into()),
+            ("SQUAD_PLAN_WORDS".into(), "10000".into()),
             ("SQUAD_PING".into(), "off".into()),
         ]),
     )
     .unwrap();
-    cfg.agents = (0..4)
+    cfg.agents = (0..members)
         .map(|i| config::AgentConfig {
             nick: format!("member{i}").parse().unwrap(),
             model: format!("fixture/member{i}"),
@@ -497,6 +505,16 @@ async fn full_and_short_plan_chains_write_prd_from_saved_context_after_resume() 
                 Action::Prd
             );
         }
+        if full {
+            let (_, content) = app
+                .followup_preview(app.now_what.result.as_ref().unwrap(), Action::Prd)
+                .unwrap();
+            assert!(
+                !content.findings.is_empty(),
+                "canonical ledger missing: {:?}",
+                app.now_what.result.as_ref().unwrap().chain
+            );
+        }
         let before = server.chat_bodies().len();
         select(&mut app, &room, 'w').await;
         settle(&mut app, &room).await;
@@ -539,7 +557,7 @@ async fn full_and_short_plan_chains_write_prd_from_saved_context_after_resume() 
                 "Finding ledger",
                 "accepted:",
                 "fixed:",
-                "Files in this plan chain",
+                "Saved evidence",
             ] {
                 assert!(bodies.contains(marker), "missing {marker}");
             }
@@ -549,4 +567,164 @@ async fn full_and_short_plan_chains_write_prd_from_saved_context_after_resume() 
         assert!(app.now_what.menu.is_none());
         room.shutdown().await.unwrap();
     }
+}
+
+#[tokio::test]
+async fn realistic_large_tournament_keeps_every_option_and_loads_only_selected_artifacts() {
+    let root = tempfile::tempdir().unwrap();
+    let server = offline::OfflineServer::start("large-plans", 0, 0)
+        .await
+        .unwrap();
+    let room = open_sized(root.path(), &server, 5).await;
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+    send(
+        &mut app,
+        &room,
+        "@all EARLIER_PRIVATE_TURN must stay private",
+    )
+    .await;
+    settle(&mut app, &room).await;
+    send(
+        &mut app,
+        &room,
+        "@all $tournament LARGE_ORIGINAL_QUESTION build a resilient marketplace",
+    )
+    .await;
+    settle(&mut app, &room).await;
+    save(&mut app, &room, root.path()).await;
+    let original = app.now_what.result.clone().unwrap();
+    assert!(
+        original.saved.as_ref().unwrap().markdown.len() > 32_768,
+        "{}",
+        original.saved.as_ref().unwrap().markdown
+    );
+    let refs = original
+        .chain
+        .as_ref()
+        .unwrap()
+        .references
+        .as_ref()
+        .unwrap();
+    assert_eq!(refs.final_entries.len(), 5);
+    let entries: Vec<_> = refs
+        .final_entries
+        .iter()
+        .map(|id| {
+            let e = app
+                .session
+                .snapshot
+                .events
+                .iter()
+                .find(|e| e.base.id == *id)
+                .unwrap();
+            let plan = stored_plan(&e.content).unwrap();
+            assert_eq!(plan.split_whitespace().count(), 5000);
+            plan
+        })
+        .collect();
+    let champion = original.plan.as_ref().unwrap();
+    assert!(entries.contains(champion));
+    for letter in ['b', 'n', 'g', 'f', 'w', 'a', 'r'] {
+        app.now_what.result = Some(original.clone());
+        app.rebuild_now_what();
+        let menu = app.now_what.menu.as_ref().unwrap();
+        assert_eq!(
+            menu.options.iter().map(|o| o.key).collect::<Vec<_>>(),
+            ['b', 'n', 'p', 'g', 'f', 'r', 'a', 'w', 'q']
+        );
+        for (i, option) in menu.options.iter().enumerate() {
+            if option.key == 'p' {
+                assert!(
+                    menu.unavailable
+                        .get(&i)
+                        .is_some_and(|s| s.contains("findings"))
+                );
+            } else {
+                assert!(
+                    !menu.unavailable.contains_key(&i),
+                    "{}: {:?}",
+                    option.key,
+                    menu.unavailable.get(&i)
+                );
+            }
+        }
+        key(&mut app, letter);
+        if app.now_what.confirmation.is_some() {
+            key(&mut app, 'y');
+        }
+        let request = app.pending.take().expect("large action remains runnable");
+        assert!(
+            serde_json::to_vec(&request).unwrap().len() < 4096,
+            "wire must contain references, not report text"
+        );
+        let Request::FollowupStart { source, .. } = &request else {
+            panic!("reference request");
+        };
+        let content = resolve_saved_followup(source, |id| {
+            app.session
+                .snapshot
+                .events
+                .iter()
+                .find(|e| e.base.id == id)
+                .map(|e| e.content.clone())
+        })
+        .unwrap();
+        if letter == 'r' {
+            assert_eq!(
+                content.question,
+                "LARGE_ORIGINAL_QUESTION build a resilient marketplace"
+            );
+        } else {
+            assert_eq!(&content.plan, champion);
+            let material = content.material(source.mode, source.summary);
+            assert!(!material.contains("EARLIER_PRIVATE_TURN"));
+            for entry in &entries {
+                let marker = entry.split_whitespace().next().unwrap();
+                assert_eq!(
+                    material.contains(marker),
+                    letter == 'f' || entry == champion,
+                    "{letter}: {marker}"
+                );
+            }
+        }
+        let before = server.chat_bodies().len();
+        let accepted = room.submit(request).await;
+        assert!(
+            matches!(accepted, RequestResult::Accepted { .. }),
+            "{letter}: {accepted:?}"
+        );
+        app.acknowledge(accepted);
+        settle(&mut app, &room).await;
+        let bodies = server.chat_bodies();
+        assert!(bodies.len() > before, "{letter}: follow-up must start");
+        let first = bodies[before]["messages"].to_string();
+        assert!(
+            first.contains("LARGE_ORIGINAL_QUESTION"),
+            "{letter}: original question"
+        );
+        assert!(!first.contains("EARLIER_PRIVATE_TURN"));
+        if letter != 'r' {
+            assert!(
+                first.contains(champion.split_whitespace().next().unwrap()),
+                "{letter}: champion plan reached provider"
+            );
+        }
+        if letter == 'b' {
+            save(&mut app, &room, root.path()).await;
+            select(&mut app, &room, 'p').await;
+            settle(&mut app, &room).await;
+            save(&mut app, &room, root.path()).await;
+            assert!(
+                app.now_what
+                    .result
+                    .as_ref()
+                    .unwrap()
+                    .plan
+                    .as_ref()
+                    .unwrap()
+                    .contains("PATCHED_CHAIN_PLAN")
+            );
+        }
+    }
+    room.shutdown().await.unwrap();
 }

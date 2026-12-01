@@ -1,0 +1,209 @@
+//! Resolve exact committed artifacts inside the authoritative transaction.
+use super::*;
+use rusqlite::Connection;
+use squad_protocol::followup::*;
+pub struct Resolved {
+    pub input: UserMessageInput,
+    pub parsed: Option<ParsedInput>,
+    pub grill: Option<GrillSetup>,
+}
+pub fn resolve(
+    db: &Connection,
+    id: EventId,
+    source: SavedFollowup,
+    roster: &[MemberNick],
+) -> Result<Resolved> {
+    if source.participants.is_empty()
+        || source.participants.iter().any(|n| !roster.contains(n))
+        || source
+            .participants
+            .iter()
+            .collect::<std::collections::BTreeSet<_>>()
+            .len()
+            != source.participants.len()
+    {
+        return Err(StoreError::Domain(
+            ErrorCode::UNKNOWN_RECIPIENT,
+            "Choose current room members, or leave",
+        ));
+    }
+    let mut payloads = BTreeMap::new();
+    if source.final_entries.len() + source.findings.len() > 256 {
+        return Err(StoreError::Domain(
+            ErrorCode::INVALID_REFERENCE,
+            "Too many saved steps; start a new chain from the current plan",
+        ));
+    }
+    let floor = squad_store::events::boundaries(db)?.replay_floor;
+    for event in std::iter::once(source.question)
+        .chain(source.plan)
+        .chain(source.final_entries.iter().copied())
+        .chain(source.findings.iter().copied())
+    {
+        if let Some(saved) = squad_store::events::by_id(db, event)? {
+            let superseded: bool = db.query_row(
+                "SELECT EXISTS(SELECT 1 FROM superseded WHERE superseded_event_id=?)",
+                [event.to_string()],
+                |r| r.get(0),
+            )?;
+            if superseded || floor.is_some_and(|floor| saved.commit.seq <= floor) {
+                return Err(StoreError::Domain(
+                    ErrorCode::INVALID_REFERENCE,
+                    "Saved material was cleared or replaced. Choose a current result or leave",
+                ));
+            }
+            payloads.insert(event, saved.content);
+        }
+    }
+    let ctx = snapshot(db, roster.to_vec())?;
+    let content = resolve_saved_followup(&source, |event| payloads.get(&event).cloned())
+        .map_err(|e| StoreError::DomainOwned(ErrorCode::INVALID_REFERENCE, e))?;
+    let material = content.material(source.mode, source.summary);
+    let leader = source
+        .leader
+        .as_ref()
+        .filter(|n| source.participants.contains(n))
+        .or_else(|| source.participants.first())
+        .ok_or(StoreError::Unavailable)?;
+    let selectors = source
+        .participants
+        .iter()
+        .map(|n| format!("@{n}"))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let tournament = if source.mode == FollowupMode::TournamentRematch {
+        let original = match payloads.get(&source.question) {
+            Some(EnvelopePayload::TournamentSetup(s)) => Some(s.contest_id),
+            Some(EnvelopePayload::UserMessage(m)) => m.contest_id,
+            _ => None,
+        };
+        squad_store::events::page(db, None, usize::MAX)?
+            .into_iter()
+            .find_map(|e| match e.content {
+                EnvelopePayload::TournamentSetup(s) if Some(s.contest_id) == original => Some(s),
+                _ => None,
+            })
+    } else {
+        None
+    };
+    let command = match source.mode {
+        FollowupMode::BlowItUp => format!("{selectors} $blow_it_up saved-plan"),
+        FollowupMode::NegativeNancy => format!("{selectors} $negative_nancy saved-plan --rounds 3"),
+        FollowupMode::Forge => format!("{selectors} $forge saved-plan"),
+        FollowupMode::Prd => format!("{selectors} $bass_ackwards_prd saved-plan"),
+        FollowupMode::Patch | FollowupMode::Ask => format!("@{leader} saved-plan"),
+        FollowupMode::Grill => String::new(),
+        FollowupMode::TournamentRematch => format!(
+            "{selectors} {} $tournament saved-question",
+            if tournament
+                .as_ref()
+                .is_some_and(|s| s.jury == TournamentJury::Peers)
+            {
+                "@peers"
+            } else {
+                ""
+            }
+        ),
+        FollowupMode::DebateRematch => format!(
+            "@all {} $debate saved-question",
+            roster
+                .iter()
+                .filter(|n| !source.participants.contains(n))
+                .map(|n| format!("-{n}"))
+                .collect::<Vec<_>>()
+                .join(" ")
+        ),
+        FollowupMode::RepeatOriginal => String::new(),
+    };
+    let input = UserMessageInput {
+        message_id: id.to_string().parse().expect("same UUID"),
+        text: Text::new(format!(
+            "{}{}",
+            SAVED_FOLLOWUP_PREFIX,
+            serde_json::to_string(&source)?
+        ))
+        .map_err(|_| StoreError::Unavailable)?,
+        quote: None,
+        reply_to: None,
+        tournament_entry_tokens: tournament.as_ref().and_then(|s| s.entry_tokens),
+    };
+    if source.mode == FollowupMode::Grill {
+        let plan_id = source.plan.ok_or(StoreError::Domain(
+            ErrorCode::INVALID_REFERENCE,
+            "Choose a final plan",
+        ))?;
+        let source_event =
+            squad_store::events::by_id(db, plan_id)?.ok_or(StoreError::Unavailable)?;
+        let message = match &source_event.content {
+            EnvelopePayload::TournamentEntry(e) => e.generation.message_id,
+            EnvelopePayload::DebateTurn(e) => e.generation.message_id,
+            EnvelopePayload::MessageFinal(e) => e.completed.generation.message_id,
+            _ => plan_id.to_string().parse().expect("same UUID"),
+        };
+        return Ok(Resolved {
+            input,
+            parsed: None,
+            grill: Some(GrillSetup {
+                contest_id: ContestId::new(),
+                leader: leader.clone(),
+                grillers: source
+                    .participants
+                    .iter()
+                    .filter(|n| *n != leader)
+                    .cloned()
+                    .collect(),
+                source_message_id: message,
+                initial_plan: material,
+                focus: "Cross-examine the current saved plan against its original question".into(),
+                total_rounds: u32::from(
+                    ctx.vars
+                        .get(&VariableName::GrillRounds)
+                        .copied()
+                        .unwrap_or(VariableName::GrillRounds.spec().default),
+                ),
+            }),
+        });
+    }
+    if source.mode == FollowupMode::RepeatOriginal {
+        let Some(EnvelopePayload::UserMessage(original)) = payloads.get(&source.question) else {
+            return Err(StoreError::Domain(
+                ErrorCode::INVALID_REFERENCE,
+                "The original admitted question is unavailable",
+            ));
+        };
+        let meta = parser::SubmissionMeta {
+            quote: original.input.quote.clone().unwrap_or_default(),
+            reply_to: original.input.reply_to.clone().unwrap_or_default(),
+        };
+        let parsed = parse(original.input.text.as_str(), &meta, &ctx)
+            .map_err(|e| StoreError::DomainOwned(e.code, e.message))?;
+        return Ok(Resolved {
+            input,
+            parsed: Some(parsed),
+            grill: None,
+        });
+    }
+    let mut parsed = parse(&command, &Default::default(), &ctx)
+        .map_err(|e| StoreError::DomainOwned(e.code, e.message))?;
+    match &mut parsed {
+        ParsedInput::BlowItUp { source, .. } | ParsedInput::NegativeNancy { source, .. } => {
+            *source = parser::PlanSource::Pasted { text: material }
+        }
+        ParsedInput::Forge { brief, .. } => *brief = material,
+        ParsedInput::BassAckwardsPrd { end_result, .. } => *end_result = material,
+        ParsedInput::Message { body, .. } => *body = material,
+        ParsedInput::Tournament { prompt, .. } => *prompt = content.question,
+        ParsedInput::QuestionFirst { question, .. } => *question = content.question,
+        _ => {
+            return Err(StoreError::Domain(
+                ErrorCode::INVALID_COMMAND,
+                "Choose a supported saved-result follow-up",
+            ));
+        }
+    }
+    Ok(Resolved {
+        input,
+        parsed: Some(parsed),
+        grill: None,
+    })
+}

@@ -140,7 +140,9 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
         pty.send(b"\r");
         pty.wait_for("saved tournament decision", |s| {
             if expert {
-                s.contains("Congratulations!") && s.contains("[b]low it up")
+                s.contains("Congratulations!")
+                    && s.contains("[b]low it up")
+                    && !s.contains("Saving result")
             } else {
                 s.contains("Now what?") && s.contains("Saved to") && s.contains("champion")
             }
@@ -160,7 +162,9 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
         pty.send(b"y");
         pty.wait_for("saved attack decision", |s| {
             if expert {
-                s.to_lowercase().contains("blow it up") && s.contains("[p]atch")
+                s.to_lowercase().contains("blow it up")
+                    && s.contains("[p]atch")
+                    && !s.contains("Saving result")
             } else {
                 s.contains("Now what?") && s.contains("-blown-up.md")
             }
@@ -187,6 +191,7 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
                 s.to_lowercase().contains("negative nancy")
                     && s.contains("[p]atch")
                     && s.contains("[w]rite PRD")
+                    && !s.contains("Saving result")
             } else {
                 s.contains("Now what?") && s.contains("-nancy.md")
             }

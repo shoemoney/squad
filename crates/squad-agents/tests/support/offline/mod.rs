@@ -57,6 +57,7 @@ pub const SCENARIOS: &[&str] = &[
     "fail-once-429",
     "fail-once-500",
     "soak",
+    "large-plans",
     "peer-jury",
     "peer-showcase",
 ];
@@ -442,6 +443,17 @@ fn soak_answer(body: &[u8], contracts: &Contracts, nth: u32) -> ResponseTemplate
     text += "```text\nsoak block\n  indented line\n```\n";
     streaming(&text, "stop").set_delay(Duration::from_millis(40))
 }
+fn large_plan_answer(body: &[u8], contracts: &Contracts, nth: u32) -> ResponseTemplate {
+    let reply = answer(body, contracts, "large-plans");
+    if !(reply.sse && (reply.body.contains("SOURCE_") || reply.body.contains("CURRENT_TURN_"))) {
+        return reply;
+    }
+    let v: Value = serde_json::from_slice(body).unwrap();
+    let model = v["model"].as_str().unwrap_or("fixture/member");
+    let mut words = vec![format!("LARGE_PLAN_{model}_REPLY_{nth}")];
+    words.extend((0..4999).map(|_| "safe".to_owned()));
+    streaming(&words.join(" "), "stop")
+}
 async fn serve(
     mut socket: tokio::net::TcpStream,
     scenario: &str,
@@ -588,6 +600,7 @@ async fn serve(
             "fail-once-429" if rejected => provider_error(429),
             "fail-once-500" if rejected => provider_error(500),
             "soak" => soak_answer(body, contracts, nth),
+            "large-plans" => large_plan_answer(body, contracts, nth),
             "auth-401" => provider_error(401),
             "rate-429" => provider_error(429),
             "server-500" => provider_error(500),

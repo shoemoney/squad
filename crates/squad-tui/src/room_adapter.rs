@@ -244,6 +244,7 @@ pub struct RoomDraft {
     pub input: crate::widgets::input::InputState,
     pub quotes: crate::quotes::Quotes,
     pub entry_tokens: Option<u32>,
+    pub guided_origin: Option<(crate::guided::Door, String, String, String)>,
 }
 impl RoomDraft {
     pub fn capture(app: &crate::app::App) -> Self {
@@ -255,12 +256,18 @@ impl RoomDraft {
             input,
             quotes: app.quotes.clone(),
             entry_tokens: app.recovery_entry_tokens,
+            guided_origin: app.guided.admission_origin.clone(),
         }
     }
     pub fn restore(self, app: &mut crate::app::App) {
         app.input = self.input;
         app.quotes = self.quotes;
         app.recovery_entry_tokens = self.entry_tokens;
+        app.guided.admission_origin = self.guided_origin;
+        if app.guided.admission_origin.is_some() {
+            app.return_to_guided_admission(true);
+            return;
+        }
         if !app.input.text().is_empty() {
             app.notice = Some("Draft restored after model selection. Enter reviews its estimate; Esc keeps editing.".into());
         }

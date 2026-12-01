@@ -10,6 +10,7 @@ pub(crate) mod crosscheck;
 pub mod debates;
 pub mod ephemeral;
 pub mod executor;
+mod followups;
 pub(crate) mod fresh;
 pub mod grill;
 pub mod picks;
@@ -530,12 +531,19 @@ impl Router {
             if generates && let Some((code,text))=storage_refusal(squad_store::storage::ensure_capacity(tx,storage_capacity)) {
                 return Ok(RequestResult::Rejected {request_id:id,error:error(code,text)});
             }
-            let (request,fresh) = match request {
+            let (request,fresh,stored_reference) = match request {
+                Request::FollowupStart {request_id,source} => {
+                    let resolved=followups::resolve(tx,request_id,source,&roster)?;
+                    if let Some(setup)=resolved.grill {
+                        return grill::prepare(tx,group,id,resolved.input,setup,&bindings,max,threshold,false,engine_config.as_ref().ok_or(StoreError::Unavailable)?,false);
+                    }
+                    (Request::UserMessage{input:resolved.input,parsed:resolved.parsed.ok_or(StoreError::Unavailable)?,preconfirmed:false},true,true)
+                }
                 Request::FreshMessage {input,parsed} => {
                     if input.quote.is_some() || input.reply_to.is_some() { return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,"Fresh follow-ups cannot reference room history")); }
-                    (Request::UserMessage {input,parsed,preconfirmed:false},true)
+                    (Request::UserMessage {input,parsed,preconfirmed:false},true,false)
                 }
-                request => (request,false),
+                request => (request,false,false),
             };
             match request {
                 Request::QuestionStart {input,parsed,preconfirmed} => {
@@ -560,7 +568,7 @@ impl Router {
                 Request::UserMessage {input,parsed,preconfirmed}=> {
                     let meta=parser::SubmissionMeta {quote:input.quote.clone().unwrap_or_default(),reply_to:input.reply_to.clone().unwrap_or_default()};
                     let ctx=snapshot(tx,roster.clone())?;
-                    let authoritative=match parse(input.text.as_str(),&meta,&ctx) {Ok(parsed)=>parsed,Err(e)=>return Ok(RequestResult::Rejected {request_id:id,error:error(e.code,e.message)})};
+                    let authoritative=if stored_reference { parsed.clone() } else { match parse(input.text.as_str(),&meta,&ctx) {Ok(parsed)=>parsed,Err(e)=>return Ok(RequestResult::Rejected {request_id:id,error:error(e.code,e.message)})} };
                     if authoritative!=parsed {return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,"Parsed input does not match authoritative state"));}
                     if let Some(kind)=new_mode_parsed_kind(&parsed) { return preflight::prepare_new_mode(kind,tx,group,id,&input,&parsed,&NewModeAdmission{bindings:&bindings,config:engine_config.as_ref(),daily_max:max,confirmation_threshold:threshold,preconfirmed}); }
                     if matches!(parsed,ParsedInput::Survey {..}) {return survey::admit(tx,group,id,input,parsed,&bindings,survey_max,survey_threshold,preconfirmed,survey_config.as_ref());}
@@ -1210,7 +1218,8 @@ pub fn request_id(request: &Request) -> EventId {
             .to_string()
             .parse()
             .expect("same UUID version"),
-        Request::QuestionConfirm { request_id, .. }
+        Request::FollowupStart { request_id, .. }
+        | Request::QuestionConfirm { request_id, .. }
         | Request::QuestionCancel { request_id, .. }
         | Request::Stop { request_id, .. }
         | Request::Regen { request_id, .. }
@@ -1473,7 +1482,8 @@ fn admits_generation(request: &Request) -> bool {
             parsed,
             ParsedInput::Assignment { .. } | ParsedInput::Slash { .. }
         ),
-        Request::FreshMessage { .. }
+        Request::FollowupStart { .. }
+        | Request::FreshMessage { .. }
         | Request::QuestionStart { .. }
         | Request::QuestionConfirm { confirm: true, .. }
         | Request::ContestConfirm { .. }

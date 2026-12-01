@@ -376,14 +376,18 @@ and **Enter**. **Esc** selects the leave option. Failed and cancelled runs offer
 retry, model changes, available partial saving, and leaving. Type **$**, **@**, **/**,
 open the palette, or press **F1** to return to the normal prompt while retaining the result.
 
-Each follow-up receives the saved chain's current plan, finding ledger and original
-question in fresh contexts. The PRD confirmation names what will be used and the price.
+The engine loads follow-ups from saved references. Attacks, Nancy, Grill and PRD use
+only the current best plan and original question; Forge uses every entrant’s final
+accepted entry. PRD and Patch also receive the chain’s finding ledger in fresh
+context. The confirmation names the source, word count and price. Large saved
+reports do not pass through the typed-command limit. An unavailable action stays
+visible with a reason and choices to change models, use a labelled extractive
+summary or go back.
 The session manifest preserves chain state across quit/resume; starting a new plan creates a separate chain.
 Prices appear before paid follow-ups, which still pass normal budget admission;
 free rooms say **free**. Chained files stay beside the original with suffixes such
 as `-blown-up.md`, `-nancy.md`, `-patched.md`, `-forged.md`, and `-prd.md`; existing files are preserved.
-Direct Grill needs a stored member reply, so it remains available through `$grill`
-and is omitted from the pasted-result menu. Expert mode uses the same saved
+Grill can cross-examine the saved final plan directly from the menu. Expert mode uses the same saved
 preference as startup and puts the available follow-ups on a compact line.
 
 ## 🥋 The arena: nineteen contest modes

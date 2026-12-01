@@ -8,6 +8,9 @@ All notable changes to Squad will be documented in this file, following
 
 ### 0.8.0 (unreleased)
 
+- Keep all next-step options visible for large plans. Follow-ups load the champion’s final plan from storage; Forge loads all final entries. Confirmations name the source and word count. Unavailable actions explain why and offer model selection, a labelled summary or back.
+- Keep guided choices and the original material after an admission refusal. Cancel returns to the door; Edit returns to the material step, including after choosing different models.
+
 - Write the PRD from any result, or keep improving the plan. Group next steps into Keep going and Finish; recommend Patch after findings and PRD after a patch. Saved PRDs offer attacks, revision and leave.
 - Remember each plan’s saved files, current version and finding dispositions across quit/resume. PRDs use the latest plan, fixed and surviving reasons, accepted risks and original question in fresh context; the confirmation names the inputs and price. New plans start separate chains.
 

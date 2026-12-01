@@ -121,7 +121,7 @@ pub struct App {
     pub draws: u64,
     pub feed_items: u64,
     pub max_feed_batch: usize,
-    submitted_draft: Option<String>,
+    pub(crate) submitted_draft: Option<String>,
     submitted_recipients: Vec<String>,
     /// Status-line label shown from submit until the first visible response.
     pub working: Option<String>,
@@ -615,13 +615,18 @@ impl App {
             _ => {}
         }
         if let Some(message) = followup_error
-            && let Some((mut prior, _)) = self.now_what.lineage.take()
+            && let Some((mut prior, action)) = self.now_what.lineage.take()
         {
-            prior.error = Some(message);
+            prior.error = Some(message.clone());
             self.now_what.result = Some(prior);
             self.now_what.pending_reply = None;
+            self.now_what.pending_request = None;
             self.now_what.confirmation = None;
-            self.rebuild_now_what();
+            self.now_what
+                .unavailable_actions
+                .insert(action, message.clone());
+            self.show_followup_recovery(action, message);
+            let _ = self.persist_plan_chains();
         }
         self.export_inflight = false;
         self.submitted_draft = None;

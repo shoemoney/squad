@@ -57,6 +57,7 @@ pub struct Guidance {
     saved_enabled: bool,
     pub answered_offer: bool,
     pub completed: BTreeSet<String>,
+    pub admission_origin: Option<(Door, String, String, String)>,
     path: Option<PathBuf>,
 }
 impl Default for Guidance {
@@ -68,6 +69,7 @@ impl Default for Guidance {
             saved_enabled: true,
             answered_offer: false,
             completed: BTreeSet::new(),
+            admission_origin: None,
             path: None,
         }
     }
@@ -266,6 +268,25 @@ impl App {
         self.guided.selected = 0;
         self.completion_open = false;
     }
+    pub fn return_to_guided_admission(&mut self, edit: bool) -> bool {
+        let Some((door, mode, material, _)) = self.guided.admission_origin.take() else {
+            return false;
+        };
+        self.input.save_for_replacement();
+        let _ = self.input.apply(EditorAction::Insert(material));
+        self.submitted_draft = None;
+        self.session.dismiss_error();
+        self.focus_input = true;
+        self.menu_screen(Some(if edit {
+            Screen::Input(door, mode)
+        } else {
+            Screen::Modes(door)
+        }));
+        self.notice = Some(
+            "Your material is kept. Choose a mode or edit it; Esc goes back · Ctrl+C exits.".into(),
+        );
+        true
+    }
     fn menu_back(&mut self) {
         let previous = match self.guided.screen.clone() {
             Some(Screen::Modes(_)) => Some(Screen::Start),
@@ -433,8 +454,13 @@ impl App {
                     return true;
                 }
                 if !self.begin_plan_chain() {
+                    self.input.save_for_replacement();
+                    let _ = self
+                        .input
+                        .apply(EditorAction::Insert(recipients.replace('@', "")));
                     return true;
                 }
+                self.guided.admission_origin = Some((d, m.clone(), input.clone(), recipients));
                 self.menu_screen(None);
                 self.submit();
                 true

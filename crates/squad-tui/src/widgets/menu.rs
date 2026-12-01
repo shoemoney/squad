@@ -25,6 +25,7 @@ pub struct Menu<A> {
     pub exit: usize,
     pub hint: String,
     pub groups: Vec<(usize, String)>,
+    pub unavailable: std::collections::BTreeMap<usize, String>,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Choice<A> {
@@ -50,6 +51,7 @@ impl<A: Clone> Menu<A> {
             title,
             options,
             groups: vec![],
+            unavailable: Default::default(),
             selected: 0,
             exit,
             hint: "↑/↓ j/k · number/letter · Enter choose · Esc leave".into(),
@@ -160,10 +162,16 @@ impl<A: Clone> Menu<A> {
             let label = format!(
                 "{}{}. [{}] {}{price}{}",
                 if i == self.selected { "> " } else { "  " },
-                i + 1,
+                if i < 9 {
+                    (i + 1).to_string()
+                } else {
+                    "-".into()
+                },
                 o.key,
                 o.label,
-                if o.description.is_empty() {
+                if let Some(reason) = self.unavailable.get(&i) {
+                    format!(": {reason}")
+                } else if o.description.is_empty() {
                     String::new()
                 } else {
                     format!(": {}", o.description)
@@ -177,10 +185,23 @@ impl<A: Clone> Menu<A> {
                     } else {
                         theme.focus_label()
                     }
+                } else if self.unavailable.contains_key(&i) {
+                    theme.quiet_chrome()
                 } else {
                     theme.body()
                 },
             )));
+            if i == self.selected
+                && let Some(reason) = self.unavailable.get(&i)
+            {
+                lines.push(Line::from(Span::styled(
+                    compact_text(&format!("    Unavailable: {reason}"), width),
+                    theme.quiet_chrome(),
+                )));
+                if i == self.selected {
+                    selected_row = lines.len() - 1;
+                }
+            }
         }
         let offset = if lines.len() > usize::from(body_height) {
             selected_row.saturating_sub(usize::from(body_height).saturating_sub(1))
@@ -204,28 +225,52 @@ impl<A: Clone> Menu<A> {
             buf,
         );
     }
+    fn expert_lines(&self) -> Vec<String> {
+        let mut lines = if self.groups.is_empty() {
+            self.title.clone()
+        } else {
+            vec![self.title.first().cloned().unwrap_or_default()]
+        };
+        lines.push(self.compact());
+        if let Some(reason) = self.unavailable.get(&self.selected) {
+            lines.push(format!("Unavailable: {reason}"));
+        }
+        lines.push(if self.title.iter().any(|line| line == "Saving result…") {
+            "Saving result… · Esc leave · $/@/F1 prompt".into()
+        } else {
+            format!(
+                "{} · Enter choose · Esc leave · $/@/F1 prompt",
+                self.options[self.selected]
+                    .price
+                    .as_deref()
+                    .unwrap_or("free")
+            )
+        });
+        lines
+    }
+    pub fn expert_height(&self, width: u16) -> u16 {
+        Paragraph::new(
+            self.expert_lines()
+                .into_iter()
+                .map(Line::from)
+                .collect::<Vec<_>>(),
+        )
+        .wrap(Wrap { trim: false })
+        .line_count(width.max(1))
+        .min(u16::MAX as usize) as u16
+    }
     pub fn render(&self, area: Rect, buf: &mut Buffer, theme: &Theme, expert: bool) {
         Clear.render(area, buf);
         if expert {
-            let lines = vec![
-                Line::from(self.title.first().cloned().unwrap_or_default()),
-                Line::from(self.compact()),
-                Line::from(if self.title.iter().any(|line| line == "Saving result…") {
-                    "Saving result… · Esc leave · $/@/F1 prompt".into()
-                } else {
-                    format!(
-                        "{} · Enter choose · Esc leave · $/@/F1 prompt",
-                        self.options[self.selected]
-                            .price
-                            .as_deref()
-                            .unwrap_or("free")
-                    )
-                }),
-            ];
-            Paragraph::new(lines)
-                .style(theme.body())
-                .wrap(Wrap { trim: false })
-                .render(area, buf);
+            Paragraph::new(
+                self.expert_lines()
+                    .into_iter()
+                    .map(Line::from)
+                    .collect::<Vec<_>>(),
+            )
+            .style(theme.body())
+            .wrap(Wrap { trim: false })
+            .render(area, buf);
             return;
         }
         if !self.groups.is_empty() {

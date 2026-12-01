@@ -9,14 +9,14 @@ use squad_core::export::result::{self, ResultMeta};
 use squad_protocol::*;
 use std::path::{Path, PathBuf};
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub enum SaveSource {
     Export { scope: ExportScope, id: ContestId },
     Text(String),
     PartialText(String),
     Partial { scope: ExportScope, id: ContestId },
 }
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct SaveJob {
     pub request_id: EventId,
     pub source: SaveSource,

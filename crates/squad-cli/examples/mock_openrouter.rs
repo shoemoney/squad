@@ -66,6 +66,7 @@ fn list_cli_names_every_scenario() {
             "fail-once-429",
             "fail-once-500",
             "soak",
+            "large-plans",
             "peer-jury",
             "peer-showcase"
         ]

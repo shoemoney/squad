@@ -898,7 +898,13 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     }
     if let Some(menu) = &app.now_what.menu {
         let rect = if crate::now_what::expert_mode(app) {
-            Rect::new(area.x, area.bottom().saturating_sub(3), area.width, 3)
+            let height = menu.expert_height(area.width).min(area.height);
+            Rect::new(
+                area.x,
+                area.bottom().saturating_sub(height),
+                area.width,
+                height,
+            )
         } else {
             area
         };

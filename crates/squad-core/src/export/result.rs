@@ -31,7 +31,7 @@ pub fn save_note(scope: &str) -> String {
 }
 
 /// Run facts the exporter cannot see; the caller reads them from its session.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize)]
 pub struct ResultMeta {
     /// Capitalised mode name, such as `Survey`.
     pub label: String,

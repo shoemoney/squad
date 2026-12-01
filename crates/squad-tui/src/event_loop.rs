@@ -287,6 +287,8 @@ where
         }
     };
     app.session.restore(room.state().await);
+    app.restore_plan_chain_intent();
+    app.refresh_chain_references();
     if app.now_what.result.is_some()
         && app.now_what.lineage.is_none()
         && !app.session.active_contest()

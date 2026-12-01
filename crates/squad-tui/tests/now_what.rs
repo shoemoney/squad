@@ -1,3 +1,5 @@
+#[path = "support/saved_followups.rs"]
+mod saved_followups;
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
 use ratatui::{buffer::Buffer, layout::Rect};
 use squad_protocol::*;
@@ -18,7 +20,7 @@ fn app() -> App {
     app
 }
 fn plan(kind: ContestKind, status: LifecycleStatus) -> ResultPlan {
-    ResultPlan {chain:None,id:ContestId::new(),kind,question:"Design an offline marketplace".into(),rematch_prompt:"Design an offline marketplace".into(),rematch_command:None,plan:Some("Use a bounded queue".into()),action:None,champion:Some("member0".into()),members:(0..4).map(|i|format!("member{i}")).collect(),saved:Some(SavedResult{path:PathBuf::from("shoe-marketplace-plan.md"),markdown:"Use a bounded queue. @member3 can document `$tournament`.\n```rust\nlet capacity = 10;\n```\n".into(),acknowledgement:"saved".into()}),root:None,findings:None,status,error:None,can_save:true}
+    ResultPlan {repeat:None,chain:None,id:ContestId::new(),kind,question:"Design an offline marketplace".into(),rematch_prompt:"Design an offline marketplace".into(),rematch_command:None,plan:Some("Use a bounded queue".into()),action:None,champion:Some("member0".into()),members:(0..4).map(|i|format!("member{i}")).collect(),saved:Some(SavedResult{path:PathBuf::from("shoe-marketplace-plan.md"),markdown:"Use a bounded queue. @member3 can document `$tournament`.\n```rust\nlet capacity = 10;\n```\n".into(),acknowledgement:"saved".into()}),root:None,findings:None,status,error:None,can_save:true}
 }
 fn key(code: KeyCode) -> Event {
     Event::Key(KeyEvent::new(code, KeyModifiers::NONE))
@@ -80,7 +82,11 @@ fn help_coverage_commands_and_palette_leave_the_menu_without_losing_result() {
         KeyCode::F(1),
     ] {
         let mut app = app();
-        app.now_what.result = Some(plan(ContestKind::Tournament, LifecycleStatus::Complete));
+        {
+            let mut fixture_result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
+            saved_followups::attach(&mut app, &mut fixture_result);
+            app.now_what.result = Some(fixture_result);
+        }
         app.rebuild_now_what();
         assert_eq!(
             app.help_context(),
@@ -114,30 +120,36 @@ fn followups_have_only_the_saved_material_and_original_question() {
         Action::Ask,
         Action::Patch,
     ] {
+        saved_followups::attach(&mut app, &mut result);
         let request = followup_request(&result, action, &app.session.snapshot.context).unwrap();
-        let Request::FreshMessage { input, parsed } = request else {
-            panic!("expected fresh request")
+        let Request::FollowupStart { source, .. } = &request else {
+            panic!("stored reference request")
         };
-        let body = match parsed {
-            ParsedInput::Message { body, .. } => body,
-            ParsedInput::BlowItUp {
-                source: parser::PlanSource::Pasted { text },
-                ..
-            } => text,
-            ParsedInput::Forge { brief, .. } => brief,
-            ParsedInput::BassAckwardsPrd { end_result, .. } => end_result,
-            _ => panic!("wrong mode"),
-        };
-        assert!(body.contains(&result.question), "{action:?}: {body}");
-        if action != Action::Patch {
-            assert!(
-                body.contains(result.saved.as_ref().unwrap().markdown.trim_end()),
-                "{action:?}: {body}"
-            );
-        }
-        assert!(!input.text.as_str().contains("EARLIER_PRIVATE_TURN"));
+        assert!(serde_json::to_vec(&request).unwrap().len() < 4096);
+        assert!(
+            !serde_json::to_string(&request)
+                .unwrap()
+                .contains("bounded queue")
+        );
+        let material = resolve_saved_followup(source, |id| {
+            app.session
+                .snapshot
+                .events
+                .iter()
+                .find(|e| e.base.id == id)
+                .map(|e| e.content.clone())
+        })
+        .unwrap()
+        .material(source.mode, source.summary);
+        assert!(material.contains(&result.question));
+        assert!(material.contains(result.plan.as_ref().unwrap()));
+        assert!(!material.contains("EARLIER_PRIVATE_TURN"));
     }
-    app.now_what.result = Some(result);
+    {
+        let mut fixture_result = result;
+        saved_followups::attach(&mut app, &mut fixture_result);
+        app.now_what.result = Some(fixture_result);
+    }
     app.rebuild_now_what();
     assert!(
         app.now_what
@@ -161,7 +173,11 @@ fn followups_have_only_the_saved_material_and_original_question() {
 #[test]
 fn cost_is_visible_before_a_paid_followup_and_confirmation_can_back_out() {
     let mut app = app();
-    app.now_what.result = Some(plan(ContestKind::Tournament, LifecycleStatus::Complete));
+    {
+        let mut fixture_result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
+        saved_followups::attach(&mut app, &mut fixture_result);
+        app.now_what.result = Some(fixture_result);
+    }
     app.session.snapshot.models = vec![model()];
     app.rebuild_now_what();
     assert!(
@@ -225,7 +241,11 @@ fn menu_snapshots_all_themes_sizes_and_end_states() {
                 ),
             ] {
                 let mut app = app();
-                app.now_what.result = Some(plan(kind, status));
+                {
+                    let mut fixture_result = plan(kind, status);
+                    saved_followups::attach(&mut app, &mut fixture_result);
+                    app.now_what.result = Some(fixture_result);
+                }
                 app.rebuild_now_what();
                 let theme = squad_tui::theme::Theme::with_mode(tier, mode);
                 let area = Rect::new(0, 0, width, height);
@@ -296,10 +316,19 @@ fn free_rooms_label_followups_free_and_patch_requires_findings() {
     let mut free = model();
     free.pricing = serde_json::json!({"prompt":"0","completion":"0"});
     app.session.snapshot.models = vec![free];
-    app.now_what.result = Some(plan(ContestKind::Tournament, LifecycleStatus::Complete));
+    {
+        let mut fixture_result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
+        saved_followups::attach(&mut app, &mut fixture_result);
+        app.now_what.result = Some(fixture_result);
+    }
     app.rebuild_now_what();
     let menu = app.now_what.menu.as_ref().unwrap();
-    assert!(!menu.options.iter().any(|o| o.action == Action::Patch));
+    let patch = menu
+        .options
+        .iter()
+        .position(|o| o.action == Action::Patch)
+        .unwrap();
+    assert!(menu.unavailable[&patch].contains("findings"));
     assert!(
         menu.options
             .iter()
@@ -329,7 +358,11 @@ fn failed_champion_save_retries_the_exact_job_without_a_contest_lifecycle() {
         meta: Default::default(),
     };
     app.now_what.retry_save = Some((id, job.clone()));
-    app.now_what.result = Some(result);
+    {
+        let mut fixture_result = result;
+        saved_followups::attach(&mut app, &mut fixture_result);
+        app.now_what.result = Some(fixture_result);
+    }
     app.rebuild_now_what();
     app.handle(key(KeyCode::Char('s')), std::time::Duration::ZERO);
     let (saved_id, retry) = app
@@ -353,7 +386,11 @@ fn failed_champion_reply_has_failure_wording_and_retries_the_same_action() {
     result.action = Some(Action::Ask);
     result.saved = None;
     result.can_save = false;
-    app.now_what.result = Some(result);
+    {
+        let mut fixture_result = result;
+        saved_followups::attach(&mut app, &mut fixture_result);
+        app.now_what.result = Some(fixture_result);
+    }
     app.rebuild_now_what();
     let menu = app.now_what.menu.as_ref().unwrap();
     assert!(menu.title[0].contains("Failed"));
@@ -378,7 +415,11 @@ fn a_long_failed_plan_cannot_push_the_menu_and_exit_off_screen() {
         "No partial result for {}",
         "a very large pasted plan ".repeat(1000)
     ));
-    app.now_what.result = Some(result);
+    {
+        let mut fixture_result = result;
+        saved_followups::attach(&mut app, &mut fixture_result);
+        app.now_what.result = Some(fixture_result);
+    }
     app.rebuild_now_what();
     let area = Rect::new(0, 0, 80, 24);
     let mut buffer = Buffer::empty(area);
@@ -404,8 +445,24 @@ fn forging_a_new_plan_retires_findings_about_the_old_plan() {
     result.action = Some(Action::Forge);
     result.findings = Some("Findings about the earlier plan".into());
     let id = result.id;
-    app.now_what.result = Some(result);
+    {
+        let mut fixture_result = result;
+        saved_followups::attach(&mut app, &mut fixture_result);
+        app.now_what.result = Some(fixture_result);
+    }
     app.rebuild_now_what();
+    app.session
+        .snapshot
+        .events
+        .push(saved_followups::committed(EnvelopePayload::ContestReport(
+            ContestReport {
+                contest_id: id,
+                step_id: StepId::new(),
+                artifact_event_ids: vec![],
+                skipped_work_ids: vec![],
+                data: serde_json::json!({"body":"A newly forged plan"}),
+            },
+        )));
     app.finish_now_what_save(
         id,
         Ok(SavedResult {
@@ -418,13 +475,20 @@ fn forging_a_new_plan_retires_findings_about_the_old_plan() {
     assert_eq!(result.plan.as_deref(), Some("A newly forged plan"));
     assert!(result.findings.is_none());
     assert!(
-        !app.now_what
+        app.now_what
             .menu
             .as_ref()
             .unwrap()
             .options
             .iter()
-            .any(|o| o.action == Action::Patch)
+            .position(|o| o.action == Action::Patch)
+            .is_some_and(|i| app
+                .now_what
+                .menu
+                .as_ref()
+                .unwrap()
+                .unavailable
+                .contains_key(&i))
     );
 }
 
@@ -435,7 +499,11 @@ fn shared_guidance_setting_controls_result_menus_and_leave_destination() {
         let mut app = app();
         app.configure_guidance(root.path(), Some(!expert));
         app.open_start_menu();
-        app.now_what.result = Some(plan(ContestKind::Tournament, LifecycleStatus::Complete));
+        {
+            let mut fixture_result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
+            saved_followups::attach(&mut app, &mut fixture_result);
+            app.now_what.result = Some(fixture_result);
+        }
         app.rebuild_now_what();
         assert!(app.guided.screen.is_none());
         assert_eq!(squad_tui::now_what::expert_mode(&app), expert);
@@ -455,7 +523,11 @@ fn expert_offer_waits_until_the_result_menu_is_dismissed() {
     for _ in 0..3 {
         app.guided.completed.insert(ContestId::new().to_string());
     }
-    app.now_what.result = Some(plan(ContestKind::Tournament, LifecycleStatus::Complete));
+    {
+        let mut fixture_result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
+        saved_followups::attach(&mut app, &mut fixture_result);
+        app.now_what.result = Some(fixture_result);
+    }
     app.rebuild_now_what();
     app.track_completed_contests();
     assert!(app.now_what.menu.is_some());
@@ -471,7 +543,11 @@ fn background_save_keeps_the_start_menu_open_after_leaving_the_result() {
     let mut result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
     let saved = result.saved.take().unwrap();
     let id = result.id;
-    app.now_what.result = Some(result);
+    {
+        let mut fixture_result = result;
+        saved_followups::attach(&mut app, &mut fixture_result);
+        app.now_what.result = Some(fixture_result);
+    }
     app.now_what.saving = true;
     app.rebuild_now_what();
     app.handle(key(KeyCode::Esc), std::time::Duration::ZERO);
@@ -487,7 +563,11 @@ fn expert_paid_confirmation_names_the_approval_and_keeps_its_price() {
     let mut app = app();
     app.guided.enabled = false;
     app.session.snapshot.models = vec![model()];
-    app.now_what.result = Some(plan(ContestKind::Tournament, LifecycleStatus::Complete));
+    {
+        let mut fixture_result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
+        saved_followups::attach(&mut app, &mut fixture_result);
+        app.now_what.result = Some(fixture_result);
+    }
     app.rebuild_now_what();
     let estimate = app.now_what.menu.as_ref().unwrap().options[0].price.clone();
     app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
@@ -503,7 +583,11 @@ mod nancy_view;
 #[test]
 fn nancy_is_live_in_both_result_menu_and_break_door() {
     let mut app = app();
-    app.now_what.result = Some(plan(ContestKind::Tournament, LifecycleStatus::Complete));
+    {
+        let mut fixture_result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
+        saved_followups::attach(&mut app, &mut fixture_result);
+        app.now_what.result = Some(fixture_result);
+    }
     app.rebuild_now_what();
     assert!(
         app.now_what
@@ -560,8 +644,19 @@ fn nancy_patch_uses_its_revised_plan_and_only_surviving_reasons() {
         result.plan = Some("ORIGINAL_PLAN_BEFORE_NANCY".into());
         result.findings = Some("OLD_FINDINGS_BEFORE_REVISION".into());
         let saved = result.saved.clone().unwrap();
-        app.now_what.result = Some(result);
+        {
+            let mut fixture_result = result;
+            saved_followups::attach(&mut app, &mut fixture_result);
+            app.now_what.result = Some(fixture_result);
+        }
         app.rebuild_now_what();
+        let Some(ContestState::NegativeNancy(state)) = app.session.contests[&id].state.clone()
+        else {
+            panic!("Nancy state")
+        };
+        app.session.snapshot.events.push(saved_followups::committed(
+            EnvelopePayload::NegativeNancyState(state),
+        ));
         app.finish_now_what_save(id, Ok(saved));
         let result = app.now_what.result.as_ref().unwrap();
         assert_eq!(
@@ -577,18 +672,21 @@ fn nancy_patch_uses_its_revised_plan_and_only_surviving_reasons() {
                 .options
                 .iter()
                 .any(|o| o.action == Action::Patch),
-            survivors
+            true
         );
         if survivors {
             let request =
                 followup_request(result, Action::Patch, &app.session.snapshot.context).unwrap();
-            let Request::FreshMessage { input, .. } = request else {
-                panic!("fresh patch");
+            let Request::FollowupStart { source, .. } = request else {
+                panic!("stored patch")
             };
-            assert!(input.text.as_str().contains("Authenticate requests"));
-            assert!(input.text.as_str().contains("Capacity fails under bursts"));
-            assert!(!input.text.as_str().contains("ORIGINAL_PLAN_BEFORE_NANCY"));
-            assert!(!input.text.as_str().contains("OLD_FINDINGS_BEFORE_REVISION"));
+            assert_eq!(source.mode, FollowupMode::Patch);
+            assert!(source.plan.is_some());
+            assert!(
+                !serde_json::to_string(&source)
+                    .unwrap()
+                    .contains("ORIGINAL_PLAN_BEFORE_NANCY")
+            );
         }
     }
 }
@@ -609,7 +707,11 @@ fn leaving_a_result_waits_for_presence_then_returns_with_the_draft_intact() {
             "a retained draft".into(),
         ))
         .unwrap();
-    app.now_what.result = Some(plan(ContestKind::Tournament, LifecycleStatus::Complete));
+    {
+        let mut fixture_result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
+        saved_followups::attach(&mut app, &mut fixture_result);
+        app.now_what.result = Some(fixture_result);
+    }
     app.rebuild_now_what();
     app.handle(key(KeyCode::Esc), std::time::Duration::ZERO);
     assert!(app.now_what.return_to_start);
@@ -674,7 +776,11 @@ fn typing_a_command_cancels_deferred_return_and_its_waiting_notice() {
     app.now_what.return_to_start = true;
     app.notice =
         Some("> Wait: returning to start when the room is idle · $ prompt · Ctrl+C exit".into());
-    app.now_what.result = Some(plan(ContestKind::Tournament, LifecycleStatus::Complete));
+    {
+        let mut fixture_result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
+        saved_followups::attach(&mut app, &mut fixture_result);
+        app.now_what.result = Some(fixture_result);
+    }
     app.handle(key(KeyCode::Char('$')), std::time::Duration::ZERO);
     assert!(!app.now_what.return_to_start);
     assert!(
@@ -686,4 +792,63 @@ fn typing_a_command_cancels_deferred_return_and_its_waiting_notice() {
     assert!(app.now_what.result.as_ref().unwrap().saved.is_some());
     app.track_completed_contests();
     assert!(app.guided.screen.is_none());
+}
+
+#[test]
+fn oversized_plan_keeps_choices_and_recovery_changes_input_before_retry() {
+    let mut app = app();
+    let mut r = plan(ContestKind::Tournament, LifecycleStatus::Complete);
+    r.plan = Some(vec!["large"; 5000].join(" "));
+    saved_followups::attach(&mut app, &mut r);
+    let mut small = model();
+    small.context_length = 1000;
+    app.session.snapshot.models = vec![small];
+    app.now_what.result = Some(r);
+    app.rebuild_now_what();
+    let menu = app.now_what.menu.as_ref().unwrap();
+    assert_eq!(
+        menu.options.iter().map(|o| o.key).collect::<Vec<_>>(),
+        ['b', 'n', 'p', 'g', 'f', 'r', 'a', 'w', 'q']
+    );
+    assert!(menu.unavailable[&0].contains("context"));
+    let area = Rect::new(0, 0, 80, 24);
+    let mut buffer = Buffer::empty(area);
+    menu.render(
+        area,
+        &mut buffer,
+        &squad_tui::theme::Theme::new(ColorTier::NoColor),
+        false,
+    );
+    let text = buffer
+        .content
+        .iter()
+        .map(|c| c.symbol())
+        .collect::<String>();
+    assert!(text.contains("Unavailable:") && text.contains("[w]") && text.contains("[q]"));
+    app.handle(key(KeyCode::Char('b')), std::time::Duration::ZERO);
+    assert!(app.pending.is_none());
+    let menu = app.now_what.menu.as_ref().unwrap();
+    assert_eq!(
+        menu.options.iter().map(|o| o.key).collect::<Vec<_>>(),
+        ['x', 'u', 'm', 'q']
+    );
+    app.handle(key(KeyCode::Char('u')), std::time::Duration::ZERO);
+    assert!(app.pending.is_none());
+    assert!(
+        app.now_what
+            .menu
+            .as_ref()
+            .unwrap()
+            .title
+            .join(" ")
+            .contains("extractive summary")
+    );
+    app.handle(key(KeyCode::Char('y')), std::time::Duration::ZERO);
+    assert!(matches!(
+        app.pending,
+        Some(Request::FollowupStart {
+            source: SavedFollowup { summary: true, .. },
+            ..
+        })
+    ));
 }

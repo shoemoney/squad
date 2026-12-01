@@ -1,3 +1,5 @@
+#[path = "support/saved_followups.rs"]
+mod saved_followups;
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
 use ratatui::{buffer::Buffer, layout::Rect};
 use squad_protocol::*;
@@ -22,6 +24,7 @@ fn result(path: &std::path::Path) -> ResultPlan {
     let text = "ORIGINAL_CHAIN_PLAN";
     std::fs::write(path, text).unwrap();
     let mut r = ResultPlan {
+        repeat: None,
         chain: None,
         id: ContestId::new(),
         kind: ContestKind::Tournament,
@@ -161,14 +164,19 @@ fn patch_preserves_ledger_and_recommends_prd_with_current_plan() {
     assert_eq!((chain.fixed(), chain.surviving()), (1, 1));
     assert!(chain.findings[1].handling.starts_with("accepted:"));
     let mut a = app();
+    saved_followups::attach(&mut a, &mut r);
     let request = followup_request(&r, Action::Prd, &a.session.snapshot.context).unwrap();
-    let Request::FreshMessage {
-        parsed: ParsedInput::BassAckwardsPrd { end_result, .. },
-        ..
-    } = request
-    else {
-        panic!("fresh PRD")
-    };
+    assert!(matches!(
+        request,
+        Request::FollowupStart {
+            source: SavedFollowup {
+                mode: FollowupMode::Prd,
+                ..
+            },
+            ..
+        }
+    ));
+    let end_result = r.chain.as_ref().unwrap().material();
     for marker in [
         "PATCHED_CHAIN_PLAN",
         "SURVIVING_AUTH_RISK",
@@ -190,7 +198,7 @@ fn patch_preserves_ledger_and_recommends_prd_with_current_plan() {
             .unwrap()
             .title
             .join(" ")
-            .contains("Using: patched plan, 1 surviving findings, 1 fixed")
+            .contains("1 surviving findings, 1 fixed")
     );
     assert!(a.pending.is_none());
 }
@@ -270,7 +278,9 @@ fn changed_file_and_manifest_write_failure_never_queue_a_followup() {
     let path = dir.path().join("plan.md");
     let mut a = app();
     a.configure_guidance(dir.path(), None);
-    a.now_what.result = Some(result(&path));
+    let mut r = result(&path);
+    saved_followups::attach(&mut a, &mut r);
+    a.now_what.result = Some(r);
     a.rebuild_now_what();
     std::fs::write(&path, "CHANGED_FILE").unwrap();
     key(&mut a, 'w');
@@ -381,4 +391,124 @@ fn saved_prd_recommends_an_attack_and_groups_revision_under_keep_going() {
         .0;
     assert!(revise < finish);
     assert_eq!(m.options[finish].action, Action::Leave);
+}
+
+#[test]
+fn unadmitted_intent_returns_to_choices_without_automatically_repeating_paid_work() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut a = app();
+    a.configure_guidance(dir.path(), None);
+    let mut r = result(&dir.path().join("plan.md"));
+    saved_followups::attach(&mut a, &mut r);
+    let request = followup_request(&r, Action::Prd, &a.session.snapshot.context).unwrap();
+    a.now_what.result = Some(r.clone());
+    a.now_what.lineage = Some((r, Action::Prd));
+    a.now_what.pending_request = Some(request);
+    a.persist_plan_chains().unwrap();
+    let mut resumed = app();
+    resumed.configure_guidance(dir.path(), None);
+    resumed.restore_plan_chain_intent();
+    assert!(resumed.pending.is_none());
+    assert!(resumed.now_what.lineage.is_none());
+    assert!(resumed.now_what.pending_request.is_none());
+    assert!(
+        resumed
+            .now_what
+            .result
+            .as_ref()
+            .unwrap()
+            .error
+            .as_ref()
+            .unwrap()
+            .contains("not started")
+    );
+    resumed.rebuild_now_what();
+    assert!(rendered(&resumed, 24).contains("[w]"));
+    assert!(rendered(&resumed, 24).contains("[q]"));
+}
+#[test]
+fn failed_save_resumes_the_same_job_without_losing_path_or_request_identity() {
+    use squad_tui::save::{SaveJob, SaveSource};
+    let dir = tempfile::tempdir().unwrap();
+    let mut a = app();
+    a.configure_guidance(dir.path(), None);
+    let mut r = result(&dir.path().join("plan.md"));
+    r.saved = None;
+    r.error = Some("disk temporarily full".into());
+    let id = r.id;
+    let request_id = EventId::new();
+    let path = dir.path().join("custom-patched.md");
+    a.now_what.result = Some(r);
+    a.now_what.retry_save = Some((
+        id,
+        SaveJob {
+            request_id,
+            source: SaveSource::Text("NEW_PATCH_BYTES".into()),
+            mode: "message".into(),
+            kind: None,
+            prompt: "ORIGINAL_CHAIN_QUESTION".into(),
+            explicit: Some(path.clone()),
+            cwd: dir.path().into(),
+            meta: Default::default(),
+        },
+    ));
+    a.persist_plan_chains().unwrap();
+    let mut resumed = app();
+    resumed.configure_guidance(dir.path(), None);
+    let (actual, job) = resumed
+        .prepare_now_what()
+        .expect("exact local save resumes");
+    assert_eq!(actual, id);
+    assert_eq!(job.request_id, request_id);
+    assert_eq!(job.explicit, Some(path));
+    assert!(matches!(job.source,SaveSource::Text(text) if text=="NEW_PATCH_BYTES"));
+    assert!(resumed.pending.is_none());
+}
+
+#[test]
+fn resumed_result_does_not_cover_newer_ordinary_work_but_retains_patch_reply_identity() {
+    for same_reply in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let mut a = app();
+        a.configure_guidance(dir.path(), None);
+        let mut r = result(&dir.path().join("plan.md"));
+        saved_followups::attach(&mut a, &mut r);
+        let mut newest = a
+            .session
+            .snapshot
+            .events
+            .iter()
+            .find_map(|e| {
+                if let EnvelopePayload::UserMessage(m) = &e.content {
+                    Some(m.clone())
+                } else {
+                    None
+                }
+            })
+            .unwrap();
+        newest.contest_id = None;
+        newest.input.message_id = MessageId::new();
+        newest.body = "AUDIT_RECOVERED".into();
+        if same_reply {
+            r.id = newest.input.message_id.to_string().parse().unwrap();
+            r.action = Some(Action::Patch);
+        }
+        a.now_what.result = Some(r);
+        a.persist_plan_chains().unwrap();
+        let mut resumed = app();
+        resumed
+            .session
+            .snapshot
+            .events
+            .push(saved_followups::committed(EnvelopePayload::UserMessage(
+                newest,
+            )));
+        resumed.configure_guidance(dir.path(), None);
+        assert_eq!(resumed.now_what.result.is_some(), same_reply);
+        assert_eq!(
+            resumed.now_what.chains.len(),
+            1,
+            "old plan remains archived"
+        );
+    }
 }

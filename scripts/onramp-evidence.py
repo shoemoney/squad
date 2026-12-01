@@ -64,7 +64,7 @@ class Provider:
             if self.proc.poll() is not None: raise RuntimeError('Rust fixture exited')
             time.sleep(.03)
         else: raise RuntimeError('Rust fixture did not announce loopback address')
-        backend = int(found[1])
+        self.backend = int(found[1])
         owner = self
         class Handler(http.server.BaseHTTPRequestHandler):
             def log_message(self, *a): pass
@@ -115,7 +115,7 @@ class Provider:
                     data = json.dumps({'data': {'label': 'Offline fixture', 'is_free_tier': owner.mode not in ('paid', 'paid-only'),
                                                'limit_remaining': 100 if owner.mode in ('paid', 'paid-only') else 0}}).encode()
                 else:
-                    connection = http.client.HTTPConnection('127.0.0.1', backend, timeout=60)
+                    connection = http.client.HTTPConnection('127.0.0.1', owner.backend, timeout=60)
                     upstream = {'/test-catalog/models':'/api/v1/models','/test-catalog/catalog.json':'/api/v1/catalog.json'}.get(self.path,self.path)
                     connection.request(self.command, upstream, body, {'Content-Type': 'application/json',
                                                                       'Authorization': 'Bearer fixture-key'})
@@ -159,6 +159,20 @@ class Provider:
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
         self.thread.start()
         self.url = f'http://127.0.0.1:{self.server.server_port}/api/v1/'
+    def fixture(self, scenario):
+        self.proc.terminate()
+        self.proc.wait(timeout=10)
+        self.log.seek(0); self.log.truncate()
+        self.proc = sp.Popen([ROOT/'target/debug/examples/mock_openrouter', '--scenario', scenario], stdout=self.log, env={'PATH': ENV['PATH']})
+        end = time.monotonic()+15
+        while time.monotonic() < end:
+            self.log.seek(0)
+            found = re.search(r"OPENROUTER_BASE_URL='http://127.0.0.1:(\d+)/api/v1/'", self.log.read())
+            if found:
+                self.backend = int(found[1]); return
+            if self.proc.poll() is not None: raise RuntimeError('Rust fixture exited')
+            time.sleep(.03)
+        raise RuntimeError('Rust fixture did not announce loopback address')
     def close(self):
         self.server.shutdown()
         self.server.server_close()
@@ -357,6 +371,20 @@ class Capture:
                         records.append({'state':state,'committed_verdicts':count,'spent_reserved_unknown':totals})
             assert len(records)==1,records
             evidence=stem+'.debate.json';(self.out/evidence).write_text(json.dumps(records[0],indent=2)+'\n');extra=[evidence]
+        if name == '25-large-plan-result' and reached:
+            entries = {}
+            for dbpath in (self.state/'data').rglob('squad.db'):
+                with sqlite3.connect(dbpath.as_uri()+'?mode=ro', uri=True) as db:
+                    for raw, in db.execute("SELECT payload FROM events WHERE kind='tournament.entry' ORDER BY seq"):
+                        entry = json.loads(raw)
+                        if 'content' in entry['outcome']:
+                            entries[entry['entrant']] = len(entry['outcome']['content'].split())
+            assert len(entries) == 5 and set(entries.values()) == {5000}, entries
+            saved_bytes = max((p.stat().st_size for p in self.state.rglob('*.md')), default=0)
+            assert saved_bytes > 32768, saved_bytes
+            evidence = stem+'.large-plan.json'
+            (self.out/evidence).write_text(json.dumps({'final_entry_words':entries,'saved_report_bytes':saved_bytes,'typed_command_limit':32768},indent=2)+'\n')
+            extra.append(evidence)
         self.rows.append({'case': name, 'size': self.size, 'theme': self.theme,
                           'status': 'REACHED' if reached else 'FAILED TO REACH', 'reason': reason,
                           'files': [stem+'.txt', stem+'.png', stem+'.ansi']+extra, 'keys': list(self.keys),
@@ -583,6 +611,33 @@ def guided_matrix(c, size, theme):
     c.shot('24-guided-prd-result')
     c.send('q'); c.wait(lambda t: 'Switch to expert mode?' in t, stable=True)
     c.send('n'); c.wait(lambda t: 'What are you here to do?' in t, stable=True)
+def large_plan_matrix(c, size, theme):
+    """Realistic generated plans cross the human command limit without hiding actions."""
+    c.provider.fixture('large-plans')
+    try:
+        c.bootstrap(size, theme)
+        c.wait(lambda t: 'What are you here to do?' in t)
+        c.send('p'); c.wait(lambda t: 'Compete to choose the best plan' in t)
+        c.send('Enter'); c.wait(lambda t: 'Type below' in t)
+        c.send(literal='Design a resilient offline marketplace'); c.send('Enter')
+        c.wait(lambda t: 'Who takes part' in t)
+        # Exactly five entrants; the default fixture roster has six.
+        c.send('C-u'); c.send(literal='ernie super lightning flint nano'); c.send('Enter')
+        c.wait(lambda t: 'Now what?' in t and 'Saved to' in t, timeout=120, stable=True)
+        c.shot('25-large-plan-result')
+        assert all(label in c.pane() for label in ('[b]', '[n]', '[p]', '[g]', '[f]', '[r]', '[a]', '[w]', '[q]'))
+        c.send('b'); c.wait(lambda t: 'Using:' in t and '5000 words' in t, stable=True)
+        c.shot('25-large-plan-confirmation')
+        c.send('y'); c.wait(lambda t: 'Now what?' in t and '-blown-up.md' in t, timeout=120, stable=True)
+        c.shot('25-large-plan-attack')
+        c.send('w'); c.wait(lambda t: 'Using:' in t and '5000 words' in t, stable=True)
+        c.shot('25-large-plan-prd-confirmation')
+        c.send('y'); c.wait(lambda t: 'PRD saved:' in t, timeout=120, stable=True)
+        c.shot('25-large-plan-prd')
+        c.send('q')
+    finally:
+        c.provider.fixture('wizard-paid')
+
 def contest_wording(c, size, theme):
     state = c.bootstrap(size, theme)
     c.provider.mode = 'contest-forfeit'
@@ -895,6 +950,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--skip-build', action='store_true', help='Reuse this worktree debug binaries (development only)')
     parser.add_argument('--guided-only', action='store_true', help='Capture only the v0.8 guided menus in every size and theme')
+    parser.add_argument('--large-only', action='store_true', help='Development smoke of realistic large-plan captures only')
     parser.add_argument('--contest-only', action='store_true', help='Development smoke of contest wording captures only')
     parser.add_argument('--quick', action='store_true', help='Development smoke: first dark matrix only, no timings')
     parser.add_argument('--output', type=Path, default=ROOT/'docs/reports/onramp-evidence')
@@ -922,6 +978,9 @@ def main():
         c = Capture(out, Path(temporary))
         try:
             for size in ('80x24', '140x42'):
+                if args.large_only:
+                    for theme in ('dark', 'light', 'mono'): large_plan_matrix(c, size, theme)
+                    continue
                 if args.guided_only:
                     for theme in ('dark', 'light', 'mono'): guided_matrix(c, size, theme)
                     continue
@@ -933,8 +992,10 @@ def main():
                     if args.quick: break
                 if args.quick: break
                 if not args.contest_only:
-                    for theme in ('dark', 'light', 'mono'): guided_matrix(c, size, theme)
-            if not args.quick and not args.guided_only and not args.contest_only: measurements(c, args.repeats)
+                    for theme in ('dark', 'light', 'mono'):
+                        guided_matrix(c, size, theme)
+                        large_plan_matrix(c, size, theme)
+            if not args.quick and not args.guided_only and not args.contest_only and not args.large_only: measurements(c, args.repeats)
         finally:
             c.flush()
             (out/'measurements.json').write_text(json.dumps(c.measurements, indent=2)+'\n')

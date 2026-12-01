@@ -12,10 +12,13 @@ use std::{
     path::PathBuf,
 };
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[derive(
+    Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize,
+)]
 pub enum Action {
     BlowUp,
     Nancy,
+    Grill,
     Patch,
     Forge,
     Prd,
@@ -25,6 +28,8 @@ pub enum Action {
     Save,
     Leave,
     Back,
+    WithoutSmallest,
+    UseSummary,
 }
 impl Action {
     pub fn suffix(self) -> &'static str {
@@ -32,6 +37,7 @@ impl Action {
             Self::BlowUp => "blown-up",
             Self::Nancy => "nancy",
             Self::Patch => "patched",
+            Self::Grill => "grilled",
             Self::Forge => "forged",
             Self::Prd => "prd",
             Self::Ask => "chat",
@@ -43,6 +49,8 @@ impl Action {
 pub struct ResultPlan {
     #[serde(default)]
     pub chain: Option<crate::plan_chain::PlanChain>,
+    #[serde(default)]
+    pub repeat: Option<SavedFollowup>,
     pub id: ContestId,
     pub kind: ContestKind,
     pub question: String,
@@ -64,11 +72,15 @@ pub struct NowWhat {
     pub chains: BTreeMap<EventId, crate::plan_chain::PlanChain>,
     pub chain_path: Option<PathBuf>,
     pub chain_error: Option<String>,
+    pub blocked_action: Option<Action>,
+    pub overrides: Option<crate::followup_recovery::Overrides>,
+    pub unavailable_actions: BTreeMap<Action, String>,
     pub menu: Option<Menu<Action>>,
     pub result: Option<ResultPlan>,
     pub seen: BTreeSet<(ContestId, u64)>,
     pub saved: BTreeMap<ContestId, SavedResult>,
     pub lineage: Option<(ResultPlan, Action)>,
+    pub pending_request: Option<Request>,
     pub confirmation: Option<Action>,
     pub saving: bool,
     pub return_to_start: bool,
@@ -96,6 +108,7 @@ fn row(
                 Action::BlowUp => "low it up",
                 Action::Nancy => "ancy",
                 Action::Patch => "atch",
+                Action::Grill => "rill",
                 Action::Forge => "orge",
                 Action::Prd => "rite PRD",
                 Action::Rematch => "ematch",
@@ -104,6 +117,8 @@ fn row(
                 Action::Save => "ave",
                 Action::Leave => "uit",
                 Action::Back => "back",
+                Action::WithoutSmallest => "Run without the smallest model",
+                Action::UseSummary => "Use an extractive summary",
             }
             .into(),
         ),
@@ -188,6 +203,7 @@ impl App {
             self.now_what.saved.remove(&lifecycle.id);
         }
         self.now_what.seen.insert((lifecycle.id, version));
+        self.guided.admission_origin = None;
         let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
         let job = save::plan(&self.session, None, None, EventId::new(), cwd);
         let champion = self
@@ -290,6 +306,13 @@ impl App {
                 .lineage
                 .as_ref()
                 .and_then(|(p, _)| p.chain.clone()),
+            repeat: self.now_what.pending_request.as_ref().and_then(|r| {
+                if let Request::FollowupStart { source, .. } = r {
+                    Some(source.clone())
+                } else {
+                    None
+                }
+            }),
             id: lifecycle.id,
             kind: lifecycle.kind,
             question,
@@ -306,6 +329,7 @@ impl App {
             error: None,
             can_save: job.is_ok(),
         });
+        self.refresh_chain_references();
         if let Some(saved) = self.now_what.result.as_ref().unwrap().saved.clone() {
             self.rebuild_now_what();
             self.finish_now_what_save(lifecycle.id, Ok(saved));
@@ -328,6 +352,9 @@ impl App {
                 }
                 self.now_what.retry_save = Some((lifecycle.id, job.clone()));
                 self.now_what.saving = true;
+                if let Err(error) = self.persist_plan_chains() {
+                    self.notice = Some(error);
+                }
                 self.rebuild_now_what();
                 Some((lifecycle.id, job))
             }
@@ -414,6 +441,9 @@ impl App {
         };
         self.now_what.retry_save = Some((id, job.clone()));
         self.now_what.saving = true;
+        if let Err(error) = self.persist_plan_chains() {
+            self.notice = Some(error);
+        }
         self.rebuild_now_what();
         Some((id, job))
     }
@@ -454,6 +484,9 @@ impl App {
             match saved {
                 Ok(saved) => {
                     self.now_what.retry_save = None;
+                    self.now_what.pending_request = None;
+                    self.now_what.overrides = None;
+                    self.now_what.unavailable_actions.clear();
                     if result.root.is_none() {
                         result.root = Some(saved.path.clone());
                     }
@@ -503,10 +536,11 @@ impl App {
                 Err(message) => result.error = Some(message),
             }
         }
-        if let Err(message) = self.persist_plan_chains() {
-            if let Some(result) = &mut self.now_what.result {
-                result.error = Some(message);
-            }
+        self.refresh_chain_references();
+        if let Err(message) = self.persist_plan_chains()
+            && let Some(result) = &mut self.now_what.result
+        {
+            result.error = Some(message);
         }
         self.rebuild_now_what();
         if !visible {
@@ -622,43 +656,39 @@ impl App {
             .map(|c| c.material().len())
             .unwrap_or_else(|| result.saved.as_ref().map_or(0, |s| s.markdown.len()));
         let price = |a| Some(price_preview(self, a, bytes));
-        if good && result.saved.is_some() {
-            options.push(row(
+        for (key, label, description, action) in [
+            (
                 'b',
                 "Blow it up 💣",
                 "Everyone attacks the plan; keep the holes that survive",
-                price(Action::BlowUp),
                 Action::BlowUp,
-            ));
-            if parser::Verb::from_name("negative_nancy").is_some() {
-                options.push(row(
-                    'n',
-                    "Negative Nancy",
-                    "Every model lists why it fails; revise, repeat",
-                    price(Action::Nancy),
-                    Action::Nancy,
-                ));
-            }
-            if result.findings.is_some()
-                && (result.champion.is_some() || !self.session.snapshot.context.roster.is_empty())
-            {
-                options.push(row(
-                    'p',
-                    "Patch the holes",
-                    "Rewrite the plan against the findings so far",
-                    price(Action::Patch),
-                    Action::Patch,
-                ));
-            }
-            if squad_protocol::forge::ENABLED {
-                options.push(row(
-                    'f',
-                    "Forge it",
-                    "Merge the best of every entry into one plan",
-                    price(Action::Forge),
-                    Action::Forge,
-                ));
-            }
+            ),
+            (
+                'n',
+                "Negative Nancy",
+                "Every model lists why it fails; revise, repeat",
+                Action::Nancy,
+            ),
+            (
+                'p',
+                "Patch the holes",
+                "Rewrite the plan against the findings so far",
+                Action::Patch,
+            ),
+            (
+                'g',
+                "Grill the plan",
+                "Cross-examine the current final plan",
+                Action::Grill,
+            ),
+            (
+                'f',
+                "Forge it",
+                "Merge all final accepted entries",
+                Action::Forge,
+            ),
+        ] {
+            options.push(row(key, label, description, price(action), action));
         }
         let retry = if !good {
             result
@@ -684,7 +714,7 @@ impl App {
                 Action::Models,
             ));
         }
-        if good && result.saved.is_some() && result.champion.is_some() {
+        {
             options.push(row(
                 'a',
                 "Ask the champion",
@@ -738,27 +768,6 @@ impl App {
             None,
             Action::Leave,
         ));
-        options.retain(|o| {
-            matches!(
-                o.action,
-                Action::Prd | Action::Leave | Action::Models | Action::Save
-            ) || followup_request(result, o.action, &self.session.snapshot.context).is_ok()
-        });
-        if options
-            .iter()
-            .all(|o| matches!(o.action, Action::Prd | Action::Leave))
-        {
-            options.insert(
-                0,
-                row(
-                    'm',
-                    "Change models",
-                    "Choose the room for another step",
-                    None,
-                    Action::Models,
-                ),
-            );
-        }
         if is_prd {
             let index = options
                 .iter()
@@ -794,6 +803,23 @@ impl App {
         let mut menu = Menu::new(title, options, exit);
         menu.groups = vec![(0, "Keep going".into()), (finish, "Finish".into())];
         menu.selected = selected;
+        for (index, option) in menu.options.iter().enumerate() {
+            if matches!(option.action, Action::Leave | Action::Models | Action::Save) {
+                continue;
+            }
+            if option.action == Action::Rematch {
+                if let Err(reason) =
+                    followup_request(result, option.action, &self.session.snapshot.context)
+                {
+                    menu.unavailable.insert(index, reason);
+                }
+            } else if let Err(reason) = self.followup_preview(result, option.action) {
+                menu.unavailable.insert(index, reason);
+            }
+            if let Some(reason) = self.now_what.unavailable_actions.get(&option.action) {
+                menu.unavailable.insert(index, reason.clone());
+            }
+        }
         menu.hint="↑/↓ j/k · number/letter · Enter · Esc leave\n$ / @ / F1 / palette: normal prompt; result kept".into();
         self.guided.screen = None;
         self.now_what.menu = Some(menu);
@@ -837,13 +863,22 @@ impl App {
             }
         }
     }
-    fn choose_now_what(&mut self, action: Action) {
+    pub(crate) fn choose_now_what(&mut self, action: Action) {
+        if action == Action::WithoutSmallest || action == Action::UseSummary {
+            self.change_followup_input(action == Action::UseSummary);
+            return;
+        }
+
         if action == Action::Back {
+            self.now_what.blocked_action = None;
+            self.now_what.overrides = None;
             self.now_what.confirmation = None;
             self.rebuild_now_what();
             return;
         }
         if action == Action::Leave {
+            self.now_what.blocked_action = None;
+            self.now_what.overrides = None;
             self.focus_input = true;
             self.now_what.menu = None;
             self.now_what.confirmation = None;
@@ -890,18 +925,43 @@ impl App {
             self.notice = Some("Saving result… · Esc leave · $ normal prompt".into());
             return;
         }
-        if (!self.free_room() || action == Action::Prd)
+        if self.now_what.retry_save.is_some()
+            && self
+                .now_what
+                .result
+                .as_ref()
+                .is_some_and(|r| r.saved.is_none())
+        {
+            self.now_what.result.as_mut().unwrap().error =
+                Some("Save this result first: [s] retry saving · [q] leave".into());
+            self.rebuild_now_what();
+            return;
+        }
+        {
+            let result = self.now_what.result.as_ref().unwrap();
+            let preview = self.followup_preview(result, action);
+            if let Some(reason) = self.now_what.unavailable_actions.get(&action).cloned() {
+                self.show_followup_recovery(action, reason);
+                return;
+            }
+            if let Err(reason) = preview {
+                self.show_followup_recovery(action, reason);
+                return;
+            }
+        }
+        if (!self.free_room() || action != Action::Rematch)
             && self.now_what.confirmation != Some(action)
         {
             let estimate = price_preview(
                 self,
                 action,
-                self.now_what.result.as_ref().map_or(0, |r| {
-                    r.chain
-                        .as_ref()
-                        .map(|c| c.material().len())
-                        .unwrap_or_else(|| r.saved.as_ref().map_or(0, |s| s.markdown.len()))
-                }),
+                self.now_what
+                    .result
+                    .as_ref()
+                    .and_then(|r| self.followup_preview(r, action).ok())
+                    .map_or(0, |(source, content)| {
+                        content.material(source.mode, source.summary).len()
+                    }),
             );
             self.now_what.confirmation = Some(action);
             self.now_what.menu = Some(Menu::new(
@@ -909,9 +969,67 @@ impl App {
                     self.now_what
                         .result
                         .as_ref()
-                        .and_then(|r| r.chain.as_ref())
-                        .map(|c| c.using())
-                        .unwrap_or_else(|| "Using: the current plan and original question".into()),
+                        .and_then(|r| {
+                            self.followup_preview(r, action)
+                                .ok()
+                                .map(|(source, content)| {
+                                    let subject = if content.plan.is_empty() {
+                                        "the original question (no final plan yet)".into()
+                                    } else if action == Action::Forge {
+                                        format!("all {} final entries", content.final_entries.len())
+                                    } else if source.summary {
+                                        "an extractive summary (partial coverage)".into()
+                                    } else if r
+                                        .chain
+                                        .as_ref()
+                                        .is_some_and(|c| c.plan_label == "patched plan")
+                                    {
+                                        "the patched plan".into()
+                                    } else if r
+                                        .chain
+                                        .as_ref()
+                                        .is_some_and(|c| c.plan_label == "revised plan")
+                                    {
+                                        "the revised plan".into()
+                                    } else {
+                                        format!(
+                                            "{}'s final plan",
+                                            r.champion.as_deref().unwrap_or("the saved author")
+                                        )
+                                    };
+                                    let words = if content.plan.is_empty() {
+                                        content.question.split_whitespace().count()
+                                    } else if action == Action::Forge {
+                                        content
+                                            .final_entries
+                                            .iter()
+                                            .map(|s| s.split_whitespace().count())
+                                            .sum()
+                                    } else if source.summary {
+                                        squad_protocol::extractive_summary(&content.plan)
+                                            .split_whitespace()
+                                            .count()
+                                    } else {
+                                        content.plan.split_whitespace().count()
+                                    };
+                                    let ledger = if matches!(action, Action::Prd | Action::Patch) {
+                                        r.chain
+                                            .as_ref()
+                                            .map(|c| {
+                                                format!(
+                                                    ", {} surviving findings, {} fixed",
+                                                    c.surviving(),
+                                                    c.fixed()
+                                                )
+                                            })
+                                            .unwrap_or_default()
+                                    } else {
+                                        String::new()
+                                    };
+                                    format!("Using: {subject}, {words} words{ledger}")
+                                })
+                        })
+                        .unwrap_or_else(|| "Using: the same prompt and models".into()),
                     format!("Follow-up estimate: {estimate}"),
                     "Normal budget admission still applies.".into(),
                 ],
@@ -942,7 +1060,10 @@ impl App {
             return;
         }
         match followup_request(&result, action, &self.session.snapshot.context) {
-            Ok(request) => {
+            Ok(mut request) => {
+                if let Request::FollowupStart { source, .. } = &mut request {
+                    self.apply_followup_overrides(action, source);
+                }
                 if let Request::FreshMessage {
                     input,
                     parsed: ParsedInput::Message { .. },
@@ -953,10 +1074,20 @@ impl App {
                         input.message_id.to_string().parse().expect("same UUID"),
                     ));
                 }
+                if let Request::FollowupStart { request_id, source } = &request
+                    && matches!(source.mode, FollowupMode::Patch | FollowupMode::Ask)
+                {
+                    self.now_what.pending_reply = Some((
+                        request_id.to_string().parse().expect("same UUID"),
+                        *request_id,
+                    ));
+                }
                 self.now_what.lineage = Some((result, action));
+                self.now_what.pending_request = Some(request.clone());
                 if let Err(message) = self.persist_plan_chains() {
                     self.now_what.lineage = None;
                     self.now_what.pending_reply = None;
+                    self.now_what.pending_request = None;
                     self.now_what.result.as_mut().unwrap().error = Some(message);
                     self.rebuild_now_what();
                     return;
@@ -973,111 +1104,24 @@ impl App {
         }
     }
 }
-/// Only the original question and saved bytes enter a new mode, never room history.
+/// Carry stored identities; the engine loads only the selected parts in fresh context.
 pub fn followup_request(
     result: &ResultPlan,
     action: Action,
     context: &parser::ParseContext,
 ) -> Result<Request, String> {
-    let content = result
-        .saved
-        .as_ref()
-        .map(|s| s.markdown.as_str())
-        .or(result.plan.as_deref())
-        .unwrap_or("");
-    let content = if matches!(action, Action::Patch | Action::Nancy) {
-        result.plan.as_deref().unwrap_or(content)
+    let source = if action == Action::Rematch && result.repeat.is_some() {
+        result.repeat.clone().unwrap()
     } else {
-        content
+        crate::followup_sources::source(result, action, context)?
     };
-    let material = literal(
-        &result
-            .chain
-            .as_ref()
-            .map(|c| c.material())
-            .unwrap_or_else(|| {
-                format!(
-                    "Original question:\n{}\n\nSaved result:\n{}{}",
-                    result.question,
-                    content,
-                    result
-                        .findings
-                        .as_ref()
-                        .map(|f| format!("\n\nFindings:\n{f}"))
-                        .unwrap_or_default()
-                )
-            }),
-    );
-    let members = result
-        .members
-        .iter()
-        .map(|n| format!("@{n}"))
-        .collect::<Vec<_>>()
-        .join(" ");
-    let command = match action {
-        Action::BlowUp => format!("@all $blow_it_up {material}"),
-        Action::Nancy => format!("@all $negative_nancy {material} --rounds 3"),
-        Action::Forge => format!("@all $forge {material}"),
-        Action::Prd => format!("@all $bass_ackwards_prd {material}"),
-        Action::Rematch
-            if result.kind != ContestKind::Debate && result.rematch_command.is_some() =>
-        {
-            result.rematch_command.clone().unwrap()
-        }
-        Action::Rematch => {
-            let selector = if result.kind == ContestKind::Debate {
-                format!(
-                    "@all {}",
-                    context
-                        .roster
-                        .iter()
-                        .filter(|n| !result.members.contains(&n.to_string()))
-                        .map(|n| format!("-{n}"))
-                        .collect::<Vec<_>>()
-                        .join(" ")
-                )
-            } else {
-                members
-            };
-            format!(
-                "{selector} ${} {}",
-                result.kind.as_str(),
-                literal(&result.rematch_prompt)
-            )
-        }
-        Action::Ask | Action::Patch => format!(
-            "@{} {}\n{material}{}",
-            result
-                .champion
-                .as_deref()
-                .or_else(|| (action == Action::Patch)
-                    .then(|| context.roster.first().map(|n| n.as_str()))
-                    .flatten())
-                .ok_or("No champion is available")?,
-            if action == Action::Patch {
-                "Rewrite the current best plan against every unresolved finding. For each ledger ID include a line '[F1] fixed: how it was fixed' or '[F1] accepted: why it is deliberately accepted'. Never claim a finding is fixed without explaining the change."
-            } else {
-                "Discuss this plan with me. Explain the next useful step."
-            },
-            result
-                .findings
-                .as_ref()
-                .filter(|_| action == Action::Patch)
-                .map(|f| format!("\n\nFindings:\n{}", literal(f)))
-                .unwrap_or_default()
-        ),
-        _ => return Err("Choose a follow-up or leave".into()),
-    };
-    let request =
-        crate::validation::request(&command, &Default::default(), context, EventId::new())
-            .map_err(|e| e.message)?;
-    if let Request::UserMessage { input, parsed, .. } = request {
-        return Ok(Request::FreshMessage { input, parsed });
-    }
-    Ok(request)
+    Ok(Request::FollowupStart {
+        request_id: EventId::new(),
+        source,
+    })
 }
 
-/// Escape command syntax in pasted Markdown. The parser restores the exact bytes.
+/// Escape explicit user material at the startup composer boundary only.
 pub fn literal(text: &str) -> String {
     text.chars()
         .flat_map(|c| {

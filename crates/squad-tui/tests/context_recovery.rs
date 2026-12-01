@@ -199,3 +199,89 @@ fn rejected_debate_planning_with_a_contest_id_still_gets_a_decision() {
         .details = serde_json::json!({"preStart":true});
     assert!(recovery::decision(&app).is_some());
 }
+
+#[test]
+fn guided_refusal_uses_shared_choices_and_cancel_keeps_original_material() {
+    use squad_tui::guided::{Door, Screen};
+    for edit in [false, true] {
+        let mut app = app();
+        app.session
+            .error_payload
+            .as_mut()
+            .unwrap()
+            .recovery
+            .as_mut()
+            .unwrap()
+            .options
+            .push(RecoveryOption {
+                entry_tokens: None,
+                key: "e".into(),
+                label: "Edit the question".into(),
+                selected: false,
+                action: RecoveryAction::Edit,
+                draft: None,
+            });
+        app.guided.admission_origin = Some((
+            Door::Build,
+            "$tournament".into(),
+            "ORIGINAL_GUIDED_MATERIAL".into(),
+            "@all".into(),
+        ));
+        app.input
+            .apply(squad_tui::widgets::input::EditorAction::Insert(
+                "@all $tournament GENERATED_COMMAND".into(),
+            ))
+            .unwrap();
+        let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+        terminal
+            .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
+            .unwrap();
+        let text = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect::<String>();
+        assert!(text.contains("Ways forward"));
+        assert!(text.contains("Cancel"));
+        let decision = app
+            .session
+            .error_payload
+            .as_ref()
+            .unwrap()
+            .recovery
+            .as_ref()
+            .unwrap();
+        let key = if edit {
+            KeyCode::Char(
+                decision
+                    .options
+                    .iter()
+                    .find(|o| o.action == RecoveryAction::Edit)
+                    .unwrap()
+                    .key
+                    .chars()
+                    .next()
+                    .unwrap(),
+            )
+        } else {
+            KeyCode::Esc
+        };
+        assert!(recovery::key(
+            &mut app,
+            &KeyEvent::new(key, KeyModifiers::NONE)
+        ));
+        assert_eq!(app.input.text(), "ORIGINAL_GUIDED_MATERIAL");
+        assert!(app.pending.is_none());
+        assert!(app.session.error_payload.is_none());
+        if edit {
+            assert_eq!(
+                app.guided.screen,
+                Some(Screen::Input(Door::Build, "$tournament".into()))
+            );
+        } else {
+            assert_eq!(app.guided.screen, Some(Screen::Modes(Door::Build)));
+        }
+    }
+}

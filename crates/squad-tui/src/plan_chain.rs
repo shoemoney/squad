@@ -26,6 +26,8 @@ pub struct ChainFinding {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct PlanChain {
+    #[serde(default)]
+    pub references: Option<crate::followup_sources::ChainReferences>,
     pub id: EventId,
     pub question: String,
     pub files: Vec<ChainFile>,
@@ -72,7 +74,11 @@ impl PlanChain {
         if findings > 0 {
             labels.push(format!("{findings} findings"));
         }
-        format!("Saved so far: {}", labels.join(", "))
+        if labels.is_empty() {
+            "Saved so far: nothing yet".into()
+        } else {
+            format!("Saved so far: {}", labels.join(", "))
+        }
     }
     pub fn material(&self) -> String {
         let mut out = format!(
@@ -137,6 +143,7 @@ pub fn record(
         .then(|| result.findings.clone())
         .flatten();
     let chain = result.chain.get_or_insert_with(|| PlanChain {
+        references: None,
         id: EventId::new(),
         question: result.question.clone(),
         files: vec![],
@@ -272,6 +279,10 @@ struct Manifest {
     result: Option<ResultPlan>,
     lineage: Option<(ResultPlan, Action)>,
     pending_reply: Option<(MessageId, EventId)>,
+    #[serde(default)]
+    pending_request: Option<Request>,
+    #[serde(default)]
+    retry_save: Option<(ContestId, crate::save::SaveJob)>,
     seen: BTreeSet<(ContestId, u64)>,
     saved: BTreeMap<ContestId, crate::save::SavedResult>,
     chains: BTreeMap<EventId, PlanChain>,
@@ -298,9 +309,13 @@ impl App {
                 self.now_what.result = m.result;
                 self.now_what.lineage = m.lineage;
                 self.now_what.pending_reply = m.pending_reply;
+                self.now_what.pending_request = m.pending_request;
+                self.now_what.retry_save = m.retry_save;
+                self.now_what.retry_save_requested = self.now_what.retry_save.is_some();
                 self.now_what.seen = m.seen;
                 self.now_what.saved = m.saved;
                 self.now_what.chains = m.chains;
+                self.discard_stale_plan_menu();
             }
             Ok(None) => (),
             Err(e) => {
@@ -327,6 +342,8 @@ impl App {
             result: self.now_what.result.clone(),
             lineage: self.now_what.lineage.clone(),
             pending_reply: self.now_what.pending_reply,
+            pending_request: self.now_what.pending_request.clone(),
+            retry_save: self.now_what.retry_save.clone(),
             seen: self.now_what.seen.clone(),
             saved: self.now_what.saved.clone(),
             chains: self.now_what.chains.clone(),
@@ -358,19 +375,96 @@ impl App {
         };
         save().map_err(|_| "Chain not saved. [s] retry saving · Esc: prompt · Ctrl+C: exit".into())
     }
-    pub fn begin_plan_chain(&mut self) -> bool {
-        if let Err(error) = self.persist_plan_chains() {
-            self.notice = Some(error);
-            return false;
+    /// An intent saved before admission is not permission to pay again on restart.
+    /// A saved result cannot mask work admitted after it (including ordinary replies).
+    fn discard_stale_plan_menu(&mut self) {
+        let Some(latest) =
+            self.session
+                .snapshot
+                .events
+                .iter()
+                .rev()
+                .find_map(|e| match &e.content {
+                    EnvelopePayload::UserMessage(m) => Some(m),
+                    _ => None,
+                })
+        else {
+            return;
+        };
+        let pending = match &self.now_what.pending_request {
+            Some(Request::FollowupStart { request_id, .. }) => Some(request_id.to_string()),
+            Some(Request::FreshMessage { input, .. }) => Some(input.message_id.to_string()),
+            _ => None,
+        };
+        if pending.as_deref() == Some(latest.input.message_id.to_string().as_str()) {
+            return;
+        }
+        let Some(result) = &self.now_what.result else {
+            return;
+        };
+        let id = result.id.to_string();
+        if latest.contest_id == Some(result.id)
+            || latest.debate_id.is_some_and(|v| v.to_string() == id)
+            || latest.case_id.is_some_and(|v| v.to_string() == id)
+            || latest.input.message_id.to_string() == id
+        {
+            return;
         }
         self.now_what.result = None;
+        self.now_what.menu = None;
+        self.now_what.lineage = None;
+        self.now_what.pending_request = None;
+        self.now_what.pending_reply = None;
+        self.now_what.retry_save = None;
+        self.now_what.retry_save_requested = false;
+    }
+    pub fn restore_plan_chain_intent(&mut self) {
+        let message_id = match self.now_what.pending_request.as_ref() {
+            Some(Request::FreshMessage { input, .. }) => input.message_id,
+            Some(Request::FollowupStart { request_id, .. }) => {
+                request_id.to_string().parse().expect("same UUID")
+            }
+            _ => return,
+        };
+        if self.session.snapshot.events.iter().any(|e| matches!(&e.content,EnvelopePayload::UserMessage(m) if m.input.message_id==message_id)){return;}
+        self.now_what.pending_request = None;
         self.now_what.lineage = None;
         self.now_what.pending_reply = None;
-        self.now_what.menu = None;
+        if let Some(result) = &mut self.now_what.result {
+            result.error =
+                Some("That follow-up was not started. Choose it again, or [q] leave.".into());
+        }
         if let Err(error) = self.persist_plan_chains() {
             self.notice = Some(error);
+        }
+    }
+    pub fn begin_plan_chain(&mut self) -> bool {
+        if let Err(error) = self.persist_plan_chains() {
+            self.notice = Some(error.replace("[s] retry saving", "[Enter] retry"));
             return false;
         }
+        let prior = (
+            self.now_what.result.take(),
+            self.now_what.lineage.take(),
+            self.now_what.pending_reply.take(),
+            self.now_what.menu.take(),
+            self.now_what.pending_request.take(),
+            self.now_what.retry_save.take(),
+        );
+        if let Err(error) = self.persist_plan_chains() {
+            self.now_what.result = prior.0;
+            self.now_what.lineage = prior.1;
+            self.now_what.pending_reply = prior.2;
+            self.now_what.menu = prior.3;
+            self.now_what.pending_request = prior.4;
+            self.now_what.retry_save = prior.5;
+            self.notice = Some(error.replace("[s] retry saving", "[Enter] retry"));
+            return false;
+        }
+        self.now_what.retry_save_requested = false;
+        self.now_what.overrides = None;
+        self.now_what.blocked_action = None;
+        self.now_what.unavailable_actions.clear();
         true
     }
 }
