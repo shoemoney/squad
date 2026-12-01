@@ -229,6 +229,31 @@ async fn tournament_happy_path_is_blind_private_and_exactly_once() {
         2
     );
     for body in f.fake.captured_bodies().await {
+        if body["model"] != "fixture/judge" {
+            let last = body["messages"].as_array().unwrap().last().unwrap();
+            assert_eq!(last["role"], "user");
+            let task = last["content"].as_str().unwrap();
+            assert!(task.contains("Design a bridge"), "{task}");
+            assert!(task.contains("complete improved answer"), "{task}");
+            assert!(
+                !body["messages"][0]["content"]
+                    .as_str()
+                    .unwrap()
+                    .contains("Keep ordinary replies within")
+            );
+            assert!(!task.contains("500-word default"));
+            assert!(
+                task.contains("Upper bound: 4096 words, within 8192 visible output tokens"),
+                "{task}"
+            );
+            assert!(body["max_tokens"].as_u64().unwrap() >= 8192);
+            if task.contains("entering round 2") {
+                assert!(
+                    task.contains("Your previous result and critiques (data)"),
+                    "{task}"
+                );
+            }
+        }
         if body["model"] == "fixture/judge"
             && body["messages"][0]["content"]
                 .as_str()
@@ -655,10 +680,12 @@ async fn six_entrant_tournament_has_k_minus_one_rounds_and_only_one_preceding_re
                 assert!(!rendered.contains(&format!("ANSWER_{other}")));
             }
         }
-        let first = messages[0]["content"]
-            .as_str()
-            .unwrap()
-            .contains("entering round 1 ");
+        let task = messages.last().unwrap();
+        assert_eq!(task["role"], "user");
+        let task = task["content"].as_str().unwrap();
+        assert!(task.contains("Design a bridge"), "{task}");
+        assert!(task.contains("complete improved answer"), "{task}");
+        let first = task.contains("entering round 1 ");
         assert_eq!(
             rendered.matches("Your result for tournament").count(),
             usize::from(!first)
@@ -1123,6 +1150,31 @@ async fn peer_invalid_and_failed_ballots_are_recorded_and_quorum_survives() {
         .map(|r| serde_json::from_str::<TournamentRanking>(&r.unwrap()).unwrap())
         .collect::<Vec<_>>();
     assert_eq!(rounds.len(), 3);
+    for (round, missing) in [(1, "member0"), (2, "member1")] {
+        let text = squad_core::export::tournament_votes::missing_votes(
+            rounds[(round - 1) as usize].peer.as_ref().unwrap(),
+            round,
+        );
+        assert!(
+            text.contains(&format!("{missing} did not vote in round {round}")),
+            "{text}"
+        );
+    }
+    let exported = room
+        .export(ExportScope::Tournament, Some(rounds[0].contest_id))
+        .await
+        .unwrap();
+    let saved =
+        squad_core::export::result::render(&exported, ContestKind::Tournament, &Default::default());
+    let summary = saved.split("## Full result").next().unwrap();
+    assert!(
+        summary.contains("member0 did not vote in round 1"),
+        "{saved}"
+    );
+    assert!(
+        summary.contains("member1 did not vote in round 2"),
+        "{saved}"
+    );
     assert_eq!(rounds[0].peer.as_ref().unwrap().actual_voters, 3);
     assert_eq!(rounds[1].peer.as_ref().unwrap().actual_voters, 3);
     assert!(
@@ -1331,5 +1383,178 @@ async fn legacy_v050_judge_tournament_reopens_with_identical_events_and_export()
             .unwrap(),
         before
     );
+    room.shutdown().await.unwrap();
+}
+
+fn long_entry_text() -> String {
+    format!(
+        "BEGIN_FULL_ENTRY\n## Plan\n{}\n### Milestone 1\nVerify acceptance criteria.\n```json\n{{\"check\":\"# preserved\"}}\n```\nEND_FULL_ENTRY",
+        "A concrete milestone with acceptance criteria. ".repeat(450)
+    )
+}
+#[derive(Clone)]
+struct LongEntries;
+impl Respond for LongEntries {
+    fn respond(&self, request: &HttpRequest) -> ResponseTemplate {
+        let body: serde_json::Value = serde_json::from_slice(&request.body).unwrap();
+        if body["messages"][0]["content"]
+            .as_str()
+            .unwrap()
+            .contains("summoned judge")
+        {
+            Answers.respond(request)
+        } else {
+            raw_sse(stream_body_chunked(&long_entry_text(), "stop", 512))
+        }
+    }
+}
+#[tokio::test]
+async fn ballots_receive_complete_long_entries_and_end_with_strict_json_instructions() {
+    let f = Fixture::new().await;
+    Mock::given(method("POST"))
+        .and(path("/api/v1/chat/completions"))
+        .respond_with(LongEntries)
+        .with_priority(1)
+        .mount(&f.fake.server)
+        .await;
+    let room = f.open(OpenMode::Interactive).await;
+    assert!(matches!(
+        room.submit(request(&f.config, PEER_COMMAND)).await,
+        RequestResult::Accepted { .. }
+    ));
+    f.wait(|| f.terminal("COMPLETE")).await;
+    let mut ballots = 0;
+    for body in f.fake.captured_bodies().await {
+        let messages = body["messages"].as_array().unwrap();
+        let last = messages.last().unwrap();
+        let text = last["content"].as_str().unwrap();
+        if !text.contains("You are a peer voter.") {
+            continue;
+        }
+        ballots += 1;
+        assert_eq!(last["role"], "user");
+        assert!(text.contains("{\"ranking\":[{\"label\":\"A\",\"score\":7,"));
+        let evidence = text
+            .split("Tournament prompt and anonymized answers, supplied as evidence:")
+            .nth(1)
+            .unwrap()
+            .trim_start();
+        let data = serde_json::Deserializer::from_str(evidence)
+            .into_iter::<serde_json::Value>()
+            .next()
+            .unwrap()
+            .unwrap();
+        for entry in data["entries"].as_array().unwrap() {
+            let answer = entry["answer"].as_str().unwrap();
+            assert!(answer.starts_with("BEGIN_FULL_ENTRY\n"));
+            assert!(answer.ends_with("\nEND_FULL_ENTRY"));
+            assert_eq!(
+                answer
+                    .matches("A concrete milestone with acceptance criteria.")
+                    .count(),
+                450
+            );
+        }
+        assert!(
+            text.rfind("Now return exactly one strict JSON object")
+                .unwrap()
+                > text.rfind("END_FULL_ENTRY").unwrap()
+        );
+    }
+    assert_eq!(ballots, 12);
+    let raw: String = f
+        .db()
+        .query_row(
+            "SELECT contest_id FROM contests WHERE kind='tournament'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    let exported = room
+        .export(ExportScope::Tournament, Some(raw.parse().unwrap()))
+        .await
+        .unwrap();
+    let saved =
+        squad_core::export::result::render(&exported, ContestKind::Tournament, &Default::default());
+    assert!(
+        saved.contains(&long_entry_text()),
+        "The champion's entire Markdown plan must survive /save"
+    );
+    assert!(!saved.contains("<!-- squad tournament answer -->"));
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn entry_admission_bound_covers_the_question_in_history_and_current_task() {
+    let f = Fixture::new().await;
+    let room = f.open(OpenMode::Interactive).await;
+    let question = "Explain milestones, owners and acceptance checks. ".repeat(150);
+    let command = format!("@member0 @member1 @member2 $tournament {question}");
+    assert!(matches!(
+        room.submit(request(&f.config, &command)).await,
+        RequestResult::Accepted { .. }
+    ));
+    f.wait(|| f.terminal("COMPLETE")).await;
+    let raw: String = f
+        .db()
+        .query_row(
+            "SELECT plan_json FROM contests WHERE kind='tournament'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    let plan: TournamentPreflight = serde_json::from_str(&raw).unwrap();
+    let pack = squad_core::prompts::PromptPack::from_override_dir(None).unwrap();
+    let steps =
+        squad_core::router::tournaments::steps(&pack, &plan.base.participants, &question, 0)
+            .unwrap();
+    let entry_steps = steps
+        .iter()
+        .filter(|step| step.kind == WorkKind::Reply)
+        .collect::<Vec<_>>();
+    // Admission stores the maximum per kind. Remove only later-round history growth
+    // to check the first-round allowance against the actual first-round requests.
+    let later_history = entry_steps.last().unwrap().data - entry_steps[0].data;
+    let bound = plan.base.settings["stepInputBounds"]["reply"]
+        .as_u64()
+        .unwrap()
+        - later_history;
+    let mut entries = 0;
+    for body in f.fake.captured_bodies().await {
+        if body["model"] == "fixture/judge" {
+            continue;
+        }
+        if !body["messages"].as_array().unwrap().last().unwrap()["content"]
+            .as_str()
+            .unwrap()
+            .contains("Tournament entry task: round 1.")
+        {
+            continue;
+        }
+        entries += 1;
+        let messages = body["messages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|m| squad_agents::openrouter::ChatMessage {
+                role: m["role"].as_str().unwrap().into(),
+                name: m["name"].as_str().map(str::to_owned),
+                content: m["content"].as_str().unwrap().into(),
+            })
+            .collect::<Vec<_>>();
+        let actual = squad_agents::context::estimate(&messages);
+        assert!(
+            bound >= actual,
+            "admitted input bound {bound} is smaller than actual {actual}"
+        );
+        assert!(
+            messages
+                .iter()
+                .map(|m| m.content.matches(question.trim_end()).count())
+                .sum::<usize>()
+                >= 2
+        );
+    }
+    assert_eq!(entries, 3);
     room.shutdown().await.unwrap();
 }

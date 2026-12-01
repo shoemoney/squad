@@ -1,5 +1,15 @@
 use super::{heading, paragraph};
 use squad_protocol::*;
+pub(super) const ANSWER_MARKER: &str = "<!-- squad tournament answer -->";
+fn answer(out: &mut String, text: &str) {
+    // Quote every line so model headings cannot become transcript section headers.
+    let quoted = text
+        .split('\n')
+        .map(|line| format!("> {line}"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    paragraph(out, &format!("{ANSWER_MARKER}\n{quoted}"));
+}
 pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
     match payload {
         EnvelopePayload::TournamentSetup(s) => {
@@ -82,7 +92,19 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
                 ),
             );
             match &e.outcome {
-                DebateTurnOutcome::Completed { content, .. } => paragraph(out, content),
+                DebateTurnOutcome::Completed {
+                    content,
+                    finish_reason,
+                    ..
+                } => {
+                    if *finish_reason == FinishReason::Length
+                        && !content.starts_with("Cut off by output limit:")
+                    {
+                        answer(out, &format!("Cut off by output limit: {content}"));
+                    } else {
+                        answer(out, content);
+                    }
+                }
                 DebateTurnOutcome::Forfeit { text, .. } => {
                     paragraph(out, &format!("Forfeit: {text}"))
                 }
@@ -95,6 +117,10 @@ pub(super) fn render(out: &mut String, payload: &EnvelopePayload) -> bool {
             );
             if let Some(peer) = &r.peer {
                 super::tournament_votes::render(out, peer);
+                let missing = super::tournament_votes::missing_votes(peer, r.round);
+                if !missing.is_empty() {
+                    paragraph(out, &format!("Missing votes: {missing}."));
+                }
             }
             if let Some(peer) = &r.peer {
                 for row in &r.ranking {

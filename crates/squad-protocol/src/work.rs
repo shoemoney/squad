@@ -709,6 +709,7 @@ impl Work {
             }
             WorkKind::ProbeReport => constants::FINAL_JUDGE_VISIBLE_TOKENS,
             WorkKind::JudgeRound => constants::ROUND_JUDGE_VISIBLE_TOKENS,
+            WorkKind::Reply if self.round.is_some() => constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS,
             WorkKind::Reply => constants::REPLY_VISIBLE_TOKENS,
             WorkKind::DebateTurn => constants::DEBATE_TURN_VISIBLE_TOKENS,
         };

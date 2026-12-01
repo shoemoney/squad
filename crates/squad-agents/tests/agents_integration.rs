@@ -1,6 +1,7 @@
 #![allow(dead_code)]
 #[path = "support/fake_openrouter.rs"]
 mod fake;
+use squad_agents::worker::WorkExecutor;
 use squad_agents::{
     accounting::AttemptAccounting, agents::member::MemberExecutor, context::*, openrouter::*,
     worker,
@@ -82,6 +83,22 @@ impl HistoryReader for Fixture {
 impl WorkReader for Fixture {
     fn prompt_values_for_work(&self, _: WorkId) -> ReaderFuture<'_, BTreeMap<String, String>> {
         Box::pin(async {
+            if let Some(round) = self.grant.lock().unwrap().work.round {
+                return Ok(BTreeMap::from([
+                    ("tournament_frozen_system".into(), "FROZEN SYSTEM".into()),
+                    (
+                        "tournament_frozen_instruction".into(),
+                        if round == 3 {
+                            "Round 3.\n\nOriginal question:\nExplain the rule: Keep ordinary replies within 500 words.".into()
+                        } else if round == 4 {
+                            // A contest admitted before questions were embedded in frozen instructions.
+                            "Round 4.".into()
+                        } else {
+                            format!("Round {round}. Original question: What makes a useful CLI?")
+                        },
+                    ),
+                ]));
+            }
             Ok(BTreeMap::from([
                 ("opponent".into(), "bob".into()),
                 ("rounds".into(), "3".into()),
@@ -1097,4 +1114,253 @@ async fn accounting_rejection_after_dispatch_never_retries_a_paid_call() {
                 .any(|r| matches!(r, ExecutorRequest::StartAttempt { attempt: 2, .. }))
         );
     }
+}
+
+#[tokio::test]
+async fn tournament_rounds_end_with_current_task_and_own_critiques() {
+    for round in 1..=4 {
+        let f = Fixture::new("alice", "What makes a useful CLI?");
+        if let HistoryMetadata::Attributed { projection_key, .. } =
+            &mut f.history.lock().unwrap()[0].meta
+        {
+            *projection_key = Text::new("tournament.setup").unwrap();
+        }
+        {
+            let mut g = f.grant.lock().unwrap();
+            g.work.contest_id = Some(ContestId::new());
+            g.work.round = Some(round);
+            g.work.replay = Some(0);
+            let mut reference = prompt().system;
+            reference.template_id = Text::new("tournament.entrant.md").unwrap();
+            g.work.prompt_ref = Some(reference);
+            g.work.history_through = HistoryPosition::new(2).unwrap();
+        }
+        if round > 1 {
+            let mut notice = history(2, Actor::System, "Own critique: give a concrete example.");
+            if let HistoryMetadata::Attributed { projection_key, .. } = &mut notice.meta {
+                *projection_key = Text::new("tournament.result").unwrap();
+            }
+            f.history.lock().unwrap().push(notice);
+        }
+        if round == 3 {
+            f.history.lock().unwrap()[0].content =
+                "Explain the rule: Keep ordinary replies within 500 words.".into();
+        }
+        let (ctx, _) = f.context();
+        let g = f.grant.lock().unwrap().clone();
+        let messages = member_messages(&ctx, &g, &prompt(), 32768, 1536)
+            .await
+            .unwrap();
+        let last = messages.last().unwrap();
+        assert_eq!(last.role, "user");
+        assert_eq!(
+            last.content.matches("Original question:").count(),
+            1,
+            "{}",
+            last.content
+        );
+        if round == 3 {
+            assert!(
+                last.content
+                    .contains("Explain the rule: Keep ordinary replies within 500 words.")
+            );
+        } else {
+            assert!(last.content.contains("What makes a useful CLI?"));
+        }
+        assert!(last.content.contains(&format!("Round {round}")));
+        assert!(last.content.contains("complete improved answer"));
+        assert_eq!(last.content.contains("give a concrete example"), round > 1);
+        assert_eq!(messages[0].content, "FROZEN SYSTEM");
+    }
+}
+
+#[tokio::test]
+async fn tournament_acknowledgements_retry_once_and_keep_labelled_final_text() {
+    for final_text in ["Use stderr.", "Noted."] {
+        let server = fake::FakeOpenRouter::start().await;
+        server
+            .completions(vec![
+                fake::streaming("Noted.", "stop"),
+                fake::streaming(final_text, "stop"),
+            ])
+            .await;
+        let f = Fixture::new("alice", "What makes a useful CLI?");
+        {
+            let mut g = f.grant.lock().unwrap();
+            g.work.contest_id = Some(ContestId::new());
+            g.work.round = Some(2);
+            g.work.replay = Some(0);
+            let mut reference = prompt().system;
+            reference.template_id = Text::new("tournament.entrant.md").unwrap();
+            g.work.prompt_ref = Some(reference);
+        }
+        let (ctx, _) = f.context();
+        let g = f.grant.lock().unwrap().clone();
+        executor(&server)
+            .execute(&ctx, g, ctx.cancel.clone())
+            .await
+            .unwrap();
+        let bodies = server.captured_bodies().await;
+        assert_eq!(bodies.len(), 2);
+        assert!(
+            bodies[1]["messages"].as_array().unwrap().last().unwrap()["content"]
+                .as_str()
+                .unwrap()
+                .contains("an acknowledgement is not an answer")
+        );
+        let requests = f.requests.lock().unwrap();
+        let entry = requests
+            .iter()
+            .find_map(|r| match r {
+                ExecutorRequest::Result {
+                    output: EnvelopePayload::TournamentEntry(e),
+                    ..
+                } => Some(e),
+                _ => None,
+            })
+            .unwrap();
+        let DebateTurnOutcome::Completed { content, .. } = &entry.outcome else {
+            panic!("missing answer")
+        };
+        assert_eq!(
+            content,
+            &if final_text == "Noted." {
+                "Did not answer: Noted.".into()
+            } else {
+                final_text.to_string()
+            }
+        );
+        assert_eq!(entry.generation.attempt, 2);
+    }
+}
+
+#[tokio::test]
+async fn shrinking_future_work_entries_get_one_reminder_at_five_lengths() {
+    for words in [9, 35, 93, 189, 23] {
+        let mut tokens = "Noted; ready for round two; next prompt requested now"
+            .split_whitespace()
+            .collect::<Vec<_>>();
+        while tokens.len() < words {
+            tokens.push("acknowledged");
+        }
+        let text = tokens.join(" ");
+        let server = fake::FakeOpenRouter::start().await;
+        server
+            .completions(vec![
+                fake::streaming(&text, "stop"),
+                fake::streaming(if words == 189 { &text } else { "Use stderr." }, "stop"),
+            ])
+            .await;
+        let f = Fixture::new("alice", "Write a detailed CLI plan.");
+        let mut previous = history(
+            2,
+            Actor::Member("alice".parse().unwrap()),
+            &"Complete milestone with acceptance criteria. ".repeat(150),
+        );
+        if let HistoryMetadata::Attributed { projection_key, .. } = &mut previous.meta {
+            *projection_key = Text::new("tournament.entry").unwrap();
+        }
+        f.history.lock().unwrap().push(previous);
+        {
+            let mut g = f.grant.lock().unwrap();
+            g.work.contest_id = Some(ContestId::new());
+            g.work.round = Some(2);
+            g.work.replay = Some(0);
+            g.work.history_through = HistoryPosition::new(2).unwrap();
+            let mut reference = prompt().system;
+            reference.template_id = Text::new("tournament.entrant.md").unwrap();
+            g.work.prompt_ref = Some(reference);
+        }
+        let (ctx, _) = f.context();
+        let g = f.grant.lock().unwrap().clone();
+        executor(&server)
+            .execute(&ctx, g, ctx.cancel.clone())
+            .await
+            .unwrap();
+        assert_eq!(server.captured_bodies().await.len(), 2, "{words}");
+        let requests = f.requests.lock().unwrap();
+        assert!(requests.iter().any(|r| matches!(r, ExecutorRequest::Result { output: EnvelopePayload::TournamentEntry(TournamentEntry { outcome: DebateTurnOutcome::Completed { content, .. }, .. }), .. } if if words == 189 { content.starts_with("Did not answer:") } else { content == "Use stderr." })));
+    }
+}
+
+#[tokio::test]
+async fn tournament_word_bound_uses_model_clamp_and_cutoff_is_visible() {
+    let server = fake::FakeOpenRouter::start().await;
+    server
+        .completions(vec![fake::streaming(
+            "A partially written detailed plan",
+            "length",
+        )])
+        .await;
+    let f = Fixture::new("alice", "Write a thorough plan.");
+    {
+        let mut g = f.grant.lock().unwrap();
+        g.work.contest_id = Some(ContestId::new());
+        g.work.round = Some(2);
+        g.work.max_output_tokens = Some(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS);
+        g.work.replay = Some(0);
+        let mut reference = prompt().system;
+        reference.template_id = Text::new("tournament.entrant.md").unwrap();
+        g.work.prompt_ref = Some(reference);
+    }
+    let (ctx, _) = f.context();
+    let g = f.grant.lock().unwrap().clone();
+    let mut exec = executor(&server);
+    Arc::get_mut(&mut exec)
+        .unwrap()
+        .request
+        .published_output_limit = 1536;
+    exec.execute(&ctx, g, ctx.cancel.clone()).await.unwrap();
+    let calls = server.captured_bodies().await;
+    assert_eq!(calls.len(), 1);
+    assert_eq!(calls[0]["max_tokens"], 1536);
+    let task = calls[0]["messages"].as_array().unwrap().last().unwrap()["content"]
+        .as_str()
+        .unwrap();
+    assert!(
+        task.contains("Upper bound: 256 words, within 512 visible output tokens"),
+        "{task}"
+    );
+    let requests = f.requests.lock().unwrap();
+    assert!(requests.iter().any(|r| matches!(r, ExecutorRequest::Result { output: EnvelopePayload::TournamentEntry(TournamentEntry { outcome: DebateTurnOutcome::Completed { content, finish_reason: FinishReason::Length, .. }, .. }), .. } if content.starts_with("Cut off by output limit:"))));
+}
+
+#[tokio::test]
+async fn tournament_long_plan_allowance_reaches_the_provider_request() {
+    let server = fake::FakeOpenRouter::start().await;
+    server
+        .completions(vec![fake::streaming("A complete detailed plan.", "stop")])
+        .await;
+    let f = Fixture::new("alice", "Write a detailed plan with milestones.");
+    {
+        let mut g = f.grant.lock().unwrap();
+        g.work.contest_id = Some(ContestId::new());
+        g.work.round = Some(2);
+        g.work.replay = Some(0);
+        g.work.max_output_tokens = Some(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS);
+        let mut reference = prompt().system;
+        reference.template_id = Text::new("tournament.entrant.md").unwrap();
+        g.work.prompt_ref = Some(reference);
+    }
+    let (ctx, _) = f.context();
+    let g = f.grant.lock().unwrap().clone();
+    let mut exec = executor(&server);
+    Arc::get_mut(&mut exec)
+        .unwrap()
+        .request
+        .published_output_limit = 65536;
+    exec.execute(&ctx, g, ctx.cancel.clone()).await.unwrap();
+    let calls = server.captured_bodies().await;
+    assert_eq!(calls.len(), 1);
+    assert_eq!(
+        calls[0]["max_tokens"],
+        8192 + constants::REASONING_LOW_TOKENS
+    );
+    let task = calls[0]["messages"].as_array().unwrap().last().unwrap()["content"]
+        .as_str()
+        .unwrap();
+    assert!(
+        task.contains("Upper bound: 4096 words, within 8192 visible output tokens"),
+        "{task}"
+    );
 }

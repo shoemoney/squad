@@ -88,7 +88,7 @@ pub fn steps(
         Step, artifact, json_text, project, raw_templates, schema_bytes, template,
     };
     let k = entrants.len() as u32;
-    let reply = constants::REPLY_VISIBLE_TOKENS;
+    let reply = constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS;
     let judge = constants::FINAL_JUDGE_VISIBLE_TOKENS;
     let prompt = json_text(prompt) + 512;
     let entry = template(pack, "tournament.entry")?;
@@ -103,7 +103,8 @@ pub fn steps(
             alternatives: entrants[1..].iter().map(ToString::to_string).collect(),
             template: entry,
             schema: 0,
-            data: history + prompt + u64::from(round - 1) * (artifact(reply) + 1024),
+            // Setup history and the final user task both carry the original question.
+            data: history + 2 * prompt + u64::from(round - 1) * (artifact(reply) + 1024),
             visible: reply,
             calls: remaining,
             attempts: 4,
@@ -259,10 +260,12 @@ pub fn prepare(
             let inputs = pack.tournament_entry_values(&s, config.prompts.limits.room_words as u16);
             instructions.insert(
                 round.to_string(),
-                serde_json::json!(
+                serde_json::json!(format!(
+                    "{}\n\nOriginal question:\n{}",
                     pack.render_template("tournament.entrant", &inputs)
-                        .map_err(|_| invalid())?
-                ),
+                        .map_err(|_| invalid())?,
+                    setup.prompt
+                )),
             );
         }
         squad_store::contest_steps::private_map(

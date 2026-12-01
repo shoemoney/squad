@@ -31,6 +31,9 @@ Read these if you are coming from 0.6.0.
 - Setup warnings and key hints fit an 80-column terminal. Model scans keep names and price badges in the same columns as the picker, and model notes use plain words.
 - Paid checks show a price estimate and your daily budget. Paid answers start unticked, and setup prefers a free debate judge and names the judge's price tier.
 - Two-model rooms explain which modes work before saving. A refused debate offers chat, a new scan or adding credits, and explains why your draft is kept.
+- Tournament entries that promise to answer later get one reminder when they shrink sharply from the previous answer. Tournament tasks allow up to 8,192 answer tokens, follow the requested depth, show their actual word bound, and label answers cut off by the output limit. Peer ballots end with a clear JSON example, keep full entries, and name missing voters in the result.
+
+- Tournament survivors receive the question and their feedback again every round. Bare acknowledgements get one reminder and are labelled if they still do not answer. The winner’s final answer appears in the room summary and saved report.
 
 - A failed paid model check may count a fraction of a cent against the day's budget. If the provider may have received the request but supplies no receipt, Squad counts the reserved estimate. Connection failures before sending cost zero. Interrupted scans recover old unfinished holds on the next start instead of leaving money reserved for the day.
 - Empty startup sessions can be removed during a forced exit while their owner is still alive. Error shutdowns also keep an emergency deadline after the terminal has been restored.

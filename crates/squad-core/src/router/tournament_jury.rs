@@ -258,8 +258,8 @@ pub fn advance(
         let value: serde_json::Value = serde_json::from_str(&raw)?;
         rendered.user = format!(
             "{}\n{}",
-            value["prompt"].as_str().ok_or_else(gate::invalid)?,
-            rendered.user
+            rendered.user,
+            value["prompt"].as_str().ok_or_else(gate::invalid)?
         );
     }
     let case = CaseId::new();

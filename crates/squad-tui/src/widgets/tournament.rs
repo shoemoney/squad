@@ -93,6 +93,34 @@ pub struct TournamentRects {
     pub champion: Rect,
 }
 impl TournamentView {
+    pub fn champion_answer(&self) -> Option<&str> {
+        let champion = self.champion.as_ref()?;
+        let mut answers = self
+            .rounds
+            .iter()
+            .rev()
+            .filter(|r| !r.ranking.is_empty())
+            .filter_map(|r| r.entries.iter().find(|e| &e.nick == champion));
+        let answer = answers.next()?;
+        let previous = answers.next().map(|e| e.text.as_str());
+        Some(
+            if answer.text.is_empty()
+                || squad_core::export::result::is_tournament_non_answer(&answer.text, previous)
+            {
+                "Did not answer"
+            } else {
+                answer.text.as_str()
+            },
+        )
+    }
+    pub fn missing_votes(&self) -> String {
+        self.rounds
+            .iter()
+            .filter_map(|r| r.peer_summary.as_deref())
+            .filter_map(|s| s.split_once("Missing votes: ").map(|(_, missing)| missing))
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
     pub fn peer_verdict(&self) -> Option<String> {
         if self.judge_model != "peers" {
             return None;
@@ -301,6 +329,13 @@ pub fn render(
                 .peer_verdict()
                 .unwrap_or_else(|| format!("CHAMPION · @{champion}")),
             heading(palette),
+        );
+    }
+    if view.champion.is_some() {
+        p.text("Champion's final answer", heading(palette));
+        p.text(
+            view.champion_answer().unwrap_or("Did not answer"),
+            Style::default(),
         );
     }
     if let Some(rule) = &view.jury_rule

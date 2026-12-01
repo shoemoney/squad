@@ -6,6 +6,10 @@
 //! IDs and provenance live. No raw JSON is emitted and no UUID appears before the
 //! appendix. A contest that did not finish is labelled PARTIAL at the top.
 use serde_json::Value;
+/// Shared classification for rendering retained tournament entries.
+pub use squad_agents::agents::tournament::{
+    is_acknowledgement as is_tournament_acknowledgement, is_non_answer as is_tournament_non_answer,
+};
 use squad_protocol::ContestKind;
 use std::fmt::Write;
 
@@ -568,6 +572,24 @@ fn debate(doc: &Doc, meta: &ResultMeta) -> Option<Parts> {
     })
 }
 
+fn tournament_answer(body: &str) -> String {
+    if let Some(answer) = body
+        .trim_start()
+        .strip_prefix(super::tournament::ANSWER_MARKER)
+    {
+        answer
+            .strip_prefix('\n')
+            .unwrap_or(answer)
+            .trim_end_matches('\n')
+            .lines()
+            .map(|line| line.strip_prefix("> ").unwrap_or(line))
+            .collect::<Vec<_>>()
+            .join("\n")
+    } else {
+        clean(body)
+    }
+}
+
 fn tournament(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     let at = doc
         .secs
@@ -587,7 +609,16 @@ fn tournament(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
                 .find(|l| l.starts_with("Entrants voted:") || l.starts_with("Jury: peers"))
         })
         .unwrap_or("");
+    let missing_votes = doc
+        .prefixed("Accepted ranking")
+        .flat_map(|s| s.body.lines())
+        .filter(|line| line.starts_with("Missing votes:"))
+        .collect::<Vec<_>>()
+        .join(" ");
     let mut body = format!("**Champion:** {champ}\n\n");
+    if !missing_votes.is_empty() {
+        let _ = writeln!(body, "{missing_votes}\n");
+    }
     if !jury.is_empty() {
         let _ = writeln!(body, "{jury}\n");
     }
@@ -607,14 +638,32 @@ fn tournament(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     if !table.is_empty() {
         let _ = write!(body, "### Final placements\n\n{table}\n\n");
     }
-    let answer = doc
+    let answers = doc
         .secs
         .iter()
+        .filter(|s| s.title.starts_with("Round ") && s.title.contains(&format!("· {name} ·")))
+        .collect::<Vec<_>>();
+    let answer = answers.last().copied();
+    let previous = answers
+        .iter()
         .rev()
-        .find(|s| s.title.starts_with("Round ") && s.title.contains(&format!("· {name} ·")));
-    if let Some(a) = answer {
-        let _ = write!(body, "### Champion's final answer\n\n{}\n", clean(&a.body));
-    }
+        .nth(1)
+        .map(|s| tournament_answer(&s.body));
+    let final_answer = answer.map_or_else(
+        || "Did not answer".into(),
+        |a| {
+            let text = tournament_answer(&a.body);
+            if (is_tournament_non_answer(&text, previous.as_deref())
+                && !text.starts_with("Did not answer:"))
+                || text.starts_with("Forfeit:")
+            {
+                format!("Did not answer: {text}")
+            } else {
+                text
+            }
+        },
+    );
+    let _ = write!(body, "### Champion's final answer\n\n{final_answer}\n");
     let rankings = doc.prefixed("Accepted ranking").count();
     let rounds = doc
         .prefixed("Accepted ranking")
@@ -627,13 +676,19 @@ fn tournament(doc: &Doc, _: &ResultMeta) -> Option<Parts> {
     }
     Some(Parts {
         summary: format!(
-            "{name} won the tournament after {} ({rankings} accepted rankings, including replays).{}",
+            "{name} won the tournament after {} ({rankings} accepted rankings, including replays).{}{} Champion's final answer: {}",
             plural(rounds, "elimination round", "elimination rounds"),
             if jury.is_empty() {
                 String::new()
             } else {
                 format!(" {final_vote}")
-            }
+            },
+            if missing_votes.is_empty() {
+                String::new()
+            } else {
+                format!(" {missing_votes}")
+            },
+            final_answer
         ),
         body,
         appendix,
