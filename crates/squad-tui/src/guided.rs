@@ -141,6 +141,9 @@ impl App {
         match Guidance::load(root.join("menu-preferences.json"), override_enabled) {
             Ok(guided) => self.guided = guided,
             Err(message) => {
+                if let Some(enabled) = override_enabled {
+                    self.guided.enabled = enabled;
+                }
                 self.guided.path = Some(root.join("menu-preferences.json"));
                 self.notice = Some(message);
             }
@@ -400,14 +403,13 @@ impl App {
 }
 fn read_material(path: &Path) -> Result<String, &'static str> {
     use std::io::Read;
-    let file = std::fs::File::open(path).map_err(|_| "Cannot open that plan file.")?;
-    if !file
-        .metadata()
+    if !std::fs::metadata(path)
         .map_err(|_| "Cannot inspect that file.")?
         .is_file()
     {
         return Err("Choose a regular plan file.");
     }
+    let file = std::fs::File::open(path).map_err(|_| "Cannot open that plan file.")?;
     let mut text = String::new();
     file.take(65_537)
         .read_to_string(&mut text)
