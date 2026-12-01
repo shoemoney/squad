@@ -153,6 +153,8 @@ fn expert_toggle_palette_and_persistence_and_flags() {
     a.run_palette_entry(&binding, Duration::ZERO).unwrap();
     assert!(!a.guided_menus_enabled());
     assert!(frame(&mut a, 80, 24).contains(squad_tui::guided::COMPACT));
+    key(&mut a, KeyCode::Char('c'));
+    assert!(!frame(&mut a, 80, 24).contains("Ask everyone:"));
     let mut next = app();
     next.configure_guidance(root.path(), None);
     assert!(!next.guided_menus_enabled());

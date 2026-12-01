@@ -318,7 +318,10 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     app.composed.roster_area = participants_area;
     app.composed.roster_rows = roster.total_rows;
     app.composed.logo = Rect::default();
-    if app.composed.transcript.is_empty() && app.guided.screen.is_none() {
+    if app.composed.transcript.is_empty()
+        && app.guided.screen.is_none()
+        && app.guided_menus_enabled()
+    {
         let first = app
             .session
             .snapshot
