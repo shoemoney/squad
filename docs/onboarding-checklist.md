@@ -5,6 +5,10 @@ goes wrong. Walked against **v0.5.0** on **2026-11-29** (Linux x64, debug build,
 fixture; see "How this was walked" at the end). Terminal facts live in
 [terminal-support.md](terminal-support.md).
 
+**Updated for v0.7.0 in three places only:** the expected version, the `squad doctor` result lines, and the first-run guided setup (a plain `squad` with no key; see
+[the first-run captures](reports/onramp-evidence/index.md), taken on 2026-11-30 against the offline fixture). Every other step was
+walked on v0.5.0 and has not been walked again.
+
 You need: a terminal at least **80 columns by 24 rows**, an [OpenRouter key](https://openrouter.ai/keys)
 with some credit, and Linux x64 or macOS Apple silicon. Squad spends real money on that key; a
 cost preview appears before any contest that is estimated above `$2` (`SQUAD_DEBATE_CONFIRM_USD`),
@@ -28,7 +32,7 @@ Then open a **new terminal window** and check:
 squad --version
 ```
 
-Expected: `squad 0.5.0` (or newer). `command not found` means the install directory is not on your
+Expected: `squad 0.7.0` (or newer). `command not found` means the install directory is not on your
 `PATH` in this shell; open a new window or add it to the file your shell reads (`~/.bashrc`,
 `~/.zshrc`).
 
@@ -50,13 +54,15 @@ The file needs one line, `OPENROUTER_API_KEY=your-key-here`, and mode `0600`. If
 with your key, this is already done. If not, run `squad doctor`: with no key it prints the exact
 paths and a copy-paste block for your platform (it never overwrites an existing file).
 
+Without a key, running plain `squad` in a terminal opens the guided setup instead: paste the key ("1 of 3"), watch the model check ("2 of 3"), then choose models ("3 of 3") and press Enter.
+
 ## 3. Check the setup
 
 ```bash
 squad doctor
 ```
 
-Expected last lines: `Overall: PASS` and ``You're ready: run `squad`.`` Add `--online` to also
+Expected last lines: `Overall: PASS` and `Offline checks passed; online checks were not run. Run `squad doctor --online` to test your key before starting `squad`.` Add `--online` to also
 test OpenRouter reachability and your key (free; it never generates text). `Overall: FAIL` ends with
 `Most important next step: …`; do that, then run `squad doctor` again.
 

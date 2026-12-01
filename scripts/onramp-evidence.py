@@ -84,6 +84,8 @@ class Provider:
                 if self.path.endswith('/key') and (owner.mode == 'bad' or BAD_KEY in self.headers.get('Authorization', '')):
                     error = 401
                 if ping and owner.mode == 'all-fail': error = 404
+                if ping and owner.mode == 'two-answer' and not any(k in model for k in ('nemotron-3.5-super', 'lightning')):
+                    error = 404
                 if ping and owner.mode in ('mixed', 'failed'):
                     if 'nemotron-3.5-super' in model: error = 404
                     if owner.mode == 'mixed' and 'lightning' in model: error = 429
@@ -218,6 +220,7 @@ class Capture:
         self.state = state or self.temp/f'case-{self.n}'
         (self.state/'home').mkdir(parents=True, exist_ok=True)
         (self.state/'data').mkdir(exist_ok=True)
+        (self.state/'data').chmod(0o700)  # a real data directory is private; doctor warns about a looser one
         self.keys = []
         width, height = size.split('x')
         env = {'PATH': ENV['PATH'], 'HOME': str(self.state/'home'), 'XDG_CONFIG_HOME': str(self.state/'home/config'),
@@ -355,6 +358,79 @@ class Capture:
         if result.returncode == 0: raise RuntimeError('Private tmux sessions survived cleanup')
 
 
+def tick_rows(c, rows):
+    """From the top of the picker, tick the given row numbers (0 is the first row)."""
+    for _ in range(24): c.send('Up')
+    c.wait(lambda t: '> [' in t, stable=True)
+    at = 0
+    for row in sorted(rows):
+        for _ in range(row-at): c.send('Down')
+        at = row
+        c.send('Space')
+    c.wait(lambda t: f'Selected {len(rows)} of' in t, stable=True)
+
+def untick_all(c):
+    for _ in range(24):
+        if '> [x]' in c.pane():
+            c.send('Space')
+            c.wait(lambda t: '> [x]' not in t, stable=True)
+        c.send('Down')
+        c.wait(lambda t: 'Choose models' in t, stable=True)
+
+def small_selections(c, size):
+    """Rooms of exactly one and exactly two models, and a two-model room with nobody left to judge."""
+    p = c.provider
+    judge_line = 'ernie will judge debates; it is not in the room'
+    p.mode = 'free'
+    c.launch(size, 'dark'); c.key_step(); c.submit(); c.picker()
+    untick_all(c)
+    tick_rows(c, [1, 2])
+    text = c.wait(lambda t: 'will judge debates' in t, stable=True)
+    c.shot('16-two-models-judge-outside', judge_line in flat(text) and 'Selected 2 of 12' in text,
+           '' if judge_line in flat(text) else 'The picker did not name the judge standing outside the room.')
+    c.send('Enter')
+    try:
+        c.room()
+        c.shot('16-two-models-room')
+        c.send(literal='@all $debate Compare designs @judge'); c.send('Enter')
+        c.wait(lambda t: completed_debate(t) or any(w in t.lower() for w in ('choose participants', 'choose your debate', 'no verdict', 'model unavailable', 'a debate needs a judge')), timeout=55, stable=True)
+        if 'choose participants' in c.pane().lower() or 'choose your debate' in c.pane().lower():
+            c.send(literal='@super @ultra'); c.send('Enter')
+        c.wait(lambda t: completed_debate(t) or any(w in t.lower() for w in ('no verdict', 'model unavailable', 'a debate needs a judge')), timeout=55, stable=True)
+        screen = c.pane()
+        c.shot('16-two-models-debate', completed_debate(screen), '' if completed_debate(screen) else 'The two-model room did not finish a debate with the outside judge.')
+    except TimeoutError:
+        c.shot('16-two-models-room', False, 'Two ticked models did not open a room or finish a debate.')
+    # Exactly one model: the room opens and says what it can do.
+    c.launch(size, 'dark'); c.key_step(); c.submit(); c.picker()
+    untick_all(c)
+    tick_rows(c, [3])
+    c.shot('17-one-model-picker')
+    c.send('Enter')
+    try:
+        c.room(); c.shot('17-one-model-room')
+    except TimeoutError:
+        c.shot('17-one-model-room', False, 'One ticked model did not open a room.')
+    # Only two models answer and both are ticked: nobody is left to judge, and the refusal says so.
+    p.mode = 'two-answer'
+    c.launch(size, 'dark'); c.key_step(); c.submit(); c.picker()
+    text = c.pane()
+    c.shot('18-two-answer-picker', 'Selected 2 of 12' in text and 'will judge debates' not in text, '' if 'Selected 2 of 12' in text else 'Expected both answering models to be ticked.')
+    c.send('Enter')
+    try:
+        c.room()
+        c.send(literal='@all $debate Compare designs @judge'); c.send('Enter')
+        refusal = 'a debate needs a judge that is not debating'
+        c.wait(lambda t: 'choose participants' in t.lower() or 'choose your debate' in t.lower() or refusal in flat(t), timeout=55, stable=True)
+        if refusal not in flat(c.pane()):
+            c.send(literal='@super @lightning'); c.send('Enter')
+        text = c.wait(lambda t: refusal in flat(t) or completed_debate(t), timeout=55, stable=True)
+        c.shot('18-debate-refused-no-judge', refusal in flat(text) and 'add a third model with /models' in flat(text),
+               '' if refusal in flat(text) else 'The debate did not end with the plain refusal.')
+    except TimeoutError:
+        c.shot('18-debate-refused-no-judge', False, 'No refusal screen appeared.')
+    p.mode = 'free'
+
 def matrix(c, size, theme, full):
     p = c.provider
     p.mode = 'free'
@@ -454,6 +530,7 @@ def matrix(c, size, theme, full):
     c.send('Enter')
     c.wait(lambda t: 'Selected 0' in t or 'choose 1' in t)
     c.shot('09-too-few-ticked')
+    small_selections(c, size)
     p.mode = 'catalog-offline'
     c.launch(size, theme)
     c.key_step()
@@ -568,7 +645,7 @@ def finalize(out):
         lines += ['1. The default free-room debate fails after the requested participant picks, showing **MODEL UNAVAILABLE**, **No verdict produced**, and advice to rerun. No rounds, budgets, model settings, or fixture mode contracts are changed to bypass it. This evidence cannot establish a completed first contest.']
     paid = next((r for r in rows if r['case'] == '07-paid-picker' and r['size'] == '140x42'), None)
     if paid:
-        selected = (out/paid['files'][0]).read_text().count('(x)')
+        selected = (out/paid['files'][0]).read_text().count('[x]')
         if selected > 12:
             lines.append(f'The paid picker starts with **{selected} members selected**, while the picker limit shown in the too-few case is 1–12. Users must untick members before the default paid selection can be saved.')
         else: lines.append(f'The paid picker defaults to **{selected} members**; the untouched default selection opens a room.')

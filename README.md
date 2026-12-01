@@ -23,13 +23,28 @@ curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | b
 squad
 ```
 
-That is the whole path. With no key, `squad` opens a guided setup: paste a free-to-create
+That is the whole path. With no key, `squad` opens a guided setup in three short screens, marked "1 of 3", "2 of 3" and "3 of 3": paste a free-to-create
 [OpenRouter key](https://openrouter.ai/keys) (masked; `o` opens the key page, and over SSH
-Squad prints a link to copy instead), and it checks every model before the room opens. Free
-accounts start with the free models that answered already ticked; press Enter and the room
-opens. Paid models are never scanned or billed until you approve it. Free models are rate
-limited and not always reliable; `Space` toggles models, `r` retries a check and `Esc`
-goes back. `squad setup` or `/models` reopens the same picker later.
+Squad prints a link to copy instead), watch Squad check that each model answers, then choose
+your models. Free models are listed first and already ticked when they answered; paid models sit
+below, marked `PAID`, and are never scanned or billed until you approve it. Press Enter and the
+room opens. Free models are rate limited and not always reliable; `Space` ticks a model, `f`
+ticks every free one that answered, `r` retries the check and `Esc` goes back. `squad setup` or
+`/models` reopens the same picker later.
+
+<p align="center"><img src="docs/reports/onramp-evidence/80x24-dark-01-no-key.png" alt="First screen of guided setup, 1 of 3: a masked field for the OpenRouter key, with Enter to check it, o to open the key page and Esc to quit." width="560"></p>
+
+<p align="center"><img src="docs/reports/onramp-evidence/80x24-dark-06-free-picker.png" alt="Third screen, Choose models: nine FREE models with a tick and an ok status each, paid models below marked needs credits, the highlighted model's full name and note, and Selected 9 of 12." width="560"></p>
+
+<p align="center"><sub><i>The key screen and the picker at 80x24 on the offline fixture, with synthetic answers. The same screens at 140x42 and in the light and mono themes are in <a href="docs/reports/onramp-evidence/index.md">the first-run evidence</a>.</i></sub></p>
+
+When you tick only one or two models, the room opens with just those. A debate needs a judge that
+is not debating, so with two ticked models and another model that answered, the picker names it
+before you save: `ernie will judge debates; it is not in the room`. If no other model answered,
+a debate stops and says so in plain words: `A debate needs a judge that is not debating. Add a
+third model with /models.`
+
+<p align="center"><img src="docs/reports/onramp-evidence/80x24-dark-16-two-models-judge-outside.png" alt="The picker with two models ticked and the line: ernie will judge debates; it is not in the room." width="560"></p>
 
 Two things reach the network before the room opens, and both have an off switch:
 
@@ -91,7 +106,7 @@ bash install.sh
 Pin a release, or choose the directory:
 
 ```bash
-bash install.sh --version v0.5.0
+bash install.sh --version v0.7.0
 bash install.sh --dir ~/bin
 ```
 
@@ -99,7 +114,7 @@ Piped, pass options after `bash -s --`:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh \
-  | bash -s -- --version v0.5.0
+  | bash -s -- --version v0.7.0
 ```
 
 `--dry-run` prints what it would do and changes nothing. `bash install.sh --uninstall` removes the binary and leaves your key, config and sessions alone. `bash install.sh --help` lists every option.
@@ -266,9 +281,9 @@ squad
 
 `squad doctor` runs the offline checks; add `--online` to also test OpenRouter reachability and your key. Every failing check prints a `Fix:` line, and the last line names the single next step. `squad` opens the room, as a new session (`squad -r` resumes the newest one, `squad -r <id>` a specific one, `squad sessions` lists them).
 
-<p align="center"><img src="docs/media/doctor-pass.png" alt="Terminal screenshot after installing: squad --version prints squad 0.2.1 and squad doctor reports Configuration PASS, Credential presence present, a writable data directory and Overall PASS." width="760"></p>
+<p align="center"><img src="docs/media/doctor-pass.png" alt="Terminal screenshot after installing: squad --version prints squad 0.7.0, and the check lines of squad doctor report Configuration PASS, Credential presence present, a writable data directory, a local model catalog and Overall PASS." width="760"></p>
 
-<p align="center"><sub><i>What you should see: <code>Overall: PASS</code>. Without a key, <code>doctor</code> prints <code>Configuration: FAIL - OPENROUTER_API_KEY is required</code> and exits 1 (starting <code>squad</code> itself exits 3); the <code>your-key-here</code> placeholder from <code>.env.example</code> is rejected the same way, offline, and <code>doctor</code> never says you are ready; see <a href="#-troubleshooting">Troubleshooting</a>.</i></sub></p>
+<p align="center"><sub><i>What you should see (the screenshot keeps only the check lines; the full output is longer): <code>Overall: PASS</code>. Without a key, <code>doctor</code> prints <code>Configuration: FAIL - OPENROUTER_API_KEY is required</code> and exits 1 (starting <code>squad</code> itself exits 3); the <code>your-key-here</code> placeholder from <code>.env.example</code> is rejected the same way, offline, and <code>doctor</code> never says you are ready; see <a href="#-troubleshooting">Troubleshooting</a>.</i></sub></p>
 
 ### 4️⃣ Say hello to the squad
 
@@ -2090,13 +2105,13 @@ These numbers live in the room. The environment only sets the original three the
 | `TUNE_GENERATIONS` | `3` | 1 to 6 | `/set TUNE_GENERATIONS 2` |
 | `PRD_HUMAN_REVIEW` | `0` | 0 or 1 | `/set PRD_HUMAN_REVIEW 1` |
 
-Admission freezes the effective value for the contest. `SQUAD_ROUNDS`, `SQUAD_GRILL_ROUNDS` and `SQUAD_CENSUS_PASSES` seed the first three.
+Admission freezes the effective value for the contest. `SQUAD_ROUNDS`, `SQUAD_GRILL_ROUNDS` and `SQUAD_CENSUS_PASSES` seed the first three; the other contest settings have `SQUAD_` seeds too, listed in [Every environment variable](#-every-environment-variable).
 
 The seed applies only when the room has no stored value yet. After that, the stored value wins. Editing `.env` does not change a room that already has a value. Change the value in the room instead.
 
 ### 🔐 Every environment variable
 
-Every variable below is optional, except `OPENROUTER_API_KEY`. Run `squad doctor --env` to see the same table, along with the values in effect.
+Every variable below is optional, except `OPENROUTER_API_KEY`. Run `squad doctor --env` to see the same variables in its own words, with the value in effect for each and where it came from.
 
 <details>
 <summary><b>The full table (run <code>squad doctor --env</code> for the live version)</b></summary>
@@ -2116,6 +2131,11 @@ Every variable below is optional, except `OPENROUTER_API_KEY`. Run `squad doctor
 | `SQUAD_ROUNDS` | `10` | Seeds the stored `ROUNDS` (1 to 20) when none is stored. |
 | `SQUAD_GRILL_ROUNDS` | `2` | Seeds the stored `GRILL_ROUNDS` (1 to 10) when none is stored. |
 | `SQUAD_CENSUS_PASSES` | `2` | Seeds the stored `CENSUS_PASSES` (1 to 5) when none is stored. |
+| `SQUAD_NEGOTIATE_ROUNDS` | `3` | Seeds the stored `NEGOTIATE_ROUNDS` (1 to 6) when none is stored. |
+| `SQUAD_READBACK_ROUNDS` | `2` | Seeds the stored `READBACK_ROUNDS` (1 to 4) when none is stored. |
+| `SQUAD_DEBUG_ROUNDS` | `3` | Seeds the stored `DEBUG_ROUNDS` (1 to 6) when none is stored. |
+| `SQUAD_TUNE_GENERATIONS` | `3` | Seeds the stored `TUNE_GENERATIONS` (1 to 6) when none is stored. |
+| `SQUAD_PRD_HUMAN_REVIEW` | `0` | Seeds the stored `PRD_HUMAN_REVIEW` (0 or 1; 1 pauses the PRD for human review) when none is stored. |
 | `SQUAD_DAILY_MAX_USD` | `150` | Daily spending cap in US dollars. A nonnegative number; `0` allows free models only. |
 | `SQUAD_PING` | `on` | `on`, `off` or `force`. Checks every member and the judge before the room opens; `force` ignores cached passes. `--no-ping` and `--ping` override it for one run. |
 | `SQUAD_PING_CACHE_TTL_SECONDS` | `900` | How long a passing model check is reused, across sessions. `0` checks every time. |
@@ -2668,8 +2688,15 @@ highlighted row shows the full model name and what to do about a failure, and th
 screen always shows how many of the 12 allowed are ticked. Ticked paid models are
 called out, because every message to them is charged to your OpenRouter credits.
 Failed models are unticked; a temporarily rate-limited model can be selected
-explicitly. If no model answers at all, setup says so and offers only retry, going
-back to change the key, and quit. After you confirm, the next screens say where the
+explicitly. A model whose price could not be confirmed (for example when model
+checks are off) is also left unticked and cannot be ticked until a retry confirms it,
+because a model with an unknown price might not be free. If no model answers, or
+none can be ticked, setup says so and offers only retry, going
+back to change the key, and quit. A debate needs a judge that is not debating: when
+you tick two models and another model answered, the picker says which one will judge
+("ernie will judge debates; it is not in the room"), and when none is left the debate
+stops with "A debate needs a judge that is not debating. Add a third model with
+/models." After you confirm, the next screens say where the
 key and members were saved; the file is readable only by you. The setup screens use
 the same frame, colours and key hints as the room, and read the same in the mono and
 16-colour themes because the words carry the meaning. `/models` in a room opens the same picker after saving and

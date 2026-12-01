@@ -29,6 +29,8 @@ Read these if you are coming from 0.6.0.
 - Empty startup sessions can be removed during a forced exit while their owner is still alive. Error shutdowns also keep an emergency deadline after the terminal has been restored.
 - Models with unconfirmed prices start unticked, even when model checks are disabled and the catalog hints that they are free. Retry the scan to confirm their price.
 - Setup uses a working unticked model to judge debates when one is available, without adding it to the room. If no model outside the debate can judge, Squad explains that you need a third model and points to /models.
+- **The picker names the judge when it is not in your room.** With a small selection, setup picks a working model you did not tick as the judge and says so above the key hints: "ernie will judge debates; it is not in the room". If you tick the only models that answered, nobody is left to judge, and the debate card now says "A debate needs a judge that is not debating. Add a third model with /models." instead of a bare "MODEL UNAVAILABLE" and the advice to run it again, which could not help.
+- **A picker that cannot tick anything no longer offers Save.** If every model that answered has an unconfirmed price (for example when model checks are off), setup shows "No models to choose" with retry, back and quit, the same as when no model answers.
 
 - **The vanished-terminal problem (the 0.6.0 known issue) is fixed.** When a terminal closes, hangs up, or a terminating signal arrives, Squad now exits promptly, even in the middle of a stalled shutdown, restores the terminal, keeps unfinished replies recoverable and no longer burns a CPU core. Only a truly disconnected terminal takes that exit path: an ordinary error in the room now shows its message instead of quietly exiting as if the terminal had gone. A slow ordinary quit or model-picker switch still succeeds after its shutdown deadline, and a stalled quit restores the terminal, prints a resume hint and exits successfully.
 
@@ -64,6 +66,7 @@ Read these if you are coming from 0.6.0.
 - **Each failed model gets its own true sentence and a next step** you can take from that screen, instead of "replace this model in your environment file" and a rate-limit hint on every failure. Busy models say they are busy and usually clear; missing models say OpenRouter no longer has them and point to the picker through `squad setup`.
 - **Readable nicknames** for catalog models that have no curated one (`nano`, `gemma_26b`) instead of `free8` and `free9`.
 - **Paid members are visible in a mixed room.** Paid members are tagged `PAID` and listed first in the sidebar, and the first guide panel names them and says each reply is charged to your OpenRouter credits.
+- **README:** the first-run section shows the redesigned screens, the install pin example names this release, the doctor screenshot shows `squad 0.7.0`, and the environment table lists every variable `squad doctor --env` does, including the per-contest seeds (`SQUAD_NEGOTIATE_ROUNDS`, `SQUAD_READBACK_ROUNDS`, `SQUAD_DEBUG_ROUNDS`, `SQUAD_TUNE_GENERATIONS`, `SQUAD_PRD_HUMAN_REVIEW`).
 - **Setup says where it saved your key.** After you confirm your models, the next screens say where the key and members were saved and that only you can read the file, once.
 
 ### Fixed
@@ -72,6 +75,7 @@ Read these if you are coming from 0.6.0.
 - The debate participant picker no longer shows its heading twice, and the input title no longer cuts the list of names off mid-name; it says "Pick: choose two of 9" when the names do not fit.
 - Model names in the debate verdict card (the judge's name especially) move to the next line whole instead of being split at a hyphen.
 - The evidence harness now proves the mono theme draws no colour, and the mono captures are checked for it.
+- The first-run evidence harness covers rooms of exactly one and two ticked models, the judge line, and the refused debate, and its report counts ticked models by the picker's current `[x]` marks.
 - Startup locks release as soon as their owner exits, even when another subprocess briefly inherited a duplicate descriptor, and session leases release the same way.
 - Long recovery notices reserve enough wrapped rows at narrow terminal sizes, so the accounting explanation can be read in full.
 - The free-members header at the top of the room is summarised instead of being cut off mid-word when many free members are ticked (for example "ernie, super, … flint, +6 more"), and on a resumed session the session id no longer shows through its end.
