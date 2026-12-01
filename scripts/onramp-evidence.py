@@ -576,6 +576,9 @@ def matrix(c, size, theme, full):
     c.send('m')
     c.picker()
     c.shot('20-replacement-picker')
+    c.send('q')
+    c.wait(lambda t: '[EVIDENCE PROCESS EXIT 130]' in t, stable=True)
+    c.shot('20-replacement-quit-result')
     state = c.bootstrap(size, theme)
     p.mode = 'scan-credits'
     c.launch(size, theme, state=state, flags=['-r', '--ping'])

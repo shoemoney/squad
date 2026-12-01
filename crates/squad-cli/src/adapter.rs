@@ -616,7 +616,10 @@ impl Runtime {
                                         message,
                                         retryable: false,
                                     })?;
-                                    if let Some(saved) = saved {
+                                    let Some(saved) = saved else {
+                                        return Ok((130, session_id));
+                                    };
+                                    {
                                         options.env_file = Some(saved.path);
                                         config = SquadConfig::load_with_env(
                                             &options,
