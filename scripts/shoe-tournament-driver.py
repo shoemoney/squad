@@ -451,7 +451,7 @@ def render_result(out,summary):
         return f'{int(seconds//60):02d}:{seconds%60:04.1f}' if seconds>=0 else 'setup'
     models=read('models.json',[])
     lines=[summary['verdict'],'',f"Candidate `{summary['product_commit']}`; {'live OpenRouter' if not summary['synthetic'] else 'OFFLINE synthetic fixture'}. Real TUI, 160×55 terminal, five entrants, `@peers`, default four rounds. The five original entrants vote in every round, including after elimination.",'',
-           '[Recording](session.cast) · [GIF](session.gif) · [Native saved report](report.md) · [Models and prices](models.json) · [Ballots](ballots.json) · [Database evidence](database.json)','']
+           '[Recording](session.cast) · [Video](session.mp4) · [GIF](session.gif) · [Native saved report](report.md) · [Models and prices](models.json) · [Ballots](ballots.json) · [Database evidence](database.json)','']
     champion=summary.get('champion')
     if champion:
         lines+=['| Place | Entrant | OpenRouter model |','|---:|---|---|']
@@ -529,6 +529,63 @@ def render_result(out,summary):
     lines+=['','Setup screenshots precede the recorded resumed launch. The cast runs from that launch through quit; credential entry is excluded. The relay spaces free completion starts by 3.2 seconds and gates upstream calls for at least 61 seconds after a 429. Reported timings include those waits. [Screen/cast timeline](tournament.timeline.json), [capture index](index.json), [inputs and launch settings](actions.json), [credential audit](secret-audit.json), [cleanup proof](cleanup.json).','',
             'Only the reusable harness belongs in git. This run, its brief, plans and recordings remain in private storage.']
     (out/'result.md').write_text('\n'.join(lines)+'\n')
+
+
+def allocate_run(base, commit):
+    """Reserve the next number atomically across dates, candidates and tiers."""
+    import fcntl
+    from datetime import datetime
+    base.mkdir(parents=True,exist_ok=True,mode=0o700)
+    with (base/'.run-number.lock').open('a') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        numbers=[int(m[1]) for child in base.iterdir()
+                 if child.is_dir() and (m:=re.match(r'^run-(\d+)-',child.name))]
+        number=max(numbers,default=0)+1
+        out=base/f"run-{number:02d}-{datetime.now().astimezone():%Y-%m-%d}-{commit[:8]}"
+        out.mkdir(mode=0o700)
+        (out/'run.json').write_text(json.dumps({'number':number,'product_commit':commit},indent=2)+'\n')
+        return out
+
+
+def artifact_prefix(out):
+    match=re.match(r'^(run-\d+)-',out.parent.name)
+    if not match or out.name not in ('free','paid'):
+        raise ValueError('Expected a numbered run directory and free/paid tier')
+    return match[1]+'-'+out.name
+
+
+def render_video(out):
+    """Encode the complete terminal GIF as a portable silent H.264 video."""
+    sp.run(['ffmpeg','-hide_banner','-loglevel','error','-nostdin','-ignore_loop','1',
+            '-i',str(out/'session.gif'),'-vf','pad=ceil(iw/2)*2:ceil(ih/2)*2',
+            '-c:v','libx264','-preset','veryfast','-crf','23','-pix_fmt','yuv420p',
+            '-movflags','+faststart','-threads','2',str(out/'session.mp4')],check=True)
+
+
+def name_artifacts(out):
+    """Rename portable artifacts without changing native report/entry bytes."""
+    prefix=artifact_prefix(out)
+    mapping={'session.cast':prefix+'.cast','session.mp4':prefix+'.mp4',
+             'session.gif':prefix+'.gif','report.md':prefix+'-report.md',
+             'result.md':prefix+'-result.md'}
+    plans=out/'plans'
+    for plan in plans.glob('round-*.md'):
+        mapping[str(plan.relative_to(out))]='plans/'+prefix+'-'+plan.name
+    for old,new in mapping.items():
+        source=out/old;target=out/new
+        if source.exists():
+            if target.exists():raise FileExistsError('Refusing to overwrite '+str(target))
+            source.rename(target)
+    gif=out/(prefix+'.gif')
+    if gif.exists() and gif.stat().st_size>=25_000_000:gif.unlink()
+    result=out/(prefix+'-result.md')
+    if result.exists():
+        text=result.read_text()
+        for old,new in sorted(mapping.items(),key=lambda item:len(item[0]),reverse=True):
+            text=text.replace(old,new)
+        if not gif.exists():text=text.replace('[GIF]('+prefix+'.gif) · ','')
+        result.write_text(text)
+    return prefix
 
 
 def run_one(args,mode):
@@ -640,19 +697,21 @@ def run_one(args,mode):
                 cast.unlink();raise RuntimeError('Cast contained key prefix: deleted')
             if cast.exists() and __import__('shutil').which('agg'):
                 sp.run(['agg','--speed','4','--idle-time-limit','2',str(cast),str(out/'session.gif')],check=True)
+                render_video(out)
             render_result(out,summary)
+            name_artifacts(out)
             print(json.dumps({'output':str(out),'summary':summary}),flush=True)
     return summary
 
 
 def main():
     p=argparse.ArgumentParser(description='Recorded real TUI peer tournament; private brief and outputs stay outside git.')
-    p.add_argument('mode',choices=['free','paid','both']);p.add_argument('--out',type=Path,required=True)
+    p.add_argument('mode',choices=['free','paid','both']);p.add_argument('--out',type=Path,required=True,help='Private run root; allocates run-NN-DATE-SHA automatically')
     p.add_argument('--prompt-file',type=Path,required=True);p.add_argument('--offline',action='store_true')
     args=p.parse_args();args.out=args.out.resolve();args.prompt_file=args.prompt_file.resolve()
     if args.out.is_relative_to(ROOT) or args.prompt_file.is_relative_to(ROOT):p.error('Outputs and prompt must be outside the public checkout')
     if not args.prompt_file.is_file():p.error('Prompt file does not exist')
-    for cmd in ('asciinema','tmux','xterm','xdotool','import','tesseract'):
+    for cmd in ('asciinema','agg','ffmpeg','tmux','xterm','xdotool','import','tesseract'):
         if not __import__('shutil').which(cmd):p.error('Required tool missing: '+cmd)
     commit=BASE.run('git','-C',ROOT,'rev-parse','HEAD').strip()
     stamp=ROOT/'target/shoe-tournament-build.txt'
@@ -663,14 +722,16 @@ def main():
         sp.run(['cargo','build','-p','squad-cli','--bin','squad','--example','mock_openrouter'],cwd=ROOT,
                env={**os.environ,'CARGO_BUILD_JOBS':'4'},check=True)
         stamp.write_text(commit+'\n')
+    args.out=allocate_run(args.out,commit)
+    print(json.dumps({'run_directory':str(args.out)}),flush=True)
     summaries=[]
     for mode in (['free','paid'] if args.mode=='both' else [args.mode]):
         summary=run_one(args,mode);summaries.append(summary)
         readme=args.out.parent/'README.md'
         if not readme.exists():
-            readme.write_text('# Recorded tournament regression test\n\nFive models write successive plans and vote on their peers; one entrant is eliminated in each of four default rounds. The private brief and all run artifacts remain outside the public repository. Free models use the wizard ranking among successful zero-price pings. Paid models use five makers and require a conservative estimate under $25.\n\nBuild the checked-out candidate with `CARGO_BUILD_JOBS=4 cargo build -p squad-cli --bin squad --example mock_openrouter`, then run:\n\n```sh\nscripts/shoe-tournament-test.sh both --out /absolute/private/runs/YYYY-MM-DD-SHA --prompt-file /absolute/private/prompt.txt\n```\n\nUse `free` or `paid` for one tier, `--offline` for synthetic rehearsal. Requires tmux, X11 DISPLAY=:1, xterm, xdotool, ImageMagick, Tesseract, asciinema, and optionally agg for GIF. Live credentials are read through `aigate-key openrouter`, stored only in a temporary wizard configuration, and deleted after cleanup. The recording starts at a fresh launch after setup, so no credential input is recorded. Screenshots cover setup. A loopback relay forwards real HTTPS and spaces free completion starts by 3.2 seconds after setup. Any upstream 429 gates subsequent upstream calls for at least 61 seconds, while application deadlines remain active. Queued calls whose clients disconnect are discarded. The relay never records bodies or credentials; sanitized HTTP timings are in network-requests.json. Costs include a key-wide OpenRouter difference whose concurrent usage cannot be excluded. No harness retry loop.\n\n`report.md` is the native saved report; plans and ballots come from the native database. `database.json`, `summary.json`, timeline, screenshots and cast preserve evidence. A complete tournament with brief acknowledgement entries is marked **did not work**. Keep the checkout built while waiting for a fixed candidate.\n\n| Date | Version | Tier | Verdict | Run |\n|---|---|---|---|---|\n')
+            readme.write_text('# Recorded tournament regression test\n\nFive models write successive plans and vote on their peers; one entrant is eliminated in each of four default rounds. The private brief and all run artifacts remain outside the public repository. Free models use the wizard ranking among successful zero-price pings. Paid models use five makers and require a conservative estimate under $25.\n\nThe runner builds the candidate with four Cargo jobs when HEAD changes. Pass the parent directory to --out; it atomically reserves run-NN-DATE-SHA across dates and candidates, using the same number for both tiers. Then run:\n\n```sh\nscripts/shoe-tournament-test.sh both --out /absolute/private/runs --prompt-file /absolute/private/prompt.txt\n```\n\nUse `free` or `paid` for one tier, `--offline` for synthetic rehearsal. Requires tmux, X11 DISPLAY=:1, xterm, xdotool, ImageMagick, Tesseract, asciinema, agg and ffmpeg for portable recordings. Live credentials are read through `aigate-key openrouter`, stored only in a temporary wizard configuration, and deleted after cleanup. The recording starts at a fresh launch after setup, so no credential input is recorded. Screenshots cover setup. A loopback relay forwards real HTTPS and spaces free completion starts by 3.2 seconds after setup. Any upstream 429 gates subsequent upstream calls for at least 61 seconds, while application deadlines remain active. Queued calls whose clients disconnect are discarded. The relay never records bodies or credentials; sanitized HTTP timings are in network-requests.json. Costs include a key-wide OpenRouter difference whose concurrent usage cannot be excluded. No harness retry loop.\n\n`run-NN-TIER-report.md` is the native saved report; plans and ballots come from the native database. `run-NN-TIER.cast`, `.mp4`, and a GIF under 25 MB use the same number. Plan files are `plans/run-NN-TIER-round-R-model.md`; the write-up is `run-NN-TIER-result.md`. `database.json`, `summary.json`, timeline and screenshots preserve evidence. A complete tournament with brief acknowledgement entries is marked **did not work**. Keep the checkout built while waiting for a fixed candidate.\n\n| Date | Version | Tier | Verdict | Run |\n|---|---|---|---|---|\n')
         with readme.open('a') as f:
-            f.write(f"| {__import__('datetime').datetime.now().astimezone().isoformat()} | {summary['product_commit'][:12]} | {mode}{' (offline)' if args.offline else ''} | {summary['verdict']} | [{args.out.name}/{mode}]({args.out.name}/{mode}/result.md) |\n")
+            f.write(f"| {__import__('datetime').datetime.now().astimezone().isoformat()} | {summary['product_commit'][:12]} | {mode}{' (offline)' if args.offline else ''} | {summary['verdict']} | [{args.out.name}/{mode}]({args.out.name}/{mode}/{artifact_prefix(args.out/mode)}-result.md) |\n")
     if any(s['problem'] or (not args.offline and s['verdict']!='worked') for s in summaries):raise SystemExit(1)
 
 if __name__=='__main__':main()
