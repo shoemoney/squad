@@ -192,6 +192,15 @@ pub enum ExecutorRequest {
         work_id: WorkId,
         fence: u64,
     },
+    /// Cumulative cooldown wait observed by this tournament entry attempt.
+    /// The router credits at most 180 seconds, idempotently and durably.
+    CreditRateLimitWait {
+        work_id: WorkId,
+        attempt: u32,
+        fence: u64,
+        epoch: u64,
+        waited_ms: u64,
+    },
     Delta {
         fence: u64,
         epoch: u64,

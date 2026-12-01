@@ -179,3 +179,31 @@ fn champion_answer_trusts_the_stored_label_and_preserves_the_text() {
         assert_eq!(view.champion_answer(), Some(answer));
     }
 }
+
+#[test]
+fn timeout_forfeit_keeps_the_plain_language_reason_in_the_card() {
+    use squad_protocol::*;
+    let mut view = fixture();
+    view.rounds[1].replay = None;
+    let text = "gemini ran out of time after 10 minutes of generation time.";
+    view.apply_payload(&EnvelopePayload::TournamentEntry(TournamentEntry {
+        generation: GenerationIdentity {
+            work_id: WorkId::new(),
+            message_id: MessageId::new(),
+            trigger_event_id: EventId::new(),
+            attempt: 1,
+        },
+        contest_id: ContestId::new(),
+        round: 2,
+        replay: 0,
+        entrant: "gemini".parse().unwrap(),
+        outcome: DebateTurnOutcome::Forfeit {
+            reason_code: ForfeitReason::Timeout,
+            text: Text::new(text).unwrap(),
+        },
+    }));
+    assert_eq!(view.rounds[1].entries[1].text, text);
+    assert_eq!(view.rounds[1].entries[1].status, "forfeit");
+    let (buffer, _) = screen(&view, 100, 40);
+    assert!(self::text(&buffer).contains("ran out of time"));
+}

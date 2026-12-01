@@ -179,6 +179,7 @@ impl<H: CaseExecutors> RuntimeHarness<H> {
                     ExecutorRequest::Claim { work_id }
                     | ExecutorRequest::StartAttempt { work_id, .. }
                     | ExecutorRequest::RenewLease { work_id, .. }
+                    | ExecutorRequest::CreditRateLimitWait { work_id, .. }
                     | ExecutorRequest::Result { work_id, .. }
                     | ExecutorRequest::Failed { work_id, .. } => {
                         self.invocation_work.contains(work_id)

@@ -25,11 +25,6 @@ impl MemberExecutor {
                 } else {
                     constants::DEBATE_TURN_VISIBLE_TOKENS
                 });
-        request.policy = ExecutionPolicy::SingleAttempt(if grant.work.kind == WorkKind::Reply {
-            DeadlineClass::Ordinary
-        } else {
-            DeadlineClass::DebateTurn
-        });
         request
     }
 }
@@ -84,7 +79,7 @@ impl WorkExecutor for MemberExecutor {
             if self.request.model != grant.binding.model.as_str() {
                 return Err(ReaderError::Forbidden);
             }
-            let mut ordinary_deadline = tokio::time::Instant::now()
+            let ordinary_deadline = tokio::time::Instant::now()
                 + std::time::Duration::from_millis(constants::TOTAL_TIMEOUT_MS);
             let mut fallback = None;
             let result = async {
@@ -137,7 +132,7 @@ impl WorkExecutor for MemberExecutor {
                             true,
                         );
                         tokio::pin!(call);
-                        if grant.work.kind == WorkKind::Reply {
+                        if grant.work.kind == WorkKind::Reply && grant.work.round.is_none() {
                             tokio::select! {
                                 biased;
                                 _ = tokio::time::sleep_until(ordinary_deadline) => {
@@ -184,9 +179,7 @@ impl WorkExecutor for MemberExecutor {
                                     input_tokens,
                                 )
                                 .await?;
-                                // The reminder has its own full timeout and accounting identity.
-                                ordinary_deadline = tokio::time::Instant::now()
-                                    + std::time::Duration::from_millis(constants::TOTAL_TIMEOUT_MS);
+                                // A fallback belongs to the new attempt's accounting identity.
                                 if let Some(output) = fallback.as_mut() { output.usage = None; }
                                 continue;
                             }
@@ -258,7 +251,7 @@ impl WorkExecutor for MemberExecutor {
                                 let delay =
                                     std::time::Duration::from_millis(rand::random_range(0..=1000))
                                         .max(retry_after);
-                                if tokio::time::Instant::now() + delay >= ordinary_deadline {
+                                if grant.work.round.is_none() && tokio::time::Instant::now() + delay >= ordinary_deadline {
                                     failed(context, &grant, ErrorCode::PROVIDER_TIMEOUT).await?;
                                     return Err(ReaderError::NotRunnable);
                                 }

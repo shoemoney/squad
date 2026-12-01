@@ -97,7 +97,10 @@ impl TournamentView {
                             }
                             .into();
                         }
-                        DebateTurnOutcome::Forfeit { .. } => slot.status = "forfeit".into(),
+                        DebateTurnOutcome::Forfeit { text, .. } => {
+                            slot.status = "forfeit".into();
+                            slot.text = text.to_string();
+                        }
                     }
                 }
             }

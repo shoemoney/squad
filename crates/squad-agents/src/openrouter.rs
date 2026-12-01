@@ -62,6 +62,7 @@ pub enum DeadlineClass {
     FinalJudge,
     RoundJudge,
     TournamentJudge,
+    TournamentEntry { visible_tokens: u32 },
 }
 impl DeadlineClass {
     fn duration(self) -> Duration {
@@ -72,6 +73,9 @@ impl DeadlineClass {
             Self::FinalJudge => limits::FINAL_JUDGE_DEADLINE_MS,
             Self::RoundJudge => limits::ROUND_JUDGE_DEADLINE_MS,
             Self::TournamentJudge => limits::TOURNAMENT_JUDGE_DEADLINE_MS,
+            Self::TournamentEntry { visible_tokens } => {
+                crate::agents::tournament::generation_timeout_ms(visible_tokens)
+            }
         })
     }
 }
@@ -212,6 +216,10 @@ pub enum StreamEvent {
     Usage {
         attempt: u8,
         usage: Usage,
+    },
+    /// Cumulative actual cooldown time credited to this tournament attempt.
+    RateLimitWait {
+        elapsed_ms: u64,
     },
     RetryAfter {
         delay: Duration,
@@ -614,7 +622,8 @@ impl OpenRouterClient {
         self.stream_until(request, cancel, None)
     }
 
-    /// A router deadline can shorten, but never extend, the constant deadline.
+    /// The router can shorten the generation budget. Tournament cooldown time
+    /// extends that budget only by actual waiting, capped at 180 seconds.
     pub fn stream_until(
         &self,
         request: ChatRequest,
@@ -632,7 +641,9 @@ impl OpenRouterClient {
                 ExecutionPolicy::SingleAttempt(class) => (1, class),
             };
             let constant_deadline = Instant::now() + class.duration();
-            let deadline = authorized_deadline.map_or(constant_deadline, |limit| limit.min(constant_deadline));
+            let mut deadline = authorized_deadline.map_or(constant_deadline, |limit| limit.min(constant_deadline));
+            let credit_waits = matches!(class, DeadlineClass::TournamentEntry { .. });
+            let mut credited_wait_ms = 0_u64;
             let mut attempt = 1;
             let mut rate_retries = 0;
             loop {
@@ -640,7 +651,52 @@ impl OpenRouterClient {
                     yield StreamEvent::AttemptFailed { attempt, error: TransportError::Cancelled }; return;
                 }
                 let key = (this.endpoint.to_string(), request.model.clone());
-                if let Err(error) = rate_limit::wait(&key, &cancel, rate_retries.max(1), deadline).await {
+                let wait_result = if credit_waits {
+                    // Credit only actual time in the shared model cooldown. Periodic
+                    // reports keep the durable router deadline current during a long
+                    // wait; cumulative reports are safe to replay. Generation, HTTP
+                    // latency and other work never receive this extension.
+                    let began = Instant::now();
+                    let prior_wait_ms = credited_wait_ms;
+                    // This is the same final bound the stream can reach after
+                    // consuming all remaining cooldown credit.
+                    let wait_limit = deadline + Duration::from_millis(180_000 - credited_wait_ms);
+                    let wait = rate_limit::wait(&key, &cancel, rate_retries.max(1), wait_limit);
+                    tokio::pin!(wait);
+                    if let std::task::Poll::Ready(result) = futures::poll!(wait.as_mut()) {
+                        // No cooldown was awaited: do not credit scheduling or CPU time.
+                        result
+                    } else {
+                        let remaining = deadline.saturating_duration_since(Instant::now());
+                        if remaining.is_zero() {
+                            yield StreamEvent::AttemptFailed { attempt, error: TransportError::Deadline }; return;
+                        }
+                        let report_every = Duration::from_secs(10).min(remaining / 2).max(Duration::from_millis(1));
+                        let mut tick = tokio::time::interval_at(Instant::now() + report_every, report_every);
+                        tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+                        // Set both timer deadlines before publishing the wait observation.
+                        yield StreamEvent::RateLimitWait { elapsed_ms: credited_wait_ms };
+                        loop {
+                            let result = tokio::select! {
+                                biased;
+                                result = &mut wait => Some(result),
+                                _ = tick.tick() => None,
+                            };
+                            if !matches!(result, Some(Err(TransportError::Cancelled))) {
+                                let elapsed = (began.elapsed().as_millis().min(180_000) as u64 + prior_wait_ms).min(180_000);
+                                if elapsed > credited_wait_ms {
+                                    deadline += Duration::from_millis(elapsed - credited_wait_ms);
+                                    credited_wait_ms = elapsed;
+                                    yield StreamEvent::RateLimitWait { elapsed_ms: credited_wait_ms };
+                                }
+                            }
+                            if let Some(result) = result { break result; }
+                        }
+                    }
+                } else {
+                    rate_limit::wait(&key, &cancel, rate_retries.max(1), deadline).await
+                };
+                if let Err(error) = wait_result {
                     yield StreamEvent::AttemptFailed { attempt, error }; return;
                 }
                 yield StreamEvent::AttemptStarted { attempt };

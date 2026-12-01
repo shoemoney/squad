@@ -1587,11 +1587,11 @@ impl Respond for ReminderAnswers {
         if !reminder {
             match self.case {
                 ReminderCase::SlowFirst => {
-                    // Reproduce the durable state of a call that consumed 250 s
-                    // of its 300 s deadline, without a wall-clock sleep.
+                    // Reproduce the durable state of a call that consumed 550 s
+                    // of its 600 s deadline, without a wall-clock sleep.
                     let now = chrono::Utc::now();
                     db.execute("UPDATE work SET execution_deadline=? WHERE round=2 AND kind='reply' AND work_id IN (SELECT work_id FROM attempts WHERE model=?)", rusqlite::params![(now + chrono::Duration::seconds(50)).to_rfc3339(), model]).unwrap();
-                    db.execute("UPDATE attempts SET started_at=? WHERE model=? AND work_id IN (SELECT work_id FROM work WHERE round=2 AND kind='reply')", rusqlite::params![(now - chrono::Duration::seconds(250)).to_rfc3339(), model]).unwrap();
+                    db.execute("UPDATE attempts SET started_at=? WHERE model=? AND work_id IN (SELECT work_id FROM work WHERE round=2 AND kind='reply')", rusqlite::params![(now - chrono::Duration::seconds(550)).to_rfc3339(), model]).unwrap();
                 }
                 ReminderCase::Refused => {
                     // Missing prices must refuse admission before a second call.
@@ -1610,7 +1610,7 @@ impl Respond for ReminderAnswers {
             let deadline = chrono::DateTime::parse_from_rfc3339(&deadline).unwrap();
             assert!(
                 deadline.with_timezone(&chrono::Utc)
-                    > chrono::Utc::now() + chrono::Duration::seconds(290)
+                    > chrono::Utc::now() + chrono::Duration::seconds(590)
             );
         }
         if matches!(self.case, ReminderCase::ProviderFailure) {
@@ -1675,7 +1675,7 @@ async fn check_real_router_reminder(case: ReminderCase) {
             let deadline = chrono::DateTime::parse_from_rfc3339(&deadline).unwrap();
             let ended = chrono::DateTime::parse_from_rfc3339(&ended).unwrap();
             assert!(
-                deadline - ended > chrono::Duration::seconds(290),
+                deadline - ended > chrono::Duration::seconds(590),
                 "refusal must retain fresh finalization time"
             );
         }

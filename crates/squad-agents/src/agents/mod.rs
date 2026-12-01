@@ -115,6 +115,12 @@ pub async fn stream_attempt(
         WorkKind::GrillQuestion | WorkKind::GrillAnswer | WorkKind::GrillRebuild => {
             DeadlineClass::DebateTurn
         }
+        WorkKind::Reply if grant.work.round.is_some() => DeadlineClass::TournamentEntry {
+            visible_tokens: grant
+                .work
+                .max_output_tokens
+                .unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS),
+        },
         WorkKind::Reply => DeadlineClass::Ordinary,
         WorkKind::ProbeExplain | WorkKind::ProbeCheck | WorkKind::ProbePredict => {
             DeadlineClass::DebateTurn
@@ -198,6 +204,20 @@ pub async fn stream_attempt(
                 account.record.provider_metadata.extend(fields);
             }
             StreamEvent::Usage { usage, .. } => account.usage(&usage),
+            StreamEvent::RateLimitWait { elapsed_ms } => {
+                acknowledged(
+                    context
+                        .submit
+                        .submit(ExecutorRequest::CreditRateLimitWait {
+                            work_id: grant.work.work_id,
+                            attempt: grant.work.attempt,
+                            fence: grant.fence,
+                            epoch: grant.epoch,
+                            waited_ms: elapsed_ms,
+                        })
+                        .await,
+                )?;
+            }
             StreamEvent::RetryAfter { delay } => retry_after = Some(delay),
             StreamEvent::Delta { text, .. } => {
                 if forward_deltas {

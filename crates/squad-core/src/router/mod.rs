@@ -619,6 +619,21 @@ impl Router {
                 input_tokens,
                 max,
             ),
+            ExecutorRequest::CreditRateLimitWait {
+                work_id,
+                attempt,
+                fence,
+                epoch,
+                waited_ms,
+            } => executor::credit_rate_limit_wait(
+                &self.store,
+                owner,
+                work_id,
+                attempt,
+                fence,
+                epoch,
+                waited_ms,
+            ),
             ExecutorRequest::Account { epoch, record, .. } => {
                 executor::account(&self.store, owner, epoch, record, max)
             }
