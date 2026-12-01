@@ -1,15 +1,15 @@
  SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
 Free models: no charge
-ernie · FREE         │  2. flint · 8/10 · Strong proposal; add measurable validation.
-idle W0 L0           │  3. ultra · 8/10 · Strong proposal; add measurable validation.
-n/a tok · n/a        │  4. lightning · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+ernie · FREE         │  2. super · 8/10 · Strong proposal; add measurable validation.
+idle W0 L0           │  3. ernie · 8/10 · Strong proposal; add measurable validation.
+n/a tok · n/a        │  4. nano · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
 super · FREE         │  Accepted ranking · round 7 · replay 0
-idle W0 L0           │  1. ernie · 8/10 · Strong proposal; add measurable validation.
-n/a tok · n/a        │  2. ultra · 8/10 · Strong proposal; add measurable validation.
-ultra · FREE         │  3. flint · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+idle W0 L0           │  1. super · 8/10 · Strong proposal; add measurable validation.
+n/a tok · n/a        │  2. ernie · 8/10 · Strong proposal; add measurable validation.
+ultra · FREE         │  3. ultra · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
 idle W0 L0           │  Accepted ranking · round 8 · replay 0
-n/a tok · n/a        │  1. ernie · 8/10 · Strong proposal; add measurable validation.
-lightning · FREE     │  2. ultra · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
+n/a tok · n/a        │  1. super · 8/10 · Strong proposal; add measurable validation.
+lightning · FREE     │  2. ernie · 8/10 · Strong proposal; add measurable validation. · ELIMINATED
 idle W0 L0
 n/a tok · n/a        │  Complete
 gemma · FREE         │  reported

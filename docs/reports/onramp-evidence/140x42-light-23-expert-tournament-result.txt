@@ -11,14 +11,14 @@ idle W0 L0           │  Champion: @gemma_26b
 n/a tok · n/a        │  Champion's final answer: Reply from gemma_26b.
 lightning · FREE     │  Final placements
 idle W0 L0           │  1. @gemma_26b
-n/a tok · n/a        │  2. @ernie
+n/a tok · n/a        │  2. @flint
 gemma · FREE         │  3. @lightning
-idle W0 L0           │  4. @gemma
-n/a tok · n/a        │  5. @ultra
-particle · FREE      │  6. @flint
-idle W0 L0           │  7. @super
-n/a tok · n/a        │  8. @nano
-flint · FREE         │  9. @particle
+idle W0 L0           │  4. @nano
+n/a tok · n/a        │  5. @super
+particle · FREE      │  6. @ernie
+idle W0 L0           │  7. @particle
+n/a tok · n/a        │  8. @gemma
+flint · FREE         │  9. @ultra
 idle W0 L0           │  /save · /export tournament · F7 details
 n/a tok · n/a
 nano · FREE

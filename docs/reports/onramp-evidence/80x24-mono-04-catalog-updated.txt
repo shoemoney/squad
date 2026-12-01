@@ -1,7 +1,7 @@
 ┏ Squad setup · 2 of 3 · Checking which models answer ━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃                                    SQUAD                                     ┃
 ┃                                                                              ┃
-┃ Asking each model for a one-word reply…  0 of 10 · 0.3s                      ┃
+┃ Asking each model for a one-word reply…  0 of 10 · 0.2s                      ┃
 ┃                                                                              ┃
 ┃ Downloaded the latest model list and descriptions.                           ┃
 ┃                                                                              ┃

@@ -6,20 +6,20 @@ idle W0 L0           ▌  Reply from ultra.
 super · FREE         ▌lightning · complete
 idle W0 L0           ▌  Reply from lightning.
 28 tok · $0.000      ▌
-ultra · FREE         ▌gemma · complete
-idle W0 L0           ▌  Reply from gemma.
-28 tok · $0.000      ▌
-lightning · FREE     ▌particle · complete
+ultra · FREE         ▌particle · complete
 idle W0 L0           ▌  Reply from particle.
 28 tok · $0.000      ▌
-gemma · FREE         ▌flint · complete
+lightning · FREE     ▌flint · complete
 idle W0 L0           ▌  Reply from flint.
 28 tok · $0.000      ▌
-particle · FREE      ▌nano · complete
+gemma · FREE         ▌nano · complete
 idle W0 L0           ▌  Reply from nano.
 28 tok · $0.000      ▌
-flint · FREE         ▌gemma_26b · complete
+particle · FREE      ▌gemma_26b · complete
 idle W0 L0           ▌  Reply from gemma_26b.
+28 tok · $0.000      ▌
+flint · FREE         ▌gemma · complete
+idle W0 L0           ▌  Reply from gemma.
 28 tok · $0.000      ▌
 nano · FREE          │CHOOSE YOUR DEBATE BROS
 idle W0 L0           │Select: @ernie @super · names only · Esc to cancel

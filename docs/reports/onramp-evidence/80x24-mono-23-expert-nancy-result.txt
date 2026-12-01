@@ -10,9 +10,9 @@ lightning · FREE │
 idle W0 L0       │1 failure reason remains. Review the findings before using the
 gemma · FREE     │revised plan.
 idle W0 L0       │Saved report:
-particle · FREE  │/tmp/squad-onramp-fdvgwhlp/case-105/data/sessions/01a231fb-d20
-idle W0 L0       │4-7718-96c4-fcdbf897dcdf/results/01a231fb-f0bc-7636-a579-4c262
-flint · FREE     │b6d3107-nancy.md
+particle · FREE  │/tmp/squad-onramp-zkcx1bzp/case-105/data/sessions/01a2322b-198
+idle W0 L0       │6-76b7-b4a0-95d1f5b5644c/results/01a2322b-33fd-7685-8e30-22207
+flint · FREE     │51deb2d-nancy.md
 idle W0 L0       │Next: > /save keep result · /export negative_nancy full
 nano · FREE      │evidence · /quit leave
 idle W0 L0       │  /save · /export negative_nancy · F7 details
@@ -20,5 +20,5 @@ idle W0 L0       │  /save · /export negative_nancy · F7 details
 negative_nancy · Complete · 1 failure reason remains. Review the findings…
 /save · /export negative_nancy · F7 details · Esc dismiss
 negative nancy · Complete
->[r]ematch  [q]uit
+>[b]low it up  [n]ancy  [p]atch  [f]orge  [d]PRD  [r]ematch  [a]sk  [q]uit
 free · Enter choose · Esc leave · $/@/F1 prompt

@@ -1,5 +1,5 @@
 {
-  "source_head": "56d03027926228412e03e09ca43be777f410c1da",
+  "source_head": "e5d132cfcfc59dbc78d8d393c630084d2c0753d8",
   "branch": "integration/v0.8.0",
   "stage_one": {
     "source": "41276b3e",
@@ -11,9 +11,9 @@
   },
   "final_gate": {
     "exit": 0,
-    "passed": 2668,
+    "passed": 2671,
     "failed": 0,
-    "ignored": 14,
+    "ignored": 15,
     "summary_groups": 374
   },
   "build_jobs": 6,
@@ -51,10 +51,13 @@
       "xterm_reaped": true
     }
   },
-  "cargo_clean": {
+  "previous_guided_source": "56d03027926228412e03e09ca43be777f410c1da",
+  "previous_guided_gate": {
     "exit": 0,
-    "target": "this worktree target directory",
-    "removed_files": 16638,
-    "removed_gib": 30.0
-  }
+    "passed": 2668,
+    "failed": 0,
+    "ignored": 14,
+    "summary_groups": 374
+  },
+  "memory_verification": "memory-verification.json"
 }

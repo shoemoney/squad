@@ -1,25 +1,25 @@
  SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
 Free models: no charge
-ernie · FREE         │- @ultra, after revision round 1: The supplied plan does not bound demand or prove its release checks under load.
-idle W0 L0           │- @ernie, after revision round 1: The supplied plan does not bound demand or prove its release checks under load.
+ernie · FREE         │- @flint, after revision round 1: The supplied plan does not bound demand or prove its release checks under load.
+idle W0 L0           │- @gemma, after revision round 1: The supplied plan does not bound demand or prove its release checks under load.
 n/a tok · n/a        │- @particle, after revision round 2: The supplied plan does not bound demand or prove its release checks under load.
-super · FREE         │- @gemma_26b, after revision round 2: The supplied plan does not bound demand or prove its release checks under load.
-idle W0 L0           │- @nano, after revision round 2: The supplied plan does not bound demand or prove its release checks under load.
-n/a tok · n/a        │- @gemma, after revision round 2: The supplied plan does not bound demand or prove its release checks under load.
-ultra · FREE         │- @lightning, after revision round 2: The supplied plan does not bound demand or prove its release checks under load.
+super · FREE         │- @ultra, after revision round 2: The supplied plan does not bound demand or prove its release checks under load.
 idle W0 L0           │- @super, after revision round 2: The supplied plan does not bound demand or prove its release checks under load.
-n/a tok · n/a        │- @flint, after revision round 2: The supplied plan does not bound demand or prove its release checks under load.
-lightning · FREE     │- @ultra, after revision round 2: The supplied plan does not bound demand or prove its release checks under load.
+n/a tok · n/a        │- @nano, after revision round 2: The supplied plan does not bound demand or prove its release checks under load.
+ultra · FREE         │- @lightning, after revision round 2: The supplied plan does not bound demand or prove its release checks under load.
+idle W0 L0           │- @flint, after revision round 2: The supplied plan does not bound demand or prove its release checks under load.
+n/a tok · n/a        │- @gemma, after revision round 2: The supplied plan does not bound demand or prove its release checks under load.
+lightning · FREE     │- @gemma_26b, after revision round 2: The supplied plan does not bound demand or prove its release checks under load.
 idle W0 L0           │- @ernie, after revision round 2: The supplied plan does not bound demand or prove its release checks under load.
-n/a tok · n/a        │- @gemma, after revision round 3: The supplied plan does not bound demand or prove its release checks under load.
-gemma · FREE         │- @flint, after revision round 3: The supplied plan does not bound demand or prove its release checks under load.
-idle W0 L0           │- @gemma_26b, after revision round 3: The supplied plan does not bound demand or prove its release checks under load.
 n/a tok · n/a        │- @nano, after revision round 3: The supplied plan does not bound demand or prove its release checks under load.
-particle · FREE      │- @lightning, after revision round 3: The supplied plan does not bound demand or prove its release checks under load.
-idle W0 L0           │- @super, after revision round 3: The supplied plan does not bound demand or prove its release checks under load.
-n/a tok · n/a        │- @ernie, after revision round 3: The supplied plan does not bound demand or prove its release checks under load.
-flint · FREE         │- @ultra, after revision round 3: The supplied plan does not bound demand or prove its release checks under load.
-idle W0 L0           │- @particle, after revision round 3: The supplied plan does not bound demand or prove its release checks under load.
+gemma · FREE         │- @super, after revision round 3: The supplied plan does not bound demand or prove its release checks under load.
+idle W0 L0           │- @ultra, after revision round 3: The supplied plan does not bound demand or prove its release checks under load.
+n/a tok · n/a        │- @gemma, after revision round 3: The supplied plan does not bound demand or prove its release checks under load.
+particle · FREE      │- @particle, after revision round 3: The supplied plan does not bound demand or prove its release checks under load.
+idle W0 L0           │- @flint, after revision round 3: The supplied plan does not bound demand or prove its release checks under load.
+n/a tok · n/a        │- @lightning, after revision round 3: The supplied plan does not bound demand or prove its release checks under load.
+flint · FREE         │- @gemma_26b, after revision round 3: The supplied plan does not bound demand or prove its release checks under load.
+idle W0 L0           │- @ernie, after revision round 3: The supplied plan does not bound demand or prove its release checks under load.
 n/a tok · n/a        │
 nano · FREE          │REVISED PLAN
 idle W0 L0           │
@@ -30,13 +30,13 @@ n/a tok · n/a        │- R1 · addressed: The full revision now requires an ex
                      │
                      │1 failure reason remains. Review the findings before using the revised plan.
                      │Saved report:
-                     │/tmp/squad-onramp-fdvgwhlp/case-210/data/sessions/01a23200-ec4b-74d1-a23d-b321499278e6/results/01a23201-0e3e-70be-a455
-                     │-931b79688877-nancy.md
+                     │/tmp/squad-onramp-zkcx1bzp/case-210/data/sessions/01a2322f-dee8-7719-83ad-8da7a6fb61f8/results/01a2322f-fc0e-71c3-8d9d
+                     │-cf2e2d9151a1-nancy.md
                      │Next: > /save keep result · /export negative_nancy full evidence · /quit leave
                      │  /save · /export negative_nancy · F7 details
 
 negative_nancy · Complete · 1 failure reason remains. Review the findings before using the revised plan.
 /save · /export negative_nancy · F7 details · Esc dismiss
 negative nancy · Complete
->[r]ematch  [q]uit
+>[b]low it up  [n]ancy  [p]atch  [f]orge  [d]PRD  [r]ematch  [a]sk  [q]uit
 free · Enter choose · Esc leave · $/@/F1 prompt

@@ -1,5 +1,5 @@
 {
-  "source": "56d03027",
+  "source": "e5d132cfcfc59dbc78d8d393c630084d2c0753d8",
   "size": "80x24",
   "themes": [
     "dark",
@@ -24,5 +24,5 @@
     "23-guided-nancy-result"
   ],
   "individual_pngs_reviewed": 45,
-  "result": "All options, selection markers, prices and escape controls are visible; no remaining clipping found."
+  "result": "All 45 regenerated narrow images viewed in 15 three-theme sheets. Choices, selection markers, prices, help and exit controls remain visible; no new clipping or style regression found."
 }

@@ -13,7 +13,7 @@
 ┃   [ ] claude         PAID ○ needs credits    strong general reasoning        ┃
 ┃   [ ] fable          PAID ○ needs credits    built for coding                ┃
 ┃ super  nvidia/nemotron-3.5-super-vl:free                                     ┃
-┃ reads images and video. Answered in 367 ms.                                  ┃
+┃ reads images and video. Answered in 360 ms.                                  ┃
 ┃ Selected 2 of 12 (maximum 12)                           showing 1–11 of 16 ▼ ┃
 ┃ Using free models. Have fun, but they are limited and not reliable.          ┃
 ┃ Chat works with two. Tournaments need three entrants;                        ┃

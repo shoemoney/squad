@@ -10,9 +10,9 @@ lightning · FREE │
 idle W0 L0       │1 failure reason remains. Review the findings before using the
 gemma · FREE     │revised plan.
 idle W0 L0       │Saved report:
-particle · FREE  │/tmp/squad-onramp-fdvgwhlp/case-101/data/sessions/01a231fb-418
-idle W0 L0       │d-70bd-9df0-d763247107b2/results/01a231fb-60f7-75ef-aad4-68859
-flint · FREE     │98399de-nancy.md
+particle · FREE  │/tmp/squad-onramp-zkcx1bzp/case-101/data/sessions/01a2322a-a31
+idle W0 L0       │2-733b-b871-70cebdad77ac/results/01a2322a-bd05-75f1-b71e-413e6
+flint · FREE     │de26646-nancy.md
 idle W0 L0       │Next: > /save keep result · /export negative_nancy full
 nano · FREE      │evidence · /quit leave
 idle W0 L0       │  /save · /export negative_nancy · F7 details

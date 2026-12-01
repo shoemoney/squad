@@ -14,7 +14,7 @@
 ┃   [ ] muse           PAID ✓ ok               open model, creative writing    ┃
 ┃ > [ ] perplexity     PAID ✓ ok               searches the web                ┃
 ┃ perplexity  perplexity/sonar-pro-search                                      ┃
-┃ searches the web. Answered in 365 ms.                                        ┃
+┃ searches the web. Answered in 357 ms.                                        ┃
 ┃ Selected 9 of 12 (maximum 12)                           showing 4–16 of 16 ▲ ┃
 ┃ Debate judge: ernie (FREE)                                                   ┃
 ┃ Using free models. Have fun, but they are limited and not reliable.          ┃
