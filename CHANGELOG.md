@@ -6,6 +6,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
+- Fix macOS terminal-loss detection during startup and preserve interrupted work for recovery. Exercise hangups without relying on a kernel signal, assert wizard saves at the native macOS path, and fix BSD chmod usage in the offline launcher.
+
 ## [0.7.0] - 2026-12-01
 
 Squad now starts you on a free path. With no key it walks you through getting one, checks every model before the room opens, and picks free models that actually answer. It also gains a live catalog of free models, a peer-voted tournament, an in-room session picker, ordinary questions over MCP, and a fix for the vanished-terminal problem that was the known issue in 0.6.0.
