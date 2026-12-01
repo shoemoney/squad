@@ -7,14 +7,14 @@ ultra · FREE         │  Round 8 · @ultra
 idle W0 L1           │  CURRENT_TURN_nvidia/nemotron-3-ultra-550b-a55b:free
 28 tok · $0.000      │  Round 8 · @super
                      │  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
-                     │  Round 9 · @ultra
-                     │  CURRENT_TURN_nvidia/nemotron-3-ultra-550b-a55b:free
                      │  Round 9 · @super
                      │  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
-                     │  Round 10 · @ultra
+                     │  Round 9 · @ultra
                      │  CURRENT_TURN_nvidia/nemotron-3-ultra-550b-a55b:free
                      │  Round 10 · @super
                      │  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
+                     │  Round 10 · @ultra
+                     │  CURRENT_TURN_nvidia/nemotron-3-ultra-550b-a55b:free
                      │  /save · /export debate · F7 details
 
                      │▾ Accepted verdict · @judge · baidu/ernie-5.5-flash-preview:free

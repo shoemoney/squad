@@ -2,7 +2,7 @@
 Free models: no charge
 lightning · FREE     ╭ Start here ──────────────────────────────────────────────────────────────╮
 idle W0 L0           │ Key and members saved to                                                 │
-n/a tok · n/a        │ /tmp/squad-onramp-j7q8e8d9/case-43/settings.conf. Only you can read it.  │
+n/a tok · n/a        │ /tmp/squad-onramp-sgvzc2rv/case-43/settings.conf. Only you can read it.  │
                      │ Ask everyone: @all <question>                                            │
                      │ Ask one: @lightning …                                                    │
                      │ Run a contest: type $ to see 18 modes                                    │

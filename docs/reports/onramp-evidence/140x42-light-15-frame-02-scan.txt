@@ -1,42 +1,42 @@
-┏ Squad setup · 3 of 3 · Choose models ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ FREE  no cost; limited and not always reliable                                                                                           ┃
-┃ > [x] ernie          FREE ✓ ok            smartest free one                                                                              ┃
-┃   [x] super          FREE ✓ ok            reads images and video                                                                         ┃
-┃   [x] ultra          FREE ✓ ok            big open model, popular                                                                        ┃
-┃   [x] lightning      FREE ✓ ok            open model, fast                                                                               ┃
-┃   [x] gemma          FREE ✓ ok            Google open model, good chat                                                                   ┃
-┃   [x] particle       FREE ✓ ok            new, quick, lightly tested                                                                     ┃
-┃   [x] flint          FREE ✓ ok            built for coding                                                                               ┃
-┃   [x] nano           FREE ✓ ok            open model, small and fast                                                                     ┃
-┃   [x] gemma_26b      FREE ✓ ok            open model, smart                                                                              ┃
-┃ PAID  need credits on your OpenRouter account                                                                                            ┃
-┃   [ ] claude         PAID ○ needs credits strong general reasoning                                                                       ┃
-┃   [ ] fable          PAID ○ needs credits built for coding                                                                               ┃
-┃   [ ] openai         PAID ○ needs credits general chat and reasoning                                                                     ┃
-┃   [ ] gemini         PAID ○ needs credits reads images, quick replies                                                                    ┃
-┃   [ ] grok           PAID ○ needs credits general chat and reasoning                                                                     ┃
-┃   [ ] muse           PAID ○ needs credits open model, creative writing                                                                   ┃
-┃   [ ] perplexity     PAID ○ needs credits searches the web                                                                               ┃
+┏ Squad setup · 2 of 3 · Checking which models answer ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃                                                        ___  ___  _   _  _   ___                                                          ┃
+┃                                                       / __|/ _ \| | | |/_\ |   \                                                         ┃
+┃                                                       \__ \ (_) | |_| / _ \| |) |                                                        ┃
+┃                                                       |___/\__\_\\___/_/ \_\___/                                                         ┃
 ┃                                                                                                                                          ┃
+┃ Asking each model for a one-word reply…  0 of 10 · 0.7s                                                                                  ┃
 ┃                                                                                                                                          ┃
+┃ Updated model list (OpenRouter) and Squad's notes (Squad repo on GitHub).                                                                ┃
 ┃                                                                                                                                          ┃
-┃                                                                                                                                          ┃
-┃                                                                                                                                          ┃
-┃                                                                                                                                          ┃
-┃                                                                                                                                          ┃
-┃                                                                                                                                          ┃
-┃                                                                                                                                          ┃
-┃                                                                                                                                          ┃
-┃                                                                                                                                          ┃
-┃                                                                                                                                          ┃
-┃                                                                                                                                          ┃
-┃                                                                                                                                          ┃
-┃                                                                                                                                          ┃
-┃ ernie  baidu/ernie-5.5-flash-preview:free                                                                                                ┃
-┃ smartest free one. Answered in 1223 ms.                                                                                                  ┃
-┃ Selected 9 of 12 (maximum 12)                                                                                                            ┃
-┃ Debate judge: ernie (FREE)                                                                                                               ┃
+┃   [ ] ernie          FREE · waiting for an answer                                                                                        ┃
+┃   [ ] super          FREE · waiting for an answer                                                                                        ┃
+┃   [ ] ultra          FREE · waiting for an answer                                                                                        ┃
+┃   [ ] lightning      FREE · waiting for an answer                                                                                        ┃
+┃   [ ] gemma          FREE · waiting for an answer                                                                                        ┃
+┃   [ ] particle       FREE · waiting for an answer                                                                                        ┃
+┃   [ ] flint          FREE · waiting for an answer                                                                                        ┃
+┃   [ ] nano           FREE · waiting for an answer                                                                                        ┃
+┃   [ ] gemma_26b      FREE · waiting for an answer                                                                                        ┃
+┃   [ ] judge          FREE · waiting for an answer                                                                                        ┃
 ┃ Using free models. Have fun, but they are limited and not reliable.                                                                      ┃
 ┃                                                                                                                                          ┃
-┃ ↑/↓ Move · Space Tick · f All free · Enter Save and open · r Retry scan · Esc Back · q Quit · ? Help                                     ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃ Esc Quit · ? Help                                                                                                                        ┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
