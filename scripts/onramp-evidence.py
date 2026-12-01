@@ -462,7 +462,7 @@ def matrix(c, size, theme, full):
     c.submit(capture=True)
     c.wait(lambda t: 'Asking each model' in t and 'waiting' in t)
     text = c.shot('05-ping-progress', stable=False)
-    c.shot('04-catalog-updated', reached='disabled' not in text.lower() and ('Fetched' in text or 'Updated' in text),
+    c.shot('04-catalog-updated', reached='disabled' not in text.lower() and 'Downloaded the latest model list and descriptions.' in text,
            reason='Custom offline provider selects local catalog; no successful remote update shown.' if 'disabled' in text.lower() else '', stable=False)
     c.shot('15-frame-02-scan', stable=False)
     c.picker()
