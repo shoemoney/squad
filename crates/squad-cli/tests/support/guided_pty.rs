@@ -282,8 +282,10 @@ async fn guided_and_expert_pty_short_prd_path_survives_quit_and_resume() {
         pty.send(b"Design a bounded offline marketplace\r");
         pty.wait_for("participants", |s| s.contains("Who takes part"));
         pty.send(b"\r");
-        pty.wait_for("tournament has PRD option", |s| {
-            s.contains("Congratulations!") && s.contains("[w]")
+        // Result actions become available after the asynchronous save finishes.
+        // The first menu frame can precede that acknowledgement.
+        pty.wait_for("saved tournament has PRD option", |s| {
+            s.contains("Congratulations!") && s.contains("Saved to") && s.contains("[w]")
         });
         pty.send(b"w");
         pty.wait_for("PRD confirmation", |s| {
