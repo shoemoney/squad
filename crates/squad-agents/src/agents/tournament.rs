@@ -121,8 +121,14 @@ pub fn is_non_answer(text: &str, previous: Option<&str>) -> bool {
     let concrete = ["milestone 1", "phase 1:", "week 1:", "- [ ]", "```"]
         .iter()
         .any(|phrase| text.contains(phrase));
-    let answer_before_deferral = text
-        .find("1. ")
+    let numbered_answer = text.match_indices("1. ").find_map(|(at, _)| {
+        text[..at]
+            .rsplit('\n')
+            .next()
+            .is_some_and(|prefix| prefix.trim().is_empty())
+            .then_some(at)
+    });
+    let answer_before_deferral = numbered_answer
         .zip(future)
         .is_some_and(|(answer, future)| answer < future);
     future.is_some() && acknowledgement && !concrete && !answer_before_deferral
@@ -171,6 +177,11 @@ mod tests {
             "Feedback acknowledged. ".repeat(80)
         );
         assert!(is_non_answer(&numbered_promise, Some(&previous)));
+        let round_notice = format!(
+            "Received the result for round 1. I will revise the plan when the next prompt arrives. {}",
+            "Feedback acknowledged. ".repeat(80)
+        );
+        assert!(is_non_answer(&round_notice, Some(&previous)));
         assert!(!is_non_answer(
             "1. Print errors to stderr. 2. Exit nonzero. I will refine this when the next prompt arrives.",
             Some(&previous)
