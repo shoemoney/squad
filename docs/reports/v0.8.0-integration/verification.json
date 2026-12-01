@@ -50,5 +50,11 @@
       "fixture_exit": -15,
       "xterm_reaped": true
     }
+  },
+  "cargo_clean": {
+    "exit": 0,
+    "target": "this worktree target directory",
+    "removed_files": 16638,
+    "removed_gib": 30.0
   }
 }

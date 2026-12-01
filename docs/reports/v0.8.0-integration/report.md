@@ -136,3 +136,5 @@ ernie · FREE     >[p]lan  [b]reak  [c]hat  ·  $ lists every mode
 ```
 
 Grill remains available in the Break door and through `$grill`. It is omitted from the saved-result follow-up menu because its direct entry requires a stored member reply, rather than an arbitrary saved plan. No remaining defect was found in the new captured flows. Release review and live provider recordings remain with the release orchestrator.
+
+After all verification and evidence work finished, `cargo clean --target-dir target` removed 16,638 files (30.0 GiB) from this worktree. [Cleanup output](cargo-clean.txt).
