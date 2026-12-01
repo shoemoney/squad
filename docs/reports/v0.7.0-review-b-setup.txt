@@ -1,18 +1,16 @@
 Squad v0.7.0-rc3 review B: setup, startup and labels
 
-Status: M2 and should-fix items 1, 2, 3 and 5 are fixed. Item 4 is partial:
-the unknown-cost banner is fixed, but the reply-counter caller remains in the
-explicitly excluded ui.rs. The pending patch is supplied separately and has
-not been applied. No finding was rejected as a false positive.
+Status: M2 and all five should-fix items are fixed. Every finding was verified;
+none was rejected as a false positive. The ui.rs caller change was applied
+under the explicit scope authorization, and the handoff patch was removed.
 
 Branch: fix/v0.7.0-review-b-setup
-Rust source tested: 3a4ca91dc5518dfb768065c27e8b097676dfa0e9
-Evidence source (adds the corrected capture selector):
-700b0f6d38e3fe282f277c90dafc02c66f22627b
+Rust source tested: 1bad29dff44b6b62d177f7e90f38756b1036acb4
+Evidence source: 1bad29dff44b6b62d177f7e90f38756b1036acb4
 
 Findings and evidence
 
-M2 FIXED. Paid-price metadata now races the setup event reader through
+M2 FIXED. Paid-price metadata races the setup event reader through
 catalog_until_quit and is bounded by catalog::FETCH_TIMEOUT (three seconds).
 A stalled loopback server regression requires Esc and q to return within
 500 ms and verifies the timeout fallback. Consent still offers free or paid
@@ -30,27 +28,26 @@ badge; unresolved failures remain untagged. The regression starts with a :free
 slug, verifies no initial price tag, then supplies a nonzero request fee and
 requires PAID with no FREE claim. The real PTY progress test still requires
 the fast seat and judge to finish before the slow seat; its slow waiting row
-now explicitly forbids FREE and PAID before resolution.
+explicitly forbids FREE and PAID before resolution.
 
 3 FIXED. Updated status retains which sources were fetched. A deterministic
 cache test covers both, models only, notes only and neither. Rejected notes
-now explain the failure on screen, including the 512-entry limit. The capture
+explain the failure on screen, including the 512-entry limit. The capture
 selector checks the complete visible rejection message, not just a fallback.
 
-4 PARTIAL. accounting_visible no longer hides unresolved daily charges merely
-because the current room is free. This is conservative because the daily total
-does not identify which room owns an unresolved charge. The room-specific
-App::replies_in_progress helper counts Thinking/Streaming participants and is
-tested. However ui.rs still passes spend.unknown_calls to render_free, so the
-visible reply counter is not fixed by this branch. Applying
-v0.7.0-review-b-ui-caller.patch changes that one caller and adds render assertions
-for active replies and unresolved charges with no active replies. The patch
-passes git apply --check but remains unapplied because ui.rs is excluded.
+4 FIXED. ui.rs now passes App::replies_in_progress() to render_free. It counts
+this room's Thinking/Streaming participants, independently of daily accounting.
+The 80x24 render regressions require two active replies to show as two even
+when the daily unknown-call count is zero, and require unresolved daily calls
+with no active replies to show no reply-progress claim. accounting_visible no
+longer hides unresolved charges merely because the current room is free. This
+is conservative because the daily total does not identify which room owns an
+unresolved charge; the existing explicit dismissal behavior is retained.
 
 5 FIXED. A thirteenth tick is refused immediately with an explanation. Coverage
 checks the count stays 12, the extra row stays unticked, the explanation is
 visible at both sizes, and unticking a seat permits a replacement tick. The
-existing cap test was updated from Save-time rejection to immediate refusal.
+existing cap test now checks immediate refusal instead of Save-time rejection.
 
 Validation
 
@@ -58,22 +55,15 @@ The complete requested environment-cleared formatting / all-target Clippy
 with warnings denied / workspace-test gate exited 0 on dev3:
 2,555 reported passes, 0 failures, 14 ignored, 365 summaries.
 CARGO_BUILD_JOBS=6; RUST_TEST_THREADS and all four requested theme/color
-variables were unset. Tests used default parallel execution. The first pass
-found only the stale PAID-waiting PTY expectation; the corrected full pass
-passed that same test and every other suite.
+variables were unset. Tests used default parallel execution. Both new render
+assertions passed in the full gate.
 
-scripts/onramp-evidence.py completed with explicit exit 0, 140/140 REACHED,
-and 146 PNGs (140 screens plus six strips). All 70 individual 80x24 captures
-and their three strips were inspected for clipping; no clipping was found.
-The larger paid-consent capture was also inspected. All provider traffic was
-loopback fixture traffic. Final cleanup confirms the private tmux server is
-gone, the fixture was terminated and xterm was reaped. A foreground run was
-interrupted by SIGTERM; its own orphaned terminal was closed before the
-successful detached run. The first capture attempt exposed the old wording
-selector, which now requires the complete new rejection message.
-
-cargo clean completed: 68,380 files / 159.8 GiB removed from this worktree's
-own target directory. No forbidden production file was edited.
+scripts/onramp-evidence.py completed with explicit exit 0: 140/140 REACHED,
+146 PNGs (140 screens plus six strips). All 70 individual 80x24 captures and
+their three strips were inspected for clipping; none was found. All provider
+traffic was loopback fixture traffic. Cleanup confirms the private tmux server
+is gone, the fixture was terminated, and xterm was reaped.
+cargo clean completed after the final capture run.
 
 New or changed visible copy
 
@@ -90,6 +80,7 @@ Model list current; cannot read notes; using shipped notes.
 Both-source fetches retain:
 Updated model list (OpenRouter) and Squad's notes (Squad repo on GitHub).
 Neither-source fetches retain: Model list is up to date.
+The reply-progress text is unchanged; its number now comes from this room.
 
 Files changed (apart from generated evidence)
 
@@ -101,10 +92,10 @@ crates/squad-cli/tests/onramp.rs
 crates/squad-cli/tests/pty.rs
 crates/squad-tui/src/app.rs
 crates/squad-tui/src/startup.rs
+crates/squad-tui/src/ui.rs
 crates/squad-tui/src/wizard.rs
 crates/squad-tui/src/snapshots/squad_tui__startup__tests__startup_checklist.snap
 crates/squad-tui/tests/free_room_wording.rs
 scripts/onramp-evidence.py
 docs/reports/v0.7.0-review-b-setup.txt
-docs/reports/v0.7.0-review-b-ui-caller.patch
 Generated evidence: docs/reports/onramp-evidence/
