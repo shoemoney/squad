@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### 0.8.0 (unreleased)
 
+- MCP requires explicit catalog model IDs: unresolved `~` selectors are refused before unquoted generation probes, with the exact settings and configuration/retry steps.
+
 - Expose Negative Nancy, Blow It Up, peer-voted tournaments, Grill and Forge as direct MCP review tools with bounded paid authorization, free-only defaults, confined file inputs, structured results and chainable saved reports.
 - Emit contest progress and honor request/task cancellation through core reservation cleanup; support the tasks extension available in the pinned rmcp 3.11.0.
 - Add `--mcp-http` with generated private bearer credentials and explicit non-loopback opt-in, retaining stdio and Streamable HTTP.
