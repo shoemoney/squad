@@ -1,0 +1,42 @@
+SQUAD_REASONING_EFFORT_LIGHTNING: effective unset; source built-in default; default unset; accepted low, medium, high
+SQUAD_REASONING_EFFORT_GEMMA: effective unset; source built-in default; default unset; accepted low, medium, high
+SQUAD_REASONING_EFFORT_PARTICLE: effective unset; source built-in default; default unset; accepted low, medium, high
+SQUAD_REASONING_EFFORT_FLINT: effective unset; source built-in default; default unset; accepted low, medium, high
+SQUAD_REASONING_EFFORT_NANO: effective unset; source built-in default; default unset; accepted low, medium, high
+SQUAD_REASONING_EFFORT_GEMMA_26B: effective unset; source built-in default; default unset; accepted low, medium, high
+Credential presence: present
+Credential format: WARN - key lacks the usual sk-or- prefix; squad doctor --online tests whether it is accepted.
+Data directory: writable - /tmp/squad-onramp-z5nh3arr/case-164/data/sessions/01a23182-a86a-701c-ac29-ed82b6530a83
+Data directory mode: 0700
+Terminal capabilities: available; colour: true colour; size: 140x42
+Store integrity: ok.
+Daily accounting: 2026-12-01; actual $0.00; reserved $0.00; effective max $150.00; unknown-cost calls: 0
+Model identity: no recorded response-model mismatches.
+Storage: 0.8 MiB used of 1024.0 MiB (0.1%)
+CENSUS_PASSES: effective 2; source persisted room value; SQUAD_CENSUS_PASSES seed 2; default 2; range 1..=5; persisted room value takes prec
+edence.
+Cached model resolution:
+ernie (member): baidu/ernie-5.5-flash-preview:free -> baidu/ernie-5.5-flash-preview:free free=true
+super (member): nvidia/nemotron-3.5-super-vl:free -> nvidia/nemotron-3.5-super-vl:free free=true
+ultra (member): nvidia/nemotron-3-ultra-550b-a55b:free -> nvidia/nemotron-3-ultra-550b-a55b:free free=true
+lightning (member): nvidia/nemotron-3.5-lightning:free -> nvidia/nemotron-3.5-lightning:free free=true
+gemma (member): google/gemma-4-31b-it:free -> google/gemma-4-31b-it:free free=true
+particle (member): particle-ai/particle-1:free -> particle-ai/particle-1:free free=true
+flint (member): recursive/flint-v1.0:free -> recursive/flint-v1.0:free free=true
+nano (member): nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free -> nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free free=true
+gemma_26b (member): google/gemma-4-26b-a4b-it:free -> google/gemma-4-26b-a4b-it:free free=true
+judge (judge): baidu/ernie-5.5-flash-preview:free -> baidu/ernie-5.5-flash-preview:free free=true
+Using free models. Have fun, but they are limited and not reliable.
+Judge selection: baidu/ernie-5.5-flash-preview:free
+Judge fallbacks: super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
+
+Model catalog: 9 free models available locally (updates not checked)
+Catalog network check not run; use squad catalog --refresh.
+OpenRouter reachability: PASS
+OpenRouter key validity: PASS
+Model pings: SKIPPED - doctor never generates billed requests; use /ping in a room.
+Overall: PASS
+Checks passed: run `squad`.
+
+[EVIDENCE PROCESS EXIT 0]
+

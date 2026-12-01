@@ -1,0 +1,24 @@
+┏ Squad setup · 3 of 3 · Choose models ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ FREE  no cost; limited and not always reliable                               ┃
+┃   [ ] ernie          FREE ✗ not found        smartest free one               ┃
+┃   [ ] super          FREE ✗ no access        reads images and video          ┃
+┃   [ ] ultra          FREE ✗ error            big open model, popular         ┃
+┃ > [ ] lightning      FREE ✗ busy             open model, fast                ┃
+┃   [ ] gemma          FREE ✗ error            Google open model, good chat    ┃
+┃   [ ] particle       FREE ✗ error            new, quick, lightly tested      ┃
+┃   [ ] flint          FREE ✗ error            built for coding                ┃
+┃   [ ] nano           FREE ✗ error            open model, small and fast      ┃
+┃   [ ] gemma_26b      FREE ✗ error            open model, smart               ┃
+┃ PAID  need credits on your OpenRouter account                                ┃
+┃   [ ] claude         PAID ○ needs credits    strong general reasoning        ┃
+┃   [ ] fable          PAID ○ needs credits    built for coding                ┃
+┃   [ ] openai         PAID ○ needs credits    general chat and reasoning      ┃
+┃   [ ] gemini         PAID ○ needs credits    reads images, quick replies     ┃
+┃   [ ] grok           PAID ○ needs credits    general chat and reasoning      ┃
+┃ lightning  nvidia/nemotron-3.5-lightning:free                                ┃
+┃ Busy (rate limited) right now. You can still tick it; it clears soon.        ┃
+┃ Selected 0 of 12 (maximum 12)                           showing 1–14 of 16 ▼ ┃
+┃                                                                              ┃
+┃ ↑/↓ Move · Space Tick · Enter Tick models first · r Retry scan · Esc Back    ┃
+┃ q Quit · ? Help                                                              ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

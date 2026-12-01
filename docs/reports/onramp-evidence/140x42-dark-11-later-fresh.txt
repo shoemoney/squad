@@ -4,21 +4,21 @@
 ┃                                                       \__ \ (_) | |_| / _ \| |) |                                                        ┃
 ┃                                                       |___/\__\_\\___/_/ \_\___/                                                         ┃
 ┃                                                                                                                                          ┃
-┃ Checking that each model answers…  10 of 10 · 0.5s                                                                                       ┃
+┃ Checking that each model answers…  10 of 10 · 0.4s                                                                                       ┃
 ┃                                                                                                                                          ┃
 ┃ Model list is up to date.                                                                                                                ┃
 ┃                                                                                                                                          ┃
-┃   [ ] ernie          FREE ✓ answered (404 ms)                                                                                            ┃
-┃   [ ] super          FREE ✓ answered (404 ms)                                                                                            ┃
-┃   [ ] ultra          FREE ✓ answered (404 ms)                                                                                            ┃
-┃   [ ] lightning      FREE ✓ answered (404 ms)                                                                                            ┃
-┃   [ ] gemma          FREE ✓ answered (404 ms)                                                                                            ┃
-┃   [ ] particle       FREE ✓ answered (404 ms)                                                                                            ┃
-┃   [ ] flint          FREE ✓ answered (389 ms)                                                                                            ┃
-┃   [ ] nano           FREE ✓ answered (390 ms)                                                                                            ┃
-┃   [ ] gemma_26b      FREE ✓ answered (389 ms)                                                                                            ┃
-┃   [ ] judge          FREE ✓ answered (389 ms)                                                                                            ┃
-┃ Using free models. Have fun, but they are limited and not reliable.                                                                      ┃
+┃   [ ] ernie          FREE ✓ answered (395 ms)                                                                                            ┃
+┃   [ ] super          FREE ✓ answered (394 ms)                                                                                            ┃
+┃   [ ] ultra          FREE ✓ answered (394 ms)                                                                                            ┃
+┃   [ ] lightning      FREE ✓ answered (394 ms)                                                                                            ┃
+┃   [ ] gemma          FREE ✓ answered (394 ms)                                                                                            ┃
+┃   [ ] particle       FREE ✓ answered (394 ms)                                                                                            ┃
+┃   [ ] flint          FREE ✓ answered (393 ms)                                                                                            ┃
+┃   [ ] nano           FREE ✓ answered (393 ms)                                                                                            ┃
+┃   [ ] gemma_26b      FREE ✓ answered (385 ms)                                                                                            ┃
+┃   [ ] judge          FREE ✓ answered (386 ms)                                                                                            ┃
+┃ Free models cost nothing. They may be busy or unavailable.                                                                               ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃

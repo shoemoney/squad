@@ -38,5 +38,5 @@
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
-┃ f Check free models · a Include paid models · Esc Back to key · q Quit · ? Help                                                          ┃
+┃ Enter/f Check free models · a Include paid models · Esc Back to key · q Quit · ? Help                                                    ┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

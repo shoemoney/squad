@@ -1,25 +1,25 @@
  SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
 Free models: no charge
 ernie · FREE         ▌ultra · complete
-idle W0 L0           ▌  SOURCE_nvidia/nemotron-3-ultra-550b-a55b:free
+idle W0 L0           ▌  Reply from ultra.
 28 tok · $0.000      ▌
 super · FREE         ▌lightning · complete
-idle W0 L0           ▌  SOURCE_nvidia/nemotron-3.5-lightning:free
+idle W0 L0           ▌  Reply from lightning.
 28 tok · $0.000      ▌
 ultra · FREE         ▌gemma · complete
-idle W0 L0           ▌  SOURCE_google/gemma-4-31b-it:free
+idle W0 L0           ▌  Reply from gemma.
 28 tok · $0.000      ▌
 lightning · FREE     ▌particle · complete
-idle W0 L0           ▌  SOURCE_particle-ai/particle-1:free
+idle W0 L0           ▌  Reply from particle.
 28 tok · $0.000      ▌
 gemma · FREE         ▌flint · complete
-idle W0 L0           ▌  SOURCE_recursive/flint-v1.0:free
+idle W0 L0           ▌  Reply from flint.
 28 tok · $0.000      ▌
 particle · FREE      ▌nano · complete
-idle W0 L0           ▌  SOURCE_nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
+idle W0 L0           ▌  Reply from nano.
 28 tok · $0.000      ▌
 flint · FREE         ▌gemma_26b · complete
-idle W0 L0           ▌  SOURCE_google/gemma-4-26b-a4b-it:free
+idle W0 L0           ▌  Reply from gemma_26b.
 28 tok · $0.000      ▌
 nano · FREE          │CHOOSE YOUR DEBATE BROS
 idle W0 L0           │Select: @ernie @super · names only · Esc to cancel

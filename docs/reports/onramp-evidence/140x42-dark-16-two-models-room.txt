@@ -2,7 +2,7 @@
 Free models: no charge
 super · FREE         ╭ Start here ──────────────────────────────────────────────────────────────╮
 idle W0 L0           │ Key and members saved to                                                 │
-n/a tok · n/a        │ /tmp/squad-onramp-_uhd1r34/case-42/settings.conf. Only you can read it.  │
+n/a tok · n/a        │ /tmp/squad-onramp-z5nh3arr/case-110/settings.conf. Only you can read it. │
 ultra · FREE         │ Ask everyone: @all <question>                                            │
 idle W0 L0           │ Ask one: @super …                                                        │
 n/a tok · n/a        │ Run a contest: type $ to see 18 modes                                    │

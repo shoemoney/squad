@@ -1,26 +1,26 @@
 [2m SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
 [0mFree models: no charge
 [1m[38;2;224;130;90mernie · FREE        [0m [2m[38;2;100;35;0m▌[0;1m[38;2;25;195;154multra · complete
-[0;2midle W0 L0[0m           [2m[38;2;100;35;0m▌[0m  SOURCE_nvidia/nemotron-3-ultra-550b-a55b:free
-[2m28 tok · $0.000     [0m [2m[38;2;13;2;0m▌[0m
+[0;2midle W0 L0[0m           [2m[38;2;100;35;0m▌[0m  Reply from ultra.
+[2m28 tok · $0.000     [0m [2m[38;2;23;4;0m▌[0m
 [1m[38;2;167;139;250msuper · FREE        [0m [2m[38;2;100;35;0m▌[0;1m[38;2;91;155;255mlightning · complete
-[0;2midle W0 L0[0m           [2m[38;2;100;35;0m▌[0m  SOURCE_nvidia/nemotron-3.5-lightning:free
-[2m28 tok · $0.000     [0m [2m[38;2;31;6;0m▌[0m
+[0;2midle W0 L0[0m           [2m[38;2;100;35;0m▌[0m  Reply from lightning.
+[2m28 tok · $0.000     [0m [2m[38;2;44;11;0m▌[0m
 [1m[38;2;25;195;154multra · FREE        [0m [2m[38;2;100;35;0m▌[0;1m[38;2;230;233;239mgemma · complete
-[0;2midle W0 L0[0m           [2m[38;2;100;35;0m▌[0m  SOURCE_google/gemma-4-31b-it:free
-[2m28 tok · $0.000     [0m [2m[38;2;13;2;0m▌[0m
+[0;2midle W0 L0[0m           [2m[38;2;100;35;0m▌[0m  Reply from gemma.
+[2m28 tok · $0.000     [0m [2m[38;2;44;11;0m▌[0m
 [1m[38;2;91;155;255mlightning · FREE    [0m [2m[38;2;100;35;0m▌[0;1m[38;2;255;79;163mparticle · complete
-[0;2midle W0 L0[0m           [2m[38;2;100;35;0m▌[0m  SOURCE_particle-ai/particle-1:free
-[2m28 tok · $0.000     [0m [2m[38;2;1;0;0m▌[0m
+[0;2midle W0 L0[0m           [2m[38;2;100;35;0m▌[0m  Reply from particle.
+[2m28 tok · $0.000     [0m [2m[38;2;44;11;0m▌[0m
 [1m[38;2;230;233;239mgemma · FREE        [0m [2m[38;2;100;35;0m▌[0;1m[38;2;172;214;76mflint · complete
-[0;2midle W0 L0[0m           [2m[38;2;100;35;0m▌[0m  SOURCE_recursive/flint-v1.0:free
-[2m28 tok · $0.000     [0m [2m[38;2;1;0;0m▌[0m
+[0;2midle W0 L0[0m           [2m[38;2;100;35;0m▌[0m  Reply from flint.
+[2m28 tok · $0.000     [0m [2m[38;2;23;4;0m▌[0m
 [1m[38;2;255;79;163mparticle · FREE     [0m [2m[38;2;100;35;0m▌[0;1m[38;2;0;191;222mnano · complete
-[0;2midle W0 L0[0m           [2m[38;2;100;35;0m▌[0m  SOURCE_nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
-[2m28 tok · $0.000     [0m [2m[38;2;1;0;0m▌[0m
+[0;2midle W0 L0[0m           [2m[38;2;100;35;0m▌[0m  Reply from nano.
+[2m28 tok · $0.000     [0m [2m[38;2;23;4;0m▌[0m
 [1m[38;2;172;214;76mflint · FREE        [0m [2m[38;2;100;35;0m▌[0;1m[38;2;215;161;12mgemma_26b · complete
-[0;2midle W0 L0[0m           [2m[38;2;100;35;0m▌[0m  SOURCE_google/gemma-4-26b-a4b-it:free
-[2m28 tok · $0.000     [0m [2m[38;2;1;0;0m▌[0m
+[0;2midle W0 L0[0m           [2m[38;2;100;35;0m▌[0m  Reply from gemma_26b.
+[2m28 tok · $0.000     [0m [2m[38;2;63;19;0m▌[0m
 [1m[38;2;0;191;222mnano · FREE         [0m [38;2;224;130;90m│[1m[38;2;255;210;63mCHOOSE YOUR DEBATE BROS[0m
 [2midle W0 L0[0m           [38;2;224;130;90m│[39mSelect: @ernie @super · names only · Esc to cancel
 [2m28 tok · $0.000     [0m [38;2;224;130;90m│[39mAdding text sends an ordinary message; quotes are not picks.

@@ -1,0 +1,42 @@
+┏ Squad setup · 2 of 3 · Checking which models answer ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃                                                        ___  ___  _   _  _   ___                                                          ┃
+┃                                                       / __|/ _ \| | | |/_\ |   \                                                         ┃
+┃                                                       \__ \ (_) | |_| / _ \| |) |                                                        ┃
+┃                                                       |___/\__\_\\___/_/ \_\___/                                                         ┃
+┃                                                                                                                                          ┃
+┃ Asking each model for a one-word reply…  9 of 10 · 0.7s                                                                                  ┃
+┃                                                                                                                                          ┃
+┃ Downloaded the latest model list and descriptions.                                                                                       ┃
+┃                                                                                                                                          ┃
+┃   [ ] ernie          FREE ✗ error                                                                                                        ┃
+┃   [ ] super          FREE ✗ error                                                                                                        ┃
+┃   [ ] ultra          FREE ✗ error                                                                                                        ┃
+┃   [ ] lightning      FREE · waiting for an answer                                                                                        ┃
+┃   [ ] gemma          FREE ✗ error                                                                                                        ┃
+┃   [ ] particle       FREE ✗ error                                                                                                        ┃
+┃   [ ] flint          FREE ✗ error                                                                                                        ┃
+┃   [ ] nano           FREE ✗ error                                                                                                        ┃
+┃   [ ] gemma_26b      FREE ✗ error                                                                                                        ┃
+┃   [ ] judge          FREE ✗ error                                                                                                        ┃
+┃ Free models cost nothing. They may be busy or unavailable.                                                                               ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃ Esc Quit · ? Help                                                                                                                        ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

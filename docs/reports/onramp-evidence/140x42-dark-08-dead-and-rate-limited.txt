@@ -1,22 +1,22 @@
 ┏ Squad setup · 3 of 3 · Choose models ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ FREE  no cost; limited and not always reliable                                                                                           ┃
-┃ > [x] ernie          FREE ✓ ok            smartest free one                                                                              ┃
-┃   [ ] super          FREE ✗ not found     reads images and video                                                                         ┃
-┃   [x] ultra          FREE ✓ ok            big open model, popular                                                                        ┃
-┃   [ ] lightning      FREE ✗ busy          open model, fast                                                                               ┃
-┃   [x] gemma          FREE ✓ ok            Google open model, good chat                                                                   ┃
-┃   [x] particle       FREE ✓ ok            new, quick, lightly tested                                                                     ┃
-┃   [x] flint          FREE ✓ ok            built for coding                                                                               ┃
-┃   [x] nano           FREE ✓ ok            open model, small and fast                                                                     ┃
-┃   [x] gemma_26b      FREE ✓ ok            open model, smart                                                                              ┃
+┃ > [x] ernie          FREE ✓ ok               smartest free one                                                                           ┃
+┃   [ ] super          FREE ✗ not found        reads images and video                                                                      ┃
+┃   [x] ultra          FREE ✓ ok               big open model, popular                                                                     ┃
+┃   [ ] lightning      FREE ✗ busy             open model, fast                                                                            ┃
+┃   [x] gemma          FREE ✓ ok               Google open model, good chat                                                                ┃
+┃   [x] particle       FREE ✓ ok               new, quick, lightly tested                                                                  ┃
+┃   [x] flint          FREE ✓ ok               built for coding                                                                            ┃
+┃   [x] nano           FREE ✓ ok               open model, small and fast                                                                  ┃
+┃   [x] gemma_26b      FREE ✓ ok               open model, smart                                                                           ┃
 ┃ PAID  need credits on your OpenRouter account                                                                                            ┃
-┃   [ ] claude         PAID ○ needs credits strong general reasoning                                                                       ┃
-┃   [ ] fable          PAID ○ needs credits built for coding                                                                               ┃
-┃   [ ] openai         PAID ○ needs credits general chat and reasoning                                                                     ┃
-┃   [ ] gemini         PAID ○ needs credits reads images, quick replies                                                                    ┃
-┃   [ ] grok           PAID ○ needs credits general chat and reasoning                                                                     ┃
-┃   [ ] muse           PAID ○ needs credits open model, creative writing                                                                   ┃
-┃   [ ] perplexity     PAID ○ needs credits searches the web                                                                               ┃
+┃   [ ] claude         PAID ○ needs credits    strong general reasoning                                                                    ┃
+┃   [ ] fable          PAID ○ needs credits    built for coding                                                                            ┃
+┃   [ ] openai         PAID ○ needs credits    general chat and reasoning                                                                  ┃
+┃   [ ] gemini         PAID ○ needs credits    reads images, quick replies                                                                 ┃
+┃   [ ] grok           PAID ○ needs credits    general chat and reasoning                                                                  ┃
+┃   [ ] muse           PAID ○ needs credits    open model, creative writing                                                                ┃
+┃   [ ] perplexity     PAID ○ needs credits    searches the web                                                                            ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
@@ -33,7 +33,7 @@
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃ ernie  baidu/ernie-5.5-flash-preview:free                                                                                                ┃
-┃ smartest free one. Answered in 363 ms.                                                                                                   ┃
+┃ smartest free one. Answered in 354 ms.                                                                                                   ┃
 ┃ Selected 7 of 12 (maximum 12)                                                                                                            ┃
 ┃ Debate judge: ernie (FREE)                                                                                                               ┃
 ┃ Using free models. Have fun, but they are limited and not reliable.                                                                      ┃

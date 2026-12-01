@@ -6,7 +6,7 @@
 ┃                                                                              ┃
 ┃ Asking each model for a one-word reply…  0 of 10 · 0.0s                      ┃
 ┃                                                                              ┃
-┃ Model list current; cannot read notes; using shipped notes.                  ┃
+┃ Could not read descriptions. Using included ones. Model list is current.     ┃
 ┃                                                                              ┃
 ┃   [ ] ernie               · waiting for an answer                            ┃
 ┃   [ ] super               · waiting for an answer                            ┃

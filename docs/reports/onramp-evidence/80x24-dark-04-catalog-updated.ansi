@@ -1,9 +1,9 @@
 [1m[38;2;255;210;63m┏ Squad setup · 2 of 3 · Checking which models answer ━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃[0m [1m[38;2;255;210;63m                                   SQUAD[0m                                     [1m[38;2;255;210;63m┃
 ┃[0m                                                                              [1m[38;2;255;210;63m┃
-┃[0m [1m[38;2;255;210;63mAsking each model for a one-word reply…[0;2m  0 of 10 · 0.3s[0m                      [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;210;63mAsking each model for a one-word reply…[0;2m  0 of 10 · 0.5s[0m                      [1m[38;2;255;210;63m┃
 ┃[0m                                                                              [1m[38;2;255;210;63m┃
-┃[0m [2mUpdated model list (OpenRouter) and Squad's notes (Squad repo on GitHub).[0m    [1m[38;2;255;210;63m┃
+┃[0m [2mDownloaded the latest model list and descriptions.[0m                           [1m[38;2;255;210;63m┃
 ┃[0m                                                                              [1m[38;2;255;210;63m┃
 ┃[0m   [ ] [1m[38;2;224;130;90mernie          [38;2;80;220;140mFREE[0m [2m· waiting for an answer[0m                            [1m[38;2;255;210;63m┃
 ┃[0m   [ ] [1m[38;2;167;139;250msuper          [38;2;80;220;140mFREE[0m [2m· waiting for an answer[0m                            [1m[38;2;255;210;63m┃
@@ -15,7 +15,7 @@
 ┃[0m   [ ] [1m[38;2;0;191;222mnano           [38;2;80;220;140mFREE[0m [2m· waiting for an answer[0m                            [1m[38;2;255;210;63m┃
 ┃[0m   [ ] [1m[38;2;215;161;12mgemma_26b      [38;2;80;220;140mFREE[0m [2m· waiting for an answer[0m                            [1m[38;2;255;210;63m┃
 ┃[0m   [ ] [1m[38;2;217;136;224mjudge          [38;2;80;220;140mFREE[0m [2m· waiting for an answer[0m                            [1m[38;2;255;210;63m┃
-┃[0m [2mUsing free models. Have fun, but they are limited and not reliable.         [0m [1m[38;2;255;210;63m┃
+┃[0m [2mFree models cost nothing. They may be busy or unavailable.                  [0m [1m[38;2;255;210;63m┃
 ┃[0m                                                                              [1m[38;2;255;210;63m┃
 ┃[0m                                                                              [1m[38;2;255;210;63m┃
 ┃[0m                                                                              [1m[38;2;255;210;63m┃

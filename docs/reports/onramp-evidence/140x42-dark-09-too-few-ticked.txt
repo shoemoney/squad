@@ -1,22 +1,24 @@
 ┏ Squad setup · 3 of 3 · Choose models ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ FREE  no cost; limited and not always reliable                                                                                           ┃
-┃   [ ] ernie          FREE ✓ ok            smartest free one                                                                              ┃
-┃   [ ] super          FREE ✓ ok            reads images and video                                                                         ┃
-┃   [ ] ultra          FREE ✓ ok            big open model, popular                                                                        ┃
-┃   [ ] lightning      FREE ✓ ok            open model, fast                                                                               ┃
-┃   [ ] gemma          FREE ✓ ok            Google open model, good chat                                                                   ┃
-┃   [ ] particle       FREE ✓ ok            new, quick, lightly tested                                                                     ┃
-┃   [ ] flint          FREE ✓ ok            built for coding                                                                               ┃
-┃   [ ] nano           FREE ✓ ok            open model, small and fast                                                                     ┃
-┃   [ ] gemma_26b      FREE ✓ ok            open model, smart                                                                              ┃
+┃   [ ] ernie          FREE ✓ ok               smartest free one                                                                           ┃
+┃   [ ] super          FREE ✓ ok               reads images and video                                                                      ┃
+┃   [ ] ultra          FREE ✓ ok               big open model, popular                                                                     ┃
+┃   [ ] lightning      FREE ✓ ok               open model, fast                                                                            ┃
+┃   [ ] gemma          FREE ✓ ok               Google open model, good chat                                                                ┃
+┃   [ ] particle       FREE ✓ ok               new, quick, lightly tested                                                                  ┃
+┃   [ ] flint          FREE ✓ ok               built for coding                                                                            ┃
+┃   [ ] nano           FREE ✓ ok               open model, small and fast                                                                  ┃
+┃   [ ] gemma_26b      FREE ✓ ok               open model, smart                                                                           ┃
 ┃ PAID  need credits on your OpenRouter account                                                                                            ┃
-┃   [ ] claude         PAID ○ needs credits strong general reasoning                                                                       ┃
-┃   [ ] fable          PAID ○ needs credits built for coding                                                                               ┃
-┃   [ ] openai         PAID ○ needs credits general chat and reasoning                                                                     ┃
-┃   [ ] gemini         PAID ○ needs credits reads images, quick replies                                                                    ┃
-┃   [ ] grok           PAID ○ needs credits general chat and reasoning                                                                     ┃
-┃   [ ] muse           PAID ○ needs credits open model, creative writing                                                                   ┃
-┃ > [ ] perplexity     PAID ○ needs credits searches the web                                                                               ┃
+┃   [ ] claude         PAID ○ needs credits    strong general reasoning                                                                    ┃
+┃   [ ] fable          PAID ○ needs credits    built for coding                                                                            ┃
+┃   [ ] openai         PAID ○ needs credits    general chat and reasoning                                                                  ┃
+┃   [ ] gemini         PAID ○ needs credits    reads images, quick replies                                                                 ┃
+┃   [ ] grok           PAID ○ needs credits    general chat and reasoning                                                                  ┃
+┃   [ ] muse           PAID ○ needs credits    open model, creative writing                                                                ┃
+┃ > [ ] perplexity     PAID ○ needs credits    searches the web                                                                            ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
@@ -34,8 +36,6 @@
 ┃ perplexity  perplexity/sonar-pro-search                                                                                                  ┃
 ┃ Paid, and this key has no credits. Add some at openrouter.ai/credits.                                                                    ┃
 ┃ Selected 0 of 12 (maximum 12)                                                                                                            ┃
-┃ ernie will judge debates; it is not in the room (FREE)                                                                                   ┃
-┃                                                                                                                                          ┃
 ┃ Selected 0; choose 1–12. Space ticks one; f ticks all free answers.                                                                      ┃
 ┃                                                                                                                                          ┃
 ┃ ↑/↓ Move · Space Tick · f All free · Enter Tick models first · r Retry scan · Esc Back · q Quit · ? Help                                 ┃

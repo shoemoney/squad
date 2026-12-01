@@ -1,23 +1,23 @@
 [2m SQUAD · FREE: super, ultra
 [0mFree models: no charge
-[1m[38;2;224;130;90msuper · FREE        [0m [38;2;224;130;90m│[39m  CURRENT_TURN_nvidia/nemotron-3-ultra-550b-a55b:free
-[2midle W1 L0[0m           [38;2;224;130;90m│[39m  Round 7 · @super
-[2m28 tok · $0.000     [0m [38;2;224;130;90m│[39m  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
+[1m[38;2;224;130;90msuper · FREE        [0m [38;2;224;130;90m│[39m  Argument from super.
+[2midle W1 L0[0m           [38;2;224;130;90m│[39m  Round 7 · @ultra
+[2m28 tok · $0.000     [0m [38;2;224;130;90m│[39m  Argument from ultra.
 [1m[38;2;167;139;250multra · FREE        [0m [38;2;224;130;90m│[39m  Round 8 · @super
-[2midle W0 L1[0m           [38;2;224;130;90m│[39m  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
+[2midle W0 L1[0m           [38;2;224;130;90m│[39m  Argument from super.
 [2m28 tok · $0.000     [0m [38;2;224;130;90m│[39m  Round 8 · @ultra
-                     [38;2;224;130;90m│[39m  CURRENT_TURN_nvidia/nemotron-3-ultra-550b-a55b:free
+                     [38;2;224;130;90m│[39m  Argument from ultra.
                      [38;2;224;130;90m│[39m  Round 9 · @super
-                     [38;2;224;130;90m│[39m  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
+                     [38;2;224;130;90m│[39m  Argument from super.
                      [38;2;224;130;90m│[39m  Round 9 · @ultra
-                     [38;2;224;130;90m│[39m  CURRENT_TURN_nvidia/nemotron-3-ultra-550b-a55b:free
+                     [38;2;224;130;90m│[39m  Argument from ultra.
                      [38;2;224;130;90m│[39m  Round 10 · @ultra
-                     [38;2;224;130;90m│[39m  CURRENT_TURN_nvidia/nemotron-3-ultra-550b-a55b:free
+                     [38;2;224;130;90m│[39m  Argument from ultra.
                      [38;2;224;130;90m│[39m  Round 10 · @super
-                     [38;2;224;130;90m│[39m  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
+                     [38;2;224;130;90m│[39m  Argument from super.
                      [38;2;224;130;90m│[39m  /save · /export debate · F7 details
                      [38;2;224;130;90m [39m
-                     [38;2;224;130;90m│[1m[38;2;255;210;63m▾ Accepted verdict · @judge · baidu/ernie-5.5-flash-preview:free[0m
+                     [38;2;224;130;90m│[1m[38;2;255;210;63m▾ Accepted verdict · @judge · Judge: ernie[0m
                      [38;2;224;130;90m│[39mFollow-up to accepted verdict
                      [38;2;224;130;90m│[39mDebate · Compare designs @judge
                      [38;2;224;130;90m│[39mAsk a follow-up with @judge
@@ -28,7 +28,7 @@
 [0m                     [38;2;224;130;90m│[2m[39m│[0m[38;2;255;210;63mTie on score · judge picked @super[39m                                                                                  [2m│
 [0m                     [38;2;224;130;90m│[2m[39m│Weighted score[0m                                                                                                      [2m│
 [0m                     [38;2;224;130;90m│[2m[39m│[0m[38;2;224;130;90msuper 5.00[39m : [38;2;167;139;250m5.00 ultra[39m                                                                                             [2m│
-[0m                     [38;2;224;130;90m│[1;2m│[0;2mRound tally 70 : 70 · Judge baidu/ernie-5.5-flash-preview:free[0m                                                      [2m│
+[0m                     [38;2;224;130;90m│[1;2m│[0;2mRound tally 70 : 70 · Judge: ernie[0m                                                                                  [2m│
 [0m                     [38;2;224;130;90m│[2m│[0m[38;2;255;210;63mDecision[39m                                                                                                            [2m│
 [0m                     [38;2;224;130;90m│[2m[39m│[0mTie breaker                                                                                                         [2m│
 [0m                     [38;2;224;130;90m│[2m[38;2;167;139;250m│[0m[38;2;255;210;63mTakeaway · What to steal from the loser[39m                                                                             [2m│

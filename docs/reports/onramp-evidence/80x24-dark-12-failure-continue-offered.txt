@@ -1,24 +1,24 @@
 ┏ Model check needs attention ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃ Using free models. Have fun, but they are limited and not reliable.          ┃
+┃ 9 models answered; 1 did not.                                                ┃
 ┃                                                                              ┃
-┃   [x] ernie          FREE ✓ answered                                         ┃
-┃   [ ] super          FREE ✗ not found                                        ┃
-┃   [x] ultra          FREE ✓ answered                                         ┃
-┃   [x] lightning      FREE ✓ answered                                         ┃
-┃   [x] gemma          FREE ✓ answered                                         ┃
-┃   [x] particle       FREE ✓ answered                                         ┃
-┃   [x] flint          FREE ✓ answered                                         ┃
-┃   [x] nano           FREE ✓ answered                                         ┃
-┃   [x] gemma_26b      FREE ✓ answered                                         ┃
-┃   [x] judge          FREE ✓ answered                                         ┃
+┃ not found: OpenRouter has no model by this name any more.                    ┃
+┃   super                                                                      ┃
 ┃                                                                              ┃
-┃ not found: OpenRouter has no model by this name any more. Run squad setup    ┃
-┃ and tick a replacement in the picker.                                        ┃
+┃ > Enter/r  Retry the check                                                   ┃
+┃   m        Choose different models                                           ┃
+┃   c        Continue without the failed ones                                  ┃
+┃   q/Esc    Quit                                                              ┃
 ┃                                                                              ┃
 ┃                                                                              ┃
 ┃                                                                              ┃
 ┃                                                                              ┃
 ┃                                                                              ┃
 ┃                                                                              ┃
-┃ c Continue without failed members · r Retry check · q Quit · ? Help          ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ Enter/r Retry check · m Choose different models · q/Esc Quit · ? Help        ┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
