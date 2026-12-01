@@ -577,6 +577,10 @@ def export_run(d,mode,chosen,problem=None):
     for rows in data.values():
         for row in rows:row.pop('provider',None)
     d.write('database.json',data)
+    if data.get('contests'):
+        base=json.loads(data['contests'][-1]['plan_json'])['base']
+        d.write('native-preflight.json',{'source':'Native contests.plan_json.base; step input bounds are not the full context-admission threshold',
+            'estimate':base['estimate'],'confirmationRequired':base.get('confirmationRequired'),'settings':base['settings']})
     events=[{**r,'payload':json.loads(r['payload'])} for r in data.get('events',[])]
     entries=[r for r in events if r['kind']=='tournament.entry']
     plans=d.out/'plans';plans.mkdir(exist_ok=True)
@@ -773,6 +777,10 @@ def render_result(out,summary):
     lines=[summary['verdict'],'',f"Candidate `{summary['product_commit']}`; {'live OpenRouter' if not summary['synthetic'] else 'OFFLINE synthetic fixture'}. Real TUI, 160×55 terminal, five entrants, `@peers`, default four rounds. The five original entrants vote in every round, including after elimination.",'',
            '[Recording](session.cast) · [Video](session.mp4) · [GIF](session.gif) · [Native saved report](report.md) · [Models and prices](models.json) · [Ballots](ballots.json) · [Database evidence](database.json)','']
     lines+=['smallest context in roster: '+str(smallest_context),'']
+    admission=read('native-preflight.json',{})
+    if admission:
+        quote=admission['estimate']
+        lines += [f"Squad admission: estimated ${quote.get('estimatedUsd')}; reserved ${quote.get('reservedUsd')}; confirmation required={admission.get('confirmationRequired')}. Native step input bounds: `{json.dumps(admission['settings'].get('stepInputBounds',{}),sort_keys=True)}`. These are input bounds, not the full context requirement. [Native admission data](native-preflight.json).",'']
     champion=summary.get('champion')
     if champion:
         lines+=['| Place | Entrant | OpenRouter model |','|---:|---|---|']
@@ -780,7 +788,7 @@ def render_result(out,summary):
             model=next((m['id'] for m in models if m['nick']==p['nick']),p['nick'])
             lines.append(f"| {p['placement']} | {p['nick']} | `{model}` |")
     else:lines+=['No champion or placements were committed.']
-    lines+=['','| Round | Seconds, including pacing | Ledger calls |','|---:|---:|---:|']
+    lines+=['','| Round | Seconds, including native waits | Ledger calls |','|---:|---:|---:|']
     for row in summary['rounds']:lines.append(f"| {row['round']} | {row.get('seconds',0):.3f} | {row['calls']} |")
     total_calls=summary['calls'];contest_calls=summary.get('tournament_calls',sum(r['calls'] for r in summary['rounds']))
     chat=[r for r in network if r['path'].endswith('/chat/completions') and r.get('started_at')]
@@ -898,7 +906,7 @@ def allocate_run(base, commit):
 
 def artifact_prefix(out):
     match=re.match(r'^(run-\d+)-',out.parent.name)
-    if not match or not re.fullmatch(r'(?:free|paid|paid-cheap|paid-flagship)(?:-[2-9][0-9]*)?',out.name):
+    if not match or not re.fullmatch(r'(?:free|paid|paid-cheap|paid-flagship)(?:-(?:[2-9]|[1-9][0-9]+))?',out.name):
         raise ValueError('Expected a numbered run directory and a tournament tier')
     return match[1]+'-'+out.name
 
