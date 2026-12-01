@@ -759,7 +759,16 @@ pub fn render_ping_failure_themed(
             }
         }
     }
-    let compact = groups.len() * 2 + 6 + usize::from(can_continue) + usize::from(credits)
+    let explanation_rows: usize = groups
+        .iter()
+        .map(|(kind, explanation)| {
+            Paragraph::new(format!("{}: {explanation}", kind.short()))
+                .wrap(Wrap { trim: false })
+                .line_count(body.width)
+                + 1
+        })
+        .sum();
+    let compact = explanation_rows + 6 + usize::from(can_continue) + usize::from(credits)
         > usize::from(body.height);
     for (kind, explanation) in groups {
         let mut names: Vec<_> = report
@@ -809,6 +818,10 @@ pub fn render_ping_failure_themed(
                     },
                     if kind == FailureKind::Other {
                         "retry"
+                    } else if kind == FailureKind::CheckBlocked {
+                        "run squad doctor"
+                    } else if kind == FailureKind::Connection {
+                        "check connection"
                     } else if kind.temporary() {
                         "wait, retry"
                     } else if kind == FailureKind::NeedsCredits {

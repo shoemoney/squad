@@ -1880,3 +1880,59 @@ fn tiny_paid_prices_never_look_like_a_zero_charge() {
     assert!(frame.contains("Ticked replies: under $0.001;"), "{frame}");
     assert!(!frame.contains("$0.000"), "{frame}");
 }
+
+#[test]
+fn wrapped_failure_reasons_keep_every_recovery_choice_visible() {
+    let reasons = [
+        "bad response",
+        "no access; needs credits: negative account balance",
+        "OpenRouter gave no reason (code 502); retry",
+        "budget/accounting refused",
+        "overloaded",
+        "connection failed",
+    ];
+    let mut models: Vec<_> = reasons
+        .iter()
+        .enumerate()
+        .map(|(i, reason)| {
+            let mut r = answered(&format!("m{i}"), "private/model", true, true);
+            r.ok = false;
+            r.detail = (*reason).into();
+            r
+        })
+        .collect();
+    models.extend([
+        answered("working", "private/working", true, true),
+        answered("judge", "private/judge", true, true),
+    ]);
+    for mode in [
+        squad_tui::fx::ThemeMode::Dark,
+        squad_tui::fx::ThemeMode::Light,
+        squad_tui::fx::ThemeMode::Mono,
+    ] {
+        let theme = squad_tui::theme::Theme::with_mode(squad_tui::fx::ColorTier::TrueColor, mode);
+        let mut buf = ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, 80, 24));
+        squad_tui::startup::render_ping_failure_themed(
+            &theme,
+            &squad_core::ping::PingReport {
+                models: models.clone(),
+                notice: None,
+            },
+            buf.area,
+            &mut buf,
+        );
+        let frame = text(&buf);
+        for choice in [
+            "> Enter/r  Retry the check",
+            "m        Choose different models",
+            "c        Continue without the failed ones",
+            "a        Add credits",
+            "q/Esc    Quit",
+        ] {
+            assert!(frame.contains(choice), "{choice}: {frame}");
+        }
+        for i in 0..reasons.len() {
+            assert!(frame.contains(&format!("m{i}")), "{frame}");
+        }
+    }
+}
