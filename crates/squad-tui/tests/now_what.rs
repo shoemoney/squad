@@ -389,3 +389,34 @@ fn a_long_failed_plan_cannot_push_the_menu_and_exit_off_screen() {
     assert!(text.contains("[q] Leave with what exists"));
     assert!(text.contains("normal prompt; result kept"));
 }
+
+#[test]
+fn forging_a_new_plan_retires_findings_about_the_old_plan() {
+    let mut app = app();
+    let mut result = plan(ContestKind::Forge, LifecycleStatus::Complete);
+    result.action = Some(Action::Forge);
+    result.findings = Some("Findings about the earlier plan".into());
+    let id = result.id;
+    app.now_what.result = Some(result);
+    app.rebuild_now_what();
+    app.finish_now_what_save(
+        id,
+        Ok(SavedResult {
+            path: PathBuf::from("new-forged.md"),
+            markdown: "A newly forged plan".into(),
+            acknowledgement: "saved".into(),
+        }),
+    );
+    let result = app.now_what.result.as_ref().unwrap();
+    assert_eq!(result.plan.as_deref(), Some("A newly forged plan"));
+    assert!(result.findings.is_none());
+    assert!(
+        !app.now_what
+            .menu
+            .as_ref()
+            .unwrap()
+            .options
+            .iter()
+            .any(|o| o.action == Action::Patch)
+    );
+}

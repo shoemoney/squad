@@ -245,11 +245,15 @@ impl App {
             .as_ref()
             .map(|j| j.prompt.clone())
             .unwrap_or_else(|_| question.clone());
-        let plan = self.now_what.lineage.as_ref().and_then(|(prior, _)| {
-            prior
-                .plan
-                .clone()
-                .or_else(|| prior.saved.as_ref().map(|s| s.markdown.clone()))
+        let plan = self.now_what.lineage.as_ref().and_then(|(prior, action)| {
+            if matches!(action, Action::BlowUp | Action::Nancy) {
+                prior.saved.as_ref().map(|s| s.markdown.clone())
+            } else {
+                prior
+                    .plan
+                    .clone()
+                    .or_else(|| prior.saved.as_ref().map(|s| s.markdown.clone()))
+            }
         });
         let action = self.now_what.lineage.as_ref().map(|(_, a)| *a);
         self.now_what.result = Some(ResultPlan {
@@ -392,6 +396,12 @@ impl App {
                     if result.root.is_none() {
                         result.root = Some(saved.path.clone());
                     }
+                    let attack_result = (result.kind == ContestKind::BlowItUp
+                        || result.kind.as_str() == "negative_nancy")
+                        && !matches!(result.action, Some(Action::Ask | Action::Patch));
+                    if attack_result {
+                        result.findings = None;
+                    }
                     if (matches!(result.kind, ContestKind::BlowItUp)
                         && self.session.contests.get(&id).is_some_and(|v| {
                             v.artifacts.values().any(|a| {
@@ -413,10 +423,11 @@ impl App {
                     self.now_what.saved.insert(id, saved.clone());
                     result.saved = Some(saved);
                     result.error = None;
-                    if result.plan.is_none() || result.action == Some(Action::Patch) {
+                    let new_plan = !attack_result && result.action != Some(Action::Ask);
+                    if result.plan.is_none() || new_plan {
                         result.plan = result.saved.as_ref().map(|s| s.markdown.clone());
                     }
-                    if result.action == Some(Action::Patch) {
+                    if new_plan {
                         result.findings = None;
                     }
                 }
