@@ -737,7 +737,5 @@ def main():
     print(f'Index: {out}/index.md; elapsed {time.monotonic()-start:.1f}s')
     failures=[row for row in json.loads((out/'index.json').read_text()) if row['status'] != 'REACHED']
     if failures: raise RuntimeError(f'{len(failures)} acceptance cases were not reached; inspect index.json')
-    if not args.skip_build:
-        sp.run(['cargo', 'clean', '--target-dir', str(ROOT/'target')], check=True)
 
 if __name__ == '__main__': main()
