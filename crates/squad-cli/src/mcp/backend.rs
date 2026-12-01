@@ -15,6 +15,7 @@ use uuid::Uuid;
 pub struct Backend {
     config: Result<SquadConfig, String>,
     allow_paths: Vec<std::path::PathBuf>,
+    startup_pings: std::sync::atomic::AtomicBool,
     allow_self_confirm: bool,
     room: Mutex<RoomSlot>,
 }
@@ -78,9 +79,17 @@ impl Backend {
         Self {
             config,
             allow_paths: Vec::new(),
+            startup_pings: std::sync::atomic::AtomicBool::new(true),
             allow_self_confirm,
             room: Mutex::new(RoomSlot::Unopened),
         }
+    }
+
+    /// Protocol discovery/roster calls must not incur implicit provider charges.
+    /// Embedded backend callers retain the configured health-check policy.
+    pub fn disable_startup_pings(&self) {
+        self.startup_pings
+            .store(false, std::sync::atomic::Ordering::Relaxed);
     }
 
     pub fn with_allow_paths(mut self, paths: Vec<std::path::PathBuf>) -> Self {
@@ -123,7 +132,11 @@ impl Backend {
     }
 
     async fn room(&self) -> Result<MutexGuard<'_, RoomSlot>, BackendError> {
-        self.open_room(false).await
+        self.open_room(
+            self.startup_pings
+                .load(std::sync::atomic::Ordering::Relaxed),
+        )
+        .await
     }
 
     async fn open_room(&self, ping: bool) -> Result<MutexGuard<'_, RoomSlot>, BackendError> {

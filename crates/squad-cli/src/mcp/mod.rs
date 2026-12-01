@@ -58,6 +58,7 @@ fn result(value: Result<Value, BackendError>) -> CallToolResult {
 #[tool_router]
 impl SquadMcp {
     pub fn new(backend: Arc<Backend>) -> Self {
+        backend.disable_startup_pings();
         Self {
             backend,
             tasks: TaskManager::new(),
