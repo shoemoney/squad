@@ -37,7 +37,8 @@ pub fn identity(grant: &ExecutionGrant) -> GenerationIdentity {
         attempt: grant.work.attempt,
     }
 }
-/// One durable attempt, exactly one provider call. Reasoning never crosses the
+/// One durable generation attempt; pre-generation 429s are paced by the transport.
+/// Reasoning never crosses the
 /// transport boundary. Structured judge output may disable provisional deltas.
 pub async fn stream_attempt(
     context: &AgentContext,
@@ -182,6 +183,7 @@ pub async fn stream_attempt(
                 error = TransportError::InvalidConfiguration;
                 break;
             }
+            StreamEvent::AttemptStarted { .. } => retry_after = None,
             StreamEvent::Metadata {
                 generation_id,
                 response_model,

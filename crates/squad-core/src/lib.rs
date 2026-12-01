@@ -14,3 +14,6 @@ pub use room::{RoomError, RoomHandle, export_offline};
 pub use state::{DailySpend, RoomState, RoomVars};
 
 mod resolution;
+
+/// Active provider cooldowns for the room waiting notice.
+pub use squad_agents::openrouter::waiting_notices;

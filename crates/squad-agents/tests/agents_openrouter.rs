@@ -27,6 +27,11 @@ fn request() -> ChatRequest {
         policy: ExecutionPolicy::SingleAttempt(DeadlineClass::Ordinary),
     }
 }
+fn rate_request(label: &str) -> ChatRequest {
+    let mut req = request();
+    req.model = format!("fixture/rate-{label}");
+    req
+}
 fn client(fake: &fake::FakeOpenRouter) -> OpenRouterClient {
     OpenRouterClient::new(&fake.base_url(), "sentinel-key-never-log").unwrap()
 }
@@ -219,31 +224,108 @@ async fn single_attempt_engine_policy_never_retries() {
     assert_eq!(fake.captured_bodies().await.len(), 1);
 }
 
+// Keep a runnable task while driving loopback I/O so Tokio's paused clock only
+// advances when the test explicitly advances it.
+async fn spin_until(mut ready: impl FnMut() -> bool) {
+    let wall_deadline = std::time::Instant::now() + Duration::from_secs(5);
+    while !ready() {
+        assert!(
+            std::time::Instant::now() < wall_deadline,
+            "loopback response did not arrive"
+        );
+        tokio::task::yield_now().await;
+    }
+}
+
 #[tokio::test]
-async fn retry_after_is_honored_and_wait_exceeding_total_is_rejected() {
+async fn retry_after_seconds_date_and_cap_are_honored_without_real_sleep() {
+    for (header, expected) in [
+        ("12".to_owned(), Duration::from_secs(12)),
+        (
+            httpdate::fmt_http_date(std::time::SystemTime::now() + Duration::from_secs(30)),
+            Duration::from_secs(30),
+        ),
+        ("600".to_owned(), Duration::from_secs(60)),
+    ] {
+        let fake = fake::FakeOpenRouter::start().await;
+        fake.completions(vec![
+            fake::rate_limited(&header),
+            fake::streaming("ok", "stop"),
+        ])
+        .await;
+        let client = client(&fake);
+        tokio::time::pause();
+        let (send, mut receive) = tokio::sync::mpsc::unbounded_channel();
+        let task = tokio::spawn(async move {
+            let mut stream = client.stream(rate_request("header"), CancellationToken::new());
+            let mut events = Vec::new();
+            while let Some(event) = stream.next().await {
+                if let StreamEvent::RetryAfter { delay } = event {
+                    send.send(delay).unwrap();
+                }
+                events.push(event);
+            }
+            events
+        });
+        let mut actual = None;
+        spin_until(|| {
+            actual = receive.try_recv().ok();
+            actual.is_some()
+        })
+        .await;
+        let delay = actual.unwrap();
+        assert!(delay <= expected && delay + Duration::from_secs(1) >= expected);
+        assert_eq!(fake.captured_bodies().await.len(), 1);
+        tokio::time::advance(delay - Duration::from_millis(1)).await;
+        for _ in 0..10 {
+            tokio::task::yield_now().await;
+        }
+        assert_eq!(fake.captured_bodies().await.len(), 1);
+        tokio::time::advance(Duration::from_millis(2)).await;
+        spin_until(|| task.is_finished()).await;
+        let events = task.await.unwrap();
+        assert!(complete(&events, 1));
+        assert_eq!(fake.captured_bodies().await.len(), 2);
+        tokio::time::resume();
+    }
+}
+
+#[tokio::test]
+async fn headerless_rate_limits_grow_and_stop_after_three_retries() {
     let fake = fake::FakeOpenRouter::start().await;
-    fake.completions(vec![fake::rate_limited("1"), fake::streaming("ok", "stop")])
+    fake.completions(vec![ResponseTemplate::new(429); 5]).await;
+    let client = client(&fake);
+    tokio::time::pause();
+    let (send, mut receive) = tokio::sync::mpsc::unbounded_channel();
+    let task = tokio::spawn(async move {
+        let mut stream = client.stream(rate_request("headerless"), CancellationToken::new());
+        let mut events = Vec::new();
+        while let Some(event) = stream.next().await {
+            if let StreamEvent::RetryAfter { delay } = event {
+                send.send(delay).unwrap();
+            }
+            events.push(event);
+        }
+        events
+    });
+    for base in [5.0, 15.0, 45.0] {
+        let mut actual = None;
+        spin_until(|| {
+            actual = receive.try_recv().ok();
+            actual.is_some()
+        })
         .await;
-    let mut req = request();
-    req.policy = ExecutionPolicy::OrdinaryReply;
-    let started = tokio::time::Instant::now();
-    let events = client(&fake)
-        .stream(req.clone(), CancellationToken::new())
-        .collect::<Vec<_>>()
-        .await;
-    assert!(complete(&events, 2));
-    assert!(started.elapsed() >= Duration::from_secs(1));
-    let fake = fake::FakeOpenRouter::start().await;
-    fake.completions(vec![fake::rate_limited("301")]).await;
-    let events = client(&fake)
-        .stream(req, CancellationToken::new())
-        .collect::<Vec<_>>()
-        .await;
-    assert!(events.contains(&StreamEvent::AttemptFailed {
-        attempt: 1,
-        error: TransportError::Deadline
-    }));
-    assert_eq!(fake.captured_bodies().await.len(), 1);
+        let delay = actual.unwrap();
+        assert!((base * 0.9..=base * 1.1).contains(&delay.as_secs_f64()));
+        tokio::time::advance(delay + Duration::from_millis(1)).await;
+    }
+    spin_until(|| task.is_finished()).await;
+    let events = task.await.unwrap();
+    assert!(events.iter().any(
+        |event| matches!(event, StreamEvent::AttemptFailed { error, .. } if error.rate_limited())
+    ));
+    assert_eq!(fake.captured_bodies().await.len(), 4);
+    tokio::time::resume();
 }
 
 #[tokio::test]
@@ -265,7 +347,7 @@ async fn cancellation_before_dispatch_during_headers_stream_and_retry_wait() {
     assert_cancelled(client(&fake), request()).await;
     let fake = fake::FakeOpenRouter::start().await;
     fake.completions(vec![fake::rate_limited("30")]).await;
-    let mut req = request();
+    let mut req = rate_request("cancel-existing");
     req.policy = ExecutionPolicy::OrdinaryReply;
     assert_cancelled(client(&fake), req).await;
     assert_eq!(fake.captured_bodies().await.len(), 1);
@@ -763,4 +845,130 @@ async fn perplexity_uses_prompt_json_and_preserves_citations_and_extensions() {
     assert!(complete(&events, 1));
     assert_eq!(visible(&events, 1), "{\"answer\":true}");
     assert!(events.iter().any(|event| matches!(event, StreamEvent::ResponseMetadata { fields } if serde_json::to_value(fields).unwrap() == json!({"citations":metadata["citations"],"search_results":metadata["search_results"]}))));
+}
+
+#[tokio::test]
+async fn independent_clients_share_only_the_same_models_cooldown() {
+    let fake = fake::FakeOpenRouter::start().await;
+    fake.completions(vec![
+        fake::rate_limited("12"),
+        fake::streaming("other", "stop"),
+        fake::streaming("same", "stop"),
+        fake::streaming("same", "stop"),
+    ])
+    .await;
+    let first = client(&fake);
+    let second = client(&fake);
+    let other = client(&fake);
+    let probe = client(&fake);
+    tokio::time::pause();
+    let (send, mut receive) = tokio::sync::mpsc::unbounded_channel();
+    let a = tokio::spawn(async move {
+        let mut stream = first.stream(rate_request("shared"), CancellationToken::new());
+        let mut events = Vec::new();
+        while let Some(event) = stream.next().await {
+            if matches!(event, StreamEvent::RetryAfter { .. }) {
+                send.send(()).unwrap();
+            }
+            events.push(event);
+        }
+        events
+    });
+    spin_until(|| receive.try_recv().is_ok()).await;
+    let b = tokio::spawn(async move {
+        second
+            .stream(rate_request("shared"), CancellationToken::new())
+            .collect::<Vec<_>>()
+            .await
+    });
+    let c = tokio::spawn(async move {
+        let mut req = request();
+        req.model = "fixture/other-model".into();
+        other
+            .stream(req, CancellationToken::new())
+            .collect::<Vec<_>>()
+            .await
+    });
+    let d = tokio::spawn(async move {
+        probe
+            .ping("fixture/rate-shared", 16, None, Duration::from_secs(1))
+            .await
+    });
+    spin_until(|| c.is_finished()).await;
+    assert!(complete(&c.await.unwrap(), 1));
+    assert!(!a.is_finished() && !b.is_finished() && !d.is_finished());
+    assert_eq!(fake.captured_bodies().await.len(), 2);
+    tokio::time::advance(Duration::from_millis(12_001)).await;
+    spin_until(|| a.is_finished() && b.is_finished() && d.is_finished()).await;
+    assert!(complete(&a.await.unwrap(), 1));
+    assert!(complete(&b.await.unwrap(), 1));
+    assert_eq!(fake.captured_bodies().await.len(), 4);
+    assert!(d.await.unwrap().is_ok());
+    assert_eq!(fake.server.received_requests().await.unwrap().len(), 5);
+    tokio::time::resume();
+}
+
+#[tokio::test]
+async fn cancelling_a_rate_limit_wait_returns_without_advancing_time() {
+    let fake = fake::FakeOpenRouter::start().await;
+    fake.completions(vec![
+        fake::rate_limited("60"),
+        fake::streaming("too late", "stop"),
+    ])
+    .await;
+    let client = client(&fake);
+    let cancel = CancellationToken::new();
+    let task_cancel = cancel.clone();
+    tokio::time::pause();
+    let (send, mut receive) = tokio::sync::mpsc::unbounded_channel();
+    let task = tokio::spawn(async move {
+        let mut stream = client.stream(rate_request("cancel-paused"), task_cancel);
+        let mut events = Vec::new();
+        while let Some(event) = stream.next().await {
+            if matches!(event, StreamEvent::RetryAfter { .. }) {
+                send.send(()).unwrap();
+            }
+            events.push(event);
+        }
+        events
+    });
+    spin_until(|| receive.try_recv().is_ok()).await;
+    let started = tokio::time::Instant::now();
+    cancel.cancel();
+    spin_until(|| task.is_finished()).await;
+    let events = task.await.unwrap();
+    assert!(events.iter().any(|event| matches!(
+        event,
+        StreamEvent::AttemptFailed {
+            error: TransportError::Cancelled,
+            ..
+        }
+    )));
+    assert_eq!(started.elapsed(), Duration::ZERO);
+    assert_eq!(fake.captured_bodies().await.len(), 1);
+    tokio::time::resume();
+}
+
+#[tokio::test]
+async fn rate_limit_after_generation_identity_is_not_replayed() {
+    let fake = fake::FakeOpenRouter::start().await;
+    fake.completions(vec![
+        fake::raw_sse(format!(
+            "{}{}",
+            fake::event(json!({"id":"gen-already-started"})),
+            fake::event(json!({"error":{"code":429}})),
+        )),
+        fake::streaming("must not run", "stop"),
+    ])
+    .await;
+    let events = client(&fake)
+        .stream(rate_request("started-generation"), CancellationToken::new())
+        .collect::<Vec<_>>()
+        .await;
+    assert!(
+        events
+            .iter()
+            .any(|e| matches!(e, StreamEvent::AttemptFailed { error, .. } if error.rate_limited()))
+    );
+    assert_eq!(fake.captured_bodies().await.len(), 1);
 }

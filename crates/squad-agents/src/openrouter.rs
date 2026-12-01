@@ -5,7 +5,9 @@
 //! accounting, final-result validation and acknowledgement. Use `SingleAttempt`
 //! for engine-owned work; only ordinary replies may use `OrdinaryReply`.
 
+mod rate_limit;
 mod sse;
+pub use rate_limit::waiting_notices;
 
 use futures::{Stream, StreamExt};
 use reqwest::{
@@ -294,6 +296,10 @@ impl TransportError {
         }
     }
 
+    pub fn rate_limited(&self) -> bool {
+        self.http_status() == Some(429) || matches!(self, Self::Provider(Some(429)))
+    }
+
     pub fn retryable(&self) -> bool {
         matches!(
             self,
@@ -450,11 +456,15 @@ impl OpenRouterClient {
         if let Some(effort) = effort {
             body["reasoning"] = json!({"effort": effort});
         }
+        self.wait_for_model(alias).await?;
         // A tiny non-streaming identity probe gets the protocol's first-token
         // budget, rather than the five-minute ordinary completion budget.
         tokio::time::timeout(
             Duration::from_millis(limits::FIRST_TOKEN_TIMEOUT_MS),
-            self.json_call(self.http.post(self.endpoint.clone()).json(&body)),
+            self.json_model_call(
+                self.http.post(self.endpoint.clone()).json(&body),
+                Some(alias),
+            ),
         )
         .await
         .unwrap_or(Err(TransportError::Deadline))
@@ -468,13 +478,17 @@ impl OpenRouterClient {
         effort: Option<&str>,
         timeout: Duration,
     ) -> Result<Value, TransportError> {
+        self.wait_for_model(model).await?;
         let mut body = json!({"model":model,"messages":[{"role":"user","content":"Answer with one word \"ping\"."}],"stream":false,"max_tokens":max_tokens});
         if let Some(effort) = effort {
             body["reasoning"] = json!({"effort":effort});
         }
         tokio::time::timeout(
             timeout,
-            self.json_call(self.http.post(self.endpoint.clone()).json(&body)),
+            self.json_model_call(
+                self.http.post(self.endpoint.clone()).json(&body),
+                Some(model),
+            ),
         )
         .await
         .unwrap_or(Err(TransportError::Deadline))
@@ -490,7 +504,29 @@ impl OpenRouterClient {
         self.json_call(self.http.get(url)).await
     }
 
+    // A cooldown is queueing time, not a failed reachability request. Start the
+    // check's HTTP timeout after pacing so a busy model remains rate-limited
+    // rather than being misclassified as unreachable.
+    async fn wait_for_model(&self, model: &str) -> Result<(), TransportError> {
+        rate_limit::wait(
+            &(self.endpoint.to_string(), model.to_owned()),
+            &CancellationToken::new(),
+            1,
+            Instant::now() + Duration::from_millis(limits::TOTAL_TIMEOUT_MS),
+        )
+        .await
+    }
+
     async fn json_call(&self, request: reqwest::RequestBuilder) -> Result<Value, TransportError> {
+        self.json_model_call(request, None).await
+    }
+
+    async fn json_model_call(
+        &self,
+        request: reqwest::RequestBuilder,
+        model: Option<&str>,
+    ) -> Result<Value, TransportError> {
+        let key = model.map(|model| (self.endpoint.to_string(), model.to_owned()));
         let response = request
             .header(reqwest::header::AUTHORIZATION, self.authorization.clone())
             .timeout(Duration::from_millis(limits::TOTAL_TIMEOUT_MS))
@@ -503,6 +539,16 @@ impl OpenRouterClient {
                     TransportError::Network
                 }
             })?;
+        if response.status().as_u16() == 429
+            && let Some(key) = &key
+        {
+            let header = response
+                .headers()
+                .get(RETRY_AFTER)
+                .and_then(|v| v.to_str().ok())
+                .and_then(parse_retry_after);
+            rate_limit::cool_down(key.clone(), rate_limit::delay(header, 1));
+        }
         if !response.status().is_success() {
             return Err(self.http_error(response).await);
         }
@@ -546,9 +592,15 @@ impl OpenRouterClient {
             };
             let constant_deadline = Instant::now() + class.duration();
             let deadline = authorized_deadline.map_or(constant_deadline, |limit| limit.min(constant_deadline));
-            for attempt in 1..=attempts {
+            let mut attempt = 1;
+            let mut rate_retries = 0;
+            loop {
                 if cancel.is_cancelled() {
                     yield StreamEvent::AttemptFailed { attempt, error: TransportError::Cancelled }; return;
+                }
+                let key = (this.endpoint.to_string(), request.model.clone());
+                if let Err(error) = rate_limit::wait(&key, &cancel, rate_retries.max(1), deadline).await {
+                    yield StreamEvent::AttemptFailed { attempt, error }; return;
                 }
                 yield StreamEvent::AttemptStarted { attempt };
                 let first_deadline = (Instant::now() + Duration::from_millis(limits::FIRST_TOKEN_TIMEOUT_MS)).min(deadline);
@@ -556,6 +608,7 @@ impl OpenRouterClient {
                 let mut call = this.call(&body, attempt, &mut retry_after);
                 let mut activity_deadline = first_deadline;
                 let mut got_token = false;
+                let mut generation_started = false;
                 let error = loop {
                     tokio::select! {
                         biased;
@@ -564,6 +617,7 @@ impl OpenRouterClient {
                         _ = sleep_until(activity_deadline) => break if got_token { TransportError::IdleTimeout } else { TransportError::FirstTokenTimeout },
                         event = call.next() => match event {
                             Some(Ok(event)) => {
+                                generation_started |= matches!(event, StreamEvent::Metadata { .. } | StreamEvent::Usage { .. } | StreamEvent::Delta { .. } | StreamEvent::Finish { .. });
                                 if matches!(event, StreamEvent::Delta { .. }) {
                                     got_token = true;
                                 }
@@ -590,8 +644,20 @@ impl OpenRouterClient {
                         _ = recovery.recover(this.clone(), request.model.clone()) => {},
                     }
                 }
-                let retry = attempt < attempts && error.retryable();
+                let limited = error.rate_limited();
+                if limited {
+                    let delay = rate_limit::delay(retry_after, rate_retries + 1);
+                    rate_limit::cool_down(key, delay);
+                    retry_after = Some(delay);
+                }
                 if let Some(delay) = retry_after { yield StreamEvent::RetryAfter { delay }; }
+                // A rejected rate-limited request has no generation to replace.
+                // Keep its admitted attempt identity and retry only before output.
+                if limited && !generation_started && rate_retries < 3 {
+                    rate_retries += 1;
+                    continue;
+                }
+                let retry = !limited && attempt < attempts && error.retryable();
                 yield StreamEvent::AttemptFailed { attempt, error };
                 if !retry { return; }
                 // Full jitter over the exponential window; first retry is [0, 1s].
@@ -607,6 +673,7 @@ impl OpenRouterClient {
                     _ = cancel.cancelled() => { yield StreamEvent::AttemptFailed { attempt, error: TransportError::Cancelled }; return; },
                     _ = sleep_until(wake) => {}
                 }
+                attempt += 1;
             }
         })
     }
