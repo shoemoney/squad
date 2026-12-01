@@ -7,8 +7,8 @@ thinking            [1m[38;2;138;86;0m┃[0m terms before another run.       
 ultra · FREE        [1m[38;2;138;86;0m┃[0m Call limits                                                                                      [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
 thinking            [1m[38;2;138;86;0m┃[0m super: each model has up to 10 min                                                               [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
 lightning · FREE    [1m[38;2;138;86;0m┃[0m Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop    [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
-ready               [1m[38;2;138;86;0m┃[0m after 90 s of silence. After a response: stop after 30 s without provider activity. Model        [1m[38;2;138;86;0m┃[0m[38;2;89;89;89mugh. The tournament
-gemma · FREE        [1m[38;2;138;86;0m┃[0m cooldown can add up to 180 s per attempt.                                                        [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+ready               [1m[38;2;138;86;0m┃[0m after 90 s of silence. After a response: stop after 30 s without provider activity. Model        [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
+gemma · FREE        [1m[38;2;138;86;0m┃[0m cooldown can add up to 180 s per attempt.                                                        [1m[38;2;138;86;0m┃[0m[38;2;89;89;89mugh. The tournament
 ready               [1m[38;2;138;86;0m┃[0m ultra: each model has up to 10 min                                                               [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
 particle · FREE     [1m[38;2;138;86;0m┃[0m Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop    [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m
 ready               [1m[38;2;138;86;0m┃[0m after 90 s of silence. After a response: stop after 30 s without provider activity. Model        [1m[38;2;138;86;0m┃[0m[38;2;89;89;89m

@@ -6,7 +6,7 @@ SQUAD_REASONING_EFFORT_NANO: effective unset; source built-in default; default u
 SQUAD_REASONING_EFFORT_GEMMA_26B: effective unset; source built-in default; default unset; accepted low, medium, high
 Credential presence: present
 Credential format: WARN - key lacks the usual sk-or- prefix; squad doctor --online tests whether it is accepted.
-Data directory: writable - /tmp/squad-onramp-7pjje1gz/case-169/data/sessions/01a23298-7510-72c2-a229-60e508a4257c
+Data directory: writable - /tmp/squad-onramp-jo2gp6ci/case-169/data/sessions/01a232bd-fb39-7686-b327-657f9da2532d
 Data directory mode: 0700
 Terminal capabilities: available; colour: true colour; size: 140x42
 Store integrity: ok.

@@ -9,17 +9,17 @@ ready                |  Reply from lightning.
 ultra · FREE         |gemma · complete
 ready                |  Reply from gemma.
 28 tok · $0.000      |
-lightning · FREE     |flint · complete
+lightning · FREE     |particle · complete
+ready                |  Reply from particle.
+28 tok · $0.000      |
+gemma · FREE         |flint · complete
 ready                |  Reply from flint.
 28 tok · $0.000      |
-gemma · FREE         |nano · complete
+particle · FREE      |nano · complete
 ready                |  Reply from nano.
 28 tok · $0.000      |
-particle · FREE      |gemma_26b · complete
+flint · FREE         |gemma_26b · complete
 ready                |  Reply from gemma_26b.
-28 tok · $0.000      |
-flint · FREE         |particle · complete
-ready                |  Reply from particle.
 28 tok · $0.000      |
 nano · FREE          │CHOOSE YOUR DEBATE BROS
 ready                │Select: @ernie @super · names only · Esc to cancel

@@ -32,7 +32,7 @@
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃ ultra  OpenRouter ID: nvidia/nemotron-3-ultra-550b-a55b:free                                                                             ┃
-┃ large open model. Answered in 358 ms.                                                                                                    ┃
+┃ large open model. Answered in 359 ms.                                                                                                    ┃
 ┃ 2 ticked. You can tick up to 12.                                                                                                         ┃
 ┃ ernie will judge debates; it is not in the room (FREE)                                                                                   ┃
 ┃ Using free models. Have fun, but they are limited and not reliable.                                                                      ┃

@@ -6,18 +6,23 @@ super · FREE
 thinking             │▾ TOURNAMENT · ANSWERING
 ultra · FREE         │Compare designs
 thinking             │Peer voting · entrants score each other blind · round 1 · survivors ernie, super, ultra
-lightning · FREE     │▾ ROUND 1 · 3 REMAIN
-ready                │@ernie · forfeit
-gemma · FREE         │ernie is out of this round: its provider was rate limiting it; its last 3 retries did not get through. The tournament
-ready                │continues with 2 other entries.
-particle · FREE      │@super · waiting
-ready                │
-flint · FREE         │@ultra · waiting
-ready
-nano · FREE          │Call details · F7 closes
-ready                │  ernie · recorded call limits: Each attempt: up to 600 s total; first visible output within 600 s. Before any
-gemma_26b · FREE     │  response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown
-ready                │  can add up to 180 s per attempt.
+lightning · FREE     │Provider diagnostics · F7 show/hide details
+ready                │baidu/ernie-5.5-flash-preview:free · work 01a232b9-eef3-753d-81d6-c7afa2841ceb · attempt 1
+gemma · FREE         │OpenRouter HTTP 429: Provider returned error; rate-limit retries exhausted: 3
+ready                │baidu/ernie-5.5-flash-preview:free · work 01a232b9-eef3-753d-81d6-c7afa2841ceb · attempt 2
+particle · FREE      │OpenRouter HTTP 429: Provider returned error; rate-limit retries exhausted: 3
+ready                │▾ ROUND 1 · 3 REMAIN
+flint · FREE         │@ernie · forfeit
+ready                │ernie is out of this round: its provider was rate limiting it; its last 3 retries did not get through. The tournament
+nano · FREE          │continues with 2 other entries.
+ready                │@super · waiting
+gemma_26b · FREE     │
+ready                │@ultra · waiting
+
+                     │Call details · F7 closes
+                     │  ernie · recorded call limits: Each attempt: up to 600 s total; first visible output within 600 s. Before any
+                     │  response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown
+                     │  can add up to 180 s per attempt.
                      │  super · recorded call limits: Each attempt: up to 600 s total; first visible output within 600 s. Before any
                      │  response: stop after 90 s of silence. After a response: stop after 30 s without provider activity. Model cooldown
                      │  can add up to 180 s per attempt.
@@ -26,11 +31,6 @@ ready                │  can add up to 180 s per attempt.
                      │  can add up to 180 s per attempt.
                      │  ernie · attempt 2 · code PROVIDER_ERROR (HTTP 429): PROVIDER_ERROR (HTTP 429): OpenRouter HTTP 429: Provider
                      │  returned error; rate-limit retries exhausted: 3; retry-after: 1 seconds
-
-
-
-
-
 
 
 Working 0:09 · each model has up to 10 min · ▶ Wait · /stop cancels

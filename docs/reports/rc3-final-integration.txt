@@ -74,3 +74,17 @@ only error.text, losing the separate raw providerMessage. Fixed the exporter to
 emit that retained message as a quoted provider-diagnostic section, using the
 same appendix-preservation contract as UsageRecord. Kept the failing assertion
 and also asserted that the saved report preserves the raw JSON verbatim.
+
+Final successful default-parallel gate at c69a80f1: 2631 passed, 0 failed,
+14 ignored across 369 summaries; formatting and all-target Clippy passed.
+The first final run was 2630/1/14; its new assertion was retained and strengthened.
+
+Final auxiliary checks: real setup-doctor passed; setup fixtures, shellcheck,
+evidence Python 4/0 and catalog Python 7/0 passed. Final regenerated evidence:
+342/342 reached, 348 PNGs, private tmux gone, xterm reaped, fixture terminated.
+Final 80x24 review covered catalog/scan/free and paid pickers/all-fail/free room,
+structured no-judge refusal, waiting, forfeit, F1 limits and F7 details. No new
+clipping or contradictory text found. The existing free-fixture accounting
+notice described above remains the sole capture concern.
+Both second pushes are integrated. This artifact commit is the FINAL candidate;
+no main push, tag, force push, real provider call or paid call was made.

@@ -32,7 +32,7 @@
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃ perplexity  OpenRouter ID: perplexity/sonar-pro-search                                                                                   ┃
-┃ searches the web. Answered in 363 ms.                                                                                                    ┃
+┃ searches the web. Answered in 361 ms.                                                                                                    ┃
 ┃ 9 ticked. You can tick up to 12.                                                                                                         ┃
 ┃ Debate judge: ernie (FREE)                                                                                                               ┃
 ┃ Using free models. Have fun, but they are limited and not reliable.                                                                      ┃

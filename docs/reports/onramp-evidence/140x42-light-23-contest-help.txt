@@ -7,8 +7,8 @@ thinking            ┃ terms before another run.                               
 ultra · FREE        ┃ Call limits                                                                                      ┃
 thinking            ┃ super: each model has up to 10 min                                                               ┃
 lightning · FREE    ┃ Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop    ┃
-ready               ┃ after 90 s of silence. After a response: stop after 30 s without provider activity. Model        ┃ugh. The tournament
-gemma · FREE        ┃ cooldown can add up to 180 s per attempt.                                                        ┃
+ready               ┃ after 90 s of silence. After a response: stop after 30 s without provider activity. Model        ┃
+gemma · FREE        ┃ cooldown can add up to 180 s per attempt.                                                        ┃ugh. The tournament
 ready               ┃ ultra: each model has up to 10 min                                                               ┃
 particle · FREE     ┃ Each attempt: up to 600 s total; first visible output within 600 s. Before any response: stop    ┃
 ready               ┃ after 90 s of silence. After a response: stop after 30 s without provider activity. Model        ┃

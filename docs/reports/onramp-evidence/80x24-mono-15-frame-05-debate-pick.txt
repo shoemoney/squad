@@ -3,9 +3,9 @@ Free models: no charge
 ernie · FREE     |gemma_26b · complete
 ready            |  Reply from gemma_26b.
 super · FREE     |
-ready            |CHOOSE YOUR DEBATE BROS
-ultra · FREE     |Select: @ernie @super · names only · Esc to cancel
-ready            |Adding text sends an ordinary message; quotes are not picks.
+ready            │CHOOSE YOUR DEBATE BROS
+ultra · FREE     │Select: @ernie @super · names only · Esc to cancel
+ready            │Adding text sends an ordinary message; quotes are not picks.
 lightning · FREE |pick pending
 ready            |▸ @ernie · answered · eligible
 gemma · FREE     |▸ @super · answered · eligible

@@ -1,15 +1,15 @@
  SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
 Free models: no charge
-ernie · FREE         │  Round 7 · @super
-ready                │  Argument from super.
-1 win, 0 losses      │  Round 8 · @ernie
-28 tok · $0.000      │  Argument from ernie.
-super · FREE         │  Round 8 · @super
-ready                │  Argument from super.
-0 wins, 1 loss       │  Round 9 · @ernie
-28 tok · $0.000      │  Argument from ernie.
-ultra · FREE         │  Round 9 · @super
-ready                │  Argument from super.
+ernie · FREE         │  Round 7 · @ernie
+ready                │  Argument from ernie.
+1 win, 0 losses      │  Round 8 · @super
+28 tok · $0.000      │  Argument from super.
+super · FREE         │  Round 8 · @ernie
+ready                │  Argument from ernie.
+0 wins, 1 loss       │  Round 9 · @super
+28 tok · $0.000      │  Argument from super.
+ultra · FREE         │  Round 9 · @ernie
+ready                │  Argument from ernie.
 28 tok · $0.000      │  Round 10 · @super
 lightning · FREE     │  Argument from super.
 ready                │  Round 10 · @ernie

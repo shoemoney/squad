@@ -30,7 +30,7 @@
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃ lightning  OpenRouter ID: nvidia/nemotron-3.5-lightning:free                                                                             ┃
-┃ open model for chat. Answered in 358 ms.                                                                                                 ┃
+┃ open model for chat. Answered in 356 ms.                                                                                                 ┃
 ┃ 1 ticked. You can tick up to 12.                                                                                                         ┃
 ┃ Using free models. Have fun, but they are limited and not reliable.                                                                      ┃
 ┃ One model can chat. Tournaments need three entrants.                                                                                     ┃
