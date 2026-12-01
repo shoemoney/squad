@@ -311,3 +311,69 @@ async fn failed_offline_contest_has_recovery_menu_and_no_impossible_save_option(
     assert!(app.quit);
     room.shutdown().await.unwrap();
 }
+
+#[tokio::test]
+async fn dead_end_event_loop_automatically_opens_the_saved_contest_menu() {
+    let root = tempfile::tempdir().unwrap();
+    let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let room = open(root.path(), &server).await;
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+    send(
+        &mut app,
+        &room,
+        "@all $tournament Design an offline marketplace",
+    )
+    .await;
+    settle(&mut app, &room).await;
+    let id = app.session.latest_lifecycle().unwrap().id;
+    let mut job =
+        squad_tui::save::plan(&app.session, None, None, EventId::new(), root.path().into())
+            .unwrap();
+    job.explicit = Some(root.path().join("already-saved-under-a-custom-name.md"));
+    let saved = squad_tui::save::save_artifact(&room, job).await.unwrap();
+    app.now_what.saved.insert(id, saved.clone());
+    let (tx, mut rx) = tokio::sync::mpsc::channel(2);
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        let _ = tx
+            .send(Ok(Event::Key(KeyEvent::new(
+                KeyCode::Esc,
+                KeyModifiers::NONE,
+            ))))
+            .await;
+    });
+    let mut terminal = ratatui::Terminal::new(ratatui::backend::TestBackend::new(80, 24)).unwrap();
+    squad_tui::event_loop::run_with_clipboard(
+        &mut app,
+        std::sync::Arc::new(room),
+        &mut terminal,
+        &mut rx,
+        &mut Vec::new(),
+    )
+    .await
+    .unwrap();
+    assert!(app.quit);
+    assert!(
+        app.now_what.menu.is_some(),
+        "the real event loop must open the menu"
+    );
+    assert_eq!(
+        app.now_what
+            .result
+            .as_ref()
+            .unwrap()
+            .saved
+            .as_ref()
+            .unwrap()
+            .path,
+        saved.path
+    );
+    assert_eq!(
+        std::fs::read_dir(root.path())
+            .unwrap()
+            .filter_map(Result::ok)
+            .filter(|e| e.path().extension().is_some_and(|x| x == "md"))
+            .count(),
+        1
+    );
+}
