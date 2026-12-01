@@ -1,0 +1,379 @@
+#[path = "../../squad-agents/tests/support/offline/mod.rs"]
+mod offline;
+use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+use squad_agents::openrouter::OpenRouterClient;
+use squad_core::room::RoomHandle;
+use squad_protocol::*;
+use squad_tui::{app::App, fx::TerminalCaps, now_what::Action, session::RoomPort};
+use std::{collections::BTreeMap, time::Duration};
+fn key(app: &mut App, c: char) {
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::Char(c), KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+}
+async fn open(root: &std::path::Path, server: &offline::OfflineServer) -> RoomHandle {
+    let options = config::LoadOptions {
+        env_file: None,
+        data_dir: Some(root.join("data")),
+        working_dir: root.into(),
+        config_dir: None,
+        default_data_dir: root.join("data"),
+    };
+    let mut cfg = SquadConfig::load_with_env(
+        &options,
+        &BTreeMap::from([
+            ("OPENROUTER_API_KEY".into(), "fixture-key".into()),
+            ("SQUAD_ROUNDS".into(), "1".into()),
+            ("SQUAD_PING".into(), "off".into()),
+        ]),
+    )
+    .unwrap();
+    cfg.agents = (0..4)
+        .map(|i| config::AgentConfig {
+            nick: format!("member{i}").parse().unwrap(),
+            model: format!("fixture/member{i}"),
+            persona: String::new(),
+            reasoning_effort: None,
+        })
+        .collect();
+    cfg.judge.model = "fixture/judge".into();
+    cfg.budget.daily_max_usd = 200.;
+    cfg.budget.debate_confirm_usd = 100.;
+    RoomHandle::open_with_client(
+        cfg,
+        "main",
+        OpenMode::Interactive,
+        OpenRouterClient::new(&server.base_url, "fixture-key").unwrap(),
+    )
+    .await
+    .unwrap()
+}
+async fn refresh(app: &mut App, room: &RoomHandle) {
+    app.session.restore(RoomPort::state(room).await);
+}
+async fn send(app: &mut App, room: &RoomHandle, text: &str) {
+    refresh(app, room).await;
+    let request = squad_tui::validation::request(
+        text,
+        &Default::default(),
+        &app.session.snapshot.context,
+        EventId::new(),
+    )
+    .unwrap();
+    let result = room.submit(request).await;
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
+}
+async fn settle(app: &mut App, room: &RoomHandle) {
+    squad_test_support::timeout(Duration::from_secs(45),"menu follow-up terminal",async{
+        loop{
+            refresh(app,room).await;
+            if let Some(pick)=app.session.pick.as_ref(){
+                let request=Request::ContestPick{request_id:EventId::new(),contest_id:pick.request.contest_id,nicks:pick.request.eligible.iter().take(pick.request.required_picks as usize).cloned().collect()};
+                let result=room.submit(request).await;assert!(matches!(result,RequestResult::Accepted{..}),"{result:?}");
+            }
+            if let Some(pending)=app.session.snapshot.context.pending_human.as_ref(){
+                let result=room.submit(Request::HumanAnswer{request_id:EventId::new(),contest_id:pending.contest_id,expected_state_version:pending.state_version,text:None}).await;
+                assert!(matches!(result,RequestResult::Accepted{..}),"{result:?}");
+            }
+            let busy=app.session.snapshot.events.iter().filter_map(|e|if let EnvelopePayload::WorkState(w)=&e.content{Some((w.work_id,w.status.clone()))}else{None}).collect::<BTreeMap<_,_>>().values().any(|s|matches!(s,WorkStatus::Queued|WorkStatus::Running));
+            let reply_seen=app.now_what.pending_reply.is_none_or(|(_,trigger)|app.session.snapshot.events.iter().any(|e|matches!(&e.content,EnvelopePayload::WorkState(w) if w.trigger_event_id==trigger)));
+            if !app.session.active_contest() && !busy && reply_seen{return;}
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    }).await.unwrap();
+}
+async fn save(app: &mut App, room: &RoomHandle, root: &std::path::Path) {
+    let (id, mut job) = app.prepare_now_what().unwrap_or_else(|| {
+        panic!(
+            "terminal result schedules save; pending={:?}, lifecycle={:?}",
+            app.now_what.pending_reply,
+            app.session.latest_lifecycle()
+        )
+    });
+    job.cwd = root.into();
+    if job.explicit.is_none() {
+        job.explicit = Some(root.join("marketplace-plan.md"));
+    }
+    let saved = squad_tui::save::save_once(room, job).await;
+    assert!(saved.is_ok(), "{saved:?}");
+    app.finish_now_what_save(id, saved);
+    assert!(app.now_what.menu.is_some());
+    if let Some(dir) = std::env::var_os("SQUAD_M2_CAPTURE_DIR") {
+        let dir = std::path::PathBuf::from(dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let label = app.now_what.result.as_ref().unwrap();
+        let name = format!(
+            "fixture-{}-{}.txt",
+            label.kind.as_str(),
+            label.action.map_or("end", |a| a.suffix())
+        );
+        let mut terminal =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(80, 24)).unwrap();
+        terminal
+            .draw(|f| squad_tui::ui::render(app, f, Duration::ZERO))
+            .unwrap();
+        let buffer = terminal.backend().buffer();
+        let text = (0..24)
+            .map(|y| (0..80).map(|x| buffer[(x, y)].symbol()).collect::<String>())
+            .collect::<Vec<_>>()
+            .join("\n");
+        std::fs::write(dir.join(name), text + "\n").unwrap();
+    }
+}
+async fn select(app: &mut App, room: &RoomHandle, letter: char) {
+    key(app, letter);
+    if app.now_what.confirmation.is_some() {
+        key(app, 'y');
+    }
+    let request = app.pending.take().expect("menu action queues request");
+    let result = room.submit(request).await;
+    assert!(
+        matches!(result, RequestResult::Accepted { .. }),
+        "{result:?}"
+    );
+    app.acknowledge(result);
+}
+#[tokio::test]
+async fn offline_each_menu_option_chains_saves_and_uses_fresh_provider_context() {
+    let root = tempfile::tempdir().unwrap();
+    let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let room = open(root.path(), &server).await;
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+    send(
+        &mut app,
+        &room,
+        "@all EARLIER_PRIVATE_TURN never include this in a follow-up",
+    )
+    .await;
+    settle(&mut app, &room).await;
+    send(
+        &mut app,
+        &room,
+        "@all $tournament Design a useful offline marketplace",
+    )
+    .await;
+    settle(&mut app, &room).await;
+    save(&mut app, &room, root.path()).await;
+    let initial = app.now_what.result.clone().unwrap();
+    assert!(initial.champion.is_some());
+    let before = server.chat_bodies().len();
+    select(&mut app, &room, 'b').await;
+    settle(&mut app, &room).await;
+    save(&mut app, &room, root.path()).await;
+    assert!(
+        app.now_what
+            .result
+            .as_ref()
+            .unwrap()
+            .saved
+            .as_ref()
+            .unwrap()
+            .path
+            .ends_with("marketplace-plan-blown-up.md")
+    );
+    assert!(
+        app.now_what
+            .menu
+            .as_ref()
+            .unwrap()
+            .options
+            .iter()
+            .any(|o| o.action == Action::Patch)
+    );
+    let attacked = app.now_what.result.clone().unwrap();
+    select(&mut app, &room, 'p').await;
+    settle(&mut app, &room).await;
+    save(&mut app, &room, root.path()).await;
+    assert!(
+        app.now_what
+            .result
+            .as_ref()
+            .unwrap()
+            .saved
+            .as_ref()
+            .unwrap()
+            .path
+            .ends_with("marketplace-plan-patched.md")
+    );
+    for (letter, suffix) in [
+        ('f', "forged"),
+        ('d', "prd"),
+        ('a', "chat"),
+        ('r', "rematch"),
+    ] {
+        app.now_what.result = Some(initial.clone());
+        app.rebuild_now_what();
+        select(&mut app, &room, letter).await;
+        settle(&mut app, &room).await;
+        save(&mut app, &room, root.path()).await;
+        let result = app.now_what.result.as_ref().unwrap();
+        assert!(
+            result
+                .saved
+                .as_ref()
+                .unwrap()
+                .path
+                .file_stem()
+                .unwrap()
+                .to_string_lossy()
+                .ends_with(suffix),
+            "{result:?}"
+        );
+    }
+    for request in &server.chat_bodies()[before..] {
+        assert!(
+            !request["messages"]
+                .to_string()
+                .contains("EARLIER_PRIVATE_TURN"),
+            "old context leaked: {request}"
+        );
+    }
+    let bodies = server.chat_bodies();
+    assert!(bodies[before..].iter().any(|r| {
+        let text = r["messages"].to_string();
+        text.contains("Original question")
+            && text.contains("Saved result")
+            && text.contains("offline marketplace")
+    }));
+    app.now_what.result = Some(attacked);
+    app.rebuild_now_what();
+    key(&mut app, 'q');
+    assert!(app.quit);
+    room.shutdown().await.unwrap();
+}
+#[tokio::test]
+async fn offline_debate_rematch_collects_fresh_answers_from_the_same_models() {
+    let root = tempfile::tempdir().unwrap();
+    let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let room = open(root.path(), &server).await;
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+    send(
+        &mut app,
+        &room,
+        "@all $debate Design an offline marketplace @judge",
+    )
+    .await;
+    settle(&mut app, &room).await;
+    save(&mut app, &room, root.path()).await;
+    let before = server.chat_bodies().len();
+    select(&mut app, &room, 'r').await;
+    settle(&mut app, &room).await;
+    save(&mut app, &room, root.path()).await;
+    assert!(server.chat_bodies().len() > before);
+    assert!(app.now_what.result.as_ref().unwrap().champion.is_some());
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn failed_offline_contest_has_recovery_menu_and_no_impossible_save_option() {
+    let root = tempfile::tempdir().unwrap();
+    let server = offline::OfflineServer::start("auth-401", 0, 0)
+        .await
+        .unwrap();
+    let room = open(root.path(), &server).await;
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+    send(
+        &mut app,
+        &room,
+        "@all $tournament Design an offline marketplace",
+    )
+    .await;
+    settle(&mut app, &room).await;
+    assert!(app.prepare_now_what().is_none());
+    let menu = app.now_what.menu.as_ref().expect("failure menu");
+    assert!(menu.options.iter().any(|o| o.action == Action::Rematch));
+    assert!(menu.options.iter().any(|o| o.action == Action::Models));
+    assert!(!menu.options.iter().any(|o| o.action == Action::Save));
+    if let Some(dir) = std::env::var_os("SQUAD_M2_CAPTURE_DIR") {
+        let mut terminal =
+            ratatui::Terminal::new(ratatui::backend::TestBackend::new(80, 24)).unwrap();
+        terminal
+            .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
+            .unwrap();
+        let buffer = terminal.backend().buffer();
+        let text = (0..24)
+            .map(|y| (0..80).map(|x| buffer[(x, y)].symbol()).collect::<String>())
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(text.contains("normal prompt; result kept"));
+        let dir = std::path::PathBuf::from(dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("fixture-failed-end.txt"), text + "\n").unwrap();
+    }
+    app.handle(
+        Event::Key(KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert!(app.quit);
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn dead_end_event_loop_automatically_opens_the_saved_contest_menu() {
+    let root = tempfile::tempdir().unwrap();
+    let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let room = open(root.path(), &server).await;
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+    send(
+        &mut app,
+        &room,
+        "@all $tournament Design an offline marketplace",
+    )
+    .await;
+    settle(&mut app, &room).await;
+    let id = app.session.latest_lifecycle().unwrap().id;
+    let mut job =
+        squad_tui::save::plan(&app.session, None, None, EventId::new(), root.path().into())
+            .unwrap();
+    job.explicit = Some(root.path().join("already-saved-under-a-custom-name.md"));
+    let saved = squad_tui::save::save_artifact(&room, job).await.unwrap();
+    app.now_what.saved.insert(id, saved.clone());
+    let (tx, mut rx) = tokio::sync::mpsc::channel(2);
+    tokio::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        let _ = tx
+            .send(Ok(Event::Key(KeyEvent::new(
+                KeyCode::Esc,
+                KeyModifiers::NONE,
+            ))))
+            .await;
+    });
+    let mut terminal = ratatui::Terminal::new(ratatui::backend::TestBackend::new(80, 24)).unwrap();
+    squad_tui::event_loop::run_with_clipboard(
+        &mut app,
+        std::sync::Arc::new(room),
+        &mut terminal,
+        &mut rx,
+        &mut Vec::new(),
+    )
+    .await
+    .unwrap();
+    assert!(app.quit);
+    assert!(
+        app.now_what.menu.is_some(),
+        "the real event loop must open the menu"
+    );
+    assert_eq!(
+        app.now_what
+            .result
+            .as_ref()
+            .unwrap()
+            .saved
+            .as_ref()
+            .unwrap()
+            .path,
+        saved.path
+    );
+    assert_eq!(
+        std::fs::read_dir(root.path())
+            .unwrap()
+            .filter_map(Result::ok)
+            .filter(|e| e.path().extension().is_some_and(|x| x == "md"))
+            .count(),
+        1
+    );
+}

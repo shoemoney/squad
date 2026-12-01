@@ -260,6 +260,16 @@ impl ExecutorKey {
             (Self::Member(nick), Target::Member(target)) => {
                 nick == target
                     && (work.context_id.0 == nick.as_str()
+                        || (work.kind == WorkKind::Reply
+                            && work.contest_id.is_none()
+                            && work.step_id.is_none()
+                            && work.context_id.0
+                                == format!("followup:{}:{nick}", work.trigger_event_id))
+                        || (matches!(work.kind, WorkKind::Reply | WorkKind::DebateTurn)
+                            && work.step_id.is_none()
+                            && work.contest_id.is_some_and(|contest| {
+                                work.context_id.0 == format!("contest:{contest}:followup:{nick}")
+                            }))
                         || match (work.contest_id, work.step_id) {
                             (Some(contest), Some(step)) => {
                                 work.context_id.0 == format!("contest:{contest}:{step}:{nick}")

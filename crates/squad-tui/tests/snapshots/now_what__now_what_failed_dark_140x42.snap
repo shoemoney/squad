@@ -1,0 +1,18 @@
+---
+source: crates/squad-tui/tests/now_what.rs
+expression: text
+---
+tournament · Failed                                                                                                                         
+Saved to shoe-marketplace-plan.md                                                                                                           
+Now what?                                                                                                                                   
+                                                                                                                                            
+> 1. [r] Retry · estimate at admission                                                                                                      
+    Same prompt, same models, run it again                                                                                                  
+  2. [m] Change models                                                                                                                      
+    Open the model picker                                                                                                                   
+  3. [s] Save what exists                                                                                                                   
+    Retry saving the result to disk                                                                                                         
+  4. [q] Leave with what exists                                                                                                             
+                                                                                                                                            
+↑/↓ j/k · number/letter · Enter · Esc leave                                                                                                 
+$ / @ / F1 / palette: normal prompt; result kept

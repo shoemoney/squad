@@ -47,6 +47,7 @@ impl EscapeAction {
     }
 }
 pub struct App {
+    pub now_what: crate::now_what::NowWhat,
     pub picker_requested: bool,
     pub(crate) terminal_replies: crate::terminal::BackgroundReplies,
     /// True while a palette entry replays a key: nothing it triggers may send
@@ -326,6 +327,7 @@ impl App {
             last_recipients: vec![],
             fx: FxManager::new(clock.clone(), caps),
             clock,
+            now_what: Default::default(),
             picker_requested: false,
             input_events: InputEvents::default(),
             preview: validation::validate("", &Default::default(), &Default::default()),
@@ -512,6 +514,11 @@ impl App {
         }
     }
     pub fn acknowledge(&mut self, result: RequestResult) {
+        let followup_error = if let RequestResult::Rejected { error, .. } = &result {
+            Some(error.text.to_string())
+        } else {
+            None
+        };
         self.session.note_result(&result);
         self.awaiting_ack = false;
         self.pending_updates.clear();
@@ -578,6 +585,15 @@ impl App {
                 }
             }
             _ => {}
+        }
+        if let Some(message) = followup_error
+            && let Some((mut prior, _)) = self.now_what.lineage.take()
+        {
+            prior.error = Some(message);
+            self.now_what.result = Some(prior);
+            self.now_what.pending_reply = None;
+            self.now_what.confirmation = None;
+            self.rebuild_now_what();
         }
         self.export_inflight = false;
         self.submitted_draft = None;
@@ -1302,6 +1318,9 @@ impl App {
         }
     }
     fn handle_filtered(&mut self, event: Event, now: Duration) {
+        if self.now_what_event(&event) {
+            return;
+        }
         if let Event::Resize(width, height) = event {
             self.viewport_size = (width, height).into();
             if !self.palette_fits() {

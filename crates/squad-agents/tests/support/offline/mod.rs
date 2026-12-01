@@ -142,6 +142,7 @@ struct Traffic(
     std::sync::Mutex<Vec<String>>,
     std::sync::atomic::AtomicUsize,
     std::sync::atomic::AtomicUsize,
+    std::sync::Mutex<Vec<Value>>,
 );
 
 pub struct OfflineServer {
@@ -210,6 +211,9 @@ impl OfflineServer {
     }
     pub fn ping_requests(&self) -> Vec<String> {
         self.traffic.1.lock().unwrap().clone()
+    }
+    pub fn chat_bodies(&self) -> Vec<Value> {
+        self.traffic.4.lock().unwrap().clone()
     }
     pub fn chat_log(&self) -> Vec<(String, u16)> {
         self.traffic.0.lock().unwrap().clone()
@@ -560,6 +564,7 @@ async fn serve(
             socket.write_all(format!("HTTP/1.1 {} Fixture\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{}",response.status,response.body.len(),response.body).as_bytes()).await?;
             return Ok(());
         }
+        traffic.4.lock().unwrap().push(v.clone());
         // Claim the slot now so concurrent requests are counted in arrival order.
         let (slot, nth) = {
             let mut seen = traffic.0.lock().unwrap();

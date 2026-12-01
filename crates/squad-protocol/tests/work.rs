@@ -101,3 +101,21 @@ fn work_identity_and_sql_relationship_constraints_are_checked_before_commit() {
         ID.parse().unwrap()
     );
 }
+
+#[test]
+fn fresh_followups_are_bound_to_the_member_request_and_contest() {
+    let mut work = ordinary();
+    work.context_id = ContextId(format!("followup:{}:a", work.trigger_event_id));
+    assert!(work.validate().is_ok());
+    work.trigger_event_id = EventId::new();
+    assert!(work.validate().is_err());
+    let contest = ContestId::new();
+    work.contest_id = Some(contest);
+    work.context_id = ContextId(format!("contest:{contest}:followup:a"));
+    assert!(work.validate().is_ok());
+    work.context_id = ContextId(format!("contest:{contest}:followup:b"));
+    assert!(work.validate().is_err());
+    work.context_id = ContextId(format!("contest:{contest}:followup:a"));
+    work.contest_id = Some(ContestId::new());
+    assert!(work.validate().is_err());
+}

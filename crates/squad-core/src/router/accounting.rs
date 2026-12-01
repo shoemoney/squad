@@ -7,6 +7,12 @@ pub fn reconcile(db: &Connection, owner: &ExecutorKey, record: &UsageRecord) -> 
         ExecutorKey::Member(nick) => {
             record.target == Target::Member(nick.clone())
                 && (record.context_id.0 == nick.as_str()
+                    || record
+                        .context_id
+                        .0
+                        .strip_prefix("followup:")
+                        .and_then(|tail| tail.strip_suffix(&format!(":{nick}")))
+                        .is_some_and(|id| id.parse::<EventId>().is_ok())
                     || record.contest_id.is_some_and(|contest| {
                         record
                             .context_id

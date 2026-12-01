@@ -10,6 +10,7 @@ pub(crate) mod crosscheck;
 pub mod debates;
 pub mod ephemeral;
 pub mod executor;
+pub(crate) mod fresh;
 pub mod grill;
 pub mod picks;
 pub mod preflight;
@@ -448,6 +449,13 @@ impl Router {
             if generates && let Some((code,text))=storage_refusal(squad_store::storage::ensure_capacity(tx,storage_capacity)) {
                 return Ok(RequestResult::Rejected {request_id:id,error:error(code,text)});
             }
+            let (request,fresh) = match request {
+                Request::FreshMessage {input,parsed} => {
+                    if input.quote.is_some() || input.reply_to.is_some() { return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,"Fresh follow-ups cannot reference room history")); }
+                    (Request::UserMessage {input,parsed,preconfirmed:false},true)
+                }
+                request => (request,false),
+            };
             match request {
                 Request::QuestionStart {input,parsed,preconfirmed} => {
                     questions::prepare(tx,group,id,input,parsed,preconfirmed,&roster,&bindings,
@@ -475,9 +483,9 @@ impl Router {
                     if authoritative!=parsed {return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,"Parsed input does not match authoritative state"));}
                     if let Some(kind)=new_mode_parsed_kind(&parsed) { return preflight::prepare_new_mode(kind,tx,group,id,&input,&parsed,&NewModeAdmission{bindings:&bindings,config:engine_config.as_ref(),daily_max:max,confirmation_threshold:threshold,preconfirmed}); }
                     if matches!(parsed,ParsedInput::Survey {..}) {return survey::admit(tx,group,id,input,parsed,&bindings,survey_max,survey_threshold,preconfirmed,survey_config.as_ref());}
-                    if matches!(parsed,ParsedInput::QuestionFirst {..}) {picks::collect(tx,group,id,input,parsed,&bindings)?;return Ok(group.accepted(id));}
+                    if matches!(parsed,ParsedInput::QuestionFirst {..}) {picks::collect(tx,group,id,input,parsed,&bindings,fresh)?;return Ok(group.accepted(id));}
                     if let ParsedInput::Tournament { input: conversation, entrants, prompt } = &parsed {
-                        return tournaments::prepare(tx,group,id,input,conversation,entrants,prompt,&bindings,tournament_max,tournament_threshold,tournament_config.as_ref(),preconfirmed);
+                        return tournaments::prepare(tx,group,id,input,conversation,entrants,prompt,&bindings,tournament_max,tournament_threshold,tournament_config.as_ref(),preconfirmed,fresh);
                     }
                     if matches!(parsed,ParsedInput::Crosscheck{..}) { return crosscheck::prepare(tx,group,id,input,parsed,&bindings,max,self_threshold,preconfirmed,engine_config.as_ref()); }
                     if let ParsedInput::Grill {input:conversation,leader,grillers,rounds,focus,plan_selection}=&parsed {
@@ -494,6 +502,7 @@ impl Router {
                         variables::apply(tx,group,id,&conversation.variable_updates)?;
                         return probe::prepare(tx,group,id,input,participants.clone(),brief.clone(),&bindings,max,threshold,preconfirmed,engine_config.as_ref());
                     }
+                    if fresh && matches!(parsed,ParsedInput::Debate{..}) { return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,"Fresh debates require question-first collection")); }
                     if let ParsedInput::Debate {input:conversation,..}=&parsed {
                         variables::apply(tx,group,id,&conversation.variable_updates)?;
                         let request=Request::UserMessage {input,parsed,preconfirmed};
@@ -510,7 +519,7 @@ impl Router {
                         if !squad_store::cases::followup(tx,group,id,input.clone(),question.clone(),quotes.clone(),binding)? {cases::standalone(tx,group,id,input,question.clone(),quotes,binding)?;}
                         return Ok(group.accepted(id));
                     }
-                    ordinary_message(tx,group,id,input,parsed,&roster,&bindings)?;
+                    ordinary_message_context(tx,group,id,input,parsed,&roster,&bindings,fresh)?;
                 }
                 Request::ContestConfirm {contest_id,plan_id,..} if squad_store::schema::validate_contest_kind(tx,contest_id,ContestKind::Grill)? => return grill::resolve(tx,group,id,contest_id,plan_id,false,max),
                 Request::ContestCancel {contest_id,plan_id,..} if squad_store::schema::validate_contest_kind(tx,contest_id,ContestKind::Grill)? => return grill::resolve(tx,group,id,contest_id,plan_id,true,max),
@@ -1110,7 +1119,9 @@ fn trace_outcome(request_id: EventId, outcome: &CommitOutcome) {
 
 pub fn request_id(request: &Request) -> EventId {
     match request {
-        Request::UserMessage { input, .. } | Request::QuestionStart { input, .. } => input
+        Request::UserMessage { input, .. }
+        | Request::QuestionStart { input, .. }
+        | Request::FreshMessage { input, .. } => input
             .message_id
             .to_string()
             .parse()
@@ -1372,7 +1383,8 @@ fn admits_generation(request: &Request) -> bool {
             parsed,
             ParsedInput::Assignment { .. } | ParsedInput::Slash { .. }
         ),
-        Request::QuestionStart { .. }
+        Request::FreshMessage { .. }
+        | Request::QuestionStart { .. }
         | Request::QuestionConfirm { confirm: true, .. }
         | Request::ContestConfirm { .. }
         | Request::DebateConfirm { .. }
@@ -1578,6 +1590,20 @@ fn ordinary_message(
     roster: &[MemberNick],
     bindings: &BTreeMap<String, ExecutorBinding>,
 ) -> Result<()> {
+    ordinary_message_context(tx, group, id, input, parsed, roster, bindings, false)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn ordinary_message_context(
+    tx: &rusqlite::Transaction<'_>,
+    group: &mut squad_store::commit::CommitGroup,
+    id: EventId,
+    input: UserMessageInput,
+    parsed: ParsedInput,
+    roster: &[MemberNick],
+    bindings: &BTreeMap<String, ExecutorBinding>,
+    fresh: bool,
+) -> Result<()> {
     let meta = parser::SubmissionMeta {
         quote: input.quote.clone().unwrap_or_default(),
         reply_to: input.reply_to.clone().unwrap_or_default(),
@@ -1697,9 +1723,14 @@ fn ordinary_message(
         let held = held
             .map(|id| id.parse().map_err(|_| StoreError::Unavailable))
             .transpose()?;
+        let context = if fresh {
+            ContextId(format!("followup:{id}:{nick}"))
+        } else {
+            ContextId(nick.to_string())
+        };
         let projection = squad_store::history::attributed(
             &event,
-            ContextId(nick.to_string()),
+            context.clone(),
             "ordinary.input",
             HistoryRole::User,
             None,
@@ -1716,7 +1747,7 @@ fn ordinary_message(
             in_reply_to_message_id: Some(input.message_id),
             kind: WorkKind::Reply,
             target: Target::Member(nick.clone()),
-            context_id: ContextId(nick.to_string()),
+            context_id: context,
             trigger_event_id: id,
             history_through: HistoryPosition::new(1).expect("positive"),
             attempt: 1,

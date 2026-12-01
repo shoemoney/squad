@@ -48,3 +48,5 @@ pub mod bass_ackwards_prd;
 pub mod help;
 
 pub mod palette;
+
+pub mod menu;

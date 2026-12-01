@@ -36,3 +36,5 @@ pub mod palette;
 
 pub mod session_picker;
 pub mod wizard;
+
+pub mod now_what;

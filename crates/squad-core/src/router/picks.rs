@@ -10,6 +10,7 @@ pub fn collect(
     input: UserMessageInput,
     parsed: ParsedInput,
     bindings: &std::collections::BTreeMap<String, ExecutorBinding>,
+    fresh: bool,
 ) -> Result<()> {
     let ParsedInput::QuestionFirst {
         input: conversation,
@@ -59,6 +60,9 @@ pub fn collect(
         ));
     }
     tx.execute("INSERT INTO contests(contest_id,kind,epoch,state_version,state_json,active,pending_request_json) VALUES (?, ?,(SELECT epoch FROM room_meta),1,?,1,?)",params![contest.to_string(),kind.as_str(),serde_json::to_string(&state)?,serde_json::json!({"rounds":rounds}).to_string()])?;
+    if fresh {
+        super::fresh::mark(tx, contest)?;
+    }
     super::variables::apply(tx, group, id, &conversation.variable_updates)?;
     let quotes = super::references::quotes(tx, &conversation.quote)?;
     let mut event = super::envelope(
@@ -100,7 +104,7 @@ pub fn collect(
             in_reply_to_message_id: Some(input.message_id),
             kind: WorkKind::Reply,
             target: Target::Member(nick.clone()),
-            context_id: ContextId(nick.to_string()),
+            context_id: super::fresh::context(tx, contest, &nick)?,
             trigger_event_id: id,
             history_through: HistoryPosition::new(1).expect("positive"),
             attempt: 1,

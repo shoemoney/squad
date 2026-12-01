@@ -22,8 +22,14 @@ pub struct Answers {
     counts: Arc<Mutex<BTreeMap<String, usize>>>,
 }
 
-fn vector(id: &str, diversity: bool) -> Value {
-    json!({"localId":id,"title":"Unbounded access","targetQuote":"All requests are accepted without authentication.","exploit":"An outsider submits arbitrary requests.","severity":"high","likelihood":"likely","blastRadius":"All stored data","diversity":diversity})
+fn vector(id: &str, diversity: bool, target: &str) -> Value {
+    let original = "All requests are accepted without authentication.";
+    let quote = if target.contains(original) {
+        original.to_owned()
+    } else {
+        target.chars().take(100).collect()
+    };
+    json!({"localId":id,"title":"Unbounded access","targetQuote":quote,"exploit":"An outsider submits arbitrary requests.","severity":"high","likelihood":"likely","blastRadius":"All stored data","diversity":diversity})
 }
 
 fn input(body: &Value) -> Value {
@@ -77,9 +83,9 @@ impl Respond for Answers {
             || matches!(self.scenario, Scenario::InvalidAttacks))
             && stage == "attack"
         {
-            json!({"vectors":[vector("a",false)]})
+            json!({"vectors":[vector("a",false,data["target"].as_str().unwrap_or("All requests are accepted without authentication."))]})
         } else if stage == "attack" {
-            json!({"vectors":[vector("a",false),vector("b",true)]})
+            json!({"vectors":[vector("a",false,data["target"].as_str().unwrap_or("All requests are accepted without authentication.")),vector("b",true,data["target"].as_str().unwrap_or("All requests are accepted without authentication."))]})
         } else if stage == "challenge" {
             json!({"verdicts":data["vectors"].as_array().unwrap().iter().map(|v|json!({"vectorId":v["vectorId"],"verdict":"holds","reason":"Authentication is explicitly absent.","duplicateOf":null,"defeatingQuote":null})).collect::<Vec<_>>(),"additions":[]})
         } else {

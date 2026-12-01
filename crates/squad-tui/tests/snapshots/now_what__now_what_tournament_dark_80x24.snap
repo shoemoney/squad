@@ -1,0 +1,22 @@
+---
+source: crates/squad-tui/tests/now_what.rs
+expression: text
+---
+🏆  Congratulations! member0 is your champion.                                   
+Saved to shoe-marketplace-plan.md                                               
+Now what?                                                                       
+                                                                                
+> 1. [b] Blow it up 💣  · estimate at admission                                  
+    Everyone attacks the plan; keep the holes that survive                      
+  2. [f] Forge it · estimate at admission                                       
+    Merge the best of every entry into one plan                                 
+  3. [d] Turn it into a PRD · estimate at admission                             
+    Work backwards from the plan to a build spec                                
+  4. [r] Rematch · estimate at admission                                        
+    Same prompt, same models, run it again                                      
+  5. [a] Ask the champion · estimate at admission                               
+    One-on-one chat about the plan                                              
+  6. [q] I'm leaving with my winner as is                                       
+                                                                                
+↑/↓ j/k · number/letter · Enter · Esc leave                                     
+$ / @ / F1 / palette: normal prompt; result kept

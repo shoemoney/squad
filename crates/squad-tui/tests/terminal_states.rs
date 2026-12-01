@@ -1429,3 +1429,41 @@ async fn footer_uses_the_running_attempts_published_limits_and_retry_status() {
 fn chrono_now() -> DateTime {
     std::time::SystemTime::now().into()
 }
+
+#[tokio::test]
+async fn dead_end_every_contest_terminal_outcome_opens_now_what() {
+    use squad_tui::{app::App, fx::TerminalCaps};
+    for mode in MODES {
+        for status in ["COMPLETE", "STOPPED", "FAILED", "CANCELLED"] {
+            let room = FakeRoom::new();
+            let id = ContestId::new();
+            room.commit(Actor::System, payload(state(mode, id, status, 1)));
+            let mut app =
+                App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+            app.session.restore(room.state().await);
+            let _ = app.prepare_now_what();
+            let menu = app
+                .now_what
+                .menu
+                .as_ref()
+                .unwrap_or_else(|| panic!("{mode}/{status} lacks menu"));
+            assert_eq!(menu.selected, 0);
+            assert_eq!(menu.options[menu.exit].key, 'q');
+            assert!(menu.hint.contains("F1") && menu.hint.contains('$'));
+        }
+    }
+}
+
+#[tokio::test]
+async fn dead_end_unjudged_rejected_and_expired_debates_have_the_menu() {
+    use squad_tui::{app::App, fx::TerminalCaps};
+    for status in ["COMPLETE_UNJUDGED", "REJECTED", "EXPIRED"] {
+        let room = FakeRoom::new();
+        let id = ContestId::new();
+        room.commit(Actor::System, payload(state("debate", id, status, 1)));
+        let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+        app.session.restore(room.state().await);
+        let _ = app.prepare_now_what();
+        assert!(app.now_what.menu.is_some(), "{status}");
+    }
+}
