@@ -98,5 +98,6 @@ the new complete wording, named models, selected Retry and actual exit controls.
 The final complete gate passed without weakening those checks.
 
 Evidence cleanup confirms the private tmux session is gone, the fixture process
-has exited and the xterm was reaped. Cargo cleanup is performed after validation.
+has exited and the xterm was reaped. Cargo cleanup completed after validation: exit 0, 107,344 files removed,
+178.4 GiB freed from this worktree target directory.
 

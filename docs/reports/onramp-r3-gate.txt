@@ -10,3 +10,4 @@ Evidence exit: 0
 Indexed captures: 312 / 312 reached
 PNG files: 318 (312 individual screens + 6 strips)
 Gate log SHA-256: 1bbaf43af790cbae03624d71e6b948957244f287ea130e205286b23dd8f64c03
+Cargo clean: exit 0; 107344 files; 178.4 GiB removed
