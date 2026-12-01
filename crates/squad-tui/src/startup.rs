@@ -1,8 +1,16 @@
 //! Immediate startup presentation. This owns input until the room is ready;
 //! the regular TUI then takes the same terminal without a blank transition.
 use crate::terminal::TerminalGuard;
+use crate::theme::Theme;
 use crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
-use ratatui::{Terminal, backend::CrosstermBackend, layout::Rect, text::Line, widgets::Paragraph};
+use ratatui::{
+    Terminal,
+    backend::CrosstermBackend,
+    layout::Rect,
+    style::Style,
+    text::{Line, Span},
+    widgets::Paragraph,
+};
 use squad_protocol::config::SquadConfig;
 use std::{
     future::Future,
@@ -10,6 +18,7 @@ use std::{
     time::{Duration, Instant},
 };
 use tokio::sync::mpsc::UnboundedReceiver;
+use unicode_width::UnicodeWidthStr;
 
 pub type StartupTerminal = Terminal<CrosstermBackend<crate::terminal::TerminalOutput>>;
 
@@ -26,11 +35,56 @@ struct StartupSeat {
     result: Option<Result<String, String>>,
 }
 
+/// Where the key was saved, handed from setup to the screens that follow it, once.
+static SAVED_TO: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+/// A path with the home directory written as `~`, so the line stays short and recognisable.
+pub fn tidy_path(path: &std::path::Path) -> String {
+    let text = path.display().to_string();
+    match std::env::var("HOME") {
+        Ok(home) if !home.is_empty() && text.starts_with(&format!("{home}/")) => {
+            format!("~{}", &text[home.len()..])
+        }
+        _ => text,
+    }
+}
+
+/// The one line that says the key was saved, where, and who can read it.
+pub fn saved_line(path: &std::path::Path) -> String {
+    let who = if cfg!(unix) {
+        ". Only you can read it"
+    } else {
+        ""
+    };
+    format!("Key and members saved to {}{who}.", tidy_path(path))
+}
+
+/// Setup calls this once after it writes the file; the next screens show the line once.
+pub fn announce_saved(path: &std::path::Path) {
+    if let Ok(mut slot) = SAVED_TO.lock() {
+        *slot = Some(saved_line(path));
+    }
+}
+
+/// The pending "saved" line without consuming it; the room takes it later.
+pub fn peek_saved_line() -> Option<String> {
+    SAVED_TO.lock().ok().and_then(|slot| slot.clone())
+}
+
+/// Takes the pending "saved" line, so it appears once.
+pub fn take_saved_line() -> Option<String> {
+    SAVED_TO.lock().ok().and_then(|mut slot| slot.take())
+}
+
 pub struct StartupScreen {
     notice: Option<String>,
     seats: Vec<StartupSeat>,
     free: Vec<String>,
     catalog_status: Option<String>,
+    saved: Option<String>,
+    /// Drawn as step 2 of the first-run setup rather than as a room opening.
+    setup: bool,
+    theme: Theme,
 }
 impl StartupScreen {
     pub fn new(config: &SquadConfig) -> Self {
@@ -38,6 +92,9 @@ impl StartupScreen {
             notice: None,
             free: Vec::new(),
             catalog_status: None,
+            saved: peek_saved_line(),
+            setup: false,
+            theme: crate::wizard::setup_theme(None),
             seats: config
                 .agents
                 .iter()
@@ -53,6 +110,17 @@ impl StartupScreen {
                 }))
                 .collect(),
         }
+    }
+    /// Setup's own check of the models, shown as step 2 of 3.
+    pub fn for_setup(config: &SquadConfig) -> Self {
+        let mut screen = Self::new(config);
+        screen.setup = true;
+        screen.saved = None;
+        screen
+    }
+    /// The terminal's own answer about its background can change the palette.
+    pub fn set_background(&mut self, background: Option<crate::fx::Background>) {
+        self.theme = crate::wizard::setup_theme(background);
     }
     /// Integration seam for the independently supplied catalog status.
     pub fn set_catalog_status(&mut self, status: Option<String>) {
@@ -70,6 +138,15 @@ impl StartupScreen {
             seat.result = Some(progress.result);
         }
     }
+    fn answered(&self) -> usize {
+        self.seats
+            .iter()
+            .filter(|s| {
+                matches!(&s.result, Some(Ok(slug)) if !slug.starts_with("waiting"))
+                    || matches!(&s.result, Some(Err(_)))
+            })
+            .count()
+    }
     pub fn render(&self, area: Rect, buffer: &mut ratatui::buffer::Buffer, elapsed: Duration) {
         use ratatui::widgets::Widget;
         if let Some(notice) = &self.notice {
@@ -78,57 +155,203 @@ impl StartupScreen {
                 .render(area, buffer);
             return;
         }
-        let mode = if usize::from(area.height) >= self.seats.len() + 12 {
+        let theme = &self.theme;
+        let footer: &[(&str, &str)] = if self.setup {
+            &[("Esc", "Quit"), ("?", "Help")]
+        } else {
+            &[("Ctrl+C", "Quit"), ("?", "Help")]
+        };
+        let body = crate::wizard::frame(
+            theme,
+            area,
+            buffer,
+            if self.setup {
+                "Squad setup · 2 of 3 · Checking which models answer"
+            } else {
+                "Squad · Opening your room"
+            },
+            footer,
+        );
+        let width = usize::from(body.width);
+        let status_lines: Vec<Line<'static>> = self
+            .saved
+            .iter()
+            .filter(|_| !self.setup)
+            .map(|saved| {
+                Line::from(vec![
+                    Span::styled("✓ ", theme.success()),
+                    Span::raw(saved.clone()),
+                ])
+            })
+            .chain(self.catalog_status.iter().map(|status| {
+                let trouble = status.starts_with("Could not")
+                    || status.starts_with("The downloaded")
+                    || status.starts_with("Model list updates are turned off");
+                Line::styled(
+                    status.clone(),
+                    if trouble {
+                        theme.warning()
+                    } else {
+                        theme.quiet_chrome()
+                    },
+                )
+            }))
+            .collect();
+        let status_height: usize = status_lines
+            .iter()
+            .map(|l| {
+                Paragraph::new(l.clone())
+                    .wrap(ratatui::widgets::Wrap { trim: false })
+                    .line_count(body.width)
+                    .max(1)
+            })
+            .sum();
+        let free_line = usize::from(!self.free.is_empty());
+        let fixed =
+            2 + status_height + usize::from(status_height > 0) + self.seats.len() + free_line;
+        let mode = if usize::from(body.height) >= fixed + 6 {
             squad_core::banner::BannerMode::Compact
         } else {
             squad_core::banner::BannerMode::Off
         };
-        let banner = squad_core::banner::render("SQUAD", usize::from(area.width), mode);
-        let mut lines: Vec<Line<'_>> = banner.lines.into_iter().map(Line::from).collect();
-        lines.extend([
-            Line::from(""),
-            Line::from(format!(
-                " Resolving {} models…  {:.1}s",
-                self.seats.len(),
-                elapsed.as_secs_f32()
-            )),
-            Line::from(""),
-        ]);
-        // Catalog status slot: no row is rendered when no status was supplied.
-        if let Some(status) = &self.catalog_status {
-            lines.push(Line::from(status.clone()));
+        let banner = squad_core::banner::render("SQUAD", width, mode);
+        let mut lines: Vec<Line<'_>> = banner
+            .lines
+            .into_iter()
+            .map(|l| Line::styled(l, theme.chrome()))
+            .collect();
+        if !lines.is_empty() {
+            lines.push(Line::from(""));
         }
-        for StartupSeat {
-            nick,
-            configured,
-            result,
-        } in &self.seats
+        let done = self.answered();
+        lines.push(Line::from(vec![
+            Span::styled(
+                if self.setup {
+                    "Asking each model for a one-word reply…"
+                } else {
+                    "Checking that each model answers…"
+                },
+                theme.chrome(),
+            ),
+            Span::styled(
+                format!(
+                    "  {done} of {} · {:.1}s",
+                    self.seats.len(),
+                    elapsed.as_secs_f32()
+                ),
+                theme.quiet_chrome(),
+            ),
+        ]));
+        lines.push(Line::from(""));
+        let head = lines.len() as u16;
+        Paragraph::new(lines).render(body, buffer);
+        let mut y = body.y + head;
+        for line in status_lines {
+            let h = Paragraph::new(line.clone())
+                .wrap(ratatui::widgets::Wrap { trim: false })
+                .line_count(body.width)
+                .max(1) as u16;
+            if y + h > body.bottom() {
+                break;
+            }
+            Paragraph::new(line)
+                .wrap(ratatui::widgets::Wrap { trim: false })
+                .render(Rect::new(body.x, y, body.width, h), buffer);
+            y += h;
+        }
+        if status_height > 0 {
+            y += 1;
+        }
+        let nick_width = self
+            .seats
+            .iter()
+            .map(|s| s.nick.width())
+            .max()
+            .unwrap_or(4)
+            .clamp(4, 14);
+        let mut rows = Vec::new();
+        for (
+            slot,
+            StartupSeat {
+                nick,
+                configured,
+                result,
+            },
+        ) in self.seats.iter().enumerate()
         {
-            lines.push(Line::from(match result {
-                Some(Ok(slug)) if slug.starts_with("waiting") => format!(" ⏳ {nick} → {slug}"),
-                Some(Ok(slug)) => format!(" ✓ {nick} → {slug}"),
-                Some(Err(reason)) => {
-                    // Provider diagnostics contain no response text; keep the
-                    // checklist readable even when the full reason is long.
-                    let short: String = reason.chars().take(72).collect();
-                    format!(" ✗ {nick} → {short}")
+            let free = self.free.contains(nick);
+            let room = width.saturating_sub(2 + nick_width + 1 + 4 + 2);
+            let (mark, mark_style, text, text_style) = match result {
+                Some(Ok(slug)) if slug.starts_with("waiting") => (
+                    "·",
+                    theme.quiet_chrome(),
+                    "waiting for an answer".to_owned(),
+                    theme.quiet_chrome(),
+                ),
+                Some(Ok(slug)) => {
+                    let said = slug.trim_end_matches(" [free]");
+                    let said = said
+                        .strip_prefix("ok")
+                        .map_or_else(|| said.to_owned(), |rest| format!("answered{rest}"));
+                    ("✓", theme.success(), said, Style::default())
                 }
-                None => format!(" ⏳ {nick} → {configured}"),
-            }));
+                Some(Err(reason)) => {
+                    let kind = squad_core::ping::FailureKind::from_detail(reason);
+                    // A known kind has a short word; anything else shows what the provider said.
+                    let said = if kind == squad_core::ping::FailureKind::Other {
+                        clip(reason, room)
+                    } else {
+                        kind.short().to_owned()
+                    };
+                    ("✗", theme.error(), said, theme.error())
+                }
+                None => (
+                    "·",
+                    theme.quiet_chrome(),
+                    clip(&format!("waiting · {configured}"), room),
+                    theme.quiet_chrome(),
+                ),
+            };
+            let badge = if free {
+                crate::wizard::free_badge(theme, true)
+            } else {
+                Span::raw("    ")
+            };
+            rows.push(Line::from(vec![
+                Span::styled(format!("{mark} "), mark_style),
+                Span::styled(
+                    format!("{:nick_width$} ", fit_nick(nick, nick_width)),
+                    theme.author(nick, slot),
+                ),
+                badge,
+                Span::raw("  "),
+                Span::styled(text, text_style),
+            ]));
         }
-        if !self.free.is_empty() {
-            lines.push(Line::from(squad_core::ping::FREE_NOTICE));
+        let avail = usize::from(body.bottom().saturating_sub(y)).saturating_sub(free_line);
+        for (i, row) in rows.into_iter().take(avail).enumerate() {
+            Paragraph::new(row).render(Rect::new(body.x, y + i as u16, body.width, 1), buffer);
         }
-        let content = Rect {
-            height: area.height.saturating_sub(1),
-            ..area
-        };
-        Paragraph::new(lines).render(content, buffer);
-        if area.height > 0 {
-            Paragraph::new(" Ctrl+C to quit · ? help")
-                .render(Rect::new(area.x, area.bottom() - 1, area.width, 1), buffer);
+        if free_line == 1 {
+            let at = (y + self.seats.len() as u16).min(body.bottom().saturating_sub(1));
+            Paragraph::new(squad_core::ping::FREE_NOTICE)
+                .style(theme.quiet_chrome())
+                .render(Rect::new(body.x, at, body.width, 1), buffer);
         }
     }
+}
+
+/// Cut to `width` columns with an ellipsis; only ever used on identifiers.
+fn clip(text: &str, width: usize) -> String {
+    if text.width() <= width {
+        return text.to_owned();
+    }
+    let kept: String = text.chars().take(width.saturating_sub(1)).collect();
+    format!("{kept}…")
+}
+
+fn fit_nick(nick: &str, width: usize) -> String {
+    nick.chars().take(width).collect()
 }
 
 /// Terminal ownership begins synchronously, before the async worker pool and
@@ -239,7 +462,12 @@ pub async fn wait<T>(
     let mut signals = crate::event_loop::ExitSignals::install();
     let mut progress_open = true;
     let mut help: Option<crate::widgets::help::HelpState> = None;
+    let mut background = None;
     loop {
+        if guard.capabilities().background != background {
+            background = guard.capabilities().background;
+            screen.set_background(background);
+        }
         tokio::select! {
             biased;
             _ = tick.tick() => {
@@ -289,6 +517,9 @@ mod tests {
             notice: None,
             free: vec![],
             catalog_status: None,
+            saved: None,
+            setup: false,
+            theme: crate::wizard::setup_theme(None),
             seats: vec![
                 StartupSeat {
                     nick: "claude".into(),
@@ -329,6 +560,69 @@ mod tests {
             .unwrap();
         insta::assert_snapshot!(terminal.backend());
     }
+
+    #[test]
+    fn startup_screen_draws_in_any_size_and_marks_free_and_failed_seats() {
+        let mut screen = StartupScreen {
+            notice: None,
+            free: vec![],
+            catalog_status: Some("Could not reach the model list, so using the list that shipped with this version (9 free models). Some newer free models may be missing.".into()),
+            saved: Some("Key and members saved to ~/.config/squad/.env. Only you can read it.".into()),
+            setup: true,
+            theme: crate::wizard::setup_theme(None),
+            seats: ["ernie", "super", "judge"]
+                .into_iter()
+                .map(|nick| StartupSeat {
+                    nick: nick.into(),
+                    configured: format!("vendor/{nick}-a-very-long-model-name-that-must-be-clipped:free"),
+                    result: None,
+                })
+                .collect(),
+        };
+        screen.update(SeatProgress {
+            free: true,
+            nick: "ernie".into(),
+            result: Ok("ok (12 ms) [free]".into()),
+        });
+        screen.update(SeatProgress {
+            free: true,
+            nick: "super".into(),
+            result: Err("not found; OpenRouter has no model with this name".into()),
+        });
+        for (width, height) in [(1, 1), (12, 4), (30, 10), (80, 24), (140, 42)] {
+            let mut terminal =
+                Terminal::new(ratatui::backend::TestBackend::new(width, height)).unwrap();
+            terminal
+                .draw(|frame| {
+                    screen.render(frame.area(), frame.buffer_mut(), Duration::from_millis(300))
+                })
+                .unwrap();
+        }
+        let mut terminal = Terminal::new(ratatui::backend::TestBackend::new(80, 24)).unwrap();
+        terminal
+            .draw(|frame| screen.render(frame.area(), frame.buffer_mut(), Duration::ZERO))
+            .unwrap();
+        let text: String = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect();
+        for needle in [
+            "2 of 3",
+            "✓ ernie",
+            "answered (12 ms)",
+            "✗ super",
+            "not found",
+            "waiting",
+            "Could not reach the model list",
+        ] {
+            assert!(text.contains(needle), "{needle}: {text}");
+        }
+        // Setup's own screen never claims a save that has not happened yet.
+        assert!(!text.contains("saved to"));
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -343,49 +637,166 @@ pub fn render_ping_failure(
     area: Rect,
     buffer: &mut ratatui::buffer::Buffer,
 ) {
+    render_ping_failure_themed(&crate::wizard::setup_theme(None), report, area, buffer);
+}
+
+/// Which models answered and which did not, each failure in its own true words, and only the
+/// next steps that can help with what actually happened.
+pub fn render_ping_failure_themed(
+    theme: &Theme,
+    report: &squad_core::ping::PingReport,
+    area: Rect,
+    buffer: &mut ratatui::buffer::Buffer,
+) {
     use ratatui::widgets::{Widget, Wrap};
-    let mut lines = vec![Line::from(" Model check needs attention"), Line::from("")];
-    if let Some(notice) = &report.notice {
-        lines.push(Line::from(notice.clone()));
+    use squad_core::ping::FailureKind;
+    let can_continue = report.can_continue();
+    let mut footer: Vec<(&str, &str)> = Vec::new();
+    if can_continue {
+        footer.push(("c", "Continue without failed members"));
     }
-    for model in &report.models {
-        let line = format!(" {} {}", if model.ok { "✓" } else { "✗" }, model.line());
-        lines.push(Line::from(
-            line.chars()
-                .take(usize::from(area.width))
-                .collect::<String>(),
-        ));
+    footer.extend([("r", "Retry check"), ("q", "Quit"), ("?", "Help")]);
+    let body = crate::wizard::frame(theme, area, buffer, "Model check needs attention", &footer);
+    let failed: Vec<&squad_core::ping::PingResult> =
+        report.models.iter().filter(|m| !m.ok).collect();
+    let mut kinds: Vec<FailureKind> = Vec::new();
+    for model in &failed {
+        if let Some(kind) = model.failure()
+            && !kinds.contains(&kind)
+        {
+            kinds.push(kind);
+        }
+    }
+    let nick_width = report
+        .models
+        .iter()
+        .map(|m| m.nick.width())
+        .max()
+        .unwrap_or(4)
+        .clamp(4, 14);
+    let row = |slot: usize, model: &squad_core::ping::PingResult| {
+        let (mark, style, text) = match model.failure() {
+            None => ("✓", theme.success(), "answered".to_owned()),
+            Some(kind) => ("✗", theme.error(), kind.short().to_owned()),
+        };
+        Line::from(vec![
+            Span::styled(format!("{mark} "), style),
+            Span::styled(
+                format!("{:nick_width$} ", fit_nick(&model.nick, nick_width)),
+                theme.author(&model.nick, slot),
+            ),
+            if model.free {
+                crate::wizard::free_badge(theme, true)
+            } else {
+                Span::raw("    ")
+            },
+            Span::raw("  "),
+            Span::styled(text, if model.ok { Style::default() } else { style }),
+        ])
+    };
+    let mut lines: Vec<Line<'static>> = Vec::new();
+    if let Some(notice) = &report.notice {
+        lines.push(Line::styled(notice.clone(), theme.quiet_chrome()));
+        lines.push(Line::from(""));
+    }
+    // What happened, then the one sentence per kind. When the list would not fit, the
+    // models that answered collapse into a count; the failures always stay.
+    let guidance: Vec<Line<'static>> = kinds
+        .iter()
+        .map(|kind| {
+            let next = match kind {
+                FailureKind::Busy => " Check again in a minute, or continue without it for now.",
+                FailureKind::TimedOut => " Check again, or continue without it for now.",
+                FailureKind::NotFound | FailureKind::NoAccess | FailureKind::Other => {
+                    " Run squad setup and tick a replacement in the picker."
+                }
+                FailureKind::NeedsCredits | FailureKind::NotChecked => "",
+            };
+            Line::from(vec![
+                Span::styled(format!("{}: ", kind.short()), theme.error()),
+                Span::raw(format!("{}{next}", kind.sentence())),
+            ])
+        })
+        .collect();
+    let guidance_height = Paragraph::new(guidance.clone())
+        .wrap(Wrap { trim: false })
+        .line_count(body.width);
+    let tail = if can_continue { 2 } else { 3 };
+    let room = usize::from(body.height).saturating_sub(lines.len() + guidance_height + tail);
+    let answered = report.models.iter().filter(|m| m.ok).count();
+    if report.models.len() <= room {
+        lines.extend(report.models.iter().enumerate().map(|(i, m)| row(i, m)));
+    } else {
+        lines.push(Line::from(vec![
+            Span::styled("✓ ", theme.success()),
+            Span::raw(format!(
+                "{answered} model{} answered",
+                if answered == 1 { "" } else { "s" }
+            )),
+        ]));
+        lines.extend(
+            report
+                .models
+                .iter()
+                .enumerate()
+                .filter(|(_, m)| !m.ok)
+                .map(|(i, m)| row(i, m)),
+        );
     }
     lines.push(Line::from(""));
-    if report.can_continue() {
-        lines.push(Line::from(
-            " c Continue without failed members (rate limits may be temporary)",
-        ));
-    } else {
-        lines.push(Line::from(
-            " Need at least 1 working member and 1 working judge. Retry or quit.",
+    lines.extend(guidance);
+    if !can_continue {
+        lines.push(Line::from(""));
+        lines.push(Line::styled(
+            "Squad needs at least 1 working member and 1 working judge. Retry or quit.",
+            theme.warning(),
         ));
     }
-    lines.push(Line::from(" r Retry check · q Quit · ? Help"));
-    lines.push(Line::from(
-        " To change models or keys after quitting: squad setup",
-    ));
     Paragraph::new(lines)
         .wrap(Wrap { trim: false })
-        .render(area, buffer);
+        .render(body, buffer);
 }
 
 pub fn render_ping_help(area: Rect, buffer: &mut ratatui::buffer::Buffer) {
+    render_ping_help_themed(&crate::wizard::setup_theme(None), area, buffer);
+}
+
+pub fn render_ping_help_themed(theme: &Theme, area: Rect, buffer: &mut ratatui::buffer::Buffer) {
     use ratatui::widgets::{Clear, Widget};
     Clear.render(area, buffer);
-    Paragraph::new(" Retry after waiting for a rate limit; replace retired models in your env file.\n Continue explicitly removes failed members for this session only.\n A working judge and at least one member are required.\n Free models are limited and unreliable; /ping rechecks in the room.\n ? / F1 / Esc Close help · q Quit").wrap(ratatui::widgets::Wrap { trim: false }).render(area,buffer);
+    let body = crate::wizard::frame(
+        theme,
+        area,
+        buffer,
+        "Model check help",
+        &[("?", "Close help"), ("Esc", "Close help"), ("q", "Quit")],
+    );
+    Paragraph::new("Retry after waiting for a rate limit. If OpenRouter no longer has a model, choose a replacement with squad setup.\n\nContinue leaves failed members out of this session only; nothing is changed on disk.\n\nA working judge and at least one working member are required.\n\nFree models are limited and unreliable; /ping rechecks them inside the room.")
+        .wrap(ratatui::widgets::Wrap { trim: false })
+        .render(body, buffer);
 }
 
 pub fn render_scan_help(area: Rect, buffer: &mut ratatui::buffer::Buffer) {
+    render_scan_help_themed(&crate::wizard::setup_theme(None), area, buffer);
+}
+
+pub fn render_scan_help_themed(theme: &Theme, area: Rect, buffer: &mut ratatui::buffer::Buffer) {
     use ratatui::widgets::{Clear, Widget, Wrap};
     Clear.render(area, buffer);
-    Paragraph::new(" Model scan help\n\n Models resolve and answer a short check before selection.\n Free checks use provider quota; paid checks require consent.\n Failed checks can be retried in the picker. Nothing is saved yet.\n\n ? / F1 / Esc Close help · q / Ctrl+C Quit setup")
-        .wrap(Wrap { trim: false }).render(area, buffer);
+    let body = crate::wizard::frame(
+        theme,
+        area,
+        buffer,
+        "Model scan help",
+        &[
+            ("?", "Close help"),
+            ("Esc", "Close help"),
+            ("q", "Quit setup"),
+        ],
+    );
+    Paragraph::new("Each model is asked for a short reply so you only choose from ones that work.\n\nFree checks use your provider quota; paid checks need your approval first.\n\nA model that fails can be checked again in the picker. Nothing is saved yet.")
+        .wrap(Wrap { trim: false })
+        .render(body, buffer);
 }
 
 pub async fn recover(
@@ -396,12 +807,13 @@ pub async fn recover(
 ) -> io::Result<(Recovery, StartupSession)> {
     let mut help = false;
     loop {
+        let theme = crate::wizard::setup_theme(guard.capabilities().background);
         terminal.draw(|frame| {
             if !help {
-                render_ping_failure(report, frame.area(), frame.buffer_mut());
+                render_ping_failure_themed(&theme, report, frame.area(), frame.buffer_mut());
             }
             if help {
-                render_ping_help(frame.area(), frame.buffer_mut());
+                render_ping_help_themed(&theme, frame.area(), frame.buffer_mut());
             }
         })?;
         tokio::time::sleep(Duration::from_millis(30)).await;

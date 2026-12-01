@@ -17,7 +17,8 @@ use std::{
     time::Duration,
 };
 
-pub use squad_tui::wizard::{KEY_INTRO, KEY_URL, Picker, render_key};
+pub use squad_tui::wizard::{KEY_INTRO, KEY_URL, Picker, Tone, render_key};
+use squad_tui::wizard::{render_key_themed, setup_theme};
 pub async fn validate_key(base: &str, key: &str) -> Result<bool, String> {
     if key.trim() != key || key.is_empty() || key.chars().any(char::is_control) {
         return Err("Paste a key without whitespace.".into());
@@ -270,12 +271,24 @@ pub async fn run(
         .unwrap_or_default();
     let mut pending = std::collections::VecDeque::new();
     let mut status = String::new();
+    let mut tone = Tone::Plain;
     let mut free_only = false;
     let mut validated = false;
     if existing.is_some() {
+        let theme = setup_theme(guard.capabilities().background);
         terminal
-            .draw(|f| render_key(f.area(), f.buffer_mut(), 0, "Checking saved key…"))
+            .draw(|f| {
+                render_key_themed(
+                    &theme,
+                    f.area(),
+                    f.buffer_mut(),
+                    0,
+                    "Checking saved key…",
+                    Tone::Working,
+                )
+            })
             .map_err(|_| "Cannot draw setup.")?;
+        guard.detect_background();
         match validate_key(&base, &key).await {
             Ok(free) => {
                 free_only = free;
@@ -283,6 +296,7 @@ pub async fn run(
             }
             Err(message) => {
                 status = message;
+                tone = Tone::Problem;
                 key.clear();
             }
         }
@@ -290,9 +304,20 @@ pub async fn run(
     let mut scan_session: Option<crate::sessions::Session> = None;
     'setup: loop {
         while !validated {
+            let theme = setup_theme(guard.capabilities().background);
             terminal
-                .draw(|f| render_key(f.area(), f.buffer_mut(), key.chars().count(), &status))
+                .draw(|f| {
+                    render_key_themed(
+                        &theme,
+                        f.area(),
+                        f.buffer_mut(),
+                        key.chars().count(),
+                        &status,
+                        tone,
+                    )
+                })
                 .map_err(|_| "Cannot draw setup.")?;
+            guard.detect_background();
             let input = next_event(&mut guard, &mut pending)
                 .await
                 .map_err(|_| "Cannot read setup input.")?;
@@ -300,33 +325,77 @@ pub async fn run(
                 return Ok(None);
             }
             match input {
-                Event::Paste(text) => key.extend(text.chars().filter(|c|!c.is_control())),
+                Event::Paste(text) => key.extend(text.chars().filter(|c| !c.is_control())),
                 Event::Key(event) if event.kind != KeyEventKind::Release => match event.code {
                     KeyCode::Char('q') if key.is_empty() => return Ok(None),
-                    KeyCode::Char('o') if key.is_empty() => status=open_key_page(),
-                    KeyCode::Char('?') => status="Paste privately; Enter checks the key. Nothing is saved until you confirm models. Esc quits.".into(),
-                    KeyCode::Char(c) if !event.modifiers.contains(KeyModifiers::CONTROL) => key.push(c),
-                    KeyCode::Backspace => {key.pop();},
+                    KeyCode::Char('o') if key.is_empty() => {
+                        status = open_key_page();
+                        tone = Tone::Plain;
+                    }
+                    KeyCode::Char('?') => {
+                        status="Paste your key, then press Enter to check it. Nothing is saved until you have chosen your models. Esc quits.".into();
+                        tone = Tone::Plain;
+                    }
+                    KeyCode::Char(c) if !event.modifiers.contains(KeyModifiers::CONTROL) => {
+                        key.push(c)
+                    }
+                    KeyCode::Backspace => {
+                        key.pop();
+                    }
                     KeyCode::Enter => {
-                        terminal.draw(|f|render_key(f.area(),f.buffer_mut(),key.chars().count(),"Checking key… Esc quits")).map_err(|_|"Cannot draw setup.")?;
+                        terminal
+                            .draw(|f| {
+                                render_key_themed(
+                                    &theme,
+                                    f.area(),
+                                    f.buffer_mut(),
+                                    key.chars().count(),
+                                    "Checking your key with OpenRouter… Esc quits",
+                                    Tone::Working,
+                                )
+                            })
+                            .map_err(|_| "Cannot draw setup.")?;
                         let candidate_key = key.clone();
-                        let validation = validate_key(&base,&candidate_key);
+                        let validation = validate_key(&base, &candidate_key);
                         tokio::pin!(validation);
                         let result = loop {
                             tokio::select! { result=&mut validation=>break Some(result),input=next_event(&mut guard,&mut pending)=> { if input.as_ref().is_ok_and(stopped) {break None;} } }
                         };
-                        match result { None=>return Ok(None),Some(Ok(free))=>{free_only=free;validated=true;},Some(Err(message))=>{status=message;key.clear();} }
+                        match result {
+                            None => return Ok(None),
+                            Some(Ok(free)) => {
+                                free_only = free;
+                                validated = true;
+                            }
+                            Some(Err(message)) => {
+                                status = message;
+                                tone = Tone::Problem;
+                                key.clear();
+                            }
+                        }
                     }
-                    _=>(),
+                    _ => (),
                 },
-                _=>(),
+                _ => (),
             }
         }
         let mut include_paid = false;
         if !free_only {
             let mut scan_help = false;
             loop {
-                terminal.draw(|f|{Paragraph::new(" Scan models before choosing\n\n f Scan free models (no charge)\n a Include paid defaults (tiny billed probes, daily budget applies)\n\n No paid model is called until you choose a.\n Esc Back to key · q Quit · ? Help").wrap(Wrap{trim:false}).render(f.area(),f.buffer_mut()); if scan_help {squad_tui::widgets::help::render(&squad_tui::widgets::help::HelpState::new(squad_tui::help::HelpContext::ScanConsent),f.area(),f.buffer_mut());}}).map_err(|_|"Cannot draw setup.")?;
+                let theme = setup_theme(guard.capabilities().background);
+                terminal.draw(|f|{
+                    let body = squad_tui::wizard::frame(&theme, f.area(), f.buffer_mut(), "Squad setup · 2 of 3 · Scan models before choosing", &[("f","Check free models"),("a","Include paid models"),("Esc","Back to key"),("q","Quit"),("?","Help")]);
+                    Paragraph::new(vec![
+                        ratatui::text::Line::from("Squad asks each model for a short reply, so you only choose ones that work."),
+                        ratatui::text::Line::from(""),
+                        ratatui::text::Line::from(vec![ratatui::text::Span::styled("f  ", theme.chrome()), ratatui::text::Span::raw("Check the free models "), ratatui::text::Span::styled("(no charge)", theme.quiet_chrome())]),
+                        ratatui::text::Line::from(vec![ratatui::text::Span::styled("a  ", theme.chrome()), ratatui::text::Span::raw("Check paid models too "), ratatui::text::Span::styled("(tiny test messages are billed; your daily budget applies)", theme.quiet_chrome())]),
+                        ratatui::text::Line::from(""),
+                        ratatui::text::Line::styled("No paid model is called unless you choose a.", theme.quiet_chrome()),
+                    ]).wrap(Wrap{trim:false}).render(body,f.buffer_mut());
+                    if scan_help {squad_tui::widgets::help::render_themed(&squad_tui::widgets::help::HelpState::new(squad_tui::help::HelpContext::ScanConsent),f.area(),f.buffer_mut(),&theme);}
+                }).map_err(|_|"Cannot draw setup.")?;
                 let input = next_event(&mut guard, &mut pending)
                     .await
                     .map_err(|_| "Cannot read setup input.")?;
@@ -340,6 +409,7 @@ pub async fn run(
                     }
                     validated = false;
                     status = "Key not saved. Edit it or press Enter to check again.".into();
+                    tone = Tone::Plain;
                     continue 'setup;
                 }
                 if let Event::Key(event) = input
@@ -358,12 +428,18 @@ pub async fn run(
                 }
             }
         }
-        terminal
-            .draw(|f| {
-                Paragraph::new(format!("{}\nEsc / q Quit", "Loading model catalog"))
-                    .render(f.area(), f.buffer_mut())
-            })
-            .map_err(|_| "Cannot draw catalog update.")?;
+        {
+            let theme = setup_theme(guard.capabilities().background);
+            terminal
+                .draw(|f| {
+                    let body = squad_tui::wizard::frame(&theme, f.area(), f.buffer_mut(), "Squad setup · 2 of 3 · Getting the model list", &[("Esc","Quit")]);
+                    Paragraph::new(vec![
+                        ratatui::text::Line::styled("Fetching the free-model list from OpenRouter and the Squad repository…", theme.chrome()),
+                        ratatui::text::Line::styled("If you are offline, Squad uses the list that shipped with this version.", theme.quiet_chrome()),
+                    ]).wrap(Wrap{trim:false}).render(body, f.buffer_mut())
+                })
+                .map_err(|_| "Cannot draw catalog update.")?;
+        }
         let Some(catalog) = catalog_until_quit(
             crate::catalog::for_setup(options, environment, &base),
             async || next_event(&mut guard, &mut pending).await,
@@ -432,17 +508,23 @@ pub async fn run(
                 },
             });
         };
-        let mut screen = squad_tui::startup::StartupScreen::new(&scan);
+        let mut screen = squad_tui::startup::StartupScreen::for_setup(&scan);
         screen.set_catalog_status(Some(crate::catalog::status_line(&catalog, &base)));
         let started = std::time::Instant::now();
         let check = squad_core::ping::diagnose_with_progress(&scan, &progress);
         tokio::pin!(check);
         let mut scan_help = false;
         let mut report = loop {
+            let theme = setup_theme(guard.capabilities().background);
+            screen.set_background(guard.capabilities().background);
             terminal
                 .draw(|f| {
                     if scan_help {
-                        squad_tui::startup::render_scan_help(f.area(), f.buffer_mut());
+                        squad_tui::startup::render_scan_help_themed(
+                            &theme,
+                            f.area(),
+                            f.buffer_mut(),
+                        );
                     } else {
                         screen.render(f.area(), f.buffer_mut(), started.elapsed());
                     }
@@ -481,8 +563,9 @@ pub async fn run(
         }
         let mut picker = Picker::new(candidates, report, free_only);
         loop {
+            let theme = setup_theme(guard.capabilities().background);
             terminal
-                .draw(|f| picker.render(f.area(), f.buffer_mut()))
+                .draw(|f| picker.render_themed(&theme, f.area(), f.buffer_mut()))
                 .map_err(|_| "Cannot draw model picker.")?;
             let input = next_event(&mut guard, &mut pending)
                 .await
@@ -492,7 +575,8 @@ pub async fn run(
             }
             if stopped(&input) {
                 validated = false;
-                status = "Nothing saved. Check your key again or Esc to quit.".into();
+                status = "Nothing saved. Check your key again, or press Esc to quit.".into();
+                tone = Tone::Plain;
                 continue 'setup;
             }
             if let Event::Key(event) = input
@@ -505,7 +589,7 @@ pub async fn run(
                     KeyCode::Down|KeyCode::Char('j')=>picker.selected=(picker.selected+1).min(picker.candidates.len().saturating_sub(1)),
                     KeyCode::Char(' ')=>picker.toggle(),
                     KeyCode::Char('f')=>picker.select_free(),
-                    KeyCode::Char('?')=>picker.message="Choose 1–12. FREE means zero prompt and completion price. Only busy (rate limited) failures can be selected. Enter saves; q quits.".into(),
+                    KeyCode::Char('?')=>picker.message="Tick 1 to 12 members. FREE models cost nothing; PAID ones are charged to your OpenRouter credits. Enter saves and opens the room.".into(),
                     KeyCode::Enter if picker.valid()=>{
                         let selected:Vec<_>=picker.candidates.iter().zip(&picker.checked).filter_map(|(c,t)|t.then_some(c)).collect();
                         // Prefer the recommended free judge when it answered, otherwise a selected working model.
@@ -517,7 +601,8 @@ pub async fn run(
                         env.insert("SQUAD_JUDGE_FALLBACKS".into(),fallback_names(&picker.candidates,&picker.checked,judge));
                         env.insert("SQUAD_JUDGE_MODEL".into(),judge.into());
                         guard.restore().map_err(|_|"Cannot restore setup terminal.")?;
-                        eprintln!("Saved configuration to {}",path.display());
+                        squad_tui::startup::announce_saved(&path);
+                        eprintln!("{}",squad_tui::startup::saved_line(&path));
                         return Ok(Some(SavedSetup{environment:env,path,resume:scan_session.as_ref().map(|s|s.id.clone())}));
                     }
                     _=>(),

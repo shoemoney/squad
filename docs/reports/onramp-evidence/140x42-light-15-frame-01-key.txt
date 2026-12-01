@@ -1,42 +1,42 @@
- Squad setup · OpenRouter key
-
- Squad needs one OpenRouter key for free and paid models.
-Creating a key is free.
-
- https://openrouter.ai/keys
-
- Key:
-
-
-
- o Open key page · Enter Check key · Esc Quit · ? Help
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+┏ Squad setup · 1 of 3 · Your OpenRouter key ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Squad needs one OpenRouter key for free and paid models.                                                                                 ┃
+┃ Creating a key is free.                                                                                                                  ┃
+┃                                                                                                                                          ┃
+┃ Get one here: https://openrouter.ai/keys                                                                                                 ┃
+┃                                                                                                                                          ┃
+┃ ╭ Key: paste it here ──────────────────────────────────────╮                                                                             ┃
+┃ │ ▏                                                        │                                                                             ┃
+┃ ╰──────────────────────────────────────────────────────────╯                                                                             ┃
+┃                                                                                                                                          ┃
+┃ Your key stays on this computer. Nothing is saved until you finish choosing models.                                                      ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃ o Open key page · Enter Check key · Esc Quit · ? Help                                                                                    ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

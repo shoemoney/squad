@@ -1,10 +1,10 @@
 # On-ramp capture report
 
-Captured product commit `2afa9452aba099645d807a21c35d3fc95e658de9`. [Complete index](index.md) · [exact input/launch manifest](index.json) · [measurements](measurements.json) · [sanitized local HTTP log](requests.json) · [cleanup](cleanup.json).
+Captured product commit `59923bc2dcbdd9793781fd0fdb1230aba7c954b4`. [Complete index](index.md) · [exact input/launch manifest](index.json) · [measurements](measurements.json) · [sanitized local HTTP log](requests.json) · [cleanup](cleanup.json).
 
 Reproduce from the repository root with `scripts/onramp-evidence.py`. Requires Python 3, tmux, X11 `DISPLAY=:1`, xterm, xdotool, ImageMagick (`import`, `convert`) and Tesseract. The command checks available memory, builds only squad and mock_openrouter with four jobs, captures the matrix, measures startup four times per condition, and cleans its worktree build artifacts. No release build or full test suite is involved.
 
-This recorded run took **156.1 seconds** (including build). Build duration is recorded separately in runtime.json when the driver builds; this run reused the explicitly built binaries. The explicit build log is retained separately when --skip-build is used.
+This recorded run took **169.7 seconds** (including build). Build duration is recorded separately in runtime.json when the driver builds; this run reused the explicitly built binaries. The explicit build log is retained separately when --skip-build is used.
 
 ## Measurements
 
@@ -21,12 +21,12 @@ Later-run timings use identical default configurations in isolated homes. Each t
 
 | Condition | Runs | Median seconds to room | Range | Ping requests/run |
 |---|---:|---:|---|---|
-| baseline | 4 | 1.000 | 0.980–1.008 | 0, 0, 0, 0 |
-| cold | 4 | 1.362 | 1.328–1.370 | 10, 10, 10, 10 |
-| warm | 4 | 0.852 | 0.832–0.866 | 0, 0, 0, 0 |
+| baseline | 4 | 0.998 | 0.949–1.005 | 0, 0, 0, 0 |
+| cold | 4 | 1.385 | 1.324–1.390 | 10, 10, 10, 10 |
+| warm | 4 | 0.853 | 0.847–0.864 | 0, 0, 0, 0 |
 
-- Cold added startup time: median **0.358 s**, spread **0.347 to 0.368 s** (4 paired trials). Warm deltas compare a resumed session with a fresh disabled baseline, so they include session initialization differences and cannot isolate ping/cache overhead.
-- Warm added startup time: median **-0.148 s**, spread **-0.156 to -0.135 s** (4 paired trials). Warm deltas compare a resumed session with a fresh disabled baseline, so they include session initialization differences and cannot isolate ping/cache overhead.
+- Cold added startup time: median **0.385 s**, spread **0.375 to 0.388 s** (4 paired trials). Warm deltas compare a resumed session with a fresh disabled baseline, so they include session initialization differences and cannot isolate ping/cache overhead.
+- Warm added startup time: median **-0.143 s**, spread **-0.154 to -0.093 s** (4 paired trials). Warm deltas compare a resumed session with a fresh disabled baseline, so they include session initialization differences and cannot isolate ping/cache overhead.
 
 **Catalog transport is loopback-only.** Explicit SQUAD_TEST_CATALOG_MODELS_URL and SQUAD_TEST_CATALOG_HINTS_URL connect the normal credential-free catalog loader to the fixture. Captures cover successful update, unchanged inventory, failed-fetch fallback and rejected schema. These timings include local catalog/cache work and cannot estimate production internet latency.
 
@@ -36,8 +36,8 @@ None: every indexed case was reached.
 
 ## Visible findings and limits
 
-The paid picker defaults to **12 members**; the untouched default selection opens a room.
-Narrow picker IDs use visible ellipses while retaining distinctive suffixes. Lower picker rows require scrolling; paid, mixed-failure and all-failure cases include bottom-of-list captures.
+The paid picker defaults to **0 members**; the untouched default selection opens a room.
+The picker states its 12-member limit and, when the list continues, how many rows are shown. The highlighted row carries the full model ID. Paid, mixed-failure and all-failure cases include bottom-of-list captures. Mono captures are machine-checked to contain no colour codes.
 
 The adapter extends only test behavior: successful mode contracts come from the existing `wizard-paid` Rust fixture. It supplies synthetic free/paid key metadata, injects selected or all model failures, and delays pings. Missing model entries come from this exact checkout’s `builtin-models.json` because the older static wizard fixture omits newer built-in IDs. No screen is altered, blurred, reconstructed, or filtered.
 

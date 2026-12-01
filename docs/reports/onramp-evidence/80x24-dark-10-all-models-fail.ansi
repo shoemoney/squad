@@ -1,24 +1,24 @@
- Squad setup · Choose models
-
- Free-tier key: paid models need credits and start unticked.
->( ) ernie      FREE not found baidu/ernie…flash-preview:free smartest free one
- ( ) super      FREE not found nvidia…-3.5-super-vl:free reads images and video
- ( ) ultra      FREE not found nvidi…tra-550b-a55b:free big open model, popular
- ( ) lightning  FREE not found nvidia/nemot…3.5-lightning:free open model, fast
- ( ) gemma      FREE not found googl…emma-4-31b-it:free Google open model, goo…
- ( ) particle   FREE not found parti…ai/particle-1:free new, quick, lightly te…
- ( ) flint      FREE not found recursive/flint-v1.0:free built for coding
- ( ) free8      FREE not found nvidia/nemotron-3-nano-omni-…a3b-reasoning:free
- ( ) claude     ?    needs credits ~anthropic/claude-opus-latest
- ( ) free9      FREE not found google/gemma-4-26b-a4b-it:free
- ( ) fable      ?    needs credits ~anthropic/claude-fable-latest
- ( ) openai     ?    needs credits ~openai/gpt-sol-latest
- ( ) gemini     ?    needs credits google/gemini-4-neon
- ( ) grok       ?    needs credits ~x-ai/grok-latest
- ( ) muse       ?    needs credits meta/muse-wonder
-
- ? = price unresolved; FREE? = catalog free, availability unconfirmed.
- ↑/↓ or j/k Move · Space Toggle · f All free · Enter Save and open
- r Retry scan · Esc Back · q Quit · ? Help
-
-
+[1m[38;2;255;210;63m┏ Squad setup · 3 of 3 · No models answered ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m [1m[38;2;255;95;95m✗ None of the 9 models Squad checked answered, so the room cannot open yet.[0m  [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;210;63m   9 [38;2;255;95;95mnot found [0mOpenRouter has no model by this name any more.                [1m[38;2;255;210;63m┃
+┃[0m [2mPaid models were not tried: they need credits on your OpenRouter account.[0m    [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m The model list may be out of date, or OpenRouter is having trouble. Press r  [1m[38;2;255;210;63m┃
+┃[0m to try again in a minute; if it keeps happening, press Esc to check your     [1m[38;2;255;210;63m┃
+┃[0m key.                                                                         [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;210;63mr[0m Retry scan[2m · [0;1m[38;2;255;210;63mEsc[0m Back to change key[2m · [0;1m[38;2;255;210;63mq[0m Quit[2m · [0;1m[38;2;255;210;63m?[0m Help                      [1m[38;2;255;210;63m┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

@@ -869,7 +869,8 @@ impl Composed {
                     } else {
                         widgets::pick::PickKind::Debate
                     },
-                    &pick.request.banner,
+                    // The banner is the card's heading already; it is not the question.
+                    "",
                     pick.request
                         .eligible
                         .iter()

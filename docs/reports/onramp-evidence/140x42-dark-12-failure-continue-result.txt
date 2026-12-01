@@ -1,4 +1,4 @@
- SQUAD · FREE: ernie, ultra, lightning, gemma, particle, flint, free8, free9, judge
+ SQUAD · FREE: ernie, ultra, lightning, gemma, particle, flint, nano, gemma_26b, judge
 Free models · no spend · request limits apply
 ernie · FREE         ╭ Start here ──────────────────────────────────────────────────────────────╮
 idle W0 L0           │ Ask everyone: @all <question>                                            │
@@ -18,10 +18,10 @@ n/a tok · n/a
 flint · FREE
 idle W0 L0
 n/a tok · n/a
-free8 · FREE
+nano · FREE
 idle W0 L0
 n/a tok · n/a
-free9 · FREE
+gemma_26b · FREE
 idle W0 L0
 n/a tok · n/a
 

@@ -1,20 +1,20 @@
  SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, +3 more
 Free models · no spend · request limits apply
-ernie · FREE     │[Follow up] · quotes this verdict to @judge only
-idle W1 L0
-super · FREE     │╭────────────────────────────────────────────────────────────╮
-idle W0 L1       ││VERDICT                                                     │
-ultra · FREE     ││Tie on score · judge picked @ernie                          │
-idle W0 L0       ││Weighted score                                              │
-lightning · FREE ││ernie 5.00 : 5.00 super                                     │
-idle W0 L0       ││Round tally 70 : 70 · Judge nvidia/nemotron-3-ultra-550b-   │
-gemma · FREE     ││a55b:free                                                   │
-idle W0 L0       ││Judge model changed to nvidia/nemotron-3-ultra-550b-        │
-particle · FREE  ││a55b:free because @ernie is debating.                       │
+ernie · FREE
+idle W1 L0       │╭────────────────────────────────────────────────────────────╮
+super · FREE     ││VERDICT                                                     │
+idle W0 L1       ││Tie on score · judge picked @ernie                          │
+ultra · FREE     ││Weighted score                                              │
+idle W0 L0       ││ernie 5.00 : 5.00 super                                     │
+lightning · FREE ││Round tally 70 : 70 · Judge                                 │
+idle W0 L0       ││nvidia/nemotron-3-ultra-550b-a55b:free                      │
+gemma · FREE     ││Judge model changed to                                      │
+idle W0 L0       ││nvidia/nemotron-3-ultra-550b-a55b:free because @ernie is    │
+particle · FREE  ││debating.                                                   │
 idle W0 L0       ││Decision                                                    │
 flint · FREE     ││Tie breaker                                                 │
 idle W0 L0       ││Takeaway · What to steal from the loser                     │
-free8 · FREE     ││F7 Expand scores & reasons · Follow up with @judge          │
+nano · FREE      ││F7 Expand scores & reasons · Follow up with @judge          │
 idle W0 L0       │╰────────────────────────────────────────────────────────────╯
 +1 more · scroll
 debate · Complete · Tie on score · judge picked @ernie

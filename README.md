@@ -2662,8 +2662,17 @@ start with working free models selected. Other accounts can scan free models
 alone or explicitly approve tiny paid probes against the daily budget.
 Move with arrows or `j`/`k`, toggle with Space, select working free models with
 `f`, and confirm 1–12 members with Enter. `r` retries, Esc goes back, and `q`
-quits. Failed models are unticked; a temporarily rate-limited model can be
-selected explicitly. `/models` in a room opens the same picker after saving and
+quits. Free models are listed first and paid models below, each marked `FREE` or
+`PAID` with a status (`✓ ok`, `✗ not found`, `✗ busy`, `○ needs credits`); the
+highlighted row shows the full model name and what to do about a failure, and the
+screen always shows how many of the 12 allowed are ticked. Ticked paid models are
+called out, because every message to them is charged to your OpenRouter credits.
+Failed models are unticked; a temporarily rate-limited model can be selected
+explicitly. If no model answers at all, setup says so and offers only retry, going
+back to change the key, and quit. After you confirm, the next screens say where the
+key and members were saved; the file is readable only by you. The setup screens use
+the same frame, colours and key hints as the room, and read the same in the mono and
+16-colour themes because the words carry the meaning. `/models` in a room opens the same picker after saving and
 closing active room workers, then reopens the room with the selected roster.
 Non-interactive commands never run setup: configure the key with `squad setup`
 in a terminal first. `squad models` remains the read-only cache inspector.

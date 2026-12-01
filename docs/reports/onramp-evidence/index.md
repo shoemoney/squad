@@ -1,6 +1,6 @@
 # On-ramp evidence
 
-Product commit: `2afa9452aba099645d807a21c35d3fc95e658de9`.
+Product commit: `59923bc2dcbdd9793781fd0fdb1230aba7c954b4`.
 
 All answers and charges are synthetic. Each independent case starts in a fresh HOME/data; later-run cases first complete genuine setup in that same disposable home. No inherited credentials or settings. Keys are in index.json in exact order; paste placeholders name the two fixed synthetic values in the driver. PNGs are actual private X11 xterm window captures, not text rendered to images.
 
@@ -27,7 +27,6 @@ All answers and charges are synthetic. Each independent case starts in a fresh H
 | 08-dead-and-rate-limited | 80x24 dark | REACHED | [txt](80x24-dark-08-dead-and-rate-limited.txt) [png](80x24-dark-08-dead-and-rate-limited.png) [ansi](80x24-dark-08-dead-and-rate-limited.ansi) |  |
 | 08-dead-and-rate-limited-bottom | 80x24 dark | REACHED | [txt](80x24-dark-08-dead-and-rate-limited-bottom.txt) [png](80x24-dark-08-dead-and-rate-limited-bottom.png) [ansi](80x24-dark-08-dead-and-rate-limited-bottom.ansi) |  |
 | 10-all-models-fail | 80x24 dark | REACHED | [txt](80x24-dark-10-all-models-fail.txt) [png](80x24-dark-10-all-models-fail.png) [ansi](80x24-dark-10-all-models-fail.ansi) |  |
-| 10-all-models-fail-bottom | 80x24 dark | REACHED | [txt](80x24-dark-10-all-models-fail-bottom.txt) [png](80x24-dark-10-all-models-fail-bottom.png) [ansi](80x24-dark-10-all-models-fail-bottom.ansi) |  |
 | 09-too-few-ticked | 80x24 dark | REACHED | [txt](80x24-dark-09-too-few-ticked.txt) [png](80x24-dark-09-too-few-ticked.png) [ansi](80x24-dark-09-too-few-ticked.ansi) |  |
 | 04-catalog-offline | 80x24 dark | REACHED | [txt](80x24-dark-04-catalog-offline.txt) [png](80x24-dark-04-catalog-offline.png) [ansi](80x24-dark-04-catalog-offline.ansi) |  |
 | 04-catalog-rejected | 80x24 dark | REACHED | [txt](80x24-dark-04-catalog-rejected.txt) [png](80x24-dark-04-catalog-rejected.png) [ansi](80x24-dark-04-catalog-rejected.ansi) |  |
@@ -86,7 +85,6 @@ All answers and charges are synthetic. Each independent case starts in a fresh H
 | 08-dead-and-rate-limited | 140x42 dark | REACHED | [txt](140x42-dark-08-dead-and-rate-limited.txt) [png](140x42-dark-08-dead-and-rate-limited.png) [ansi](140x42-dark-08-dead-and-rate-limited.ansi) |  |
 | 08-dead-and-rate-limited-bottom | 140x42 dark | REACHED | [txt](140x42-dark-08-dead-and-rate-limited-bottom.txt) [png](140x42-dark-08-dead-and-rate-limited-bottom.png) [ansi](140x42-dark-08-dead-and-rate-limited-bottom.ansi) |  |
 | 10-all-models-fail | 140x42 dark | REACHED | [txt](140x42-dark-10-all-models-fail.txt) [png](140x42-dark-10-all-models-fail.png) [ansi](140x42-dark-10-all-models-fail.ansi) |  |
-| 10-all-models-fail-bottom | 140x42 dark | REACHED | [txt](140x42-dark-10-all-models-fail-bottom.txt) [png](140x42-dark-10-all-models-fail-bottom.png) [ansi](140x42-dark-10-all-models-fail-bottom.ansi) |  |
 | 09-too-few-ticked | 140x42 dark | REACHED | [txt](140x42-dark-09-too-few-ticked.txt) [png](140x42-dark-09-too-few-ticked.png) [ansi](140x42-dark-09-too-few-ticked.ansi) |  |
 | 04-catalog-offline | 140x42 dark | REACHED | [txt](140x42-dark-04-catalog-offline.txt) [png](140x42-dark-04-catalog-offline.png) [ansi](140x42-dark-04-catalog-offline.ansi) |  |
 | 04-catalog-rejected | 140x42 dark | REACHED | [txt](140x42-dark-04-catalog-rejected.txt) [png](140x42-dark-04-catalog-rejected.png) [ansi](140x42-dark-04-catalog-rejected.ansi) |  |

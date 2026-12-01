@@ -1,30 +1,30 @@
-[38;2;89;89;89m SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, free8, free9, judge
+[38;2;89;89;89m SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b, judge
 [39mFree models · no spend · request limits apply
-[1m[38;2;157;70;28mernie · FREE        [0m [38;2;61;18;0m▌[39m  SOURCE_nvidia/nemotron-3-ultra-550b-a55b:free
-[38;2;89;89;89midle W0 L0[39m           [38;2;48;12;0m▌[39m
-[38;2;89;89;89m28 tok · $0.000     [39m [38;2;61;18;0m▌[1m[38;2;39;96;183mlightning · complete
-[38;2;105;77;175msuper · FREE        [0m [38;2;61;18;0m▌[39m  SOURCE_nvidia/nemotron-3.5-lightning:free
-[38;2;89;89;89midle W0 L0[39m           [38;2;35;7;0m▌[39m
-[38;2;89;89;89m28 tok · $0.000     [39m [38;2;61;18;0m▌[1m[38;2;97;99;104mgemma · complete
-[38;2;0;117;91multra · FREE        [0m [38;2;61;18;0m▌[39m  SOURCE_google/gemma-4-31b-it:free
-[38;2;89;89;89midle W0 L0[39m           [38;2;61;18;0m▌[39m
-[38;2;89;89;89m28 tok · $0.000     [39m [38;2;35;7;0m▌[1m[38;2;161;53;103mparticle · complete
-[38;2;39;96;183mlightning · FREE    [0m [38;2;61;18;0m▌[39m  SOURCE_particle-ai/particle-1:free
-[38;2;89;89;89midle W0 L0[39m           [38;2;48;12;0m▌[39m
-[38;2;89;89;89m28 tok · $0.000     [39m [38;2;61;18;0m▌[1m[38;2;84;110;0mflint · complete
-[38;2;97;99;104mgemma · FREE        [0m [38;2;61;18;0m▌[39m  SOURCE_recursive/flint-v1.0:free
-[38;2;89;89;89midle W0 L0[39m           [38;2;19;3;0m▌[39m
-[38;2;89;89;89m28 tok · $0.000     [39m [38;2;61;18;0m▌[1m[38;2;0;111;131mfree8 · complete
-[38;2;161;53;103mparticle · FREE     [0m [38;2;61;18;0m▌[39m  SOURCE_nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
-[38;2;89;89;89midle W0 L0[39m           [38;2;19;3;0m▌[39m
-[38;2;89;89;89m28 tok · $0.000     [39m [38;2;61;18;0m▌[1m[38;2;127;93;0mfree9 · complete
-[38;2;84;110;0mflint · FREE        [0m [38;2;61;18;0m▌[39m  SOURCE_google/gemma-4-26b-a4b-it:free
-[38;2;89;89;89midle W0 L0[39m           [38;2;19;3;0m▌[39m
-[38;2;89;89;89m28 tok · $0.000     [39m [38;2;157;70;28m│[1m[38;2;138;86;0mCHOOSE YOUR DEBATE BROS[0m
-[1m[38;2;0;111;131mfree8 · FREE        [0m [38;2;157;70;28m│[39mSelect: @ernie @super · names only · Esc to cancel
-[38;2;89;89;89midle W0 L0[39m           [38;2;157;70;28m│[39mAdding text sends an ordinary message; quotes are not picks.
-[38;2;89;89;89m28 tok · $0.000     [39m [38;2;157;70;28m│[39mCHOOSE YOUR DEBATE BROS
-[1m[38;2;127;93;0mfree9 · FREE        [0m [38;2;157;70;28m│[39mpick pending
+[1m[38;2;157;70;28mernie · FREE        [0m [38;2;61;18;0m▌[1m[38;2;0;117;91multra · complete
+[0m[38;2;89;89;89midle W0 L0[39m           [38;2;61;18;0m▌[39m  SOURCE_nvidia/nemotron-3-ultra-550b-a55b:free
+[38;2;89;89;89m28 tok · $0.000     [39m [38;2;48;12;0m▌[39m
+[1m[38;2;105;77;175msuper · FREE        [0m [38;2;61;18;0m▌[1m[38;2;39;96;183mlightning · complete
+[0m[38;2;89;89;89midle W0 L0[39m           [38;2;61;18;0m▌[39m  SOURCE_nvidia/nemotron-3.5-lightning:free
+[38;2;89;89;89m28 tok · $0.000     [39m [38;2;34;7;0m▌[39m
+[1m[38;2;0;117;91multra · FREE        [0m [38;2;61;18;0m▌[1m[38;2;97;99;104mgemma · complete
+[0m[38;2;89;89;89midle W0 L0[39m           [38;2;61;18;0m▌[39m  SOURCE_google/gemma-4-31b-it:free
+[38;2;89;89;89m28 tok · $0.000     [39m [38;2;34;7;0m▌[39m
+[1m[38;2;39;96;183mlightning · FREE    [0m [38;2;61;18;0m▌[1m[38;2;161;53;103mparticle · complete
+[0m[38;2;89;89;89midle W0 L0[39m           [38;2;61;18;0m▌[39m  SOURCE_particle-ai/particle-1:free
+[38;2;89;89;89m28 tok · $0.000     [39m [38;2;34;7;0m▌[39m
+[1m[38;2;97;99;104mgemma · FREE        [0m [38;2;61;18;0m▌[1m[38;2;84;110;0mflint · complete
+[0m[38;2;89;89;89midle W0 L0[39m           [38;2;61;18;0m▌[39m  SOURCE_recursive/flint-v1.0:free
+[38;2;89;89;89m28 tok · $0.000     [39m [38;2;20;3;0m▌[39m
+[1m[38;2;161;53;103mparticle · FREE     [0m [38;2;61;18;0m▌[1m[38;2;0;111;131mnano · complete
+[0m[38;2;89;89;89midle W0 L0[39m           [38;2;61;18;0m▌[39m  SOURCE_nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
+[38;2;89;89;89m28 tok · $0.000     [39m [38;2;34;7;0m▌[39m
+[1m[38;2;84;110;0mflint · FREE        [0m [38;2;61;18;0m▌[1m[38;2;127;93;0mgemma_26b · complete
+[0m[38;2;89;89;89midle W0 L0[39m           [38;2;61;18;0m▌[39m  SOURCE_google/gemma-4-26b-a4b-it:free
+[38;2;89;89;89m28 tok · $0.000     [39m [38;2;20;3;0m▌[39m
+[1m[38;2;0;111;131mnano · FREE         [0m [38;2;157;70;28m│[1m[38;2;138;86;0mCHOOSE YOUR DEBATE BROS[0m
+[38;2;89;89;89midle W0 L0[39m           [38;2;157;70;28m│[39mSelect: @ernie @super · names only · Esc to cancel
+[38;2;89;89;89m28 tok · $0.000     [39m [38;2;157;70;28m│[39mAdding text sends an ordinary message; quotes are not picks.
+[1m[38;2;127;93;0mgemma_26b · FREE    [0m [38;2;157;70;28m│[39mpick pending
 [38;2;89;89;89midle W0 L0[39m           [38;2;157;70;28m│[1m▸ @ernie · answered · eligible[0m
 [38;2;89;89;89m28 tok · $0.000     [39m [38;2;157;70;28m│[1m[38;2;105;77;175m▸ @super · answered · eligible[0m
                      [38;2;157;70;28m│[1m[38;2;0;117;91m▸ @ultra · answered · eligible[0m
@@ -32,11 +32,11 @@
                      [38;2;157;70;28m│[1m[38;2;97;99;104m▸ @gemma · answered · eligible[0m
                      [38;2;157;70;28m│[1m[38;2;161;53;103m▸ @particle · answered · eligible[0m
                      [38;2;157;70;28m│[1m[38;2;84;110;0m▸ @flint · answered · eligible[0m
-                     [38;2;157;70;28m│[1m[38;2;0;111;131m▸ @free8 · answered · eligible[0m
-                     [38;2;157;70;28m│[1m[38;2;127;93;0m▸ @free9 · answered · eligible[0m
+                     [38;2;157;70;28m│[1m[38;2;0;111;131m▸ @nano · answered · eligible[0m
+                     [38;2;157;70;28m│[1m[38;2;127;93;0m▸ @gemma_26b · answered · eligible[0m
                      [38;2;157;70;28m [39m
 [1m[38;2;138;86;0mdebate · waiting for you · Choose participants[0m
-[38;2;138;86;0mChoose 2: @ernie @super @ultra @lightning @gemma @particle @flint @free8 @free9 · F1 help[39m
-[1m[38;2;138;86;0m─ Input · To squad · Pick: @ernie @super @ultra @lightning @gemma @particle @flint @free8 @free9 · quotes 0 [0m[38;2;118;118;118m────────────────────────────────
+[38;2;138;86;0mChoose 2: @ernie @super @ultra @lightning @gemma @particle @flint @nano @gemma_26b · F1 help[39m
+[1m[38;2;138;86;0m─ Input · To squad · Pick: choose two of 9 · quotes 0 [0m[38;2;118;118;118m──────────────────────────────────────────────────────────────────────────────────────
 [39m> [38;2;89;89;89m@all your question…  ·  F1 help[39m
 [38;2;89;89;89mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

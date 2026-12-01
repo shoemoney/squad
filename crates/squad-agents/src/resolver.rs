@@ -342,7 +342,7 @@ async fn pin<S: ResolutionStore>(
                 nick: nick.into(),
                 configured: configured.into(),
                 model: None,
-                error: Some("not found; replace this model in your environment file".into()),
+                error: Some("not found; OpenRouter has no model with this name".into()),
                 probes: vec![],
                 free: false,
             });

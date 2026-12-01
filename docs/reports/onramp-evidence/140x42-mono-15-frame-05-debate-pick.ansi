@@ -1,30 +1,30 @@
-[2m SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, free8, free9, judge
+[2m SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b, judge
 [0mFree models · no spend · request limits apply
-[1mernie · FREE        [0m [2m|[0m  SOURCE_nvidia/nemotron-3-ultra-550b-a55b:free
-[2midle W0 L0[0m           [2m|[0m
-[2m28 tok · $0.000     [0m [2m|[0;1mlightning · complete
-super · FREE        [0m [2m|[0m  SOURCE_nvidia/nemotron-3.5-lightning:free
-[2midle W0 L0[0m           [2m|[0m
-[2m28 tok · $0.000     [0m [2m|[0;1mgemma · complete
-ultra · FREE        [0m [2m|[0m  SOURCE_google/gemma-4-31b-it:free
-[2midle W0 L0[0m           [2m|[0m
-[2m28 tok · $0.000     [0m [2m|[0;1mparticle · complete
-lightning · FREE    [0m [2m|[0m  SOURCE_particle-ai/particle-1:free
-[2midle W0 L0[0m           [2m|[0m
-[2m28 tok · $0.000     [0m [2m|[0;1mflint · complete
-gemma · FREE        [0m [2m|[0m  SOURCE_recursive/flint-v1.0:free
-[2midle W0 L0[0m           [2m|[0m
-[2m28 tok · $0.000     [0m [2m|[0;1mfree8 · complete
-particle · FREE     [0m [2m|[0m  SOURCE_nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
-[2midle W0 L0[0m           [2m|[0m
-[2m28 tok · $0.000     [0m [2m|[0;1mfree9 · complete
-flint · FREE        [0m [2m|[0m  SOURCE_google/gemma-4-26b-a4b-it:free
-[2midle W0 L0[0m           [2m|[0m
-[2m28 tok · $0.000     [0m │[1mCHOOSE YOUR DEBATE BROS[0m
-[1mfree8 · FREE        [0m │Select: @ernie @super · names only · Esc to cancel
-[2midle W0 L0[0m           │Adding text sends an ordinary message; quotes are not picks.
-[2m28 tok · $0.000     [0m │CHOOSE YOUR DEBATE BROS
-[1mfree9 · FREE        [0m │pick pending
+[1mernie · FREE        [0m [2m|[0;1multra · complete
+[0;2midle W0 L0[0m           [2m|[0m  SOURCE_nvidia/nemotron-3-ultra-550b-a55b:free
+[2m28 tok · $0.000     [0m [2m|[0m
+[1msuper · FREE        [0m [2m|[0;1mlightning · complete
+[0;2midle W0 L0[0m           [2m|[0m  SOURCE_nvidia/nemotron-3.5-lightning:free
+[2m28 tok · $0.000     [0m [2m|[0m
+[1multra · FREE        [0m [2m|[0;1mgemma · complete
+[0;2midle W0 L0[0m           [2m|[0m  SOURCE_google/gemma-4-31b-it:free
+[2m28 tok · $0.000     [0m [2m|[0m
+[1mlightning · FREE    [0m [2m|[0;1mparticle · complete
+[0;2midle W0 L0[0m           [2m|[0m  SOURCE_particle-ai/particle-1:free
+[2m28 tok · $0.000     [0m [2m|[0m
+[1mgemma · FREE        [0m [2m|[0;1mflint · complete
+[0;2midle W0 L0[0m           [2m|[0m  SOURCE_recursive/flint-v1.0:free
+[2m28 tok · $0.000     [0m [2m|[0m
+[1mparticle · FREE     [0m [2m|[0;1mnano · complete
+[0;2midle W0 L0[0m           [2m|[0m  SOURCE_nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
+[2m28 tok · $0.000     [0m [2m|[0m
+[1mflint · FREE        [0m [2m|[0;1mgemma_26b · complete
+[0;2midle W0 L0[0m           [2m|[0m  SOURCE_google/gemma-4-26b-a4b-it:free
+[2m28 tok · $0.000     [0m [2m|[0m
+[1mnano · FREE         [0m │[1mCHOOSE YOUR DEBATE BROS[0m
+[2midle W0 L0[0m           │Select: @ernie @super · names only · Esc to cancel
+[2m28 tok · $0.000     [0m │Adding text sends an ordinary message; quotes are not picks.
+[1mgemma_26b · FREE    [0m │pick pending
 [2midle W0 L0[0m           │[1m▸ @ernie · answered · eligible[0m
 [2m28 tok · $0.000     [0m │[1m▸ @super · answered · eligible[0m
                      │[1m▸ @ultra · answered · eligible[0m
@@ -32,11 +32,11 @@ flint · FREE        [0m [2m|[0m  SOURCE_google/gemma-4-26b-a4b-it:free
                      │[1m▸ @gemma · answered · eligible[0m
                      │[1m▸ @particle · answered · eligible[0m
                      │[1m▸ @flint · answered · eligible[0m
-                     │[1m▸ @free8 · answered · eligible[0m
-                     │[1m▸ @free9 · answered · eligible[0m
+                     │[1m▸ @nano · answered · eligible[0m
+                     │[1m▸ @gemma_26b · answered · eligible[0m
 
 [1mdebate · waiting for you · Choose participants[0m
-Choose 2: @ernie @super @ultra @lightning @gemma @particle @flint @free8 @free9 · F1 help
-[1;7m─ Input · To squad · Pick: @ernie @super @ultra @lightning @gemma @particle @flint @free8 @free9 · quotes 0 [0;2m────────────────────────────────
+Choose 2: @ernie @super @ultra @lightning @gemma @particle @flint @nano @gemma_26b · F1 help
+[1;7m─ Input · To squad · Pick: choose two of 9 · quotes 0 [0;2m──────────────────────────────────────────────────────────────────────────────────────
 [0m> [2m@all your question…  ·  F1 help[0m
 [2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -1,12 +1,21 @@
- SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, free8, free9, judge
+ SQUAD · PAID: claude, fable, openai · 10 free
 $0.00 ▱▱▱▱▱▱▱▱ $150.00 · pending $0.00 · remaining $149.99
-ernie · FREE         ╭ Start here ──────────────────────────────────────────────────────────────╮
-idle W0 L0           │ Ask everyone: @all <question>                                            │
-n/a tok · n/a        │ Ask one: @ernie …                                                        │
-super · FREE         │ Run a contest: type $ to see 18 modes                                    │
-idle W0 L0           │ Ctrl+P commands · F1 help · Ctrl+C quit                                  │
-n/a tok · n/a        │ TIP: @all what's the most underrated Unix command?                       │
-ultra · FREE         ╰──────────────────────────────────────────────────────────────────────────╯
+claude · PAID        ╭ Start here ──────────────────────────────────────────────────────────────╮
+idle W0 L0           │ Key and members saved to                                                 │
+n/a tok · n/a        │ /tmp/squad-onramp-gj4x8dru/case-31/settings.conf. Only you can read it.  │
+fable · PAID         │ Paid: claude, fable, openai · every reply is charged to your OpenRouter  │
+idle W0 L0           │ credits                                                                  │
+n/a tok · n/a        │ Ask everyone: @all <question>                                            │
+openai · PAID        │ Ask one: @ernie …                                                        │
+idle W0 L0           │ Run a contest: type $ to see 18 modes                                    │
+n/a tok · n/a        │ Ctrl+P commands · F1 help · Ctrl+C quit                                  │
+ernie · FREE         │ TIP: @all what's the most underrated Unix command?                       │
+idle W0 L0           ╰──────────────────────────────────────────────────────────────────────────╯
+n/a tok · n/a
+super · FREE
+idle W0 L0
+n/a tok · n/a
+ultra · FREE
 idle W0 L0
 n/a tok · n/a
 lightning · FREE
@@ -19,15 +28,6 @@ particle · FREE
 idle W0 L0
 n/a tok · n/a
 flint · FREE
-idle W0 L0
-n/a tok · n/a
-free8 · FREE
-idle W0 L0
-n/a tok · n/a
-claude · claude-opus
-idle W0 L0
-n/a tok · n/a
-free9 · FREE
 idle W0 L0
 n/a tok · n/a
 

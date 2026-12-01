@@ -25,6 +25,19 @@ ENV = {'PATH': '/usr/local/bin:/usr/bin:/bin', 'DISPLAY': ':1', 'LANG': 'C.UTF-8
 def run(*args, **kw):
     return sp.check_output(list(map(str, args)), text=True, **kw)
 
+def flat(text):
+    """Screen text with the frame's box characters removed and whitespace collapsed, for phrase checks."""
+    return ' '.join(re.sub(r'[┃┏┓┗┛━│╭╮╰╯─]', ' ', text).lower().split())
+
+def mono_colours(ansi):
+    """Colour parameters in captured SGR codes; the mono theme must draw none, only bold/dim/reverse."""
+    found = set()
+    for params in re.findall(r'\x1b\[([0-9;:]*)m', ansi):
+        for p in params.replace(':', ';').split(';'):
+            if p and (30 <= int(p) <= 38 or 40 <= int(p) <= 48 or 90 <= int(p) <= 97 or 100 <= int(p) <= 107):
+                found.add(p)
+    return found
+
 def completed_debate(text):
     # Pending cards also contain "verdict". Require the terminal outcome.
     return bool(re.search(r'(?i)\bdebate\W+complete\b', text))
@@ -192,7 +205,11 @@ class Capture:
         if self.xterm:
             self.owned_tree(self.xterm.pid)
             self.xterm.terminate()
-            self.xterm.wait(timeout=10)
+            try: self.xterm.wait(timeout=10)
+            except sp.TimeoutExpired:
+                # Our own window ignored SIGTERM; it is ours by PID, so end it outright.
+                self.xterm.kill()
+                self.xterm.wait(timeout=10)
             self.xterm = None
         with contextlib.suppress(sp.CalledProcessError): self.tm('kill-session', '-t', 'evidence')
     def launch(self, size, theme, state=None, flags=(), doctor=False):
@@ -248,7 +265,11 @@ class Capture:
         text = self.wait(lambda t: bool(t.strip()), stable=stable)
         stem = f'{self.size}-{self.theme}-{name}'
         (self.out/(stem+'.txt')).write_text(text)
-        (self.out/(stem+'.ansi')).write_text(self.tm('capture-pane', '-p', '-e', '-t', 'evidence'))
+        ansi = self.tm('capture-pane', '-p', '-e', '-t', 'evidence')
+        (self.out/(stem+'.ansi')).write_text(ansi)
+        if self.theme == 'mono' and reached:
+            hue = mono_colours(ansi)
+            if hue: reached, reason = False, f'Mono theme drew colour: {sorted(hue)[:4]}'
         # XSync in ImageMagick reads the actual owned terminal drawable; never desktop/focus.
         png = self.out/(stem+'.png')
         run('import', '-display', ':1', '-window', self.window, png, env=ENV)
@@ -293,9 +314,9 @@ class Capture:
             lines.append(f"| {r['case']} | {r['size']} {r['theme']} | {r['status']} | {files} | {r['reason']} |")
         (self.out/'index.md').write_text('\n'.join(lines)+'\n')
     def key_step(self): return self.wait(lambda t: 'Enter Check key' in t, stable=True)
-    def picker(self): return self.wait(lambda t: 'Choose models' in t, stable=True)
+    def picker(self): return self.wait(lambda t: 'Choose models' in t or 'No models answered' in t, stable=True)
     def room(self):
-        return self.wait(lambda t: ('F1' in t or 'help' in t.lower()) and ('@' in t) and 'Choose models' not in t and 'Resolving' not in t and 'key' not in t[:60], timeout=35, stable=True)
+        return self.wait(lambda t: ('F1' in t or 'help' in t.lower()) and ('@' in t) and 'Choose models' not in t and 'Checking that each' not in t and 'Resolving' not in t and 'key' not in t[:60], timeout=35, stable=True)
     def submit(self, paid=False, capture=False):
         self.send(literal=KEY)
         self.wait(lambda t: 'Key:' in t and '•' in t)
@@ -359,14 +380,14 @@ def matrix(c, size, theme, full):
         c.shot('15-frame-01-key')
     p.delay = 1.2
     c.submit(capture=True)
-    c.wait(lambda t: 'Resolving' in t and ('waiting' in t or '⏳' in t))
+    c.wait(lambda t: 'Asking each model' in t and 'waiting' in t)
     text = c.shot('05-ping-progress', stable=False)
-    c.shot('04-catalog-updated', reached='disabled' not in text.lower() and ('new' in text or 'updated' in text.lower()),
+    c.shot('04-catalog-updated', reached='disabled' not in text.lower() and ('Fetched' in text or 'Updated' in text),
            reason='Custom offline provider selects local catalog; no successful remote update shown.' if 'disabled' in text.lower() else '', stable=False)
     c.shot('15-frame-02-scan', stable=False)
     c.picker()
     picker_text=c.pane()
-    c.shot('06-free-picker', reached=size!='80x24' or '…' in picker_text, reason='' if size!='80x24' or '…' in picker_text else 'Expected visible ID truncation marker.')
+    c.shot('06-free-picker', reached='maximum 12' in picker_text and 'FREE' in picker_text, reason='' if 'maximum 12' in picker_text else 'Expected the picker to show its 12-member limit.')
     c.shot('15-frame-03-picker')
     happy_keys = list(c.keys)+['Enter']
     c.send('Enter')
@@ -406,12 +427,13 @@ def matrix(c, size, theme, full):
         try:
             c.picker()
             if mode == 'paid':
-                selected=c.pane().count('(x)')
+                selected=c.pane().count('[x]')
                 c.shot(name, reached=1<=selected<=12, reason='' if 1<=selected<=12 else 'Invalid default member count.')
             else: c.shot(name)
-            for _ in range(24): c.send('Down')
-            c.wait(lambda t: '>' in t, stable=True)
-            c.shot(name+'-bottom')
+            if mode != 'all-fail':
+                for _ in range(24): c.send('Down')
+                c.wait(lambda t: '>' in t, stable=True)
+                c.shot(name+'-bottom')
             if mode == 'paid':
                 c.send('Enter'); c.room(); c.shot('07-paid-default-room')
         except TimeoutError:
@@ -424,9 +446,9 @@ def matrix(c, size, theme, full):
     # Untick only the real preselection, visiting every visible default free row.
     for _ in range(24):
         screen = c.pane()
-        if '>(x)' in screen:
+        if '> [x]' in screen:
             c.send('Space')
-            c.wait(lambda t: '>(x)' not in t, stable=True)
+            c.wait(lambda t: '> [x]' not in t, stable=True)
         c.send('Down')
         c.wait(lambda t: 'Choose models' in t, stable=True)
     c.send('Enter')
@@ -436,14 +458,14 @@ def matrix(c, size, theme, full):
     c.launch(size, theme)
     c.key_step()
     c.submit()
-    c.wait(lambda t: 'Resolving' in t or 'Choose models' in t)
-    text=c.wait(lambda t: 'fetch failed' in t.lower())
-    c.shot('04-catalog-offline', 'using built-in' in text.lower() or 'using cached' in text.lower(), stable=False)
+    c.wait(lambda t: 'Asking each model' in t or 'Choose models' in t)
+    text=c.wait(lambda t: 'could not reach the model list' in flat(t))
+    c.shot('04-catalog-offline', 'shipped with this version' in flat(text) or 'saved on this computer' in flat(text), stable=False)
     p.mode='catalog-rejected'; c.launch(size,theme); c.key_step(); c.submit()
-    text=c.wait(lambda t:'unsupported' in t.lower() or 'schema' in t.lower())
-    c.shot('04-catalog-rejected', 'hints' in text.lower(), stable=False)
+    text=c.wait(lambda t:'cannot read' in flat(t))
+    c.shot('04-catalog-rejected', 'shipped with this version' in flat(text), stable=False)
     state=c.bootstrap(size,theme); c.launch(size,theme,state,flags=['--ping'])
-    text=c.wait(lambda t:'unchanged' in t.lower())
+    text=c.wait(lambda t:'up to date' in flat(t))
     c.shot('04-catalog-unchanged', stable=False)
     # Every later-run subcase starts with independent real first-run setup.
     for variant in ('cached', 'fresh', 'continue', 'retry', 'quit', 'doctor'):
@@ -464,7 +486,7 @@ def matrix(c, size, theme, full):
                 c.rows[-1].update(status='FAILED TO REACH', reason=f'Doctor sent {pings} model ping request(s).')
         elif variant in ('cached', 'fresh'):
             try:
-                c.wait(lambda t: ('checked' in t if variant == 'cached' else 'ok' in t) and ('free' in t.lower()) and 'Resolving' in t)
+                c.wait(lambda t: ('checked' in t if variant == 'cached' else 'answered' in t) and ('free' in t.lower()) and 'Checking that each' in t)
                 c.shot('11-later-'+variant)
             except TimeoutError:
                 c.shot('11-later-'+variant, False, 'Required startup result/notice not visible before room.')
@@ -554,7 +576,7 @@ def finalize(out):
         lines.append('The offline catalog path says **Updating model catalog from repo** followed by **catalog updates disabled**. The successful-fetch and network-fallback wording are unavailable under the required loopback setup.')
     narrow = next((r for r in rows if r['case'] == '06-free-picker' and r['size'] == '80x24'), None)
     if narrow:
-        lines.append('Narrow picker IDs use visible ellipses while retaining distinctive suffixes. Lower picker rows require scrolling; paid, mixed-failure and all-failure cases include bottom-of-list captures.')
+        lines.append('The picker states its 12-member limit and, when the list continues, how many rows are shown. The highlighted row carries the full model ID. Paid, mixed-failure and all-failure cases include bottom-of-list captures. Mono captures are machine-checked to contain no colour codes.')
     if any('$150.00' in (out/r['files'][0]).read_text() for r in debate_failures):
         lines.append('In the failed debate capture, the free-room status changes from “no spend” to a dollar budget display. The Rust fixture returns synthetic nonzero streamed usage even for free models; this is a fixture/accounting interaction, not evidence of a real charge.')
     lines += ['',

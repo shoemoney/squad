@@ -1,4 +1,4 @@
- SQUAD · FREE: ernie, ultra, lightning, gemma, particle, flint, free8, +2 more
+ SQUAD · FREE: ernie, ultra, lightning, gemma, particle, flint, nano, +2 more
 Free models · no spend · request limits apply
 ernie · FREE     ╭ Start here ─────────────────────────────────────────────────╮
 idle W0 L0       │ Ask everyone: @all <question>                               │
@@ -12,7 +12,7 @@ particle · FREE
 idle W0 L0
 flint · FREE
 idle W0 L0
-free8 · FREE
+nano · FREE
 idle W0 L0
 +1 more · scroll
 Next: Write @all and a question, then press Enter.

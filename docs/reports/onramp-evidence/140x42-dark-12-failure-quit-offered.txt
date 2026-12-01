@@ -1,42 +1,42 @@
- Model check needs attention
-
-Using free models. Have fun, but they are limited and not reliable.
- ✓ ernie [free]: ok (390 ms)
- ✗ super [free]: not found; replace this model in your environment file
- ✓ ultra [free]: ok (389 ms)
- ✓ lightning [free]: ok (389 ms)
- ✓ gemma [free]: ok (388 ms)
- ✓ particle [free]: ok (388 ms)
- ✓ flint [free]: ok (388 ms)
- ✓ free8 [free]: ok (388 ms)
- ✓ free9 [free]: ok (388 ms)
- ✓ judge [free]: ok (388 ms)
-
- c Continue without failed members (rate limits may be temporary)
- r Retry check · q Quit · ? Help
- To change models or keys after quitting: squad setup
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+┏ Model check needs attention ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Using free models. Have fun, but they are limited and not reliable.                                                                      ┃
+┃                                                                                                                                          ┃
+┃ ✓ ernie     FREE  answered                                                                                                               ┃
+┃ ✗ super     FREE  not found                                                                                                              ┃
+┃ ✓ ultra     FREE  answered                                                                                                               ┃
+┃ ✓ lightning FREE  answered                                                                                                               ┃
+┃ ✓ gemma     FREE  answered                                                                                                               ┃
+┃ ✓ particle  FREE  answered                                                                                                               ┃
+┃ ✓ flint     FREE  answered                                                                                                               ┃
+┃ ✓ nano      FREE  answered                                                                                                               ┃
+┃ ✓ gemma_26b FREE  answered                                                                                                               ┃
+┃ ✓ judge     FREE  answered                                                                                                               ┃
+┃                                                                                                                                          ┃
+┃ not found: OpenRouter has no model by this name any more. Run squad setup and tick a replacement in the picker.                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃ c Continue without failed members · r Retry check · q Quit · ? Help                                                                      ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

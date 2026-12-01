@@ -1,11 +1,11 @@
 SQUAD_REASONING_EFFORT_GEMMA: effective unset; source built-in default; default unset; accepted low, medium, high
 SQUAD_REASONING_EFFORT_PARTICLE: effective unset; source built-in default; default unset; accepted low, medium, high
 SQUAD_REASONING_EFFORT_FLINT: effective unset; source built-in default; default unset; accepted low, medium, high
-SQUAD_REASONING_EFFORT_FREE8: effective unset; source built-in default; default unset; accepted low, medium, high
-SQUAD_REASONING_EFFORT_FREE9: effective unset; source built-in default; default unset; accepted low, medium, high
+SQUAD_REASONING_EFFORT_NANO: effective unset; source built-in default; default unset; accepted low, medium, high
+SQUAD_REASONING_EFFORT_GEMMA_26B: effective unset; source built-in default; default unset; accepted low, medium, high
 Credential presence: present
 Credential format: WARN - key lacks the usual sk-or- prefix; squad doctor --online tests whether it is accepted.
-Data directory: writable - /tmp/squad-onramp-bsvz7p88/case-49/data/sessions/01a22f2a-9cb9-7410-bb82-fa5966c89eb1
+Data directory: writable - /tmp/squad-onramp-gj4x8dru/case-49/data/sessions/01a22f71-b42b-73d0-a97d-484b2a3546b6
 Data directory mode: 0700
 Terminal capabilities: available; colour: true colour; size: 140x42
 Store integrity: ok.
@@ -22,14 +22,14 @@ lightning (member): nvidia/nemotron-3.5-lightning:free -> nvidia/nemotron-3.5-li
 gemma (member): google/gemma-4-31b-it:free -> google/gemma-4-31b-it:free free=true
 particle (member): particle-ai/particle-1:free -> particle-ai/particle-1:free free=true
 flint (member): recursive/flint-v1.0:free -> recursive/flint-v1.0:free free=true
-free8 (member): nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free -> nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free free=true
-free9 (member): google/gemma-4-26b-a4b-it:free -> google/gemma-4-26b-a4b-it:free free=true
+nano (member): nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free -> nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free free=true
+gemma_26b (member): google/gemma-4-26b-a4b-it:free -> google/gemma-4-26b-a4b-it:free free=true
 judge (judge): baidu/ernie-5.5-flash-preview:free -> baidu/ernie-5.5-flash-preview:free free=true
 Using free models. Have fun, but they are limited and not reliable.
 Judge selection: baidu/ernie-5.5-flash-preview:free
-Judge fallbacks: super, ultra, lightning, gemma, particle, flint, free8, free9
+Judge fallbacks: super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
 
-Root data directory: WARN - group/world access enabled; run: chmod 700 '/tmp/squad-onramp-bsvz7p88/case-49/data'
+Root data directory: WARN - group/world access enabled; run: chmod 700 '/tmp/squad-onramp-gj4x8dru/case-49/data'
 Model catalog: 9 free models available locally (updates not checked)
 Catalog network check not run; use squad catalog --refresh.
 OpenRouter reachability: PASS

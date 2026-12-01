@@ -1,42 +1,42 @@
-                                                         ___  ___  _   _  _   ___
-                                                        / __|/ _ \| | | |/_\ |   \
-                                                        \__ \ (_) | |_| / _ \| |) |
-                                                        |___/\__\_\\___/_/ \_\___/
-
- Resolving 10 models…  0.4s
-
-Model catalog: 9 free models, unchanged
- ✓ ernie → ok (386 ms) [free]
- ✓ super → ok (387 ms) [free]
- ✓ ultra → ok (387 ms) [free]
- ✓ lightning → ok (386 ms) [free]
- ✓ gemma → ok (386 ms) [free]
- ✓ particle → ok (386 ms) [free]
- ✓ flint → ok (386 ms) [free]
- ✓ free8 → ok (386 ms) [free]
- ✓ free9 → ok (386 ms) [free]
- ✓ judge → ok (386 ms) [free]
-Using free models. Have fun, but they are limited and not reliable.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
- Ctrl+C to quit · ? help
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃                                                        ___  ___  _   _  _   ___                                                          ┃
+┃                                                       / __|/ _ \| | | |/_\ |   \                                                         ┃
+┃                                                       \__ \ (_) | |_| / _ \| |) |                                                        ┃
+┃                                                       |___/\__\_\\___/_/ \_\___/                                                         ┃
+┃                                                                                                                                          ┃
+┃ Checking that each model answers…  10 of 10 · 0.5s                                                                                       ┃
+┃                                                                                                                                          ┃
+┃ The free-model list is up to date: 9 free models, same as last time.                                                                     ┃
+┃                                                                                                                                          ┃
+┃ ✓ ernie     FREE  answered (406 ms)                                                                                                      ┃
+┃ ✓ super     FREE  answered (407 ms)                                                                                                      ┃
+┃ ✓ ultra     FREE  answered (400 ms)                                                                                                      ┃
+┃ ✓ lightning FREE  answered (406 ms)                                                                                                      ┃
+┃ ✓ gemma     FREE  answered (406 ms)                                                                                                      ┃
+┃ ✓ particle  FREE  answered (406 ms)                                                                                                      ┃
+┃ ✓ flint     FREE  answered (406 ms)                                                                                                      ┃
+┃ ✓ nano      FREE  answered (405 ms)                                                                                                      ┃
+┃ ✓ gemma_26b FREE  answered (405 ms)                                                                                                      ┃
+┃ ✓ judge     FREE  answered (405 ms)                                                                                                      ┃
+┃ Using free models. Have fun, but they are limited and not reliable.                                                                      ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃ Ctrl+C Quit · ? Help                                                                                                                     ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
