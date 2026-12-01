@@ -102,7 +102,7 @@ class Provider:
                     if 'ernie' in model:
                         error, reason = 429, 'Provider returned error'
                     else:
-                        time.sleep(45)  # keep siblings active while the exhausted entry is published
+                        time.sleep(65)  # keep siblings active while the exhausted entry is published
                 catalog_request = self.path.startswith('/test-catalog/')
                 stamp['has_authorization'] = bool(self.headers.get('Authorization'))
                 if owner.mode == 'catalog-offline' and catalog_request: error = 503
@@ -506,6 +506,10 @@ def contest_wording(c, size, theme):
     c.send('End')
     c.wait(lambda t: 'Call details' in t or 'HTTP 429' in t, stable=True)
     c.shot('23-contest-details', 'HTTP 429' in c.pane() and '43.632' not in c.pane())
+    c.send('F7')
+    c.send('End')
+    c.wait(lambda t: 'no response for' in t and 'stops at 90s' in t, timeout=60)
+    c.shot('23-contest-silent', stable=False)
     c.stop_window()
 
 
