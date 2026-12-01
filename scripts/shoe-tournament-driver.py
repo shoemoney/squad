@@ -270,7 +270,9 @@ class Driver(BASE.Capture):
         if self.server_pid:self.terminate_owned(self.server_pid)
         if self.provider:
             self.write('network-requests.json' if self.live else 'fixture-requests.json',self.provider.requests)
+            if getattr(self,'retain_requests',False):self.write('requests.json',getattr(self.provider,'payloads',[]))
             self.provider.close()
+        if getattr(self,'fixture_backend',None):self.fixture_backend.close()
         deadline=time.monotonic()+5
         alive=[]
         while time.monotonic()<deadline:
@@ -366,9 +368,9 @@ class LiveProvider:
     Requests are forwarded immediately, including after HTTP 429. Native
     Retry-After/backoff is preserved. Only the retry-loop guard can abort a run.
     """
-    def __init__(self,temp):
+    def __init__(self,temp,upstream=None,secret=None):
         import http.server
-        self.requests=[];self.guard=RetryLoopGuard()
+        self.requests=[];self.payloads=[];self.guard=RetryLoopGuard();self.upstream=upstream;self.secret=secret
         owner=self
         class Handler(http.server.BaseHTTPRequestHandler):
             def log_message(self,*args):pass
@@ -391,12 +393,19 @@ class LiveProvider:
                             task_sha256=__import__('hashlib').sha256(text.encode()).hexdigest())
                 record['received_at']=record['queued_at']  # legacy field retained for earlier run readers
                 owner.requests.append(record)
+                if chat:
+                    captured={k:v for k,v in value.items() if k in ('model','messages','stream','max_tokens','reasoning','reasoning_effort','temperature','response_format')}
+                    serialized=json.dumps(captured)
+                    if owner.secret and (owner.secret in serialized or owner.secret[:8] in serialized):
+                        record['request_body_refused']='Credential value detected; body not retained'
+                    else:owner.payloads.append({'request_index':len(owner.requests)-1,'received_at':record['received_at'],'body':captured})
                 path=self.path
                 if path=='/test-catalog/models':path='/api/v1/models'
                 url='https://openrouter.ai'+path
                 if path=='/test-catalog/catalog.json':
                     source=(ROOT/'crates/squad-agents/src/catalog/mod.rs').read_text()
                     url=re.search(r'CATALOG_URL: &str = "([^"]+)"',source)[1]
+                if owner.upstream:url=owner.upstream.removesuffix('/api/v1/')+self.path
                 headers={'Content-Type':'application/json'}
                 if self.headers.get('Authorization') and 'openrouter.ai/' in url:
                     headers['Authorization']=self.headers['Authorization']
@@ -573,15 +582,18 @@ def pick_paid_cheap(catalog):
 
 def export_run(d,mode,chosen,problem=None):
     data=database(d)
+    primary=getattr(d,'primary_contest_id',None)
     # Strip credential-derived provider scopes before preserving database evidence.
     for rows in data.values():
         for row in rows:row.pop('provider',None)
     d.write('database.json',data)
     if data.get('contests'):
-        base=json.loads(data['contests'][-1]['plan_json'])['base']
+        source=next((c for c in data['contests'] if c['contest_id']==primary),data['contests'][-1])
+        base=json.loads(source['plan_json'])['base']
         d.write('native-preflight.json',{'source':'Native contests.plan_json.base; step input bounds are not the full context-admission threshold',
             'estimate':base['estimate'],'confirmationRequired':base.get('confirmationRequired'),'settings':base['settings']})
     events=[{**r,'payload':json.loads(r['payload'])} for r in data.get('events',[])]
+    if primary:events=[e for e in events if not e['kind'].startswith('tournament.') or e['payload'].get('contestId')==primary]
     entries=[r for r in events if r['kind']=='tournament.entry']
     plans=d.out/'plans';plans.mkdir(exist_ok=True)
     short=[]
@@ -597,6 +609,7 @@ def export_run(d,mode,chosen,problem=None):
     # Keep already-collected ballots even if a round never reaches a ranking.
     for event in events:
         detail=event['payload'].get('data',{})
+        if primary and isinstance(detail,dict) and detail.get('contestId',primary)!=primary:continue
         if isinstance(detail,dict) and detail.get('peerBallot'):
             n=detail['round'];ballot=detail['peerBallot']
             row=next((r for r in ballots if r['round']==n),None)
@@ -604,16 +617,26 @@ def export_run(d,mode,chosen,problem=None):
             if not any(b['voter']==ballot['voter'] for b in row['ballots']):row['ballots'].append(ballot)
     for repair in data.get('judge_repairs',[]):
         work=next((w for w in data.get('work',[]) if w['work_id']==repair['work_id']),None)
-        if work:
+        if work and (not primary or work.get('contest_id')==primary):
             row=next((r for r in ballots if r['round']==work['round']),None)
             if row is None:row={'round':work['round'],'replay':work.get('replay',0),'ballots':[]};ballots.append(row)
             row.setdefault('rejected_attempts',[]).append(repair)
     d.write('ballots.json',ballots)
+    if primary:
+        other=[{**e,'payload':json.loads(e['payload'])} for e in data.get('events',[]) if e['kind'].startswith('tournament.')]
+        expert_ballots=[e['payload'] for e in other if e['kind']=='tournament.ranking' and e['payload'].get('contestId')!=primary]
+        d.write('expert-ballots.json',expert_ballots)
+        for event in other:
+            e=event['payload']
+            if event['kind']=='tournament.entry' and e.get('contestId')!=primary:
+                nick=e['entrant'];text=e['outcome'].get('content',e['outcome'].get('text',''))
+                d.write('plans/'+artifact_prefix(d.out)+f'-expert-round-{e["round"]}-{nick}.md',text)
     champ=next((r['payload'] for r in reversed(events) if r['kind']=='tournament.champion'),None)
     attempts=data.get('attempts',[])
     times=[]
     for row in data.get('tournament_rounds',[]):
-        n=row['round'];work={w['work_id'] for w in data.get('work',[]) if w.get('round')==n}
+        if primary and row.get('contest_id')!=primary:continue
+        n=row['round'];work={w['work_id'] for w in data.get('work',[]) if w.get('round')==n and (not primary or w.get('contest_id')==primary)}
         a=[a for a in attempts if a['work_id'] in work]
         times.append({'round':n,'calls':len(a),'first_call':min((x['started_at'] for x in a),default=None),
             'last_completion':max((x['ended_at'] for x in a if x.get('ended_at')),default=None)})
@@ -623,7 +646,7 @@ def export_run(d,mode,chosen,problem=None):
     entry_metrics=[]
     for event in entries:
         e=event['payload'];outcome=e['outcome'];text=outcome.get('content',outcome.get('text',''))
-        work=next((w for w in data.get('work',[]) if w.get('round')==e['round'] and w.get('target')==e['entrant'] and w.get('kind')=='reply'),None)
+        work=next((w for w in data.get('work',[]) if w.get('round')==e['round'] and w.get('target')==e['entrant'] and w.get('kind')=='reply' and (not primary or w.get('contest_id')==primary)),None)
         calls=[a for a in attempts if work and a['work_id']==work['work_id']]
         calls.sort(key=lambda a:a['attempt'])
         reminded=len(calls)>1 and calls[0]['outcome']=='completed'
@@ -722,13 +745,15 @@ def waiting_experience_markdown(experience):
     return lines
 
 
-def entry_stream_timings(data,network):
+def entry_stream_timings(data,network,primary=None):
     from datetime import datetime
     def at(value):return datetime.fromisoformat(value.replace('Z','+00:00')).timestamp()
     rows=[]
     for event in data.get('events',[]):
         if event['kind']!='tournament.entry':continue
-        e=json.loads(event['payload']);outcome=e['outcome']
+        e=json.loads(event['payload'])
+        if primary and e.get('contestId')!=primary:continue
+        outcome=e['outcome']
         work=next((w for w in data.get('work',[]) if w['work_id']==e['workId']),None)
         calls=sorted([a for a in data.get('attempts',[]) if a['work_id']==e['workId']],key=lambda a:a['attempt'])
         if not calls:continue
@@ -762,7 +787,7 @@ def render_result(out,summary):
         p=out/name
         return json.loads(p.read_text()) if p.exists() else default
     data=read('database.json',{});network=read('network-requests.json',[])
-    stream_times=entry_stream_timings(data,network)
+    stream_times=entry_stream_timings(data,network,read('guided-flow.json',{}).get('primary_contest_id'))
     (out/'entry-stream-timings.json').write_text(json.dumps({'measurement':'Relay receipt/forwarding timestamps for HTTP-200 model streams; error-response bodies are not model output. No payload or private reasoning retained. First visible text is provider output, not proof the TUI displayed it. Missing means no observed output. Totals include retries/waits; native publication may follow attempt termination.','entries':stream_times},indent=2)+'\n')
     events=[{**r,'payload':json.loads(r['payload'])} for r in data.get('events',[])]
     cast=out/'session.cast';origin=None
@@ -976,7 +1001,11 @@ def run_one(args,mode):
     out.mkdir(parents=True,mode=0o700)
     with tempfile.TemporaryDirectory(prefix='squad-tournament-') as temp:
         d=Driver(out,Path(temp),not args.offline)
-        if d.live:d.provider=LiveProvider(Path(temp))
+        d.cap=str(budget) if mode!='free' else '0'
+        d.retain_requests=getattr(args,'guided',False)
+        if d.live:d.provider=LiveProvider(Path(temp),secret=d.secret)
+        elif getattr(args,'guided',False):
+            d.fixture_backend=d.provider;d.provider=LiveProvider(Path(temp),upstream=d.fixture_backend.url,secret=d.secret)
         chosen=[];problem=None;summary=None
         try:
             catalog=json.loads(urllib.request.urlopen('https://openrouter.ai/api/v1/models',timeout=30).read())['data'] if d.live else json.loads((ROOT/'crates/squad-agents/src/catalog/builtin-models.json').read_text())['data']
@@ -984,7 +1013,10 @@ def run_one(args,mode):
             if mode!='free':
                 chosen=pick_paid_cheap(catalog) if mode=='paid-cheap' else pick_paid(catalog)
                 d.write('models.json',chosen)
-                forecast=paid_estimate(chosen,budget);estimate=forecast['usd']
+                forecast=paid_estimate(chosen,budget)
+                if getattr(args,'guided',False):
+                    forecast['tournament_only_usd']=forecast['usd'];forecast['usd']*=4;forecast['guided_chain_factor']=4;forecast['guided_chain_note']='Four tournament forecasts cover tournament, attack, default three-round Nancy and optional patch; native cap remains authoritative.'
+                estimate=forecast['usd']
                 d.write('estimate.json',forecast)
                 d.write('selection.json',{'tier':mode,'source':'live OpenRouter public catalog' if d.live else 'offline builtin fixture','features':[{'id':m['id'],'coverage':m.get('coverage',{})} for m in chosen],
                     'latency':'No generation probes; reasoning coverage is catalog-based, not a measured latency guarantee.'})
@@ -1029,57 +1061,64 @@ def run_one(args,mode):
                 shutil.rmtree(d.state/'data')
             else:d.send('C-c');time.sleep(.5)
             d.write('models.json',chosen)
-            d.record=True;d.launch(['-r'] if mode=='free' else [])
+            d.record=True;d.launch((['-r'] if mode=='free' else [])+(['--guided'] if getattr(args,'guided',False) else []))
             d.wait(lambda t:'F1 help' in t,timeout=180)
             d.shot('04-room')
             brief=args.prompt_file.read_text().rstrip('\n')
             d.start_watch('tournament')
-            submitted_at=time.monotonic()
-            submit(d,'@all $tournament '+brief+' @peers')
-            last_round=None;last_screen_check=0;paid_confirmation_sent=False;last_usage_check=0
-            while True:
-                d.check_retry_loop()
-                if time.monotonic()-last_screen_check>1:
-                    if '[PROCESS EXIT' in d.pane():raise RuntimeError('Application exited before terminal tournament state')
-                    screen=d.pane()
-                    if 'DAILY_MAX_REACHED' in screen or 'reservation exceeds the remaining' in screen or 'Search charges have no documented per-request bound' in screen or ('Contest step does not fit the model context' in screen and not database(d).get('contests')):
-                        problem='Squad admission refused the single tournament submission; no resubmission (see admission-refusal capture)'
-                        d.shot('admission-refusal');d.write('admission-refusal.txt',screen)
-                        break
-                    if time.monotonic()-submitted_at>90 and not database(d).get('contests'):
-                        problem='No tournament was admitted after the single submission'
-                        d.shot('submission-result');d.write('submission-result.txt',screen)
-                        break
-                    last_screen_check=time.monotonic()
-                data=database(d)
-                contests=data.get('contests',[])
-                if contests:
-                    state=json.loads(contests[-1]['state_json'])
-                    if state.get('state') in ('COMPLETE','FAILED','STOPPED'):break
-                    if mode!='free' and not paid_confirmation_sent and state.get('state')=='PREFLIGHT' and 'Y Confirm' in d.pane():
-                        d.shot('paid-cost-confirmation');d.send('y');paid_confirmation_sent=True
-                attempts=data.get('attempts',[])
-                spent=sum(float(r.get('spent_micros',0))/1e6 for r in data.get('spend_daily',[]))
-                if mode!='free' and spent>budget:raise RuntimeError('Spend passed the configured paid cap')
-                if mode!='free' and d.live and time.monotonic()-last_usage_check>30:
-                    last_usage_check=time.monotonic()
-                    with contextlib.suppress(urllib.error.URLError):
-                        delta=d.usage(after=True)
-                        if delta.get('usage',0)>budget:raise RuntimeError('OpenRouter key usage difference passed the configured paid cap')
-                rounds=len(data.get('tournament_rounds',[]))
-                if rounds!=last_round:
-                    print(json.dumps({'mode':mode,'round_records':rounds,'calls':len(attempts)}),flush=True);last_round=rounds
-                time.sleep(.05)
-            # Keep the screen timeline through result/menu and local follow-ups.
-            d.shot('05-terminal')
-            if database(d).get('contests'):
-                d.send('Escape');submit(d,'/save');time.sleep(2);d.shot('06-saved')
-                saved=list((d.state/'home').glob('*.md'))
-                if len(saved)!=1:raise RuntimeError('Expected exactly one native saved report')
-                d.write('report.md',saved[0].read_text())
-            else:d.write('report-unavailable.txt','Squad created no tournament, so no native tournament report is available. See refusal/submission capture.\n')
-            d.send('Escape','C-c');time.sleep(1)
-            if d.live:d.usage(after=True)
+            if getattr(args,'guided',False):
+                spec=importlib.util.spec_from_file_location('guided_flow',Path(__file__).with_name('shoe-guided-flow.py'))
+                guided=importlib.util.module_from_spec(spec);spec.loader.exec_module(guided)
+                guided.run(d,args,chosen,database,submit)
+                d.send('C-c');time.sleep(1)
+                if d.live:d.usage(after=True)
+            else:
+                submitted_at=time.monotonic()
+                submit(d,'@all $tournament '+brief+' @peers')
+                last_round=None;last_screen_check=0;paid_confirmation_sent=False;last_usage_check=0
+                while True:
+                    d.check_retry_loop()
+                    if time.monotonic()-last_screen_check>1:
+                        if '[PROCESS EXIT' in d.pane():raise RuntimeError('Application exited before terminal tournament state')
+                        screen=d.pane()
+                        if 'DAILY_MAX_REACHED' in screen or 'reservation exceeds the remaining' in screen or 'Search charges have no documented per-request bound' in screen or ('Contest step does not fit the model context' in screen and not database(d).get('contests')):
+                            problem='Squad admission refused the single tournament submission; no resubmission (see admission-refusal capture)'
+                            d.shot('admission-refusal');d.write('admission-refusal.txt',screen)
+                            break
+                        if time.monotonic()-submitted_at>90 and not database(d).get('contests'):
+                            problem='No tournament was admitted after the single submission'
+                            d.shot('submission-result');d.write('submission-result.txt',screen)
+                            break
+                        last_screen_check=time.monotonic()
+                    data=database(d)
+                    contests=data.get('contests',[])
+                    if contests:
+                        state=json.loads(contests[-1]['state_json'])
+                        if state.get('state') in ('COMPLETE','FAILED','STOPPED'):break
+                        if mode!='free' and not paid_confirmation_sent and state.get('state')=='PREFLIGHT' and 'Y Confirm' in d.pane():
+                            d.shot('paid-cost-confirmation');d.send('y');paid_confirmation_sent=True
+                    attempts=data.get('attempts',[])
+                    spent=sum(float(r.get('spent_micros',0))/1e6 for r in data.get('spend_daily',[]))
+                    if mode!='free' and spent>budget:raise RuntimeError('Spend passed the configured paid cap')
+                    if mode!='free' and d.live and time.monotonic()-last_usage_check>30:
+                        last_usage_check=time.monotonic()
+                        with contextlib.suppress(urllib.error.URLError):
+                            delta=d.usage(after=True)
+                            if delta.get('usage',0)>budget:raise RuntimeError('OpenRouter key usage difference passed the configured paid cap')
+                    rounds=len(data.get('tournament_rounds',[]))
+                    if rounds!=last_round:
+                        print(json.dumps({'mode':mode,'round_records':rounds,'calls':len(attempts)}),flush=True);last_round=rounds
+                    time.sleep(.05)
+                # Keep the screen timeline through result/menu and local follow-ups.
+                d.shot('05-terminal')
+                if database(d).get('contests'):
+                    d.send('Escape');submit(d,'/save');time.sleep(2);d.shot('06-saved')
+                    saved=list((d.state/'home').glob('*.md'))
+                    if len(saved)!=1:raise RuntimeError('Expected exactly one native saved report')
+                    d.write('report.md',saved[0].read_text())
+                else:d.write('report-unavailable.txt','Squad created no tournament, so no native tournament report is available. See refusal/submission capture.\n')
+                d.send('Escape','C-c');time.sleep(1)
+                if d.live:d.usage(after=True)
         except Exception as e:
             problem=str(e).replace(d.secret,'<REDACTED>');print(json.dumps({'error':problem}),flush=True)
             with contextlib.suppress(Exception):d.shot('error')
@@ -1095,7 +1134,12 @@ def run_one(args,mode):
             if problem:
                 with contextlib.suppress(Exception):recover_native_report(d)
             summary=export_run(d,mode,chosen,problem)
-            summary['tier']=mode;summary['mode']=label;d.write('summary.json',summary)
+            summary['tier']=mode;summary['mode']=label
+            if getattr(args,'guided',False):
+                flow=getattr(d,'guided_flow',{});summary['guided']=flow
+                if not flow.get('completed'):summary['verdict']='did not work'
+                if 'guided' in locals():guided.audit(out,flow,getattr(d.provider,'payloads',[]),database(d),args.prompt_file.read_text().rstrip('\n'))
+            d.write('summary.json',summary)
             # Keep native SQLite state for an honest future resume after interruption.
             for source in (d.state/'data').rglob('squad.db'):
                 target=out/'native-state'/source.relative_to(d.state/'data');target.parent.mkdir(parents=True,exist_ok=True)
@@ -1158,6 +1202,8 @@ def append_run_index(readme, out, summary, synthetic=False):
 def main():
     p=argparse.ArgumentParser(description='Recorded real TUI peer tournament; private brief and outputs stay outside git.')
     p.add_argument('mode',choices=['free','paid-cheap','paid-flagship','both'],help='both runs paid-cheap then free; flagship requires its explicit name');p.add_argument('--out',type=Path,required=True,help='Private run root; allocates run-NN-DATE-SHA automatically')
+    p.add_argument('--guided',action='store_true',help='Drive startup, tournament, attack, Nancy, patch and free expert menus')
+    p.add_argument('--expert-prompt-file',type=Path,help='Short private expert test prompt; defaults beside prompt-file as expert-prompt.txt')
     p.add_argument('--run-dir',type=Path,help='Append a separately numbered attempt to an existing run on the same candidate')
     p.add_argument('--attempt',type=int,default=1,help='Attempt suffix within an existing run; refuses existing output folders')
     p.add_argument('--prompt-file',type=Path,required=True);p.add_argument('--offline',action='store_true')
@@ -1170,6 +1216,8 @@ def main():
     else:args.paid_budget=50 if args.paid_budget is None else args.paid_budget
     if not math.isfinite(args.paid_budget) or not 0<args.paid_budget<=50:p.error('Paid budget must be positive and at most $50')
     if not args.prompt_file.is_file():p.error('Prompt file does not exist')
+    args.expert_prompt_file=(args.expert_prompt_file or args.prompt_file.with_name('expert-prompt.txt')).resolve()
+    if args.guided and args.mode in ('free','both') and not args.expert_prompt_file.is_file():p.error('Guided free needs a short private --expert-prompt-file')
     for cmd in ('asciinema','agg','ffmpeg','tmux','xterm','xdotool','import','tesseract'):
         if not __import__('shutil').which(cmd):p.error('Required tool missing: '+cmd)
     sp.run([sys.executable,str(Path(__file__).with_name('tournament-review-bundle.py')),'--check'],check=True)

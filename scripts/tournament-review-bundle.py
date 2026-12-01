@@ -250,7 +250,7 @@ def generate(out):
             visible=footer(text)
             if name=='paid-cost-confirmation':
                 visible=' '.join(line.strip(' ┃') for line in text.splitlines() if re.search(r'(?i)estimate|reserve|confirm|cancel',line))
-            add(t,label,visible or label,'original screenshot; approximate cast alignment',dense='menu' in name.lower(),image=target.name)
+            add(t,label,visible or label,'original screenshot; approximate cast alignment',dense=any(word in name.lower() for word in ('menu','guided-','expert-','now-what','price')),image=target.name)
     if snapshots:
         add(snapshots[0]['time'],'Recorded launch',footer(snapshots[0]['text']))
         add(duration,'Quit / recording end',footer(snapshots[-1]['text']))
@@ -375,7 +375,7 @@ def generate(out):
     for label,path in [('Cast',cast),('Video',out/(cast.stem+'.mp4')),('Plans',out/'plans'),('Ballots',out/'ballots.json'),
         ('Native offline export' if read(out/'native-report-recovery.json',{}).get('success') else 'Native saved report',out/(cast.stem+'-report.md')),('Run write-up',out/(cast.stem+'-result.md')),
         ('Cost forecast',out/'estimate.json'),('Squad ledger and attempts',out/'database.json'),('OpenRouter usage difference',out/'openrouter-usage-delta.json'),('Cost reconciliation',out/'free-cost-reconciliation.json'),('Native admission estimate/reservation',out/'native-preflight.json'),
-        ('All waiting wording and timestamps',out/'visible-waits.json'),('Entry stream timing',out/'entry-stream-timings.json'),('Recorder safety stop',out/'retry-loop.json'),('Native report recovery',out/'native-report-recovery.json'),('Recorded keys and launch settings',out/'actions.json')]:
+        ('All waiting wording and timestamps',out/'visible-waits.json'),('Entry stream timing',out/'entry-stream-timings.json'),('Recorder safety stop',out/'retry-loop.json'),('Native report recovery',out/'native-report-recovery.json'),('Guided actions and menu wording',out/'guided-flow.json'),('App-written saved files',out/'app-saved-files.json'),('Stored provider requests (no auth headers)',out/'requests.json'),('Follow-up context audit',out/'followup-context-audit.json'),('Expert ballots',out/'expert-ballots.json'),('Recorded keys and launch settings',out/'actions.json')]:
         if path.exists():lines.append(f'- [{label}](../{path.name})')
     lines+=['','## Coverage limits','',
         'Only recorded choices and follow-ups are evidence. Missing menus/actions/sizes/themes are not assessed. Esc cancellation and non-answer reminders must not be marked successful merely because hints or code exist. A missing cast or report is an evidence gap, not a successful run.','']
