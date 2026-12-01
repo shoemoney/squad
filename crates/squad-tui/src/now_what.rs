@@ -402,21 +402,22 @@ impl App {
                     if attack_result {
                         result.findings = None;
                     }
-                    if (matches!(result.kind, ContestKind::BlowItUp)
-                        && self.session.contests.get(&id).is_some_and(|v| {
-                            v.artifacts.values().any(|a| {
-                                a.body
-                                    .as_ref()
-                                    .and_then(|b| {
-                                        serde_json::from_value::<blow_it_up::BlowItUpReport>(
-                                            b.clone(),
-                                        )
-                                        .ok()
-                                    })
-                                    .is_some_and(|r| !r.findings.is_empty())
-                            })
-                        }))
-                        || result.kind.as_str() == "negative_nancy"
+                    if attack_result
+                        && ((matches!(result.kind, ContestKind::BlowItUp)
+                            && self.session.contests.get(&id).is_some_and(|v| {
+                                v.artifacts.values().any(|a| {
+                                    a.body
+                                        .as_ref()
+                                        .and_then(|b| {
+                                            serde_json::from_value::<blow_it_up::BlowItUpReport>(
+                                                b.clone(),
+                                            )
+                                            .ok()
+                                        })
+                                        .is_some_and(|r| !r.findings.is_empty())
+                                })
+                            }))
+                            || result.kind.as_str() == "negative_nancy")
                     {
                         result.findings = Some(saved.markdown.clone());
                     }
