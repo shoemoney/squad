@@ -1154,6 +1154,7 @@ def run_one(args,mode):
                 sp.run(['agg','--speed','4','--idle-time-limit','2',str(cast),str(out/'session.gif')],check=True)
                 render_video(out)
             render_result(out,summary)
+            if getattr(args,'guided',False) and (out/'guided-flow.json').exists() and (out/'followup-context-audit.json').exists():guided.report(out)
             name_artifacts(out)
             sp.run([sys.executable,str(Path(__file__).with_name('tournament-review-bundle.py')),str(out)],check=True)
             for path in (out/'review').glob('*.md'):d.check_key(path.read_text())
