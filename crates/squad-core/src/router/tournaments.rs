@@ -103,7 +103,8 @@ pub fn steps(
             alternatives: entrants[1..].iter().map(ToString::to_string).collect(),
             template: entry,
             schema: 0,
-            data: history + prompt + u64::from(round - 1) * (artifact(reply) + 1024),
+            // Setup history and the final user task both carry the original question.
+            data: history + 2 * prompt + u64::from(round - 1) * (artifact(reply) + 1024),
             visible: reply,
             calls: remaining,
             attempts: 4,

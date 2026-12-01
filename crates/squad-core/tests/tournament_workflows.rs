@@ -1483,3 +1483,78 @@ async fn ballots_receive_complete_long_entries_and_end_with_strict_json_instruct
     assert!(!saved.contains("<!-- squad tournament answer -->"));
     room.shutdown().await.unwrap();
 }
+
+#[tokio::test]
+async fn entry_admission_bound_covers_the_question_in_history_and_current_task() {
+    let f = Fixture::new().await;
+    let room = f.open(OpenMode::Interactive).await;
+    let question = "Explain milestones, owners and acceptance checks. ".repeat(150);
+    let command = format!("@member0 @member1 @member2 $tournament {question}");
+    assert!(matches!(
+        room.submit(request(&f.config, &command)).await,
+        RequestResult::Accepted { .. }
+    ));
+    f.wait(|| f.terminal("COMPLETE")).await;
+    let raw: String = f
+        .db()
+        .query_row(
+            "SELECT plan_json FROM contests WHERE kind='tournament'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    let plan: TournamentPreflight = serde_json::from_str(&raw).unwrap();
+    let pack = squad_core::prompts::PromptPack::from_override_dir(None).unwrap();
+    let steps =
+        squad_core::router::tournaments::steps(&pack, &plan.base.participants, &question, 0)
+            .unwrap();
+    let entry_steps = steps
+        .iter()
+        .filter(|step| step.kind == WorkKind::Reply)
+        .collect::<Vec<_>>();
+    // Admission stores the maximum per kind. Remove only later-round history growth
+    // to check the first-round allowance against the actual first-round requests.
+    let later_history = entry_steps.last().unwrap().data - entry_steps[0].data;
+    let bound = plan.base.settings["stepInputBounds"]["reply"]
+        .as_u64()
+        .unwrap()
+        - later_history;
+    let mut entries = 0;
+    for body in f.fake.captured_bodies().await {
+        if body["model"] == "fixture/judge" {
+            continue;
+        }
+        if !body["messages"].as_array().unwrap().last().unwrap()["content"]
+            .as_str()
+            .unwrap()
+            .contains("Tournament entry task: round 1.")
+        {
+            continue;
+        }
+        entries += 1;
+        let messages = body["messages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|m| squad_agents::openrouter::ChatMessage {
+                role: m["role"].as_str().unwrap().into(),
+                name: m["name"].as_str().map(str::to_owned),
+                content: m["content"].as_str().unwrap().into(),
+            })
+            .collect::<Vec<_>>();
+        let actual = squad_agents::context::estimate(&messages);
+        assert!(
+            bound >= actual,
+            "admitted input bound {bound} is smaller than actual {actual}"
+        );
+        assert!(
+            messages
+                .iter()
+                .map(|m| m.content.matches(question.trim_end()).count())
+                .sum::<usize>()
+                >= 2
+        );
+    }
+    assert_eq!(entries, 3);
+    room.shutdown().await.unwrap();
+}
