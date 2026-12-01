@@ -1488,7 +1488,21 @@ async fn dead_end_every_contest_terminal_outcome_opens_now_what() {
                 .menu
                 .as_ref()
                 .unwrap_or_else(|| panic!("{mode}/{status} lacks menu"));
-            assert_eq!(menu.selected, 0);
+            let expected = if matches!(
+                app.now_what.result.as_ref().unwrap().status,
+                squad_tui::session::LifecycleStatus::Complete
+                    | squad_tui::session::LifecycleStatus::CompleteWithOpenItems
+                    | squad_tui::session::LifecycleStatus::Unjudged
+            ) {
+                squad_tui::now_what::Action::BlowUp
+            } else {
+                squad_tui::now_what::Action::Rematch
+            };
+            assert_eq!(
+                menu.options[menu.selected].action, expected,
+                "{mode}/{status}: recommend attack after a result or retry after a failure"
+            );
+            assert!(menu.unavailable.values().all(|reason| !reason.is_empty()));
             assert_eq!(menu.options[menu.exit].key, 'q');
             assert!(menu.hint.contains("F1") && menu.hint.contains('$'));
         }
