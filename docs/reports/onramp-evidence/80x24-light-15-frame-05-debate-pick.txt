@@ -6,9 +6,9 @@ super · FREE     ▌
 idle W0 L0       ▌CHOOSE YOUR DEBATE BROS
 ultra · FREE     ▌Select: @ernie @super · names only · Esc to cancel
 idle W0 L0       ▌Adding text sends an ordinary message; quotes are not picks.
-lightning · FREE │pick pending
-idle W0 L0       │▸ @ernie · answered · eligible
-gemma · FREE     │▸ @super · answered · eligible
+lightning · FREE ▌pick pending
+idle W0 L0       ▌▸ @ernie · answered · eligible
+gemma · FREE     ▌▸ @super · answered · eligible
 idle W0 L0       ▌▸ @ultra · answered · eligible
 particle · FREE  ▌▸ @lightning · answered · eligible
 idle W0 L0       ▌▸ @gemma · answered · eligible
