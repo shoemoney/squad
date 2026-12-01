@@ -23,6 +23,15 @@ pub const KEY_INTRO: &str =
 /// The most members one room can hold.
 pub const MAX_MEMBERS: usize = 12;
 
+/// Keep a positive paid price from rounding down to an apparent zero charge.
+fn reply_price_hint(price: f64) -> String {
+    if price > 0.0 && price < 0.001 {
+        "under $0.001".into()
+    } else {
+        format!("about ${price:.3}")
+    }
+}
+
 /// The theme every first-run screen draws with, resolved like the room's: the environment
 /// first, then the terminal's own background answer when it has given one.
 pub fn setup_theme(background: Option<Background>) -> Theme {
@@ -561,7 +570,8 @@ impl Picker {
                 .zip(&self.checked)
                 .any(|(c, tick)| *tick && !c.free && !self.reply_prices.contains_key(&c.nick));
             bottom.push(Line::raw(format!(
-                "Ticked replies: about ${total:.3}{}; 500 input + 500 output tokens each.",
+                "Ticked replies: {}{}; 500 input + 500 output tokens each.",
+                reply_price_hint(total),
                 if missing { " + unpriced models" } else { "" }
             )));
         } else if self.candidates.iter().any(|c| !c.free) {
@@ -699,7 +709,7 @@ impl Picker {
         let note = if !c.free {
             self.reply_prices.get(&c.nick).map_or_else(
                 || "price unavailable; retry scan".into(),
-                |price| format!("about ${price:.3} per reply"),
+                |price| format!("{} per reply", reply_price_hint(*price)),
             )
         } else if r.failure().is_some() {
             r.explanation()

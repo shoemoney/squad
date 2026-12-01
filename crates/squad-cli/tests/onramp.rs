@@ -1857,3 +1857,26 @@ fn an_untried_paid_row_does_not_claim_that_free_requests_need_credits() {
     );
     assert!(frame.contains("balance is negative"), "{frame}");
 }
+
+#[test]
+fn tiny_paid_prices_never_look_like_a_zero_charge() {
+    let mut c = candidate("paid", "maker/paid", 0);
+    c.free = false;
+    let models = vec![answered("paid", "maker/paid", false, true)];
+    let mut picker = Picker::new(
+        vec![c],
+        squad_core::ping::PingReport {
+            models,
+            notice: None,
+        },
+        false,
+    );
+    picker.reply_prices.insert("paid".into(), 0.00001);
+    picker.toggle();
+    let mut buf = ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, 80, 24));
+    picker.render(buf.area, &mut buf);
+    let frame = text(&buf);
+    assert!(frame.contains("under $0.001 per reply"), "{frame}");
+    assert!(frame.contains("Ticked replies: under $0.001;"), "{frame}");
+    assert!(!frame.contains("$0.000"), "{frame}");
+}
