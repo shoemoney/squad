@@ -129,8 +129,13 @@ class Provider:
                     # The upstream fixture's ordinary chat routing marker embeds its slug.
                     # Supply a natural fixture reply, without changing any structured mode answer.
                     # Only the exact SOURCE marker is replaced in provider bytes, never terminal output.
-                    nick = 'super' if 'nemotron-3.5-super' in model else 'lightning' if 'lightning' in model else 'the selected member'
+                    roster = (ROOT/'crates/squad-protocol/src/roster.rs').read_text()
+                    names = {slug: nick for nick, slug in re.findall(r'nick:\s*"([^"\n]+)",\s*model:\s*"([^"\n]+)"', roster)}
+                    names.update({'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free':'nano',
+                                  'google/gemma-4-26b-a4b-it:free':'gemma_26b'})
+                    nick = names.get(model, 'the selected member')
                     data = data.replace(('SOURCE_'+model).encode(), ('Reply from '+nick+'.').encode())
+                    data = data.replace(('CURRENT_TURN_'+model).encode(), ('Argument from '+nick+'.').encode())
                 stamp.update(end=time.monotonic(), status=status)
                 try:
                     self.send_response(status)
@@ -717,7 +722,7 @@ def finalize(out):
     if any('$150.00' in (out/r['files'][0]).read_text() for r in debate_failures):
         lines.append('In the failed debate capture, the free-room status changes from “no spend” to a dollar budget display. The Rust fixture returns synthetic nonzero streamed usage even for free models; this is a fixture/accounting interaction, not evidence of a real charge.')
     lines += ['',
-              'The adapter gives ordinary chat replies member names instead of raw SOURCE routing markers. This changes provider fixture content, never captured screen output. Structured mode answers are unchanged. The adapter extends only test behavior: successful mode contracts come from the existing `wizard-paid` Rust fixture. It supplies synthetic free/paid key metadata, injects selected or all model failures, and delays pings. Missing model entries come from this exact checkout’s `builtin-models.json` because the older static wizard fixture omits newer built-in IDs. No screen is altered, blurred, reconstructed, or filtered.', '',
+              'The adapter gives ordinary chat replies and plain-text debate arguments member names instead of raw SOURCE or CURRENT_TURN routing markers. This changes provider fixture content, never captured screen output. Structured mode JSON answers are unchanged. The adapter extends only test behavior: successful mode contracts come from the existing `wizard-paid` Rust fixture. It supplies synthetic free/paid key metadata, injects selected or all model failures, and delays pings. Missing model entries come from this exact checkout’s `builtin-models.json` because the older static wizard fixture omits newer built-in IDs. No screen is altered, blurred, reconstructed, or filtered.', '',
               'Each independent case gets fresh HOME, XDG config/data and application data. A later-run case first completes genuine setup in that home, then relaunches. Product processes receive a cleared environment, loopback provider, explicit synthetic settings file and no inherited key. The driver never reads `.env`. The app has no display environment, so browser opening prints a link without touching another desktop window. Only the driver’s uniquely titled xterm is captured by window ID. Pane text, ANSI cells, history and PNG OCR are checked for the synthetic keys; an unmasked key aborts the run without blurring it.', '',
               '## Happy-path frame strips', '']
     for size in ('80x24','140x42'):
