@@ -65,6 +65,7 @@ fn committed_states_snapshot_and_replay_cues() {
     apply(
         &mut session,
         EnvelopePayload::TournamentSetup(TournamentSetup {
+            entry_tokens: None,
             jury: TournamentJury::Judge,
             contest_id: id,
             prompt_message_id: MessageId::new(),

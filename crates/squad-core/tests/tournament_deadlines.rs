@@ -419,6 +419,7 @@ async fn early_provider_timeout_is_not_relabelled_as_the_ten_minute_budget() {
                         earliest_cursor: None,
                         retry_action: None,
                         provider_status: None,
+                        recovery: None,
                         provider_message: Some("produced no output for 90 seconds".into()),
                     },
                 })),

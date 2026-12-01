@@ -507,6 +507,7 @@ impl Runtime {
         mut session_id: Option<String>,
         environment: &std::collections::BTreeMap<String, String>,
     ) -> Result<(u8, Option<String>), RoomError> {
+        let mut draft = None;
         'room: loop {
             let (room, guard, terminal) = loop {
                 let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
@@ -678,6 +679,7 @@ impl Runtime {
                 terminal,
                 session_id.clone(),
                 navigation,
+                draft.take(),
             )
             .await
             .map_err(|error| RoomError {
@@ -691,11 +693,12 @@ impl Runtime {
                 .unwrap_or(Ok(()));
             drop(exit_deadline);
             match result {
-                Ok((picker, final_session, final_config)) => {
+                Ok((picker, final_session, final_config, final_draft)) => {
                     config = final_config;
                     session_id = final_session.clone();
                     shutdown?;
                     if picker {
+                        draft = Some(final_draft);
                         let cwd = std::env::current_dir().map_err(|_| RoomError {
                             code: ErrorCode::UNAVAILABLE,
                             message: "Cannot resolve setup directory.".into(),
@@ -861,6 +864,7 @@ mod tests {
             request,
             EnvelopePayload::UserMessage(UserMessage {
                 input: UserMessageInput {
+                    tournament_entry_tokens: None,
                     message_id: request.to_string().parse().unwrap(),
                     text: Text::new("@a @b question").unwrap(),
                     quote: None,

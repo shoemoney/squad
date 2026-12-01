@@ -452,6 +452,7 @@ pub async fn failed_with(
                     contest_id: grant.work.contest_id,
                     provider_status,
                     provider_message,
+                    recovery: None,
                 },
             })
             .await,

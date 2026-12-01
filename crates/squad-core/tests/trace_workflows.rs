@@ -227,6 +227,7 @@ async fn owned_run(fault: Fault) -> (Fixture, squad_store::Store, ContestId) {
         }],
     };
     let input = UserMessageInput {
+        tournament_entry_tokens: None,
         message_id: MessageId::new(),
         text: text.parse().unwrap(),
         quote: None,

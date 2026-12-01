@@ -251,6 +251,7 @@ pub async fn export_file(room: &dyn crate::session::RoomPort, job: ExportJob) ->
                 retry_action: None,
                 contest_id: None,
                 provider_status: None,
+                recovery: None,
                 provider_message: None,
             },
         },

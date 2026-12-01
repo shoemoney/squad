@@ -140,6 +140,7 @@ async fn failure_stop_and_restart_release_only_unused_calls() {
                     retry_action: None,
                     retryable: false,
                     provider_status: None,
+                    recovery: None,
                     provider_message: None,
                 };
                 assert!(matches!(

@@ -228,6 +228,7 @@ impl WorkExecutor for DebuggingExecutor {
                             retry_action: None,
                             contest_id: grant.work.contest_id,
                             provider_status: None,
+                            recovery: None,
                             provider_message: None,
                         },
                     })

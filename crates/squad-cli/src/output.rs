@@ -47,17 +47,48 @@ impl Output<'_> {
         if self.json
             && let Ok(report) = serde_json::from_str::<squad_core::ping::PingReport>(message)
         {
-            return self.record(json!({"type":"error","error":{"code":code,"message":"Model ping check failed. Run squad doctor or squad setup in a terminal.","retryable":retryable,"models":report.models,"freeModelsNotice":report.notice}}));
+            return self.record(json!({"type":"error","error":{"code":code,"message":"Model ping check failed. Run squad doctor or squad setup in a terminal.","retryable":retryable,"models":report.models,"freeModelsNotice":report.notice,"recovery":squad_core::router::error(code, "Model checks failed before generation").recovery}}));
         }
         let message = diagnostic(code, message);
         if self.json {
             let mut value = json!({"type":"error","error":{"code":code,"message":message,"retryable":retryable}});
+            let text = if message.is_empty() {
+                "Request could not start"
+            } else {
+                &message
+            };
+            if let Some(recovery) = squad_core::router::error(code, text).recovery {
+                value["error"]["recovery"] = serde_json::to_value(recovery)?;
+            }
             if let Some(id) = id {
                 value["requestId"] = json!(id);
             }
             self.record(value)
         } else {
             writeln!(self.stderr, "{}", sanitize(&message))
+        }
+    }
+    pub fn refusal(&mut self, id: EventId, error: &ErrorPayload, message: &str) -> io::Result<()> {
+        if self.json {
+            self.record(json!({"type":"error", "requestId":id, "error": { "code":error.code, "message":diagnostic(error.code, message), "retryable":error.retryable, "recovery":error.recovery }}))
+        } else {
+            self.error(Some(id), error.code, message, error.retryable)?;
+            if let Some(recovery) = &error.recovery {
+                for option in &recovery.options {
+                    writeln!(
+                        self.stderr,
+                        "{} {}. {}",
+                        if option.selected { ">" } else { " " },
+                        sanitize(&option.key),
+                        sanitize(&option.label)
+                    )?;
+                }
+                writeln!(
+                    self.stderr,
+                    "No work started. Edit and resend, change models with squad setup, or exit."
+                )?;
+            }
+            Ok(())
         }
     }
     pub fn ack(

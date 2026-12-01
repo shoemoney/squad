@@ -9,6 +9,7 @@ fn typed_tournament_export_has_public_rankings_failures_and_placements_only() {
     let case: CaseId = id.to_string().parse().unwrap();
     let entrants = vec![nick("fable"), nick("grok"), nick("gemini")];
     let setup = TournamentSetup {
+        entry_tokens: None,
         jury: TournamentJury::Judge,
         contest_id: id,
         prompt_message_id: id.to_string().parse().unwrap(),

@@ -80,6 +80,9 @@ pub struct ResolvedQuote {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct UserMessageInput {
+    /// Optional tournament entry ceiling. Admission validates and freezes it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tournament_entry_tokens: Option<u32>,
     pub message_id: MessageId,
     pub text: Text,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -442,9 +445,39 @@ pub struct RetryAction {
     pub work_id: WorkId,
 }
 
+/// Machine-readable choices for a request refused before generation.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct RecoveryDecision {
+    pub options: Vec<RecoveryOption>,
+    pub details: serde_json::Value,
+}
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct RecoveryOption {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub entry_tokens: Option<u32>,
+    pub key: String,
+    pub label: String,
+    pub selected: bool,
+    pub action: RecoveryAction,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub draft: Option<String>,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub enum RecoveryAction {
+    Submit,
+    Edit,
+    Models,
+    Cancel,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ErrorPayload {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recovery: Option<RecoveryDecision>,
     pub code: ErrorCode,
     pub text: Text,
     pub retryable: bool,

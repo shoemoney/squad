@@ -77,6 +77,7 @@ impl WorkExecutor for CrosscheckExecutor {
                     retry_action: None,
                     contest_id: grant.work.contest_id,
                     provider_status: None,
+                    recovery: None,
                     provider_message: None,
                 };
                 let repair = (grant.work.kind.is_crosscheck_judge() && grant.work.attempt == 1)

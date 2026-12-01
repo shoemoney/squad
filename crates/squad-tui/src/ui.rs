@@ -859,6 +859,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         );
         crate::widgets::palette::render_themed(palette, area, frame.buffer_mut(), &theme);
     }
+    crate::recovery::render(app, frame);
     theme.palette.finish_buffer(frame.buffer_mut());
 }
 

@@ -619,7 +619,7 @@ pub fn feedback(
             Some((
                 squad_store::commit::digest(&("feedback", id, round, entrant, &b.voter))
                     .expect("digest"),
-                redact_author(&row.critique, &b.voter, tokens),
+                bounded_feedback(&row.critique, &b.voter, tokens),
             ))
         })
         .collect::<Vec<_>>();
@@ -630,4 +630,14 @@ pub fn feedback(
         .map(|(i, (_, c))| format!("Voter {}: {c}", i + 1))
         .collect::<Vec<_>>()
         .join("\n")
+}
+
+fn bounded_feedback(text: &str, voter: &MemberNick, tokens: &[String]) -> String {
+    let blind = redact_author(text, voter, tokens);
+    if super::bounds::json_text(&blind) <= 1024 {
+        blind
+    } else {
+        "Critique exceeds the anonymous feedback allowance; original ballot saved in the report."
+            .into()
+    }
 }

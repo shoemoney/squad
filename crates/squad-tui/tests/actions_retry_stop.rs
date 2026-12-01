@@ -23,6 +23,7 @@ fn err(retryable: bool, work: Option<WorkId>, action: Option<WorkId>) -> ErrorPa
         }),
         contest_id: None,
         provider_status: None,
+        recovery: None,
         provider_message: None,
     }
 }

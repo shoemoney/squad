@@ -1067,6 +1067,7 @@ async fn lifecycle_all_modes_commands_replay_and_resume() {
                     Actor::Me,
                     EnvelopePayload::UserMessage(UserMessage {
                         input: UserMessageInput {
+                            tournament_entry_tokens: None,
                             message_id: MessageId::new(),
                             text: command.parse().unwrap(),
                             quote: None,

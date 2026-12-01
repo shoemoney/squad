@@ -2503,6 +2503,7 @@ impl FakeRoom {
                 retry_action: None,
                 contest_id: None,
                 provider_status: None,
+                recovery: None,
                 provider_message: None,
             },
         }
@@ -2617,6 +2618,7 @@ impl FakeRoom {
             Actor::Me,
             EnvelopePayload::UserMessage(UserMessage {
                 input: UserMessageInput {
+                    tournament_entry_tokens: None,
                     message_id: question,
                     text: Text::new("@all How should we build a reliable agent room?").unwrap(),
                     quote: None,
@@ -3199,6 +3201,7 @@ impl RoomPort for FakeRoom {
                             retry_action: None,
                             contest_id: None,
                             provider_status: None,
+                            recovery: None,
                             provider_message: None,
                         },
                     };

@@ -1000,6 +1000,7 @@ async fn stop_emits_work_cancellations_releases_holds_and_fences_claimed_calls_i
                     retry_action: None,
                     contest_id: grant.work.contest_id,
                     provider_status: None,
+                    recovery: None,
                     provider_message: None,
                 },
             })),

@@ -226,9 +226,45 @@ pub async fn run_started(
     terminal: crate::startup::StartupTerminal,
     session_id: Option<String>,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    run_started_navigable(config, Arc::new(room), guard, terminal, session_id, None)
-        .await
-        .map(|_| ())
+    run_started_navigable(
+        config,
+        Arc::new(room),
+        guard,
+        terminal,
+        session_id,
+        None,
+        None,
+    )
+    .await
+    .map(|_| ())
+}
+
+/// Transient editor state carried through a model-picker restart.
+pub struct RoomDraft {
+    pub input: crate::widgets::input::InputState,
+    pub quotes: crate::quotes::Quotes,
+    pub entry_tokens: Option<u32>,
+}
+impl RoomDraft {
+    pub fn capture(app: &crate::app::App) -> Self {
+        let mut input = app.input.clone();
+        if input.text().trim() == "/models" {
+            input.save_for_replacement();
+        }
+        Self {
+            input,
+            quotes: app.quotes.clone(),
+            entry_tokens: app.recovery_entry_tokens,
+        }
+    }
+    pub fn restore(self, app: &mut crate::app::App) {
+        app.input = self.input;
+        app.quotes = self.quotes;
+        app.recovery_entry_tokens = self.entry_tokens;
+        if !app.input.text().is_empty() {
+            app.notice = Some("Draft restored after model selection. Enter reviews its estimate; Esc keeps editing.".into());
+        }
+    }
 }
 
 pub async fn run_started_navigable(
@@ -238,7 +274,8 @@ pub async fn run_started_navigable(
     mut terminal: crate::startup::StartupTerminal,
     session_id: Option<String>,
     navigation: Option<Arc<dyn crate::session_picker::SessionNavigation>>,
-) -> Result<(bool, Option<String>, SquadConfig), Box<dyn std::error::Error>> {
+    draft: Option<RoomDraft>,
+) -> Result<(bool, Option<String>, SquadConfig, RoomDraft), Box<dyn std::error::Error>> {
     guard.detect_background();
     guard.negotiate_keyboard()?;
     let mut caps = crate::fx::TerminalCaps::detect(guard.capabilities().synchronized_output)?;
@@ -256,6 +293,9 @@ pub async fn run_started_navigable(
         caps.theme = crate::fx::ThemeMode::Mono;
     }
     let mut app = crate::app::App::new(caps.clone());
+    if let Some(draft) = draft {
+        draft.restore(&mut app);
+    }
     app.session_navigation = navigation.clone();
     app.terminal_replies = guard.take_replies();
     app.session_id = session_id;
@@ -399,7 +439,7 @@ pub async fn run_started_navigable(
         )
         .into());
     }
-    result.map(|id| (app.picker_requested, id, config))
+    result.map(|id| (app.picker_requested, id, config, RoomDraft::capture(&app)))
 }
 
 /// Keep the current room alive on a navigation exit until the destination opens.
