@@ -587,7 +587,7 @@ def export_run(d,mode,chosen,problem=None):
     for rows in data.values():
         for row in rows:row.pop('provider',None)
     d.write('database.json',data)
-    if data.get('contests'):
+    if data.get('contests') and (not primary or any(c['contest_id']==primary for c in data['contests'])):
         source=next((c for c in data['contests'] if c['contest_id']==primary),data['contests'][-1])
         base=json.loads(source['plan_json'])['base']
         d.write('native-preflight.json',{'source':'Native contests.plan_json.base; step input bounds are not the full context-admission threshold',

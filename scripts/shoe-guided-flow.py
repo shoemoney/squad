@@ -100,14 +100,18 @@ def run(d,args,chosen,database,submit):
         if 'Switch to expert mode?' in screen:
             shot('guided-expert-offer');d.send('n');wait(lambda t,_:'What are you here to do?' in t or '[p]lan' in t,timeout=30)
         shot('guided-return-to-start')
-    def launch_tournament(prompt,names=None,expert=False):
+    def launch_tournament(prompt,names=None,expert=False,direct=False):
         label='expert-tournament' if expert else 'tournament';row=stage_start(label)
-        wait(lambda t,_:'What are you here to do?' in t or '[p]lan' in t,timeout=40);shot(label+'-start-menu')
-        d.send('p');wait(lambda t,_:'Compete to choose the best plan' in t,timeout=20);shot(label+'-build-menu')
-        d.send('Enter');wait(lambda t,_:'Type below' in t,timeout=20);shot(label+'-input')
-        d.send(literal=prompt+' @peers');d.send('Enter');wait(lambda t,_:'Who takes part' in t,timeout=20)
-        if names:d.send(literal=' '.join(names))
-        shot(label+'-participants');d.send('Enter')
+        if direct:
+            row['input_method']='expert command after main admission refusal'
+            submit(d,' '.join('@'+n for n in names)+' $tournament '+prompt+' @peers')
+        else:
+            wait(lambda t,_:'What are you here to do?' in t or '[p]lan' in t,timeout=40);shot(label+'-start-menu')
+            d.send('p');wait(lambda t,_:'Compete to choose the best plan' in t,timeout=20);shot(label+'-build-menu')
+            d.send('Enter');wait(lambda t,_:'Type below' in t,timeout=20);shot(label+'-input')
+            d.send(literal=prompt+' @peers');d.send('Enter');wait(lambda t,_:'Who takes part' in t,timeout=20)
+            if names:d.send(literal=' '.join(names))
+            shot(label+'-participants');d.send('Enter')
         while True:
             data=bounds();screen=d.pane()
             tours=[c for c in data.get('contests',[]) if c['kind']=='tournament' and c['updated_seq']>row['start_event_seq']]
@@ -130,26 +134,32 @@ def run(d,args,chosen,database,submit):
                 d.write('report.md',(d.out/selected['file']).read_text());flow['primary_saved_file']=selected['file']
         return True
     write()
-    if not launch_tournament(args.prompt_file.read_text().rstrip('\n')):raise RuntimeError('Guided tournament did not start')
-    for key,name in [('b','blow-it-up'),('n','negative-nancy')]:
-        if not choose_followup(key,name):
-            if name=='blow-it-up':flow['steps'].append({'step':'negative-nancy','offered':False,'completed':False,'reason':'Dependent follow-up blocked by unavailable attack action'});write()
-            break
-    screen=d.pane()
-    if 'Patch the holes' in screen:choose_followup('p','patch')
-    else:flow['steps'].append({'step':'patch','offered':False,'completed':True,'reason':'No patch option in the actual menu'});write()
-    leave()
+    main_ok=launch_tournament(args.prompt_file.read_text().rstrip('\n'))
+    if main_ok:
+        for key,name in [('b','blow-it-up'),('n','negative-nancy')]:
+            if not choose_followup(key,name):
+                if name=='blow-it-up':flow['steps'].append({'step':'negative-nancy','offered':False,'completed':False,'reason':'Dependent follow-up blocked by unavailable attack action'});write()
+                break
+        screen=d.pane()
+        if 'Patch the holes' in screen:choose_followup('p','patch')
+        else:flow['steps'].append({'step':'patch','offered':False,'completed':True,'reason':'No patch option in the actual menu'});write()
+        leave()
+    else:
+        flow['main_admission_refused']=True;d.primary_contest_id='main-not-admitted';flow['primary_contest_id']='main-not-admitted'
+        for name in ('blow-it-up','negative-nancy','patch'):flow['steps'].append({'step':name,'offered':False,'completed':False,'reason':'Main tournament was not admitted'})
+        d.send('Escape');d.send('C-u');write()
     if d.cap=='0':
-        d.send('C-g');wait(lambda t,_:'[p]lan' in t,timeout=20);shot('expert-start-one-line')
+        d.send('C-g');wait(lambda t,_:'[p]lan' in t if main_ok else 'Expert mode on' in t,timeout=20);shot('expert-start-one-line')
         data=database(d);completed=[]
         for event in data.get('events',[]):
             if event['kind']=='tournament.entry':
                 e=json.loads(event['payload'])
                 if e['contestId']==flow['primary_contest_id'] and e['round']==1 and e['outcome']['status']=='completed':completed.append(e['entrant'])
+        if not main_ok:completed=[m['nick'] for m in chosen]
         names=[m['nick'] for m in chosen if m['nick'] in completed and m['nick']!='ultra'][:3]
         names+= [n for n in completed if n not in names][:3-len(names)]
         if len(names)!=3:raise RuntimeError('Three successful free entrants unavailable for expert pass')
-        flow['expert_entrants']=names;write();launch_tournament(args.expert_prompt_file.read_text().strip(),names,True)
+        flow['expert_entrants']=names;write();launch_tournament(args.expert_prompt_file.read_text().strip(),names,True,direct=not main_ok)
         d.send('q');wait(lambda t,_:'INPUT ·' in t and '[q]uit' not in t,timeout=20);shot('expert-return-prompt')
     collect('final');required={'tournament','blow-it-up','negative-nancy','patch'}|({'expert-tournament'} if d.cap=='0' else set())
     flow['completed']=required.issubset({r['step'] for r in flow['steps']}) and all(r.get('completed',False) for r in flow['steps']);flow['finished']=True;flow['ended_at_unix']=time.time();write()
