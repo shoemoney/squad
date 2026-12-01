@@ -1597,9 +1597,9 @@ impl Respond for ReminderAnswers {
                     // Missing prices must refuse admission before a second call.
                     db.execute("DELETE FROM catalog WHERE slug=?", [model])
                         .unwrap();
-                    // The first answer completed, but its old deadline expired
-                    // while handing off. Refusal must still allow the fallback.
-                    db.execute("UPDATE work SET execution_deadline=? WHERE round=2 AND kind='reply' AND work_id IN (SELECT work_id FROM attempts WHERE model=?)", rusqlite::params![(chrono::Utc::now() - chrono::Duration::seconds(1)).to_rfc3339(), model]).unwrap();
+                    // Model a slow first call with little time to finalize its
+                    // retained answer after reminder admission is refused.
+                    db.execute("UPDATE work SET execution_deadline=? WHERE round=2 AND kind='reply' AND work_id IN (SELECT work_id FROM attempts WHERE model=?)", rusqlite::params![(chrono::Utc::now() + chrono::Duration::seconds(50)).to_rfc3339(), model]).unwrap();
                 }
                 _ => {}
             }
@@ -1670,6 +1670,15 @@ async fn check_real_router_reminder(case: ReminderCase) {
     for (work, attempt, status) in rows {
         assert_eq!(attempt, expected_calls);
         assert_eq!(status, "completed");
+        if matches!(case, ReminderCase::Refused) {
+            let (deadline, ended): (String, String) = db.query_row("SELECT w.execution_deadline,a.ended_at FROM work w JOIN attempts a ON a.work_id=w.work_id AND a.attempt=1 WHERE w.work_id=?", [&work], |r| Ok((r.get(0)?, r.get(1)?))).unwrap();
+            let deadline = chrono::DateTime::parse_from_rfc3339(&deadline).unwrap();
+            let ended = chrono::DateTime::parse_from_rfc3339(&ended).unwrap();
+            assert!(
+                deadline - ended > chrono::Duration::seconds(290),
+                "refusal must retain fresh finalization time"
+            );
+        }
         let (calls, spent): (i64, i64) = db
             .query_row(
                 "SELECT COUNT(*),SUM(reported_cost_micros) FROM attempts WHERE work_id=?",
