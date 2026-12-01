@@ -450,11 +450,18 @@ def matrix(c, size, theme, full):
         state = c.bootstrap(size, theme)
         p.mode = 'failed' if variant in ('continue', 'retry', 'quit', 'doctor') else 'free'
         flags = ['-r', '--ping'] if variant != 'cached' else ['-r']
+        before = len(p.requests)
         c.launch(size, theme, state=state, flags=flags, doctor=variant == 'doctor')
         if variant == 'doctor':
+            # Doctor is offline for models: with failing models injected and --ping given,
+            # it must still say model pings were skipped and send none.
             c.wait(lambda t: '[EVIDENCE PROCESS EXIT' in t)
-            text = c.shot('14-doctor-failed-model')
-            if 'not found' not in text: c.rows[-1].update(status='FAILED TO REACH', reason='Doctor did not display the injected failed model.')
+            text = c.shot('14-doctor-sends-no-model-pings')
+            pings = sum(r['ping'] for r in p.requests[before:])
+            if 'Model pings: SKIPPED' not in text.replace('\n', ' '):
+                c.rows[-1].update(status='FAILED TO REACH', reason='Doctor did not state that model pings were skipped.')
+            elif pings:
+                c.rows[-1].update(status='FAILED TO REACH', reason=f'Doctor sent {pings} model ping request(s).')
         elif variant in ('cached', 'fresh'):
             try:
                 c.wait(lambda t: ('checked' in t if variant == 'cached' else 'ok' in t) and ('free' in t.lower()) and 'Resolving' in t)
