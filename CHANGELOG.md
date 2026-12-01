@@ -90,6 +90,8 @@ Read these if you are coming from 0.6.0.
 
 ### Fixed
 
+- First-run screens classify failed replies in plain language, explain credit blocks on free models, label the judge and model IDs, and show catalog prices with a typical-question estimate. Setup previews the private save location, uses consistent headers and bold mono titles, and leaves clear controls on every screen. Deliberate setup and recovery quits print how to return and exit successfully; interrupts retain their signal status. Room member rows hide unused counters and keep meaningful scores readable.
+
 - When no model answers during setup, the picker is replaced by a screen that says so and offers only retry, going back to change the key, and quit. Before, it still offered "All free" and "Save and open".
 - The debate participant picker no longer shows its heading twice, and the input title no longer cuts the list of names off mid-name; it says "Pick: choose two of 9" when the names do not fit.
 - Model names in the debate verdict card (the judge's name especially) move to the next line whole instead of being split at a hyphen.

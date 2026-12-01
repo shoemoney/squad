@@ -70,7 +70,7 @@ fn a_heading_is_one_sentence_case_line_with_a_rule_to_the_edge() {
 }
 
 #[test]
-fn panel_titles_are_bold_and_only_the_focused_one_is_reversed_in_mono() {
+fn panel_titles_are_bold_and_only_selected_rows_are_reversed_in_mono() {
     let mono = Theme::new(ColorTier::NoColor);
     let title_modifier = |block: ratatui::widgets::Block<'_>| {
         let mut buf = Buffer::empty(Rect::new(0, 0, 20, 3));
@@ -80,8 +80,12 @@ fn panel_titles_are_bold_and_only_the_focused_one_is_reversed_in_mono() {
     let plain = title_modifier(mono.panel("Start here"));
     assert!(plain.contains(Modifier::BOLD));
     assert!(!plain.contains(Modifier::REVERSED));
-    assert!(title_modifier(mono.panel_focused("Start here")).contains(Modifier::REVERSED));
-    assert!(title_modifier(mono.overlay("Help")).contains(Modifier::REVERSED));
+    for block in [mono.panel_focused("Start here"), mono.overlay("Help")] {
+        let title = title_modifier(block);
+        assert!(title.contains(Modifier::BOLD));
+        assert!(!title.contains(Modifier::REVERSED));
+    }
+    assert!(mono.selected().add_modifier.contains(Modifier::REVERSED));
 }
 
 #[test]

@@ -1,7 +1,5 @@
 ┏ Squad setup · 2 of 3 · Checking which models answer ━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃                                    SQUAD                                     ┃
-┃                                                                              ┃
-┃ Asking each model for a one-word reply…  0 of 10 · 0.5s                      ┃
+┃ Asking each model for a one-word reply…  0 of 10 · 0.3s                      ┃
 ┃                                                                              ┃
 ┃ Downloaded the latest model list and descriptions.                           ┃
 ┃                                                                              ┃
@@ -14,8 +12,10 @@
 ┃   [ ] flint          FREE · waiting for an answer                            ┃
 ┃   [ ] nano           FREE · waiting for an answer                            ┃
 ┃   [ ] gemma_26b      FREE · waiting for an answer                            ┃
-┃   [ ] judge          FREE · waiting for an answer                            ┃
+┃   [ ] judge (ernie)  FREE · waiting for an answer                            ┃
 ┃ Free models cost nothing. They may be busy or unavailable.                   ┃
+┃                                                                              ┃
+┃                                                                              ┃
 ┃                                                                              ┃
 ┃                                                                              ┃
 ┃                                                                              ┃

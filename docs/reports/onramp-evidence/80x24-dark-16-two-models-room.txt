@@ -1,9 +1,9 @@
  SQUAD · FREE: super, ultra
 Free models: no charge
 super · FREE     ╭ Start here ─────────────────────────────────────────────────╮
-idle W0 L0       │ Key and members saved to                                    │
-ultra · FREE     │ /tmp/squad-onramp-drwdphn7/case-11/settings.conf. Only you  │
-idle W0 L0       │ can read it.                                                │
+ready            │ Key and members saved to:                                   │
+ultra · FREE     │ /tmp/squad-onramp-kiwb4m_e/case-11/settings.conf            │
+ready            │ Only you can read it                                        │
                  │ Ask everyone: @all <question>                               │
                  │ Ask one: @super …                                           │
                  │ Run a contest: type $ to see 18 modes                       │
@@ -19,6 +19,6 @@ Next: Write @all and a question, then press Enter.
 
 
 
-─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+─ Input · To squad ─────────────────────────────────────────────────────────────
 > @all your question…  ·  F1 help
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

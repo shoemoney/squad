@@ -3,7 +3,7 @@
   "schema_version": 1,
   "models": {
     "baidu/ernie-5.5-flash-preview:free": {
-      "note": "smartest free one",
+      "note": "general chat and reasoning",
       "order": 0,
       "recommended_judge": true
     },
@@ -13,22 +13,22 @@
       "recommended_judge": false
     },
     "nvidia/nemotron-3-ultra-550b-a55b:free": {
-      "note": "big open model, popular",
+      "note": "large open model",
       "order": 2,
       "recommended_judge": false
     },
     "nvidia/nemotron-3.5-lightning:free": {
-      "note": "open model, fast",
+      "note": "open model for chat",
       "order": 3,
       "recommended_judge": false
     },
     "google/gemma-4-31b-it:free": {
-      "note": "Google open model, good chat",
+      "note": "Google open model for chat",
       "order": 4,
       "recommended_judge": false
     },
     "particle-ai/particle-1:free": {
-      "note": "new, quick, lightly tested",
+      "note": "general chat; lightly tested",
       "order": 5,
       "recommended_judge": false
     },

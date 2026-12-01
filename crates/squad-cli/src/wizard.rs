@@ -18,7 +18,7 @@ use std::{
 };
 
 pub use squad_tui::wizard::{KEY_INTRO, KEY_URL, Picker, Tone, render_key};
-use squad_tui::wizard::{render_key_themed, setup_theme};
+use squad_tui::wizard::{render_key_at, setup_theme};
 pub async fn validate_key(base: &str, key: &str) -> Result<bool, String> {
     if key.trim() != key || key.is_empty() || key.chars().any(char::is_control) {
         return Err("Paste a key without whitespace.".into());
@@ -201,6 +201,10 @@ async fn next_event(
 ) -> io::Result<Event> {
     loop {
         if let Some(event) = pending.pop_front() {
+            if matches!(&event, Event::Key(k) if k.kind != KeyEventKind::Release && k.code == KeyCode::Char('c') && k.modifiers.contains(KeyModifiers::CONTROL))
+            {
+                INTERRUPTED.store(true, std::sync::atomic::Ordering::SeqCst);
+            }
             return Ok(event);
         }
         if event::poll(Duration::ZERO)? {
@@ -230,7 +234,28 @@ async fn catalog_until_quit<T>(
     }
 }
 
+static INTERRUPTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub fn quit_exit_code() -> u8 {
+    if INTERRUPTED.load(std::sync::atomic::Ordering::SeqCst) {
+        130
+    } else {
+        0
+    }
+}
 pub async fn run(
+    options: &LoadOptions,
+    environment: &BTreeMap<String, String>,
+    existing: Option<&SquadConfig>,
+    reuse_session: bool,
+) -> Result<Option<SavedSetup>, String> {
+    INTERRUPTED.store(false, std::sync::atomic::Ordering::SeqCst);
+    let result = run_inner(options, environment, existing, reuse_session).await;
+    if matches!(&result, Ok(None)) && quit_exit_code() == 0 {
+        println!("No setup changes were saved. Run squad again when you are ready.");
+    }
+    result
+}
+async fn run_inner(
     options: &LoadOptions,
     environment: &BTreeMap<String, String>,
     existing: Option<&SquadConfig>,
@@ -278,13 +303,14 @@ pub async fn run(
         let theme = setup_theme(guard.capabilities().background);
         terminal
             .draw(|f| {
-                render_key_themed(
+                render_key_at(
                     &theme,
                     f.area(),
                     f.buffer_mut(),
                     0,
                     "Checking saved key…",
                     Tone::Working,
+                    &squad_tui::startup::tidy_path(&path),
                 )
             })
             .map_err(|_| "Cannot draw setup.")?;
@@ -307,13 +333,14 @@ pub async fn run(
             let theme = setup_theme(guard.capabilities().background);
             terminal
                 .draw(|f| {
-                    render_key_themed(
+                    render_key_at(
                         &theme,
                         f.area(),
                         f.buffer_mut(),
                         key.chars().count(),
                         &status,
                         tone,
+                        &squad_tui::startup::tidy_path(&path),
                     )
                 })
                 .map_err(|_| "Cannot draw setup.")?;
@@ -345,13 +372,14 @@ pub async fn run(
                     KeyCode::Enter => {
                         terminal
                             .draw(|f| {
-                                render_key_themed(
+                                render_key_at(
                                     &theme,
                                     f.area(),
                                     f.buffer_mut(),
                                     key.chars().count(),
                                     "Checking your key with OpenRouter… Esc quits",
                                     Tone::Working,
+                                    &squad_tui::startup::tidy_path(&path),
                                 )
                             })
                             .map_err(|_| "Cannot draw setup.")?;
@@ -571,6 +599,45 @@ pub async fn run(
             });
         }
         let mut picker = Picker::new(candidates, report, free_only);
+        let prices = catalog_until_quit(
+            async {
+                tokio::time::timeout(squad_agents::catalog::FETCH_TIMEOUT, async {
+                    let client =
+                        squad_agents::openrouter::OpenRouterClient::new(&base, &key).ok()?;
+                    squad_agents::resolver::normalize_catalog(client.fetch_catalog().await.ok()?)
+                        .ok()
+                })
+                .await
+                .ok()
+                .flatten()
+            },
+            async || next_event(&mut guard, &mut pending).await,
+        )
+        .await
+        .map_err(|_| "Cannot read price-check input.")?;
+        let Some(prices) = prices else {
+            return Ok(None);
+        };
+        if let Some(prices) = prices {
+            for c in &picker.candidates {
+                if c.free {
+                    continue;
+                }
+                let r = picker.results.iter().find(|r| r.nick == c.nick);
+                if let Some(model) = r
+                    .and_then(|r| prices.get(&r.model))
+                    .or_else(|| prices.get(c.id.trim_start_matches('~')))
+                    && let Ok(p) = squad_store::accounting::CatalogPrices::for_model(
+                        &model.id,
+                        &model.pricing,
+                        &model.supported_parameters,
+                    )
+                {
+                    picker.reply_prices.insert(c.nick.clone(), p.cost(500, 500));
+                }
+            }
+        }
+
         loop {
             let theme = setup_theme(guard.capabilities().background);
             let judge_notice = debate_judge(&picker).and_then(|(_, notice)| notice);
@@ -865,7 +932,7 @@ fn load_scan_config(
 }
 
 fn interrupted(event: &Event) -> bool {
-    matches!(event,Event::Key(key) if key.code==KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL))
+    matches!(event,Event::Key(key) if key.kind != KeyEventKind::Release && key.code==KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL))
 }
 
 fn setting_name(line: &str) -> &str {

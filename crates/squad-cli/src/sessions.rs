@@ -780,7 +780,7 @@ pub fn render(sessions: &[Summary]) -> String {
 
 /// The single line printed when the TUI exits.
 pub fn exit_hint(short_id: &str) -> String {
-    format!("Resume this session: squad -r {short_id} · a bare squad starts a new one.")
+    format!("Resume this session: squad -r {short_id} · start a new session: squad.")
 }
 
 fn first_prompt(dir: &Path) -> Result<String, RoomError> {

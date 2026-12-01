@@ -1,31 +1,31 @@
  SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
 Free models: no charge
 ernie · FREE         |ultra · complete
-idle W0 L0           |  Reply from ultra.
+ready                |  Reply from ultra.
 28 tok · $0.000      |
 super · FREE         |lightning · complete
-idle W0 L0           |  Reply from lightning.
+ready                |  Reply from lightning.
 28 tok · $0.000      |
 ultra · FREE         |gemma · complete
-idle W0 L0           |  Reply from gemma.
+ready                |  Reply from gemma.
 28 tok · $0.000      |
 lightning · FREE     |particle · complete
-idle W0 L0           |  Reply from particle.
+ready                |  Reply from particle.
 28 tok · $0.000      |
-gemma · FREE         |flint · complete
-idle W0 L0           |  Reply from flint.
+gemma · FREE         |nano · complete
+ready                |  Reply from nano.
 28 tok · $0.000      |
-particle · FREE      |nano · complete
-idle W0 L0           |  Reply from nano.
+particle · FREE      |gemma_26b · complete
+ready                |  Reply from gemma_26b.
 28 tok · $0.000      |
-flint · FREE         |gemma_26b · complete
-idle W0 L0           |  Reply from gemma_26b.
+flint · FREE         |flint · complete
+ready                |  Reply from flint.
 28 tok · $0.000      |
 nano · FREE          │CHOOSE YOUR DEBATE BROS
-idle W0 L0           │Select: @ernie @super · names only · Esc to cancel
+ready                │Select: @ernie @super · names only · Esc to cancel
 28 tok · $0.000      │Adding text sends an ordinary message; quotes are not picks.
 gemma_26b · FREE     │pick pending
-idle W0 L0           │▸ @ernie · answered · eligible
+ready                │▸ @ernie · answered · eligible
 28 tok · $0.000      │▸ @super · answered · eligible
                      │▸ @ultra · answered · eligible
                      │▸ @lightning · answered · eligible
@@ -36,7 +36,7 @@ idle W0 L0           │▸ @ernie · answered · eligible
                      │▸ @gemma_26b · answered · eligible
 
 debate · waiting for you · Choose participants
-Choose 2: @ernie @super @ultra @lightning @gemma @particle @flint @nano @gemma_26b · F1 help
-─ Input · To squad · Pick: choose two of 9 · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────
+Choose 2 @names from the answers above; Enter sends, Esc cancels. · F1 help
+─ Input · To squad · Pick: choose two of 9 ─────────────────────────────────────────────────────────────────────────────────────────────────
 > @all your question…  ·  F1 help
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

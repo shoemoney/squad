@@ -354,6 +354,20 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             );
         }
         if let Some(saved) = &app.saved_notice {
+            let saved = saved
+                .lines()
+                .map(|line| {
+                    if line.starts_with('/') || line.starts_with("~/") {
+                        crate::startup::wrap_path(
+                            line,
+                            usize::from(transcript_area.width.min(76).saturating_sub(4)),
+                        )
+                    } else {
+                        line.to_owned()
+                    }
+                })
+                .collect::<Vec<_>>()
+                .join("\n");
             guide = format!("{saved}\n{guide}");
         }
         if app.tips_enabled
@@ -512,8 +526,20 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     Paragraph::new(Line::from(vec![
         Span::styled(
             format!(
-                "─ Input{input_status} · To {recipients}{to_status} · quotes {} ",
-                app.quotes.ids.len()
+                "─ Input{input_status} · To {recipients}{to_status}{} ",
+                if app.quotes.ids.is_empty() {
+                    String::new()
+                } else {
+                    format!(
+                        " · {} quoted {}",
+                        app.quotes.ids.len(),
+                        if app.quotes.ids.len() == 1 {
+                            "reply"
+                        } else {
+                            "replies"
+                        }
+                    )
+                }
             ),
             label_style,
         ),

@@ -1,8 +1,9 @@
 [2m SQUAD · FREE: lightning
 [0mFree models: no charge
 [1;7m[38;2;224;130;90mlightning[0;1m[38;2;224;130;90m · FREE    [0m [2m╭[1m[38;2;255;210;63m Start here [0;2m──────────────────────────────────────────────────────────────╮[0m
-[2midle W0 L0[0m           [2m│[0m [2mKey and members saved to[0m                                                 [2m│[0m
-[2mn/a tok · n/a       [0m [2m│[0m [2m/tmp/squad-onramp-drwdphn7/case-111/settings.conf. Only you can read it.[0m [2m│[0m
+[2mready               [0m [2m│[0m [2mKey and members saved to:[0m                                                [2m│[0m
+                     [2m│[0m [2m/tmp/squad-onramp-kiwb4m_e/case-111/settings.conf[0m                        [2m│[0m
+                     [2m│[0m [2mOnly you can read it[0m                                                     [2m│[0m
                      [2m│[0m [2mAsk everyone: [0m@all <question>                                            [2m│[0m
                      [2m│[0m [2mAsk one: [0m@lightning …                                                    [2m│[0m
                      [2m│[0m [2mRun a contest: [0mtype $ to see 18 modes                                    [2m│[0m
@@ -32,11 +33,10 @@
 
 
 
-
 Next: Write @all and a question, then press Enter.
 
 
 [38;2;255;210;63m
-[1m─ Input · To squad · quotes 0 [0;2m──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+[1m─ Input · To squad [0;2m─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 [0m> [2m@all your question…  ·  F1 help[0m
 [2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -364,27 +364,32 @@ mod split_background_reply {
             .map(|c| key(KeyCode::Char(c), M::NONE))
             .collect()
     }
-    fn feed(filter: &mut BackgroundReplies, events: Vec<Event>) -> Vec<Event> {
-        events.into_iter().flat_map(|e| filter.push(e)).collect()
+    fn feed(filter: &mut BackgroundReplies, events: Vec<Event>, now: Instant) -> Vec<Event> {
+        events
+            .into_iter()
+            .flat_map(|e| filter.push_at(e, now))
+            .collect()
     }
-    /// `ESC ] 11 ; rgb:ffff/ff`, a pause past the hold, then `ff/ffff` and BEL: tmux repro from
-    /// the macOS test. The tail used to land in the composer as `ff/ffff`.
-    fn split_reply(filter: &mut BackgroundReplies) -> Vec<Event> {
-        let mut out = feed(filter, vec![key(KeyCode::Char(']'), M::ALT)]);
-        out.extend(feed(filter, chars("11;rgb:ffff/ff")));
-        out.extend(filter.expire_at(Instant::now() + Duration::from_millis(600)));
+    /// Keep every event on the same supplied clock: scheduler delays must not become
+    /// gaps between bytes of this synthetic terminal reply.
+    fn split_reply(filter: &mut BackgroundReplies, start: Instant) -> Vec<Event> {
+        let mut out = feed(filter, vec![key(KeyCode::Char(']'), M::ALT)], start);
+        out.extend(feed(filter, chars("11;rgb:ffff/ff"), start));
+        out.extend(filter.expire_at(start + Duration::from_millis(600)));
         out
     }
 
     #[test]
     fn the_late_tail_of_a_split_reply_never_reaches_the_composer() {
+        let start = Instant::now();
         let mut filter = BackgroundReplies::default();
-        assert!(split_reply(&mut filter).is_empty());
-        let mut out = feed(&mut filter, chars("ff/ffff"));
-        out.extend(filter.push(key(KeyCode::Char('g'), M::CONTROL)));
+        assert!(split_reply(&mut filter, start).is_empty());
+        let tail = start + Duration::from_millis(601);
+        let mut out = feed(&mut filter, chars("ff/ffff"), tail);
+        out.extend(filter.push_at(key(KeyCode::Char('g'), M::CONTROL), tail));
         assert!(out.is_empty(), "leaked {out:?}");
         assert_eq!(
-            feed(&mut filter, chars("hello")),
+            feed(&mut filter, chars("hello"), tail + Duration::from_millis(1)),
             chars("hello"),
             "typing after the BEL is the user's"
         );
@@ -392,21 +397,35 @@ mod split_background_reply {
 
     #[test]
     fn an_st_terminated_tail_is_discarded_too() {
+        let start = Instant::now();
         let mut filter = BackgroundReplies::default();
-        split_reply(&mut filter);
-        let mut out = feed(&mut filter, chars("ff/ffff"));
-        out.extend(filter.push(key(KeyCode::Char('\\'), M::ALT)));
+        split_reply(&mut filter, start);
+        let tail = start + Duration::from_millis(601);
+        let mut out = feed(&mut filter, chars("ff/ffff"), tail);
+        out.extend(filter.push_at(key(KeyCode::Char('\\'), M::ALT), tail));
         assert!(out.is_empty(), "leaked {out:?}");
+        assert_eq!(
+            feed(&mut filter, chars("hello"), tail + Duration::from_millis(1)),
+            chars("hello")
+        );
     }
 
     #[test]
     fn a_character_that_cannot_be_part_of_the_reply_ends_the_discarding_and_is_the_users() {
+        let start = Instant::now();
         let mut filter = BackgroundReplies::default();
-        split_reply(&mut filter);
-        assert!(feed(&mut filter, chars("ff")).is_empty(), "still the tail");
-        assert_eq!(feed(&mut filter, chars("xyz")), chars("xyz"));
+        split_reply(&mut filter, start);
+        let tail = start + Duration::from_millis(601);
+        assert!(
+            feed(&mut filter, chars("ff"), tail).is_empty(),
+            "still the tail"
+        );
         assert_eq!(
-            feed(&mut filter, chars("fab")),
+            feed(&mut filter, chars("xyz"), tail + Duration::from_millis(1)),
+            chars("xyz")
+        );
+        assert_eq!(
+            feed(&mut filter, chars("fab"), tail + Duration::from_millis(2)),
             chars("fab"),
             "hex typing is the user's again once the window ended"
         );
@@ -414,10 +433,9 @@ mod split_background_reply {
 
     #[test]
     fn nothing_is_discarded_forever() {
-        let mut filter = BackgroundReplies::default();
         let start = Instant::now();
-        split_reply(&mut filter);
-        // Inside the window hex is still the reply's tail; after it, hex is the user's typing.
+        let mut filter = BackgroundReplies::default();
+        split_reply(&mut filter, start);
         assert!(
             filter
                 .push_at(
@@ -426,8 +444,20 @@ mod split_background_reply {
                 )
                 .is_empty()
         );
-        let after =
-            start + Duration::from_millis(600) + LATE_REPLY_WINDOW + Duration::from_millis(50);
+        let expiry = start + Duration::from_millis(600) + LATE_REPLY_WINDOW;
+        assert!(
+            filter
+                .push_at(
+                    key(KeyCode::Char('a'), M::NONE),
+                    expiry - Duration::from_nanos(1)
+                )
+                .is_empty()
+        );
+        assert_eq!(
+            filter.push_at(key(KeyCode::Char('a'), M::NONE), expiry),
+            chars("a")
+        );
+        let after = expiry + Duration::from_millis(50);
         assert_eq!(
             filter.push_at(key(KeyCode::Char('a'), M::NONE), after),
             chars("a")
@@ -436,17 +466,28 @@ mod split_background_reply {
 
     #[test]
     fn a_users_own_alt_bracket_then_typing_is_still_replayed_intact() {
+        let start = Instant::now();
         let mut filter = BackgroundReplies::default();
         let mut typed = vec![key(KeyCode::Char(']'), M::ALT)];
         typed.extend(chars("hello"));
-        assert_eq!(feed(&mut filter, typed.clone()), typed);
-        // ...and a user key held and timed out is replayed, never mistaken for a reply tail.
-        assert!(filter.push(key(KeyCode::Char(']'), M::ALT)).is_empty());
+        assert_eq!(feed(&mut filter, typed.clone(), start), typed);
+        assert!(
+            filter
+                .push_at(key(KeyCode::Char(']'), M::ALT), start)
+                .is_empty()
+        );
         assert_eq!(
-            filter.expire_at(Instant::now() + Duration::from_secs(1)),
+            filter.expire_at(start + Duration::from_secs(1)),
             vec![key(KeyCode::Char(']'), M::ALT)]
         );
-        assert_eq!(feed(&mut filter, chars("abc")), chars("abc"));
+        assert_eq!(
+            feed(
+                &mut filter,
+                chars("abc"),
+                start + Duration::from_millis(1001)
+            ),
+            chars("abc")
+        );
     }
 }
 

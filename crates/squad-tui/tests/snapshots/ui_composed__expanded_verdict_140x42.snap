@@ -5,26 +5,26 @@ expression: expanded
  SQUAD   /   main   ·   many minds, one room
 $1.57 ▰▰▰▰▰▰▱▱ $2.00 · pending $0.10 · remaining $0.33
 claude · claude-opus │╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-idle W1 L0           ││VERDICT                                                                                                             │
-n/a tok · n/a        ││Winner: @claude                                                                                                     │
+ready                ││VERDICT                                                                                                             │
+1 win, 0 losses      ││Winner: @claude                                                                                                     │
 fable · claude-fable ││Weighted score                                                                                                      │
-idle W0 L0           ││claude 8.00 : 7.00 openai                                                                                           │
-n/a tok · n/a        ││Round tally 24 : 21 · Judge: judge (demo/judge)                                                                     │
-openai · gpt-sol-lat ││Decision                                                                                                            │
-idle W0 L1           ││Durability wins the foundation; take bounded, input-first scheduling from the other proposal. Together they make a  │
-n/a tok · n/a        ││responsive room that survives restarts.                                                                             │
-gemini · 4-neon      ││Takeaway · What to steal from the loser                                                                             │
-idle W0 L0           ││• Bounded input-first scheduling                                                                                    │
-n/a tok · n/a        ││Criteria · scale 1–10                claude             openai                                                      │
-grok · grok-latest   ││Fit                                    8/10               7/10                                                      │
-idle W0 L0           ││@claude: A concrete, testable proposal supported by the discussion.                                                 │
-n/a tok · n/a        ││@openai: A concrete, testable proposal supported by the discussion.                                                 │
-muse · muse-wonder   ││Feasibility                            8/10               7/10                                                      │
-idle W0 L0           ││@claude: A concrete, testable proposal supported by the discussion.                                                 │
-n/a tok · n/a        ││@openai: A concrete, testable proposal supported by the discussion.                                                 │
-perplexity · sonar-p ││Originality                            8/10               7/10                                                      │
-idle W0 L0           ││@claude: A concrete, testable proposal supported by the discussion.                                                 │
-n/a tok · n/a        ││@openai: A concrete, testable proposal supported by the discussion.                                                 │
+ready                ││claude 8.00 : 7.00 openai                                                                                           │
+openai · gpt-sol-lat ││Round tally 24 : 21 · Judge: judge (demo/judge)                                                                     │
+ready                ││Decision                                                                                                            │
+0 wins, 1 loss       ││Durability wins the foundation; take bounded, input-first scheduling from the other proposal. Together they make a  │
+gemini · 4-neon      ││responsive room that survives restarts.                                                                             │
+ready                ││Takeaway · What to steal from the loser                                                                             │
+grok · grok-latest   ││• Bounded input-first scheduling                                                                                    │
+ready                ││Criteria · scale 1–10                claude             openai                                                      │
+muse · muse-wonder   ││Fit                                    8/10               7/10                                                      │
+ready                ││@claude: A concrete, testable proposal supported by the discussion.                                                 │
+perplexity · sonar-p ││@openai: A concrete, testable proposal supported by the discussion.                                                 │
+ready                ││Feasibility                            8/10               7/10                                                      │
+                     ││@claude: A concrete, testable proposal supported by the discussion.                                                 │
+                     ││@openai: A concrete, testable proposal supported by the discussion.                                                 │
+                     ││Originality                            8/10               7/10                                                      │
+                     ││@claude: A concrete, testable proposal supported by the discussion.                                                 │
+                     ││@openai: A concrete, testable proposal supported by the discussion.                                                 │
                      ││Survived attacks                       8/10               7/10                                                      │
                      ││@claude: A concrete, testable proposal supported by the discussion.                                                 │
                      ││@openai: A concrete, testable proposal supported by the discussion.                                                 │
@@ -41,6 +41,6 @@ n/a tok · n/a        ││@openai: A concrete, testable proposal supported by 
                      │╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 
 
-─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+─ Input · To squad ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 > @all your question…  ·  F1 help
 End: back to live · INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

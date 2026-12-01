@@ -1,9 +1,4 @@
 ┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃                          ___  ___  _   _  _   ___                            ┃
-┃                         / __|/ _ \| | | |/_\ |   \                           ┃
-┃                         \__ \ (_) | |_| / _ \| |) |                          ┃
-┃                         |___/\__\_\\___/_/ \_\___/                           ┃
-┃                                                                              ┃
 ┃ Checking that each model answers…  0 of 10 · 0.1s                            ┃
 ┃                                                                              ┃
 ┃   [ ] ernie          FREE · waiting for an answer                            ┃
@@ -15,8 +10,13 @@
 ┃   [ ] flint          FREE · waiting for an answer                            ┃
 ┃   [ ] nano           FREE · waiting for an answer                            ┃
 ┃   [ ] gemma_26b      FREE · waiting for an answer                            ┃
-┃   [ ] judge          FREE · waiting for an answer                            ┃
+┃   [ ] judge (ernie)  FREE · waiting for an answer                            ┃
 ┃ Free models cost nothing. They may be busy or unavailable.                   ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
 ┃                                                                              ┃
 ┃                                                                              ┃
 ┃                                                                              ┃

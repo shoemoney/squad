@@ -1,14 +1,14 @@
 ┏ Model check needs attention ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ 0 models answered; 10 did not.                                               ┃
 ┃                                                                              ┃
-┃ not found: OpenRouter has no model by this name any more.                    ┃
-┃   ernie, judge                                                               ┃
-┃ no access: OpenRouter would not let your key use this model.                 ┃
-┃   super                                                                      ┃
-┃ error: OpenRouter returned an error for this model.                          ┃
-┃   ultra, gemma, particle, flint, nano, gemma_26b                             ┃
-┃ busy: OpenRouter says this model is busy (rate limited) right now.           ┃
-┃   lightning                                                                  ┃
+┃ not found (change model): the judge (ernie), ernie                           ┃
+┃ no access (change model): super                                              ┃
+┃ unavailable now (wait, retry): ultra                                         ┃
+┃ request limit (wait, retry): lightning                                       ┃
+┃ request rejected (change model): gemma                                       ┃
+┃ timed out (wait, retry): particle                                            ┃
+┃ model overloaded (wait, retry): flint                                        ┃
+┃ OpenRouter gave no reason (code 502) (retry): nano, gemma_26b                ┃
 ┃                                                                              ┃
 ┃ > Enter/r  Retry the check                                                   ┃
 ┃   m        Choose different models                                           ┃

@@ -589,8 +589,11 @@ fn default_picker_caps_answering_models_and_keeps_distinctive_id_suffixes() {
     let frame = text(&b);
     // The limit and the hidden rows are both stated, and the highlighted row's full ID is
     // always on screen so similar models cannot be mistaken for each other.
-    assert!(frame.contains("Selected 12 of 12 (maximum 12)"), "{frame}");
-    assert!(frame.contains("of 17") && frame.contains('▼'), "{frame}");
+    assert!(
+        frame.contains("12 ticked. You can tick up to 12."),
+        "{frame}"
+    );
+    assert!(frame.contains("4 more models below ↓"), "{frame}");
     assert!(frame.contains("suffix-0:free"), "{frame}");
     picker.selected = 12;
     picker.toggle();
@@ -1155,11 +1158,17 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
             for candidate in &candidates {
                 if row.contains(&candidate.id) {
                     assert!(
-                        row.contains(&format!("{}  {}", candidate.nick, candidate.id)),
+                        row.contains("OpenRouter ID:"),
                         "Model ID outside selected detail: {row}"
                     );
                 }
             }
+            assert!(
+                !row.contains("✗ error")
+                    && !row.contains("✗ busy")
+                    && !row.contains("Enter Tick models first"),
+                "Unhelpful status or action: {row}"
+            );
             assert!(!row.contains("maker/m"), "Model ID outside detail: {row}");
         }
         for phrase in phrases {
@@ -1186,6 +1195,14 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
         ] {
             let mut buf = Buffer::empty(area);
             render_key_themed(&theme, area, &mut buf, 100, message, tone);
+            if mode == squad_tui::fx::ThemeMode::Mono {
+                assert!(
+                    buf.content
+                        .iter()
+                        .all(|c| !c.modifier.contains(ratatui::style::Modifier::REVERSED)),
+                    "Key screen must not resemble a selected row"
+                );
+            }
             check(
                 &buf,
                 &[
@@ -1194,7 +1211,7 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
                     "Enter Check key",
                     "Esc Quit",
                     "? Help",
-                    "Your key stays on this computer. Nothing is saved until you finish choosing models.",
+                    "Saved only after you choose models, where only you can read it:",
                 ],
             );
         }
@@ -1209,6 +1226,7 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
                 &[
                     estimate,
                     "No paid model is called unless you choose a.",
+                    "Change it: quit, then run SQUAD_DAILY_MAX_USD=5 squad (sets $5/day).",
                     "Enter/f Check free models",
                     "a Include paid models",
                     "Esc Back to key",
@@ -1257,7 +1275,7 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
                 check(&buf, &["Esc Quit", "? Help"]);
                 assert!(!text(&buf).contains("private/raw-model"), "{}", text(&buf));
                 if detail.contains("private/raw-model") {
-                    assert!(text(&buf).contains("error"), "{}", text(&buf));
+                    assert!(text(&buf).contains("no reason given"), "{}", text(&buf));
                 }
                 if let Some(status) = status {
                     check(&buf, &[status]);
@@ -1272,6 +1290,11 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
             Some("timed out"),
             Some("rate limited"),
             Some("provider error"),
+            Some("overloaded; wait a minute, then retry"),
+            Some("temporarily unavailable; wait a minute, then retry"),
+            Some("request rejected; choose another model"),
+            Some("bad response; retry"),
+            Some("OpenRouter gave no reason (code 502); retry"),
             Some("no access; needs credits"),
             Some("provider error; paid scan not approved"),
         ] {
@@ -1677,7 +1700,15 @@ fn crowded_later_check_keeps_each_reason_names_and_all_available_actions() {
             for (i, reason) in reasons.iter().enumerate() {
                 assert!(frame.contains(&format!("m{i}")), "{frame}");
                 assert!(
-                    frame.contains(squad_core::ping::FailureKind::from_detail(reason).short()),
+                    frame.contains(
+                        if squad_core::ping::FailureKind::from_detail(reason)
+                            == squad_core::ping::FailureKind::Other
+                        {
+                            "OpenRouter gave no reason"
+                        } else {
+                            squad_core::ping::FailureKind::from_detail(reason).short()
+                        }
+                    ),
                     "{frame}"
                 );
             }
@@ -1759,5 +1790,156 @@ fn picker_explains_one_member_and_uses_one_payment_summary_and_fixed_columns() {
             columns.iter().all(|c| *c == columns[0]),
             "{columns:?}: {frame}"
         );
+    }
+}
+
+#[test]
+fn paths_wrap_at_separators_and_unknown_codes_stay_distinct() {
+    use ratatui::{buffer::Buffer, layout::Rect};
+    use squad_core::ping::PingReport;
+    let path = "~/.config/squad/a-long-directory/settings.conf";
+    let wrapped = squad_tui::startup::wrap_path(path, 24);
+    assert_eq!(wrapped.replace('\n', ""), path);
+    assert!(wrapped.lines().all(|line| line.len() <= 24));
+    assert!(
+        wrapped
+            .lines()
+            .take(wrapped.lines().count() - 1)
+            .all(|line| line.ends_with('/'))
+    );
+    let models = [502, 500]
+        .map(|code| {
+            let mut r = answered(&format!("model{code}"), "private/model", true, true);
+            r.ok = false;
+            r.detail = squad_core::ping::failure_detail(Some(code), "");
+            r
+        })
+        .to_vec();
+    let mut buf = Buffer::empty(Rect::new(0, 0, 80, 24));
+    squad_tui::startup::render_ping_failure(
+        &PingReport {
+            models,
+            notice: None,
+        },
+        buf.area,
+        &mut buf,
+    );
+    for code in [500, 502] {
+        assert!(text(&buf).contains(&format!("OpenRouter gave no reason (code {code})")));
+    }
+}
+
+#[test]
+fn an_untried_paid_row_does_not_claim_that_free_requests_need_credits() {
+    let mut row = answered("paid", "maker/paid", false, false);
+    row.ok = false;
+    row.detail = "no access; needs credits".into();
+    assert_eq!(
+        row.explanation(),
+        "This paid model needs account credits. Add them at openrouter.ai/credits."
+    );
+    row.price_known = true;
+    row.detail = squad_core::ping::failure_detail(Some(402), "Insufficient credits");
+    assert!(!row.explanation().contains("free models"));
+    row.free = true;
+    assert!(row.explanation().contains("even for free models"));
+    row.free = false;
+    row.price_known = false;
+    row.detail = squad_core::ping::failure_detail(Some(402), "Negative account balance");
+    assert!(row.explanation().contains("free ones included"));
+    let picker = Picker::new(
+        vec![candidate("paid", "maker/paid", 0)],
+        squad_core::ping::PingReport {
+            models: vec![row],
+            notice: None,
+        },
+        true,
+    );
+    let mut buf = ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, 80, 24));
+    picker.render(buf.area, &mut buf);
+    let frame = text(&buf);
+    assert!(
+        frame.contains("None of the 1 model") && !frame.contains("None of the 0"),
+        "{frame}"
+    );
+    assert!(frame.contains("balance is negative"), "{frame}");
+}
+
+#[test]
+fn tiny_paid_prices_never_look_like_a_zero_charge() {
+    let mut c = candidate("paid", "maker/paid", 0);
+    c.free = false;
+    let models = vec![answered("paid", "maker/paid", false, true)];
+    let mut picker = Picker::new(
+        vec![c],
+        squad_core::ping::PingReport {
+            models,
+            notice: None,
+        },
+        false,
+    );
+    picker.reply_prices.insert("paid".into(), 0.00001);
+    picker.toggle();
+    let mut buf = ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, 80, 24));
+    picker.render(buf.area, &mut buf);
+    let frame = text(&buf);
+    assert!(frame.contains("under $0.001 per reply"), "{frame}");
+    assert!(frame.contains("Ticked replies: under $0.001;"), "{frame}");
+    assert!(!frame.contains("$0.000"), "{frame}");
+}
+
+#[test]
+fn wrapped_failure_reasons_keep_every_recovery_choice_visible() {
+    let reasons = [
+        "bad response",
+        "no access; needs credits: negative account balance",
+        "OpenRouter gave no reason (code 502); retry",
+        "budget/accounting refused",
+        "overloaded",
+        "connection failed",
+    ];
+    let mut models: Vec<_> = reasons
+        .iter()
+        .enumerate()
+        .map(|(i, reason)| {
+            let mut r = answered(&format!("m{i}"), "private/model", true, true);
+            r.ok = false;
+            r.detail = (*reason).into();
+            r
+        })
+        .collect();
+    models.extend([
+        answered("working", "private/working", true, true),
+        answered("judge", "private/judge", true, true),
+    ]);
+    for mode in [
+        squad_tui::fx::ThemeMode::Dark,
+        squad_tui::fx::ThemeMode::Light,
+        squad_tui::fx::ThemeMode::Mono,
+    ] {
+        let theme = squad_tui::theme::Theme::with_mode(squad_tui::fx::ColorTier::TrueColor, mode);
+        let mut buf = ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, 80, 24));
+        squad_tui::startup::render_ping_failure_themed(
+            &theme,
+            &squad_core::ping::PingReport {
+                models: models.clone(),
+                notice: None,
+            },
+            buf.area,
+            &mut buf,
+        );
+        let frame = text(&buf);
+        for choice in [
+            "> Enter/r  Retry the check",
+            "m        Choose different models",
+            "c        Continue without the failed ones",
+            "a        Add credits",
+            "q/Esc    Quit",
+        ] {
+            assert!(frame.contains(choice), "{choice}: {frame}");
+        }
+        for i in 0..reasons.len() {
+            assert!(frame.contains(&format!("m{i}")), "{frame}");
+        }
     }
 }

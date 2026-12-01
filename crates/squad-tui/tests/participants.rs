@@ -38,7 +38,7 @@ fn screen(w: u16, h: u16, scroll: usize) -> String {
         area,
         &mut buf,
     );
-    assert_eq!(rects.total_rows, if w >= 20 { 36 } else { 24 });
+    assert_eq!(rects.total_rows, if w >= 20 { 49 } else { 37 });
     assert_eq!(members[0].detail(), "provider/full-concrete-model-version");
     (0..h)
         .map(|y| {
@@ -132,11 +132,14 @@ fn protocol_models_keep_personas_distinct_exclude_judge_and_presence_is_idempote
 }
 
 #[test]
-fn six_members_fit_in_twelve_rows_with_identity_and_records() {
+fn six_members_fit_in_twelve_rows_before_the_first_contest() {
     let mut members = roster();
     members.truncate(6);
     for (i, member) in members.iter_mut().enumerate() {
         member.nick = format!("member{i}");
+        member.wins = 0;
+        member.losses = 0;
+        member.eliminated = false;
     }
     let palette = Palette::new(ColorTier::TrueColor);
     let mut buf = Buffer::empty(Rect::new(0, 0, 16, 17));
@@ -157,7 +160,9 @@ fn six_members_fit_in_twelve_rows_with_identity_and_records() {
         let activity = (0..16)
             .map(|x| buf[(x, y + 1)].symbol())
             .collect::<String>();
-        assert!(activity.contains("live W7 L2"));
+        assert!(
+            activity.contains("replying") && !activity.contains("W0") && !activity.contains("L0")
+        );
     }
     assert!(
         members[0]
@@ -172,7 +177,7 @@ fn wide_metrics_prefer_live_rate_then_usage_and_keep_compact_rail() {
     let mut members = roster();
     members.truncate(1);
     let palette = Palette::new(ColorTier::NoColor);
-    for (width, expected) in [(16, 2), (20, 3)] {
+    for (width, expected) in [(16, 3), (20, 4)] {
         let mut buf = Buffer::empty(Rect::new(0, 0, width, 6));
         let geometry = render(
             &ParticipantsView {
@@ -185,7 +190,7 @@ fn wide_metrics_prefer_live_rate_then_usage_and_keep_compact_rail() {
         );
         assert_eq!(geometry.total_rows, expected);
         if width == 20 {
-            let row: String = (0..width).map(|x| buf[(x, 2)].symbol()).collect();
+            let row: String = (0..width).map(|x| buf[(x, 3)].symbol()).collect();
             assert!(row.contains("24.5 tok/s · q2"));
         }
     }
@@ -193,7 +198,7 @@ fn wide_metrics_prefer_live_rate_then_usage_and_keep_compact_rail() {
     members[0].queue_depth = 0;
     members[0].tokens = None;
     let mut buf = Buffer::empty(Rect::new(0, 0, 20, 6));
-    render(
+    let geometry = render(
         &ParticipantsView {
             members: &members,
             palette: &palette,
@@ -202,6 +207,10 @@ fn wide_metrics_prefer_live_rate_then_usage_and_keep_compact_rail() {
         buf.area,
         &mut buf,
     );
-    let row: String = (0..20).map(|x| buf[(x, 2)].symbol()).collect();
-    assert!(row.contains("n/a tok · n/a"));
+    assert_eq!(
+        geometry.total_rows, 3,
+        "Unknown usage must not add a first-run metric row"
+    );
+    let frame: String = buf.content.iter().map(|c| c.symbol()).collect();
+    assert!(!frame.contains("n/a tok") && frame.contains("7 wins, 2 losses"));
 }

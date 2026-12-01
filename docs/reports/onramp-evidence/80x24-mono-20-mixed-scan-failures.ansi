@@ -1,14 +1,14 @@
-[1m┏[7m Model check needs attention [0;1m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+[1m┏ Model check needs attention ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃[0m 0 models answered; 10 did not.                                               [1m┃
 ┃[0m                                                                              [1m┃
-┃[0m [1mnot found: [0mOpenRouter has no model by this name any more.                    [1m┃
-┃[0m [2m  ernie, judge[0m                                                               [1m┃
-┃[0m [1mno access: [0mOpenRouter would not let your key use this model.                 [1m┃
-┃[0m [2m  super[0m                                                                      [1m┃
-┃[0m [1merror: [0mOpenRouter returned an error for this model.                          [1m┃
-┃[0m [2m  ultra, gemma, particle, flint, nano, gemma_26b[0m                             [1m┃
-┃[0m [1mbusy: [0mOpenRouter says this model is busy (rate limited) right now.           [1m┃
-┃[0m [2m  lightning[0m                                                                  [1m┃
+┃[0m [2mnot found (change model): the judge (ernie), ernie[0m                           [1m┃
+┃[0m [2mno access (change model): super[0m                                              [1m┃
+┃[0m [2munavailable now (wait, retry): ultra[0m                                         [1m┃
+┃[0m [2mrequest limit (wait, retry): lightning[0m                                       [1m┃
+┃[0m [2mrequest rejected (change model): gemma[0m                                       [1m┃
+┃[0m [2mtimed out (wait, retry): particle[0m                                            [1m┃
+┃[0m [2mmodel overloaded (wait, retry): flint[0m                                        [1m┃
+┃[0m [2mOpenRouter gave no reason (code 502) (retry): nano, gemma_26b[0m                [1m┃
 ┃[0m                                                                              [1m┃
 ┃[0m [1m> Enter/r  Retry the check[0m                                                   [1m┃
 ┃[0m   m        Choose different models                                           [1m┃

@@ -1,6 +1,4 @@
-[1m┏[7m Squad · Opening your room [0;1m━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃[0m [1m                                   SQUAD[0m                                     [1m┃
-┃[0m                                                                              [1m┃
+[1m┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃[0m [1mChecking that each model answers…[0;2m  10 of 10 · 0.1s[0m                           [1m┃
 ┃[0m                                                                              [1m┃
 ┃[0m [2mModel list is up to date.[0m                                                    [1m┃
@@ -14,8 +12,10 @@
 ┃[0m   [ ] [1mflint          FREE[0m [1m✓ [0manswered (checked 0 min ago)                     [1m┃
 ┃[0m   [ ] [1mnano           FREE[0m [1m✓ [0manswered (checked 0 min ago)                     [1m┃
 ┃[0m   [ ] [1mgemma_26b      FREE[0m [1m✓ [0manswered (checked 0 min ago)                     [1m┃
-┃[0m   [ ] [1mjudge          FREE[0m [1m✓ [0manswered (checked 0 min ago)                     [1m┃
+┃[0m   [ ] [1mjudge (ernie)  FREE[0m [1m✓ [0manswered (checked 0 min ago)                     [1m┃
 ┃[0m [2mFree models cost nothing. They may be busy or unavailable.                  [0m [1m┃
+┃[0m                                                                              [1m┃
+┃[0m                                                                              [1m┃
 ┃[0m                                                                              [1m┃
 ┃[0m                                                                              [1m┃
 ┃[0m                                                                              [1m┃

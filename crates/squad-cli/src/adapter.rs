@@ -578,7 +578,16 @@ impl Runtime {
                                         retryable: false,
                                     })?;
                             match action {
-                                squad_tui::startup::Recovery::Quit => return Ok((130, session_id)),
+                                squad_tui::startup::Recovery::Interrupted => {
+                                    return Ok((130, session_id));
+                                }
+                                squad_tui::startup::Recovery::Quit => {
+                                    drop(next);
+                                    println!(
+                                        "Your saved settings were kept. Run squad again when you are ready."
+                                    );
+                                    return Ok((0, session_id));
+                                }
                                 squad_tui::startup::Recovery::Continue => {
                                     config.agents.retain(|a| {
                                         report
@@ -617,7 +626,7 @@ impl Runtime {
                                         retryable: false,
                                     })?;
                                     let Some(saved) = saved else {
-                                        return Ok((130, session_id));
+                                        return Ok((crate::wizard::quit_exit_code(), session_id));
                                     };
                                     {
                                         options.env_file = Some(saved.path);
