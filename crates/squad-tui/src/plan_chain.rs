@@ -419,6 +419,7 @@ impl App {
         self.now_what.retry_save_requested = false;
     }
     pub fn restore_plan_chain_intent(&mut self) {
+        self.discard_stale_plan_menu();
         let message_id = match self.now_what.pending_request.as_ref() {
             Some(Request::FreshMessage { input, .. }) => input.message_id,
             Some(Request::FollowupStart { request_id, .. }) => {

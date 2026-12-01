@@ -496,6 +496,8 @@ fn resumed_result_does_not_cover_newer_ordinary_work_but_retains_patch_reply_ide
         a.now_what.result = Some(r);
         a.persist_plan_chains().unwrap();
         let mut resumed = app();
+        // The real adapter loads preferences before the room snapshot arrives.
+        resumed.configure_guidance(dir.path(), None);
         resumed
             .session
             .snapshot
@@ -503,7 +505,7 @@ fn resumed_result_does_not_cover_newer_ordinary_work_but_retains_patch_reply_ide
             .push(saved_followups::committed(EnvelopePayload::UserMessage(
                 newest,
             )));
-        resumed.configure_guidance(dir.path(), None);
+        resumed.restore_plan_chain_intent();
         assert_eq!(resumed.now_what.result.is_some(), same_reply);
         assert_eq!(
             resumed.now_what.chains.len(),
