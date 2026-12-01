@@ -15,6 +15,7 @@ pub(crate) struct ResolutionPersistence {
 impl ResolutionPersistence {
     pub fn new(store: Store, max: i64) -> squad_store::Result<Self> {
         store.call(|db| { db.execute_batch("CREATE TABLE IF NOT EXISTS startup_resolution (id INTEGER PRIMARY KEY CHECK(id=1), snapshot_json TEXT NOT NULL CHECK(json_valid(snapshot_json))) STRICT")?; Ok(()) })?;
+        settle_orphaned_probes(&store)?;
         Ok(Self {
             store,
             max,
@@ -22,8 +23,26 @@ impl ResolutionPersistence {
         })
     }
 }
-// Dropping a scan drops its ledger too. Only unfinished calls without a
-// generation ID settle at zero; completed unknown receipts keep their hold.
+// All ping timeouts are at most 60 seconds; identity probes are bounded at
+// 90 seconds. A two-minute grace avoids touching another live scan's requests.
+fn settle_orphaned_probes(store: &Store) -> squad_store::Result<()> {
+    store.call(|db| {
+        let tx=db.transaction()?;
+        let cutoff=(chrono::Utc::now()-chrono::Duration::seconds(120)).to_rfc3339();
+        let mut q=tx.prepare("SELECT a.work_id,a.attempt,a.day,r.amount_micros FROM attempts a JOIN reservations r ON r.work_id=a.work_id AND r.attempt=a.attempt WHERE a.unresolved=1 AND a.provider_request_id IS NULL AND a.context_id=('probe:' || a.target) AND julianday(a.started_at)<julianday(?)")?;
+        let rows=q.query_map([cutoff],|r|Ok((r.get::<_,String>(0)?,r.get::<_,u32>(1)?,r.get::<_,String>(2)?,r.get::<_,i64>(3)?)))?.collect::<Result<Vec<_>,_>>()?;
+        drop(q);
+        for (id,attempt,day,amount) in rows {
+            tx.execute("UPDATE spend_daily SET reserved_micros=reserved_micros-?,spent_micros=spent_micros+?,unknown_calls=unknown_calls-1 WHERE day=?",params![amount,amount,day])?;
+            tx.execute("DELETE FROM reservations WHERE work_id=? AND attempt=?",params![id,attempt])?;
+            tx.execute("UPDATE attempts SET ended_at=COALESCE(ended_at,?),outcome='cancelled',reported_cost_micros=?,unresolved=0 WHERE work_id=? AND attempt=?",params![chrono::Utc::now().to_rfc3339(),amount,id,attempt])?;
+        }
+        tx.commit()?;
+        Ok(())
+    })
+}
+// Missing receipts are charged conservatively: the provider may have billed
+// a non-streaming request even when cancellation prevented receipt delivery.
 impl Drop for ResolutionPersistence {
     fn drop(&mut self) {
         let ids = self
@@ -39,9 +58,9 @@ impl Drop for ResolutionPersistence {
                 drop(query);
                 for attempt in attempts {
                     let (day, amount): (String,i64) = tx.query_row("SELECT day,amount_micros FROM reservations WHERE work_id=? AND attempt=?", params![id,attempt], |r| Ok((r.get(0)?,r.get(1)?)))?;
-                    tx.execute("UPDATE spend_daily SET reserved_micros=reserved_micros-?,unknown_calls=unknown_calls-1 WHERE day=?",params![amount,day])?;
+                    tx.execute("UPDATE spend_daily SET reserved_micros=reserved_micros-?,spent_micros=spent_micros+?,unknown_calls=unknown_calls-1 WHERE day=?",params![amount,amount,day])?;
                     tx.execute("DELETE FROM reservations WHERE work_id=? AND attempt=?",params![id,attempt])?;
-                    tx.execute("UPDATE attempts SET outcome='cancelled',ended_at=?,reported_cost_micros=0,unresolved=0 WHERE work_id=? AND attempt=?",params![chrono::Utc::now().to_rfc3339(),id,attempt])?;
+                    tx.execute("UPDATE attempts SET outcome='cancelled',ended_at=?,reported_cost_micros=?,unresolved=0 WHERE work_id=? AND attempt=?",params![chrono::Utc::now().to_rfc3339(),amount,id,attempt])?;
                 }
             }
             tx.commit()?;
@@ -199,7 +218,11 @@ impl ResolutionStore for ResolutionPersistence {
             let tx=db.transaction()?;
             let (day,old,unknown):(String,Option<i64>,bool)=tx.query_row("SELECT day,reported_cost_micros,unresolved FROM attempts WHERE work_id=? AND attempt=?",params![id.to_string(),attempt],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?)))?;
             let usage=probe.usage.as_ref().and_then(squad_agents::accounting::known_usage);
-            let cost=usage.as_ref().and_then(|u|u.cost_usd).or_else(|| (probe.error.is_some() && probe.generation_id.is_none()).then_some(0.0)).map(squad_store::accounting::reported_micros).transpose().map_err(|_|StoreError::Unavailable)?;
+            let reserved: i64 = tx.query_row("SELECT amount_micros FROM reservations WHERE work_id=? AND attempt=?",params![id.to_string(),attempt],|r|r.get(0)).optional()?.unwrap_or(old.unwrap_or(0));
+            let reported=usage.as_ref().and_then(|u|u.cost_usd).map(squad_store::accounting::reported_micros).transpose().map_err(|_|StoreError::Unavailable)?;
+            let cost=reported.or_else(|| probe.generation_id.is_none().then_some(
+                if probe.error.as_deref()==Some("OpenRouter transport: RequestNotSent") {0} else {reserved}
+            ));
             if let Some(cost)=cost {
                 let reservation = format!("startup:{id}:{attempt}");
                 let reserve: i64 = tx.query_row("SELECT amount_micros FROM reservations WHERE reservation_id=?",[&reservation],|r|r.get(0)).optional()?.unwrap_or(0);

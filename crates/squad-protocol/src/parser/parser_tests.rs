@@ -336,7 +336,7 @@ fn decision_table_boundaries() {
     for (raw, expected) in [
         (
             "@all $debate Question",
-            "$debate needs at least two candidates.",
+            "$debate needs at least two candidates. Use /models to add members; a judged debate also needs a separate judge.",
         ),
         (
             "@all $grill Question",
@@ -349,7 +349,7 @@ fn decision_table_boundaries() {
         ("@grok $grill", "$grill needs at least one griller."),
         (
             "@grok @grok $debate",
-            "$debate requires exactly two distinct debaters.",
+            "$debate requires exactly two distinct debaters. Use /models to add members; a judged debate also needs a separate judge.",
         ),
         (
             "$survey Question",

@@ -385,18 +385,7 @@ pub async fn run(
             .or_else(|| catalog.candidates.first())
             .map(|c| c.model_id.clone())
             .ok_or("No free models available; retry catalog update.")?;
-        if !reuse_session {
-            if scan_session.is_none() {
-                scan_session = Some(
-                    crate::sessions::select(&scan.data_dir, None, true).map_err(|e| e.message)?,
-                );
-            }
-            scan.data_dir = scan_session
-                .as_ref()
-                .expect("scan session")
-                .data_dir
-                .clone();
-        }
+        prepare_scan_session(&mut scan, &mut scan_session, reuse_session)?;
         scan.agents = candidates
             .iter()
             .filter(|c| !c.hidden && (include_paid || c.free))
@@ -527,6 +516,25 @@ pub async fn run(
             }
         }
     }
+}
+
+fn prepare_scan_session(
+    scan: &mut SquadConfig,
+    scan_session: &mut Option<crate::sessions::Session>,
+    reuse_session: bool,
+) -> Result<(), String> {
+    if !reuse_session {
+        if scan_session.is_none() {
+            *scan_session =
+                Some(crate::sessions::select(&scan.data_dir, None, true).map_err(|e| e.message)?);
+        }
+        scan.data_dir = scan_session
+            .as_ref()
+            .expect("scan session")
+            .data_dir
+            .clone();
+    }
+    Ok(())
 }
 
 fn accepted_scan_config(
@@ -706,6 +714,33 @@ mod tests {
         assert_eq!(scan.defaults.rounds, 3);
         assert_eq!(scan.budget.daily_max_usd, 0.0);
         assert_eq!(scan.openrouter_base_url, existing.openrouter_base_url);
+    }
+
+    #[test]
+    fn setup_after_session_migration_scans_in_the_session_it_will_open() {
+        let root = tempfile::tempdir().unwrap();
+        let legacy = squad_store::Store::open(root.path().join("squad.db")).unwrap();
+        drop(legacy);
+        let migrated = crate::sessions::select(root.path(), None, true).unwrap();
+        assert!(migrated.data_dir.join("squad.db").is_file());
+        assert!(!root.path().join("squad.db").exists());
+        let options = LoadOptions {
+            env_file: Some("/dev/null".into()),
+            data_dir: Some(root.path().into()),
+            working_dir: root.path().into(),
+            config_dir: None,
+            default_data_dir: root.path().into(),
+        };
+        let env = BTreeMap::from([("OPENROUTER_API_KEY".into(), "synthetic".into())]);
+        let mut scan = accepted_scan_config(&options, &env, None).unwrap();
+        let mut session = None;
+        prepare_scan_session(&mut scan, &mut session, false).unwrap();
+        assert_eq!(scan.data_dir, session.as_ref().unwrap().data_dir);
+        assert_ne!(scan.data_dir, root.path());
+        assert!(!root.path().join("squad.db").exists());
+        let first = scan.data_dir.clone();
+        prepare_scan_session(&mut scan, &mut session, false).unwrap();
+        assert_eq!(scan.data_dir, first);
     }
 
     #[tokio::test]

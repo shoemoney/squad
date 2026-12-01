@@ -627,9 +627,11 @@ impl Runtime {
                 message: format!("Terminal application failed: {error}"),
                 retryable: false,
             });
+            let exit_deadline = squad_tui::terminal::exit_deadline(None);
             let shutdown = tokio::time::timeout(std::time::Duration::from_secs(2), room.shutdown())
                 .await
                 .unwrap_or(Ok(()));
+            drop(exit_deadline);
             match result {
                 Ok((picker, final_session, final_config)) => {
                     config = final_config;

@@ -82,7 +82,7 @@ async fn shipped_free_config_reaches_a_verdict_for_every_member_pair() {
 async fn exercise(mut cfg: config::SquadConfig, server: MockServer, all_pairs: bool) {
     cfg.openrouter_base_url = format!("{}/api/v1/", server.uri());
     assert_eq!(cfg.budget.daily_max_usd, 0.0);
-    let data=cfg.agents.iter().map(|a| a.model.clone()).chain(std::iter::once(cfg.judge.model.clone())).collect::<std::collections::BTreeSet<_>>().into_iter().map(|model|json!({"id":model,"name":"Free fixture","context_length":100000,"top_provider":{"max_completion_tokens":4096},"supported_parameters":["response_format","structured_outputs"],"pricing":{"prompt":"0","completion":"0","request":"0"}})).collect::<Vec<_>>();
+    let data=cfg.agents.iter().map(|a| a.model.clone()).chain((cfg.judge.model != "fixture/missing").then(||cfg.judge.model.clone())).collect::<std::collections::BTreeSet<_>>().into_iter().map(|model|json!({"id":model,"name":"Free fixture","context_length":100000,"top_provider":{"max_completion_tokens":4096},"supported_parameters":["response_format","structured_outputs"],"pricing":{"prompt":"0","completion":"0","request":"0"}})).collect::<Vec<_>>();
     Mock::given(method("GET"))
         .and(path("/api/v1/models"))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({"data":data})))
@@ -93,7 +93,12 @@ async fn exercise(mut cfg: config::SquadConfig, server: MockServer, all_pairs: b
         .respond_with(FreeAnswers)
         .mount(&server)
         .await;
-    let room = squad_core::RoomHandle::open(cfg.clone(), "main", OpenMode::Interactive)
+    let mode = if cfg.judge.model == "fixture/missing" {
+        OpenMode::OneShot
+    } else {
+        OpenMode::Interactive
+    };
+    let room = squad_core::RoomHandle::open(cfg.clone(), "main", mode)
         .await
         .unwrap();
     let db = rusqlite::Connection::open(cfg.data_dir.join("squad.db")).unwrap();
@@ -117,7 +122,9 @@ async fn exercise(mut cfg: config::SquadConfig, server: MockServer, all_pairs: b
                         .unwrap(),
                 )
                 .await;
-            if cfg.judge.conflict_fallbacks.is_empty() && cfg.judge.model == a.model {
+            if cfg.judge.conflict_fallbacks.is_empty()
+                && (cfg.judge.model == a.model || cfg.judge.model == "fixture/missing")
+            {
                 let rendered = format!("{receipt:?}");
                 assert!(rendered.contains("A debate needs a judge that is not debating. Add a third model with /models."), "{rendered}");
                 room.shutdown().await.unwrap();
@@ -252,6 +259,17 @@ async fn wizard_two_member_roster_reaches_verdict_with_unticked_judge() {
             .unwrap();
             if count == 1 {
                 assert_eq!(cfg.agents.len(), 1);
+                let ctx = parser::ParseContext {
+                    roster: cfg.agents.iter().map(|a| a.nick.clone()).collect(),
+                    ..Default::default()
+                };
+                let error = parse(
+                    "@m0 $debate Compare designs @judge",
+                    &Default::default(),
+                    &ctx,
+                )
+                .unwrap_err();
+                assert!(error.to_string().contains("/models"), "{error}");
                 continue;
             }
             if count == 2 {
@@ -259,6 +277,9 @@ async fn wizard_two_member_roster_reaches_verdict_with_unticked_judge() {
                 missing.data_dir = root.path().join("missing-judge");
                 missing.judge.model = missing.agents[0].model.clone();
                 missing.judge.conflict_fallbacks.clear();
+                exercise(missing.clone(), MockServer::start().await, false).await;
+                missing.data_dir = root.path().join("offline-judge");
+                missing.judge.model = "fixture/missing".into();
                 exercise(missing, MockServer::start().await, false).await;
             }
             exercise(cfg, server, false).await;

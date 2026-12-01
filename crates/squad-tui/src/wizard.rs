@@ -30,7 +30,7 @@ impl Picker {
         let results: Vec<_> = candidates
             .iter_mut()
             .map(|c| {
-                let r = report
+                let mut r = report
                     .models
                     .iter()
                     .find(|r| r.nick == c.nick)
@@ -51,18 +51,21 @@ impl Picker {
                 if r.price_known {
                     c.free = r.free;
                 }
+                if !r.price_known && r.ok {
+                    r.detail = "Price is unconfirmed; retry scan.".into();
+                }
                 r
             })
             .collect();
         let available = results
             .iter()
-            .filter(|r| r.ok && (!free_only || r.free))
+            .filter(|r| r.price_known && r.ok && (!free_only || r.free))
             .count();
         let mut remaining = 12;
         let checked = results
             .iter()
             .map(|r| {
-                let choose = remaining > 0 && r.ok && (!free_only || r.free);
+                let choose = remaining > 0 && r.price_known && r.ok && (!free_only || r.free);
                 if choose {
                     remaining -= 1;
                 }
@@ -88,7 +91,11 @@ impl Picker {
     }
     pub fn toggle(&mut self) {
         if let Some(result) = self.results.get(self.selected) {
-            if result.ok || result.detail.starts_with("rate limited") {
+            if !result.price_known {
+                self.message = "Price is unconfirmed; retry scan.".into();
+            } else if (result.ok || result.detail.starts_with("rate limited"))
+                && (!self.free_only || result.free)
+            {
                 self.checked[self.selected] = !self.checked[self.selected];
                 self.message.clear();
             } else {
@@ -98,7 +105,11 @@ impl Picker {
         }
     }
     pub fn select_free(&mut self) {
-        let available = self.results.iter().filter(|r| r.free && r.ok).count();
+        let available = self
+            .results
+            .iter()
+            .filter(|r| r.price_known && r.free && r.ok)
+            .count();
         self.message = if available > 12 {
             format!(
                 "12 selected; {} more available. Scroll to choose.",
@@ -109,7 +120,7 @@ impl Picker {
         };
         let mut remaining = 12;
         for (checked, result) in self.checked.iter_mut().zip(&self.results) {
-            *checked = remaining > 0 && result.free && result.ok;
+            *checked = remaining > 0 && result.price_known && result.free && result.ok;
             if *checked {
                 remaining -= 1;
             }

@@ -25,6 +25,9 @@ Read these if you are coming from 0.6.0.
 
 ### Fixed in this release from 0.6.0
 
+- A failed paid model check may count a fraction of a cent against the day's budget. If the provider may have received the request but supplies no receipt, Squad counts the reserved estimate. Connection failures before sending cost zero. Interrupted scans recover old unfinished holds on the next start instead of leaving money reserved for the day.
+- Empty startup sessions can be removed during a forced exit while their owner is still alive. Error shutdowns also keep an emergency deadline after the terminal has been restored.
+- Models with unconfirmed prices start unticked, even when model checks are disabled and the catalog hints that they are free. Retry the scan to confirm their price.
 - Setup uses a working unticked model to judge debates when one is available, without adding it to the room. If no model outside the debate can judge, Squad explains that you need a third model and points to /models.
 
 - **The vanished-terminal problem (the 0.6.0 known issue) is fixed.** When a terminal closes, hangs up, or a terminating signal arrives, Squad now exits promptly, even in the middle of a stalled shutdown, restores the terminal, keeps unfinished replies recoverable and no longer burns a CPU core. Only a truly disconnected terminal takes that exit path: an ordinary error in the room now shows its message instead of quietly exiting as if the terminal had gone. A slow ordinary quit or model-picker switch still succeeds after its shutdown deadline, and a stalled quit restores the terminal, prints a resume hint and exits successfully.
