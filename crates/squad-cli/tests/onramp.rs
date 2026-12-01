@@ -1237,7 +1237,7 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
                 "not found",
                 "rate limited",
                 "timed out",
-                "provider error",
+                "provider error referencing private/raw-model:free",
             ] {
                 let mut screen = squad_tui::startup::StartupScreen::for_setup(&cfg);
                 screen.set_catalog_status(status.map(str::to_owned));
@@ -1255,6 +1255,10 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
                 let mut buf = Buffer::empty(area);
                 screen.render(area, &mut buf, std::time::Duration::ZERO);
                 check(&buf, &["Esc Quit", "? Help"]);
+                assert!(!text(&buf).contains("private/raw-model"), "{}", text(&buf));
+                if detail.contains("private/raw-model") {
+                    assert!(text(&buf).contains("error"), "{}", text(&buf));
+                }
                 if let Some(status) = status {
                     check(&buf, &[status]);
                 }

@@ -12,7 +12,7 @@ expression: terminal.backend()
 "┃                                                                                        ┃"
 "┃   [ ] claude              · waiting for an answer                                      ┃"
 "┃   [ ] openai         PAID ✓ answered                                                   ┃"
-"┃   [ ] judge               ✗ Probe dispatch refused                                     ┃"
+"┃   [ ] judge               ✗ error                                                      ┃"
 "┃                                                                                        ┃"
 "┃                                                                                        ┃"
 "┃                                                                                        ┃"

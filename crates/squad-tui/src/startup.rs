@@ -285,12 +285,8 @@ impl StartupScreen {
                 }
                 Some(Err(reason)) => {
                     let kind = squad_core::ping::FailureKind::from_detail(reason);
-                    // A known kind has a short word; anything else shows what the provider said.
-                    let said = if kind == squad_core::ping::FailureKind::Other {
-                        clip(reason, room)
-                    } else {
-                        kind.short().to_owned()
-                    };
+                    // Provider errors can contain raw model IDs. Keep row summaries human-facing.
+                    let said = kind.short().to_owned();
                     ("✗", theme.error(), said, theme.error())
                 }
                 None => (

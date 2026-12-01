@@ -79,10 +79,12 @@ class Provider:
                          'model': model, 'mode': owner.mode}
                 owner.requests.append(stamp)
                 status, content_type, data = 200, 'application/json', b''
-                if ping: time.sleep(owner.delay)
+                if ping:
+                    time.sleep(8.0 if owner.mode == 'scan-error-progress' and 'lightning' in model else owner.delay)
                 error = None
                 if self.path.endswith('/key') and (owner.mode == 'bad' or BAD_KEY in self.headers.get('Authorization', '')):
                     error = 401
+                if ping and owner.mode == 'scan-error-progress' and 'lightning' not in model: error = 500
                 if ping and owner.mode == 'all-fail': error = 404
                 if ping and owner.mode == 'scan-credits': error = 402
                 if ping and owner.mode == 'scan-mixed-fail':
@@ -536,6 +538,10 @@ def matrix(c, size, theme, full):
                 c.send('Enter'); c.room(); c.shot('07-paid-default-room')
         except TimeoutError:
             c.shot(name, False, 'Picker not reached after scan.')
+    p.mode = 'scan-error-progress'
+    c.launch(size, theme); c.key_step(); c.submit()
+    text = c.wait(lambda t: 'Asking each model' in t and 'error' in t, stable=True)
+    c.shot('22-scan-errors', ':free' not in text and 'Retry' not in text)
     if full:
         p.mode = 'paid-only'
         c.launch(size, theme); c.key_step()
