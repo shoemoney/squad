@@ -12,7 +12,13 @@ use squad_protocol::{RecoveryAction, RecoveryDecision, constants};
 
 pub fn decision(app: &App) -> Option<&RecoveryDecision> {
     let error = app.session.error_payload.as_ref()?;
-    if error.work_id.is_some() || error.contest_id.is_some() {
+    if error.work_id.is_some()
+        || (error.contest_id.is_some()
+            && error
+                .recovery
+                .as_ref()
+                .is_none_or(|r| r.details["preStart"] != true))
+    {
         return None;
     }
     error.recovery.as_ref()

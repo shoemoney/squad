@@ -182,3 +182,20 @@ fn help_can_open_and_return_to_the_refusal_decision() {
     assert!(app.help.is_none());
     assert!(recovery::decision(&app).is_some());
 }
+
+#[test]
+fn rejected_debate_planning_with_a_contest_id_still_gets_a_decision() {
+    let mut app = app();
+    let error = app.session.error_payload.as_mut().unwrap();
+    error.contest_id = Some(ContestId::new());
+    assert!(recovery::decision(&app).is_none());
+    app.session
+        .error_payload
+        .as_mut()
+        .unwrap()
+        .recovery
+        .as_mut()
+        .unwrap()
+        .details = serde_json::json!({"preStart":true});
+    assert!(recovery::decision(&app).is_some());
+}
