@@ -249,7 +249,8 @@ async fn tournament_happy_path_is_blind_private_and_exactly_once() {
             assert!(body["max_tokens"].as_u64().unwrap() >= 8192);
             if task.contains("entering round 2") {
                 assert!(
-                    task.contains("Your previous result and critiques (data)"),
+                    task.contains("<previous-result-data>")
+                        && task.contains("</previous-result-data>"),
                     "{task}"
                 );
             }
@@ -1557,4 +1558,186 @@ async fn entry_admission_bound_covers_the_question_in_history_and_current_task()
     }
     assert_eq!(entries, 3);
     room.shutdown().await.unwrap();
+}
+
+#[derive(Clone, Copy, Debug)]
+enum ReminderCase {
+    NonAnswer,
+    SlowFirst,
+    Refused,
+    ProviderFailure,
+}
+#[derive(Clone)]
+struct ReminderAnswers {
+    db: std::path::PathBuf,
+    case: ReminderCase,
+}
+impl Respond for ReminderAnswers {
+    fn respond(&self, request: &HttpRequest) -> ResponseTemplate {
+        let body: serde_json::Value = serde_json::from_slice(&request.body).unwrap();
+        let task = body["messages"].as_array().unwrap().last().unwrap()["content"]
+            .as_str()
+            .unwrap();
+        if !task.starts_with("Tournament entry task: round 2.") {
+            return Answers.respond(request);
+        }
+        let reminder = task.contains("an acknowledgement is not an answer");
+        let db = rusqlite::Connection::open(&self.db).unwrap();
+        let model = body["model"].as_str().unwrap();
+        if !reminder {
+            match self.case {
+                ReminderCase::SlowFirst => {
+                    // Reproduce the durable state of a call that consumed 250 s
+                    // of its 300 s deadline, without a wall-clock sleep.
+                    let now = chrono::Utc::now();
+                    db.execute("UPDATE work SET execution_deadline=? WHERE round=2 AND kind='reply' AND work_id IN (SELECT work_id FROM attempts WHERE model=?)", rusqlite::params![(now + chrono::Duration::seconds(50)).to_rfc3339(), model]).unwrap();
+                    db.execute("UPDATE attempts SET started_at=? WHERE model=? AND work_id IN (SELECT work_id FROM work WHERE round=2 AND kind='reply')", rusqlite::params![(now - chrono::Duration::seconds(250)).to_rfc3339(), model]).unwrap();
+                }
+                ReminderCase::Refused => {
+                    // Missing prices must refuse admission before a second call.
+                    db.execute("DELETE FROM catalog WHERE slug=?", [model])
+                        .unwrap();
+                    // The first answer completed, but its old deadline expired
+                    // while handing off. Refusal must still allow the fallback.
+                    db.execute("UPDATE work SET execution_deadline=? WHERE round=2 AND kind='reply' AND work_id IN (SELECT work_id FROM attempts WHERE model=?)", rusqlite::params![(chrono::Utc::now() - chrono::Duration::seconds(1)).to_rfc3339(), model]).unwrap();
+                }
+                _ => {}
+            }
+            return streaming("Noted.", "stop");
+        }
+        if matches!(self.case, ReminderCase::SlowFirst) {
+            let deadline: String = db.query_row("SELECT execution_deadline FROM work WHERE round=2 AND kind='reply' AND work_id IN (SELECT work_id FROM attempts WHERE model=? AND attempt=2)", [model], |r| r.get(0)).unwrap();
+            let deadline = chrono::DateTime::parse_from_rfc3339(&deadline).unwrap();
+            assert!(
+                deadline.with_timezone(&chrono::Utc)
+                    > chrono::Utc::now() + chrono::Duration::seconds(290)
+            );
+        }
+        if matches!(self.case, ReminderCase::ProviderFailure) {
+            ResponseTemplate::new(400)
+        } else {
+            streaming("Noted.", "stop")
+        }
+    }
+}
+async fn check_real_router_reminder(case: ReminderCase) {
+    let f = Fixture::new().await;
+    Mock::given(method("POST"))
+        .and(path("/api/v1/chat/completions"))
+        .respond_with(ReminderAnswers {
+            db: f.config.data_dir.join("squad.db"),
+            case,
+        })
+        .with_priority(1)
+        .mount(&f.fake.server)
+        .await;
+    let room = f.open(OpenMode::Interactive).await;
+    let started = tokio::time::Instant::now();
+    assert!(matches!(
+        room.submit(request(
+            &f.config,
+            "@member0 @member1 @member2 $tournament Design a bridge"
+        ))
+        .await,
+        RequestResult::Accepted { .. }
+    ));
+    f.wait(|| f.count("tournament.champion") == 1).await;
+    assert!(
+        started.elapsed() < Duration::from_millis(constants::WORK_LEASE_MS),
+        "reminder stalled until lease recovery: {case:?}"
+    );
+    let db = f.db();
+    let expected_calls = if matches!(case, ReminderCase::Refused) {
+        1
+    } else {
+        2
+    };
+    let mut q = db
+        .prepare("SELECT work_id,attempt,status FROM work WHERE kind='reply' AND round=2")
+        .unwrap();
+    let rows = q
+        .query_map([], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, i64>(1)?,
+                r.get::<_, String>(2)?,
+            ))
+        })
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+    assert_eq!(rows.len(), 2);
+    for (work, attempt, status) in rows {
+        assert_eq!(attempt, expected_calls);
+        assert_eq!(status, "completed");
+        let (calls, spent): (i64, i64) = db
+            .query_row(
+                "SELECT COUNT(*),SUM(reported_cost_micros) FROM attempts WHERE work_id=?",
+                [work],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(calls, expected_calls);
+        let billed_calls = if matches!(case, ReminderCase::ProviderFailure) {
+            1
+        } else {
+            expected_calls
+        };
+        assert_eq!(
+            spent,
+            billed_calls * 45,
+            "both provider calls settle exactly once"
+        );
+    }
+    assert_eq!(
+        db.query_row(
+            "SELECT COUNT(*) FROM work WHERE status='running'",
+            [],
+            |r| r.get::<_, i64>(0)
+        )
+        .unwrap(),
+        0
+    );
+    let transcript = room.export(ExportScope::Room, None).await.unwrap();
+    assert_eq!(
+        transcript.matches("Did not answer: Noted.").count(),
+        2,
+        "{transcript}"
+    );
+    let calls = f.fake.captured_bodies().await;
+    let reminders = calls
+        .iter()
+        .filter(|body| {
+            body["messages"].as_array().unwrap().last().unwrap()["content"]
+                .as_str()
+                .unwrap()
+                .contains("an acknowledgement is not an answer")
+        })
+        .count();
+    assert_eq!(
+        reminders,
+        if matches!(case, ReminderCase::Refused) {
+            0
+        } else {
+            2
+        }
+    );
+    f.assert_ledger();
+    room.shutdown().await.unwrap();
+}
+#[tokio::test]
+async fn real_router_reminds_non_answers_without_lease_stall_and_counts_both_calls() {
+    check_real_router_reminder(ReminderCase::NonAnswer).await;
+}
+#[tokio::test]
+async fn real_router_refreshes_the_deadline_after_a_slow_first_answer() {
+    check_real_router_reminder(ReminderCase::SlowFirst).await;
+}
+#[tokio::test]
+async fn real_router_keeps_the_first_answer_when_reminder_admission_is_refused() {
+    check_real_router_reminder(ReminderCase::Refused).await;
+}
+#[tokio::test]
+async fn real_router_keeps_the_first_answer_when_reminder_provider_fails() {
+    check_real_router_reminder(ReminderCase::ProviderFailure).await;
 }

@@ -13,11 +13,7 @@ pub fn entry(
         entrant,
         outcome: DebateTurnOutcome::Completed {
             content: {
-                let text = if is_acknowledgement(&output.content) {
-                    format!("Did not answer: {}", output.content)
-                } else {
-                    output.content
-                };
+                let text = output.content;
                 if output.finish_reason == FinishReason::Length {
                     format!("Cut off by output limit: {text}")
                 } else {

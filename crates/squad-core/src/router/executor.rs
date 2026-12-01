@@ -202,11 +202,22 @@ pub fn start(
     store.commit(id, serde_json::to_string(&owner)?, squad_store::commit::digest(&(work_id, attempt, fence))?, move |tx, group| {
         let epoch: i64 = tx.query_row("SELECT epoch FROM room_meta", [], |r| r.get(0))?;
         let mut record = squad_store::work::record(tx, work_id)?.ok_or(StoreError::Unavailable)?;
+        // A completed tournament answer needs time to request its one reminder
+        // and to commit the retained answer even if reminder admission is refused.
+        // Extend before checking the old execution deadline; lease, owner, epoch
+        // and fence checks still apply, and a failed check rolls this back.
+        let reminder = attempt == 2 && record.attempt == 1
+            && tx.query_row("SELECT EXISTS(SELECT 1 FROM work w JOIN attempts a ON a.work_id=w.work_id AND a.attempt=1 WHERE w.work_id=? AND w.kind='reply' AND w.contest_id IS NOT NULL AND w.round IS NOT NULL AND a.ended_at IS NOT NULL AND a.outcome='completed')", [work_id.to_string()], |r| r.get::<_, bool>(0))?;
+        if reminder {
+            record.deadline = Some(group.accepted_at + chrono::Duration::milliseconds(constants::TOTAL_TIMEOUT_MS as i64));
+            tx.execute("UPDATE work SET execution_deadline=? WHERE work_id=?", params![record.deadline.map(|d| d.to_rfc3339()), work_id.to_string()])?;
+        }
         let mut work = squad_store::work::check_fence(tx, work_id, &owner, record.attempt, fence, epoch as u64, group.accepted_at)?;
+        let original_attempt = work.attempt;
         if attempt != work.attempt {
-            // Only ordinary transport retries can advance through this operation.
+            // Completed replies may advance only for the single tournament reminder.
             let prior_ended: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE work_id=? AND attempt=? AND ended_at IS NOT NULL AND outcome='failed')", params![work_id.to_string(), work.attempt], |r| r.get(0))?;
-            if work.kind != WorkKind::Reply || attempt != work.attempt + 1 || attempt > u32::from(constants::REPLY_ATTEMPTS) || !prior_ended {
+            if work.kind != WorkKind::Reply || attempt != work.attempt + 1 || attempt > u32::from(constants::REPLY_ATTEMPTS) || !(prior_ended || reminder) {
                 return Err(StoreError::Domain(ErrorCode::STALE_WORK_ATTEMPT, "Unauthorized attempt"));
             }
             tx.execute("UPDATE work SET attempt=? WHERE work_id=?", params![attempt, work_id.to_string()])?;
@@ -227,7 +238,12 @@ pub fn start(
                 let text = refusal.to_string();
                 let mut failure = error(code, text);
                 failure.work_id = Some(work_id);
-                terminal(tx, group, id, &grant.work, failure.clone())?;
+                if reminder {
+                    // Admission failed before a call. Keep the first completed answer runnable.
+                    tx.execute("UPDATE work SET attempt=? WHERE work_id=?", params![original_attempt, work_id.to_string()])?;
+                } else {
+                    terminal(tx, group, id, &grant.work, failure.clone())?;
+                }
                 Ok(RequestResult::Rejected { request_id: id, error: failure })
             },
             Err(e) => Err(e),

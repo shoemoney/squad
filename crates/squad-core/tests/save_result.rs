@@ -114,7 +114,7 @@ fn tournament_summary_includes_the_champions_final_answer_or_non_answer_label() 
 }
 
 #[test]
-fn retained_shrunken_future_work_champion_is_labelled() {
+fn accepted_champion_text_is_not_reclassified_at_export() {
     let previous = "Deliver a milestone with acceptance criteria and verification. ".repeat(100);
     let answer = format!(
         "Received. I will revise the plan when the next prompt arrives. {}",
@@ -125,11 +125,22 @@ fn retained_shrunken_future_work_champion_is_labelled() {
     );
     let saved = result::render(&source, ContestKind::Tournament, &ResultMeta::default());
     assert!(
-        saved.contains("Champion's final answer: Did not answer:"),
+        !saved.contains("Champion's final answer: Did not answer:"),
         "{saved}"
     );
     assert!(
         saved.contains(answer.trim_end()),
         "the original text must remain: {saved}"
     );
+}
+
+#[test]
+fn quoted_tournament_answer_with_trailing_newline_has_no_stray_quote() {
+    let source = "# Tournament\n\n## Round 1 · replay 0 · alice · attempt 1\n\n<!-- squad tournament answer -->\n> First line\n>\n> Last line\n>\n\n## Accepted ranking · round 1 · replay 0\n\n1. alice\n\n## Champion: alice · trophies 1\n\n1. alice\n2. bob\n";
+    let saved = result::render(source, ContestKind::Tournament, &ResultMeta::default());
+    assert!(
+        saved.contains("### Champion's final answer\n\nFirst line\n\nLast line"),
+        "{saved}"
+    );
+    assert!(!saved.lines().any(|line| line == ">"), "{saved}");
 }

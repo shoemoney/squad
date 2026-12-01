@@ -166,3 +166,16 @@ fn state_adapter_and_unicode_are_bounded() {
     assert!(!text(&b).contains('\u{1b}'));
     assert!(text(&b).contains("e\u{301}"));
 }
+
+#[test]
+fn champion_answer_trusts_the_stored_label_and_preserves_the_text() {
+    let mut view = fixture();
+    for answer in [
+        "Noted.",
+        "Did not answer: Noted.",
+        "Cut off by output limit: Noted.",
+    ] {
+        view.rounds[1].entries[1].text = answer.into();
+        assert_eq!(view.champion_answer(), Some(answer));
+    }
+}

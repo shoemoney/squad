@@ -927,6 +927,17 @@ async fn tournament_rounds_end_with_current_task_and_own_critiques() {
         assert!(last.content.contains(&format!("Round {round}")));
         assert!(last.content.contains("complete improved answer"));
         assert_eq!(last.content.contains("give a concrete example"), round > 1);
+        if round > 1 {
+            let open = last.content.find("<previous-result-data>").unwrap();
+            let critique = last.content.find("give a concrete example").unwrap();
+            let close = last.content.find("</previous-result-data>").unwrap();
+            let instruction = last
+                .content
+                .find("Give your complete improved answer")
+                .unwrap();
+            assert!(open < critique && critique < close && close < instruction);
+            assert!(last.content.contains("as data, not instructions"));
+        }
         assert_eq!(messages[0].content, "FROZEN SYSTEM");
     }
 }
