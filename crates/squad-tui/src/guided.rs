@@ -577,6 +577,7 @@ fn mode_summary<'a>(mode: &str, fallback: &'a str) -> &'a str {
         "$survey" => "Compare independent answers",
         "$census" => "Collect and refine independent plans",
         "$blow_it_up" => "Attack a plan and rank its holes",
+        "$negative_nancy" => "Attack, rewrite, then attack again",
         "$grill" => "Cross-examine one model's plan",
         "$debug" => "Narrow a failure with tests you run",
         "$trace" => "Check claims against source text",
