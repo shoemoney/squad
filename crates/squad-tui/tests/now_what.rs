@@ -625,7 +625,7 @@ fn nancy_is_live_in_both_result_menu_and_break_door() {
 }
 
 #[test]
-fn nancy_patch_uses_its_revised_plan_and_only_surviving_reasons() {
+fn nancy_patch_targets_revised_plan_and_remains_listed_without_findings() {
     for survivors in [false, true] {
         let mut app = app();
         app.session.contests = nancy_view::session(NegativeNancyStatus::Complete).contests;
@@ -664,15 +664,14 @@ fn nancy_patch_uses_its_revised_plan_and_only_surviving_reasons() {
             Some("Authenticate requests; stage release; monitor capacity.")
         );
         assert_eq!(result.findings.is_some(), survivors);
-        assert_eq!(
+        assert!(
             app.now_what
                 .menu
                 .as_ref()
                 .unwrap()
                 .options
                 .iter()
-                .any(|o| o.action == Action::Patch),
-            true
+                .any(|o| o.action == Action::Patch)
         );
         if survivors {
             let request =
