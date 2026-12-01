@@ -65,4 +65,40 @@ and `theme-expert.png` are the four menu forms for each palette.
 [Binary provenance](binary.json) identifies the actual captured binaries.
 Capture cleanup confirmed the private tmux server, xterm and fixture were gone.
 
-Remaining gate results are recorded below after completion.
+The final full gate exited **0**: formatting passed, all-target workspace Clippy
+passed with warnings denied, and Cargo reported **2,758 passed, 0 failed,
+15 ignored** across 380 summaries (including child-process summaries).
+The precise serial Nextest inventory is reported separately below.
+The two shell fixture scripts (`test-setup.sh` and
+`test-update-homebrew-tap.sh`) and all four evidence-harness unit tests passed.
+
+Commands (four build workers, the assigned target directory throughout):
+
+```sh
+env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'
+RUST_TEST_THREADS=1 NEXTEST_TEST_THREADS=1 CARGO_BUILD_JOBS=4 OPENROUTER_API_KEY="" SQUAD_TEST_TIMEOUT_MULTIPLIER=10 cargo nextest run --workspace --no-fail-fast
+bash scripts/test-setup.sh
+bash scripts/test-setup-doctor.sh
+bash scripts/test-update-homebrew-tap.sh
+```
+
+The requested serial CI-profile command exited **0**: **2,756 tests run,
+2,756 passed, 0 failed, 15 skipped** in **1,160.487 seconds**, across 371 binaries.
+Installed Nextest was already available at version 0.9.152. All Rust source
+changes were committed by `72abf772`; later commits contain the expanded
+capture harness, evidence and documentation.
+
+The final full gate runs under a bounded user service after a foreground rerun
+was terminated with exit 143. That interrupted rerun is not counted as passing.
+A first service startup lacked Cargo in its manager PATH and exited 127;
+the actual passing service explicitly adds `/home/shoemoney/.cargo/bin` and
+records separate stage exit files. No passing result is inferred from a quiet log.
+
+`scripts/test-setup-doctor.sh` passed against its actual release-built doctor,
+including missing-key and obstructed-data-directory cases. Its exit is **0**.
+All three required shell scripts passed, with isolated fixture configuration.
+The service completed all stages and exited **0**; see [validation](validation.json).
+
+No feature implementation or validation issue remains open. The integrator can
+merge `origin/integration/v0.8.0-features` into its own branch in one step.
+Push and target-cleanup confirmation follow below.
