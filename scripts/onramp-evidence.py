@@ -812,6 +812,11 @@ def theme_matrix(c):
         c.bootstrap('80x24',theme)
         c.wait(lambda t:'What are you here to do?' in t)
         c.shot('theme-start')
+        c.send('C-g')
+        c.wait(lambda t:'[p]lan' in t and 'Expert mode on' in t,stable=True)
+        c.shot('theme-expert-start')
+        c.send('C-g')
+        c.wait(lambda t:'What are you here to do?' in t,stable=True)
         c.send('Escape'); c.send(literal='@all Show a markdown and code example'); c.send('Enter')
         c.wait(lambda t:'Theme preview' in t and 'hello' in t,timeout=40,stable=True)
         c.shot('theme-markdown')
@@ -827,10 +832,10 @@ def theme_matrix(c):
         c.wait(lambda t:'Themes · live preview' in t and 'Esc restore previous' in t,stable=True)
         c.shot('theme-picker')
         c.send('Escape')
-    lines=['# Themes at 80×24','', 'Real terminal captures; synthetic offline streamed answers. Each row links all five full-size PNGs and their terminal text.','', '| Theme | Start | Markdown/code | Now what? | Expert | Picker |','|---|---|---|---|---|---|']
+    lines=['# Themes at 80×24','', 'Real terminal captures; synthetic offline streamed answers. Each row links all six full-size PNGs and their terminal text.','', '| Theme | Start | Expert start | Markdown/code | Now what? | Expert result | Picker |','|---|---|---|---|---|---|---|']
     for theme in names:
         cells=[]
-        for screen in ['start','markdown','now-what','expert','picker']:
+        for screen in ['start','expert-start','markdown','now-what','expert','picker']:
             stem=f'80x24-{theme}-theme-{screen}'
             cells.append(f'[![{theme} {screen}]({stem}.png)]({stem}.png) [text]({stem}.txt)')
         lines.append('| '+theme+' | '+' | '.join(cells)+' |')
