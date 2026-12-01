@@ -101,9 +101,7 @@ impl FailureKind {
         match self {
             Self::Busy => "OpenRouter says this model is busy (rate limited) right now.",
             Self::NoAccess => "OpenRouter would not let your key use this model.",
-            Self::NeedsCredits => {
-                "OpenRouter requires account credits for these requests, free models included."
-            }
+            Self::NeedsCredits => "OpenRouter says this request needs account credits.",
             Self::NotFound => "OpenRouter has no model by this name any more.",
             Self::TimedOut => "The model did not answer in time.",
             Self::NotChecked => "Paid models were not checked, so nothing is known about this one.",
@@ -149,6 +147,9 @@ impl PingResult {
         }
         if self.detail.contains("negative account balance") {
             return "OpenRouter blocks all models, free ones included, while your account balance is negative. Add credits.".into();
+        }
+        if self.free && self.failure() == Some(FailureKind::NeedsCredits) {
+            return "OpenRouter is asking for account credits even for free models.".into();
         }
         if self.failure() == Some(FailureKind::Other)
             && self.detail.starts_with("OpenRouter gave no reason")

@@ -1838,6 +1838,13 @@ fn an_untried_paid_row_does_not_claim_that_free_requests_need_credits() {
         row.explanation(),
         "This paid model needs account credits. Add them at openrouter.ai/credits."
     );
+    row.price_known = true;
+    row.detail = squad_core::ping::failure_detail(Some(402), "Insufficient credits");
+    assert!(!row.explanation().contains("free models"));
+    row.free = true;
+    assert!(row.explanation().contains("even for free models"));
+    row.free = false;
+    row.price_known = false;
     row.detail = squad_core::ping::failure_detail(Some(402), "Negative account balance");
     assert!(row.explanation().contains("free ones included"));
     let picker = Picker::new(
