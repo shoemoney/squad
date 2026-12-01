@@ -6,7 +6,7 @@
 use serde_json::{Value, json};
 use std::{
     collections::VecDeque,
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, OnceLock},
     time::Duration,
 };
 use tokio::{
@@ -24,9 +24,22 @@ pub const GENERATION: &str = "gen-fixture-1";
 
 pub struct FakeOpenRouter {
     pub server: MockServer,
+    _descriptor_budget: tokio::sync::OwnedSemaphorePermit,
 }
 impl FakeOpenRouter {
     pub async fn start() -> Self {
+        // The default harness runs one test per CPU. On a 28-core Mac every
+        // test has a kqueue, and every wiremock server adds another reactor,
+        // listener and socket pairs. Budget the expensive fixtures, retaining
+        // twelve concurrent servers and default test parallelism under the
+        // inherited 256-descriptor limit. Acquire before opening any handles.
+        static BUDGET: OnceLock<Arc<tokio::sync::Semaphore>> = OnceLock::new();
+        let descriptor_budget = BUDGET
+            .get_or_init(|| Arc::new(tokio::sync::Semaphore::new(12)))
+            .clone()
+            .acquire_owned()
+            .await
+            .unwrap();
         // A dedicated listener opts out of wiremock's process-global pool, which
         // otherwise retains one listener + Tokio reactor per peak concurrent
         // fixture until process exit (not just until this fixture is dropped).
@@ -36,7 +49,10 @@ impl FakeOpenRouter {
             .and(wiremock::matchers::body_partial_json(json!({"messages":[{"role":"user","content":"Answer with one word \"ping\"."}]})))
             .respond_with(ResponseTemplate::new(200).set_body_json(json!({"choices":[{"message":{"content":"Ping."}}],"usage":{"prompt_tokens":8,"completion_tokens":2,"total_tokens":10,"cost":0.0}})))
             .with_priority(1).mount(&server).await;
-        Self { server }
+        Self {
+            server,
+            _descriptor_budget: descriptor_budget,
+        }
     }
     pub fn base_url(&self) -> String {
         format!("{}/api/v1/", self.server.uri())
