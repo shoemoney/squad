@@ -1,0 +1,24 @@
+tournament · Failed                                                             
+No result produced · retry, change models or leave                              
+Now what?                                                                       
+No partial tournament result is available for ‘Design an offline marketplace’.  
+Try /export tournament to inspect this co…                                      
+                                                                                
+> 1. [r] Retry · ~$0.62                                                         
+    Same prompt, same models, run it again                                      
+  2. [m] Change models                                                          
+    Open the model picker                                                       
+  3. [q] Leave with what exists                                                 
+                                                                                
+↑/↓ j/k · number/letter · Enter · Esc leave                                     
+$ / @ / F1 / palette: normal prompt; result kept                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+                                                                                
