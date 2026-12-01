@@ -2,7 +2,7 @@
 Free models: no charge
 ernie · FREE         ╭ Start here ──────────────────────────────────────────────────────────────╮
 ready                │ Key and members saved to:                                                │
-super · FREE         │ /tmp/squad-onramp-ntrg4cm4/case-169/settings.conf                        │
+super · FREE         │ /tmp/squad-onramp-lkejfzpd/case-169/settings.conf                        │
 ready                │ Only you can read it                                                     │
 ultra · FREE         │ Ask everyone: @all <question>                                            │
 ready                │ Ask one: @ernie …                                                        │

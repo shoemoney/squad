@@ -1,9 +1,9 @@
 [1m[38;2;255;210;63m┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
-┃[0m [1m[38;2;255;210;63mChecking that each model answers…[0;2m  1 of 10 · 0.1s[0m                            [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;210;63mChecking that each model answers…[0;2m  0 of 10 · 0.1s[0m                            [1m[38;2;255;210;63m┃
 ┃[0m                                                                              [1m[38;2;255;210;63m┃
 ┃[0m [2mModel list is up to date.[0m                                                    [1m[38;2;255;210;63m┃
 ┃[0m                                                                              [1m[38;2;255;210;63m┃
-┃[0m   [ ] [1m[38;2;224;130;90mernie          [38;2;80;220;140mFREE[0m [1m[38;2;80;220;140m✓ [0manswered                                         [1m[38;2;255;210;63m┃
+┃[0m   [ ] [1m[38;2;224;130;90mernie          [0m     [2m· waiting for an answer[0m                            [1m[38;2;255;210;63m┃
 ┃[0m   [ ] [1m[38;2;167;139;250msuper          [0m     [2m· waiting for an answer[0m                            [1m[38;2;255;210;63m┃
 ┃[0m   [ ] [1m[38;2;25;195;154multra          [0m     [2m· waiting for an answer[0m                            [1m[38;2;255;210;63m┃
 ┃[0m   [ ] [1m[38;2;91;155;255mlightning      [0m     [2m· waiting for an answer[0m                            [1m[38;2;255;210;63m┃
@@ -13,7 +13,7 @@
 ┃[0m   [ ] [1m[38;2;0;191;222mnano           [0m     [2m· waiting for an answer[0m                            [1m[38;2;255;210;63m┃
 ┃[0m   [ ] [1m[38;2;215;161;12mgemma_26b      [0m     [2m· waiting for an answer[0m                            [1m[38;2;255;210;63m┃
 ┃[0m   [ ] [1m[38;2;217;136;224mjudge (ernie)  [0m     [2m· waiting for an answer[0m                            [1m[38;2;255;210;63m┃
-┃[0m [2mFree models cost nothing. They may be busy or unavailable.                  [0m [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
 ┃[0m                                                                              [1m[38;2;255;210;63m┃
 ┃[0m                                                                              [1m[38;2;255;210;63m┃
 ┃[0m                                                                              [1m[38;2;255;210;63m┃

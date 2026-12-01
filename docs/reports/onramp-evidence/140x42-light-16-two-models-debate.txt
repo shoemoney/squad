@@ -7,14 +7,14 @@ ready                │  Round 7 · @super
 ultra · FREE         │  Argument from ultra.
 ready                │  Round 8 · @super
 0 wins, 1 loss       │  Argument from super.
-28 tok · $0.000      │  Round 9 · @ultra
-                     │  Argument from ultra.
-                     │  Round 9 · @super
+28 tok · $0.000      │  Round 9 · @super
                      │  Argument from super.
-                     │  Round 10 · @ultra
+                     │  Round 9 · @ultra
                      │  Argument from ultra.
                      │  Round 10 · @super
                      │  Argument from super.
+                     │  Round 10 · @ultra
+                     │  Argument from ultra.
                      │  /save · /export debate · F7 details
 
                      │▾ Accepted verdict · @judge · Judge: ernie

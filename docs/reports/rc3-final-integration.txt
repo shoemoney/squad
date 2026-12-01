@@ -29,3 +29,9 @@ $3 -> $4 since corrected reserve is $3.107671, preserving forecast < cap < worst
 case assertions. Existing tiny-cap refusals remain. No-judge screen tests now
 require selected numbered model/edit/cancel choices and the retained draft.
 The transport audit still requires 11 records and remains in its isolated binary.
+
+Stage 2 remaining checks passed: both setup scripts, shellcheck, evidence Python
+4/0, catalog Python 7/0. Regenerated evidence: 312/312 reached, 318 PNGs;
+owned tmux and xterm gone and fixture reaped. Reviewed regenerated 80x24
+no-judge decision, catalog fallback, consent, paid picker, all-fail and free room;
+no clipping or conflicting wording found.
