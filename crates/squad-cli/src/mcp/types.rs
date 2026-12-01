@@ -66,3 +66,24 @@ pub struct ModeArgs {
     #[schemars(range(min = 1, max = 5))]
     pub rounds: Option<u8>,
 }
+
+/// Grill keeps its native 1–10 round range; Nancy remains limited to 1–5.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(transparent)]
+pub struct GrillArgs(pub ModeArgs);
+
+impl JsonSchema for GrillArgs {
+    fn schema_name() -> std::borrow::Cow<'static, str> {
+        "GrillArgs".into()
+    }
+
+    fn json_schema(generator: &mut rmcp::schemars::SchemaGenerator) -> rmcp::schemars::Schema {
+        let mut schema =
+            serde_json::to_value(ModeArgs::json_schema(generator)).expect("argument schema");
+        schema["properties"]["rounds"]["maximum"] = serde_json::json!(10);
+        schema["properties"]["rounds"]["description"] = serde_json::json!(
+            "Cross-examination rounds: default 3, from 1 to 10, matching the terminal Grill mode."
+        );
+        serde_json::from_value(schema).expect("Grill argument schema")
+    }
+}

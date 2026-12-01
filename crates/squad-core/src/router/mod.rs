@@ -478,8 +478,8 @@ impl Router {
             match request {
                 Request::GrillPlanPreview { input, plan, participants, rounds, focus } => {
                     let unique: std::collections::BTreeSet<_> = participants.iter().collect();
-                    if participants.len()<2 || unique.len()!=participants.len() || participants.iter().any(|n|!roster.contains(n)) || !(1..=5).contains(&rounds) || plan.trim().is_empty() {
-                        return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,"Grill needs 2 or more distinct roster members, 1 to 5 rounds and a nonempty plan"));
+                    if participants.len()<2 || unique.len()!=participants.len() || participants.iter().any(|n|!roster.contains(n)) || !(1..=10).contains(&rounds) || plan.trim().is_empty() {
+                        return Err(StoreError::Domain(ErrorCode::INVALID_COMMAND,"Grill needs 2 or more distinct roster members, 1 to 10 rounds and a nonempty plan"));
                     }
                     let setup=GrillSetup {contest_id:ContestId::new(),leader:participants[0].clone(),grillers:participants[1..].to_vec(),source_message_id:input.message_id,initial_plan:plan,focus,total_rounds:u32::from(rounds)};
                     return grill::prepare(tx,group,id,input,setup,&bindings,max,threshold,false,engine_config.as_ref().ok_or(StoreError::Unavailable)?,false);

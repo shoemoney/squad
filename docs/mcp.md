@@ -90,7 +90,7 @@ that flag governs only the older start/confirm workflow below.
 | `squad_negative_nancy` | Attack, full author revision, attack again | 3 per half by default; 1–5 |
 | `squad_blow_it_up` | Attack, challenge, judge, ranked surviving findings | Engine-defined steps |
 | `squad_tournament` | Peer-voted elimination; configured judge fallback | Computed from entrant count |
-| `squad_grill` | First member leads supplied plan; others cross-examine and leader rebuilds | 3 by default; 1–5 |
+| `squad_grill` | First member leads supplied plan; others cross-examine and leader rebuilds | 3 by default; 1–10 |
 | `squad_forge` | Supplied plan becomes the design brief for drafts, critiques and fusion | Engine-defined steps |
 
 Shared JSON input schema (all fields optional individually; exactly one material field
@@ -106,10 +106,12 @@ is required semantically, and extra fields are rejected):
     "focus":{"type":["string","null"],"description":"Review priorities"},
     "members":{"type":["array","null"],"items":{"type":"string"},"description":"Distinct configured nicknames; entrants is an input alias; omit for roster"},
     "max_usd":{"type":["number","null"],"minimum":0,"description":"Complete worst-case USD ceiling; required for paid or unknown pricing"},
-    "rounds":{"type":["integer","null"],"minimum":1,"maximum":5,"description":"Nancy/Grill only; default 3"}
+    "rounds":{"type":["integer","null"],"minimum":1,"maximum":5,"description":"Nancy 1–5; Grill 1–10; default 3"}
   }
 }
 ```
+
+Grill advertises the same input schema with `rounds.maximum` set to 10; Nancy advertises 5.
 
 Omitting `max_usd` selects verified free members only. Explicit paid members, an unknown
 price or a paid required/fallback judge refuse before provider dispatch. The adapter

@@ -89,6 +89,14 @@ fn check_tools(list: &Value) {
         .collect();
     names.sort_unstable();
     assert_eq!(names, TOOLS);
+    for (name, max) in [("squad_negative_nancy", 5.0), ("squad_grill", 10.0)] {
+        let tool = tools.iter().find(|tool| tool["name"] == name).unwrap();
+        assert_eq!(
+            tool["inputSchema"]["properties"]["rounds"]["maximum"].as_f64(),
+            Some(max),
+            "{tool}"
+        );
+    }
     let start = tools
         .iter()
         .find(|tool| tool["name"] == "squad_tournament_start")
@@ -1872,4 +1880,26 @@ async fn modes_http_generates_private_token_once_and_reuses_it() {
         child.kill().await.unwrap();
     }
     assert!(provider.chat_bodies().is_empty());
+}
+
+#[tokio::test]
+async fn modes_grill_preserves_native_ten_round_limit() {
+    let root = tempfile::tempdir().unwrap();
+    let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let mut session = StdioMcp::start(&mut offline_squad(root.path(), &provider)).await;
+    let result=session.tool("squad_grill",json!({"subject":"Build a database service with rollback and authentication.","members":["member0","member1"],"rounds":10,"max_usd":100})).await;
+    assert_eq!(result["status"], "COMPLETE", "{result}");
+    assert!(
+        result["revised_plan"]
+            .as_str()
+            .is_some_and(|s| !s.is_empty())
+    );
+    let dir = squad_cli::sessions::select(&root.path().join("room"), Some(""), false)
+        .unwrap()
+        .data_dir;
+    let db = rusqlite::Connection::open(dir.join("squad.db")).unwrap();
+    let (round,total):(u32,u32)=db.query_row("SELECT json_extract(state_json,'$.round'),json_extract(state_json,'$.totalRounds') FROM contests WHERE kind='grill'",[],|r|Ok((r.get(0)?,r.get(1)?))).unwrap();
+    assert_eq!((round, total), (10, 10));
+    assert!(result["cost"]["calls"].as_u64().unwrap() >= 10);
+    session.finish().await;
 }

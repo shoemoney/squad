@@ -113,7 +113,10 @@ pub fn options(tool: &str, args: &ModeArgs, code: Option<ErrorCode>) -> Value {
     if let Some(m) = retry.as_object_mut() {
         m.remove("max_usd");
         m.remove("members");
-        if args.rounds.is_some_and(|r| !(1..=5).contains(&r)) {
+        if args
+            .rounds
+            .is_some_and(|r| !(1..=if tool == "squad_grill" { 10 } else { 5 }).contains(&r))
+        {
             m.insert("rounds".into(), json!(1));
         }
         if !matches!(tool, "squad_negative_nancy" | "squad_grill") {
@@ -172,12 +175,13 @@ impl Backend {
                 "max_usd must be finite and at least 0 USD.",
             ));
         }
-        if args.rounds.is_some_and(|r| !(1..=5).contains(&r))
+        let max_rounds = if tool == "squad_grill" { 10 } else { 5 };
+        if args.rounds.is_some_and(|r| !(1..=max_rounds).contains(&r))
             || (args.rounds.is_some() && !matches!(tool, "squad_negative_nancy" | "squad_grill"))
         {
             return Err(BackendError::new(
                 ErrorCode::INVALID_COMMAND,
-                "Nancy and Grill accept 1 to 5 rounds (default 3); other modes determine their own steps.",
+                "Nancy accepts 1 to 5 rounds; Grill accepts 1 to 10 (default 3); other modes determine their own steps.",
             ));
         }
         // Startup model pings are provider calls too. Mode discovery/admission must not spend before preview.

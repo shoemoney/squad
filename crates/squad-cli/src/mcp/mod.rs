@@ -160,7 +160,7 @@ impl SquadMcp {
     }
 
     #[tool(
-        description = "Cross-examine the supplied plan. The first selected member leads and revises it; the rest ask questions. Default 3 rounds, 1 to 5. Uses the terminal contest engine. Returns structured findings/plan, cost, warnings and report_path. With max_usd omitted only verified free members and any required free judge may run; paid or unknown pricing requires max_usd. The complete worst-case cost must fit max_usd and the daily cap still applies. Progress is emitted with progressToken; cancellation releases unstarted reservations. Pass a previous report_path as path to chain reviews.",
+        description = "Cross-examine the supplied plan. The first selected member leads and revises it; the rest ask questions. Default 3 rounds, 1 to 10. Uses the terminal contest engine. Returns structured findings/plan, cost, warnings and report_path. With max_usd omitted only verified free members and any required free judge may run; paid or unknown pricing requires max_usd. The complete worst-case cost must fit max_usd and the daily cap still applies. Progress is emitted with progressToken; cancellation releases unstarted reservations. Pass a previous report_path as path to chain reviews.",
         annotations(
             read_only_hint = false,
             destructive_hint = false,
@@ -169,10 +169,10 @@ impl SquadMcp {
     )]
     async fn squad_grill(
         &self,
-        Parameters(args): Parameters<types::ModeArgs>,
+        Parameters(args): Parameters<types::GrillArgs>,
         ctx: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        self.run_mode("squad_grill", args, ctx).await
+        self.run_mode("squad_grill", args.0, ctx).await
     }
 
     #[tool(
