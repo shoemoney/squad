@@ -590,6 +590,55 @@ impl Runtime {
                                         config.agents.iter().any(|a| a.nick == *nick)
                                     });
                                 }
+                                squad_tui::startup::Recovery::ChooseModels => {
+                                    drop(next);
+                                    let cwd = std::env::current_dir().map_err(|e| RoomError {
+                                        code: ErrorCode::UNAVAILABLE,
+                                        message: e.to_string(),
+                                        retryable: false,
+                                    })?;
+                                    let mut options =
+                                        squad_protocol::config::LoadOptions::from_environment(
+                                            cwd,
+                                            environment,
+                                        );
+                                    options.env_file = config.env_file.clone();
+                                    options.data_dir = Some(config.data_dir.clone());
+                                    let saved = crate::wizard::run(
+                                        &options,
+                                        environment,
+                                        Some(&config),
+                                        true,
+                                    )
+                                    .await
+                                    .map_err(|message| RoomError {
+                                        code: ErrorCode::CONFIG_INVALID,
+                                        message,
+                                        retryable: false,
+                                    })?;
+                                    let Some(saved) = saved else {
+                                        return Ok((130, session_id));
+                                    };
+                                    {
+                                        options.env_file = Some(saved.path);
+                                        config = SquadConfig::load_with_env(
+                                            &options,
+                                            &saved.environment,
+                                        )
+                                        .map_err(|e| RoomError {
+                                            code: ErrorCode::CONFIG_INVALID,
+                                            message: e.to_string(),
+                                            retryable: false,
+                                        })?;
+                                    }
+                                    startup = squad_tui::startup::StartupSession::begin(&config)
+                                        .map_err(|e| RoomError {
+                                            code: ErrorCode::INTERNAL_ERROR,
+                                            message: e.to_string(),
+                                            retryable: false,
+                                        })?;
+                                    continue;
+                                }
                                 squad_tui::startup::Recovery::Retry => (),
                             }
                             startup = next;

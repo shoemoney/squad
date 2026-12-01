@@ -1,16 +1,16 @@
  SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, +2 more
 Free models: no charge
-ernie · FREE
-idle W1 L0       │╭────────────────────────────────────────────────────────────╮
-super · FREE     ││VERDICT                                                     │
-idle W0 L1       ││Tie on score · judge picked @ernie                          │
-ultra · FREE     ││Weighted score                                              │
-idle W0 L0       ││ernie 5.00 : 5.00 super                                     │
-lightning · FREE ││Round tally 70 : 70 · Judge                                 │
-idle W0 L0       ││nvidia/nemotron-3-ultra-550b-a55b:free                      │
-gemma · FREE     ││Judge model changed to                                      │
-idle W0 L0       ││nvidia/nemotron-3-ultra-550b-a55b:free because @ernie is    │
-particle · FREE  ││debating.                                                   │
+ernie · FREE     │Debate · Compare designs @judge
+idle W1 L0       │Ask a follow-up with @judge
+super · FREE     │[Follow up] · quotes this verdict to @judge only
+idle W0 L1
+ultra · FREE     │╭────────────────────────────────────────────────────────────╮
+idle W0 L0       ││VERDICT                                                     │
+lightning · FREE ││Tie on score · judge picked @ernie                          │
+idle W0 L0       ││Weighted score                                              │
+gemma · FREE     ││ernie 5.00 : 5.00 super                                     │
+idle W0 L0       ││Round tally 70 : 70 · Judge: ultra                          │
+particle · FREE  ││Judge model changed to ultra because @ernie is debating.    │
 idle W0 L0       ││Decision                                                    │
 flint · FREE     ││Tie breaker                                                 │
 idle W0 L0       ││Takeaway · What to steal from the loser                     │

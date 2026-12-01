@@ -306,7 +306,7 @@ async fn review_oversized_catalog_explains_rejection_in_startup_status() {
     );
     assert_eq!(
         loaded.status.to_string(),
-        "Model list current; notes exceed the 512-entry limit; using shipped notes."
+        "Descriptions too large. Using included ones. Model list is current."
     );
 }
 
@@ -318,7 +318,7 @@ async fn independent_source_outcomes_fit_one_startup_line() {
     let updated = load_with(&options, &fake, 100).await.status.to_string();
     assert_eq!(
         updated,
-        "Updated model list (OpenRouter) and Squad's notes (Squad repo on GitHub)."
+        "Downloaded the latest model list and descriptions."
     );
     assert!(!updated.contains("since last"));
 
@@ -329,7 +329,7 @@ async fn independent_source_outcomes_fit_one_startup_line() {
     let notes = load_with(&options, &fake, 100).await.status.to_string();
     assert_eq!(
         notes,
-        "Model list current; cannot fetch notes; using shipped notes."
+        "Could not download descriptions. Using included ones. Model list is current."
     );
     fake.fail = true;
     let mut refresh = options.clone();
@@ -337,7 +337,7 @@ async fn independent_source_outcomes_fit_one_startup_line() {
     let saved = load_with(&refresh, &fake, 101).await.status.to_string();
     assert_eq!(
         saved,
-        "Cannot fetch model list; using last saved list. Models may have changed."
+        "Could not download models. Using your saved list. It may be out of date."
     );
     let dir = tempfile::tempdir().unwrap();
     let shipped = load_with(&LoadOptions::new(dir.path()), &fake, 100)
@@ -346,7 +346,7 @@ async fn independent_source_outcomes_fit_one_startup_line() {
         .to_string();
     assert_eq!(
         shipped,
-        "Cannot fetch model list; using shipped list. Models may have changed."
+        "Could not download models. Using this version's list. It may be out of date."
     );
     for line in [updated, notes, saved, shipped] {
         assert!(line.chars().count() <= 76, "{line}");
@@ -390,17 +390,17 @@ async fn independent_cache_expiry_reports_only_the_source_fetched() {
         (
             true,
             true,
-            "Updated model list (OpenRouter) and Squad's notes (Squad repo on GitHub).",
+            "Downloaded the latest model list and descriptions.",
         ),
         (
             true,
             false,
-            "Updated model list (OpenRouter); Squad's notes are up to date.",
+            "Downloaded the latest model list. Descriptions are up to date.",
         ),
         (
             false,
             true,
-            "Model list is up to date; updated Squad's notes (Squad repo on GitHub).",
+            "The model list is up to date. Downloaded the latest descriptions.",
         ),
         (false, false, "Model list is up to date."),
     ] {

@@ -225,7 +225,7 @@ pub fn terminal_lines(state: &ContestState) -> Option<Vec<String>> {
         format!("Save the result: {}", command("/save"))
     } else if no_judge {
         format!(
-            "Chat works with two. Retry the scan in {}, or add credits. Draft kept for editing.",
+            "Draft kept for editing.\n▶ Chat: edit the draft, then Enter Send.\nModels: {} then Enter to retry the scan.\nCredits: openrouter.ai/credits.\nEsc Dismiss · Ctrl+C Quit",
             command("/models")
         )
     } else {

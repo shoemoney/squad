@@ -277,6 +277,7 @@ impl StartupScreen {
                 ),
                 Some(Ok(slug)) => {
                     let said = slug.trim_end_matches(" [free]");
+                    let said = if said.contains('/') { "answered" } else { said };
                     let said = said
                         .strip_prefix("ok")
                         .map_or_else(|| said.to_owned(), |rest| format!("answered{rest}"));
@@ -284,12 +285,8 @@ impl StartupScreen {
                 }
                 Some(Err(reason)) => {
                     let kind = squad_core::ping::FailureKind::from_detail(reason);
-                    // A known kind has a short word; anything else shows what the provider said.
-                    let said = if kind == squad_core::ping::FailureKind::Other {
-                        clip(reason, room)
-                    } else {
-                        kind.short().to_owned()
-                    };
+                    // Provider errors can contain raw model IDs. Keep row summaries human-facing.
+                    let said = kind.short().to_owned();
                     ("✗", theme.error(), said, theme.error())
                 }
                 None => (
@@ -322,7 +319,7 @@ impl StartupScreen {
         }
         if free_line == 1 {
             let at = (y + self.seats.len() as u16).min(body.bottom().saturating_sub(1));
-            Paragraph::new(squad_core::ping::FREE_NOTICE)
+            Paragraph::new("Free models cost nothing. They may be busy or unavailable.")
                 .style(theme.quiet_chrome())
                 .render(Rect::new(body.x, at, body.width, 1), buffer);
         }
@@ -675,6 +672,7 @@ mod tests {
 pub enum Recovery {
     Retry,
     Continue,
+    ChooseModels,
     Quit,
 }
 
@@ -697,110 +695,83 @@ pub fn render_ping_failure_themed(
     use ratatui::widgets::{Widget, Wrap};
     use squad_core::ping::FailureKind;
     let can_continue = report.can_continue();
-    let mut footer: Vec<(&str, &str)> = Vec::new();
-    if can_continue {
-        footer.push(("c", "Continue without failed members"));
-    }
-    footer.extend([("r", "Retry check"), ("q", "Quit"), ("?", "Help")]);
-    let body = crate::wizard::frame(theme, area, buffer, "Model check needs attention", &footer);
-    let failed: Vec<&squad_core::ping::PingResult> =
-        report.models.iter().filter(|m| !m.ok).collect();
-    let mut kinds: Vec<FailureKind> = Vec::new();
-    for model in &failed {
+    let credits = report
+        .models
+        .iter()
+        .any(|m| m.failure() == Some(FailureKind::NeedsCredits));
+    let body = crate::wizard::frame(
+        theme,
+        area,
+        buffer,
+        "Model check needs attention",
+        &[
+            ("Enter/r", "Retry check"),
+            ("m", "Choose different models"),
+            ("q/Esc", "Quit"),
+            ("?", "Help"),
+        ],
+    );
+    let answered = report.models.iter().filter(|m| m.ok).count();
+    let mut lines = vec![
+        Line::raw(format!(
+            "{answered} models answered; {} did not.",
+            report.models.len() - answered
+        )),
+        Line::raw(""),
+    ];
+    let mut kinds = Vec::new();
+    for model in report.models.iter().filter(|m| !m.ok) {
         if let Some(kind) = model.failure()
             && !kinds.contains(&kind)
         {
             kinds.push(kind);
         }
     }
-    let nick_width = 14;
-    let row = |slot: usize, model: &squad_core::ping::PingResult| {
-        let (mark, style, text) = match model.failure() {
-            None => ("✓", theme.success(), "answered".to_owned()),
-            Some(kind) => ("✗", theme.error(), kind.short().to_owned()),
-        };
-        Line::from(vec![
-            Span::raw(format!("  [{}] ", if model.ok { "x" } else { " " })),
-            Span::styled(
-                format!("{:nick_width$} ", fit_nick(&model.nick, nick_width)),
-                theme.author(&model.nick, slot),
-            ),
-            crate::wizard::free_badge(theme, model.free),
-            Span::raw(" "),
-            Span::styled(format!("{mark} "), style),
-            Span::styled(text, if model.ok { Style::default() } else { style }),
-        ])
-    };
-    let mut lines: Vec<Line<'static>> = Vec::new();
-    if can_continue && let Some(notice) = &report.notice {
-        lines.push(Line::styled(notice.clone(), theme.quiet_chrome()));
-        lines.push(Line::from(""));
-    }
-    // What happened, then the one sentence per kind. When the list would not fit, the
-    // models that answered collapse into a count. If even the failures would hide
-    // recovery guidance, summarize the totals; never cut off a warning or action.
-    let guidance: Vec<Line<'static>> = kinds
-        .iter()
-        .map(|kind| {
-            let next = match kind {
-                FailureKind::Busy if can_continue => {
-                    " Check again in a minute, or continue without it for now."
-                }
-                FailureKind::Busy => " Check again in a minute.",
-                FailureKind::TimedOut if can_continue => {
-                    " Check again, or continue without it for now."
-                }
-                FailureKind::TimedOut => " Check again.",
-                FailureKind::NotFound | FailureKind::NoAccess | FailureKind::Other => {
-                    " Run squad setup and tick a replacement in the picker."
-                }
-                FailureKind::NeedsCredits | FailureKind::NotChecked => "",
-            };
-            Line::from(vec![
+    let compact = kinds.len() * 2 + 6 + usize::from(can_continue) + usize::from(credits)
+        > usize::from(body.height);
+    for kind in kinds {
+        let names: Vec<_> = report
+            .models
+            .iter()
+            .filter(|m| m.failure() == Some(kind))
+            .map(|m| m.nick.as_str())
+            .collect();
+        if !compact {
+            lines.push(Line::from(vec![
                 Span::styled(format!("{}: ", kind.short()), theme.error()),
-                Span::raw(format!("{}{next}", kind.sentence())),
-            ])
-        })
-        .collect();
-    let guidance_height = Paragraph::new(guidance.clone())
-        .wrap(Wrap { trim: false })
-        .line_count(body.width);
-    let tail = if can_continue { 2 } else { 3 };
-    let room = usize::from(body.height).saturating_sub(lines.len() + guidance_height + tail);
-    let answered = report.models.iter().filter(|m| m.ok).count();
-    if report.models.len() <= room {
-        lines.extend(report.models.iter().enumerate().map(|(i, m)| row(i, m)));
-    } else if failed.len() + 1 > room {
-        lines.push(Line::raw(format!(
-            "{answered} models answered; {} did not.",
-            failed.len()
-        )));
-    } else {
-        lines.push(Line::from(vec![
-            Span::styled("✓ ", theme.success()),
-            Span::raw(format!(
-                "{answered} model{} answered",
-                if answered == 1 { "" } else { "s" }
-            )),
-        ]));
-        lines.extend(
-            report
-                .models
-                .iter()
-                .enumerate()
-                .filter(|(_, m)| !m.ok)
-                .map(|(i, m)| row(i, m)),
-        );
+                Span::raw(kind.sentence()),
+            ]));
+        }
+        let mut shown = names.len();
+        let summary = loop {
+            let extra = if shown < names.len() {
+                format!(" and {} more", names.len() - shown)
+            } else {
+                String::new()
+            };
+            let prefix = if compact {
+                format!("{}: ", kind.short())
+            } else {
+                "  ".into()
+            };
+            let text = format!("{prefix}{}{extra}", names[..shown].join(", "));
+            if text.width() <= usize::from(body.width) || shown == 0 {
+                break text;
+            }
+            shown -= 1;
+        };
+        lines.push(Line::styled(summary, theme.quiet_chrome()));
     }
-    lines.push(Line::from(""));
-    lines.extend(guidance);
-    if !can_continue {
-        lines.push(Line::from(""));
-        lines.push(Line::styled(
-            "Squad needs at least 1 working member and 1 working judge. Retry or quit.",
-            theme.warning(),
-        ));
+    lines.push(Line::raw(""));
+    lines.push(Line::styled("> Enter/r  Retry the check", theme.chrome()));
+    lines.push(Line::raw("  m        Choose different models"));
+    if can_continue {
+        lines.push(Line::raw("  c        Continue without the failed ones"));
     }
+    if credits {
+        lines.push(Line::raw("  a        Add credits (show link)"));
+    }
+    lines.push(Line::raw("  q/Esc    Quit"));
     Paragraph::new(lines)
         .wrap(Wrap { trim: false })
         .render(body, buffer);
@@ -820,7 +791,7 @@ pub fn render_ping_help_themed(theme: &Theme, area: Rect, buffer: &mut ratatui::
         "Model check help",
         &[("?", "Close help"), ("Esc", "Close help"), ("q", "Quit")],
     );
-    Paragraph::new("Retry after waiting for a rate limit. If OpenRouter no longer has a model, choose a replacement with squad setup.\n\nContinue leaves failed members out of this session only; nothing is changed on disk.\n\nA working judge and at least one working member are required.\n\nFree models are limited and unreliable; /ping rechecks them inside the room.")
+    Paragraph::new("Retry after waiting for a rate limit. If OpenRouter no longer has a model, press m to choose different models here.\n\nContinue leaves failed members out of this session only; nothing is changed on disk.\n\nA working judge and at least one working member are required.\n\nFree models are limited and unreliable; /ping rechecks them inside the room.")
         .wrap(ratatui::widgets::Wrap { trim: false })
         .render(body, buffer);
 }
@@ -855,11 +826,26 @@ pub async fn recover(
     config: &SquadConfig,
 ) -> io::Result<(Recovery, StartupSession)> {
     let mut help = false;
+    let mut credits_link = false;
     loop {
         let theme = crate::wizard::setup_theme(guard.capabilities().background);
         terminal.draw(|frame| {
-            if !help {
+            if !help && !credits_link {
                 render_ping_failure_themed(&theme, report, frame.area(), frame.buffer_mut());
+            }
+            if credits_link {
+                let body = crate::wizard::frame(
+                    &theme,
+                    frame.area(),
+                    frame.buffer_mut(),
+                    "Add OpenRouter credits",
+                    &[("Enter/Esc", "Back to options"), ("q", "Quit")],
+                );
+                use ratatui::widgets::Widget;
+                Paragraph::new(
+                    "Add credits: https://openrouter.ai/credits\nThen return and retry the check.",
+                )
+                .render(body, frame.buffer_mut());
             }
             if help {
                 render_ping_help_themed(&theme, frame.area(), frame.buffer_mut());
@@ -874,7 +860,32 @@ pub async fn recover(
                 && key.kind != KeyEventKind::Release
             {
                 match key.code {
+                    KeyCode::Enter | KeyCode::Esc if credits_link => {
+                        credits_link = false;
+                        continue;
+                    }
+                    KeyCode::Char('a')
+                        if !help
+                            && report.models.iter().any(|m| {
+                                m.failure() == Some(squad_core::ping::FailureKind::NeedsCredits)
+                            }) =>
+                    {
+                        credits_link = true;
+                        continue;
+                    }
+                    KeyCode::Char('m') if !help && !credits_link => {
+                        return Ok((
+                            Recovery::ChooseModels,
+                            StartupSession {
+                                guard,
+                                terminal,
+                                screen: StartupScreen::new(config),
+                                started: Instant::now(),
+                            },
+                        ));
+                    }
                     KeyCode::Char('q') => (),
+                    KeyCode::Esc if !help => (),
                     KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => {
                         return Ok((
                             Recovery::Quit,
@@ -894,7 +905,7 @@ pub async fn recover(
                         help = !help;
                         continue;
                     }
-                    KeyCode::Char('r') if !help => {
+                    KeyCode::Char('r') | KeyCode::Enter if !help && !credits_link => {
                         return Ok((
                             Recovery::Retry,
                             StartupSession {
@@ -905,7 +916,7 @@ pub async fn recover(
                             },
                         ));
                     }
-                    KeyCode::Char('c') if !help && report.can_continue() => {
+                    KeyCode::Char('c') if !help && !credits_link && report.can_continue() => {
                         return Ok((
                             Recovery::Continue,
                             StartupSession {

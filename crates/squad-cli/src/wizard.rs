@@ -437,7 +437,7 @@ pub async fn run(
                 {
                     match event.code {
                         KeyCode::Char('?') | KeyCode::F(1) => scan_help = !scan_help,
-                        KeyCode::Char('f') if !scan_help => break,
+                        KeyCode::Char('f') | KeyCode::Enter if !scan_help => break,
                         KeyCode::Char('a') if !scan_help => {
                             include_paid = true;
                             break;
@@ -455,7 +455,7 @@ pub async fn run(
                     let body = squad_tui::wizard::frame(&theme, f.area(), f.buffer_mut(), "Squad setup · 2 of 3 · Getting the model list", &[("Esc","Quit")]);
                     Paragraph::new(vec![
                         ratatui::text::Line::styled("Fetching the free-model list from OpenRouter and the Squad repository…", theme.chrome()),
-                        ratatui::text::Line::styled("If you are offline, Squad uses the list that shipped with this version.", theme.quiet_chrome()),
+                        ratatui::text::Line::styled("If you are offline, Squad uses the list included with this version.", theme.quiet_chrome()),
                     ]).wrap(Wrap{trim:false}).render(body, f.buffer_mut())
                 })
                 .map_err(|_| "Cannot draw catalog update.")?;
@@ -769,12 +769,12 @@ pub fn debate_judge(picker: &Picker) -> Option<(&str, Option<String>)> {
         .map(|r| &r.model)
         .collect::<std::collections::BTreeSet<_>>()
         .len();
-    let notice = (outside(judge) || distinct >= 3).then(|| {
+    let notice = (selected.len() >= 2 && (outside(judge) || distinct >= 3)).then(|| {
         let nick = picker
             .candidates
             .iter()
             .find(|c| matches(c, judge))
-            .map_or(judge, |c| c.nick.as_str());
+            .map_or("judge", |c| c.nick.as_str());
         let tier = if judge_result.is_some_and(|r| r.free) {
             "FREE"
         } else {
@@ -1048,11 +1048,15 @@ mod recheck_tests {
                         .any(|(c, t)| *t && c.id == judge),
                     "{count} {recommended}: {judge}"
                 );
-                assert!(
-                    notice
-                        .unwrap()
-                        .contains("will judge debates; it is not in the room")
-                );
+                if count >= 2 {
+                    assert!(
+                        notice
+                            .unwrap()
+                            .contains("will judge debates; it is not in the room")
+                    );
+                } else {
+                    assert!(notice.is_none(), "One member cannot debate.");
+                }
             }
         }
     }

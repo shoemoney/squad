@@ -9,7 +9,7 @@ idle W1 L0           ││VERDICT                                              
 n/a tok · n/a        ││Winner: @claude                                                                                                     │
 fable · claude-fable ││Weighted score                                                                                                      │
 idle W0 L0           ││claude 8.00 : 7.00 openai                                                                                           │
-n/a tok · n/a        ││Round tally 24 : 21 · Judge demo/judge                                                                              │
+n/a tok · n/a        ││Round tally 24 : 21 · Judge: judge (demo/judge)                                                                     │
 openai · gpt-sol-lat ││Decision                                                                                                            │
 idle W0 L1           ││Durability wins the foundation; take bounded, input-first scheduling from the other proposal. Together they make a  │
 n/a tok · n/a        ││responsive room that survives restarts.                                                                             │

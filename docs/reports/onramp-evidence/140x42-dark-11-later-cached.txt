@@ -18,7 +18,7 @@
 ┃   [ ] nano           FREE ✓ answered (checked 0 min ago)                                                                                 ┃
 ┃   [ ] gemma_26b      FREE ✓ answered (checked 0 min ago)                                                                                 ┃
 ┃   [ ] judge          FREE ✓ answered (checked 0 min ago)                                                                                 ┃
-┃ Using free models. Have fun, but they are limited and not reliable.                                                                      ┃
+┃ Free models cost nothing. They may be busy or unavailable.                                                                               ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃
 ┃                                                                                                                                          ┃

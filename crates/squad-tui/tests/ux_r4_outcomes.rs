@@ -836,7 +836,10 @@ async fn leftover_invalid_verdict_is_visible_and_known_substitution_reaches_card
                 model_calls: 0,
             },
             judge_model: Some("fixture/replacement".into()),
-            warning: Some(Text::new("Judge model changed because @a is debating.").unwrap()),
+            warning: Some(
+                Text::new("Judge model changed to fixture/replacement because @a is debating.")
+                    .unwrap(),
+            ),
             confirmation_required: false,
             debaters: nicks.clone(),
             rounds: 2,
@@ -858,6 +861,15 @@ async fn leftover_invalid_verdict_is_visible_and_known_substitution_reaches_card
         completed,
         verdict,
     };
+    session.snapshot.models.push(Model {
+        nick: Actor::Member("ultra".parse().unwrap()),
+        requested_slug: Text::new("fixture/replacement").unwrap(),
+        resolved_slug: Text::new("fixture/replacement").unwrap(),
+        roster_order: None,
+        context_length: 1000,
+        pricing: serde_json::json!({"prompt":"0", "completion":"0"}),
+        resolved_at: "2026-11-29T00:00:00Z".parse().unwrap(),
+    });
     session.contests.get_mut(&id).unwrap().verdict = Some(value.clone());
     let summary = squad_tui::widgets::contest_status::result_summary(
         &session,
@@ -879,8 +891,16 @@ async fn leftover_invalid_verdict_is_visible_and_known_substitution_reaches_card
             .map(ToString::to_string)
             .collect::<Vec<_>>()
             .join("\n")
-            .contains("Judge model changed because @a is debating.")
+            .contains("Judge model changed to ultra because @a is debating.")
     );
+    let visible = card
+        .widget_rows
+        .iter()
+        .map(ToString::to_string)
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(visible.contains("Judge: ultra"), "{visible}");
+    assert!(!visible.contains("fixture/replacement"), "{visible}");
     session
         .contests
         .get_mut(&id)

@@ -1,0 +1,42 @@
+ SQUAD · FREE: super, ultra
+Free models: no charge
+super · FREE         │  Argument from super.
+idle W1 L0           │  Round 7 · @ultra
+28 tok · $0.000      │  Argument from ultra.
+ultra · FREE         │  Round 8 · @super
+idle W0 L1           │  Argument from super.
+28 tok · $0.000      │  Round 8 · @ultra
+                     │  Argument from ultra.
+                     │  Round 9 · @super
+                     │  Argument from super.
+                     │  Round 9 · @ultra
+                     │  Argument from ultra.
+                     │  Round 10 · @super
+                     │  Argument from super.
+                     │  Round 10 · @ultra
+                     │  Argument from ultra.
+                     │  /save · /export debate · F7 details
+
+                     │▾ Accepted verdict · @judge · Judge: ernie
+                     │Follow-up to accepted verdict
+                     │Debate · Compare designs @judge
+                     │Ask a follow-up with @judge
+                     │[Follow up] · quotes this verdict to @judge only
+
+                     │╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+                     ││VERDICT                                                                                                             │
+                     ││Tie on score · judge picked @super                                                                                  │
+                     ││Weighted score                                                                                                      │
+                     ││super 5.00 : 5.00 ultra                                                                                             │
+                     ││Round tally 70 : 70 · Judge: ernie                                                                                  │
+                     ││Decision                                                                                                            │
+                     ││Tie breaker                                                                                                         │
+                     ││Takeaway · What to steal from the loser                                                                             │
+                     ││F7 Expand scores & reasons · Follow up with @judge                                                                  │
+                     │╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+debate · Complete · Tie on score · judge picked @super
+/save · /export debate · F7 details · Esc dismiss
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

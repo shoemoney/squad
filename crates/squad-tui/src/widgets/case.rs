@@ -18,6 +18,8 @@ pub enum CaseEntry {
 #[derive(Clone, Debug)]
 pub struct CaseView {
     pub opened: CaseOpened,
+    pub judge_name: String,
+    pub ruling_names: std::collections::BTreeMap<String, String>,
     pub original_verdict: Option<EventId>,
     pub entries: Vec<CaseEntry>,
     pub collapsed: bool,
@@ -31,6 +33,8 @@ impl From<&CaseOpened> for CaseView {
     fn from(opened: &CaseOpened) -> Self {
         Self {
             opened: opened.clone(),
+            judge_name: "judge".into(),
+            ruling_names: Default::default(),
             original_verdict: None,
             entries: vec![],
             collapsed: false,
@@ -79,7 +83,7 @@ pub fn render(view: &CaseView, area: Rect, buf: &mut Buffer, palette: &Palette) 
     let body = Style::default();
     out.heading = c.line(
         &format!(
-            "{} {} · @judge · {}",
+            "{} {} · @judge · Judge: {}",
             if view.collapsed { "▸" } else { "▾" },
             if view.original_verdict.is_some() {
                 "Accepted verdict"
@@ -95,7 +99,7 @@ pub fn render(view: &CaseView, area: Rect, buf: &mut Buffer, palette: &Palette) 
             } else {
                 "Judging"
             },
-            view.opened.judge_model
+            view.judge_name
         ),
         accent,
     );
@@ -156,7 +160,9 @@ pub fn render(view: &CaseView, area: Rect, buf: &mut Buffer, palette: &Palette) 
                 c.line(
                     &format!(
                         "@judge · {} · {}",
-                        ruling.completed.model,
+                        view.ruling_names
+                            .get(ruling.completed.model.as_str())
+                            .unwrap_or(&view.judge_name),
                         super::debate::finish_label(&ruling.completed.finish_reason)
                     ),
                     accent,

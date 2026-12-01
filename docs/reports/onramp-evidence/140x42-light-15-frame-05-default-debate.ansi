@@ -1,22 +1,22 @@
 [38;2;89;89;89m SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
 [39mFree models: no charge
-[1m[38;2;157;70;28mernie · FREE        [0m [38;2;157;70;28m│[39m  Round 7 · @super
-[38;2;89;89;89midle W1 L0[39m           [38;2;157;70;28m│[39m  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
-[38;2;89;89;89m28 tok · $0.000     [39m [38;2;157;70;28m│[39m  Round 8 · @ernie
-[1m[38;2;105;77;175msuper · FREE        [0m [38;2;157;70;28m│[39m  CURRENT_TURN_baidu/ernie-5.5-flash-preview:free
-[38;2;89;89;89midle W0 L1[39m           [38;2;157;70;28m│[39m  Round 8 · @super
-[38;2;89;89;89m28 tok · $0.000     [39m [38;2;157;70;28m│[39m  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
+[1m[38;2;157;70;28mernie · FREE        [0m [38;2;157;70;28m│[39m  Round 7 · @ernie
+[38;2;89;89;89midle W1 L0[39m           [38;2;157;70;28m│[39m  Argument from ernie.
+[38;2;89;89;89m28 tok · $0.000     [39m [38;2;157;70;28m│[39m  Round 8 · @super
+[1m[38;2;105;77;175msuper · FREE        [0m [38;2;157;70;28m│[39m  Argument from super.
+[38;2;89;89;89midle W0 L1[39m           [38;2;157;70;28m│[39m  Round 8 · @ernie
+[38;2;89;89;89m28 tok · $0.000     [39m [38;2;157;70;28m│[39m  Argument from ernie.
 [1m[38;2;0;117;91multra · FREE        [0m [38;2;157;70;28m│[39m  Round 9 · @super
-[38;2;89;89;89midle W0 L0[39m           [38;2;157;70;28m│[39m  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
+[38;2;89;89;89midle W0 L0[39m           [38;2;157;70;28m│[39m  Argument from super.
 [38;2;89;89;89m28 tok · $0.000     [39m [38;2;157;70;28m│[39m  Round 9 · @ernie
-[1m[38;2;39;96;183mlightning · FREE    [0m [38;2;157;70;28m│[39m  CURRENT_TURN_baidu/ernie-5.5-flash-preview:free
-[38;2;89;89;89midle W0 L0[39m           [38;2;157;70;28m│[39m  Round 10 · @ernie
-[38;2;89;89;89m28 tok · $0.000     [39m [38;2;157;70;28m│[39m  CURRENT_TURN_baidu/ernie-5.5-flash-preview:free
-[1m[38;2;97;99;104mgemma · FREE        [0m [38;2;157;70;28m│[39m  Round 10 · @super
-[38;2;89;89;89midle W0 L0[39m           [38;2;157;70;28m│[39m  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
+[1m[38;2;39;96;183mlightning · FREE    [0m [38;2;157;70;28m│[39m  Argument from ernie.
+[38;2;89;89;89midle W0 L0[39m           [38;2;157;70;28m│[39m  Round 10 · @super
+[38;2;89;89;89m28 tok · $0.000     [39m [38;2;157;70;28m│[39m  Argument from super.
+[1m[38;2;97;99;104mgemma · FREE        [0m [38;2;157;70;28m│[39m  Round 10 · @ernie
+[38;2;89;89;89midle W0 L0[39m           [38;2;157;70;28m│[39m  Argument from ernie.
 [38;2;89;89;89m28 tok · $0.000     [39m [38;2;157;70;28m│[39m  /save · /export debate · F7 details
 [1m[38;2;161;53;103mparticle · FREE     [0m [38;2;157;70;28m [39m
-[38;2;89;89;89midle W0 L0[39m           [38;2;157;70;28m│[1m[38;2;138;86;0m▾ Accepted verdict · @judge · nvidia/nemotron-3-ultra-550b-a55b:free[0m
+[38;2;89;89;89midle W0 L0[39m           [38;2;157;70;28m│[1m[38;2;138;86;0m▾ Accepted verdict · @judge · Judge: ultra[0m
 [38;2;89;89;89m28 tok · $0.000     [39m [38;2;157;70;28m│[39mFollow-up to accepted verdict
 [1m[38;2;84;110;0mflint · FREE        [0m [38;2;157;70;28m│[39mDebate · Compare designs @judge
 [38;2;89;89;89midle W0 L0[39m           [38;2;157;70;28m│[39mAsk a follow-up with @judge
@@ -27,8 +27,8 @@
 [1m[38;2;127;93;0mgemma_26b · FREE    [0m [38;2;157;70;28m│[38;2;118;118;118m│[1m[38;2;138;86;0mTie on score · judge picked @ernie[0m                                                                                  [38;2;118;118;118m│
 [38;2;89;89;89midle W0 L0[39m           [38;2;157;70;28m│[38;2;118;118;118m│[38;2;89;89;89mWeighted score[39m                                                                                                      [38;2;118;118;118m│
 [38;2;89;89;89m28 tok · $0.000     [39m [38;2;157;70;28m│[38;2;118;118;118m│[38;2;157;70;28mernie 5.00[39m : [38;2;105;77;175m5.00 super[39m                                                                                             [38;2;118;118;118m│
-[39m                     [38;2;157;70;28m│[1m[38;2;118;118;118m│[0m[38;2;89;89;89mRound tally 70 : 70 · Judge nvidia/nemotron-3-ultra-550b-a55b:free[39m                                                  [38;2;118;118;118m│
-[39m                     [38;2;157;70;28m│[38;2;118;118;118m│[39mJudge model changed to nvidia/nemotron-3-ultra-550b-a55b:free because @ernie is debating.                           [38;2;118;118;118m│
+[39m                     [38;2;157;70;28m│[1m[38;2;118;118;118m│[0m[38;2;89;89;89mRound tally 70 : 70 · Judge: ultra[39m                                                                                  [38;2;118;118;118m│
+[39m                     [38;2;157;70;28m│[38;2;118;118;118m│[39mJudge model changed to ultra because @ernie is debating.                                                            [38;2;118;118;118m│
 [39m                     [38;2;157;70;28m│[38;2;118;118;118m│[1m[38;2;138;86;0mDecision[0m                                                                                                            [38;2;118;118;118m│
 [39m                     [38;2;157;70;28m│[38;2;118;118;118m│[39mTie breaker                                                                                                         [38;2;118;118;118m│
 [39m                     [38;2;157;70;28m│[38;2;118;118;118m│[1m[38;2;138;86;0mTakeaway · What to steal from the loser[0m                                                                             [38;2;118;118;118m│

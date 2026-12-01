@@ -6,7 +6,7 @@
 ┃                                                                                                                                          ┃
 ┃ Asking each model for a one-word reply…  0 of 10 · 0.0s                                                                                  ┃
 ┃                                                                                                                                          ┃
-┃ Cannot fetch model list; using shipped list. Models may have changed.                                                                    ┃
+┃ Could not download models. Using this version's list. It may be out of date.                                                             ┃
 ┃                                                                                                                                          ┃
 ┃   [ ] ernie               · waiting for an answer                                                                                        ┃
 ┃   [ ] super               · waiting for an answer                                                                                        ┃

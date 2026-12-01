@@ -1,0 +1,42 @@
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃                                                        ___  ___  _   _  _   ___                                                          ┃
+┃                                                       / __|/ _ \| | | |/_\ |   \                                                         ┃
+┃                                                       \__ \ (_) | |_| / _ \| |) |                                                        ┃
+┃                                                       |___/\__\_\\___/_/ \_\___/                                                         ┃
+┃                                                                                                                                          ┃
+┃ Checking that each model answers…  10 of 10 · 0.4s                                                                                       ┃
+┃                                                                                                                                          ┃
+┃ Model list is up to date.                                                                                                                ┃
+┃                                                                                                                                          ┃
+┃   [ ] ernie          FREE ✓ answered (389 ms)                                                                                            ┃
+┃   [ ] super          FREE ✓ answered (389 ms)                                                                                            ┃
+┃   [ ] ultra          FREE ✓ answered (389 ms)                                                                                            ┃
+┃   [ ] lightning      FREE ✓ answered (393 ms)                                                                                            ┃
+┃   [ ] gemma          FREE ✓ answered (393 ms)                                                                                            ┃
+┃   [ ] particle       FREE ✓ answered (393 ms)                                                                                            ┃
+┃   [ ] flint          FREE ✓ answered (392 ms)                                                                                            ┃
+┃   [ ] nano           FREE ✓ answered (392 ms)                                                                                            ┃
+┃   [ ] gemma_26b      FREE ✓ answered (392 ms)                                                                                            ┃
+┃   [ ] judge          FREE ✓ answered (392 ms)                                                                                            ┃
+┃ Free models cost nothing. They may be busy or unavailable.                                                                               ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃ Ctrl+C Quit · ? Help                                                                                                                     ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

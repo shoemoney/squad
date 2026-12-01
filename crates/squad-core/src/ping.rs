@@ -77,7 +77,7 @@ impl FailureKind {
         match self {
             Self::Busy => "OpenRouter says this model is busy (rate limited) right now.",
             Self::NoAccess => "OpenRouter would not let your key use this model.",
-            Self::NeedsCredits => "This model is paid and your OpenRouter account has no credits.",
+            Self::NeedsCredits => "OpenRouter says your account needs credits.",
             Self::NotFound => "OpenRouter has no model by this name any more.",
             Self::TimedOut => "The model did not answer in time.",
             Self::NotChecked => "Paid models were not checked, so nothing is known about this one.",
@@ -126,6 +126,7 @@ impl PingReport {
 }
 fn reason(error: &TransportError) -> &'static str {
     match error.http_status() {
+        Some(402) => "no access; needs credits on your OpenRouter account",
         Some(429) => "rate limited (not a broken model); wait and retry, or use another model",
         Some(401 | 403) => "no access; check your OpenRouter key and model access",
         Some(404) => "not found; OpenRouter has no model with this name",
@@ -244,6 +245,7 @@ pub async fn check(
             }
         } else {
             result.detail = match seat.probes.iter().rev().find_map(|p|p.error.as_deref()) {
+                Some(s) if s.contains("402") => "no access; needs credits on your OpenRouter account",
                 Some(s) if s.contains("429") => "rate limited (not a broken model); wait and retry",
                 Some(s) if s.contains("401") || s.contains("403") => "no access; check your OpenRouter key",
                 Some(s) if s.contains("Deadline") || s.contains("Timeout") => "timed out; retry resolution",

@@ -8,11 +8,10 @@ expression: screen(&buf)
 │@claude                       │
 │Weighted score                │
 │claude 8.00 : 8.00 gemini     │
-│Round tally 12 : 16 · Judge   │
-│judge/actual                  │
-│Judge model changed to        │
-│judge/actual because @claude  │
-│is debating.                  │
+│Round tally 12 : 16 · Judge:  │
+│ultra                         │
+│Judge model changed to ultra  │
+│because @claude is debating.  │
 │Tally override: The final     │
 │proposal resolves the earlier │
 │weaknesses.                   │
@@ -42,3 +41,4 @@ expression: screen(&buf)
 │@claude: Concrete and         │
 │testable.                     │
 │@gemini: Concrete and         │
+│testable.                     │

@@ -88,33 +88,29 @@ impl fmt::Display for Status {
                 f,
                 "{}",
                 match (models_fetched, notes_fetched) {
-                    (true, true) =>
-                        "Updated model list (OpenRouter) and Squad's notes (Squad repo on GitHub).",
+                    (true, true) => "Downloaded the latest model list and descriptions.",
                     (true, false) =>
-                        "Updated model list (OpenRouter); Squad's notes are up to date.",
+                        "Downloaded the latest model list. Descriptions are up to date.",
                     (false, true) =>
-                        "Model list is up to date; updated Squad's notes (Squad repo on GitHub).",
-                    (false, false) => "Model list and Squad's notes are up to date.",
+                        "The model list is up to date. Downloaded the latest descriptions.",
+                    (false, false) => "The model list and descriptions are up to date.",
                 }
             ),
             Self::NotesFallback {
                 built_in, reason, ..
             } => {
-                let trouble = if reason.contains("512-entry limit") {
-                    "notes exceed the 512-entry limit"
-                } else if reason.contains("too large") || reason.contains("too many") {
-                    "notes are too large"
+                let trouble = if reason.contains("512-entry limit")
+                    || reason.contains("too large")
+                    || reason.contains("too many")
+                {
+                    "Descriptions too large"
                 } else if matches!(reason.as_str(), "fetch failed" | "timed out") {
-                    "cannot fetch notes"
+                    "Could not download descriptions"
                 } else {
-                    "cannot read notes"
+                    "Could not read descriptions"
                 };
-                let copy = if *built_in {
-                    "shipped notes"
-                } else {
-                    "saved notes"
-                };
-                write!(f, "Model list current; {trouble}; using {copy}.")
+                let copy = if *built_in { "included" } else { "saved" };
+                write!(f, "{trouble}. Using {copy} ones. Model list is current.")
             }
             Self::Unchanged { .. } => write!(f, "Model list is up to date."),
             Self::Fallback {
@@ -123,25 +119,32 @@ impl fmt::Display for Status {
                 reason,
                 ..
             } => {
-                let trouble = if reason.contains("512-entry limit") {
-                    "Model list over 512 entries"
-                } else if reason.contains("too large") || reason.contains("too many") {
-                    "Model list is too large"
-                } else if *unreadable {
-                    "Cannot read model list"
+                if reason.contains("512-entry limit")
+                    || reason.contains("too large")
+                    || reason.contains("too many")
+                {
+                    let copy = if *built_in { "included" } else { "saved" };
+                    return write!(
+                        f,
+                        "Model list is too large. Using {copy} list. It may be out of date."
+                    );
+                }
+                let verb = if *unreadable { "read" } else { "download" };
+                if *built_in {
+                    write!(
+                        f,
+                        "Could not {verb} models. Using this version's list. It may be out of date."
+                    )
                 } else {
-                    "Cannot fetch model list"
-                };
-                let copy = if *built_in {
-                    "shipped list"
-                } else {
-                    "last saved list"
-                };
-                write!(f, "{trouble}; using {copy}. Models may have changed.")
+                    write!(
+                        f,
+                        "Could not {verb} models. Using your saved list. It may be out of date."
+                    )
+                }
             }
             Self::Disabled { .. } => write!(
                 f,
-                "Model list updates are turned off; using the list on this computer."
+                "Model list updates are off. Using the list on this computer."
             ),
         }
     }

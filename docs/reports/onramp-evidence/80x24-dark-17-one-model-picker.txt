@@ -1,23 +1,23 @@
 ┏ Squad setup · 3 of 3 · Choose models ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
 ┃ FREE  no cost; limited and not always reliable                               ┃
-┃   [ ] ernie          FREE ✓ ok            smartest free one                  ┃
-┃   [ ] super          FREE ✓ ok            reads images and video             ┃
-┃   [ ] ultra          FREE ✓ ok            big open model, popular            ┃
-┃ > [x] lightning      FREE ✓ ok            open model, fast                   ┃
-┃   [ ] gemma          FREE ✓ ok            Google open model, good chat       ┃
-┃   [ ] particle       FREE ✓ ok            new, quick, lightly tested         ┃
-┃   [ ] flint          FREE ✓ ok            built for coding                   ┃
-┃   [ ] nano           FREE ✓ ok            open model, small and fast         ┃
-┃   [ ] gemma_26b      FREE ✓ ok            open model, smart                  ┃
+┃   [ ] ernie          FREE ✓ ok               smartest free one               ┃
+┃   [ ] super          FREE ✓ ok               reads images and video          ┃
+┃   [ ] ultra          FREE ✓ ok               big open model, popular         ┃
+┃ > [x] lightning      FREE ✓ ok               open model, fast                ┃
+┃   [ ] gemma          FREE ✓ ok               Google open model, good chat    ┃
+┃   [ ] particle       FREE ✓ ok               new, quick, lightly tested      ┃
+┃   [ ] flint          FREE ✓ ok               built for coding                ┃
+┃   [ ] nano           FREE ✓ ok               open model, small and fast      ┃
+┃   [ ] gemma_26b      FREE ✓ ok               open model, smart               ┃
 ┃ PAID  need credits on your OpenRouter account                                ┃
-┃   [ ] claude         PAID ○ needs credits strong general reasoning           ┃
-┃   [ ] fable          PAID ○ needs credits built for coding                   ┃
-┃   [ ] openai         PAID ○ needs credits general chat and reasoning         ┃
+┃   [ ] claude         PAID ○ needs credits    strong general reasoning        ┃
 ┃ lightning  nvidia/nemotron-3.5-lightning:free                                ┃
-┃ open model, fast. Answered in 372 ms.                                        ┃
-┃ Selected 1 of 12 (maximum 12)                           showing 1–12 of 16 ▼ ┃
-┃ ernie will judge debates; it is not in the room (FREE)                       ┃
+┃ open model, fast. Answered in 385 ms.                                        ┃
+┃ Selected 1 of 12 (maximum 12)                           showing 1–10 of 16 ▼ ┃
 ┃ Using free models. Have fun, but they are limited and not reliable.          ┃
+┃ One model can chat. Tournaments need three entrants.                         ┃
+┃ Debates need two speakers and a separate judge. Tick another,                ┃
+┃ or press Enter to continue with one.                                         ┃
 ┃                                                                              ┃
 ┃ ↑/↓ Move · Space Tick · f All free · Enter Save and open · r Retry scan      ┃
 ┃ Esc Back · q Quit · ? Help                                                   ┃

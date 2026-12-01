@@ -2,7 +2,7 @@
 Free models: no charge
 super · FREE     ╭ Start here ─────────────────────────────────────────────────╮
 idle W0 L0       │ Key and members saved to                                    │
-ultra · FREE     │ /tmp/squad-onramp-sgvzc2rv/case-10/settings.conf. Only you  │
+ultra · FREE     │ /tmp/squad-onramp-z5nh3arr/case-11/settings.conf. Only you  │
 idle W0 L0       │ can read it.                                                │
                  │ Ask everyone: @all <question>                               │
                  │ Ask one: @super …                                           │

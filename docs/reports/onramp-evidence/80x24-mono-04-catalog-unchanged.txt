@@ -1,0 +1,24 @@
+┏ Squad · Opening your room ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃                                    SQUAD                                     ┃
+┃                                                                              ┃
+┃ Checking that each model answers…  4 of 10 · 0.1s                            ┃
+┃                                                                              ┃
+┃ Model list is up to date.                                                    ┃
+┃                                                                              ┃
+┃   [ ] ernie          FREE · waiting for an answer                            ┃
+┃   [ ] super          FREE · waiting for an answer                            ┃
+┃   [ ] ultra          FREE · waiting for an answer                            ┃
+┃   [ ] lightning      FREE · waiting for an answer                            ┃
+┃   [ ] gemma          FREE · waiting for an answer                            ┃
+┃   [ ] particle       FREE · waiting for an answer                            ┃
+┃   [ ] flint          FREE ✓ answered                                         ┃
+┃   [ ] nano           FREE ✓ answered                                         ┃
+┃   [ ] gemma_26b      FREE ✓ answered                                         ┃
+┃   [ ] judge          FREE ✓ answered                                         ┃
+┃ Free models cost nothing. They may be busy or unavailable.                   ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ Ctrl+C Quit · ? Help                                                         ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

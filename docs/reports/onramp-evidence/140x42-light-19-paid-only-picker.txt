@@ -1,0 +1,42 @@
+┏ Squad setup · 3 of 3 · Choose models ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ FREE  no cost; limited and not always reliable                                                                                           ┃
+┃   [ ] ernie          FREE ✗ not found        smartest free one                                                                           ┃
+┃   [ ] super          FREE ✗ not found        reads images and video                                                                      ┃
+┃   [ ] ultra          FREE ✗ not found        big open model, popular                                                                     ┃
+┃   [ ] lightning      FREE ✗ not found        open model, fast                                                                            ┃
+┃   [ ] gemma          FREE ✗ not found        Google open model, good chat                                                                ┃
+┃   [ ] particle       FREE ✗ not found        new, quick, lightly tested                                                                  ┃
+┃   [ ] flint          FREE ✗ not found        built for coding                                                                            ┃
+┃   [ ] nano           FREE ✗ not found        open model, small and fast                                                                  ┃
+┃   [ ] gemma_26b      FREE ✗ not found        open model, smart                                                                           ┃
+┃ PAID  each message is charged to your OpenRouter credits                                                                                 ┃
+┃ > [ ] claude         PAID ✓ ok               strong general reasoning                                                                    ┃
+┃   [ ] fable          PAID ✓ ok               built for coding                                                                            ┃
+┃   [ ] openai         PAID ✓ ok               general chat and reasoning                                                                  ┃
+┃   [ ] gemini         PAID ✓ ok               reads images, quick replies                                                                 ┃
+┃   [ ] grok           PAID ✓ ok               general chat and reasoning                                                                  ┃
+┃   [ ] muse           PAID ✓ ok               open model, creative writing                                                                ┃
+┃   [ ] perplexity     PAID ✓ ok               searches the web                                                                            ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃                                                                                                                                          ┃
+┃ claude  ~anthropic/claude-opus-latest                                                                                                    ┃
+┃ strong general reasoning. Answered in 370 ms.                                                                                            ┃
+┃ Selected 0 of 12 (maximum 12)                                                                                                            ┃
+┃ No free model answered. Paid models cost money.                                                                                          ┃
+┃ > Space Tick a paid model · r Retry the check · q Quit                                                                                   ┃
+┃                                                                                                                                          ┃
+┃ ↑/↓ Move · Space Tick · Enter Tick models first · r Retry scan · Esc Back · q Quit · ? Help                                              ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛
