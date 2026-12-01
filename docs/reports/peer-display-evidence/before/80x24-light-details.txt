@@ -1,0 +1,24 @@
+ SQUAD   /   01a22e99-997a-7390-b1a1-52b40a53d054
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+claude · 0       │me · complete
+idle W0 L0       │  Pitch a tool that ends "works on my machine". Two
+fable · 1        │  sentences.
+idle W0 L0
+gemini · 2       │TOURNAMENT
+idle W0 L0       │  Complete
+grok · 3         │  The contest has finished.
+idle W0 L0       │  Save the result: /save
+muse · 4         │  Champion: @fable
+idle W0 L0       │  Final placements
+                 │  1. @fable
+                 │  2. @claude
+                 │  3. @gemini
+                 │  4. @grok
+                 │  5. @muse
+                 │  Last accepted round · peers · mean
+                 │  @claude: Parity snapshots your exact OS, toolchain and env
+                 │  vars into a lockfile, then replays it in CI. When your
+                 │  laptop and CI disagree, Parity prints the first line that
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+End: back to live · INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit

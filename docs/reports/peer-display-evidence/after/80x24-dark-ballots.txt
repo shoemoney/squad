@@ -1,0 +1,24 @@
+ SQUAD   /   01a22ea3-80f7-777f-b968-fc368f065ff5
+~$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.74 · remaining $199.25 · 1 unknown
+claude · 0       │Entrants voted: 5 valid ballots. Each entry received 4 scores;
+idle W0 L0       │voters never score themselves. Scores use mean.
+fable · 1        │Round 2 · @claude · score 9.0/10
+idle W0 L0       │Round 2 · @fable · score 8.0/10
+gemini · 2       │Round 2 · @gemini · score 7.0/10
+think W0 L0      │Round 2 · @grok · score 4.0/10 · ELIMINATED
+grok · 3         │Eliminated: @grok · lowest mean
+idle W0 L0 out   │▸ ROUND 3 · 3 REMAIN
+muse · 4         │@claude · complete
+idle W0 L0 out   │@fable · complete
+                 │@gemini · waiting
+
+Provider work: 2s elapsed (includes queue). /stop cancels.
+First token ≤90s; idle ≤30s. Reply calls ≤300s including 2 tries; contest calls
+≤300s/try, up to 3 tries.
+Next: Wait for accounting to settle, or press Esc to dismiss this notice. Cost
+unknown: pending is a held reserve, unknown counts calls without a final cost.
+Use /help participants for the budget terms before another run.
+
+─ Input · To squad · quotes 0 ──────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

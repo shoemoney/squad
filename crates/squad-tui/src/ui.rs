@@ -88,7 +88,13 @@ pub fn render(app: &mut App, frame: &mut Frame<'_>, now: Duration) {
         notice = Some(format!("{} · {}", app.search.status(), app.search.hint()));
     }
     // Notice text has a bounded, stable height while visible.
-    let rows = if notice.is_some() { 4 } else { 0 };
+    let rows = notice.as_ref().map_or(0, |text| {
+        (Paragraph::new(text.as_str())
+            .wrap(Wrap { trim: false })
+            .line_count(area.width) as u16
+            + 1)
+        .clamp(4, area.height.saturating_sub(12).max(4))
+    });
     geometry.transcript.height = geometry.transcript.height.saturating_sub(rows);
     geometry.participants.height = geometry.participants.height.saturating_sub(rows);
     geometry.divider.height = geometry.divider.height.saturating_sub(rows);

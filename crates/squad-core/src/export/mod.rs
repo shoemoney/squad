@@ -9,7 +9,7 @@ mod probe;
 pub mod result;
 pub mod survey;
 mod tournament;
-mod tournament_votes;
+pub mod tournament_votes;
 use crate::banner::{Banner, render_default};
 use squad_protocol::*;
 use std::collections::{BTreeMap, BTreeSet};
@@ -327,6 +327,35 @@ pub fn render(
         .collect();
     let mut out = String::from("# Squad transcript\n\n");
     let mut boundaries: BTreeMap<ContestId, BTreeSet<String>> = BTreeMap::new();
+    let peer_ids: BTreeSet<_> = events
+        .iter()
+        .filter_map(|e| match &e.content {
+            EnvelopePayload::TournamentSetup(s) if s.jury == TournamentJury::Peers => {
+                Some(s.contest_id)
+            }
+            _ => None,
+        })
+        .collect();
+    let peer_cases: BTreeSet<_> = events
+        .iter()
+        .filter_map(|e| match &e.content {
+            EnvelopePayload::CaseOpened(c)
+                if c.contest_id.is_some_and(|id| peer_ids.contains(&id)) =>
+            {
+                Some(c.case_id)
+            }
+            _ => None,
+        })
+        .collect();
+    let peer_rankings: BTreeMap<_, _> = events
+        .iter()
+        .filter_map(|e| match &e.content {
+            EnvelopePayload::TournamentRanking(r) if r.peer.is_some() => {
+                Some(((r.contest_id, r.round), r))
+            }
+            _ => None,
+        })
+        .collect();
     for e in events {
         let message_id = match &e.content {
             EnvelopePayload::MessageFinal(s) => Some(s.completed.generation.message_id),
@@ -362,6 +391,49 @@ pub fn render(
         }
         if probe::render(&mut out, &e.content) {
             continue;
+        }
+        match &e.content {
+            EnvelopePayload::CaseRuling(r) if peer_cases.contains(&r.case_id) => continue,
+            EnvelopePayload::ContestReport(r)
+                if r.data.get("peerBallot").is_some()
+                    && r.data["round"]
+                        .as_u64()
+                        .is_some_and(|n| peer_rankings.contains_key(&(r.contest_id, n as u32))) =>
+            {
+                continue;
+            }
+            EnvelopePayload::TournamentChampion(c) if peer_ids.contains(&c.contest_id) => {
+                banner(&mut out, Banner::Champion);
+                heading(
+                    &mut out,
+                    &format!("Champion: {} · trophies {}", c.champion, c.trophies),
+                );
+                if let Some((_, r)) = peer_rankings
+                    .iter()
+                    .rev()
+                    .find(|((id, _), _)| *id == c.contest_id)
+                    && let Some(p) = &r.peer
+                    && let Some(other) = r.ranking.iter().find(|r| r.nick != c.champion)
+                {
+                    paragraph(
+                        &mut out,
+                        &format!(
+                            "Final: {} {} over {} {} · entrants voted.",
+                            c.champion,
+                            tournament_votes::score(p, &c.champion)
+                                .unwrap_or_else(|| "forfeit".into()),
+                            other.nick,
+                            tournament_votes::score(p, &other.nick)
+                                .unwrap_or_else(|| "forfeit".into())
+                        ),
+                    );
+                }
+                for p in &c.placements {
+                    paragraph(&mut out, &format!("{}. {}", p.placement, p.nick));
+                }
+                continue;
+            }
+            _ => {}
         }
         match &e.content {
             EnvelopePayload::UserMessage(s) => {
