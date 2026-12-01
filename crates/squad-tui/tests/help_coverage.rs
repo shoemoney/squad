@@ -1,3 +1,5 @@
+#[path = "support/saved_followups.rs"]
+mod saved_followups;
 use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
 use ratatui::{Terminal, backend::TestBackend, layout::Size};
 use squad_tui::{
@@ -443,6 +445,34 @@ fn every_binding_drives_real_dispatch() {
             }
             Action::Select => a.msg_focus = Some(EventId::new()),
             Action::Retry | Action::Regenerate | Action::Stop => {}
+            Action::MenuChoice => {
+                a.session.snapshot.context.roster = ["member0", "member1"]
+                    .into_iter()
+                    .map(|n| n.parse().unwrap())
+                    .collect();
+                let mut result = squad_tui::now_what::ResultPlan {
+                    repeat: None,
+                    chain: None,
+                    id: ContestId::new(),
+                    kind: ContestKind::Survey,
+                    question: "A plan".into(),
+                    rematch_prompt: "A plan".into(),
+                    rematch_command: None,
+                    plan: Some("A plan".into()),
+                    action: None,
+                    champion: None,
+                    members: vec!["member0".into(), "member1".into()],
+                    saved: None,
+                    root: None,
+                    findings: None,
+                    status: squad_tui::session::LifecycleStatus::Complete,
+                    error: None,
+                    can_save: true,
+                };
+                saved_followups::attach(&mut a, &mut result);
+                a.now_what.result = Some(result);
+                a.rebuild_now_what();
+            }
             Action::Confirm | Action::Cancel => {
                 a.session
                     .snapshot
@@ -510,6 +540,16 @@ fn every_binding_drives_real_dispatch() {
             Action::Retry => assert!(a.notice.as_deref().unwrap().contains("retry")),
             Action::Regenerate => assert!(matches!(a.pending, Some(Request::Regen { .. }))),
             Action::Stop => assert!(a.notice.as_deref().unwrap().contains("Stop")),
+            Action::MenuChoice => {
+                assert_eq!(
+                    a.now_what.confirmation,
+                    Some(squad_tui::now_what::Action::Prd)
+                );
+                assert!(
+                    a.pending.is_none(),
+                    "the menu first shows the price and saved inputs"
+                );
+            }
             Action::Confirm => assert!(matches!(a.pending, Some(Request::DebateConfirm { .. }))),
             Action::Cancel => assert!(matches!(a.pending, Some(Request::DebateCancel { .. }))),
         }
