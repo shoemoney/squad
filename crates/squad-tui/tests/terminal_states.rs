@@ -1309,3 +1309,17 @@ async fn dead_end_every_contest_terminal_outcome_opens_now_what() {
         }
     }
 }
+
+#[tokio::test]
+async fn dead_end_unjudged_rejected_and_expired_debates_have_the_menu() {
+    use squad_tui::{app::App, fx::TerminalCaps};
+    for status in ["COMPLETE_UNJUDGED", "REJECTED", "EXPIRED"] {
+        let room = FakeRoom::new();
+        let id = ContestId::new();
+        room.commit(Actor::System, payload(state("debate", id, status, 1)));
+        let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+        app.session.restore(room.state().await);
+        let _ = app.prepare_now_what();
+        assert!(app.now_what.menu.is_some(), "{status}");
+    }
+}
