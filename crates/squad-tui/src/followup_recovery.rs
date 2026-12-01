@@ -20,27 +20,44 @@ impl App {
             source.participants.retain(|n| !o.excluded.contains(n));
             source.summary = o.summary;
         }
+        if source.mode != FollowupMode::Ask
+            && source
+                .leader
+                .as_ref()
+                .is_none_or(|n| !source.participants.contains(n))
+        {
+            source.leader = source.participants.first().cloned();
+        }
+    }
+    fn recovery_participants(&self) -> Vec<MemberNick> {
+        self.now_what
+            .blocked_action
+            .and_then(|action| {
+                let mut source = crate::followup_sources::source(
+                    self.now_what.result.as_ref()?,
+                    action,
+                    &self.session.snapshot.context,
+                )
+                .ok()?;
+                self.apply_followup_overrides(action, &mut source);
+                Some(source.participants)
+            })
+            .unwrap_or_default()
     }
     pub fn smallest_followup_member(&self) -> Option<MemberNick> {
+        let participants = self.recovery_participants();
         self.session
             .snapshot
             .models
             .iter()
-            .filter_map(|m| {
-                if let Actor::Member(n) = &m.nick {
-                    Some((m.context_length, n))
-                } else {
-                    None
+            .filter_map(|model| match &model.nick {
+                Actor::Member(nick) if participants.contains(nick) && model.context_length > 0 => {
+                    Some((model.context_length, nick))
                 }
-            })
-            .filter(|(_, n)| {
-                self.now_what
-                    .overrides
-                    .as_ref()
-                    .is_none_or(|o| !o.excluded.contains(*n))
+                _ => None,
             })
             .min_by_key(|(size, _)| *size)
-            .map(|(_, n)| n.clone())
+            .map(|(_, nick)| nick.clone())
     }
     pub fn show_followup_recovery(&mut self, action: Action, reason: String) {
         self.now_what.blocked_action = Some(action);
@@ -51,12 +68,7 @@ impl App {
             || reason.to_ascii_lowercase().contains("does not fit");
         let mut options = Vec::new();
         if contextual {
-            if self.session.snapshot.context.roster.len()
-                > 1 + self
-                    .now_what
-                    .overrides
-                    .as_ref()
-                    .map_or(0, |o| o.excluded.len())
+            if self.recovery_participants().len() > 1
                 && let Some(member) = self.smallest_followup_member()
             {
                 options.push(choice(

@@ -55,7 +55,21 @@ pub fn resolve(
             payloads.insert(event, saved.content);
         }
     }
-    let ctx = snapshot(db, roster.to_vec())?;
+    let mut ctx = snapshot(db, roster.to_vec())?;
+    if source.mode == FollowupMode::RepeatOriginal {
+        ctx.roster = source.participants.clone();
+    }
+    if source.mode == FollowupMode::Ask
+        && source
+            .leader
+            .as_ref()
+            .is_none_or(|n| !source.participants.contains(n))
+    {
+        return Err(StoreError::Domain(
+            ErrorCode::UNKNOWN_RECIPIENT,
+            "The champion is not seated. Choose models, discuss the saved plan with @member, or leave",
+        ));
+    }
     let content = resolve_saved_followup(&source, |event| payloads.get(&event).cloned())
         .map_err(|e| StoreError::DomainOwned(ErrorCode::INVALID_REFERENCE, e))?;
     let material = content.material(source.mode, source.summary);
@@ -176,7 +190,15 @@ pub fn resolve(
                 end_result, today, ..
             } = &mut parsed
             {
-                *end_result = content.question;
+                *end_result = setup
+                    .settings
+                    .get("endResult")
+                    .and_then(|v| v.as_str())
+                    .ok_or(StoreError::Domain(
+                        ErrorCode::INVALID_REFERENCE,
+                        "The original PRD goal is unavailable",
+                    ))?
+                    .to_owned();
                 *today = setup
                     .settings
                     .get("today")
@@ -214,7 +236,20 @@ pub fn resolve(
             *source = parser::PlanSource::Pasted { text: material }
         }
         ParsedInput::Forge { brief, .. } => *brief = material,
-        ParsedInput::BassAckwardsPrd { end_result, .. } => *end_result = material,
+        ParsedInput::BassAckwardsPrd {
+            end_result, today, ..
+        } => {
+            *end_result = material;
+            if let Some(EnvelopePayload::BassAckwardsPrdSetup(setup)) =
+                payloads.get(&source.question)
+            {
+                *today = setup
+                    .settings
+                    .get("today")
+                    .and_then(|v| v.as_str())
+                    .map(str::to_owned);
+            }
+        }
         ParsedInput::Message { body, .. } => *body = material,
         ParsedInput::Tournament { prompt, .. } => *prompt = content.question,
         ParsedInput::QuestionFirst { question, .. } => *question = content.question,

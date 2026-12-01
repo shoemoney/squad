@@ -242,7 +242,7 @@ impl InputState {
             },
         )
     }
-    fn move_to(&mut self, byte: usize, select: bool) {
+    pub(crate) fn move_to(&mut self, byte: usize, select: bool) {
         if select {
             self.anchor.get_or_insert(self.cursor);
         } else {

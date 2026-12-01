@@ -178,11 +178,21 @@ pub fn stored_question(payload: &EnvelopePayload) -> Option<String> {
         {
             Some(m.body.clone())
         }
-        EnvelopePayload::BassAckwardsPrdSetup(s) => s
-            .settings
-            .get("endResult")
-            .and_then(|v| v.as_str())
-            .map(str::to_owned),
+        EnvelopePayload::BassAckwardsPrdSetup(s) => {
+            let goal = s.settings.get("endResult")?.as_str()?;
+            Some(
+                if let Some(today) = s
+                    .settings
+                    .get("today")
+                    .and_then(|v| v.as_str())
+                    .filter(|s| !s.trim().is_empty())
+                {
+                    format!("{goal}\n\nStarting point:\n{today}")
+                } else {
+                    goal.to_owned()
+                },
+            )
+        }
         EnvelopePayload::TournamentSetup(s) => Some(s.prompt.clone()),
         EnvelopePayload::DebateSetup(s) => Some(s.topic_text.clone()),
         _ => None,

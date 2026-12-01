@@ -851,3 +851,51 @@ fn oversized_plan_keeps_choices_and_recovery_changes_input_before_retry() {
         })
     ));
 }
+
+#[test]
+fn one_to_one_actions_use_only_their_recipient_for_context_and_price() {
+    let mut app = app();
+    let mut r = plan(ContestKind::Tournament, LifecycleStatus::Complete);
+    r.findings = Some("Resolve the queue risk".into());
+    saved_followups::attach(&mut app, &mut r);
+    let mut champion = model();
+    champion.context_length = 1_000_000;
+    champion.pricing = serde_json::json!({"prompt":"0","completion":"0"});
+    let mut other = model();
+    other.nick = Actor::Member("member1".parse().unwrap());
+    other.context_length = 1;
+    app.session.snapshot.models = vec![champion, other];
+    app.now_what.result = Some(r);
+    app.rebuild_now_what();
+    for action in [Action::Ask, Action::Patch] {
+        let (source, _) = app
+            .followup_preview(app.now_what.result.as_ref().unwrap(), action)
+            .unwrap();
+        assert_eq!(
+            source.participants,
+            vec!["member0".parse::<MemberNick>().unwrap()]
+        );
+        let menu = app.now_what.menu.as_ref().unwrap();
+        let index = menu
+            .options
+            .iter()
+            .position(|o| o.action == action)
+            .unwrap();
+        assert!(!menu.unavailable.contains_key(&index));
+        assert_eq!(menu.options[index].price.as_deref(), Some("free"));
+    }
+    app.now_what.result.as_mut().unwrap().champion = Some("removed".into());
+    app.rebuild_now_what();
+    let menu = app.now_what.menu.as_ref().unwrap();
+    let ask = menu
+        .options
+        .iter()
+        .position(|o| o.action == Action::Ask)
+        .unwrap();
+    assert!(menu.unavailable[&ask].contains("not seated"));
+    app.handle(key(KeyCode::Char('a')), std::time::Duration::ZERO);
+    assert!(
+        app.pending.is_none(),
+        "never silently use another member for Ask the champion"
+    );
+}

@@ -757,16 +757,78 @@ async fn standalone_native_prd_can_be_revised_and_admitted_intent_survives_resum
     send(
         &mut app,
         &room,
-        "@all $bass_ackwards_prd STANDALONE_PRD_GOAL a bounded marketplace",
+        "@member0 @member1 @member2 $bass_ackwards_prd STANDALONE_PRD_GOAL a bounded marketplace\n--\nSTARTING_POINT_MARKER",
     )
     .await;
     settle(&mut app, &room).await;
     save(&mut app, &room, root.path()).await;
     assert!(app.session.snapshot.events.iter().any(|e| matches!(&e.content,EnvelopePayload::BassAckwardsPrdSetup(s) if s.settings["endResult"].as_str().is_some_and(|s|s.contains("STANDALONE_PRD_GOAL")))));
+    let rematch_before = server.chat_bodies().len();
+    let (repeat, _) = app
+        .followup_preview(app.now_what.result.as_ref().unwrap(), Action::Rematch)
+        .unwrap();
+    assert_eq!(
+        repeat.participants.len(),
+        3,
+        "rematch keeps the explicitly selected cohort"
+    );
+    select(&mut app, &room, 'r').await;
+    settle(&mut app, &room).await;
+    save(&mut app, &room, root.path()).await;
+    let bodies = server.chat_bodies();
+    assert!(bodies.len() > rematch_before);
+    assert!(
+        bodies[rematch_before..]
+            .iter()
+            .all(|b| b["model"] != "fixture/member3")
+    );
+    assert!(
+        bodies[rematch_before..]
+            .iter()
+            .any(|b| b["messages"].to_string().contains("STARTING_POINT_MARKER"))
+    );
+    let setups = app
+        .session
+        .snapshot
+        .events
+        .iter()
+        .filter_map(|e| {
+            if let EnvelopePayload::BassAckwardsPrdSetup(s) = &e.content {
+                Some(s)
+            } else {
+                None
+            }
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(setups.len(), 2);
+    for setup in setups {
+        assert!(
+            !setup.settings["endResult"]
+                .as_str()
+                .unwrap()
+                .contains("STARTING_POINT_MARKER")
+        );
+        assert!(
+            setup.settings["today"]
+                .as_str()
+                .unwrap()
+                .contains("STARTING_POINT_MARKER")
+        );
+    }
+
     let (source, content) = app
         .followup_preview(app.now_what.result.as_ref().unwrap(), Action::Prd)
         .unwrap();
     assert!(content.question.contains("STANDALONE_PRD_GOAL"));
+    assert!(content.question.contains("STARTING_POINT_MARKER"));
+    let (_, forged) = app
+        .followup_preview(app.now_what.result.as_ref().unwrap(), Action::Forge)
+        .unwrap();
+    assert_eq!(
+        forged.final_entries.len(),
+        1,
+        "standalone saved plan is the final entry"
+    );
     assert!(!content.plan.is_empty());
     assert_eq!(source.mode, FollowupMode::Prd);
     // Persist the exact reference intent, then recreate the UI before completion.
@@ -796,8 +858,82 @@ async fn standalone_native_prd_can_be_revised_and_admitted_intent_survives_resum
     save(&mut resumed, &room, root.path()).await;
     assert!(
         resumed
+            .session
+            .snapshot
+            .events
+            .iter()
+            .rev()
+            .find_map(
+                |e| if let EnvelopePayload::BassAckwardsPrdSetup(s) = &e.content {
+                    Some(s)
+                } else {
+                    None
+                }
+            )
+            .unwrap()
+            .settings["today"]
+            .as_str()
+            .unwrap()
+            .contains("STARTING_POINT_MARKER")
+    );
+    assert!(
+        resumed
             .followup_preview(resumed.now_what.result.as_ref().unwrap(), Action::Prd)
             .is_ok()
+    );
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn cancelled_rematch_keeps_original_final_entries_for_forge() {
+    let root = tempfile::tempdir().unwrap();
+    let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let room = open(root.path(), &server).await;
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+    send(
+        &mut app,
+        &room,
+        "@all $tournament Keep the accepted plans after a cancelled rematch",
+    )
+    .await;
+    settle(&mut app, &room).await;
+    save(&mut app, &room, root.path()).await;
+    let (_, original) = app
+        .followup_preview(app.now_what.result.as_ref().unwrap(), Action::Forge)
+        .unwrap();
+    assert_eq!(original.final_entries.len(), 4);
+    let before = server.chat_bodies().len();
+    key(&mut app, 'r');
+    if app.now_what.confirmation.is_some() {
+        key(&mut app, 'y');
+    }
+    let result = room.submit(app.pending.take().unwrap()).await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Contest(plan),
+        ..
+    } = &result
+    else {
+        panic!("frozen rematch ceiling must be reviewed: {result:?}")
+    };
+    let cancel = Request::ContestCancel {
+        request_id: EventId::new(),
+        contest_id: plan.contest_id,
+        plan_id: plan.plan_id,
+    };
+    app.acknowledge(result);
+    let result = room.submit(cancel).await;
+    assert!(matches!(result, RequestResult::Accepted { .. }));
+    app.acknowledge(result);
+    settle(&mut app, &room).await;
+    let _ = app.prepare_now_what();
+    let (_, after) = app
+        .followup_preview(app.now_what.result.as_ref().unwrap(), Action::Forge)
+        .unwrap();
+    assert_eq!(after.final_entries, original.final_entries);
+    assert_eq!(
+        server.chat_bodies().len(),
+        before,
+        "cancel starts no provider work"
     );
     room.shutdown().await.unwrap();
 }

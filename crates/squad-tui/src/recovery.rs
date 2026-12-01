@@ -34,6 +34,40 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
     if key.code == KeyCode::F(1) {
         return false;
     }
+    if let KeyCode::Char(marker @ ('$' | '@')) = key.code
+        && !key
+            .modifiers
+            .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
+    {
+        if let Some((_, mode, material, recipients)) = app.guided.admission_origin.as_ref() {
+            // Keep the material in place while the user changes mode or seats.
+            // The empty token has a trailing space so even a leading combining
+            // mark in the material cannot put the caret inside a grapheme.
+            let (draft, cursor) = if marker == '$' {
+                (format!("{recipients}  {material}"), recipients.len() + 1)
+            } else {
+                (format!(" {mode} {material}"), 0)
+            };
+            if crate::widgets::input::validate_input(&draft).is_err() {
+                app.notice = Some(
+                    "Material is too long for this command. Choose Edit or Cancel; Ctrl+C exits."
+                        .into(),
+                );
+                app.dirty = true;
+                return true;
+            }
+            app.input.save_for_replacement();
+            app.input.restore_submission(&draft);
+            app.input.move_to(cursor, false);
+            app.guided.admission_origin = None;
+            app.guided.screen = None;
+            app.submitted_draft = None;
+        }
+        app.session.dismiss_error();
+        app.focus_input = true;
+        app.refresh_preview();
+        return false;
+    }
     if key.modifiers.contains(KeyModifiers::CONTROL) && key.code == KeyCode::Char('c') {
         app.quit = true;
         return true;
@@ -196,7 +230,7 @@ fn recovery_menu(recovery: &RecoveryDecision) -> crate::widgets::menu::Menu<usiz
     menu
 }
 pub fn render(app: &App, frame: &mut Frame<'_>) {
-    if app.help.is_some() {
+    if app.help.is_some() || app.palette.is_some() {
         return;
     }
     let Some(recovery) = decision(app) else {

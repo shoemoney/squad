@@ -89,7 +89,9 @@ impl App {
                     latest.insert(entry.entrant.clone(), e.base.id);
                 }
             }
-            refs.final_entries = latest.into_values().collect();
+            if !latest.is_empty() {
+                refs.final_entries = latest.into_values().collect();
+            }
         }
         let patch_reply = matches!(result.action, Some(Action::Patch | Action::Ask));
         let selected = if patch_reply {
@@ -251,12 +253,36 @@ pub fn source(
                 .ok_or("No final plan was produced. Retry, choose models or leave.")?,
         )
     };
+    let leader = result
+        .champion
+        .as_ref()
+        .and_then(|n| n.parse::<MemberNick>().ok())
+        .filter(|n| context.roster.contains(n));
+    if action == Action::Ask && leader.is_none() {
+        return Err("The champion is not seated. Choose models, use @member to discuss the saved plan, or leave.".into());
+    }
+    let leader = leader.or_else(|| context.roster.first().cloned());
+    let participants = if matches!(action, Action::Ask | Action::Patch) {
+        vec![leader.clone().ok_or("Choose a room member, or leave.")?]
+    } else if action == Action::Rematch {
+        result
+            .members
+            .iter()
+            .filter_map(|n| n.parse().ok())
+            .collect()
+    } else {
+        context.roster.clone()
+    };
     Ok(SavedFollowup {
         mode,
         question: refs.question,
         plan,
         final_entries: if action == Action::Forge {
-            refs.final_entries.clone()
+            if refs.final_entries.is_empty() {
+                plan.into_iter().collect()
+            } else {
+                refs.final_entries.clone()
+            }
         } else {
             vec![]
         },
@@ -265,16 +291,8 @@ pub fn source(
         } else {
             vec![]
         },
-        participants: if action == Action::Rematch {
-            result
-                .members
-                .iter()
-                .filter_map(|n| n.parse().ok())
-                .collect()
-        } else {
-            context.roster.clone()
-        },
-        leader: result.champion.as_ref().and_then(|n| n.parse().ok()),
+        participants,
+        leader,
         summary: false,
     })
 }

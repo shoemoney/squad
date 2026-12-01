@@ -129,34 +129,109 @@ fn row(
 }
 /// Catalog-based preview, not a reservation. Normal core admission supplies the hard bound.
 pub fn price_preview(app: &App, action: Action, bytes: usize) -> String {
-    if app.free_room() {
+    price_for_targets(app, action, bytes, None, None)
+}
+fn price_for_targets(
+    app: &App,
+    action: Action,
+    bytes: usize,
+    targets: Option<&[MemberNick]>,
+    leader: Option<&MemberNick>,
+) -> String {
+    if targets.is_none() && app.free_room() {
         return "free".into();
     }
-    let calls = match action {
-        Action::BlowUp => 3.,
-        Action::Nancy => 8.,
-        Action::Forge => 5.,
-        Action::Prd => 8.,
-        Action::Rematch => 6.,
-        _ => 1.,
-    };
+    let rounds = f64::from(
+        app.session
+            .snapshot
+            .context
+            .vars
+            .get(&VariableName::GrillRounds)
+            .copied()
+            .unwrap_or(VariableName::GrillRounds.spec().default),
+    );
+    let members = targets
+        .map_or(app.session.snapshot.context.roster.len(), |n| n.len())
+        .max(1) as f64;
     let mut total = 0.;
+    let mut known = 0;
     for model in &app.session.snapshot.models {
-        let price = |key: &str| {
+        if let Some(targets) = targets {
+            let seated = match &model.nick {
+                Actor::Member(nick) => targets.contains(nick),
+                Actor::Judge => !matches!(
+                    action,
+                    Action::Ask | Action::Patch | Action::Grill | Action::Nancy
+                ),
+                _ => false,
+            };
+            if !seated {
+                continue;
+            }
+        }
+        let rate = |key: &str| {
             model
                 .pricing
                 .get(key)
                 .and_then(|v| v.as_f64().or_else(|| v.as_str()?.parse().ok()))
         };
-        let (Some(input), Some(output)) = (price("prompt"), price("completion")) else {
+        let (Some(input), Some(output)) = (rate("prompt"), rate("completion")) else {
             return "quote at start".into();
         };
-        total += (bytes as f64 / 4. + 4096.) * input + 8192. * output;
+        let mut fees = 0.;
+        for key in ["request", "web_search"] {
+            if model.pricing.get(key).is_some() {
+                let Some(fee) = rate(key) else {
+                    return "quote at start".into();
+                };
+                fees += fee;
+            }
+        }
+        let calls = match action {
+            Action::BlowUp => 3.,
+            Action::Nancy => 8.,
+            Action::Forge => 5.,
+            Action::Prd => 8.,
+            Action::Rematch => 6.,
+            Action::Grill => {
+                if leader.is_none() || matches!(&model.nick,Actor::Member(n) if Some(n)==leader) {
+                    rounds * members
+                } else {
+                    rounds
+                }
+            }
+            _ => 1.,
+        };
+        total += ((bytes as f64 / 4. + 4096.) * input + 8192. * output + fees) * calls;
+        known += 1;
     }
-    if total.is_finite() && total > 0. {
-        format!("~${:.2}", (total * calls * 100.).ceil() / 100.)
-    } else {
+    if known == 0 || !total.is_finite() || total < 0. {
         "quote at start".into()
+    } else if total == 0. {
+        "free".into()
+    } else {
+        format!("~${:.2}", (total * 100.).ceil() / 100.)
+    }
+}
+fn result_price_preview(app: &App, result: &ResultPlan, action: Action) -> String {
+    if let Ok((source, content)) = app.followup_preview(result, action) {
+        price_for_targets(
+            app,
+            action,
+            content.material(source.mode, source.summary).len(),
+            Some(&source.participants),
+            source.leader.as_ref(),
+        )
+    } else {
+        price_preview(
+            app,
+            action,
+            result
+                .chain
+                .as_ref()
+                .map(|c| c.material().len())
+                .unwrap_or_else(|| result.saved.as_ref().map_or(0, |s| s.markdown.len())),
+        )
     }
 }
 /// Startup and result actions use the same catalog-preview calculation.
@@ -230,6 +305,14 @@ impl App {
                     .debates
                     .get(&lifecycle.id)
                     .map(|v| v.state.debaters.iter().map(ToString::to_string).collect())
+            })
+            .or_else(|| {
+                self.session
+                    .contests
+                    .get(&lifecycle.id)?
+                    .setup
+                    .as_ref()
+                    .map(|s| s.participants.iter().map(ToString::to_string).collect())
             })
             .unwrap_or_else(|| {
                 self.session
@@ -650,12 +733,7 @@ impl App {
             title.push(summary);
         }
         let mut options = vec![];
-        let bytes = result
-            .chain
-            .as_ref()
-            .map(|c| c.material().len())
-            .unwrap_or_else(|| result.saved.as_ref().map_or(0, |s| s.markdown.len()));
-        let price = |a| Some(price_preview(self, a, bytes));
+        let price = |a| Some(result_price_preview(self, result, a));
         for (key, label, description, action) in [
             (
                 'b',
@@ -952,16 +1030,9 @@ impl App {
         if (!self.free_room() || action != Action::Rematch)
             && self.now_what.confirmation != Some(action)
         {
-            let estimate = price_preview(
-                self,
-                action,
-                self.now_what
-                    .result
-                    .as_ref()
-                    .and_then(|r| self.followup_preview(r, action).ok())
-                    .map_or(0, |(source, content)| {
-                        content.material(source.mode, source.summary).len()
-                    }),
+            let estimate = self.now_what.result.as_ref().map_or_else(
+                || "quote at start".into(),
+                |r| result_price_preview(self, r, action),
             );
             self.now_what.confirmation = Some(action);
             self.now_what.menu = Some(Menu::new(
@@ -977,8 +1048,8 @@ impl App {
                                         "the original question (no final plan yet)".into()
                                     } else if action == Action::Forge {
                                         if source.summary {
-                                            format!("extractive summaries of all {} final entries (partial coverage)", content.final_entries.len())
-                                        } else { format!("all {} final entries", content.final_entries.len()) }
+                                            format!("extractive summaries of all {} final {}{} (partial coverage)", content.final_entries.len(), if content.final_entries.len() == 1 { "entry" } else { "entries" }, if !content.final_entries.contains(&content.plan) && !content.plan.is_empty() { " and the current best plan" } else { "" })
+                                        } else { format!("all {} final {}{}", content.final_entries.len(), if content.final_entries.len()==1 {"entry"} else {"entries"}, if !content.final_entries.contains(&content.plan) && !content.plan.is_empty() {" and the current best plan"} else {""}) }
                                     } else if source.summary {
                                         "an extractive summary (partial coverage)".into()
                                     } else if r.chain.as_ref().is_some_and(|c| c.plan_label == "PRD") {
@@ -1006,13 +1077,9 @@ impl App {
                                     let words = if content.plan.is_empty() {
                                         content.question.split_whitespace().count()
                                     } else if action == Action::Forge {
-                                        content
-                                            .final_entries
-                                            .iter()
-                                            .map(|s| if source.summary {
-                                                squad_protocol::extractive_summary(s).split_whitespace().count()
-                                            } else { s.split_whitespace().count() })
-                                            .sum()
+                                        let count=|s:&str|if source.summary {squad_protocol::extractive_summary(s).split_whitespace().count()}else{s.split_whitespace().count()};
+                                        content.final_entries.iter().map(|s|count(s.as_str())).sum::<usize>()
+                                            + if !content.final_entries.contains(&content.plan) {count(&content.plan)} else {0}
                                     } else if source.summary {
                                         squad_protocol::extractive_summary(&content.plan)
                                             .split_whitespace()

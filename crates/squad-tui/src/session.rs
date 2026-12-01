@@ -1917,7 +1917,7 @@ impl Session {
                     artifact_id: base.id,
                 });
             }
-            EnvelopePayload::ContestSetup(s) => {
+            EnvelopePayload::ContestSetup(s) | EnvelopePayload::BassAckwardsPrdSetup(s) => {
                 self.contests.entry(s.contest_id).or_default().setup = Some(s.clone())
             }
             EnvelopePayload::ContestState(s) => {
