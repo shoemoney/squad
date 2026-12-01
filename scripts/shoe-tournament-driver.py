@@ -22,7 +22,7 @@ import time
 import threading
 import urllib.request
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(os.environ.get('SQUAD_TEST_REPO',Path(__file__).resolve().parents[1])).resolve()
 SPEC = importlib.util.spec_from_file_location('offline_evidence', ROOT/'scripts/onramp-evidence.py')
 BASE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(BASE)
@@ -270,12 +270,12 @@ class Driver(BASE.Capture):
 class LiveProvider:
     """Credential-preserving loopback relay; forwards real HTTPS, never logs bodies.
 
-    Pace starts after setup. A 429 sets a global >=61s gate. Client timeouts
+    Pace starts after setup. Free 429s set a global >=61s gate; paid waits are native. Client timeouts
     remain real application behavior; disconnected queued calls are discarded.
     """
     def __init__(self,temp):
         import http.server
-        self.requests=[];self.pace=0.;self.next_start=0.;self.blocked_until=0.
+        self.requests=[];self.pace=0.;self.cooldown=0.;self.next_start=0.;self.blocked_until=0.
         self.lock=threading.Lock();self.stopping=threading.Event()
         owner=self
         class Handler(http.server.BaseHTTPRequestHandler):
@@ -294,7 +294,16 @@ class LiveProvider:
                 value=json.loads(body) if body else {}
                 chat=self.path.endswith('/chat/completions')
                 record={'path':self.path,'model':value.get('model'),'stream':value.get('stream'),
-                        'queued_at':time.time()}
+                        'queued_at':time.time(),'max_tokens':value.get('max_tokens'),
+                        'reasoning':value.get('reasoning'), 'reasoning_effort':value.get('reasoning_effort')}
+                if value.get('messages'):
+                    last=value['messages'][-1]
+                    text=last.get('content','')
+                    if isinstance(text,str):
+                        record.update(last_role=last.get('role'),entry_task=text.startswith('Tournament entry task:'),
+                            reminder_instruction='Answer the original question now; an acknowledgement is not an answer.' in text,
+                            previous_critique='Your previous result and critiques (data):' in text,
+                            task_sha256=__import__('hashlib').sha256(text.encode()).hexdigest())
                 owner.requests.append(record)
                 if chat:
                     while not owner.stopping.is_set():
@@ -324,9 +333,11 @@ class LiveProvider:
                     except urllib.error.HTTPError as e:response=e
                     record['status']=response.status
                     if response.status==429:
-                        with owner.lock:owner.blocked_until=max(owner.blocked_until,time.monotonic()+61)
-                        record['cooldown_seconds']=61
+                        with owner.lock:owner.blocked_until=max(owner.blocked_until,time.monotonic()+owner.cooldown)
+                        record['cooldown_seconds']=owner.cooldown
+                    record['retry_after']=response.headers.get('Retry-After')
                     self.send_response(response.status)
+                    if response.headers.get('Retry-After'):self.send_header('Retry-After',response.headers['Retry-After'])
                     self.send_header('Content-Type',response.headers.get('Content-Type','application/json'))
                     self.end_headers()
                     with response:
@@ -421,10 +432,35 @@ def export_run(d,mode,chosen,problem=None):
         if times[-1]['first_call'] and times[-1]['last_completion']:
             from datetime import datetime
             times[-1]['seconds']=(datetime.fromisoformat(times[-1]['last_completion'])-datetime.fromisoformat(times[-1]['first_call'])).total_seconds()
-    worked=bool(champ) and not problem and not short and len(entries)==14
+    entry_metrics=[]
+    for event in entries:
+        e=event['payload'];outcome=e['outcome'];text=outcome.get('content',outcome.get('text',''))
+        work=next((w for w in data.get('work',[]) if w.get('round')==e['round'] and w.get('target')==e['entrant'] and w.get('kind')=='reply'),None)
+        calls=[a for a in attempts if work and a['work_id']==work['work_id']]
+        calls.sort(key=lambda a:a['attempt'])
+        reminded=len(calls)>1 and calls[0]['outcome']=='completed'
+        completion_gap=None
+        if calls and calls[0]['outcome']=='completed' and calls[0].get('ended_at'):
+            from datetime import datetime
+            completion_gap=(datetime.fromisoformat(event['accepted_at'])-datetime.fromisoformat(calls[0]['ended_at'])).total_seconds()
+        blocked_reminder=bool(calls and len(calls)==1 and calls[0]['outcome']=='completed' and outcome['status']=='forfeit' and completion_gap is not None and completion_gap>10)
+        duration=None
+        if calls:
+            from datetime import datetime
+            duration=(datetime.fromisoformat(event['accepted_at'])-datetime.fromisoformat(calls[0]['started_at'])).total_seconds()
+        labelled='did not answer:' in text[:100].lower()
+        cutoff='cut off by output limit:' in text[:100].lower() or outcome.get('finishReason')=='length'
+        entry_metrics.append({'round':e['round'],'entrant':e['entrant'],'words':len(re.sub(r'^(?:(?:Cut off by output limit|Did not answer): )+','',outcome.get('content','')).split()),'saved_words':len(text.split()),
+            'reminded':reminded,'blocked_reminder_candidate':blocked_reminder,'seconds_after_first_completion':completion_gap,'entry_seconds':duration,'labelled_did_not_answer':labelled,'labelled_cut_off':cutoff,
+            'real_plan':outcome['status']=='completed' and not labelled and len(text.split())>=100,
+            'status':outcome['status'],'event_seq':event['seq'],'accepted_at':event['accepted_at']})
+    counts={k:sum(bool(e[k]) for e in entry_metrics) for k in ('real_plan','reminded','blocked_reminder_candidate','labelled_did_not_answer','labelled_cut_off')}
+    worked=bool(champ) and not problem and len(entries)==14 and counts['real_plan']==14 and counts['labelled_cut_off']==0
+    d.write('entry-metrics.json',entry_metrics)
+    d.write('feature-counts.json',counts)
     summary={'verdict':'worked' if worked else 'did not work','mode':mode,'product_commit':d.commit,
         'champion':champ,'rounds':times,'calls':len(attempts),'plans':len(entries),'short_entries':short,'tournament_calls':sum(t['calls'] for t in times),
-        'ledger':data.get('spend_daily',[]),'problem':problem,'synthetic':not d.live}
+        'entry_counts':counts,'entry_metrics':entry_metrics,'ledger':data.get('spend_daily',[]),'problem':problem,'synthetic':not d.live}
     errors=[r for r in events if any(word in r['kind'] for word in ('error','failed','failure','forfeit'))]
     d.write('errors.json',errors)
     d.write('summary.json',summary)
@@ -473,6 +509,13 @@ def render_result(out,summary):
     usage=read('openrouter-usage-delta.json',{})
     lines += [f"Cost: Squad spent **${spent:.6f}**, reserved **${reserve:.6f}**, unknown calls **{unknown}**. OpenRouter key usage difference: `{json.dumps(usage.get('difference_usd',{}),sort_keys=True)}` USD. This is a key-wide difference; concurrent use cannot be excluded. [Usage evidence](openrouter-usage-delta.json).",'']
     if summary.get('problem'):lines+=['Harness/application failure: '+summary['problem'],'']
+    if summary.get('entry_metrics') is not None:
+        lines+=['Entry checks: `'+json.dumps(summary['entry_counts'],sort_keys=True)+'`.','',
+                '| Round | Entrant | Words | Real plan | Reminded | Did not answer | Cut off | Cast time |',
+                '|---:|---|---:|---|---|---|---|---|']
+        for e in summary['entry_metrics']:
+            lines.append(f"| {e['round']} | {e['entrant']} | {e['words']} | {e['real_plan']} | {e['reminded']} | {e['labelled_did_not_answer']} | {e['labelled_cut_off']} | {timestamp(e['accepted_at'])} |")
+
     lines+=['Observed errors and odd behavior:','']
     short=summary.get('short_entries',[])
     if short:
@@ -488,7 +531,7 @@ def render_result(out,summary):
             payload=event['payload'];words=len(payload['outcome']['content'].split())
             if words>500:long_entries.append((payload['round'],payload['entrant'],words,timestamp(event['accepted_at'])))
     if long_entries:
-        lines+=['','Some completed entries exceed the default 500-word room instruction (model output variance):','',
+        lines+=['','Entries above 500 words (word count alone does not establish truncation):','',
                 '| Round | Entrant | Words | Cast time (approx.) |','|---:|---|---:|---|']
         for n,nick,words,when in long_entries:lines.append(f'| {n} | {nick} | {words} | {when} |')
     room=out/'04-room.txt'
@@ -526,7 +569,23 @@ def render_result(out,summary):
             if retry:
                 lines+=['',f"After 429 for `{r['model']}`, the next same-model request reached the relay {retry['queued_at']-r.get('ended_at',r['started_at']):.3f}s after the error finished; its upstream start was {retry['started_at']-r['started_at']:.3f}s after the failed upstream start. This separates application request scheduling from the relay's enforced cooldown; the next same-model request can be a retry or different work."]
     if not short and not http_errors and not work_errors and not summary.get('problem'):lines+=['No errors or short-entry anomalies observed.']
-    lines+=['','Setup screenshots precede the recorded resumed launch. The cast runs from that launch through quit; credential entry is excluded. The relay spaces free completion starts by 3.2 seconds and gates upstream calls for at least 61 seconds after a 429. Reported timings include those waits. [Screen/cast timeline](tournament.timeline.json), [capture index](index.json), [inputs and launch settings](actions.json), [credential audit](secret-audit.json), [cleanup proof](cleanup.json).','',
+    timeline=read('tournament.timeline.json',[])
+    waits=[];previous=set()
+    for frame in timeline:
+        messages={line.strip() for line in frame['text'].splitlines() if re.search(r'(?i)is rate limited|Trying again in',line)}
+        for message in sorted(messages-previous):
+            waits.append({'since_launch_seconds':frame['since_launch_seconds'],'text':message})
+        previous=messages
+    (out/'visible-waits.json').write_text(json.dumps(waits,indent=2)+'\n')
+    if waits:
+        lines+=['','Visible waiting notices (exact screen lines, including countdown changes):']
+        for notice in waits:
+            seconds=notice['since_launch_seconds'];lines.append(f"- Cast {int(seconds//60):02d}:{seconds%60:04.1f}: {notice['text']}")
+    room_text=room.read_text() if room.exists() else ''
+    lines+=['',f"Free-room copy at startup: no-charge wording={'Free models: no charge' in room_text}; separate judge in header={', judge' in room_text.splitlines()[0] if room_text else None}."]
+    if not (out/'report.md').exists():
+        lines=[line.replace('[Native saved report](report.md) · ','') for line in lines]
+    lines+=['','Setup screenshots precede the recorded resumed launch. The cast runs from that launch through quit; credential entry is excluded. The free relay spaces completion starts by 3.2 seconds and gates upstream calls for at least 61 seconds after a 429. Paid calls use native backoff and retain Retry-After headers. Reported timings include those waits. [Screen/cast timeline](tournament.timeline.json), [capture index](index.json), [inputs and launch settings](actions.json), [credential audit](secret-audit.json), [cleanup proof](cleanup.json).','',
             'Only the reusable harness belongs in git. This run, its brief, plans and recordings remain in private storage.']
     (out/'result.md').write_text('\n'.join(lines)+'\n')
 
@@ -605,10 +664,11 @@ def run_one(args,mode):
                 # Conservative full roster every round, one entry and one ballot,
                 # 40K input + 8K output per call, including reasoning tokens.
                 estimate=sum(8*(40000*float(m['pricing']['prompt'])+8192*float(m['pricing']['completion'])) for m in chosen)
-                d.write('estimate.json',{'usd':estimate,'retry_allowance_usd':2*estimate,'assumptions':'Full roster in all four rounds (40 calls vs 34 without retries); 40K input and 8192 output per call including reasoning; no caches assumed. Retries can double this forecast; the app enforces the $25 cap.','models':chosen})
-                if estimate>25:raise RuntimeError(f'Conservative paid estimate ${estimate:.2f} exceeds $25; no paid calls made')
-                d.cap='25'
+                d.write('estimate.json',{'usd':estimate,'limit_usd':args.paid_budget,'retry_allowance_usd':2*estimate,'assumptions':'Full roster in all four rounds (40 calls vs 34 without retries); 40K input and 8192 output per call including reasoning; no caches assumed. Retries can double this forecast; the app enforces the configured paid cap.','models':chosen})
+                if estimate>args.paid_budget:raise RuntimeError(f'Conservative paid estimate ${estimate:.2f} exceeds the configured cap; no paid calls made')
+                d.cap=str(args.paid_budget)
             if d.live:d.usage()
+            if d.live:d.provider.cooldown=61. if mode=='free' else 0.
             d.launch();d.paste_secret();d.send('Enter')
             d.wait(lambda t:'Scan models before choosing' in t,timeout=30)
             d.shot('01-scan-consent');d.send('f')
@@ -643,44 +703,62 @@ def run_one(args,mode):
                 lines += ['SQUAD_JUDGE_FALLBACKS='+','.join(m['nick'] for m in chosen[:2]),'SQUAD_JUDGE_MODEL='+chosen[0]['id'],'SQUAD_REASONING_EFFORT=medium','SQUAD_JUDGE_REASONING_EFFORT=medium']
                 settings.write_text('\n'.join(lines)+'\n');settings.chmod(0o600)
                 import shutil
+                d.write('setup-database.json',database(d))
                 shutil.rmtree(d.state/'data')
             else:d.send('C-c');time.sleep(.5)
             d.write('models.json',chosen)
             if d.live and mode=='free':d.provider.pace=3.2
             d.record=True;d.launch(['-r'] if mode=='free' else [])
-            d.wait(lambda t:'F1 help' in t,timeout=60)
+            d.wait(lambda t:'F1 help' in t,timeout=180)
             d.shot('04-room')
             if d.live and mode=='free':
                 d.note('cooldown',seconds=61,reason='Separate wizard scan from tournament request window; application keeps running')
                 time.sleep(61)
             brief=args.prompt_file.read_text().rstrip('\n')
             d.start_watch('tournament')
+            submitted_at=time.monotonic()
             submit(d,'@all $tournament '+brief+' @peers')
-            deadline=time.monotonic()+3600;last_round=None;last_screen_check=0
+            deadline=time.monotonic()+3600;last_round=None;last_screen_check=0;paid_confirmation_sent=False;last_usage_check=0
             while time.monotonic()<deadline:
                 if time.monotonic()-last_screen_check>1:
                     if '[PROCESS EXIT' in d.pane():raise RuntimeError('Application exited before terminal tournament state')
+                    screen=d.pane()
+                    if 'DAILY_MAX_REACHED' in screen or 'reservation exceeds the remaining' in screen or 'Search charges have no documented per-request bound' in screen:
+                        problem='Squad admission refused the single tournament submission; no resubmission (see admission-refusal capture)'
+                        d.shot('admission-refusal');d.write('admission-refusal.txt',screen)
+                        break
+                    if time.monotonic()-submitted_at>90 and not database(d).get('contests'):
+                        problem='No tournament was admitted after the single submission'
+                        d.shot('submission-result');d.write('submission-result.txt',screen)
+                        break
                     last_screen_check=time.monotonic()
                 data=database(d)
                 contests=data.get('contests',[])
                 if contests:
                     state=json.loads(contests[-1]['state_json'])
                     if state.get('state') in ('COMPLETE','FAILED','STOPPED'):break
-                    if mode=='paid' and state.get('state')=='PREFLIGHT' and 'Y Confirm' in d.pane():
-                        d.shot('paid-cost-confirmation');d.send('y')
+                    if mode=='paid' and not paid_confirmation_sent and state.get('state')=='PREFLIGHT' and 'Y Confirm' in d.pane():
+                        d.shot('paid-cost-confirmation');d.send('y');paid_confirmation_sent=True
                 attempts=data.get('attempts',[])
                 spent=sum(float(r.get('spent_micros',0))/1e6 for r in data.get('spend_daily',[]))
-                if mode=='paid' and spent>25:raise RuntimeError('Spend passed $25')
+                if mode=='paid' and spent>args.paid_budget:raise RuntimeError('Spend passed the configured paid cap')
+                if mode=='paid' and d.live and time.monotonic()-last_usage_check>30:
+                    last_usage_check=time.monotonic()
+                    with contextlib.suppress(urllib.error.URLError):
+                        delta=d.usage(after=True)
+                        if delta.get('usage',0)>args.paid_budget:raise RuntimeError('OpenRouter key usage difference passed the configured paid cap')
                 rounds=len(data.get('tournament_rounds',[]))
                 if rounds!=last_round:
                     print(json.dumps({'mode':mode,'round_records':rounds,'calls':len(attempts)}),flush=True);last_round=rounds
                 time.sleep(.05)
             else:raise RuntimeError('Tournament exceeded one hour')
             d.stop_watch();d.shot('05-terminal')
-            d.send('Escape');submit(d,'/save');time.sleep(2);d.shot('06-saved')
-            saved=list((d.state/'home').glob('*.md'))
-            if len(saved)!=1:raise RuntimeError('Expected exactly one native saved report')
-            d.write('report.md',saved[0].read_text())
+            if database(d).get('contests'):
+                d.send('Escape');submit(d,'/save');time.sleep(2);d.shot('06-saved')
+                saved=list((d.state/'home').glob('*.md'))
+                if len(saved)!=1:raise RuntimeError('Expected exactly one native saved report')
+                d.write('report.md',saved[0].read_text())
+            else:d.write('report-unavailable.txt','Squad created no tournament, so no native tournament report is available. See refusal/submission capture.\n')
             d.send('Escape','C-c');time.sleep(1)
             if d.live:d.usage(after=True)
         except Exception as e:
@@ -690,6 +768,8 @@ def run_one(args,mode):
             if d.live and d.usage_before is not None:
                 with contextlib.suppress(Exception):d.usage(after=True)
         finally:
+            native_log=d.state/'data/logs/squad.jsonl'
+            if native_log.exists():d.write('native-log.jsonl',native_log.read_text())
             summary=export_run(d,mode,chosen,problem)
             d.close()
             cast=out/'session.cast'
@@ -708,8 +788,10 @@ def main():
     p=argparse.ArgumentParser(description='Recorded real TUI peer tournament; private brief and outputs stay outside git.')
     p.add_argument('mode',choices=['free','paid','both']);p.add_argument('--out',type=Path,required=True,help='Private run root; allocates run-NN-DATE-SHA automatically')
     p.add_argument('--prompt-file',type=Path,required=True);p.add_argument('--offline',action='store_true')
+    p.add_argument('--paid-budget',type=float,default=50,help='Paid cap, at most $50; one tournament submission')
     args=p.parse_args();args.out=args.out.resolve();args.prompt_file=args.prompt_file.resolve()
     if args.out.is_relative_to(ROOT) or args.prompt_file.is_relative_to(ROOT):p.error('Outputs and prompt must be outside the public checkout')
+    if not 0<args.paid_budget<=50:p.error('Paid budget must be positive and at most $50')
     if not args.prompt_file.is_file():p.error('Prompt file does not exist')
     for cmd in ('asciinema','agg','ffmpeg','tmux','xterm','xdotool','import','tesseract'):
         if not __import__('shutil').which(cmd):p.error('Required tool missing: '+cmd)
@@ -720,16 +802,16 @@ def main():
         while int(next(l.split()[1] for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:'))) < 12*1024*1024:
             print('Waiting for 12 GiB available before the four-job build',flush=True);time.sleep(30)
         sp.run(['cargo','build','-p','squad-cli','--bin','squad','--example','mock_openrouter'],cwd=ROOT,
-               env={**os.environ,'CARGO_BUILD_JOBS':'4'},check=True)
+               env={**os.environ,'CARGO_BUILD_JOBS':os.environ.get('CARGO_BUILD_JOBS','4')},check=True)
         stamp.write_text(commit+'\n')
     args.out=allocate_run(args.out,commit)
     print(json.dumps({'run_directory':str(args.out)}),flush=True)
     summaries=[]
-    for mode in (['free','paid'] if args.mode=='both' else [args.mode]):
+    for mode in (['paid','free'] if args.mode=='both' else [args.mode]):
         summary=run_one(args,mode);summaries.append(summary)
         readme=args.out.parent/'README.md'
         if not readme.exists():
-            readme.write_text('# Recorded tournament regression test\n\nFive models write successive plans and vote on their peers; one entrant is eliminated in each of four default rounds. The private brief and all run artifacts remain outside the public repository. Free models use the wizard ranking among successful zero-price pings. Paid models use five makers and require a conservative estimate under $25.\n\nThe runner builds the candidate with four Cargo jobs when HEAD changes. Pass the parent directory to --out; it atomically reserves run-NN-DATE-SHA across dates and candidates, using the same number for both tiers. Then run:\n\n```sh\nscripts/shoe-tournament-test.sh both --out /absolute/private/runs --prompt-file /absolute/private/prompt.txt\n```\n\nUse `free` or `paid` for one tier, `--offline` for synthetic rehearsal. Requires tmux, X11 DISPLAY=:1, xterm, xdotool, ImageMagick, Tesseract, asciinema, agg and ffmpeg for portable recordings. Live credentials are read through `aigate-key openrouter`, stored only in a temporary wizard configuration, and deleted after cleanup. The recording starts at a fresh launch after setup, so no credential input is recorded. Screenshots cover setup. A loopback relay forwards real HTTPS and spaces free completion starts by 3.2 seconds after setup. Any upstream 429 gates subsequent upstream calls for at least 61 seconds, while application deadlines remain active. Queued calls whose clients disconnect are discarded. The relay never records bodies or credentials; sanitized HTTP timings are in network-requests.json. Costs include a key-wide OpenRouter difference whose concurrent usage cannot be excluded. No harness retry loop.\n\n`run-NN-TIER-report.md` is the native saved report; plans and ballots come from the native database. `run-NN-TIER.cast`, `.mp4`, and a GIF under 25 MB use the same number. Plan files are `plans/run-NN-TIER-round-R-model.md`; the write-up is `run-NN-TIER-result.md`. `database.json`, `summary.json`, timeline and screenshots preserve evidence. A complete tournament with brief acknowledgement entries is marked **did not work**. Keep the checkout built while waiting for a fixed candidate.\n\n| Date | Version | Tier | Verdict | Run |\n|---|---|---|---|---|\n')
+            readme.write_text('# Recorded tournament regression test\n\nFive models write successive plans and vote on their peers; one entrant is eliminated in each of four default rounds. The private brief and all run artifacts remain outside the public repository. Free models use the wizard ranking among successful zero-price pings. Paid models use five makers and require a conservative estimate under its configured cap (maximum $50).\n\nThe runner builds the candidate with four Cargo jobs when HEAD changes. Pass the parent directory to --out; it atomically reserves run-NN-DATE-SHA across dates and candidates, using the same number for both tiers. Then run:\n\n```sh\nscripts/shoe-tournament-test.sh both --out /absolute/private/runs --prompt-file /absolute/private/prompt.txt\n```\n\nUse `free` or `paid` for one tier, `--offline` for synthetic rehearsal. Requires tmux, X11 DISPLAY=:1, xterm, xdotool, ImageMagick, Tesseract, asciinema, agg and ffmpeg for portable recordings. Live credentials are read through `aigate-key openrouter`, stored only in a temporary wizard configuration, and deleted after cleanup. The recording starts at a fresh launch after setup, so no credential input is recorded. Screenshots cover setup. A loopback relay forwards real HTTPS and spaces free completion starts by 3.2 seconds after setup. Any upstream 429 gates subsequent upstream calls for at least 61 seconds, while application deadlines remain active. Queued calls whose clients disconnect are discarded. The relay never records bodies or credentials; sanitized HTTP timings are in network-requests.json. Costs include a key-wide OpenRouter difference whose concurrent usage cannot be excluded. No harness retry loop.\n\n`run-NN-TIER-report.md` is the native saved report; plans and ballots come from the native database. `run-NN-TIER.cast`, `.mp4`, and a GIF under 25 MB use the same number. Plan files are `plans/run-NN-TIER-round-R-model.md`; the write-up is `run-NN-TIER-result.md`. `database.json`, `summary.json`, timeline and screenshots preserve evidence. A complete tournament with brief acknowledgement entries is marked **did not work**. Keep the checkout built while waiting for a fixed candidate.\n\n| Date | Version | Tier | Verdict | Run |\n|---|---|---|---|---|\n')
         with readme.open('a') as f:
             f.write(f"| {__import__('datetime').datetime.now().astimezone().isoformat()} | {summary['product_commit'][:12]} | {mode}{' (offline)' if args.offline else ''} | {summary['verdict']} | [{args.out.name}/{mode}]({args.out.name}/{mode}/{artifact_prefix(args.out/mode)}-result.md) |\n")
     if any(s['problem'] or (not args.offline and s['verdict']!='worked') for s in summaries):raise SystemExit(1)
