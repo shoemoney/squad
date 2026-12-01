@@ -659,82 +659,142 @@ pub fn release_contest(db: &Connection, id: ContestId) -> Result<()> {
     Ok(())
 }
 
-/// Catalog dollars per token and fixed fees per provider attempt. Search-capable
-/// models require a documented per-request fee bound before admission.
-#[derive(Clone, Copy, Debug)]
+/// Text-call prices. Optional search is disabled by the transport; native search
+/// needs a documented bound. Output includes reasoning, so price every output
+/// token at the dearer of completion and internal reasoning rates.
+#[derive(Clone, Debug)]
 pub struct CatalogPrices {
     pub prompt: f64,
     pub completion: f64,
     pub fixed: f64,
+    request: f64,
+    search: f64,
+    tiers: Vec<(u64, f64, f64, f64, f64)>,
 }
 impl CatalogPrices {
-    /// Admission requires a documented bound on fixed search charges.
     pub fn for_model(
         model: &str,
         pricing: &serde_json::Value,
         supported: &[String],
     ) -> Result<Self> {
-        let prices = Self::parse(pricing, supported)?;
-        // Sonar Pro Search is explicitly priced per request, including its
-        // internal searches: https://openrouter.ai/perplexity/sonar-pro-search
-        // No generic max-search parameter is sent by this client. Other native
-        // search fees have no proven bound, so do not admit them as one search.
-        let has_search_charge = pricing.get("web_search").is_some_and(|v| {
-            v.as_str()
-                .and_then(|v| v.parse::<f64>().ok())
-                .or_else(|| v.as_f64())
-                .is_some_and(|v| v > 0.0)
-        });
-        if has_search_charge && model != "perplexity/sonar-pro-search" {
-            return Err(StoreError::Domain(
+        // Capability metadata (web_search_options) does not enable search.
+        // Dedicated search models and :online variants do enable it implicitly.
+        let native_search = model.split(':').any(|v| v == "online")
+            || model.starts_with("perplexity/sonar")
+            || model.contains("search");
+        let bounded = model == "perplexity/sonar-pro-search";
+        if native_search && !bounded {
+            return Err(StoreError::DomainOwned(
                 ErrorCode::COST_UNKNOWN,
-                "Search charges have no documented per-request bound",
+                format!(
+                    "{model} charges per web search and Squad cannot cap that. Remove it with /models or pick the non-search version."
+                ),
             ));
         }
-        Ok(prices)
+        Self::parse_text(pricing, supported, bounded)
     }
 
+    /// Generic text-only estimate. Call for_model at admission so implicit native
+    /// search cannot bypass its model-specific bound check.
     pub fn parse(pricing: &serde_json::Value, supported: &[String]) -> Result<Self> {
+        Self::parse_text(pricing, supported, false)
+    }
+
+    fn parse_text(
+        pricing: &serde_json::Value,
+        _supported: &[String],
+        search: bool,
+    ) -> Result<Self> {
         let unknown = || {
             StoreError::Domain(
                 ErrorCode::COST_UNKNOWN,
                 "Resolved model pricing is unavailable",
             )
         };
-        let price = |key: &str| -> Result<f64> {
-            pricing[key]
+        let price = |row: &serde_json::Value, key: &str| -> Result<f64> {
+            row[key]
                 .as_str()
                 .and_then(|s| s.parse::<f64>().ok())
-                .or_else(|| pricing[key].as_f64())
+                .or_else(|| row[key].as_f64())
                 .filter(|p| p.is_finite() && *p >= 0.0)
                 .ok_or_else(unknown)
         };
-        // Omitted optional fees mean not charged, except a search-capable model
-        // must publish its search price. Present but malformed fees fail closed.
-        let request = if pricing.get("request").is_some() {
-            price("request")?
+        let optional = |row: &serde_json::Value, key: &str, default: f64| -> Result<f64> {
+            if row.get(key).is_some() {
+                price(row, key)
+            } else {
+                Ok(default)
+            }
+        };
+        let prompt = price(pricing, "prompt")?;
+        let completion = price(pricing, "completion")?;
+        let reasoning = optional(pricing, "internal_reasoning", completion)?;
+        let request = optional(pricing, "request", 0.0)?;
+        // Sonar Pro Search's fee covers the whole request, including internal
+        // searches: https://openrouter.ai/perplexity/sonar-pro-search
+        let search_price = if search {
+            price(pricing, "web_search")?
         } else {
             0.0
         };
-        let search = if pricing.get("web_search").is_some()
-            || supported.iter().any(|p| p == "web_search_options")
-        {
-            price("web_search")?
-        } else {
-            0.0
-        };
-        let fixed = request + search;
+        let fixed = request + search_price;
         if !fixed.is_finite() {
             return Err(unknown());
         }
+        let mut tiers = Vec::new();
+        if let Some(overrides) = pricing.get("overrides") {
+            for row in overrides.as_array().ok_or_else(unknown)? {
+                if !row.is_object() {
+                    return Err(unknown());
+                }
+                let min = match row.get("min_prompt_tokens") {
+                    Some(v) => v
+                        .as_u64()
+                        .and_then(|n| n.checked_add(1))
+                        .ok_or_else(unknown)?,
+                    None => 0,
+                };
+                // Take the component-wise maximum of every reachable tier. This
+                // also bounds overlapping/time-dependent overrides and inherited
+                // keys without relying on wall-clock time at provider dispatch.
+                let p = optional(row, "prompt", prompt)?;
+                let c = optional(row, "completion", completion)?;
+                let r = optional(row, "internal_reasoning", reasoning)?;
+                let request = optional(row, "request", request)?;
+                let search = if search {
+                    optional(row, "web_search", search_price)?
+                } else {
+                    0.0
+                };
+                if !(request + search).is_finite() {
+                    return Err(unknown());
+                }
+                tiers.push((min, p, c.max(r), request, search));
+            }
+        }
+        // Image/audio prices do not apply: the transport sends text messages and
+        // requests no image/audio output. Cache discounts cannot raise this bound.
         Ok(Self {
-            prompt: price("prompt")?,
-            completion: price("completion")?,
+            prompt,
+            completion: completion.max(reasoning),
             fixed,
+            request,
+            search: search_price,
+            tiers,
         })
     }
-    pub fn cost(self, input: u64, output: u64) -> f64 {
-        input as f64 * self.prompt + output as f64 * self.completion + self.fixed
+    pub fn cost(&self, input: u64, output: u64) -> f64 {
+        let (mut prompt, mut completion, mut request, mut search) =
+            (self.prompt, self.completion, self.request, self.search);
+        for &(min, p, c, r, s) in &self.tiers {
+            if input >= min {
+                prompt = prompt.max(p);
+                completion = completion.max(c);
+                request = request.max(r);
+                search = search.max(s);
+            }
+        }
+        input as f64 * prompt + output as f64 * completion + request + search
     }
 }
 

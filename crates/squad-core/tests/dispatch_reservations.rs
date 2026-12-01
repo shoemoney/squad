@@ -517,37 +517,24 @@ async fn bounded_search(max: i64) -> Fixture {
 
 #[tokio::test]
 async fn fixed_fees_reserve_each_attempt_and_missing_search_price_refuses_start() {
-    for (bounded, pricing, max, expected) in [
+    for (pricing, max, expected) in [
         (
-            true,
             r#"{"prompt":"0","completion":"0","request":"0.002","web_search":"0.018"}"#,
             39_999,
             ErrorCode::DAILY_MAX_REACHED,
         ),
         (
-            true,
             r#"{"prompt":"0","completion":"0"}"#,
             1_000_000,
             ErrorCode::COST_UNKNOWN,
         ),
         (
-            true,
             r#"{"prompt":"0","completion":"0","web_search":"bad"}"#,
             1_000_000,
             ErrorCode::COST_UNKNOWN,
         ),
-        (
-            false,
-            r#"{"prompt":"0","completion":"0","request":"0.002","web_search":"0.018"}"#,
-            1_000_000,
-            ErrorCode::COST_UNKNOWN,
-        ),
     ] {
-        let f = if bounded {
-            bounded_search(max).await
-        } else {
-            priced(max).await
-        };
+        let f = bounded_search(max).await;
         f.store.call(move |db| {
             db.execute("UPDATE catalog SET pricing_json=?,supported_params_json='[\"web_search_options\"]'",[pricing])?;
             Ok(())
@@ -575,4 +562,71 @@ async fn fixed_fees_reserve_each_attempt_and_missing_search_price_refuses_start(
         RequestResult::Internal(InternalResult::Started(_))
     ));
     assert_eq!(totals(&f), (0, 40_000, 1));
+}
+
+#[tokio::test]
+async fn ordinary_text_dispatch_ignores_optional_search_prices_and_reserves_request_fee() {
+    let f = priced(50_000_000).await;
+    f.store.call(|db| {
+        db.execute("UPDATE catalog SET pricing_json=?, supported_params_json='[\"web_search_options\"]'", [r#"{"prompt":"0","completion":"0","request":"0.002","web_search":"0.01","image":"0.02","audio":"0.03"}"#])?;
+        Ok(())
+    }).unwrap();
+    let id = f.send("@member0 text").await[0];
+    assert!(matches!(
+        try_start(&f, id).await,
+        RequestResult::Internal(InternalResult::Started(_))
+    ));
+    assert_eq!(totals(&f), (0, 4_000, 1));
+}
+
+#[tokio::test]
+async fn unexpected_search_charge_is_published_and_blocks_the_next_call_at_cap() {
+    let f = priced(50_000).await;
+    f.store
+        .call(|db| {
+            db.execute(
+                "UPDATE catalog SET pricing_json=?",
+                [r#"{"prompt":"0","completion":"0","request":"0.002","web_search":"0.01"}"#],
+            )?;
+            Ok(())
+        })
+        .unwrap();
+    let id = f.send("@member0 text").await[0];
+    let g = f.claim(id, ExecutorKey::Member(nick("member0"))).await;
+    assert_eq!(totals(&f), (0, 4_000, 1));
+    let submit = f.bus.executor_submit(g.owner.clone());
+    // The provider reports its full total, including an unexpected search fee.
+    assert!(matches!(
+        submit
+            .submit(ExecutorRequest::Account {
+                fence: g.fence,
+                epoch: g.epoch,
+                record: account(&g, Some(0.049))
+            })
+            .await,
+        RequestResult::Accepted { .. }
+    ));
+    assert!(matches!(
+        submit.submit(reply(&g)).await,
+        RequestResult::Accepted { .. }
+    ));
+    assert_eq!(totals(&f), (49_000, 0, 0));
+    let events = f
+        .store
+        .call(|db| squad_store::events::page(db, None, usize::MAX))
+        .unwrap();
+    let published = events
+        .iter()
+        .rev()
+        .find_map(|e| match &e.content {
+            EnvelopePayload::BudgetState(b) => Some(b),
+            _ => None,
+        })
+        .unwrap();
+    assert_eq!(published.spent_usd, 0.049);
+    let next = f.send("@member0 next").await[0];
+    assert!(
+        matches!(try_start(&f,next).await, RequestResult::Rejected {error,..} if error.code==ErrorCode::DAILY_MAX_REACHED)
+    );
+    assert_eq!(totals(&f), (49_000, 0, 0));
 }

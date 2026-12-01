@@ -25,6 +25,8 @@ Read these if you are coming from 0.6.0.
 
 ### Fixed in this release from 0.6.0
 
+- Paid replies, debates and tournaments no longer refuse ordinary text models because the catalog lists an optional search price. Requests explicitly disable web search; native search models without a known fee bound name the model and suggest removing it with /models. Reservations include reasoning prices and long-prompt price tiers, and provider receipts still count all actual charges against the daily cap.
+
 - Startup reports the OpenRouter model list separately from Squad's notes on GitHub, uses honest saved or shipped fallback wording, and remembers a failed notes download for six hours.
 - Rooms containing only free models say “Free models: no charge” and show replies in progress without paid-budget or unknown-cost advice. The FREE member list leaves out the separate judge.
 - Rate-limited replies and debate judges now wait and retry up to three times, respect the provider’s wait time (up to a minute), and share a cooldown for the same model. The room shows a countdown while waiting; cancellation still works immediately.

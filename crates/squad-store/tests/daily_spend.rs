@@ -170,14 +170,14 @@ fn cost_conversion_rounds_once_and_reservations_round_up() {
 }
 
 #[test]
-fn catalog_fixed_fees_fail_closed_and_actual_receipt_settles_search_cost() {
+fn unexpected_search_receipt_is_charged_even_when_search_was_not_reserved() {
     use serde_json::json;
     let pricing =
         json!({"prompt":"0.000003","completion":"0.000015","request":"0.002","web_search":"0.018"});
     let search = vec!["web_search_options".into()];
-    let prices = a::CatalogPrices::parse(&pricing, &search).unwrap();
-    assert!((prices.cost(100, 200) - 0.0233).abs() < 1e-12);
-    for key in ["request", "web_search"] {
+    let prices = a::CatalogPrices::for_model("openai/flagship", &pricing, &search).unwrap();
+    assert!((prices.cost(100, 200) - 0.0053).abs() < 1e-12);
+    for key in ["prompt", "completion", "request", "internal_reasoning"] {
         for bad in [json!(null), json!("bad"), json!("NaN"), json!("-1")] {
             let mut broken = pricing.clone();
             broken[key] = bad;
@@ -189,7 +189,8 @@ fn catalog_fixed_fees_fail_closed_and_actual_receipt_settles_search_cost() {
     }
     let mut missing = pricing.clone();
     missing.as_object_mut().unwrap().remove("web_search");
-    assert!(a::CatalogPrices::parse(&missing, &search).is_err());
+    assert!(a::CatalogPrices::parse(&missing, &search).is_ok());
+    assert!(a::CatalogPrices::for_model("perplexity/sonar-pro-search", &missing, &search).is_err());
     assert_eq!(
         a::CatalogPrices::parse(&json!({"prompt":"0","completion":"0"}), &[])
             .unwrap()
@@ -210,8 +211,8 @@ fn catalog_fixed_fees_fail_closed_and_actual_receipt_settles_search_cost() {
                 1_000_000,
             )?;
             a::start(db, &grant, chrono::Utc::now(), day, 1_000_000)?;
-            // The receipt includes multiple searches; settlement uses its actual total,
-            // never a token-only recomputation or the one-search estimate.
+            // Unexpected search fees are part of the provider total, even above the
+            // reservation. Never clamp the receipt to the token-only estimate.
             a::reconcile(
                 db,
                 &usage(&grant, day, Some(0.0413), UsageOutcome::Completed),
@@ -220,6 +221,16 @@ fn catalog_fixed_fees_fail_closed_and_actual_receipt_settles_search_cost() {
             assert_eq!(spend.spent_micros, 41_300);
             assert_eq!(spend.reserved_micros, 0);
             assert_eq!(spend.unknown_calls, 0);
+            assert!(a::admit(db, day, 10_000, 50_000).is_err());
+            let raw: String = db.query_row(
+                "SELECT usage_json FROM attempts WHERE work_id=?",
+                [grant.work.work_id.to_string()],
+                |r| r.get(0),
+            )?;
+            assert_eq!(
+                serde_json::from_str::<serde_json::Value>(&raw)?["costUsd"],
+                0.0413
+            );
             Ok(())
         })
         .unwrap();
@@ -229,7 +240,26 @@ fn catalog_fixed_fees_fail_closed_and_actual_receipt_settles_search_cost() {
 fn unbounded_search_charges_cannot_be_admitted_as_one_search() {
     let pricing = serde_json::json!({"prompt":"0","completion":"0","web_search":"0.018"});
     let supported = vec!["web_search_options".into()];
-    assert!(a::CatalogPrices::for_model("fixture/agentic-search", &pricing, &supported).is_err());
+    for model in [
+        "fixture/agentic-search",
+        "openai/flagship:online",
+        "perplexity/sonar",
+    ] {
+        let error = a::CatalogPrices::for_model(model, &pricing, &supported)
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains(model), "{error}");
+        assert!(
+            error.contains("Remove it with /models or pick the non-search version."),
+            "{error}"
+        );
+    }
+    assert_eq!(
+        a::CatalogPrices::for_model("openai/flagship", &pricing, &supported)
+            .unwrap()
+            .fixed,
+        0.0
+    );
     let prices =
         a::CatalogPrices::for_model("perplexity/sonar-pro-search", &pricing, &supported).unwrap();
     assert_eq!(prices.fixed, 0.018);
@@ -285,4 +315,23 @@ fn rolling_plan_topups_fail_atomically_and_preserve_unknown_shares_across_days_a
         tx.commit()?;
         Ok(())
     }).unwrap();
+}
+
+#[test]
+fn text_prices_bound_reasoning_and_reachable_tiers_but_ignore_other_modalities() {
+    use serde_json::json;
+    let pricing = json!({"prompt":"0.000001", "completion":"0.000002", "internal_reasoning":"0.000003", "request":"0.001", "web_search":"bad", "image":"bad", "audio":"bad", "overrides":[
+        {"min_prompt_tokens":1000, "prompt":"0.000004", "completion":"0.000005", "request":"0.002"},
+        {"min_prompt_tokens":2000, "internal_reasoning":"0.000006"}
+    ]});
+    let prices = a::CatalogPrices::for_model("google/flagship", &pricing, &[]).unwrap();
+    assert!((prices.cost(999, 100) - 0.002299).abs() < 1e-12);
+    assert!((prices.cost(1000, 100) - 0.0023).abs() < 1e-12);
+    assert!((prices.cost(1001, 100) - 0.006504).abs() < 1e-12);
+    assert!((prices.cost(2001, 100) - 0.010604).abs() < 1e-12);
+    for key in ["prompt", "completion", "request", "internal_reasoning"] {
+        let mut bad = pricing.clone();
+        bad["overrides"][0][key] = json!("NaN");
+        assert!(a::CatalogPrices::for_model("google/flagship", &bad, &[]).is_err());
+    }
 }
