@@ -39,8 +39,9 @@
 //!
 //! # Timeouts
 //!
-//! The transport enforces `constants::CONNECT_TIMEOUT_MS` (15 s), first token
-//! `FIRST_TOKEN_TIMEOUT_MS` (90 s), idle `IDLE_TIMEOUT_MS` (30 s) and total
+//! The transport enforces `constants::CONNECT_TIMEOUT_MS` (15 s), initial
+//! silence (90 s, or 180 s for ordinary reasoning replies), idle activity (30 s),
+//! first visible output (the call deadline once active), and total
 //! `TOTAL_TIMEOUT_MS` (300 s) for ordinary replies. Contest work carries a
 //! durable deadline class instead: debate turns 180 s, the final judge 300 s,
 //! `judge.round` 120 s and tournament judging 120 s. A deadline authorized by

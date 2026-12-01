@@ -80,7 +80,7 @@ impl WorkExecutor for GrillExecutor {
                             context,
                             &grant,
                             match &e {
-                                TransportError::FirstTokenTimeout
+                                TransportError::FirstTokenTimeout { .. }
                                 | TransportError::IdleTimeout
                                 | TransportError::Deadline => ErrorCode::PROVIDER_TIMEOUT,
                                 TransportError::Cancelled => ErrorCode::WORK_CANCELLED,

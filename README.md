@@ -556,7 +556,15 @@ minutes thirty seconds, and 8,192 get ten minutes. Actual rate-limit cooldowns
 can add at most three minutes per attempt; leases keep renewing during waits.
 A cooldown that exceeds the remaining bounded deadline fails promptly. Forfeits
 explain the cause, such as “member0 ran out of time after 10 minutes of generation
-time” or a shorter provider wait, and the card keeps that explanation.
+time” or “member0 produced no output for 90 seconds”, and the card keeps that
+explanation. Before visible output, contest calls use their own deadline rather
+than a fixed 90-second first-token limit. Every nonempty stream chunk, including
+private reasoning and provider keep-alives, resets the 30-second inactivity
+limit. A connection that sends no stream bytes gets 90 seconds; ordinary chat
+from a catalog reasoning model gets 180 seconds of initial silence and up to its
+five-minute reply deadline for visible output. Other ordinary replies get
+90 seconds of initial silence; active thinking can use the reply deadline. The waiting footer uses the running call's limits,
+and a timeout retry announces the cause before starting another paid attempt.
 
 #### Peer jury
 

@@ -975,7 +975,7 @@ fn cancelled_work_never_teaches_the_failed_reply_retry_steps() {
 }
 
 #[test]
-fn contest_work_is_never_retryable_and_its_failures_say_to_rerun_the_contest() {
+fn contest_work_waits_while_running_and_only_suggests_rerun_after_it_ends() {
     for (code, status_code) in [
         ("PROVIDER_ERROR", Some(401)),
         ("PROVIDER_ERROR", Some(429)),
@@ -990,6 +990,7 @@ fn contest_work_is_never_retryable_and_its_failures_say_to_rerun_the_contest() {
             "providerStatus": status_code
         }))
         .unwrap();
+        let contest = ContestId::new();
         commit(
             &mut a.session,
             &g,
@@ -1003,11 +1004,37 @@ fn contest_work_is_never_retryable_and_its_failures_say_to_rerun_the_contest() {
                 error: Some(error),
                 debate_id: None,
                 case_id: None,
-                contest_id: Some(ContestId::new()),
+                contest_id: Some(contest),
             }),
         );
         assert!(!a.session.can_retry(g.work_id), "{code}");
         assert_eq!(a.session.retry_next_action(g.work_id), "rerun the contest");
+        a.session.snapshot.context.active_contest =
+            Some(ContestState::Generic(GenericContestState {
+                contest_id: contest,
+                kind: ContestKind::Rank,
+                state_version: 1,
+                status: "RUNNING".parse().unwrap(),
+                step_id: None,
+                artifact_event_ids: vec![],
+                terminal_reason: None,
+            }));
+        assert_eq!(
+            a.session.retry_next_action(g.work_id),
+            "the contest continues; wait, or /stop to end it"
+        );
+        a.session.snapshot.context.active_contest =
+            Some(ContestState::Generic(GenericContestState {
+                contest_id: contest,
+                kind: ContestKind::Rank,
+                state_version: 2,
+                status: "FAILED".parse().unwrap(),
+                step_id: None,
+                artifact_event_ids: vec![],
+                terminal_reason: None,
+            }));
+        assert_eq!(a.session.retry_next_action(g.work_id), "rerun the contest");
+
         assert!(
             a.session
                 .transcript

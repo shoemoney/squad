@@ -294,6 +294,8 @@ pub struct Session {
     failed_replies: BTreeMap<WorkId, MessageId>,
     work_states: BTreeMap<WorkId, (EventId, WorkStateEvent)>,
     work_started: BTreeMap<WorkId, DateTime>,
+    provider_limits: BTreeMap<WorkId, String>,
+    provider_retry: BTreeMap<WorkId, String>,
     retried: BTreeSet<WorkId>,
     pending_retries: BTreeMap<EventId, WorkId>,
     pub contests: BTreeMap<ContestId, ContestView>,
@@ -380,6 +382,8 @@ impl Session {
         self.failed_replies.clear();
         self.work_states.clear();
         self.work_started.clear();
+        self.provider_limits.clear();
+        self.provider_retry.clear();
         self.retried.clear();
         self.pending_retries.clear();
         // Reduce history, then restore the newer authoritative room snapshot.
@@ -916,7 +920,28 @@ impl Session {
             .get(&work)
             .is_some_and(|(_, w)| w.contest_id.is_some())
         {
-            "rerun the contest"
+            let contest = self.work_states[&work].1.contest_id.expect("contest work");
+            let state = self
+                .contests
+                .get(&contest)
+                .and_then(|view| view.state.as_ref())
+                .or_else(|| {
+                    self.snapshot
+                        .context
+                        .active_contest
+                        .as_ref()
+                        .filter(|state| {
+                            crate::widgets::contest_status::identity(state).0 == contest
+                        })
+                });
+            if state.is_some_and(|state| {
+                crate::widgets::contest_status::outcome(state)
+                    == crate::widgets::contest_status::RunOutcome::Running
+            }) {
+                "the contest continues; wait, or /stop to end it"
+            } else {
+                "rerun the contest"
+            }
         } else {
             "send again: Up recalls it"
         }
@@ -987,6 +1012,19 @@ impl Session {
                     .map_or(commit.seq, |c| c.max(commit.seq)),
             );
         }
+        if let EnvelopePayload::SystemNotice(notice) = content
+            && let Some(work) = notice.work_id
+        {
+            match notice.code.as_str() {
+                "PROVIDER_LIMITS" => {
+                    self.provider_limits.insert(work, notice.text.to_string());
+                }
+                "PROVIDER_RETRY" => {
+                    self.provider_retry.insert(work, notice.text.to_string());
+                }
+                _ => {}
+            }
+        }
         if committed.is_some()
             && let EnvelopePayload::WorkState(w) = content
         {
@@ -996,6 +1034,8 @@ impl Session {
                     .or_insert(base.created_at);
             } else {
                 self.work_started.remove(&w.work_id);
+                self.provider_limits.remove(&w.work_id);
+                self.provider_retry.remove(&w.work_id);
             }
             self.work_states.insert(w.work_id, (base.id, w.clone()));
         }
@@ -1251,6 +1291,7 @@ impl Session {
                 }
             }
             EnvelopePayload::Delta(d) => {
+                self.provider_retry.remove(&d.generation.work_id);
                 // A replaced card no longer exists under the original message ID.
                 // Its durable terminal event must still fence delayed old tokens.
                 if self
@@ -1384,6 +1425,8 @@ impl Session {
             }
             EnvelopePayload::MessageFinal(m) | EnvelopePayload::AgentReply(m) => {
                 self.work_started.remove(&m.completed.generation.work_id);
+                self.provider_limits.remove(&m.completed.generation.work_id);
+                self.provider_retry.remove(&m.completed.generation.work_id);
                 self.replace_failed_identity(
                     m.completed.generation.work_id,
                     m.completed.generation.message_id,
@@ -1526,6 +1569,8 @@ impl Session {
                     .and_then(|old| old.work_id)
                 {
                     self.work_started.remove(&work);
+                    self.provider_limits.remove(&work);
+                    self.provider_retry.remove(&work);
                 }
                 self.snapshot.participants.retain(|old| old.nick != p.nick);
                 self.snapshot.participants.push(p.clone());
@@ -2256,6 +2301,8 @@ impl Session {
                 self.failed_replies.clear();
                 self.work_states.clear();
                 self.work_started.clear();
+                self.provider_limits.clear();
+                self.provider_retry.clear();
                 self.retried.clear();
                 self.pending_retries.clear();
                 self.contests.clear();
@@ -3251,7 +3298,6 @@ impl RoomPort for FakeRoom {
 
 impl Session {
     pub fn provider_wait_hint(&self, now: DateTime) -> Option<String> {
-        use squad_protocol::constants as limits;
         // Only active starts are retained, so a frame never scans historical work.
         let since = self
             .work_started
@@ -3274,14 +3320,24 @@ impl Session {
             )
             .min()?;
         let elapsed = now.signed_duration_since(*since).num_seconds().max(0);
-        Some(format!(
-            "Provider work: {elapsed}s elapsed (includes queue). /stop cancels.\nFirst token ≤{}s; idle ≤{}s. Reply calls ≤{}s including {} tries; contest calls ≤{}s/try, up to {} tries.",
-            limits::FIRST_TOKEN_TIMEOUT_MS / 1000,
-            limits::IDLE_TIMEOUT_MS / 1000,
-            limits::TOTAL_TIMEOUT_MS / 1000,
-            limits::REPLY_ATTEMPTS,
-            limits::FINAL_JUDGE_DEADLINE_MS / 1000,
-            limits::FINAL_JUDGE_ATTEMPTS
-        ))
+        let active = |id: &&WorkId| self.work_started.contains_key(id);
+        let limits = self
+            .provider_limits
+            .iter()
+            .filter(|(id, _)| active(id))
+            .map(|(_, text)| text.as_str())
+            .next()
+            .unwrap_or("Waiting for provider");
+        let line = format!("{elapsed}s {limits} · ▶ Wait · /stop");
+        let retry = self
+            .provider_retry
+            .iter()
+            .filter(|(id, _)| active(id))
+            .map(|(_, text)| text.as_str())
+            .next();
+        Some(match retry {
+            Some(text) => format!("{text} /stop"),
+            None => line,
+        })
     }
 }

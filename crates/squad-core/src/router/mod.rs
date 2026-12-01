@@ -619,6 +619,56 @@ impl Router {
                 input_tokens,
                 max,
             ),
+            ExecutorRequest::ProviderStatus {
+                work_id,
+                attempt,
+                fence,
+                epoch,
+                limits,
+                text,
+            } => {
+                let id = EventId::new();
+                let digest =
+                    squad_store::commit::digest(&(work_id, attempt, fence, epoch, limits, &text))?;
+                self.store.commit(
+                    id,
+                    serde_json::to_string(&owner)?,
+                    digest,
+                    move |tx, group| {
+                        let work = squad_store::work::check_fence(
+                            tx,
+                            work_id,
+                            &owner,
+                            attempt,
+                            fence,
+                            epoch,
+                            group.accepted_at,
+                        )?;
+                        group.push(
+                            tx,
+                            envelope(
+                                id,
+                                Actor::System,
+                                vec![Recipient::Me],
+                                EnvelopePayload::SystemNotice(SystemNotice {
+                                    code: Text::new(if limits {
+                                        "PROVIDER_LIMITS"
+                                    } else {
+                                        "PROVIDER_RETRY"
+                                    })
+                                    .expect("notice code"),
+                                    text,
+                                    work_id: Some(work_id),
+                                    debate_id: work.debate_id,
+                                    case_id: work.case_id,
+                                    contest_id: work.contest_id,
+                                }),
+                            ),
+                        )?;
+                        Ok(group.accepted(id))
+                    },
+                )
+            }
             ExecutorRequest::CreditRateLimitWait {
                 work_id,
                 attempt,

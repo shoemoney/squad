@@ -1288,3 +1288,70 @@ async fn tournament_rate_waits_do_not_consume_a_long_answers_generation_budget()
     tokio::time::resume();
     assert_eq!(peer.requests.load(std::sync::atomic::Ordering::SeqCst), 4);
 }
+
+#[tokio::test]
+async fn first_output_timeout_announces_the_cause_before_a_paid_retry() {
+    let server = fake::FakeOpenRouter::start().await;
+    server
+        .completions(vec![
+            fake::delayed(Duration::from_secs(240)),
+            fake::streaming("recovered", "stop"),
+        ])
+        .await;
+    let fixture = Fixture::new("openai", "a long question");
+    let (context, _mailbox) = fixture.context();
+    let grant = fixture.grant.lock().unwrap().clone();
+    let runner = executor(&server);
+    let task = tokio::spawn(async move {
+        runner
+            .execute(&context, grant, CancellationToken::new())
+            .await
+    });
+    while server.captured_bodies().await.is_empty() {
+        tokio::task::yield_now().await;
+    }
+    tokio::time::pause();
+    tokio::time::advance(Duration::from_secs(181)).await;
+    let wall_limit = std::time::Instant::now() + Duration::from_secs(5);
+    loop {
+        let has_notice = fixture
+            .requests
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|r| matches!(r, ExecutorRequest::ProviderStatus { limits: false, .. }));
+        if has_notice {
+            break;
+        }
+        assert!(
+            std::time::Instant::now() < wall_limit,
+            "retry notice missing"
+        );
+        tokio::task::yield_now().await;
+    }
+    tokio::time::advance(Duration::from_secs(2)).await;
+    while !task.is_finished() {
+        assert!(
+            std::time::Instant::now() < wall_limit,
+            "retry did not complete"
+        );
+        tokio::task::yield_now().await;
+    }
+    task.await.unwrap().unwrap();
+    let requests = fixture.requests.lock().unwrap().clone();
+    let notice = requests.iter().position(|r| matches!(r, ExecutorRequest::ProviderStatus { limits: false, text, .. } if text.as_str() == "openai produced no output for 3 minutes; trying once more.")).unwrap();
+    let retry = requests
+        .iter()
+        .position(|r| matches!(r, ExecutorRequest::StartAttempt { attempt: 2, .. }))
+        .unwrap();
+    assert!(notice < retry);
+    assert!(requests.iter().any(|r| matches!(r, ExecutorRequest::Account { record, .. } if record.attempt == 1 && record.outcome == UsageOutcome::Failed)));
+    assert!(requests.iter().any(|r| matches!(r, ExecutorRequest::Account { record, .. } if record.attempt == 2 && record.outcome == UsageOutcome::Completed)));
+    assert!(
+        requests
+            .iter()
+            .any(|r| matches!(r, ExecutorRequest::Result { attempt: 2, .. }))
+    );
+    assert_eq!(server.captured_bodies().await.len(), 2);
+    tokio::time::resume();
+}

@@ -897,8 +897,14 @@ pub fn entry_forfeit(
     let timeout = failure
         .as_ref()
         .map_or(expired, |error| error.code == ErrorCode::PROVIDER_TIMEOUT);
-    let text = if timeout {
-        entry_timeout_text(work, expired)
+    let text = if timeout
+        && failure
+            .as_ref()
+            .is_some_and(|f| f.provider_message.is_some())
+    {
+        failure.as_ref().expect("checked failure").text.to_string()
+    } else if timeout {
+        entry_timeout_text(work)
     } else if let Some(failure) = failure {
         format!(
             "{} could not finish answering: {}",
@@ -920,7 +926,7 @@ pub fn entry_forfeit(
     })
 }
 
-pub(super) fn entry_timeout_text(work: &Work, expired: bool) -> String {
+pub(super) fn entry_timeout_text(work: &Work) -> String {
     let budget = squad_agents::agents::tournament::generation_timeout_ms(
         work.max_output_tokens
             .unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS),
@@ -931,15 +937,8 @@ pub(super) fn entry_timeout_text(work: &Work, expired: bool) -> String {
     } else {
         format!("{} minutes {} seconds", seconds / 60, seconds % 60)
     };
-    if expired {
-        format!(
-            "{} ran out of time after {duration} of generation time.",
-            work.target
-        )
-    } else {
-        format!(
-            "{} ran out of time waiting for the provider (answer limit: {duration}).",
-            work.target
-        )
-    }
+    format!(
+        "{} ran out of time after {duration} of generation time.",
+        work.target
+    )
 }

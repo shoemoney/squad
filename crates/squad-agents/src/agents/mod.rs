@@ -29,6 +29,27 @@ impl From<ReaderError> for ExecutionError {
         Self::Reader(e)
     }
 }
+pub async fn provider_status(
+    context: &AgentContext,
+    grant: &ExecutionGrant,
+    limits: bool,
+    text: String,
+) -> Result<(), ReaderError> {
+    acknowledged(
+        context
+            .submit
+            .submit(ExecutorRequest::ProviderStatus {
+                work_id: grant.work.work_id,
+                attempt: grant.work.attempt,
+                fence: grant.fence,
+                epoch: grant.epoch,
+                limits,
+                text: Text::new(text).expect("provider status"),
+            })
+            .await,
+    )
+}
+
 pub fn identity(grant: &ExecutionGrant) -> GenerationIdentity {
     GenerationIdentity {
         message_id: grant.work.message_id,
@@ -111,7 +132,7 @@ pub async fn stream_attempt(
             DeadlineClass::FinalJudge
         }
         WorkKind::SurveyExtract | WorkKind::SurveyReport => DeadlineClass::FinalJudge,
-        WorkKind::SurveyVote | WorkKind::SurveyRevote => DeadlineClass::Ordinary,
+        WorkKind::SurveyVote | WorkKind::SurveyRevote => DeadlineClass::FinalJudge,
         WorkKind::GrillQuestion | WorkKind::GrillAnswer | WorkKind::GrillRebuild => {
             DeadlineClass::DebateTurn
         }
@@ -131,6 +152,15 @@ pub async fn stream_attempt(
         WorkKind::JudgeTournament => DeadlineClass::TournamentJudge,
         WorkKind::JudgeRound => DeadlineClass::RoundJudge,
     });
+    if let ExecutionPolicy::SingleAttempt(class) = request.policy {
+        provider_status(
+            context,
+            grant,
+            true,
+            class.footer(request.supports_reasoning),
+        )
+        .await?;
+    }
     request.model = grant.binding.model.to_string();
     let structured_judge = grant.work.kind.census_judge()
         || grant.work.kind.is_crosscheck_judge()
@@ -375,16 +405,27 @@ pub async fn failed_with(
         Some(TransportError::HttpMessage { status, message }) => {
             (Some(*status), Some(message.clone()))
         }
-        Some(error @ TransportError::EmptyResponse(_)) => (None, Some(error.to_string())),
+        Some(
+            error @ (TransportError::EmptyResponse(_)
+            | TransportError::FirstTokenTimeout { .. }
+            | TransportError::IdleTimeout),
+        ) => (None, Some(error.to_string())),
         Some(TransportError::Http(status)) => (Some(*status), None),
         Some(TransportError::Provider(Some(status))) => (Some(*status), None),
         _ => (None, None),
     };
-    let text = match (provider_status, &provider_message) {
-        (Some(status), Some(message)) => format!("{code:?} (HTTP {status}): {message}"),
-        (Some(status), None) => format!("{code:?} (HTTP {status})"),
-        (None, Some(message)) => format!("{code:?}: {message}"),
-        _ => format!("{code:?}"),
+    let text = if let Some(
+        error @ (TransportError::FirstTokenTimeout { .. } | TransportError::IdleTimeout),
+    ) = transport
+    {
+        format!("{} {error}.", grant.work.target)
+    } else {
+        match (provider_status, &provider_message) {
+            (Some(status), Some(message)) => format!("{code:?} (HTTP {status}): {message}"),
+            (Some(status), None) => format!("{code:?} (HTTP {status})"),
+            (None, Some(message)) => format!("{code:?}: {message}"),
+            _ => format!("{code:?}"),
+        }
     };
     acknowledged(
         context

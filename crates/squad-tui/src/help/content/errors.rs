@@ -3,7 +3,7 @@ use super::super::{HelpContext, HelpTopic};
 pub static Error: HelpTopic = HelpTopic {
     id: "error",
     title: "Errors and recovery",
-    summary: "Read the diagnostic before retrying. Only failed ordinary replies that have not been retried offer t; cancelled replies: send again (Up recalls it); contest work: rerun the contest; /help lists recovery topics.",
+    summary: "Read the diagnostic before retrying. Only failed ordinary replies that have not been retried offer t; cancelled replies: send again (Up recalls it); contest work: wait while it runs, or rerun after it ends; /help lists recovery topics.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Help),
         super::super::bindings::hint(super::super::bindings::Action::Focus),
@@ -17,7 +17,7 @@ pub static Error: HelpTopic = HelpTopic {
         "429: rate limited; wait for any provider retry-after detail before retrying.",
         "5xx or network: temporary provider problem; retry or ask another member.",
         "Daily max: raise SQUAD_DAILY_MAX_USD and restart, or wait for tomorrow's reset.",
-        "Malformed contest output: rerun the contest command.",
+        "Malformed contest output: wait while remaining work runs; rerun the contest command after it ends.",
         "Pending is a held cost reserve. Unknown counts calls whose final cost has not arrived; accounting settles later. Esc dismisses the accounting notice after current errors and other overlays.",
     ],
     see_also: &[HelpContext::Composer],
