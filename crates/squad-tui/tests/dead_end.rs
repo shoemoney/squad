@@ -680,3 +680,38 @@ fn first_run_screens_never_panic_in_tiny_or_odd_terminals() {
         squad_tui::startup::render_scan_help_themed(&theme, area, &mut buffer);
     }
 }
+
+#[test]
+fn dead_end_guided_screens_always_show_next_back_and_exit() {
+    use squad_tui::guided::{Door, Screen};
+    let screens = [
+        Screen::Start,
+        Screen::Modes(Door::Build),
+        Screen::Modes(Door::Break),
+        Screen::Input(Door::Build, "$tournament".into()),
+        Screen::Participants(Door::Build, "$tournament".into(), "A plan".into()),
+        Screen::Offer,
+    ];
+    for screen in screens {
+        let mut app = App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
+        app.guided.screen = Some(screen.clone());
+        let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+        terminal
+            .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
+            .unwrap();
+        let text: String = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect();
+        assert!(
+            text.contains("Enter")
+                && text.contains("Esc")
+                && text.contains("Ctrl+G")
+                && text.contains("normal prompt"),
+            "{screen:?}: {text}"
+        );
+    }
+}

@@ -24,6 +24,7 @@ macro_rules! contexts { ($($v:ident => $area:ident),+ $(,)?) => {
  pub fn topic(ctx: HelpContext) -> &'static HelpTopic { match ctx { $(HelpContext::$v => &content::$area::$v),+ } }
 }; }
 contexts! {
+GuidedMenus => room,
 Palette => palette,
 Startup => startup,
 ModelCheck => startup,

@@ -507,6 +507,7 @@ impl Runtime {
         mut session_id: Option<String>,
         environment: &std::collections::BTreeMap<String, String>,
     ) -> Result<(u8, Option<String>), RoomError> {
+        let guided_override = config.guided_menus;
         'room: loop {
             let (room, guard, terminal) = loop {
                 let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
@@ -675,6 +676,7 @@ impl Runtime {
                                 }
                             })?;
                         config = next;
+                        config.guided_menus = guided_override;
                         continue 'room;
                     }
                     return Ok((0, final_session));

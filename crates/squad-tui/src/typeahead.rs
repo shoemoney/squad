@@ -6,39 +6,39 @@ use squad_protocol::{
 };
 
 const MODE_INVENTORY: &[(&str, &str)] = &[
-    ("$debate", "Head-to-head arguments and a judge"),
     ("$tournament", "Elimination rounds to choose a winner"),
-    ("$grill", "Question one model in rounds"),
-    ("$census", "Collect and refine independent plans"),
-    ("$crosscheck", "Audit a plan for gaps and risks"),
-    ("$survey", "Compare independent answers"),
-    ("$probe", "Investigate evidence and hypotheses"),
     ("$forge", "Blind drafts fused into one best artifact"),
+    ("$debate", "Head-to-head arguments and a judge"),
+    (
+        "$decide",
+        "Score options on a frozen rubric and see what flips it",
+    ),
     (
         "$forecast",
         "A pooled probability with cruxes and signposts",
     ),
     (
-        "$decide",
-        "Score options on a frozen rubric and see what flips it",
+        "$bass_ackwards_prd",
+        "Plan backward from the end result into a saved PRD",
     ),
     ("$negotiate", "Prepare and rehearse a negotiation"),
+    ("$rank", "Order a list by pairwise comparison"),
+    ("$survey", "Compare independent answers"),
+    ("$census", "Collect and refine independent plans"),
     (
         "$blow_it_up",
         "Red-team a plan and keep only attacks that survive",
     ),
-    ("$readback", "Find where a spec reads two ways and fix it"),
+    ("$grill", "Question one model in rounds"),
     ("$debug", "Narrow a failure with tests you run"),
     (
         "$trace",
         "Build a brief where every claim quotes its source",
     ),
-    ("$rank", "Order a list by pairwise comparison"),
+    ("$probe", "Investigate evidence and hypotheses"),
+    ("$crosscheck", "Audit a plan for gaps and risks"),
+    ("$readback", "Find where a spec reads two ways and fix it"),
     ("$tune", "Evolve a prompt against a hidden test set"),
-    (
-        "$bass_ackwards_prd",
-        "Plan backward from the end result into a saved PRD",
-    ),
 ];
 
 /// Stable sorting keeps roster/pick priority within each match class.
@@ -95,6 +95,11 @@ pub fn describe(token: &str, models: &[Model]) -> String {
     }
     if token == "/set" {
         return squad_protocol::parser::variable_usage();
+    }
+    if token.starts_with('$') {
+        if let Some((_, hint)) = MODES.iter().find(|(name, _)| *name == token) {
+            return format!("{} · {hint}", crate::guided::door(token).label());
+        }
     }
     MODES
         .iter()
@@ -188,23 +193,23 @@ pub fn enabled(token: &str) -> bool {
 const fn enabled_modes() -> ([(&'static str, &'static str); 18], usize) {
     let flags = [
         true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
         squad_protocol::forge::ENABLED,
-        squad_protocol::forecast::ENABLED,
+        true,
         squad_protocol::decide::ENABLED,
+        squad_protocol::forecast::ENABLED,
+        squad_protocol::bass_ackwards_prd::ENABLED,
         squad_protocol::negotiate::ENABLED,
+        squad_protocol::rank::ENABLED,
+        true,
+        true,
         squad_protocol::blow_it_up::ENABLED,
-        squad_protocol::readback::ENABLED,
+        true,
         squad_protocol::debugging::ENABLED,
         squad_protocol::trace::ENABLED,
-        squad_protocol::rank::ENABLED,
+        true,
+        true,
+        squad_protocol::readback::ENABLED,
         squad_protocol::tune::ENABLED,
-        squad_protocol::bass_ackwards_prd::ENABLED,
     ];
     let mut values = [("", ""); 18];
     let mut len = 0;

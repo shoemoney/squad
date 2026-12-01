@@ -4,6 +4,7 @@ use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Action {
     Palette,
+    Guidance,
     Redraw,
     Suspend,
     Help,
@@ -63,6 +64,13 @@ macro_rules! b {
 }
 use KeyModifiers as M;
 pub const BINDINGS: &[Binding] = &[
+    b!(
+        "Ctrl+G",
+        KeyCode::Char('g'),
+        M::CONTROL,
+        Guidance,
+        "Toggle expert / guided menus"
+    ),
     b!(
         "Ctrl+P",
         KeyCode::Char('p'),

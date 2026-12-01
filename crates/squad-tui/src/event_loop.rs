@@ -288,6 +288,8 @@ where
         }
     };
     app.session.restore(room.state().await);
+    app.open_start_menu();
+    app.track_completed_contests();
     app.refresh_preview();
     let epoch = Instant::now() - app.now();
     let mut last_draw = None;
@@ -444,6 +446,7 @@ fn reduce(app: &mut App, delivery: FeedDelivery) {
     if was_active && !app.session.active_contest() && !completed {
         app.fx.settle();
     }
+    app.track_completed_contests();
     app.feed_items += 1;
 }
 fn recover(

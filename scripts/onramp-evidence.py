@@ -434,6 +434,45 @@ def small_selections(c, size):
         c.shot('18-debate-refused-no-judge', False, 'No refusal screen appeared.')
     p.mode = 'free'
 
+def guided_matrix(c, size, theme):
+    """v0.8 startup hand-off, both doors, input/back, expert toggle and live offer."""
+    c.bootstrap(size, theme)
+    c.wait(lambda t: 'What are you here to do?' in t)
+    c.shot('21-guided-start')
+    c.send('p'); c.wait(lambda t: 'Compete to choose the best plan' in t)
+    c.shot('21-guided-build')
+    c.send('Enter'); c.wait(lambda t: 'Type below' in t)
+    c.shot('21-guided-input')
+    c.send(literal='Propose a service'); c.send('Enter')
+    c.wait(lambda t: 'Who takes part' in t); c.shot('21-guided-participants')
+    c.send('Escape'); c.wait(lambda t: 'Type below' in t)
+    c.send('Escape'); c.wait(lambda t: 'Compete to choose the best plan' in t)
+    c.send('q'); c.wait(lambda t: 'What are you here' in t)
+    c.send('b'); c.wait(lambda t: 'Attack a plan and rank its holes' in t)
+    c.shot('21-guided-break')
+    c.send('q'); c.wait(lambda t: 'What are you here' in t)
+    c.send('C-g'); c.wait(lambda t: '[p]lan' in t); c.shot('21-guided-expert')
+    c.send('C-g'); c.wait(lambda t: 'What are you here' in t)
+    c.send('Escape')
+    # Drive actual successful contests; no state injection for the expert offer.
+    for n in range(3):
+        c.send('C-u'); c.send(literal=f'@all $survey Why test software? Trial {n+1}')
+        c.send('Enter')
+        def settled(_):
+            dbs = list((c.state/'data').glob('sessions/*/squad.db'))
+            if not dbs: dbs = list((c.state/'data').rglob('squad.db'))
+            for db in dbs:
+                try:
+                    with sqlite3.connect(db) as conn:
+                        rows = conn.execute("select state_json from contests where kind='survey'").fetchall()
+                    if sum('COMPLETE' in row[0] for row in rows) >= n+1: return True
+                except sqlite3.Error: pass
+            return False
+        c.wait(settled, timeout=60)
+    c.wait(lambda t: 'Switch to expert mode?' in t); c.shot('21-guided-offer')
+    c.send('n'); c.wait(lambda t: 'Switch to expert mode?' not in t)
+
+
 def matrix(c, size, theme, full):
     p = c.provider
     p.mode = 'free'
@@ -696,6 +735,7 @@ def finalize(out):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--skip-build', action='store_true', help='Reuse this worktree debug binaries (development only)')
+    parser.add_argument('--guided-only', action='store_true', help='Capture only the v0.8 guided menus in every size and theme')
     parser.add_argument('--quick', action='store_true', help='Development smoke: first dark matrix only, no timings')
     parser.add_argument('--output', type=Path, default=ROOT/'docs/reports/onramp-evidence')
     parser.add_argument('--repeats', type=int, default=4)
@@ -722,10 +762,13 @@ def main():
         c = Capture(out, Path(temporary))
         try:
             for size in ('80x24', '140x42'):
+                if args.guided_only:
+                    for theme in ('dark', 'light', 'mono'): guided_matrix(c, size, theme)
+                    continue
                 matrix(c, size, 'dark', True)
                 if args.quick: break
                 for theme in ('light', 'mono'): matrix(c, size, theme, False)
-            if not args.quick: measurements(c, args.repeats)
+            if not args.quick and not args.guided_only: measurements(c, args.repeats)
         finally:
             c.flush()
             (out/'measurements.json').write_text(json.dumps(c.measurements, indent=2)+'\n')

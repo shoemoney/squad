@@ -12,6 +12,12 @@ use squad_protocol::{ContestId, ExportScope};
     propagate_version = true
 )]
 pub struct Cli {
+    /// Use compact decision menus (preference persists when toggled in the room)
+    #[arg(long, global = true, conflicts_with = "guided")]
+    pub expert: bool,
+    /// Show guided decision menus
+    #[arg(long, global = true, conflicts_with = "expert")]
+    pub guided: bool,
     /// Skip startup reachability requests
     #[arg(
         long = "no-ping",
@@ -707,6 +713,17 @@ mod resume_tests {
         assert_eq!(cli.resume.as_deref(), Some(""));
         assert!(
             matches!(cli.command, Some(Command::Send(Send { message, .. })) if message == "1234567")
+        );
+    }
+    #[test]
+    fn expert_and_guided_flags_are_global_and_exclusive() {
+        assert!(Cli::try_parse_from(["squad", "--expert"]).unwrap().expert);
+        assert!(Cli::try_parse_from(["squad", "--guided"]).unwrap().guided);
+        assert!(Cli::try_parse_from(["squad", "--guided", "--expert"]).is_err());
+        assert!(
+            Cli::try_parse_from(["squad", "doctor", "--expert"])
+                .unwrap()
+                .expert
         );
     }
 }

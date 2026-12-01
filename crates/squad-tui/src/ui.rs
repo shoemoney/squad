@@ -318,7 +318,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     app.composed.roster_area = participants_area;
     app.composed.roster_rows = roster.total_rows;
     app.composed.logo = Rect::default();
-    if app.composed.transcript.is_empty() {
+    if app.composed.transcript.is_empty() && app.guided.screen.is_none() {
         let first = app
             .session
             .snapshot
@@ -632,7 +632,13 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         && !app.participant_details
         && app.export_path.is_none()
     {
-        let height = (app.completion.items.len().min(6) as u16).min(geometry.transcript.height);
+        let grouped = app
+            .completion
+            .items
+            .iter()
+            .all(|s| s.starts_with('$') && crate::typeahead::MODES.iter().any(|(m, _)| m == s));
+        let height = ((app.completion.items.len().min(6) + if grouped { 2 } else { 0 }) as u16)
+            .min(geometry.transcript.height);
         completion::render(
             &app.completion,
             Rect::new(
@@ -818,6 +824,18 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     }
     if let Some(picker) = &app.session_picker {
         crate::session_picker::render(picker, area, frame.buffer_mut());
+    }
+    if app.guided.screen.is_some() {
+        crate::guided::render(
+            app,
+            Rect::new(
+                area.x,
+                area.y + 2,
+                area.width,
+                geometry.input.y.saturating_sub(area.y + 2),
+            ),
+            frame.buffer_mut(),
+        );
     }
     if let Some(help) = &app.help {
         if let Some(rect) = crate::widgets::help::modal_rect(area) {
