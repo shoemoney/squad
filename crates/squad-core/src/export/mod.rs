@@ -356,6 +356,7 @@ pub fn render(
             _ => None,
         })
         .collect();
+    let mut provider_diagnostics = BTreeSet::new();
     for e in events {
         let message_id = match &e.content {
             EnvelopePayload::MessageFinal(s) => Some(s.completed.generation.message_id),
@@ -367,6 +368,12 @@ pub fn render(
             && !message_id.is_some_and(|m| references.contains(&m))
             && !matches!(&e.content, EnvelopePayload::CaseRuling(s) if cases.contains(&s.case_id))
             && !matches!(&e.content, EnvelopePayload::UserMessage(s) if s.case_id.is_some_and(|case| cases.contains(&case)))
+        {
+            continue;
+        }
+        if let EnvelopePayload::UsageRecord(u) = &e.content
+            && (!u.provider_metadata.contains_key("provider_error")
+                || !provider_diagnostics.insert((u.work_id, u.attempt)))
         {
             continue;
         }
@@ -937,6 +944,7 @@ fn contest_id(p: &EnvelopePayload) -> Option<ContestId> {
         EnvelopePayload::ContestPicked(s) => Some(s.contest_id),
         EnvelopePayload::ContestArtifact(s) => Some(s.contest_id),
         EnvelopePayload::ContestReport(s) => Some(s.contest_id),
+        EnvelopePayload::UsageRecord(s) => s.contest_id.or(s.debate_id),
         EnvelopePayload::SystemNotice(s) => s.contest_id.or(s.debate_id),
         _ => None,
     }

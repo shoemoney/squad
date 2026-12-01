@@ -1118,10 +1118,14 @@ pub fn entry_forfeit(
     } else if timeout {
         entry_timeout_text(work)
     } else if let Some(failure) = failure {
-        format!(
-            "{} could not finish answering: {}",
-            work.target, failure.text
-        )
+        if matches!(failure.provider_status, Some(400 | 404 | 413 | 422)) {
+            failure.text.to_string()
+        } else {
+            format!(
+                "{} could not finish answering: {}",
+                work.target, failure.text
+            )
+        }
     } else {
         format!(
             "{} could not finish answering before the work ended.",

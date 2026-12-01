@@ -497,7 +497,7 @@ async fn permanent_member_failure_is_reported_without_engine_transition_or_retry
     task.await.unwrap().unwrap();
     assert_eq!(server.captured_bodies().await.len(), 1);
     let requests = f.requests.lock().unwrap().clone();
-    assert!(requests.iter().any(|r| matches!(r, ExecutorRequest::Failed { error, .. } if error.code == ErrorCode::PROVIDER_ERROR && error.retry_action.is_some())));
+    assert!(requests.iter().any(|r| matches!(r, ExecutorRequest::Failed { error, .. } if error.code == ErrorCode::PROVIDER_ERROR && !error.retryable && error.retry_action.is_none())));
     assert!(
         !requests
             .iter()
@@ -542,7 +542,7 @@ async fn provider_http_error_status_and_message_reach_failure_record_without_sec
     assert_eq!(error.provider_status, Some(400));
     assert_eq!(
         error.text.as_str(),
-        "PROVIDER_ERROR (HTTP 400): Only one of \"reasoning.effort\" and \"reasoning.max_tokens\" can be specified"
+        "alice's provider rejected the request: Only one of \"reasoning.effort\" and \"reasoning.max_tokens\" can be specified"
     );
     let json = serde_json::to_string(&error).unwrap();
     assert!(json.contains("providerStatus") && json.contains("providerMessage"));

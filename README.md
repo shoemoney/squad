@@ -2036,6 +2036,16 @@ and q to close; each panel also accepts its displayed toggle. Inside help's
 search field, q remains search text. The palette groups the F1 / ? aliases and
 lists keyboard actions; mouse gestures remain documented in composer help.
 
+A provider rejection (HTTP 400, 404, 413 or 422) is terminal for the unchanged
+request, including manual retry. The error shows the provider's own reason;
+its bounded, credential-redacted raw explanation stays with the attempt, in
+F7 tournament details, `/export`, and the saved tournament report's appendix.
+Published provider context and completion limits take precedence when smaller
+than the model's catalog context. A tournament size rejection can use one
+existing attempt with the previous critique shortened to 256 JSON bytes, only
+when that makes the request smaller. Squad announces the change and preserves
+the question, all own plans and the original full feedback in the report.
+
 While provider work is outstanding, the room shows elapsed time including queue
 time, first-token and idle limits, retry bounds and `/stop`. These are timeout
 limits, not an estimated completion time. Ordinary replies have a five-minute

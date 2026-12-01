@@ -610,7 +610,7 @@ fn overridden_repair_template_is_included_in_the_maximum_request_share() {
     ];
     let actual = squad_agents::context::estimate(&messages);
     let db = rusqlite::Connection::open_in_memory().unwrap();
-    db.execute_batch("CREATE TABLE catalog(slug TEXT,context_length INTEGER,pricing_json TEXT,supported_params_json TEXT); INSERT INTO catalog VALUES('fixture/repair',1000000,'{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}','[\"reasoning\"]');").unwrap();
+    db.execute_batch("CREATE TABLE catalog(slug TEXT,context_length INTEGER,pricing_json TEXT,supported_params_json TEXT,max_output INTEGER); INSERT INTO catalog VALUES('fixture/repair',1000000,'{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}','[\"reasoning\"]',NULL);").unwrap();
     let bindings = BTreeMap::from([(
         "judge".into(),
         ExecutorBinding {

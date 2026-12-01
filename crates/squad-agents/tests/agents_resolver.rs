@@ -596,3 +596,19 @@ async fn identity_probe_uses_first_token_deadline_including_response_body() {
     .await;
     assert_eq!(request.await.unwrap(), Err(TransportError::Deadline));
 }
+
+#[test]
+fn provider_context_and_completion_limits_cannot_exceed_the_catalog_context() {
+    for (catalog, provider, completion, expected_context, expected_output) in [
+        (131072, 64000, 8192, 64000, 8192),
+        (64000, 131072, 100000, 64000, 64000),
+        (131072, 0, 2048, 131072, 2048),
+    ] {
+        let models=normalize_catalog(json!({"data":[{"id":"reflection/beam-1.0-501b-a23b","context_length":catalog,"top_provider":{"context_length":provider,"max_completion_tokens":completion}}]})).unwrap();
+        let model = &models["reflection/beam-1.0-501b-a23b"];
+        assert_eq!(
+            (model.context_length, model.output_limit),
+            (expected_context, expected_output)
+        );
+    }
+}

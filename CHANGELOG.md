@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 ## [0.7.0] - 2026-11-30
 
+- Provider request rejections (400, 404, 413 and 422) stop unchanged retries. Tournament failures show the provider's reason, keep its raw explanation with the attempt and in F7 details and saved reports, and use lower published provider limits. A size rejection can use one existing retry with shorter critiques when that reduces the input; the question and own plans stay intact.
+
 - Tournament context refusals name every affected model and step, show the required allowance and excess, and offer checked smaller-roster or shorter-plan choices before a fresh cost confirmation. Model selection and cancellation are explicit. CLI and MCP errors include the same choices.
 - New tournaments freeze available room history at submission and exclude previous tournaments from their new input bounds. Single-judge bounds cover every permitted replay, and repair bounds include the frozen repair template. Budget refusals distinguish money spent, money held by other work, and money still available.
 - Tournament bounds account for the entries each voter actually reads, only the latest feedback, actual model reasoning support, and reply reminders without a rejected-answer resend. Accepted plans and critiques have enforced size allowances so escaping and anonymization cannot outrun their reservations. Oversized plans are visibly labelled and remain fully charged. Pre-start budget, member-count, missing-model, missing-price and rate-limit errors have recovery choices; generic notices explain how to keep and edit the draft.

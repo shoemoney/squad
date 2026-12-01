@@ -346,6 +346,11 @@ pub async fn stream_attempt(
                 });
             }
             StreamEvent::AttemptFailed { error: failure, .. } => {
+                if failure.provider_raw().is_some() || failure.http_status().is_some() {
+                    account.record.provider_metadata.insert("provider_error".into(), serde_json::json!({
+                        "status": failure.http_status(), "message": failure.provider_reason(), "raw": failure.provider_raw(), "sizeRejected": failure.size_rejected(),
+                    }));
+                }
                 error = failure;
                 break;
             }
@@ -402,9 +407,9 @@ pub async fn failed_with(
     transport: Option<&TransportError>,
 ) -> Result<(), ReaderError> {
     let (provider_status, provider_message) = match transport {
-        Some(TransportError::HttpMessage { status, message }) => {
-            (Some(*status), Some(message.clone()))
-        }
+        Some(
+            error @ (TransportError::HttpMessage { .. } | TransportError::ProviderResponse { .. }),
+        ) => (error.http_status(), error.provider_raw().map(str::to_owned)),
         Some(
             error @ (TransportError::EmptyResponse(_)
             | TransportError::FirstTokenTimeout { .. }
@@ -414,7 +419,19 @@ pub async fn failed_with(
         Some(TransportError::Provider(Some(status))) => (Some(*status), None),
         _ => (None, None),
     };
-    let text = if let Some(
+    let rejected = transport.is_some_and(|error| error.request_rejected() || error.size_rejected());
+    let retryable =
+        grant.work.kind == WorkKind::Reply && !rejected && code != ErrorCode::CONTEXT_TOO_LARGE;
+    let text = if rejected {
+        format!(
+            "{}'s provider rejected the request: {}",
+            grant.work.target,
+            transport
+                .and_then(TransportError::provider_reason)
+                .map(str::to_owned)
+                .unwrap_or_else(|| format!("HTTP {}", provider_status.unwrap_or(400)))
+        )
+    } else if let Some(
         error @ (TransportError::FirstTokenTimeout { .. } | TransportError::IdleTimeout),
     ) = transport
     {
@@ -439,13 +456,13 @@ pub async fn failed_with(
                 error: ErrorPayload {
                     code,
                     text: Text::new(text).expect("error code"),
-                    retryable: grant.work.kind == WorkKind::Reply,
+                    retryable,
                     related_event_id: Some(grant.work.trigger_event_id),
                     work_id: Some(grant.work.work_id),
                     debate_id: grant.work.debate_id,
                     case_id: grant.work.case_id,
                     earliest_cursor: None,
-                    retry_action: (grant.work.kind == WorkKind::Reply).then_some(RetryAction {
+                    retry_action: retryable.then_some(RetryAction {
                         kind: RetryKind::Retry,
                         work_id: grant.work.work_id,
                     }),

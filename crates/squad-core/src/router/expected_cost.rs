@@ -62,7 +62,7 @@ mod tests {
     use super::*;
     fn fixture() -> (Connection, BTreeMap<String, ExecutorBinding>, Vec<Step>) {
         let db = Connection::open_in_memory().unwrap();
-        db.execute_batch("CREATE TABLE catalog(slug TEXT,context_length INTEGER,pricing_json TEXT,supported_params_json TEXT); CREATE TABLE contests(contest_id TEXT,kind TEXT); CREATE TABLE work(work_id TEXT,kind TEXT); CREATE TABLE attempts(work_id TEXT,contest_id TEXT,model TEXT,attempt INTEGER,outcome TEXT,unresolved INTEGER,usage_json TEXT,started_at TEXT); INSERT INTO catalog VALUES ('fixture/model',1000000,'{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}','[]'); INSERT INTO contests VALUES ('contest','tournament'); INSERT INTO work VALUES ('work','reply');").unwrap();
+        db.execute_batch("CREATE TABLE catalog(slug TEXT,context_length INTEGER,pricing_json TEXT,supported_params_json TEXT,max_output INTEGER); CREATE TABLE contests(contest_id TEXT,kind TEXT); CREATE TABLE work(work_id TEXT,kind TEXT); CREATE TABLE attempts(work_id TEXT,contest_id TEXT,model TEXT,attempt INTEGER,outcome TEXT,unresolved INTEGER,usage_json TEXT,started_at TEXT); INSERT INTO catalog VALUES ('fixture/model',1000000,'{\"prompt\":\"0.000001\",\"completion\":\"0.000002\"}','[]',NULL); INSERT INTO contests VALUES ('contest','tournament'); INSERT INTO work VALUES ('work','reply');").unwrap();
         let bindings = BTreeMap::from([(
             "a".into(),
             ExecutorBinding {
