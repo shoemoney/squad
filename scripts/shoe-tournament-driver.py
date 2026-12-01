@@ -1,0 +1,676 @@
+#!/usr/bin/env python3
+"""Interactive, secret-safe real terminal evidence driver. No product changes.
+
+Use `--offline` for a synthetic rehearsal,
+then use the shell entry point; the brief and artifacts remain private.
+Only --live reads aigate-key. Credentials stay in memory, tmux paste buffer (then
+deleted), and the app's private temporary configuration, never this report tree.
+"""
+import argparse
+import contextlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import signal
+import sqlite3
+import subprocess as sp
+import tempfile
+import time
+import threading
+import urllib.request
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location('offline_evidence', ROOT/'scripts/onramp-evidence.py')
+BASE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(BASE)
+ENV = BASE.ENV
+
+class Driver(BASE.Capture):
+    def __init__(self, out, temp, live):
+        self.out, self.temp, self.live = out, temp, live
+        self.socket = f'squad-real-free-{os.getpid()}'
+        self.rows, self.measurements, self.keys = [], [], []
+        self.commit = BASE.run('git', '-C', ROOT, 'rev-parse', 'HEAD').strip()
+        self.window = self.xterm = None
+        self.n, self.created, self.server_pid = 0, {}, None
+        self.provider = None if live else BASE.Provider(temp)
+        if self.provider: self.provider.mode = 'paid'
+        self.secret = sp.check_output(['aigate-key','openrouter'], text=True, stderr=sp.DEVNULL).strip() if live else 'f981e247-offline-only-key'
+        if not self.secret or any(c.isspace() for c in self.secret): raise RuntimeError('Credential unavailable or malformed (value suppressed)')
+        self.usage_before = None
+        self.journal = []
+        self.state = temp/'state'
+        self.owned = []
+        self.start = time.monotonic()
+        self.watch = None
+        self.watch_stop = threading.Event()
+        self.watch_thread = None
+        print(json.dumps({'ready':True,'live':live,'commit':self.commit,'socket':self.socket,'temporary_state':str(self.state)}),flush=True)
+
+    def check_key(self,text):
+        compact = re.sub(r'\s','',text)
+        if self.secret[:8] in compact or self.secret in compact:
+            raise RuntimeError('Secret detected; artifact refused (value suppressed)')
+
+    def write(self,name,value):
+        text=value if isinstance(value,str) else json.dumps(value,indent=2)+'\n'
+        self.check_key(text)
+        (self.out/name).write_text(text)
+
+    def flush(self):
+        self.write('index.json',self.rows)
+        self.write('actions.json',self.journal)
+
+    def note(self,action,**kw):
+        self.journal.append({'elapsed_seconds':round(time.monotonic()-self.start,3),'action':action,**kw})
+        self.flush()
+
+    def launch(self,flags=(),doctor=False):
+        self.stop_watch()
+        self.stop_window()
+        self.n+=1
+        for p in ('home','data'): (self.state/p).mkdir(parents=True,exist_ok=True,mode=0o700)
+        env={'PATH':ENV['PATH'],'HOME':str(self.state/'home'),'XDG_CONFIG_HOME':str(self.state/'home/config'),
+             'XDG_DATA_HOME':str(self.state/'home/data'),'TERM':'xterm-256color','LANG':'C.UTF-8',
+             'COLORTERM':'truecolor','SQUAD_REASONING_EFFORT':'medium','SQUAD_JUDGE_REASONING_EFFORT':'medium','SQUAD_DAILY_MAX_USD':getattr(self,'cap','0')}
+        if self.provider:
+            env.update(OPENROUTER_BASE_URL=self.provider.url,
+                SQUAD_TEST_CATALOG_MODELS_URL=self.provider.url.removesuffix('/api/v1/')+'/test-catalog/models',
+                SQUAD_TEST_CATALOG_HINTS_URL=self.provider.url.removesuffix('/api/v1/')+'/test-catalog/catalog.json')
+        cmd=['env','-i',*[f'{k}={v}' for k,v in env.items()],str(ROOT/'target/debug/squad'),
+             '--env-file',str(self.state/'settings.conf'),'--data-dir',str(self.state/'data')]
+        if doctor:cmd+=['doctor']
+        cmd+=list(flags)
+        wrapper=self.state/'launch.sh'
+        record_cmd = ['env', 'HOME='+str(self.state/'home'), 'PATH='+os.environ.get('PATH',ENV['PATH']), 'TERM=xterm-256color', 'asciinema','rec','-q','-y','--cols','160','--rows','55','-c',shlex.join(cmd),str(self.out/'session.cast')] if getattr(self,'record',False) else cmd
+        wrapper.write_text('#!/bin/sh\nstty -echo\n'+shlex.join(record_cmd)+'\ncode=$?\nprintf "\\n[PROCESS EXIT %s]\\n" "$code"\nexec /bin/sleep infinity\n')
+        wrapper.chmod(0o700)
+        self.started=time.monotonic()
+        self.tm('new-session','-d','-s','evidence','-x','160','-y','55','-c',str(self.state/'home'),str(wrapper))
+        self.server_pid=int(self.tm('display-message','-p','#{pid}').strip());self.remember(self.server_pid)
+        for name,value in [('exit-empty','off'),('status','off'),('destroy-unattached','off'),('history-limit','30000')]:self.tm('set-option','-g',name,value)
+        title=f'Squad-real-free-{os.getpid()}-{self.n}'
+        self.xterm=sp.Popen(['xterm','-T',title,'-geometry','160x55+0+0','-fa','DejaVu Sans Mono','-fs','9',
+            '-xrm','XTerm*allowTitleOps:false','-xrm','XTerm*cursorBlink:false','-bg','#10141c','-fg','#e5e9f0',
+            '-e','tmux','-L',self.socket,'attach','-t','evidence'],env=ENV,stdout=sp.DEVNULL,stderr=sp.DEVNULL)
+        end=time.monotonic()+10
+        while time.monotonic()<end:
+            p=sp.run(['xdotool','search','--onlyvisible','--name','^'+title+'$'],env=ENV,text=True,capture_output=True)
+            if p.returncode==0:self.window=p.stdout.splitlines()[0];break
+            time.sleep(.05)
+        else:raise RuntimeError('Own terminal window unavailable')
+        self.note('launch',argv=cmd,window_id=self.window,flags=list(flags))
+        return {'window_id':self.window,'seconds':time.monotonic()-self.started}
+
+    def paste_secret(self):
+        # stdin avoids both process argv and input logging. Bracketed paste matches a user paste.
+        self.wait(lambda t:'Enter Check key' in t,timeout=20)
+        sp.run(['tmux','-L',self.socket,'load-buffer','-b','private-key','-'],input=self.secret,text=True,env=ENV,check=True,stdout=sp.DEVNULL)
+        self.tm('paste-buffer','-d','-p','-b','private-key','-t','evidence')
+        self.note('paste',placeholder='<OPENROUTER_KEY>')
+
+    def send(self,*keys,literal=None):
+        if literal is not None:
+            self.check_key(literal)
+            sp.run(['tmux','-L',self.socket,'load-buffer','-b','command','-'],input=literal,text=True,env=ENV,check=True,stdout=sp.DEVNULL)
+            self.tm('paste-buffer','-d','-p','-b','command','-t','evidence')
+            time.sleep(.15)
+        for key in keys:self.tm('send-keys','-t','evidence',key)
+        time.sleep(.15)
+        self.note('input',keys=list(keys),literal=literal)
+
+    def shot(self,name):
+        time.sleep(.15)
+        text=self.pane();ansi=self.tm('capture-pane','-p','-e','-t','evidence')
+        history=self.tm('capture-pane','-p','-S','-','-t','evidence')
+        for s in (text,ansi,history):self.check_key(s)
+        png=self.temp/(name+'.png')
+        BASE.run('import','-display',':1','-window',self.window,png,env=ENV)
+        ocr=BASE.run('tesseract',png,'stdout',env=ENV,stderr=sp.DEVNULL);self.check_key(ocr)
+        self.write(name+'.txt',text);self.write(name+'.ansi',ansi);self.write(name+'.history.txt',history)
+        (self.out/(name+'.png')).write_bytes(png.read_bytes());png.unlink()
+        self.rows.append({'capture':name,'elapsed_seconds':time.monotonic()-self.start,
+                          'since_launch_seconds':time.monotonic()-self.started,'window_id':self.window,'product_commit':self.commit})
+        self.flush()
+        return text
+
+    def snapshot(self,name):
+        results={}
+        for path in (self.state/'data').rglob('*.db'):
+            with contextlib.closing(sqlite3.connect(path.as_uri()+'?mode=ro',uri=True)) as db:
+                tables={r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+                keep=tables&{'attempts','spend_daily','work','contests','events','models','model_ping','judge_repairs','vars','tournament_rounds','tournament_results','tournament_ballots','catalog'}
+                result={}
+                for table in sorted(keep):
+                    cursor=db.execute('SELECT * FROM "'+table+'"')
+                    columns=[c[0] for c in cursor.description]
+                    # Provider cache scope includes a key-derived digest. Omit it.
+                    result[table]=[{k:v for k,v in zip(columns,row) if k!='provider'} for row in cursor.fetchall()]
+                results[str(path.relative_to(self.state/'data'))]=result
+        self.write(name+'.json',results)
+        return {'saved':name+'.json','databases':list(results)}
+
+    def usage(self,after=False):
+        if not self.live:return {'offline':True}
+        req=urllib.request.Request('https://openrouter.ai/api/v1/key',headers={'Authorization':'Bearer '+self.secret})
+        with urllib.request.urlopen(req,timeout=20) as response:data=json.load(response)['data']
+        # No absolute usage, label, limits, or account data are persisted or printed.
+        usage={k:float(data[k]) for k in ('usage','usage_daily','usage_weekly','usage_monthly') if data.get(k) is not None}
+        if not after:self.usage_before=usage;self.note('usage_before_read');return {'before_read':True}
+        if self.usage_before is None:raise RuntimeError('No initial usage sample')
+        delta={k:usage[k]-self.usage_before[k] for k in usage if k in self.usage_before}
+        self.write('openrouter-usage-delta.json',{'difference_usd':delta,'seconds_since_driver_start':time.monotonic()-self.start,
+            'scope':'Owner key; concurrent use elsewhere cannot be excluded. Absolute values intentionally omitted.'})
+        return delta
+
+    def audit(self):
+        bad=[]
+        for path in self.out.rglob('*'):
+            if not path.is_file():continue
+            if self.secret[:8].encode() in path.read_bytes():
+                if path.suffix=='.cast':
+                    path.unlink()
+                    raise RuntimeError('Cast contained credential prefix and was deleted')
+                bad.append(path.name)
+            if path.suffix=='.png':
+                ocr=BASE.run('tesseract',path,'stdout',env=ENV,stderr=sp.DEVNULL)
+                try:self.check_key(ocr)
+                except RuntimeError:bad.append(path.name)
+        if bad:raise RuntimeError('Secret audit failed; filenames: '+','.join(bad))
+        self.write('secret-audit.json',{'first_eight_characters_checked':True,'png_ocr_checked':True,'files_checked':sum(p.is_file() for p in self.out.rglob('*')),'matches':0})
+        return {'secret_audit':'passed'}
+
+    def start_watch(self,name):
+        self.stop_watch()
+        self.watch_stop.clear()
+        self.watch=[]
+        def observe():
+            previous=None
+            while not self.watch_stop.is_set():
+                try:
+                    text=self.pane();self.check_key(text)
+                    if text!=previous:
+                        self.watch.append({'since_launch_seconds':time.monotonic()-self.started,
+                                           'driver_seconds':time.monotonic()-self.start,'text':text})
+                        previous=text
+                except Exception:break
+                self.watch_stop.wait(.05)
+        self.watch_name=name
+        self.watch_thread=threading.Thread(target=observe,daemon=True);self.watch_thread.start()
+        return {'watching':name}
+
+    def stop_watch(self):
+        if self.watch_thread:
+            self.watch_stop.set();self.watch_thread.join(timeout=3)
+            self.write(self.watch_name+'.timeline.json',self.watch)
+            self.watch_thread=None
+
+    def dispatch(self,c):
+        op=c['op']
+        if op=='launch':return self.launch(c.get('flags',[]),c.get('doctor',False))
+        if op=='watch':return self.start_watch(c['name'])
+        if op=='stop-watch':self.stop_watch();return {'stopped':True}
+        if op=='paste':self.paste_secret();return {'pasted':True}
+        if op=='submit':
+            self.send(literal=c['text']);self.send('Enter')
+            text=self.pane()
+            # Completion can consume the first Enter. A still-populated editor
+            # requires another Enter; an empty editor is never submitted twice.
+            tail='\n'.join(text.splitlines()[-5:])
+            if c['text'].strip() in tail:self.send('Enter')
+            return {'submitted':True}
+        if op=='send':self.send(*c.get('keys',[]),literal=c.get('literal'));return {'sent':True}
+        if op=='pane':
+            text=self.pane();self.check_key(text);return text
+        if op=='shot':
+            self.shot(c['name']);return {'captured':c['name'],'since_launch_seconds':time.monotonic()-self.started}
+        if op=='snapshot':return self.snapshot(c['name'])
+        if op=='copy-saved':
+            files=[]
+            for path in (self.state/'home').glob('*.md'):
+                self.write('saved-'+path.name,path.read_text());files.append(path.name)
+            return files
+        if op=='usage':return self.usage(c.get('after',False))
+        if op=='audit':return self.audit()
+        if op=='wait':
+            text=self.wait(lambda t:c['text'].lower() in t.lower(),timeout=c.get('timeout',45))
+            self.note('screen-reached',text=c['text'],since_launch_seconds=time.monotonic()-self.started)
+            return {'matched':c['text'],'since_launch_seconds':time.monotonic()-self.started}
+        if op=='mark':self.note('mark',label=c['label']);return {'marked':True,'seconds':time.monotonic()-self.start}
+        if op=='close':return {'closing':True}
+        raise ValueError('Unknown command')
+
+    def close(self):
+        self.stop_watch()
+        self.stop_window()
+        if self.server_pid:self.terminate_owned(self.server_pid)
+        if self.provider:
+            self.write('network-requests.json' if self.live else 'fixture-requests.json',self.provider.requests)
+            self.provider.close()
+        deadline=time.monotonic()+5
+        alive=[]
+        while time.monotonic()<deadline:
+            alive=[]
+            for pid,ident in self.created.items():
+                try:
+                    f=Path(f'/proc/{pid}/stat').read_text().split(') ',1)[1].split()
+                    if f[19]==ident and f[0]!='Z':alive.append(pid)
+                except FileNotFoundError:pass
+            if not alive:break
+            time.sleep(.05)
+        self.write('cleanup.json',{'owned_survivors':alive,'xterm_reaped':self.xterm is None,'private_socket':self.socket})
+        self.audit()
+        if alive:raise RuntimeError('Owned processes survived')
+
+
+
+class LiveProvider:
+    """Credential-preserving loopback relay; forwards real HTTPS, never logs bodies.
+
+    Pace starts after setup. A 429 sets a global >=61s gate. Client timeouts
+    remain real application behavior; disconnected queued calls are discarded.
+    """
+    def __init__(self,temp):
+        import http.server
+        self.requests=[];self.pace=0.;self.next_start=0.;self.blocked_until=0.
+        self.lock=threading.Lock();self.stopping=threading.Event()
+        owner=self
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self,*args):pass
+            def do_GET(self):self.forward()
+            def do_POST(self):self.forward()
+            def connected(self):
+                import select,socket
+                poll=select.poll();poll.register(self.connection,select.POLLIN)
+                ready=poll.poll(0)
+                if not ready:return True
+                if ready[0][1] & (select.POLLERR|select.POLLNVAL):return False
+                return self.connection.recv(1,socket.MSG_PEEK)!=b''
+            def forward(self):
+                body=self.rfile.read(int(self.headers.get('Content-Length',0)))
+                value=json.loads(body) if body else {}
+                chat=self.path.endswith('/chat/completions')
+                record={'path':self.path,'model':value.get('model'),'stream':value.get('stream'),
+                        'queued_at':time.time()}
+                owner.requests.append(record)
+                if chat:
+                    while not owner.stopping.is_set():
+                        with owner.lock:
+                            now=time.monotonic()
+                            wait=max(owner.blocked_until,owner.next_start)-now
+                            if wait<=0:
+                                owner.next_start=now+owner.pace
+                                break
+                        if not self.connected():record['cancelled_before_upstream']=True;return
+                        owner.stopping.wait(min(wait,.1))
+                    if owner.stopping.is_set():return
+                    if not self.connected():record['cancelled_before_upstream']=True;return
+                path=self.path
+                if path=='/test-catalog/models':path='/api/v1/models'
+                url='https://openrouter.ai'+path
+                if path=='/test-catalog/catalog.json':
+                    source=(ROOT/'crates/squad-agents/src/catalog/mod.rs').read_text()
+                    url=re.search(r'CATALOG_URL: &str = "([^"]+)"',source)[1]
+                headers={'Content-Type':'application/json'}
+                if self.headers.get('Authorization') and 'openrouter.ai/' in url:
+                    headers['Authorization']=self.headers['Authorization']
+                record['started_at']=time.time()
+                try:
+                    req=urllib.request.Request(url,data=body if self.command=='POST' else None,headers=headers,method=self.command)
+                    try:response=urllib.request.urlopen(req,timeout=180)
+                    except urllib.error.HTTPError as e:response=e
+                    record['status']=response.status
+                    if response.status==429:
+                        with owner.lock:owner.blocked_until=max(owner.blocked_until,time.monotonic()+61)
+                        record['cooldown_seconds']=61
+                    self.send_response(response.status)
+                    self.send_header('Content-Type',response.headers.get('Content-Type','application/json'))
+                    self.end_headers()
+                    with response:
+                        if 'text/event-stream' in response.headers.get('Content-Type',''):
+                            for line in response:
+                                self.wfile.write(line);self.wfile.flush()
+                        else:self.wfile.write(response.read());self.wfile.flush()
+                except (BrokenPipeError,ConnectionResetError):record['client_disconnected']=True
+                except Exception as e:
+                    record['error_type']=type(e).__name__
+                    with contextlib.suppress(Exception):self.send_error(502,'Upstream unavailable')
+                finally:record['ended_at']=time.time()
+        self.server=http.server.ThreadingHTTPServer(('127.0.0.1',0),Handler)
+        self.server.daemon_threads=True
+        self.thread=threading.Thread(target=self.server.serve_forever,daemon=True);self.thread.start()
+        self.url=f'http://127.0.0.1:{self.server.server_port}/api/v1/'
+    def close(self):
+        self.stopping.set();self.server.shutdown();self.server.server_close();self.thread.join()
+
+
+def database(d):
+    paths=list((d.state/'data').rglob('squad.db'))
+    if not paths:return {}
+    with contextlib.closing(sqlite3.connect(paths[0].as_uri()+'?mode=ro',uri=True)) as db:
+        db.row_factory=sqlite3.Row
+        tables={r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        return {t:[dict(r) for r in db.execute('SELECT * FROM "'+t+'"')]
+                for t in ('events','attempts','spend_daily','contests','work','models','model_ping','tournament_rounds','tournament_results','judge_repairs') if t in tables}
+
+
+def submit(d,text):
+    d.dispatch({'op':'submit','text':text})
+
+
+def pick_paid(catalog):
+    # Canonical models only; preview flagships are allowed, reduced variants are not.
+    choices=[]
+    for maker in ('anthropic','openai','google','x-ai','deepseek'):
+        candidates=[m for m in catalog if m['id'].startswith(maker+'/')
+            and not re.search(r'(?:^|[-/])(?:mini|flash|lite|fast|nano|haiku|sonnet|embedding|audio|image|codex|distill|search)(?:[-/]|$)|:',m['id'],re.I)
+            and float(m.get('pricing',{}).get('completion',0))>0]
+        if maker=='google':candidates=[m for m in candidates if re.search('pro|neon',m['id'])]
+        if not candidates:raise RuntimeError('No full flagship found for '+maker)
+        m=max(candidates,key=lambda m:m['created'])
+        choices.append({'nick':maker.replace('-',''),'id':m['id'],'pricing':m['pricing'],
+            'reason':'Newest eligible full flagship for '+maker+' in the live public catalog; reduced and specialty variants excluded.'})
+    return choices
+
+
+def export_run(d,mode,chosen,problem=None):
+    data=database(d)
+    # Strip credential-derived provider scopes before preserving database evidence.
+    for rows in data.values():
+        for row in rows:row.pop('provider',None)
+    d.write('database.json',data)
+    events=[{**r,'payload':json.loads(r['payload'])} for r in data.get('events',[])]
+    entries=[r for r in events if r['kind']=='tournament.entry']
+    plans=d.out/'plans';plans.mkdir(exist_ok=True)
+    short=[]
+    for r in entries:
+        p=r['payload'];content=p['outcome'].get('content',p['outcome'].get('text',''))
+        model=next((m['id'] for m in chosen if m['nick']==p['entrant']),p['entrant'])
+        name=re.sub(r'[^a-zA-Z0-9._-]','_',model)
+        suffix=f"-replay-{p['replay']}" if p.get('replay') else ''
+        d.write(f"plans/round-{p['round']}-{name}{suffix}.md",content)
+        if len(content.split())<100 or re.search(r'(?i)acknowledged|result noted|awaiting the next tournament prompt|when round \d+.{0,20}prompt arrives|when the round \d+ prompt arrives|forthcoming round \d+ prompt',content):short.append({'round':p['round'],'entrant':p['entrant'],'words':len(content.split()),'event_seq':r['seq']})
+    rankings=[r['payload'] for r in events if r['kind']=='tournament.ranking']
+    ballots=[{'round':p['round'],'replay':p['replay'],**p['peer']} for p in rankings if p.get('peer')]
+    # Keep already-collected ballots even if a round never reaches a ranking.
+    for event in events:
+        detail=event['payload'].get('data',{})
+        if isinstance(detail,dict) and detail.get('peerBallot'):
+            n=detail['round'];ballot=detail['peerBallot']
+            row=next((r for r in ballots if r['round']==n),None)
+            if row is None:row={'round':n,'replay':0,'ballots':[]};ballots.append(row)
+            if not any(b['voter']==ballot['voter'] for b in row['ballots']):row['ballots'].append(ballot)
+    for repair in data.get('judge_repairs',[]):
+        work=next((w for w in data.get('work',[]) if w['work_id']==repair['work_id']),None)
+        if work:
+            row=next((r for r in ballots if r['round']==work['round']),None)
+            if row is None:row={'round':work['round'],'replay':work.get('replay',0),'ballots':[]};ballots.append(row)
+            row.setdefault('rejected_attempts',[]).append(repair)
+    d.write('ballots.json',ballots)
+    champ=next((r['payload'] for r in reversed(events) if r['kind']=='tournament.champion'),None)
+    attempts=data.get('attempts',[])
+    times=[]
+    for row in data.get('tournament_rounds',[]):
+        n=row['round'];work={w['work_id'] for w in data.get('work',[]) if w.get('round')==n}
+        a=[a for a in attempts if a['work_id'] in work]
+        times.append({'round':n,'calls':len(a),'first_call':min((x['started_at'] for x in a),default=None),
+            'last_completion':max((x['ended_at'] for x in a if x.get('ended_at')),default=None)})
+        if times[-1]['first_call'] and times[-1]['last_completion']:
+            from datetime import datetime
+            times[-1]['seconds']=(datetime.fromisoformat(times[-1]['last_completion'])-datetime.fromisoformat(times[-1]['first_call'])).total_seconds()
+    worked=bool(champ) and not problem and not short and len(entries)==14
+    summary={'verdict':'worked' if worked else 'did not work','mode':mode,'product_commit':d.commit,
+        'champion':champ,'rounds':times,'calls':len(attempts),'plans':len(entries),'short_entries':short,'tournament_calls':sum(t['calls'] for t in times),
+        'ledger':data.get('spend_daily',[]),'problem':problem,'synthetic':not d.live}
+    errors=[r for r in events if any(word in r['kind'] for word in ('error','failed','failure','forfeit'))]
+    d.write('errors.json',errors)
+    d.write('summary.json',summary)
+    d.write('result.md',summary['verdict']+'\n\n'+
+        f"Product `{d.commit}`. {'Live OpenRouter' if d.live else 'OFFLINE synthetic rehearsal'}. Five entrants; default four elimination rounds; peer votes.\n\n"+
+        '```json\n'+json.dumps(summary,indent=2)+'\n```\n\n'+
+        'Evidence: `session.cast` records launch through quit; `index.json` maps screenshots to elapsed seconds; `actions.json` records inputs and enforced cooldowns. `report.md` is copied without changes from /save. `database.json` preserves full entries, events, attempts and ledger; `ballots.json` preserves scores, critiques and label mappings. OpenRouter key usage difference is in `openrouter-usage-delta.json`; concurrent use of this key can affect that difference.\n')
+    return summary
+
+
+def render_result(out,summary):
+    from datetime import datetime
+    def read(name,default):
+        p=out/name
+        return json.loads(p.read_text()) if p.exists() else default
+    data=read('database.json',{});network=read('network-requests.json',[])
+    events=[{**r,'payload':json.loads(r['payload'])} for r in data.get('events',[])]
+    cast=out/'session.cast';origin=None
+    if cast.exists():
+        with cast.open() as f:origin=json.loads(next(f)).get('timestamp')
+    def timestamp(value):
+        if not origin:return 'setup'
+        seconds=(value if isinstance(value,(int,float)) else datetime.fromisoformat(value.replace('Z','+00:00')).timestamp())-origin
+        return f'{int(seconds//60):02d}:{seconds%60:04.1f}' if seconds>=0 else 'setup'
+    models=read('models.json',[])
+    lines=[summary['verdict'],'',f"Candidate `{summary['product_commit']}`; {'live OpenRouter' if not summary['synthetic'] else 'OFFLINE synthetic fixture'}. Real TUI, 160×55 terminal, five entrants, `@peers`, default four rounds. The five original entrants vote in every round, including after elimination.",'',
+           '[Recording](session.cast) · [GIF](session.gif) · [Native saved report](report.md) · [Models and prices](models.json) · [Ballots](ballots.json) · [Database evidence](database.json)','']
+    champion=summary.get('champion')
+    if champion:
+        lines+=['| Place | Entrant | OpenRouter model |','|---:|---|---|']
+        for p in champion['placements']:
+            model=next((m['id'] for m in models if m['nick']==p['nick']),p['nick'])
+            lines.append(f"| {p['placement']} | {p['nick']} | `{model}` |")
+    else:lines+=['No champion or placements were committed.']
+    lines+=['','| Round | Seconds, including pacing | Ledger calls |','|---:|---:|---:|']
+    for row in summary['rounds']:lines.append(f"| {row['round']} | {row.get('seconds',0):.3f} | {row['calls']} |")
+    total_calls=summary['calls'];contest_calls=summary.get('tournament_calls',sum(r['calls'] for r in summary['rounds']))
+    chat=[r for r in network if r['path'].endswith('/chat/completions') and r.get('started_at')]
+    start_times=sorted(r['started_at'] for r in chat)
+    max_minute=max((sum(t<=u<t+60 for u in start_times) for t in start_times),default=0)
+    lines+=['',f"Ledger: **{total_calls}** generation attempts total, **{contest_calls}** tournament attempts; other attempts are setup pings. Relay: **{len(chat)}** actual upstream completion starts, maximum **{max_minute}** in any rolling 60 seconds. [Request timings/statuses](network-requests.json).",
+            '',f"Saved **{summary['plans']}** full native entries in `plans/`; ballots contain every collected score and critique.",'']
+    ledger=summary['ledger'];spent=sum(x.get('spent_micros',0) for x in ledger)/1e6
+    reserve=sum(x.get('reserved_micros',0) for x in ledger)/1e6
+    unknown=sum(x.get('unknown_calls',0) for x in ledger)
+    usage=read('openrouter-usage-delta.json',{})
+    lines += [f"Cost: Squad spent **${spent:.6f}**, reserved **${reserve:.6f}**, unknown calls **{unknown}**. OpenRouter key usage difference: `{json.dumps(usage.get('difference_usd',{}),sort_keys=True)}` USD. This is a key-wide difference; concurrent use cannot be excluded. [Usage evidence](openrouter-usage-delta.json).",'']
+    if summary.get('problem'):lines+=['Harness/application failure: '+summary['problem'],'']
+    lines+=['Observed errors and odd behavior:','']
+    short=summary.get('short_entries',[])
+    if short:
+        lines+=['Short or acknowledgement-like entries are preserved verbatim. Completed entries here may acknowledge feedback without writing a revised plan; forfeits instead preserve provider failure text. A champion alone does not establish successful planning.','',
+                '| Round | Entrant | Outcome | Words | Cast time (approx.) |','|---:|---|---|---:|---|']
+        for s in short:
+            event=next(e for e in events if e['seq']==s['event_seq'])
+            lines.append(f"| {s['round']} | {s['entrant']} | {event['payload']['outcome']['status']} | {s['words']} | {timestamp(event['accepted_at'])} |")
+        lines+=['','The matching full texts are in `plans/`, with event sequence numbers in [summary.json](summary.json).']
+    long_entries=[]
+    for event in events:
+        if event['kind']=='tournament.entry' and event['payload']['outcome']['status']=='completed':
+            payload=event['payload'];words=len(payload['outcome']['content'].split())
+            if words>500:long_entries.append((payload['round'],payload['entrant'],words,timestamp(event['accepted_at'])))
+    if long_entries:
+        lines+=['','Some completed entries exceed the default 500-word room instruction (model output variance):','',
+                '| Round | Entrant | Words | Cast time (approx.) |','|---:|---|---:|---|']
+        for n,nick,words,when in long_entries:lines.append(f'| {n} | {nick} | {words} | {when} |')
+    room=out/'04-room.txt'
+    if room.exists() and ', judge' in room.read_text():
+        lines+=['','The FREE header includes a separate `judge` alongside the five selected members, despite peer voting. This is a display oddity; the tournament setup still has five entrants. [Startup screenshot](04-room.png).']
+    http_errors=[r for r in network if r.get('status',0)>=400 or r.get('error_type')]
+    if http_errors:
+        lines+=['','| HTTP/error | Model or endpoint | Evidence |','|---|---|---|']
+        for r in http_errors:
+            when=timestamp(r['started_at'])
+            evidence='[setup picker](02-picker.png)' if when=='setup' else 'cast '+when
+            lines.append(f"| {r.get('status',r.get('error_type'))} | `{r.get('model') or r['path']}` | {evidence}; network-requests.json |")
+    failed_ballots=[(r['round'],b) for r in read('ballots.json',[]) for b in r.get('ballots',[]) if b.get('failure')]
+    if failed_ballots:
+        lines+=['','Ballots missing from the accepted vote totals:']
+        for n,b in failed_ballots:
+            ranking=next((e for e in events if e['kind']=='tournament.ranking' and e['payload']['round']==n),None)
+            when=timestamp(ranking['accepted_at']) if ranking else 'see database'
+            lines.append(f"- Round {n}, voter {b['voter']}: {b['failure']}. Cast {when}; full record in ballots.json.")
+    repairs=data.get('judge_repairs',[])
+    if repairs:
+        lines+=['','Rejected ballot/judge outputs required repair (full rejected text and validation errors are preserved in ballots.json and database.json):','',
+                '| Work | Attempt | Validation errors | Cast time (approx.) |','|---|---:|---|---|']
+        for r in repairs:
+            attempt=next((a for a in data.get('attempts',[]) if a['work_id']==r['work_id'] and a['attempt']==r['attempt']),None)
+            when=timestamp(attempt['started_at']) if attempt else 'see database'
+            lines.append(f"| `{r['work_id']}` | {r['attempt']} | `{r['validation_errors_json']}` | {when} |")
+    work_errors=[w for w in data.get('work',[]) if w.get('error_json')]
+    if work_errors:
+        lines+=['','Native work failures:']
+        for w in work_errors:lines.append(f"- {w['target']}, round {w.get('round')}: `{w['error_json']}`. See work ID `{w['work_id']}` in database.json and the matching cast phase.")
+    for i,r in enumerate(chat):
+        if r.get('status')==429:
+            retry=next((n for n in chat[i+1:] if n.get('model')==r.get('model')),None)
+            if retry:
+                lines+=['',f"After 429 for `{r['model']}`, the next same-model request reached the relay {retry['queued_at']-r.get('ended_at',r['started_at']):.3f}s after the error finished; its upstream start was {retry['started_at']-r['started_at']:.3f}s after the failed upstream start. This separates application request scheduling from the relay's enforced cooldown; the next same-model request can be a retry or different work."]
+    if not short and not http_errors and not work_errors and not summary.get('problem'):lines+=['No errors or short-entry anomalies observed.']
+    lines+=['','Setup screenshots precede the recorded resumed launch. The cast runs from that launch through quit; credential entry is excluded. The relay spaces free completion starts by 3.2 seconds and gates upstream calls for at least 61 seconds after a 429. Reported timings include those waits. [Screen/cast timeline](tournament.timeline.json), [capture index](index.json), [inputs and launch settings](actions.json), [credential audit](secret-audit.json), [cleanup proof](cleanup.json).','',
+            'Only the reusable harness belongs in git. This run, its brief, plans and recordings remain in private storage.']
+    (out/'result.md').write_text('\n'.join(lines)+'\n')
+
+
+def run_one(args,mode):
+    out=(args.out/mode).resolve()
+    if out.exists():raise RuntimeError('Refusing to overwrite existing run: '+str(out))
+    out.mkdir(parents=True,mode=0o700)
+    with tempfile.TemporaryDirectory(prefix='squad-tournament-') as temp:
+        d=Driver(out,Path(temp),not args.offline)
+        if d.live:d.provider=LiveProvider(Path(temp))
+        chosen=[];problem=None;summary=None
+        try:
+            catalog=json.loads(urllib.request.urlopen('https://openrouter.ai/api/v1/models',timeout=30).read())['data'] if d.live else json.loads((ROOT/'crates/squad-agents/src/catalog/builtin-models.json').read_text())['data']
+            d.write('catalog.json',{'source':'https://openrouter.ai/api/v1/models' if d.live else 'offline builtin fixture','fetched_at':__import__('datetime').datetime.now(__import__('datetime').timezone.utc).isoformat(),'data':catalog})
+            if mode=='paid':
+                chosen=pick_paid(catalog)
+                d.write('models.json',chosen)
+                # Conservative full roster every round, one entry and one ballot,
+                # 40K input + 8K output per call, including reasoning tokens.
+                estimate=sum(8*(40000*float(m['pricing']['prompt'])+8192*float(m['pricing']['completion'])) for m in chosen)
+                d.write('estimate.json',{'usd':estimate,'retry_allowance_usd':2*estimate,'assumptions':'Full roster in all four rounds (40 calls vs 34 without retries); 40K input and 8192 output per call including reasoning; no caches assumed. Retries can double this forecast; the app enforces the $25 cap.','models':chosen})
+                if estimate>25:raise RuntimeError(f'Conservative paid estimate ${estimate:.2f} exceeds $25; no paid calls made')
+                d.cap='25'
+            if d.live:d.usage()
+            d.launch();d.paste_secret();d.send('Enter')
+            d.wait(lambda t:'Scan models before choosing' in t,timeout=30)
+            d.shot('01-scan-consent');d.send('f')
+            d.wait(lambda t:'Choose models' in t,timeout=120)
+            d.shot('02-picker')
+            if mode=='free':
+                text=d.pane()
+                rows=re.findall(r'\[([x ])\]\s+(\w+)\s+(FREE|PAID)\s+([^\n]+)',text)
+                eligible=[nick for check,nick,kind,detail in rows if kind=='FREE' and '✓' in detail]
+                if len(eligible)<5:raise RuntimeError('Fewer than five free models passed Squad ping; no retry loop')
+                wanted=eligible[:5]
+                for _ in range(30):d.tm('send-keys','-t','evidence','Up')
+                for check,nick,kind,detail in rows:
+                    d.send() # allow the focused detail to update
+                    if (check=='x') != (nick in wanted):d.send('Space')
+                    if nick in wanted:
+                        detail=d.pane()
+                        ids=[m for m in catalog if m['id'] in detail and float(m.get('pricing',{}).get('prompt',1))==0 and float(m.get('pricing',{}).get('completion',1))==0]
+                        if not ids:raise RuntimeError('Selected model missing zero-price catalog match: '+nick)
+                        m=max(ids,key=lambda m:len(m['id']))
+                        if float(m.get('pricing',{}).get('request',0))!=0:raise RuntimeError('Nonzero per-request price')
+                        chosen.append({'nick':nick,'id':m['id'],'pricing':m['pricing'],'reason':f'Wizard-ranked successful free ping #{wanted.index(nick)+1}; preferred wizard quality ordering, verified live zero prompt/completion/request prices.'})
+                    d.send('Down')
+                d.shot('03-five-selected')
+            d.send('Enter');d.wait(lambda t:'F1 help' in t,timeout=45)
+            if mode=='paid':
+                # Save the key with the wizard, then configure a clean exact paid roster.
+                d.send('C-c');time.sleep(.5)
+                settings=d.state/'settings.conf'
+                lines=[l for l in settings.read_text().splitlines() if not l.startswith(('SQUAD_MODEL_','SQUAD_JUDGE_MODEL=','SQUAD_JUDGE_FALLBACKS='))]
+                lines += [f"SQUAD_MODEL_{m['nick'].upper()}={m['id']}" for m in chosen]
+                lines += ['SQUAD_JUDGE_FALLBACKS='+','.join(m['nick'] for m in chosen[:2]),'SQUAD_JUDGE_MODEL='+chosen[0]['id'],'SQUAD_REASONING_EFFORT=medium','SQUAD_JUDGE_REASONING_EFFORT=medium']
+                settings.write_text('\n'.join(lines)+'\n');settings.chmod(0o600)
+                import shutil
+                shutil.rmtree(d.state/'data')
+            else:d.send('C-c');time.sleep(.5)
+            d.write('models.json',chosen)
+            if d.live and mode=='free':d.provider.pace=3.2
+            d.record=True;d.launch(['-r'] if mode=='free' else [])
+            d.wait(lambda t:'F1 help' in t,timeout=60)
+            d.shot('04-room')
+            if d.live and mode=='free':
+                d.note('cooldown',seconds=61,reason='Separate wizard scan from tournament request window; application keeps running')
+                time.sleep(61)
+            brief=args.prompt_file.read_text().rstrip('\n')
+            d.start_watch('tournament')
+            submit(d,'@all $tournament '+brief+' @peers')
+            deadline=time.monotonic()+3600;last_round=None;last_screen_check=0
+            while time.monotonic()<deadline:
+                if time.monotonic()-last_screen_check>1:
+                    if '[PROCESS EXIT' in d.pane():raise RuntimeError('Application exited before terminal tournament state')
+                    last_screen_check=time.monotonic()
+                data=database(d)
+                contests=data.get('contests',[])
+                if contests:
+                    state=json.loads(contests[-1]['state_json'])
+                    if state.get('state') in ('COMPLETE','FAILED','STOPPED'):break
+                    if mode=='paid' and state.get('state')=='PREFLIGHT' and 'Y Confirm' in d.pane():
+                        d.shot('paid-cost-confirmation');d.send('y')
+                attempts=data.get('attempts',[])
+                spent=sum(float(r.get('spent_micros',0))/1e6 for r in data.get('spend_daily',[]))
+                if mode=='paid' and spent>25:raise RuntimeError('Spend passed $25')
+                rounds=len(data.get('tournament_rounds',[]))
+                if rounds!=last_round:
+                    print(json.dumps({'mode':mode,'round_records':rounds,'calls':len(attempts)}),flush=True);last_round=rounds
+                time.sleep(.05)
+            else:raise RuntimeError('Tournament exceeded one hour')
+            d.stop_watch();d.shot('05-terminal')
+            d.send('Escape');submit(d,'/save');time.sleep(2);d.shot('06-saved')
+            saved=list((d.state/'home').glob('*.md'))
+            if len(saved)!=1:raise RuntimeError('Expected exactly one native saved report')
+            d.write('report.md',saved[0].read_text())
+            d.send('Escape','C-c');time.sleep(1)
+            if d.live:d.usage(after=True)
+        except Exception as e:
+            problem=str(e).replace(d.secret,'<REDACTED>');print(json.dumps({'error':problem}),flush=True)
+            with contextlib.suppress(Exception):d.shot('error')
+            with contextlib.suppress(Exception):d.send('Escape','C-c');time.sleep(1)
+            if d.live and d.usage_before is not None:
+                with contextlib.suppress(Exception):d.usage(after=True)
+        finally:
+            summary=export_run(d,mode,chosen,problem)
+            d.close()
+            cast=out/'session.cast'
+            if cast.exists() and (d.secret[:8].encode() in cast.read_bytes() or b'sk-or-' in cast.read_bytes()):
+                cast.unlink();raise RuntimeError('Cast contained key prefix: deleted')
+            if cast.exists() and __import__('shutil').which('agg'):
+                sp.run(['agg','--speed','4','--idle-time-limit','2',str(cast),str(out/'session.gif')],check=True)
+            render_result(out,summary)
+            print(json.dumps({'output':str(out),'summary':summary}),flush=True)
+    return summary
+
+
+def main():
+    p=argparse.ArgumentParser(description='Recorded real TUI peer tournament; private brief and outputs stay outside git.')
+    p.add_argument('mode',choices=['free','paid','both']);p.add_argument('--out',type=Path,required=True)
+    p.add_argument('--prompt-file',type=Path,required=True);p.add_argument('--offline',action='store_true')
+    args=p.parse_args();args.out=args.out.resolve();args.prompt_file=args.prompt_file.resolve()
+    if args.out.is_relative_to(ROOT) or args.prompt_file.is_relative_to(ROOT):p.error('Outputs and prompt must be outside the public checkout')
+    if not args.prompt_file.is_file():p.error('Prompt file does not exist')
+    for cmd in ('asciinema','tmux','xterm','xdotool','import','tesseract'):
+        if not __import__('shutil').which(cmd):p.error('Required tool missing: '+cmd)
+    commit=BASE.run('git','-C',ROOT,'rev-parse','HEAD').strip()
+    stamp=ROOT/'target/shoe-tournament-build.txt'
+    if not stamp.exists() or stamp.read_text().strip()!=commit or not (ROOT/'target/debug/squad').exists():
+        if BASE.run('hostname').strip()=='dev1':p.error('Build this candidate on dev2 or dev3 before running the harness')
+        while int(next(l.split()[1] for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemAvailable:'))) < 12*1024*1024:
+            print('Waiting for 12 GiB available before the four-job build',flush=True);time.sleep(30)
+        sp.run(['cargo','build','-p','squad-cli','--bin','squad','--example','mock_openrouter'],cwd=ROOT,
+               env={**os.environ,'CARGO_BUILD_JOBS':'4'},check=True)
+        stamp.write_text(commit+'\n')
+    summaries=[]
+    for mode in (['free','paid'] if args.mode=='both' else [args.mode]):
+        summary=run_one(args,mode);summaries.append(summary)
+        readme=args.out.parent/'README.md'
+        if not readme.exists():
+            readme.write_text('# Recorded tournament regression test\n\nFive models write successive plans and vote on their peers; one entrant is eliminated in each of four default rounds. The private brief and all run artifacts remain outside the public repository. Free models use the wizard ranking among successful zero-price pings. Paid models use five makers and require a conservative estimate under $25.\n\nBuild the checked-out candidate with `CARGO_BUILD_JOBS=4 cargo build -p squad-cli --bin squad --example mock_openrouter`, then run:\n\n```sh\nscripts/shoe-tournament-test.sh both --out /absolute/private/runs/YYYY-MM-DD-SHA --prompt-file /absolute/private/prompt.txt\n```\n\nUse `free` or `paid` for one tier, `--offline` for synthetic rehearsal. Requires tmux, X11 DISPLAY=:1, xterm, xdotool, ImageMagick, Tesseract, asciinema, and optionally agg for GIF. Live credentials are read through `aigate-key openrouter`, stored only in a temporary wizard configuration, and deleted after cleanup. The recording starts at a fresh launch after setup, so no credential input is recorded. Screenshots cover setup. A loopback relay forwards real HTTPS and spaces free completion starts by 3.2 seconds after setup. Any upstream 429 gates subsequent upstream calls for at least 61 seconds, while application deadlines remain active. Queued calls whose clients disconnect are discarded. The relay never records bodies or credentials; sanitized HTTP timings are in network-requests.json. Costs include a key-wide OpenRouter difference whose concurrent usage cannot be excluded. No harness retry loop.\n\n`report.md` is the native saved report; plans and ballots come from the native database. `database.json`, `summary.json`, timeline, screenshots and cast preserve evidence. A complete tournament with brief acknowledgement entries is marked **did not work**. Keep the checkout built while waiting for a fixed candidate.\n\n| Date | Version | Tier | Verdict | Run |\n|---|---|---|---|---|\n')
+        with readme.open('a') as f:
+            f.write(f"| {__import__('datetime').datetime.now().astimezone().isoformat()} | {summary['product_commit'][:12]} | {mode}{' (offline)' if args.offline else ''} | {summary['verdict']} | [{args.out.name}/{mode}]({args.out.name}/{mode}/result.md) |\n")
+    if any(s['problem'] or (not args.offline and s['verdict']!='worked') for s in summaries):raise SystemExit(1)
+
+if __name__=='__main__':main()
