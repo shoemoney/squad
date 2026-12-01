@@ -76,40 +76,44 @@ impl Fixture {
             .unwrap()
     }
     fn assert_ledger(&self) {
-        let mut db = self.db();
-        let tx = db.transaction().unwrap();
-        let (spent,reserved,unknown):(i64,i64,i64)=tx.query_row("SELECT COALESCE(SUM(spent_micros),0),COALESCE(SUM(reserved_micros),0),COALESCE(SUM(unknown_calls),0) FROM spend_daily",[],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).unwrap();
-        let actual: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(reported_cost_micros),0) FROM attempts",
-                [],
-                |r| r.get(0),
+        Self::assert_ledger_on(&self.db());
+    }
+    fn assert_ledger_on(db: &rusqlite::Connection) {
+        // One statement observes the same snapshot for all six totals. Reusing
+        // this prepared read avoids schema/connection churn in parallel polling.
+        let (spent, reserved, unknown, actual, held, pending): (i64, i64, i64, i64, i64, i64) = db
+            .prepare_cached(
+                "SELECT spent,reserved,unknown,actual,held,pending FROM
+                 (SELECT COALESCE(SUM(spent_micros),0) spent,
+                  COALESCE(SUM(reserved_micros),0) reserved,
+                  COALESCE(SUM(unknown_calls),0) unknown FROM spend_daily) CROSS JOIN
+                 (SELECT COALESCE(SUM(reported_cost_micros),0) actual,
+                  COUNT(*) FILTER (WHERE unresolved=1) pending FROM attempts) CROSS JOIN
+                 (SELECT COALESCE(SUM(amount_micros),0) held FROM reservations)",
             )
-            .unwrap();
-        let held: i64 = tx
-            .query_row(
-                "SELECT COALESCE(SUM(amount_micros),0) FROM reservations",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        let pending: i64 = tx
-            .query_row(
-                "SELECT COUNT(*) FROM attempts WHERE unresolved=1",
-                [],
-                |r| r.get(0),
-            )
+            .unwrap()
+            .query_row([], |r| {
+                Ok((
+                    r.get(0)?,
+                    r.get(1)?,
+                    r.get(2)?,
+                    r.get(3)?,
+                    r.get(4)?,
+                    r.get(5)?,
+                ))
+            })
             .unwrap();
         assert_eq!((spent, reserved, unknown), (actual, held, pending));
         assert!(spent >= 0 && reserved >= 0);
     }
     async fn wait(&self, check: impl Fn() -> bool) {
+        let ledger = self.db();
         squad_test_support::timeout(
             Duration::from_secs(15),
             "tournament_workflows.rs::wait",
             async {
                 while !check() {
-                    self.assert_ledger();
+                    Self::assert_ledger_on(&ledger);
                     tokio::time::sleep(Duration::from_millis(20)).await;
                 }
             },
