@@ -220,6 +220,47 @@ pub fn render_key_themed(
     }
 }
 
+/// Paid checks are an explicit choice, with a price bound supplied by the caller.
+pub fn render_scan_consent(theme: &Theme, area: Rect, buffer: &mut Buffer, estimate: &str) {
+    let body = frame(
+        theme,
+        area,
+        buffer,
+        "Squad setup · 2 of 3 · Scan models before choosing",
+        &[
+            ("f", "Check free models"),
+            ("a", "Include paid models"),
+            ("Esc", "Back to key"),
+            ("q", "Quit"),
+            ("?", "Help"),
+        ],
+    );
+    Paragraph::new(vec![
+        ratatui::text::Line::from(
+            "Squad asks each model for a short reply, so you only choose ones that work.",
+        ),
+        ratatui::text::Line::from(""),
+        ratatui::text::Line::from(vec![
+            ratatui::text::Span::styled("f  ", theme.chrome()),
+            ratatui::text::Span::raw("Check the free models "),
+            ratatui::text::Span::styled("(no charge)", theme.quiet_chrome()),
+        ]),
+        ratatui::text::Line::from(vec![
+            ratatui::text::Span::styled("a  ", theme.chrome()),
+            ratatui::text::Span::raw("Check paid models too "),
+            ratatui::text::Span::styled("(billed)", theme.quiet_chrome()),
+        ]),
+        ratatui::text::Line::styled(estimate.to_owned(), theme.warning()),
+        ratatui::text::Line::from(""),
+        ratatui::text::Line::styled(
+            "No paid model is called unless you choose a.",
+            theme.quiet_chrome(),
+        ),
+    ])
+    .wrap(Wrap { trim: false })
+    .render(body, buffer);
+}
+
 pub struct Picker {
     pub candidates: Vec<PickerCandidate>,
     pub results: Vec<PingResult>,
@@ -271,7 +312,7 @@ impl Picker {
         let checked = results
             .iter()
             .map(|r| {
-                let choose = remaining > 0 && r.price_known && r.ok && (!free_only || r.free);
+                let choose = remaining > 0 && r.price_known && r.ok && r.free;
                 if choose {
                     remaining -= 1;
                 }
@@ -341,7 +382,7 @@ impl Picker {
         let count = self.count();
         if !(1..=MAX_MEMBERS).contains(&count) {
             self.message = format!(
-                "Selected {count}; choose 1 to {MAX_MEMBERS} members. Space ticks a model; f ticks every free one that answered."
+                "Selected {count}; choose 1–{MAX_MEMBERS}. Space ticks one; f ticks all free answers."
             );
             return false;
         }
@@ -373,7 +414,14 @@ impl Picker {
             footer.push(("f", "All free"));
         }
         footer.extend([
-            ("Enter", "Save and open"),
+            (
+                "Enter",
+                if self.count() == 0 {
+                    "Tick models first"
+                } else {
+                    "Save and open"
+                },
+            ),
             ("r", "Retry scan"),
             ("Esc", "Back"),
             ("q", "Quit"),
@@ -399,22 +447,62 @@ impl Picker {
             );
 
         // Bottom block: the highlighted row in full, then the ticked total and what it means.
-        let detail = self.detail(theme, width);
-        let notice = self.notice(theme, free_n, paid_n);
-        let message_rows = usize::from(!self.message.is_empty());
-        let judge_rows = usize::from(judge_notice.is_some());
-        let bottom_rows = (detail.len() + 2 + judge_rows + message_rows) as u16;
+        let detail = self.detail(theme);
+        let paid_judge = usize::from(
+            judge_notice.is_some_and(|n| n.contains("PAID") && n.contains("not in the room")),
+        );
+        let mut bottom = detail;
+        // Reserve the actual wrapped height before choosing how many rows to show.
+        // Every warning and action must survive a narrow terminal.
+        let summary_index = bottom.len();
+        bottom.push(Line::raw(""));
+        if let Some(judge) = judge_notice {
+            bottom.push(Line::styled(judge.to_owned(), theme.quiet_chrome()));
+        }
+        bottom.push(self.notice(
+            theme,
+            free_n,
+            paid_n + paid_judge,
+            judge_notice.is_some_and(|n| n.contains("PAID")),
+        ));
+        if self.results.iter().any(|r| r.ok && !r.free) {
+            bottom.push(Line::styled(
+                "Paid models answered. Tick the ones you want; each message costs money.",
+                theme.warning(),
+            ));
+        }
+        let available = self
+            .results
+            .iter()
+            .filter(|r| self.tickable(r))
+            .chain(
+                self.judge
+                    .iter()
+                    .filter(|r| r.ok && r.price_known && r.free),
+            )
+            .map(|r| &r.model)
+            .collect::<std::collections::BTreeSet<_>>()
+            .len();
+        if available < 3 {
+            bottom.push(Line::raw(format!(
+                "Chat works with {}. Tournaments need three entrants;",
+                if available == 1 { "one" } else { "two" }
+            )));
+            bottom.push(Line::raw(
+                "judged debates need two speakers and a separate third model.",
+            ));
+        }
+        if !self.message.is_empty() {
+            bottom.push(Line::styled(self.message.clone(), theme.warning()));
+        }
+        let bottom_rows = Paragraph::new(bottom.clone())
+            .wrap(Wrap { trim: false })
+            .line_count(body.width) as u16;
         let list_height = usize::from(body.height.saturating_sub(bottom_rows)).max(1);
 
         // Display lines: a heading before each group, then its rows.
         let mut display: Vec<(Option<usize>, Line<'static>)> = Vec::new();
-        let nick_width = self
-            .candidates
-            .iter()
-            .map(|c| c.nick.width())
-            .max()
-            .unwrap_or(4)
-            .clamp(4, 14);
+        let nick_width = 14;
         let status_width = self
             .results
             .iter()
@@ -458,12 +546,6 @@ impl Picker {
             buffer,
         );
 
-        // Detail, then totals.
-        let mut y = body.y + list_height as u16;
-        for line in &detail {
-            Paragraph::new(line.clone()).render(Rect::new(body.x, y, body.width, 1), buffer);
-            y += 1;
-        }
         let rows_first = display
             .iter()
             .take(top)
@@ -513,19 +595,11 @@ impl Picker {
             summary.push(Span::raw(" ".repeat(width - used - range.width())));
             summary.push(Span::styled(range, theme.quiet_chrome()));
         }
-        Paragraph::new(Line::from(summary)).render(Rect::new(body.x, y, body.width, 1), buffer);
-        let mut next = y + 1;
-        if let Some(judge) = judge_notice {
-            Paragraph::new(Line::styled(fit(judge, width), theme.quiet_chrome()))
-                .render(Rect::new(body.x, next, body.width, 1), buffer);
-            next += 1;
-        }
-        Paragraph::new(notice).render(Rect::new(body.x, next, body.width, 1), buffer);
-        if message_rows == 1 {
-            Paragraph::new(Line::styled(self.message.clone(), theme.warning()))
-                .wrap(Wrap { trim: false })
-                .render(Rect::new(body.x, next + 1, body.width, 1), buffer);
-        }
+        bottom[summary_index] = Line::from(summary);
+        Paragraph::new(bottom).wrap(Wrap { trim: false }).render(
+            Rect::new(body.x, body.y + list_height as u16, body.width, bottom_rows),
+            buffer,
+        );
     }
 
     fn group_heading(&self, theme: &Theme, free: bool) -> Line<'static> {
@@ -567,7 +641,11 @@ impl Picker {
         let (status, status_style) = self.status_cell(theme, r);
         let used = 6 + nick_width + 1 + 4 + 1 + status_width + 1;
         let note_width = width.saturating_sub(used);
-        let note = c.note.clone().unwrap_or_else(|| short_name(&c.id));
+        let note = c
+            .note
+            .clone()
+            .filter(|n| !n.trim().is_empty())
+            .unwrap_or_else(|| maker(&c.id));
         let selected = i == self.selected;
         let mut spans = vec![
             Span::raw(format!(
@@ -597,7 +675,7 @@ impl Picker {
     }
 
     /// The highlighted model in full: its whole name, then one sentence about it and what to do.
-    fn detail(&self, theme: &Theme, width: usize) -> Vec<Line<'static>> {
+    fn detail(&self, theme: &Theme) -> Vec<Line<'static>> {
         let (Some(c), Some(r)) = (
             self.candidates.get(self.selected),
             self.results.get(self.selected),
@@ -641,7 +719,6 @@ impl Picker {
                 "OpenRouter returned an error. Leave it unticked, or press r to retry.".into()
             }
         };
-        let sentence = fit(&sentence, width);
         let style = match r.failure() {
             None => Style::default(),
             Some(FailureKind::Busy) => theme.warning(),
@@ -652,13 +729,23 @@ impl Picker {
     }
 
     /// What ticking these means for the bill, said plainly.
-    fn notice(&self, theme: &Theme, free_n: usize, paid_n: usize) -> Line<'static> {
+    fn notice(
+        &self,
+        theme: &Theme,
+        free_n: usize,
+        paid_n: usize,
+        paid_judge: bool,
+    ) -> Line<'static> {
         if paid_n > 0 {
             Line::styled(
                 format!(
-                    "{paid_n} paid model{} ticked: every message to {} is charged to your OpenRouter credits.",
+                    "{paid_n} paid model{}{}: each message costs money.",
                     if paid_n == 1 { "" } else { "s" },
-                    if paid_n == 1 { "it" } else { "them" }
+                    if paid_judge {
+                        " (includes paid judge)"
+                    } else {
+                        " ticked"
+                    },
                 ),
                 theme.warning(),
             )
@@ -751,11 +838,12 @@ impl Picker {
                 .iter()
                 .filter(|r| r.failure() == Some(*kind))
                 .count();
-            lines.push(Line::from(vec![
-                Span::styled(format!("  {n:>2} "), theme.chrome()),
-                Span::styled(format!("{:<10}", kind.short()), theme.error()),
-                Span::raw(kind.sentence()),
-            ]));
+            let sentence = if *kind == FailureKind::NotFound {
+                format!("{n} models were not found: OpenRouter no longer lists them.")
+            } else {
+                format!("{n} models: {}. {}", kind.short(), kind.sentence())
+            };
+            lines.push(Line::styled(sentence, theme.error()));
         }
         if checked.len() > answered_check {
             lines.push(Line::styled(
@@ -785,14 +873,11 @@ impl Picker {
     }
 }
 
-/// `nvidia/nemotron-3-nano:free` as `nemotron-3-nano`: what distinguishes it, when no note does.
-fn short_name(id: &str) -> String {
+/// With no curated note, show only the maker, never a raw model slug.
+fn maker(id: &str) -> String {
     id.trim_start_matches('~')
         .split_once('/')
-        .map_or(id, |(_, name)| name)
-        .split(':')
-        .next()
-        .unwrap_or(id)
+        .map_or("", |(maker, _)| maker)
         .to_owned()
 }
 

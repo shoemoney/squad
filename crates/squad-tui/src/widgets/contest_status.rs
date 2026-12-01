@@ -224,7 +224,10 @@ pub fn terminal_lines(state: &ContestState) -> Option<Vec<String>> {
     let action = if result == RunOutcome::Complete {
         format!("Save the result: {}", command("/save"))
     } else if no_judge {
-        format!("Add a third model with {}.", command("/models"))
+        format!(
+            "Chat works with two. Retry the scan in {}, or add credits. Draft kept for editing.",
+            command("/models")
+        )
     } else {
         action.into()
     };

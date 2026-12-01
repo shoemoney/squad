@@ -25,6 +25,10 @@ Read these if you are coming from 0.6.0.
 
 ### Fixed in this release from 0.6.0
 
+- Setup warnings and key hints fit an 80-column terminal. Model scans keep names and price badges in the same columns as the picker, and model notes use plain words.
+- Paid checks show a price estimate and your daily budget. Paid answers start unticked, and setup prefers a free debate judge and names the judge's price tier.
+- Two-model rooms explain which modes work before saving. A refused debate offers chat, a new scan or adding credits, and explains why your draft is kept.
+
 - A failed paid model check may count a fraction of a cent against the day's budget. If the provider may have received the request but supplies no receipt, Squad counts the reserved estimate. Connection failures before sending cost zero. Interrupted scans recover old unfinished holds on the next start instead of leaving money reserved for the day.
 - Empty startup sessions can be removed during a forced exit while their owner is still alive. Error shutdowns also keep an emergency deadline after the terminal has been restored.
 - Models with unconfirmed prices start unticked, even when model checks are disabled and the catalog hints that they are free. Retry the scan to confirm their price.

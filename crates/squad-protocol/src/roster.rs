@@ -63,11 +63,14 @@ pub fn picker_candidates() -> Vec<PickerCandidate> {
                 c.note.map(str::to_owned),
             )
         })
-        .chain(
-            crate::config::DEFAULT_MODELS
-                .iter()
-                .map(|(nick, id)| (nick.to_lowercase(), (*id).to_owned(), false, None)),
-        )
+        .chain(crate::config::DEFAULT_MODELS.iter().map(|(nick, id)| {
+            (
+                nick.to_lowercase(),
+                (*id).to_owned(),
+                false,
+                picker_note(id).map(str::to_owned),
+            )
+        }))
         .enumerate()
         .map(|(order, (nick, id, free, note))| PickerCandidate {
             id,
@@ -78,4 +81,20 @@ pub fn picker_candidates() -> Vec<PickerCandidate> {
             hidden: false,
         })
         .collect()
+}
+
+/// Built-in notes for paid defaults when discovery is unavailable.
+pub fn picker_note(id: &str) -> Option<&'static str> {
+    match id.trim_start_matches('~') {
+        "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free" => Some("open model, small and fast"),
+        "google/gemma-4-26b-a4b-it:free" => Some("open model, smart"),
+        "anthropic/claude-opus-latest" => Some("strong general reasoning"),
+        "anthropic/claude-fable-latest" => Some("built for coding"),
+        "openai/gpt-sol-latest" => Some("general chat and reasoning"),
+        "google/gemini-4-neon" => Some("reads images, quick replies"),
+        "x-ai/grok-latest" => Some("general chat and reasoning"),
+        "meta/muse-wonder" => Some("open model, creative writing"),
+        "perplexity/sonar-pro-search" => Some("searches the web"),
+        _ => None,
+    }
 }

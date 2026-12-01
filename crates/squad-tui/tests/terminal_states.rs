@@ -492,10 +492,11 @@ fn a_debate_with_no_judge_outside_it_says_so_in_plain_words() {
     let failed: ContestState = serde_json::from_value(value).unwrap();
     let lines = squad_tui::widgets::contest_status::terminal_lines(&failed).unwrap();
     assert_eq!(lines[0], "Failed");
-    // The card and the core's refusal tell the same sentence.
+    // Keep the cause, then offer recovery that works with this small roster.
+    assert!(squad_core::orchestrator::judge::NO_ELIGIBLE_JUDGE.starts_with(&lines[1]));
     assert_eq!(
-        format!("{} {}", lines[1], lines[2]),
-        squad_core::orchestrator::judge::NO_ELIGIBLE_JUDGE
+        lines[2],
+        "Chat works with two. Retry the scan in /models, or add credits. Draft kept for editing."
     );
     assert!(!lines.join(" ").contains("MODEL UNAVAILABLE") && !lines[2].contains("Run it again"));
     // Another reason on the same kind of card is unchanged.
