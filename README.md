@@ -545,7 +545,18 @@ bound and follows your requested depth. This larger allowance is included in
 cost previews and reservations. An acknowledgement or a sharply shortened
 promise to answer later gets one reminder within the existing two-attempt
 allowance. Repeated non-answers and answers cut off by the output limit are
-labelled. The room summary and saved report include the winner's final answer.
+labelled. A reminder has its own deadline and budget check; both calls count
+against spend. If the reminder is refused or fails, the original answer remains
+labelled “Did not answer”. The room summary and saved report preserve the winner's
+accepted answer and label.
+
+Tournament entries and reminders get five to ten minutes of generation time,
+scaled to their output allowance: 4,096 tokens get five minutes, 6,144 get seven
+minutes thirty seconds, and 8,192 get ten minutes. Actual rate-limit cooldowns
+can add at most three minutes per attempt; leases keep renewing during waits.
+A cooldown that exceeds the remaining bounded deadline fails promptly. Forfeits
+explain the cause, such as “member0 ran out of time after 10 minutes of generation
+time” or a shorter provider wait, and the card keeps that explanation.
 
 #### Peer jury
 
