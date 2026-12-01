@@ -447,6 +447,11 @@ def submit(d,text):
     d.dispatch({'op':'submit','text':text})
 
 
+def model_context(model):
+    values=[value for value in (model.get('context_length'),model.get('top_provider',{}).get('context_length')) if isinstance(value,int) and value>0]
+    return min(values,default=0)
+
+
 def pick_paid(catalog):
     # Canonical models only; preview flagships are allowed, reduced variants are not.
     choices=[]
@@ -457,7 +462,7 @@ def pick_paid(catalog):
         if maker=='google':candidates=[m for m in candidates if re.search('pro|neon',m['id'])]
         if not candidates:raise RuntimeError('No full flagship found for '+maker)
         m=max(candidates,key=lambda m:m['created'])
-        choices.append({'nick':maker.replace('-',''),'id':m['id'],'pricing':m['pricing'],
+        choices.append({'nick':maker.replace('-',''),'id':m['id'],'pricing':m['pricing'],'context_length':model_context(m),
             'reason':'Newest eligible full flagship for '+maker+' in the live public catalog; reduced and specialty variants excluded.'})
     return choices
 
@@ -504,10 +509,9 @@ def pick_paid_cheap(catalog):
         if '/' not in ident or ident.startswith('~') or ':' in ident:continue
         if arch.get('output_modalities')!=['text'] or 'text' not in arch.get('input_modalities',[]):continue
         if (provider.get('max_completion_tokens') or 0)<16384:continue
-        # Five projected 8K entries plus voting/repair bounds need a 256K context.
-        contexts=[n for n in (provider.get('context_length'),m.get('context_length')) if isinstance(n,int) and n>0]
-        context=min(contexts,default=0)
-        if context<262144:continue
+        # Include the current peer-vote, repair and safety-margin context bound.
+        context=model_context(m)
+        if context<400000:continue
         if re.search(r'(?i)embedding|safeguard|moderation|contributor|lingsante',ident):continue
         efforts=reasoning.get('supported_efforts')
         if efforts and 'medium' not in efforts:continue
@@ -765,8 +769,10 @@ def render_result(out,summary):
         seconds=(value if isinstance(value,(int,float)) else datetime.fromisoformat(value.replace('Z','+00:00')).timestamp())-origin
         return f'{int(seconds//60):02d}:{seconds%60:04.1f}' if seconds>=0 else 'setup'
     models=read('models.json',[])
+    smallest_context=min((m.get('context_length',0) for m in models),default=0)
     lines=[summary['verdict'],'',f"Candidate `{summary['product_commit']}`; {'live OpenRouter' if not summary['synthetic'] else 'OFFLINE synthetic fixture'}. Real TUI, 160×55 terminal, five entrants, `@peers`, default four rounds. The five original entrants vote in every round, including after elimination.",'',
            '[Recording](session.cast) · [Video](session.mp4) · [GIF](session.gif) · [Native saved report](report.md) · [Models and prices](models.json) · [Ballots](ballots.json) · [Database evidence](database.json)','']
+    lines+=['smallest context in roster: '+str(smallest_context),'']
     champion=summary.get('champion')
     if champion:
         lines+=['| Place | Entrant | OpenRouter model |','|---:|---|---|']
@@ -892,7 +898,7 @@ def allocate_run(base, commit):
 
 def artifact_prefix(out):
     match=re.match(r'^(run-\d+)-',out.parent.name)
-    if not match or out.name not in ('free','paid','paid-cheap','paid-flagship'):
+    if not match or not re.fullmatch(r'(?:free|paid|paid-cheap|paid-flagship)(?:-[2-9][0-9]*)?',out.name):
         raise ValueError('Expected a numbered run directory and a tournament tier')
     return match[1]+'-'+out.name
 
@@ -956,7 +962,8 @@ def recover_native_report(d):
 
 def run_one(args,mode):
     budget=5 if mode=='paid-cheap' else args.paid_budget
-    out=(args.out/mode).resolve()
+    label=mode+(f'-{args.attempt}' if getattr(args,'attempt',1)>1 else '')
+    out=(args.out/label).resolve()
     if out.exists():raise RuntimeError('Refusing to overwrite existing run: '+str(out))
     out.mkdir(parents=True,mode=0o700)
     with tempfile.TemporaryDirectory(prefix='squad-tournament-') as temp:
@@ -997,7 +1004,7 @@ def run_one(args,mode):
                         if not ids:raise RuntimeError('Selected model missing zero-price catalog match: '+nick)
                         m=max(ids,key=lambda m:len(m['id']))
                         if float(m.get('pricing',{}).get('request',0))!=0:raise RuntimeError('Nonzero per-request price')
-                        chosen.append({'nick':nick,'id':m['id'],'pricing':m['pricing'],'reason':f'Wizard-ranked successful free ping #{wanted.index(nick)+1}; preferred wizard quality ordering, verified live zero prompt/completion/request prices.'})
+                        chosen.append({'nick':nick,'id':m['id'],'pricing':m['pricing'],'context_length':model_context(m),'reason':f'Wizard-ranked successful free ping #{wanted.index(nick)+1}; preferred wizard quality ordering, verified live zero prompt/completion/request prices.'})
                     d.send('Down')
                 d.shot('03-five-selected')
             d.send('Enter');d.wait(lambda t:'F1 help' in t,timeout=45)
@@ -1080,6 +1087,13 @@ def run_one(args,mode):
             if problem:
                 with contextlib.suppress(Exception):recover_native_report(d)
             summary=export_run(d,mode,chosen,problem)
+            summary['tier']=mode;summary['mode']=label;d.write('summary.json',summary)
+            # Keep native SQLite state for an honest future resume after interruption.
+            for source in (d.state/'data').rglob('squad.db'):
+                target=out/'native-state'/source.relative_to(d.state/'data');target.parent.mkdir(parents=True,exist_ok=True)
+                with contextlib.closing(sqlite3.connect(source)) as src, contextlib.closing(sqlite3.connect(target)) as dst:src.backup(dst)
+                if d.secret.encode() in target.read_bytes() or d.secret[:8].encode() in target.read_bytes():
+                    target.unlink();raise RuntimeError('Credential in native backup; deleted')
             d.close()
             cast=out/'session.cast'
             if cast.exists() and (d.secret[:8].encode() in cast.read_bytes() or b'sk-or-' in cast.read_bytes()):
@@ -1136,6 +1150,8 @@ def append_run_index(readme, out, summary, synthetic=False):
 def main():
     p=argparse.ArgumentParser(description='Recorded real TUI peer tournament; private brief and outputs stay outside git.')
     p.add_argument('mode',choices=['free','paid-cheap','paid-flagship','both'],help='both runs paid-cheap then free; flagship requires its explicit name');p.add_argument('--out',type=Path,required=True,help='Private run root; allocates run-NN-DATE-SHA automatically')
+    p.add_argument('--run-dir',type=Path,help='Append a separately numbered attempt to an existing run on the same candidate')
+    p.add_argument('--attempt',type=int,default=1,help='Attempt suffix within an existing run; refuses existing output folders')
     p.add_argument('--prompt-file',type=Path,required=True);p.add_argument('--offline',action='store_true')
     p.add_argument('--paid-budget',type=float,help='Flagship cap, at most $50 (default $50); cheap/both cap is fixed at $5')
     args=p.parse_args();args.out=args.out.resolve();args.prompt_file=args.prompt_file.resolve()
@@ -1158,7 +1174,15 @@ def main():
         sp.run(['cargo','build','-p','squad-cli','--bin','squad','--example','mock_openrouter'],cwd=ROOT,
                env={**os.environ,'CARGO_BUILD_JOBS':os.environ.get('CARGO_BUILD_JOBS','4')},check=True)
         stamp.write_text(commit+'\n')
-    args.out=allocate_run(args.out,commit)
+    if args.attempt<1:p.error('Attempt must be positive')
+    if args.run_dir:
+        existing=args.run_dir.resolve()
+        if existing.parent!=args.out or not (existing/'run.json').is_file():p.error('Existing run must be directly inside --out and contain run.json')
+        if json.loads((existing/'run.json').read_text()).get('product_commit')!=commit:p.error('Existing run candidate differs from this checkout')
+        args.out=existing
+    else:
+        if args.attempt!=1:p.error('--attempt requires --run-dir')
+        args.out=allocate_run(args.out,commit)
     print(json.dumps({'run_directory':str(args.out)}),flush=True)
     summaries=[]
     for mode in (['paid-cheap','free'] if args.mode=='both' else [args.mode]):
