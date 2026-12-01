@@ -1511,7 +1511,7 @@ async fn startup_ping_recovery_cases_at_both_sizes() {
     for (scenario, reason, theme, can_continue) in [
         ("ping-member-failed", "not found", "dark", true),
         ("ping-rate-limited", "rate limited", "light", true),
-        ("ping-timeout", "timed out", "mono", true),
+        ("ping-timeout-response", "timed out", "mono", true),
         ("wizard-all-fail", "not found", "dark", false),
     ] {
         for (width, height) in [(80, 24), (140, 42)] {
@@ -1527,7 +1527,6 @@ async fn startup_ping_recovery_cases_at_both_sizes() {
                 .collect::<Vec<_>>();
             owned.extend([
                 ("SQUAD_PING".into(), "on".into()),
-                ("SQUAD_PING_TIMEOUT_SECONDS".into(), "1".into()),
                 ("SQUAD_THEME".into(), theme.into()),
             ]);
             let extra = owned
@@ -1543,6 +1542,13 @@ async fn startup_ping_recovery_cases_at_both_sizes() {
             });
             let text = pty.contents();
             let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
+            assert_eq!(server.ping_requests().len(), 8, "every model was checked");
+            if can_continue {
+                assert!(
+                    flat.contains("7 models answered; 1 did not."),
+                    "only the fixture's selected member may fail: {flat}"
+                );
+            }
             assert_eq!(
                 flat.contains("c Continue without the failed ones"),
                 can_continue

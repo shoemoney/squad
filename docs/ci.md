@@ -139,6 +139,20 @@ stimuli; those caller budgets scale, so its negative cases can take longer in CI
 identify the waiting test/helper, budget, multiplier and pending-completion state;
 contest helpers retain their detailed work/contest dumps.
 
+Startup recovery PTYs use `ping-timeout-response`: the fixture returns HTTP 504
+for one member while every other model answers normally. They retain the normal
+product ping budget and assert all eight checks arrived and exactly seven passed.
+The old one-second override raced healthy loopback traffic against scheduler
+load, so it could replace the intended rejection with unrelated timeouts.
+`ping-timeout` still holds its response for cancellation and timeout tests; a
+paused-clock transport test separately checks the real one-second ping deadline
+after the fixture has received the request.
+
+Forced startup exit restores terminal modes before running storage cleanup.
+The `startup_cleanup` regression blocks that cleanup until process exit and
+requires the restore bytes, cooked input and conventional signal status. Storage
+locks must not consume the independent exit path's restoration window.
+
 The Rust job sets **10** only for non-PR Linux jobs routed via `CI_LINUX_RUNNER`.
 Hosted PR jobs and macOS keep **1**. A 15s guard becomes 150s; the largest 90s guard
 becomes 900s. This accommodates scheduler and SQLite delays on dev2 without

@@ -416,8 +416,12 @@ impl TerminalGuard {
                     // Restoration can itself block on terminal output. It must not
                     // hold up the independent process-exit deadline.
                     let _ = std::thread::spawn(move || {
+                        // Storage cleanup may wait on a room lock or a busy
+                        // disk. Restore first, before the hard exit can cut
+                        // that cleanup short. Also wait for any competing
+                        // restoration to finish before leaving the process.
+                        let _ = restore_now();
                         cleanup_startup();
-                        let _ = cleanup(None);
                         std::process::exit(128 + number);
                     });
                     tokio::time::sleep(Duration::from_millis(250)).await;

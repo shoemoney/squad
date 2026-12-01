@@ -6,8 +6,6 @@ All notable changes to Squad will be documented in this file, following
 
 ## [Unreleased]
 
-- Fix macOS terminal-loss detection during startup and preserve interrupted work for recovery. Exercise hangups without relying on a kernel signal, assert wizard saves at the native macOS path, and fix BSD chmod usage in the offline launcher.
-
 ## [0.7.0] - 2026-12-01
 
 Squad now starts you on a free path. With no key it walks you through getting one, checks every model before the room opens, and picks free models that actually answer. It also gains a live catalog of free models, a peer-voted tournament, an in-room session picker, ordinary questions over MCP, and a fix for the vanished-terminal problem that was the known issue in 0.6.0.
@@ -27,6 +25,9 @@ Read these if you are coming from 0.6.0.
 
 ### Fixed in this release from 0.6.0
 
+- Restore the terminal before cleaning up interrupted startup storage, so a busy disk cannot leave the screen or keyboard stuck when the process exits.
+- Fix terminal-loss detection on macOS and make the offline launcher work with macOS's standard tools. Setup tests also work on runners without Ruby.
+- Make the startup recovery screen test use an explicit provider timeout response instead of racing healthy model checks against a one-second timer.
 - Provider request rejections (400, 404, 413 and 422) stop unchanged retries. Tournament failures show the provider's reason, keep its raw explanation with the attempt and in F7 details and saved reports, and use lower published provider limits. A size rejection can use one existing retry with shorter critiques when that reduces the input; the question and own plans stay intact.
 - Tournament context refusals name every affected model and step, show the required allowance and excess, and offer checked smaller-roster or shorter-plan choices before a fresh cost confirmation. Model selection and cancellation are explicit. CLI and MCP errors include the same choices.
 - New tournaments freeze available room history at submission and exclude previous tournaments from their new input bounds. Single-judge bounds cover every permitted replay, and repair bounds include the frozen repair template. Budget refusals distinguish money spent, money held by other work, and money still available.
