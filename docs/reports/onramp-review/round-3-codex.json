@@ -1,0 +1,51 @@
+{
+  "evidence_commit": "b0fc38e218838c7e7c6cb4361e43a28216374604",
+  "method": "Read onramp-evidence/index.md and report.md, and extracted the recorded keys from index.json. Opened all 46 individual 80x24 dark PNGs, all 12 individual 80x24 light PNGs, all 12 individual 80x24 mono PNGs, and all seven 15-frame PNGs in each theme at 140x42: 91 PNGs viewed. Opened the 46 dark 80x24 text counterparts and the mono 80x24 debate-picker text; used images as the primary evidence. No source, changelog, other repository reports, app execution or builds. Overall is the arithmetic mean of the five scores. Honesty has no material remaining finding in these captures: charges and paid opt-in, free-model limitations, network sources, delayed saving and the saved key location are disclosed.",
+  "scores": {
+    "no_walls": 8,
+    "plain_words": 9,
+    "honesty": 10,
+    "layout_polish": 9,
+    "picker": 9
+  },
+  "overall": 9.0,
+  "findings": [
+    {
+      "criterion": "no_walls",
+      "severity": "confuses",
+      "capture": "80x24-dark-20-mixed-scan-failures.png",
+      "what": "The all-failed later-run check lists four failure categories without naming the affected models. Three categories say to run squad setup and tick a replacement, but the only offered actions are Retry check, Quit and Help.",
+      "why_it_matters": "A newcomer cannot tell which models are temporarily busy and which need replacing, or move directly to the replacement picker. Retrying an unchanged list is the easiest visible action even for permanent failures.",
+      "suggestion": "Show each failed model beside its reason, and offer a direct Change models action. If leaving the app is required, explicitly say to press q and then run squad setup."
+    },
+    {
+      "criterion": "picker",
+      "severity": "confuses",
+      "capture": "80x24-dark-17-one-model-picker.png",
+      "what": "With only lightning ticked, the picker says ernie will judge debates and offers Save and open, but gives no warning that there is only one speaker.",
+      "why_it_matters": "The judge reassurance can make this selection look ready for debates. The newcomer is choosing members without knowing that this room cannot supply two debate speakers; the following one-model room still promotes contests.",
+      "suggestion": "Keep one-member chat available, but show a contextual line: Chat is ready. Debates need two room members and a separate judge; tournaments need three entrants."
+    },
+    {
+      "criterion": "plain_words",
+      "severity": "confuses",
+      "capture": "80x24-dark-04-catalog-rejected.png",
+      "what": "The fallback message reads: Model list current; cannot read notes; using shipped notes.",
+      "why_it_matters": "Notes does not identify the model descriptions, and shipped is packaging terminology. The screen does not clearly distinguish a working model list from unavailable supplementary descriptions.",
+      "suggestion": "Say: Model list is up to date. Could not update model descriptions; using the descriptions included with Squad."
+    },
+    {
+      "criterion": "layout_polish",
+      "severity": "cosmetic",
+      "capture": "80x24-mono-15-frame-03-picker.png",
+      "what": "In paid rows, the long needs credits status runs directly into the descriptive text with only a single space, while successful free rows have a large gap before their descriptions. The mono view makes the crowded status/description boundary particularly apparent.",
+      "why_it_matters": "The table is readable, but the price, availability and purpose are less visually distinct precisely where a new user needs to understand why a paid model cannot be selected.",
+      "suggestion": "Reserve at least two spaces between the status and description columns, shortening descriptions at 80 columns if necessary. Keep the full description in the focused-row detail area."
+    }
+  ],
+  "not_assessed": [
+    "Real OpenRouter signup and key creation, production network latency, actual model availability, answer quality and billing: the supplied captures use synthetic provider responses and charges.",
+    "Failure paths absent from the supplied captures, including key-validation network outages, interrupted setup, settings-write failures and terminal sizes smaller than 80x24; no app was run to investigate them.",
+    "Actual filesystem permissions and credential transmission/storage implementation: assessed only the visible promises and masked-key screens."
+  ]
+}
