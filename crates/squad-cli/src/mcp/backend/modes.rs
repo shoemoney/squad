@@ -173,9 +173,7 @@ pub fn options(tool: &str, args: &ModeArgs, code: Option<ErrorCode>) -> Value {
 
 fn mode_submission(result: RequestResult) -> Result<(), BackendError> {
     match result {
-        RequestResult::Rejected { error, .. } => {
-            Err(BackendError::new(error.code, error.text.as_str()))
-        }
+        RequestResult::Rejected { error, .. } => Err(BackendError::rejected(&error)),
         other => check_submission(other),
     }
 }

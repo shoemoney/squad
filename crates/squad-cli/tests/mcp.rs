@@ -1780,6 +1780,15 @@ async fn modes_context_fit_refusal_keeps_exact_counts_and_options() {
         message.contains("needs up to ") && message.contains("context 1024"),
         "{message}"
     );
+    let failures = error["recovery"]["details"]["contextFailures"]
+        .as_array()
+        .expect("native numeric context failures are preserved");
+    assert!(!failures.is_empty());
+    for failure in failures {
+        assert_eq!(failure["contextTokens"], 1024);
+        assert!(failure["requiredUpperBound"].as_u64().unwrap() > 1024);
+        assert!(failure["overBy"].as_u64().unwrap() > 0);
+    }
     assert_eq!(error["options"].as_array().unwrap().len(), 3);
     assert!(provider.captured_bodies().await.is_empty());
     session.finish().await;

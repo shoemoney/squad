@@ -503,10 +503,10 @@ impl App {
                 Err(message) => result.error = Some(message),
             }
         }
-        if let Err(message) = self.persist_plan_chains() {
-            if let Some(result) = &mut self.now_what.result {
-                result.error = Some(message);
-            }
+        if let Err(message) = self.persist_plan_chains()
+            && let Some(result) = &mut self.now_what.result
+        {
+            result.error = Some(message);
         }
         self.rebuild_now_what();
         if !visible {
