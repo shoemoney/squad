@@ -141,12 +141,15 @@ class Driver(BASE.Capture):
         self.note('input',keys=list(keys),literal=literal)
 
     def shot(self,name):
+        if self.xterm is None or self.xterm.poll() is not None:
+            self.note('capture_unavailable',capture=name,reason='Owned terminal already closed')
+            raise RuntimeError('Owned terminal already closed; use the recorded cast')
         time.sleep(.15)
         text=self.pane();ansi=self.tm('capture-pane','-p','-e','-t','evidence')
         history=self.tm('capture-pane','-p','-S','-','-t','evidence')
         for s in (text,ansi,history):self.check_key(s)
         png=self.temp/(name+'.png')
-        BASE.run('import','-display',':1','-window',self.window,png,env=ENV)
+        BASE.run('import','-display',':1','-window',self.window,png,env=ENV,timeout=10)
         ocr=BASE.run('tesseract',png,'stdout',env=ENV,stderr=sp.DEVNULL);self.check_key(ocr)
         self.write(name+'.txt',text);self.write(name+'.ansi',ansi);self.write(name+'.history.txt',history)
         (self.out/(name+'.png')).write_bytes(png.read_bytes());png.unlink()
@@ -501,7 +504,10 @@ def pick_paid_cheap(catalog):
         if '/' not in ident or ident.startswith('~') or ':' in ident:continue
         if arch.get('output_modalities')!=['text'] or 'text' not in arch.get('input_modalities',[]):continue
         if (provider.get('max_completion_tokens') or 0)<16384:continue
-        if (provider.get('context_length') or m.get('context_length') or 0)<65536:continue
+        # Five projected 8K entries plus voting/repair bounds need a 256K context.
+        contexts=[n for n in (provider.get('context_length'),m.get('context_length')) if isinstance(n,int) and n>0]
+        context=min(contexts,default=0)
+        if context<262144:continue
         if re.search(r'(?i)embedding|safeguard|moderation|contributor|lingsante',ident):continue
         efforts=reasoning.get('supported_efforts')
         if efforts and 'medium' not in efforts:continue
@@ -517,6 +523,7 @@ def pick_paid_cheap(catalog):
         reasoner=bool(reasoning.get('mandatory') and not re.search(r'(?i)(?:^|[-/])(?:flash|fast|nano|lite)(?:[-/]|$)',ident))
         row={'nick':re.sub('[^a-z0-9]','',maker),'maker':maker,'id':ident,'pricing':pricing,
              'price_envelope':envelope,'max_completion_tokens':provider['max_completion_tokens'],
+             'context_length':context,
              'first_token_tier_threshold':min(thresholds,default=None),
              'reasoning':reasoning,'coverage':{'internal_reasoning':envelope['internal_reasoning']>0,
              'price_override':bool(overrides),'token_tiers':token_tiers,'long_reasoning':long_reasoning,'mandatory_reasoner':reasoner}}
@@ -530,7 +537,7 @@ def pick_paid_cheap(catalog):
         cheap=[m for m in pool if m['price_envelope']['completion']<=.000001]
         m=min(cheap or pool,key=lambda m:(m['selection_unit_usd'],m['id'])).copy()
         upper=m['price_envelope']['completion']*1e6
-        m['reason']=f'{purpose}; maker {m["maker"]}, positive paid input/output rates, text output, {m["max_completion_tokens"]} output-token capacity, completion upper bound ${upper:g}/M including overrides.'
+        m['reason']=f'{purpose}; maker {m["maker"]}, positive paid input/output rates, text output, {m["max_completion_tokens"]} output-token capacity, {m["context_length"]} context tokens, completion upper bound ${upper:g}/M including overrides.'
         if upper>1:m['reason']+=' No <=$1/M distinct-maker candidate met this coverage slot.'
         chosen.append(m);return True
     # Exercise both historic pricing paths when inexpensive representatives exist.
@@ -748,7 +755,7 @@ def render_result(out,summary):
         return json.loads(p.read_text()) if p.exists() else default
     data=read('database.json',{});network=read('network-requests.json',[])
     stream_times=entry_stream_timings(data,network)
-    (out/'entry-stream-timings.json').write_text(json.dumps({'measurement':'Relay receipt/forwarding timestamps; no payload or private reasoning retained. First visible text is provider output, not proof the TUI displayed it. Missing means no observed output. Totals include retries/waits; native publication may follow attempt termination.','entries':stream_times},indent=2)+'\n')
+    (out/'entry-stream-timings.json').write_text(json.dumps({'measurement':'Relay receipt/forwarding timestamps for HTTP-200 model streams; error-response bodies are not model output. No payload or private reasoning retained. First visible text is provider output, not proof the TUI displayed it. Missing means no observed output. Totals include retries/waits; native publication may follow attempt termination.','entries':stream_times},indent=2)+'\n')
     events=[{**r,'payload':json.loads(r['payload'])} for r in data.get('events',[])]
     cast=out/'session.cast';origin=None
     if cast.exists():
@@ -789,8 +796,8 @@ def render_result(out,summary):
             lines.append(f"| {e['round']} | {e['entrant']} | {e['words']} | {e['real_plan']} | {e['reminded']} | {e['labelled_did_not_answer']} | {e['labelled_cut_off']} | {timestamp(e['accepted_at'])} |")
     if stream_times:
         lines+=['','## Entry stream timing','',
-            'Seconds from the first native attempt start. Activity includes body bytes/keep-alives; visible means nonempty text, with private reasoning timed separately. A blank value means no observed output. [Per-attempt requests and exact native forfeit causes](entry-stream-timings.json).','',
-            '| Round | Entrant | First activity | First reasoning | First visible text | Attempt span | Total to entry | Outcome |',
+            'Seconds from the first native attempt start. Activity refers to HTTP-200 model streams, including body bytes/keep-alives; error-response bodies are excluded. Visible means nonempty text, with private reasoning timed separately. A blank value means no observed output. [Per-attempt requests and exact native forfeit causes](entry-stream-timings.json).','',
+            '| Round | Entrant | First 200-stream activity | First reasoning | First visible text | Attempt span | Total to entry | Outcome |',
             '|---:|---|---:|---:|---:|---:|---:|---|']
         def seconds(value):return '—' if value is None else f'{value:.3f}'
         for e in stream_times:
@@ -856,6 +863,10 @@ def render_result(out,summary):
     lines+=waiting_experience_markdown(experience)
     room_text=room.read_text() if room.exists() else ''
     lines+=['',f"Free-room copy at startup: no-charge wording={'Free models: no charge' in room_text}; separate judge in header={', judge' in room_text.splitlines()[0] if room_text else None}."]
+    recovery=read('native-report-recovery.json',{})
+    if recovery.get('success'):
+        lines=[line.replace('[Native saved report]', '[Native offline export]') for line in lines]
+        lines+=['','The run stopped before the live /save follow-up. The linked native report is an unmodified offline CLI export, not evidence that /save was exercised. No model calls were made for recovery.']
     if not (out/'report.md').exists():
         lines=[line.replace('[Native saved report](report.md) · ','') for line in lines]
     lines+=['','Setup screenshots precede the recorded resumed launch. The cast runs from that launch through quit; credential entry is excluded. The relay observes timing/status and forwards immediately without pacing, cooldown holds or queued-request drops. All waiting is native. More than six requests to the same model in a rolling 60 seconds after its first 429 aborts the run as a product retry-loop fault. [Screen/cast timeline](tournament.timeline.json), [capture index](index.json), [inputs and launch settings](actions.json), [credential audit](secret-audit.json), [cleanup proof](cleanup.json).','',
@@ -918,6 +929,29 @@ def name_artifacts(out):
         if not gif.exists():text=text.replace('[GIF]('+prefix+'.gif) · ','')
         result.write_text(text)
     return prefix
+
+
+def recover_native_report(d):
+    """Export a partial contest without starting a room, pings or model calls."""
+    if (d.out/'report.md').exists() or (d.out/(artifact_prefix(d.out)+'-report.md')).exists():return
+    data=database(d)
+    if not data.get('contests'):return
+    contest=json.loads(data['contests'][-1]['state_json'])['contestId']
+    dbs=list((d.state/'data').rglob('squad.db'))
+    if not dbs:return
+    db=dbs[0]
+    if db.parent.parent.name!='sessions':
+        d.write('native-report-recovery.json',{'success':False,'reason':'Cannot safely select an existing session root'});return
+    # Passing a leaf session as --data-dir would treat it as a legacy root and
+    # migrate it. Select its real root and explicit session instead.
+    root=db.parent.parent.parent;session=db.parent.name
+    command=[str(ROOT/'target/debug/squad'),'--env-file','/dev/null','--data-dir',str(root),
+        '--resume',session,'--no-ping','--no-catalog-update','export','tournament',contest,'-o',str(d.out/'report.md')]
+    result=sp.run(command,capture_output=True,text=True,timeout=20,
+        env={'PATH':os.environ.get('PATH',ENV['PATH']),'HOME':str(d.state/'home'),'LANG':'C.UTF-8'})
+    output=(result.stdout+result.stderr).replace(d.secret,'<REDACTED>');d.check_key(output)
+    d.write('native-report-recovery.json',{'success':result.returncode==0,'kind':'offline_export',
+        'shareable_save_available':False,'model_calls':0,'command':command,'output':output})
 
 
 def run_one(args,mode):
@@ -993,7 +1027,7 @@ def run_one(args,mode):
                 if time.monotonic()-last_screen_check>1:
                     if '[PROCESS EXIT' in d.pane():raise RuntimeError('Application exited before terminal tournament state')
                     screen=d.pane()
-                    if 'DAILY_MAX_REACHED' in screen or 'reservation exceeds the remaining' in screen or 'Search charges have no documented per-request bound' in screen:
+                    if 'DAILY_MAX_REACHED' in screen or 'reservation exceeds the remaining' in screen or 'Search charges have no documented per-request bound' in screen or ('Contest step does not fit the model context' in screen and not database(d).get('contests')):
                         problem='Squad admission refused the single tournament submission; no resubmission (see admission-refusal capture)'
                         d.shot('admission-refusal');d.write('admission-refusal.txt',screen)
                         break
@@ -1043,6 +1077,8 @@ def run_one(args,mode):
             guard=getattr(d.provider,'guard',None)
             if guard is not None and guard.fault:
                 problem=guard.fault['text'];d.write('retry-loop.json',guard.fault)
+            if problem:
+                with contextlib.suppress(Exception):recover_native_report(d)
             summary=export_run(d,mode,chosen,problem)
             d.close()
             cast=out/'session.cast'

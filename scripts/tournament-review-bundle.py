@@ -245,6 +245,7 @@ def generate(out):
                 t=best['time']
             label={'04-room':'Room open','05-terminal':'Result screen','06-saved':'Save follow-up',
                    'paid-cost-confirmation':'Tournament confirmation and estimate'}.get(name,name)
+            if name=='05-terminal' and not summary.get('champion'):label='Terminal outcome'
             target=frames/('capture-'+name+'.png');shutil.copy2(png,target)
             visible=footer(text)
             if name=='paid-cost-confirmation':
@@ -281,6 +282,10 @@ def generate(out):
                 if ballot.get('failure'):
                     add(t+.2,f"Round {p['round']} missing vote: @{ballot['voter']}",footer(screen_at(t+.2)),
                         'native ballot failure; screenshot shows actual viewport',True)
+    guard=read(out/'retry-loop.json',{})
+    if guard and origin is not None:
+        t=guard['observed_at_unix']-origin
+        add(t,'Recorder safety stop',footer(screen_at(t)),'harness guard sent Ctrl+C; not an app-generated failure message',True)
     # Every distinct notice/episode is indexed. Countdown/elapsed-only ticks are
     # coalesced; their transitions remain in the cast and dense two-second strips.
     previous='';previous_retry=None
@@ -368,12 +373,18 @@ def generate(out):
     for m in models:lines.append(f"| {m['nick']} | `{m['id']}` | {m.get('reason','')} |")
     lines+=['','## Linked original artifacts','']
     for label,path in [('Cast',cast),('Video',out/(cast.stem+'.mp4')),('Plans',out/'plans'),('Ballots',out/'ballots.json'),
-        ('Native saved report',out/(cast.stem+'-report.md')),('Run write-up',out/(cast.stem+'-result.md')),
+        ('Native offline export' if read(out/'native-report-recovery.json',{}).get('success') else 'Native saved report',out/(cast.stem+'-report.md')),('Run write-up',out/(cast.stem+'-result.md')),
         ('Cost forecast',out/'estimate.json'),('Squad ledger and attempts',out/'database.json'),('OpenRouter usage difference',out/'openrouter-usage-delta.json'),('Cost reconciliation',out/'free-cost-reconciliation.json'),('Native admission estimate/reservation',out/'native-preflight.json'),
-        ('All waiting wording and timestamps',out/'visible-waits.json'),('Entry stream timing',out/'entry-stream-timings.json'),('Recorded keys and launch settings',out/'actions.json')]:
+        ('All waiting wording and timestamps',out/'visible-waits.json'),('Entry stream timing',out/'entry-stream-timings.json'),('Recorder safety stop',out/'retry-loop.json'),('Native report recovery',out/'native-report-recovery.json'),('Recorded keys and launch settings',out/'actions.json')]:
         if path.exists():lines.append(f'- [{label}](../{path.name})')
     lines+=['','## Coverage limits','',
         'Only recorded choices and follow-ups are evidence. Missing menus/actions/sizes/themes are not assessed. Esc cancellation and non-answer reminders must not be marked successful merely because hints or code exist. A missing cast or report is an evidence gap, not a successful run.','']
+    if guard:
+        lines+=['The recorder safety guard stopped this session: `'+guard['text']+'`. Its metadata identifies an observer-triggered cancellation, not a message the app displayed. No champion is implied by a completed set of entry files.','']
+    if read(out/'native-report-recovery.json',{}).get('success'):
+        lines+=['The live save follow-up was not reached. The linked report is an unmodified offline native export recovered after the stop; it is not evidence of an on-screen /save action.','']
+    if summary.get('mode','').startswith('paid'):
+        lines+=['Paid roster selection was configured by the harness before the recorded fresh launch. The original setup stills show the free checks used to save credentials; they do not demonstrate interactive paid-roster picking. That interaction is outside review coverage.','']
     if not any('menu' in m['label'].lower() for m in moments):lines+=['No “Now what?” menu was present in this recording. Do not infer v0.8.0 menu behavior from this candidate.','']
     lines+=['## Key moments','','| # | Cast timestamp | Moment | Screenshot | What the user saw | Evidence source |','|---:|---|---|---|---|---|']
     for m in moments:
