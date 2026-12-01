@@ -5,7 +5,7 @@ Enter keeps the choice and saves it; Esc restores the complete previous palette.
 Your composer, pending plans and work stay intact. Ctrl+C exits the room.
 
 `--theme <name>` takes precedence over `SQUAD_THEME`, then the saved choice in
-`<config>/squad/theme`. With no choice, `auto` uses the terminal's OSC 11 reply,
+`<config-root>/theme`. With no choice, `auto` uses the terminal's OSC 11 reply,
 then `COLORFGBG`, then dark. Setup never asks a theme question.
 `NO_COLOR=1` overrides every choice with mono. `squad theme list` lists built-ins
 and local files without needing credentials or opening a room.
@@ -74,7 +74,7 @@ or `~/Library/Application Support/squad` on macOS.
 
 ```sh
 squad theme new my-theme --from dracula
-# Edit <config>/squad/themes/my-theme.toml
+# Edit <config-root>/themes/my-theme.toml
 squad --theme my-theme
 ```
 

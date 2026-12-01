@@ -1543,7 +1543,7 @@ start menu, Markdown/code answer, “Now what?” and the picker for every theme
 | ![Gruvbox light](docs/reports/theme-evidence/80x24-gruvbox-light-theme-start.png) | ![Solarized light](docs/reports/theme-evidence/80x24-solarized-light-theme-start.png) | ![GitHub light](docs/reports/theme-evidence/80x24-github-light-theme-start.png) |
 
 Make your own with `squad theme new my-theme --from dracula`, edit the generated
-`<config>/squad/themes/my-theme.toml`, then use `squad --theme my-theme`.
+TOML file, then use `squad --theme my-theme`.
 Files accept semantic `#RRGGBB` roles and optional built-in inheritance.
 [Theme format, palette credits, licences and contrast mapping](THEMES.md).
 
