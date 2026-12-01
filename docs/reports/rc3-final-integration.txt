@@ -35,3 +35,20 @@ Stage 2 remaining checks passed: both setup scripts, shellcheck, evidence Python
 owned tmux and xterm gone and fixture reaped. Reviewed regenerated 80x24
 no-judge decision, catalog fallback, consent, paid picker, all-fail and free room;
 no clipping or conflicting wording found.
+
+Stage 3: wording second push 829d390d (source 4dbc6663).
+Merge 17c1f531 retained context recovery and appended immediate forfeit publishing.
+Conflicts: CHANGELOG retained both entries; tournaments.rs retained both appended
+function groups. Clippy found the publish helper after the context test module;
+d9a3cf2d moved it before tests without behaviour or assertion changes.
+README now matches plain live limits, F1/F7 details and immediate forfeits.
+Default-parallel full gate: 2622 passed, 0 failed, 14 ignored, 368 summaries.
+Both setup scripts, shellcheck, evidence Python 4/0 and catalog Python 7/0 passed.
+The new immediate-publication and spending-stop regressions passed unchanged.
+Inspected 80x24 working, forfeit, help and details PNGs: readable, no clipping.
+Existing capture concern: the free loopback fixture shows Wait for accounting to
+settle while sibling replies remain pending, as the worker also reported.
+
+Stage 3 regenerated evidence: 342/342 reached, 348 PNGs; owned fixture and
+terminal cleanup confirmed. Mono inactivity-warning frame also inspected: named
+model, elapsed silence, stop limit and cancellation all fit at 80x24.

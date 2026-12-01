@@ -33,7 +33,7 @@ ready                │  can add up to 180 s per attempt.
 
 
 
-Working 0:09 · each model has up to 10 min · ▶ Wait · /stop cancels
+Working 0:08 · each model has up to 10 min · ▶ Wait · /stop cancels
 Next: Wait for accounting to settle, or press Esc to dismiss this notice. Cost unknown: pending is a held reserve, unknown counts calls
 without a final cost. Use /help participants for the budget terms before another run.
 

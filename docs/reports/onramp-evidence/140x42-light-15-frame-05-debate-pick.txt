@@ -1,22 +1,22 @@
  SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, nano, gemma_26b
 Free models: no charge
-ernie · FREE         ▌ultra · complete
-ready                ▌  Reply from ultra.
-28 tok · $0.000      ▌
-super · FREE         ▌lightning · complete
+ernie · FREE         ▌lightning · complete
 ready                ▌  Reply from lightning.
 28 tok · $0.000      ▌
-ultra · FREE         ▌gemma · complete
-ready                ▌  Reply from gemma.
-28 tok · $0.000      ▌
-lightning · FREE     ▌particle · complete
+super · FREE         ▌particle · complete
 ready                ▌  Reply from particle.
 28 tok · $0.000      ▌
-gemma · FREE         ▌flint · complete
-ready                ▌  Reply from flint.
-28 tok · $0.000      ▌
-particle · FREE      ▌nano · complete
+ultra · FREE         ▌nano · complete
 ready                ▌  Reply from nano.
+28 tok · $0.000      ▌
+lightning · FREE     ▌ultra · complete
+ready                ▌  Reply from ultra.
+28 tok · $0.000      ▌
+gemma · FREE         ▌gemma · complete
+ready                ▌  Reply from gemma.
+28 tok · $0.000      ▌
+particle · FREE      ▌flint · complete
+ready                ▌  Reply from flint.
 28 tok · $0.000      ▌
 flint · FREE         ▌gemma_26b · complete
 ready                ▌  Reply from gemma_26b.

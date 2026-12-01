@@ -33,7 +33,7 @@ ready               ┃ rerun after it ends; /help lists recovery topics.       
                     ┃ F6: Focus                                                                                        ┃
                     ┃ Up: Previous                                                                                     ┃
                     ┃ Down: Next                                                                                       ┃
-Working 0:08 · each ┃ t: Retry reply                                                                                   ┃
+Working 0:07 · each ┃ t: Retry reply                                                                                   ┃
 Next: Wait for accou┃ g: Global keys                                                                                   ┃wn counts calls
 without a final cost┃                                                                                                  ┃
 Esc close           ┃ Topics: Errors and recovery · / search · Tab index                                               ┃

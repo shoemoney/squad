@@ -33,7 +33,7 @@
 
 
 
-ultra: no response for 45s; stops at 90s · /stop cancels
+super: no response for 45s; stops at 90s · /stop cancels
 Next: Wait for accounting to settle, or press Esc to dismiss this notice. Cost unknown: pending is a held reserve, unknown counts calls
 without a final cost. Use /help participants for the budget terms before another run.
 [38;2;255;210;63m

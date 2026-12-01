@@ -3,10 +3,10 @@ Free models: no charge
 super · FREE         │  Argument from super.
 ready                │  Round 7 · @ultra
 1 win, 0 losses      │  Argument from ultra.
-28 tok · $0.000      │  Round 8 · @super
-ultra · FREE         │  Argument from super.
-ready                │  Round 8 · @ultra
-0 wins, 1 loss       │  Argument from ultra.
+28 tok · $0.000      │  Round 8 · @ultra
+ultra · FREE         │  Argument from ultra.
+ready                │  Round 8 · @super
+0 wins, 1 loss       │  Argument from super.
 28 tok · $0.000      │  Round 9 · @ultra
                      │  Argument from ultra.
                      │  Round 9 · @super

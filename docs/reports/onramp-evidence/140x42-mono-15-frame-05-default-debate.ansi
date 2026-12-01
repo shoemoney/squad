@@ -2,18 +2,18 @@
 [0mFree models: no charge
 [1mernie · FREE        [0m │  Round 7 · @ernie
 [2mready               [0m │  Argument from ernie.
-[2m1 win, 0 losses     [0m │  Round 8 · @super
-[2m28 tok · $0.000     [0m │  Argument from super.
-[1msuper · FREE        [0m │  Round 8 · @ernie
-[2mready               [0m │  Argument from ernie.
+[2m1 win, 0 losses     [0m │  Round 8 · @ernie
+[2m28 tok · $0.000     [0m │  Argument from ernie.
+[1msuper · FREE        [0m │  Round 8 · @super
+[2mready               [0m │  Argument from super.
 [2m0 wins, 1 loss      [0m │  Round 9 · @ernie
 [2m28 tok · $0.000     [0m │  Argument from ernie.
 [1multra · FREE        [0m │  Round 9 · @super
 [2mready               [0m │  Argument from super.
-[2m28 tok · $0.000     [0m │  Round 10 · @ernie
-[1mlightning · FREE    [0m │  Argument from ernie.
-[2mready               [0m │  Round 10 · @super
-[2m28 tok · $0.000     [0m │  Argument from super.
+[2m28 tok · $0.000     [0m │  Round 10 · @super
+[1mlightning · FREE    [0m │  Argument from super.
+[2mready               [0m │  Round 10 · @ernie
+[2m28 tok · $0.000     [0m │  Argument from ernie.
 [1mgemma · FREE        [0m │  /save · /export debate · F7 details
 [2mready               [0m
 [2m28 tok · $0.000     [0m │[1m▾ Accepted verdict · @judge · Judge: ultra[0m
@@ -26,7 +26,7 @@
 [0;1mnano · FREE         [0m │[2m│VERDICT[0m                                                                                                             [2m│
 ready               [0m │[2m│[0;1mTie on score · judge picked @ernie[0m                                                                                  [2m│
 28 tok · $0.000     [0m │[2m│Weighted score[0m                                                                                                      [2m│
-[0;1mgemma_26b · FREE    [0m │[2m│[0mernie 5.00 : 5.00 super                                                                                             [2m│
+[0;1mgemma_26b · FREE    [0m │[2m│[0mernie [1m5.00[0m : [1m5.00[0m super                                                                                             [2m│
 ready               [0m │[1;2m│[0;2mRound tally 70 : 70 · Judge: ultra[0m                                                                                  [2m│
 28 tok · $0.000     [0m │[2m│[0mJudge model changed to ultra because @ernie is debating.                                                            [2m│
 [0m                     │[2m│[0;1mDecision[0m                                                                                                            [2m│
