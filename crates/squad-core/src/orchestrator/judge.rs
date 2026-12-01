@@ -3,14 +3,18 @@ use super::types::{AttemptDecision, AttemptState, FrozenModel};
 use squad_protocol::*;
 use std::collections::{BTreeMap, BTreeSet};
 
+pub const NO_ELIGIBLE_JUDGE: &str =
+    "A debate needs a judge that is not debating. Add a third model with /models.";
+
 pub fn select_model(
     default: &FrozenModel,
     fallbacks: &[FrozenModel],
     members: &[FrozenModel; 2],
 ) -> Result<(FrozenModel, Option<String>), ErrorCode> {
-    let conflict = members
-        .iter()
-        .find(|m| m.resolved_slug == default.resolved_slug);
+    let conflict = members.iter().find(|m| {
+        m.resolved_slug == default.resolved_slug
+            || (default.nick.is_some() && m.nick == default.nick)
+    });
     let Some(conflict) = conflict else {
         return Ok((default.clone(), None));
     };

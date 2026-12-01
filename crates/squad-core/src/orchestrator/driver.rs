@@ -58,7 +58,14 @@ impl ContestRouter for Router {
     }
 }
 fn policy(code: ErrorCode) -> StoreError {
-    StoreError::Domain(code, "Contest policy rejected the move")
+    StoreError::Domain(
+        code,
+        if code == ErrorCode::MODEL_UNAVAILABLE {
+            super::judge::NO_ELIGIBLE_JUDGE
+        } else {
+            "Contest policy rejected the move"
+        },
+    )
 }
 fn carrier(payload: EnvelopePayload) -> ProducerEnvelope {
     envelope(EventId::new(), Actor::System, vec![Recipient::Me], payload)
@@ -197,7 +204,7 @@ impl Router {
                     state.terminal_reason=Some(format!("{code:?}"));
                 }
                 state.state_version=version+1;
-                let mut error = crate::router::error(code, "Contest could not advance");
+                let mut error = crate::router::error(code, if code == ErrorCode::MODEL_UNAVAILABLE { super::judge::NO_ELIGIBLE_JUDGE } else { "Contest could not advance" });
                 error.debate_id = Some(state.debate_id);
                 error.contest_id = Some(state.debate_id);
                 group.push(tx, carrier(EnvelopePayload::Error(error.clone())))?;
@@ -491,8 +498,8 @@ impl Router {
             };
             let members=[freeze_model(state.debaters[0].as_str())?,freeze_model(state.debaters[1].as_str())?];
             let (judge,warning)=if judge_requested {
-                let default=freeze_model("judge")?;
                 let fallbacks=config.judge.conflict_fallbacks.iter().filter_map(|n|freeze_model(n.as_str()).ok()).collect::<Vec<_>>();
+                let default=freeze_model("judge").ok().or_else(||fallbacks.first().cloned()).ok_or(policy(ErrorCode::MODEL_UNAVAILABLE))?;
                 let (j,w)=super::judge::select_model(&default,&fallbacks,&members).map_err(policy)?;(Some(j),w)
             }else{(None,None)};
             let fees = members.iter().chain(judge.iter()).filter(|model| model.fixed_usd_per_call > 0.0)

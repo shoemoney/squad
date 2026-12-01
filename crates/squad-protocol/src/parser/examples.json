@@ -822,8 +822,8 @@
     "row": 53,
     "input": "@grok $debate",
     "condition": "None",
-    "description": "`$debate requires exactly two distinct debaters.`",
-    "error": "$debate requires exactly two distinct debaters.",
+    "description": "`$debate requires exactly two distinct debaters. Use /models to add members; a judged debate also needs a separate judge.`",
+    "error": "$debate requires exactly two distinct debaters. Use /models to add members; a judged debate also needs a separate judge.",
     "code": "INVALID_COMMAND",
     "span": {
       "end": 13,

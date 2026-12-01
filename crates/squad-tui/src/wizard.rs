@@ -237,7 +237,7 @@ impl Picker {
         let mut pairs: Vec<(PickerCandidate, PingResult)> = candidates
             .into_iter()
             .map(|mut c| {
-                let r = report
+                let mut r = report
                     .models
                     .iter()
                     .find(|r| r.nick == c.nick)
@@ -258,6 +258,9 @@ impl Picker {
                 if r.price_known {
                     c.free = r.free;
                 }
+                if !r.price_known && r.ok {
+                    r.detail = "Price is unconfirmed; retry scan.".into();
+                }
                 (c, r)
             })
             .collect();
@@ -268,7 +271,7 @@ impl Picker {
         let checked = results
             .iter()
             .map(|r| {
-                let choose = remaining > 0 && r.ok && (!free_only || r.free);
+                let choose = remaining > 0 && r.price_known && r.ok && (!free_only || r.free);
                 if choose {
                     remaining -= 1;
                 }
@@ -289,16 +292,24 @@ impl Picker {
     fn selectable(result: &PingResult) -> bool {
         result.ok || result.failure() == Some(FailureKind::Busy)
     }
-    /// True when no row can be ticked: nothing answered and nothing is merely busy.
+    /// Whether this row can be ticked: it answered (or is only busy), its price is confirmed,
+    /// and a free-tier key is not being asked to pay.
+    fn tickable(&self, result: &PingResult) -> bool {
+        Self::selectable(result) && result.price_known && (!self.free_only || result.free)
+    }
+    /// True when no row can be ticked. The picker then offers no Save at all, so it never
+    /// shows a list with nothing in it that can be chosen.
     pub fn nothing_works(&self) -> bool {
-        !self.results.iter().any(Self::selectable)
+        !self.results.iter().any(|r| self.tickable(r))
     }
     pub fn count(&self) -> usize {
         self.checked.iter().filter(|v| **v).count()
     }
     pub fn toggle(&mut self) {
         if let Some(result) = self.results.get(self.selected) {
-            if Self::selectable(result) {
+            if Self::selectable(result) && !result.price_known {
+                self.message = "Price is unconfirmed; retry scan.".into();
+            } else if Self::selectable(result) && (!self.free_only || result.free) {
                 self.checked[self.selected] = !self.checked[self.selected];
                 self.message.clear();
             } else {
@@ -316,7 +327,7 @@ impl Picker {
         self.message.clear();
         let mut remaining = MAX_MEMBERS;
         for (checked, result) in self.checked.iter_mut().zip(&self.results) {
-            *checked = remaining > 0 && result.free && result.ok;
+            *checked = remaining > 0 && result.price_known && result.free && result.ok;
             if *checked {
                 remaining -= 1;
             }
@@ -342,6 +353,18 @@ impl Picker {
     }
 
     pub fn render_themed(&self, theme: &Theme, area: Rect, buffer: &mut Buffer) {
+        self.render_themed_with_judge(theme, area, buffer, None);
+    }
+
+    /// Draw the picker. `judge_notice` says who will judge debates when that model is not in
+    /// the ticked room; it reads with the other summary lines under the list.
+    pub fn render_themed_with_judge(
+        &self,
+        theme: &Theme,
+        area: Rect,
+        buffer: &mut Buffer,
+        judge_notice: Option<&str>,
+    ) {
         if self.nothing_works() {
             return self.render_none(theme, area, buffer);
         }
@@ -379,7 +402,8 @@ impl Picker {
         let detail = self.detail(theme, width);
         let notice = self.notice(theme, free_n, paid_n);
         let message_rows = usize::from(!self.message.is_empty());
-        let bottom_rows = (detail.len() + 2 + message_rows) as u16;
+        let judge_rows = usize::from(judge_notice.is_some());
+        let bottom_rows = (detail.len() + 2 + judge_rows + message_rows) as u16;
         let list_height = usize::from(body.height.saturating_sub(bottom_rows)).max(1);
 
         // Display lines: a heading before each group, then its rows.
@@ -490,11 +514,17 @@ impl Picker {
             summary.push(Span::styled(range, theme.quiet_chrome()));
         }
         Paragraph::new(Line::from(summary)).render(Rect::new(body.x, y, body.width, 1), buffer);
-        Paragraph::new(notice).render(Rect::new(body.x, y + 1, body.width, 1), buffer);
+        let mut next = y + 1;
+        if let Some(judge) = judge_notice {
+            Paragraph::new(Line::styled(fit(judge, width), theme.quiet_chrome()))
+                .render(Rect::new(body.x, next, body.width, 1), buffer);
+            next += 1;
+        }
+        Paragraph::new(notice).render(Rect::new(body.x, next, body.width, 1), buffer);
         if message_rows == 1 {
             Paragraph::new(Line::styled(self.message.clone(), theme.warning()))
                 .wrap(Wrap { trim: false })
-                .render(Rect::new(body.x, y + 2, body.width, 1), buffer);
+                .render(Rect::new(body.x, next + 1, body.width, 1), buffer);
         }
     }
 
@@ -645,7 +675,11 @@ impl Picker {
             theme,
             area,
             buffer,
-            "Squad setup · 3 of 3 · No models answered",
+            if self.results.iter().any(|r| r.ok && !r.price_known) {
+                "Squad setup · 3 of 3 · No models to choose"
+            } else {
+                "Squad setup · 3 of 3 · No models answered"
+            },
             &[
                 ("r", "Retry scan"),
                 ("Esc", "Back to change key"),
@@ -680,16 +714,22 @@ impl Picker {
             .render(body, buffer);
             return;
         }
+        let unpriced = self.results.iter().filter(|r| r.ok && !r.price_known).count();
+        let headline = if unpriced > 0 {
+            format!(
+                "Squad could not confirm the price of {unpriced} model{}, so it cannot tell which are free and ticks none.",
+                if unpriced == 1 { "" } else { "s" }
+            )
+        } else {
+            format!(
+                "None of the {answered_check} model{} Squad checked answered, so the room cannot open yet.",
+                if answered_check == 1 { "" } else { "s" }
+            )
+        };
         let mut lines = vec![
             Line::from(vec![
                 Span::styled("✗ ", theme.error()),
-                Span::styled(
-                    format!(
-                        "None of the {answered_check} model{} Squad checked answered, so the room cannot open yet.",
-                        if answered_check == 1 { "" } else { "s" }
-                    ),
-                    theme.error(),
-                ),
+                Span::styled(headline, theme.error()),
             ]),
             Line::raw(""),
         ];
@@ -723,7 +763,9 @@ impl Picker {
             lines.push(Line::styled(self.message.clone(), theme.warning()));
         }
         lines.push(Line::raw(""));
-        let cause = if kinds.contains(&FailureKind::NoAccess) {
+        let cause = if unpriced > 0 {
+            "Press r to check again so each price is confirmed. If it keeps happening, press Esc to check your key."
+        } else if kinds.contains(&FailureKind::NoAccess) {
             "OpenRouter would not let this key use them. Press Esc to paste a different key, or check yours at openrouter.ai/keys."
         } else if kinds.iter().all(|k| k.temporary()) {
             "OpenRouter looks busy. Wait a minute, then press r to try again."

@@ -264,13 +264,8 @@ fn run(mut cli: Cli) -> Result<u8, CliFailure> {
     } else {
         None
     };
-    if startup_allocation.is_some()
-        && let Some((root, session)) = log_dir.as_ref().zip(session.as_ref())
-    {
-        let (root, session) = (root.clone(), session.clone());
-        squad_tui::terminal::set_startup_exit_cleanup(Some(Box::new(move || {
-            squad_cli::sessions::discard_failed_start(&root, &session);
-        })));
+    if let Some(allocation) = &startup_allocation {
+        squad_tui::terminal::set_startup_exit_cleanup(Some(allocation.exit_cleanup()));
     }
     if let Some(session) = &session {
         for notice in &session.notices {

@@ -866,7 +866,7 @@ pub struct StartupAllocation {
     root: PathBuf,
     session: Session,
     preserve: bool,
-    startup_lease: Option<SessionLease>,
+    startup_lease: std::sync::Arc<std::sync::Mutex<Option<SessionLease>>>,
 }
 impl StartupAllocation {
     pub fn new(root: &Path, session: &Session) -> Self {
@@ -878,18 +878,26 @@ impl StartupAllocation {
             root: root.into(),
             session: session.clone(),
             preserve: false,
-            startup_lease,
+            startup_lease: std::sync::Arc::new(std::sync::Mutex::new(startup_lease)),
         }
+    }
+    pub fn exit_cleanup(&self) -> Box<dyn FnOnce() + Send> {
+        let (root, session) = (self.root.clone(), self.session.clone());
+        let lease = self.startup_lease.clone();
+        Box::new(move || {
+            lease.lock().expect("startup lease").take();
+            discard_failed_start(&root, &session);
+        })
     }
     pub fn preserve(&mut self) {
         let _ = std::fs::remove_file(self.session.data_dir.join(".startup-pending"));
-        self.startup_lease.take();
+        self.startup_lease.lock().expect("startup lease").take();
         self.preserve = true;
     }
 }
 impl Drop for StartupAllocation {
     fn drop(&mut self) {
-        self.startup_lease.take();
+        self.startup_lease.lock().expect("startup lease").take();
         if !self.preserve {
             discard_failed_start(&self.root, &self.session);
         }

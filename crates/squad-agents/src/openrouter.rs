@@ -236,8 +236,13 @@ pub enum TransportError {
     UnsupportedReasoning,
     OutputLimit,
     Http(u16),
-    HttpMessage { status: u16, message: String },
+    HttpMessage {
+        status: u16,
+        message: String,
+    },
     Network,
+    /// Connection establishment failed before a request could be sent.
+    RequestNotSent,
     MalformedEvent,
     Provider(Option<u16>),
     Disconnected,
@@ -491,7 +496,13 @@ impl OpenRouterClient {
             .timeout(Duration::from_millis(limits::TOTAL_TIMEOUT_MS))
             .send()
             .await
-            .map_err(|_| TransportError::Network)?;
+            .map_err(|e| {
+                if e.is_connect() && !e.is_timeout() {
+                    TransportError::RequestNotSent
+                } else {
+                    TransportError::Network
+                }
+            })?;
         if !response.status().is_success() {
             return Err(self.http_error(response).await);
         }

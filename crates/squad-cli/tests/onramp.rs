@@ -842,3 +842,251 @@ async fn review_all_failed_headless_checks_return_the_model_report() {
     let report: squad_core::ping::PingReport = serde_json::from_str(&error.message).unwrap();
     assert!(report.models.iter().all(|m| !m.ok));
 }
+
+#[test]
+fn unconfirmed_free_hint_is_never_selected_even_with_pings_off() {
+    use squad_core::ping::{PingReport, PingResult};
+    let candidate = squad_protocol::roster::PickerCandidate {
+        id: "fixture/hint:free".into(),
+        nick: "hint".into(),
+        free: true,
+        note: None,
+        order: 0,
+        hidden: false,
+    };
+    let mut picker = Picker::new(
+        vec![candidate],
+        PingReport {
+            notice: None,
+            models: vec![PingResult {
+                nick: "hint".into(),
+                model: "fixture/hint:free".into(),
+                free: false,
+                price_known: false,
+                ok: true,
+                detail: "model checks skipped".into(),
+                response: None,
+                latency_ms: 0,
+                cached_age_seconds: None,
+            }],
+        },
+        false,
+    );
+    assert!(!picker.checked[0]);
+    picker.toggle();
+    assert!(!picker.checked[0]);
+    assert!(picker.message.contains("Price is unconfirmed"));
+    picker.select_free();
+    assert!(!picker.checked[0]);
+}
+
+fn answered(nick: &str, id: &str, free: bool, price_known: bool) -> squad_core::ping::PingResult {
+    squad_core::ping::PingResult {
+        nick: nick.into(),
+        model: id.into(),
+        free,
+        price_known,
+        ok: true,
+        detail: if price_known {
+            "answered".into()
+        } else {
+            "check skipped".into()
+        },
+        response: None,
+        latency_ms: 40,
+        cached_age_seconds: None,
+    }
+}
+
+fn candidate(nick: &str, id: &str, order: u32) -> squad_protocol::roster::PickerCandidate {
+    squad_protocol::roster::PickerCandidate {
+        id: id.into(),
+        nick: nick.into(),
+        free: true,
+        note: None,
+        order,
+        hidden: false,
+    }
+}
+
+#[test]
+fn picker_that_can_tick_nothing_never_offers_save() {
+    use squad_core::ping::PingReport;
+    // Pings off and no price confirmed for any model: every row "answered", none can be
+    // ticked. That is the same dead end as "nothing answered", so it gets the same screen.
+    let nicks = ["alpha", "bravo", "charlie"];
+    let candidates: Vec<_> = nicks
+        .iter()
+        .enumerate()
+        .map(|(i, n)| candidate(n, &format!("fixture/{n}:free"), i as u32))
+        .collect();
+    let models: Vec<_> = candidates
+        .iter()
+        .map(|c| answered(&c.nick, &c.id, false, false))
+        .collect();
+    let mut picker = Picker::new(candidates, PingReport { models, notice: None }, false);
+    assert!(picker.nothing_works());
+    assert!(!picker.valid());
+    for (width, height) in [(80, 24), (140, 42)] {
+        let mut buffer =
+            ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, width, height));
+        picker.render(buffer.area, &mut buffer);
+        let frame = text(&buffer);
+        for needle in ["could not confirm the price", "Retry scan", "Esc Back"] {
+            assert!(frame.contains(needle), "{needle}: {frame}");
+        }
+        assert!(!frame.contains("Save and open") && !frame.contains("All free"), "{frame}");
+    }
+}
+
+#[test]
+fn a_judge_outside_the_room_is_named_on_the_picker_at_both_sizes() {
+    use squad_core::ping::PingReport;
+    for nick in ["ernie", "extraordinarilylong"] {
+        let candidates: Vec<_> = [nick, "bravo", "charlie"]
+            .iter()
+            .enumerate()
+            .map(|(i, n)| candidate(n, &format!("fixture/{n}:free"), i as u32))
+            .collect();
+        let models: Vec<_> = candidates
+            .iter()
+            .map(|c| answered(&c.nick, &c.id, true, true))
+            .collect();
+        let mut picker = Picker::new(candidates, PingReport { models, notice: None }, true);
+        // Two ticked, one left over to judge.
+        picker.checked = vec![false, true, true];
+        let (judge, notice) = squad_cli::wizard::debate_judge(&picker).unwrap();
+        assert!(judge.contains(nick));
+        let notice = notice.unwrap();
+        assert_eq!(
+            notice,
+            format!("{nick} will judge debates; it is not in the room")
+        );
+        for (width, height) in [(80, 24), (140, 42)] {
+            let mut buffer =
+                ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, width, height));
+            picker.render_themed_with_judge(
+                &squad_tui::wizard::setup_theme(None),
+                buffer.area,
+                &mut buffer,
+                Some(&notice),
+            );
+            let frame = text(&buffer);
+            assert!(frame.contains(&notice), "{width}x{height}: {frame}");
+            assert!(frame.contains("Save and open"), "{frame}");
+        }
+        // A room that holds the judge needs no line.
+        picker.checked = vec![true, true, true];
+        assert!(squad_cli::wizard::debate_judge(&picker).unwrap().1.is_none());
+    }
+}
+
+#[test]
+fn forced_exit_cleanup_works_while_startup_allocation_is_alive() {
+    let root = tempfile::tempdir().unwrap();
+    let session = squad_cli::sessions::select(root.path(), None, true).unwrap();
+    let allocation = squad_cli::sessions::StartupAllocation::new(root.path(), &session);
+    allocation.exit_cleanup()();
+    assert!(!session.data_dir.exists());
+    assert!(squad_cli::sessions::list(root.path()).unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn rejected_catalog_reason_reaches_startup_status_line() {
+    use squad_agents::catalog::{LoadedCatalog, Status};
+    let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let cfg = config(root.path(), &server);
+    // The status line says, in plain words, why a downloaded list was refused, and does not
+    // pass a refusal off as "could not reach".
+    for (reason, unreadable, said) in [
+        (
+            "models catalog exceeds 512-entry limit",
+            true,
+            "too long (over the 512-entry limit)",
+        ),
+        (
+            "models invalid catalog JSON",
+            true,
+            "in a format this version cannot read",
+        ),
+        ("models fetch failed", false, "Could not reach the model list"),
+    ] {
+        let catalog = LoadedCatalog {
+            candidates: vec![],
+            status: Status::Fallback {
+                count: 0,
+                built_in: true,
+                unreadable,
+                reason: reason.into(),
+            },
+        };
+        let mut screen = squad_tui::startup::StartupScreen::new(&cfg);
+        screen.set_catalog_status(Some(squad_cli::catalog::status_line(
+            &catalog,
+            &cfg.openrouter_base_url,
+        )));
+        let mut buffer = ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, 140, 42));
+        screen.render(buffer.area, &mut buffer, std::time::Duration::ZERO);
+        let shown = text(&buffer);
+        assert!(shown.contains(said), "{reason}: {shown}");
+        assert_eq!(
+            shown.contains("Could not reach the model list"),
+            said.starts_with("Could not reach"),
+            "{reason}: {shown}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn free_suffix_with_request_fee_is_shown_as_paid() {
+    use wiremock::{
+        Mock, MockServer, ResponseTemplate,
+        matchers::{method, path},
+    };
+    let server = MockServer::start().await;
+    let model = "fixture/fee:free";
+    Mock::given(method("GET")).and(path("/api/v1/models"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({"data":[{
+            "id":model,"context_length":100000,"top_provider":{"max_completion_tokens":4096},
+            "supported_parameters":["tools"],"pricing":{"prompt":"0","completion":"0","request":"0.001"}
+        }]}))).mount(&server).await;
+    let root = tempfile::tempdir().unwrap();
+    let cfg = squad_protocol::config::SquadConfig::load_with_env(
+        &squad_protocol::config::LoadOptions {
+            env_file: Some("/dev/null".into()),
+            data_dir: Some(root.path().into()),
+            working_dir: root.path().into(),
+            config_dir: None,
+            default_data_dir: root.path().into(),
+        },
+        &BTreeMap::from([
+            ("OPENROUTER_API_KEY".into(), "synthetic".into()),
+            (
+                "OPENROUTER_BASE_URL".into(),
+                format!("{}/api/v1/", server.uri()),
+            ),
+            ("SQUAD_MODEL_FEE".into(), model.into()),
+            ("SQUAD_JUDGE_MODEL".into(), model.into()),
+            ("SQUAD_PING".into(), "off".into()),
+        ]),
+    )
+    .unwrap();
+    let report = diagnose(&cfg).await.unwrap();
+    assert!(report.models.iter().all(|r| r.price_known && !r.free));
+    let picker = Picker::new(
+        vec![squad_protocol::roster::PickerCandidate {
+            id: model.into(),
+            nick: "fee".into(),
+            free: true,
+            note: None,
+            order: 0,
+            hidden: false,
+        }],
+        report,
+        false,
+    );
+    let mut buffer = ratatui::buffer::Buffer::empty(ratatui::layout::Rect::new(0, 0, 140, 42));
+    picker.render(buffer.area, &mut buffer);
+    assert!(text(&buffer).contains("PAID"), "{}", text(&buffer));
+}

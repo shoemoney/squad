@@ -266,16 +266,13 @@ pub(crate) fn input_disconnected() -> bool {
 
 /// The shutdown future may block its executor, so its ultimate deadline must
 /// live outside that executor. Dropping this guard disarms a completed shutdown.
-pub(crate) struct ExitDeadline(std::sync::Arc<std::sync::atomic::AtomicBool>);
+pub struct ExitDeadline(std::sync::Arc<std::sync::atomic::AtomicBool>);
 impl Drop for ExitDeadline {
     fn drop(&mut self) {
         self.0.store(true, Ordering::SeqCst);
     }
 }
-pub(crate) fn exit_deadline(resume_hint: Option<String>) -> Option<ExitDeadline> {
-    if STATE.load(Ordering::SeqCst) == 0 {
-        return None;
-    }
+pub fn exit_deadline(resume_hint: Option<String>) -> Option<ExitDeadline> {
     let exit_code = if resume_hint.is_some() { 0 } else { 1 };
     let done = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
     let finished = done.clone();
@@ -735,5 +732,42 @@ mod restoration_completion_tests {
         state.store(0, Ordering::SeqCst);
         done.recv_timeout(budget).unwrap();
         thread.join().unwrap();
+    }
+}
+
+#[cfg(test)]
+mod shutdown_recheck {
+    #[test]
+    fn error_shutdown_deadline_survives_terminal_restoration() {
+        const CHILD: &str = "SQUAD_TEST_RESTORED_SHUTDOWN";
+        if std::env::var_os(CHILD).is_some() {
+            let _deadline = super::exit_deadline(None);
+            // The terminal has already been restored. A synchronous shutdown
+            // blocks this executor, so Tokio timeout cannot rescue it.
+            loop {
+                std::thread::sleep(std::time::Duration::from_secs(1));
+            }
+        }
+        let mut child = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "terminal::shutdown_recheck::error_shutdown_deadline_survives_terminal_restoration",
+            ])
+            .env(CHILD, "1")
+            .spawn()
+            .unwrap();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(6);
+        loop {
+            if let Some(status) = child.try_wait().unwrap() {
+                assert_eq!(status.code(), Some(1));
+                return;
+            }
+            if std::time::Instant::now() > deadline {
+                child.kill().unwrap();
+                child.wait().unwrap();
+                panic!("restored-terminal shutdown has no executor-independent deadline");
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
     }
 }

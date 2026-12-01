@@ -257,12 +257,16 @@ fn totals(store: &Store) -> (i64, i64, i64) {
 }
 
 #[test]
-fn failed_probe_retries_release_holds() {
-    let dir = tempfile::tempdir().unwrap();
-    let store = Store::open(dir.path().join("probe.db")).unwrap();
-    let mut ledger = ResolutionPersistence::new(store.clone(), 10_000).unwrap();
-    for error in ["Deadline", "HTTP 503", "transport error", "Deadline"] {
-        assert_eq!(totals(&store), (0, 0, 0));
+fn paid_probe_without_receipt_settles_conservatively() {
+    for error in [
+        Some("Deadline"),
+        Some("HTTP 503"),
+        Some("transport error"),
+        None,
+    ] {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::open(dir.path().join("probe.db")).unwrap();
+        let mut ledger = ResolutionPersistence::new(store.clone(), 10_000).unwrap();
         ledger.before_probe("ping:a", "paid/model", 1, 16).unwrap();
         assert_eq!(totals(&store), (10_000, 1, 0));
         ledger
@@ -275,23 +279,100 @@ fn failed_probe_retries_release_holds() {
                     generation_id: None,
                     response_model: None,
                     usage: None,
-                    error: Some(error.into()),
+                    error: error.map(str::to_owned),
                 },
             )
             .unwrap();
-        assert_eq!(totals(&store), (0, 0, 0), "{error}");
+        assert_eq!(totals(&store), (0, 0, 10_000), "{error:?}");
+        ledger
+            .after_probe(
+                "ping:a",
+                "paid/model",
+                1,
+                &ProbeAttempt {
+                    max_tokens: 16,
+                    generation_id: None,
+                    response_model: None,
+                    usage: None,
+                    error: error.map(str::to_owned),
+                },
+            )
+            .unwrap();
+        drop(ledger);
+        assert_eq!(totals(&store), (0, 0, 10_000));
     }
 }
 
 #[test]
-fn dropped_probe_releases_hold() {
+fn dropped_probe_settles_hold() {
     let dir = tempfile::tempdir().unwrap();
     let store = Store::open(dir.path().join("probe.db")).unwrap();
     let mut ledger = ResolutionPersistence::new(store.clone(), 10_000).unwrap();
     ledger.before_probe("ping:a", "paid/model", 1, 16).unwrap();
     assert_eq!(totals(&store), (10_000, 1, 0));
     drop(ledger);
-    assert_eq!(totals(&store), (0, 0, 0));
+    assert_eq!(totals(&store), (0, 0, 10_000));
+}
+
+#[test]
+fn killed_scan_orphan_is_settled_on_reopen() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("probe.db");
+    let store = Store::open(&path).unwrap();
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let mut child = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "resolution::tests::orphan_scan_child",
+            "--nocapture",
+        ])
+        .env("SQUAD_TEST_ORPHAN_PATH", &path)
+        .env(
+            "SQUAD_TEST_ORPHAN_ENDPOINT",
+            format!("http://{}/api/v1/", listener.local_addr().unwrap()),
+        )
+        .spawn()
+        .unwrap();
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    while totals(&store) != (10_000, 1, 0) {
+        if std::time::Instant::now() > deadline {
+            child.kill().unwrap();
+            child.wait().unwrap();
+            panic!("child did not reserve");
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    let mut received = loop {
+        if let Ok((stream, _)) = listener.accept() {
+            break stream;
+        }
+        if std::time::Instant::now() > deadline {
+            child.kill().unwrap();
+            child.wait().unwrap();
+            panic!("scan did not send");
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    };
+    received
+        .set_read_timeout(Some(std::time::Duration::from_secs(2)))
+        .unwrap();
+    let mut request = [0u8; 4096];
+    assert!(std::io::Read::read(&mut received, &mut request).unwrap() > 0);
+    child.kill().unwrap();
+    child.wait().unwrap();
+    drop(received);
+    store
+        .call(|db| {
+            db.execute("UPDATE attempts SET started_at='2000-01-01T00:00:00Z'", [])?;
+            Ok(())
+        })
+        .unwrap();
+    let reopened = Store::open(&path).unwrap();
+    let _ledger = ResolutionPersistence::new(reopened.clone(), 10_000).unwrap();
+    assert_eq!(totals(&reopened), (0, 0, 10_000));
+    let _again = ResolutionPersistence::new(reopened.clone(), 10_000).unwrap();
+    assert_eq!(totals(&reopened), (0, 0, 10_000));
 }
 
 #[tokio::test]
@@ -324,4 +405,81 @@ async fn probe_receipt_recovery_releases_once_and_preserves_unknown_hold() {
         reconcile_probes(&store, &client).await.unwrap();
         assert_eq!(totals(&store), (0, 0, 2_000));
     }
+}
+
+#[test]
+fn orphan_scan_child() {
+    let Some(path) = std::env::var_os("SQUAD_TEST_ORPHAN_PATH") else {
+        return;
+    };
+    let store = Store::open(path).unwrap();
+    let mut ledger = ResolutionPersistence::new(store, 10_000).unwrap();
+    ledger.before_probe("ping:a", "paid/model", 1, 16).unwrap();
+    let endpoint = std::env::var("SQUAD_TEST_ORPHAN_ENDPOINT").unwrap();
+    let client = OpenRouterClient::new(&endpoint, "synthetic").unwrap();
+    let runtime = tokio::runtime::Runtime::new().unwrap();
+    let _ =
+        runtime.block_on(client.ping("paid/model", 16, None, std::time::Duration::from_secs(60)));
+    panic!("parent should kill the in-flight scan");
+}
+
+#[tokio::test]
+async fn refused_connection_is_proven_unsent_and_releases_hold() {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = listener.local_addr().unwrap();
+    drop(listener);
+    let client = OpenRouterClient::new(&format!("http://{address}/api/v1/"), "fixture").unwrap();
+    let response = client
+        .ping("paid/model", 16, None, std::time::Duration::from_secs(1))
+        .await;
+    assert_eq!(response, Err(TransportError::RequestNotSent));
+    let dir = tempfile::tempdir().unwrap();
+    let store = Store::open(dir.path().join("probe.db")).unwrap();
+    let mut ledger = ResolutionPersistence::new(store.clone(), 10_000).unwrap();
+    ledger.before_probe("ping:a", "paid/model", 1, 16).unwrap();
+    assert_eq!(totals(&store), (10_000, 1, 0));
+    ledger
+        .after_probe(
+            "ping:a",
+            "paid/model",
+            1,
+            &ProbeAttempt::capture(16, &response),
+        )
+        .unwrap();
+    assert_eq!(totals(&store), (0, 0, 0));
+}
+
+#[tokio::test]
+async fn cancelling_before_scan_is_polled_creates_no_paid_hold() {
+    let fake = FakeOpenRouter::start().await;
+    let dir = tempfile::tempdir().unwrap();
+    let cfg = config(dir.path(), &fake.base_url());
+    let pending = crate::ping::diagnose(&cfg);
+    drop(pending);
+    assert!(!cfg.data_dir.join("squad.db").exists());
+    assert!(fake.captured_bodies().await.is_empty());
+}
+
+#[test]
+fn successful_probe_without_cost_or_id_closes_reservation() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = Store::open(dir.path().join("probe.db")).unwrap();
+    let mut ledger = ResolutionPersistence::new(store.clone(), 10_000).unwrap();
+    ledger.before_probe("ping:a", "paid/model", 1, 16).unwrap();
+    assert_eq!(totals(&store), (10_000, 1, 0));
+    ledger
+        .after_probe(
+            "ping:a",
+            "paid/model",
+            1,
+            &ProbeAttempt {
+                max_tokens: 16,
+                generation_id: None,
+                response_model: None,
+                usage: None,
+                error: None,
+            },
+        )
+        .unwrap();
+    assert_eq!(totals(&store), (0, 0, 10_000));
 }

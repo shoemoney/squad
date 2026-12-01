@@ -197,7 +197,9 @@ impl Rule {
             Self::AllMixed => "Use @all by itself or name individual recipients.",
             Self::UnknownExclusion => "Unknown recipient: @{nick}.",
             Self::AllEmpty => "@all exclusions must leave at least one recipient.",
-            Self::DebatersRequired => "$debate requires exactly two distinct debaters.",
+            Self::DebatersRequired => {
+                "$debate requires exactly two distinct debaters. Use /models to add members; a judged debate also needs a separate judge."
+            }
             Self::RecipientRequired => "Add at least one recipient: @nick or @all.",
             Self::BodyRequired => "Enter message text after the recipients.",
             Self::JudgeBodyRequired => "Enter message text after the recipients.",
@@ -212,7 +214,9 @@ impl Rule {
             Self::GrillSelector => "$grill needs a leader or at least two candidates.",
             Self::GrillSelection => "Select exactly one reply from @{nick} as the plan to grill.",
             Self::GrillJudge => "@judge cannot be used with $grill.",
-            Self::DebateCandidates => "$debate needs at least two candidates.",
+            Self::DebateCandidates => {
+                "$debate needs at least two candidates. Use /models to add members; a judged debate also needs a separate judge."
+            }
             Self::GrillCandidates => "$grill needs at least two candidates.",
             Self::DebateQuestion => "Add a question after $debate.",
             Self::GrillQuestion => "Add a question after $grill.",
