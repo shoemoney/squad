@@ -2721,7 +2721,10 @@ Run `squad` in a terminal with no key to start guided setup, or use `squad setup
 later. One free-to-create OpenRouter key runs both free and paid models. Paste it
 into the masked field; Enter checks it, `o` opens the key page, and Esc quits.
 Over SSH, Squad prints a link to copy instead. No key or roster is saved until
-model selection is confirmed; the saved file is private to its owner.
+model selection is confirmed; the saved file is private to its owner. Key entry
+shows that destination and its privacy before you save. Deliberate setup or
+recovery quit exits successfully, says what was kept or left unchanged, and tells
+you to run `squad` again when ready. Ctrl+C remains an interrupt with exit 130.
 
 The next screen checks the candidates before listing them. Free-tier accounts
 start with working free models selected. Other accounts can scan free models
@@ -2729,9 +2732,14 @@ alone or explicitly approve tiny paid probes against the daily budget.
 Move with arrows or `j`/`k`, toggle with Space, select working free models with
 `f`, and confirm 1–12 members with Enter. `r` retries, Esc goes back, and `q`
 quits. Free models are listed first and paid models below, each marked `FREE` or
-`PAID` with a status (`✓ ok`, `✗ not found`, `✗ busy`, `○ needs credits`); the
+`PAID` with a status (`✓ ok`, `✗ not found`, `✗ request limit`, `○ needs credits`); the
 highlighted row shows the full model name and what to do about a failure, and the
-screen always shows how many of the 12 allowed are ticked. Ticked paid models are
+screen always shows how many of the 12 allowed are ticked. Model identifiers are
+labelled `OpenRouter ID:`. Paid rows show an estimated typical-reply cost, based on
+500 input and 500 output tokens, or say when no price is available. The selected
+paid models' estimates are summed; they are estimates rather than final charges.
+Change the daily budget before setup with, for example, `SQUAD_DAILY_MAX_USD=5 squad`.
+Ticked paid models are
 called out in one summary of free and paid selections, because every message to a
 paid model is charged to your OpenRouter credits. If only paid models answered,
 the picker highlights a usable paid row without ticking it and offers Space to
@@ -2751,7 +2759,8 @@ key and members were saved; the file is readable only by you. The setup screens 
 the same frame, colours and key hints as the room, and read the same in the mono and
 16-colour themes because the words carry the meaning. `/models` in a room opens the same picker after saving and
 closing active room workers, then reopens the room with the selected roster.
-On a later failed model check, the screen groups affected member names by reason
+New room members say “ready”; zero scores, quotes and unused usage counters stay
+hidden. On a later failed model check, the screen groups affected member names by reason
 and shows the available actions:
 
 - **Enter/r — Retry** (selected by default).
@@ -2760,6 +2769,10 @@ and shows the available actions:
 - **a — Show the credits link**, when OpenRouter reports a credits failure; Enter/Esc returns.
 - **q/Esc — Quit**; `?` opens help.
 
+Scan failures distinguish overloaded, unavailable, rejected, timed-out and
+unreadable responses. Only an explicit negative-balance response says the account
+blocks all models, including free ones. A generic credits error describes the
+failed request. Unknown errors retain their numeric code and available next steps.
 Debate verdicts name the judge; expanded details retain the model identifier.
 Non-interactive commands never run setup: configure the key with `squad setup`
 in a terminal first. `squad models` remains the read-only cache inspector.
