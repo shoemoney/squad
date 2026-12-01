@@ -69,6 +69,8 @@ pub struct NowWhat {
     pub expert: bool,
     pub saving: bool,
     pub pending_reply: Option<(MessageId, EventId)>,
+    pub retry_save: Option<(ContestId, SaveJob)>,
+    pub retry_save_requested: bool,
 }
 /// Kept deliberately small for the settings worker to wire.
 pub fn expert_mode(app: &App) -> bool {
@@ -143,6 +145,14 @@ impl App {
     pub fn prepare_now_what(&mut self) -> Option<(ContestId, SaveJob)> {
         if self.awaiting_ack || self.now_what.saving || self.session.active_contest() {
             return None;
+        }
+        if self.now_what.retry_save_requested {
+            self.now_what.retry_save_requested = false;
+            if let Some(job) = self.now_what.retry_save.clone() {
+                self.now_what.saving = true;
+                self.rebuild_now_what();
+                return Some(job);
+            }
         }
         if self.now_what.pending_reply.is_some() {
             return self.prepare_reply_result();
@@ -279,6 +289,7 @@ impl App {
                     }
                     job.explicit = Some(next);
                 }
+                self.now_what.retry_save = Some((lifecycle.id, job.clone()));
                 self.now_what.saving = true;
                 self.rebuild_now_what();
                 Some((lifecycle.id, job))
@@ -323,7 +334,11 @@ impl App {
         self.now_what.pending_reply = None;
         let id: ContestId = message.to_string().parse().expect("same UUID");
         let status = if text.is_empty() {
-            LifecycleStatus::Failed
+            if work.values().all(|s| *s == WorkStatus::Cancelled) {
+                LifecycleStatus::Cancelled
+            } else {
+                LifecycleStatus::Failed
+            }
         } else {
             LifecycleStatus::Complete
         };
@@ -332,6 +347,7 @@ impl App {
         result.saved = None;
         result.action = Some(action);
         result.status = status;
+        result.can_save = !text.is_empty();
         self.now_what.result = Some(result);
         if text.is_empty() {
             self.rebuild_now_what();
@@ -359,6 +375,7 @@ impl App {
             explicit: Some(next),
             meta: Default::default(),
         };
+        self.now_what.retry_save = Some((id, job.clone()));
         self.now_what.saving = true;
         self.rebuild_now_what();
         Some((id, job))
@@ -371,6 +388,7 @@ impl App {
         {
             match saved {
                 Ok(saved) => {
+                    self.now_what.retry_save = None;
                     if result.root.is_none() {
                         result.root = Some(saved.path.clone());
                     }
@@ -420,10 +438,20 @@ impl App {
                 | LifecycleStatus::CompleteWithOpenItems
                 | LifecycleStatus::Unjudged
         );
-        let headline = if result.action == Some(Action::Patch) {
+        let headline = if good && result.action == Some(Action::Patch) {
             "Champion patched the plan".into()
-        } else if result.action == Some(Action::Ask) {
+        } else if good && result.action == Some(Action::Ask) {
             "Champion reply complete".into()
+        } else if !good && matches!(result.action, Some(Action::Ask | Action::Patch)) {
+            format!(
+                "Champion {} · {}",
+                if result.action == Some(Action::Ask) {
+                    "reply"
+                } else {
+                    "revision"
+                },
+                result.status.label()
+            )
         } else {
             match (result.kind, result.champion.as_deref(), good) {
                 (ContestKind::Tournament, Some(n), true) => {
@@ -503,12 +531,20 @@ impl App {
                 ));
             }
         }
+        let retry = if !good {
+            result
+                .action
+                .filter(|a| matches!(a, Action::Ask | Action::Patch))
+                .unwrap_or(Action::Rematch)
+        } else {
+            Action::Rematch
+        };
         options.push(row(
             'r',
             if good { "Rematch" } else { "Retry" },
             "Same prompt, same models, run it again",
-            price(Action::Rematch),
-            Action::Rematch,
+            price(retry),
+            retry,
         ));
         if !good {
             options.push(row(
@@ -626,10 +662,14 @@ impl App {
             return;
         }
         if action == Action::Save {
-            if let Some(result) = self.now_what.result.take() {
-                self.now_what.seen.retain(|(id, _)| *id != result.id);
+            if self.now_what.retry_save.is_some() {
+                self.now_what.retry_save_requested = true;
+                self.dirty = true;
+            } else {
+                self.notice =
+                    Some("Result already saved · choose another step or Esc leave".into());
+                self.dirty = true;
             }
-            self.now_what.menu = None;
             return;
         }
         if self.now_what.saving {
@@ -697,6 +737,7 @@ pub fn followup_request(
         .saved
         .as_ref()
         .map(|s| s.markdown.as_str())
+        .or(result.plan.as_deref())
         .unwrap_or("");
     let content = if action == Action::Patch {
         result.plan.as_deref().unwrap_or(content)

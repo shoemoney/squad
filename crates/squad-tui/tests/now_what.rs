@@ -300,3 +300,63 @@ fn free_rooms_label_followups_free_and_patch_requires_findings() {
             .all(|p| p == "free")
     );
 }
+
+#[test]
+fn failed_champion_save_retries_the_exact_job_without_a_contest_lifecycle() {
+    use squad_tui::save::{SaveJob, SaveSource};
+    let mut app = app();
+    let mut result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
+    result.action = Some(Action::Patch);
+    result.saved = None;
+    result.error = Some("Destination unavailable".into());
+    result.root = Some(PathBuf::from("/tmp/original-plan.md"));
+    let id = result.id;
+    let job = SaveJob {
+        request_id: EventId::new(),
+        source: SaveSource::Text("Patched plan".into()),
+        mode: "message".into(),
+        kind: None,
+        prompt: result.question.clone(),
+        explicit: Some(PathBuf::from("/tmp/original-plan-patched.md")),
+        cwd: PathBuf::from("/tmp"),
+        meta: Default::default(),
+    };
+    app.now_what.retry_save = Some((id, job.clone()));
+    app.now_what.result = Some(result);
+    app.rebuild_now_what();
+    app.handle(key(KeyCode::Char('s')), std::time::Duration::ZERO);
+    let (saved_id, retry) = app
+        .prepare_now_what()
+        .expect("retry must not depend on latest_lifecycle");
+    assert_eq!(saved_id, id);
+    assert_eq!(retry.explicit, job.explicit);
+    assert_eq!(
+        app.now_what.result.as_ref().unwrap().root.as_deref(),
+        Some(std::path::Path::new("/tmp/original-plan.md"))
+    );
+    app.finish_now_what_save(id, Err("Still unavailable".into()));
+    assert!(app.now_what.menu.is_some());
+    assert!(app.now_what.retry_save.is_some());
+}
+
+#[test]
+fn failed_champion_reply_has_failure_wording_and_retries_the_same_action() {
+    let mut app = app();
+    let mut result = plan(ContestKind::Tournament, LifecycleStatus::Failed);
+    result.action = Some(Action::Ask);
+    result.saved = None;
+    result.can_save = false;
+    app.now_what.result = Some(result);
+    app.rebuild_now_what();
+    let menu = app.now_what.menu.as_ref().unwrap();
+    assert!(menu.title[0].contains("Failed"));
+    assert!(!menu.title[0].contains("complete"));
+    assert!(
+        menu.options
+            .iter()
+            .any(|o| o.key == 'r' && o.action == Action::Ask)
+    );
+    assert!(!menu.options.iter().any(|o| o.action == Action::Save));
+    app.handle(key(KeyCode::Char('r')), std::time::Duration::ZERO);
+    assert_eq!(app.now_what.confirmation, Some(Action::Ask));
+}
