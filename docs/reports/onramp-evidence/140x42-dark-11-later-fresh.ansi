@@ -5,17 +5,17 @@
 
  Resolving 10 models…  0.4s
 
-Updating model catalog from repo: 9 free models, catalog updates disabled
- ✓ ernie → ok (388 ms) [free]
- ✓ super → ok (388 ms) [free]
- ✓ ultra → ok (388 ms) [free]
- ✓ lightning → ok (377 ms) [free]
- ✓ gemma → ok (377 ms) [free]
- ✓ particle → ok (377 ms) [free]
- ✓ flint → ok (386 ms) [free]
- ✓ free8 → ok (377 ms) [free]
- ✓ free9 → ok (377 ms) [free]
- ✓ judge → ok (377 ms) [free]
+Model catalog: 9 free models, unchanged
+ ✓ ernie → ok (391 ms) [free]
+ ✓ super → ok (376 ms) [free]
+ ✓ ultra → ok (376 ms) [free]
+ ✓ lightning → ok (376 ms) [free]
+ ✓ gemma → ok (376 ms) [free]
+ ✓ particle → ok (376 ms) [free]
+ ✓ flint → ok (376 ms) [free]
+ ✓ free8 → ok (376 ms) [free]
+ ✓ free9 → ok (376 ms) [free]
+ ✓ judge → ok (376 ms) [free]
 Using free models. Have fun, but they are limited and not reliable.
 
 

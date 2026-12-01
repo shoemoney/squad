@@ -1,24 +1,24 @@
  Squad setup · Choose models
 
- (x) ernie      FREE ok (369 ms) baidu/ernie-5.5-flash-preview:free smartest free one
- (x) super      FREE ok (362 ms) nvidia/nemotron-3.5-super-vl:free reads images and video
- (x) ultra      FREE ok (359 ms) nvidia/nemotron-3-ultra-550b-a55b:free big open model, popular
- (x) lightning  FREE ok (361 ms) nvidia/nemotron-3.5-lightning:free open model, fast
- (x) gemma      FREE ok (361 ms) google/gemma-4-31b-it:free Google open model, good chat
- (x) particle   FREE ok (361 ms) particle-ai/particle-1:free new, quick, lightly tested
- (x) flint      FREE ok (361 ms) recursive/flint-v1.0:free built for coding
- (x) free8      FREE ok (361 ms) nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
- (x) claude     PAID ok (361 ms) ~anthropic/claude-opus-latest
- (x) free9      FREE ok (361 ms) google/gemma-4-26b-a4b-it:free
- (x) fable      PAID ok (361 ms) ~anthropic/claude-fable-latest
- (x) openai     PAID ok (361 ms) ~openai/gpt-sol-latest
- (x) gemini     PAID ok (361 ms) google/gemini-4-neon
- (x) grok       PAID ok (360 ms) ~x-ai/grok-latest
- (x) muse       PAID ok (360 ms) meta/muse-wonder
->(x) perplexity PAID ok (360 ms) perplexity/sonar-pro-search
+ (x) ernie      FREE ok (360 ms) baidu/ernie-5.5-flash-preview:free smartest free one
+ (x) super      FREE ok (361 ms) nvidia/nemotron-3.5-super-vl:free reads images and video
+ (x) ultra      FREE ok (365 ms) nvidia/nemotron-3-ultra-550b-a55b:free big open model, popular
+ (x) lightning  FREE ok (360 ms) nvidia/nemotron-3.5-lightning:free open model, fast
+ (x) gemma      FREE ok (360 ms) google/gemma-4-31b-it:free Google open model, good chat
+ (x) particle   FREE ok (364 ms) particle-ai/particle-1:free new, quick, lightly tested
+ (x) flint      FREE ok (359 ms) recursive/flint-v1.0:free built for coding
+ (x) free8      FREE ok (359 ms) nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
+ (x) claude     PAID ok (359 ms) ~anthropic/claude-opus-latest
+ (x) free9      FREE ok (359 ms) google/gemma-4-26b-a4b-it:free
+ (x) fable      PAID ok (359 ms) ~anthropic/claude-fable-latest
+ (x) openai     PAID ok (359 ms) ~openai/gpt-sol-latest
+ ( ) gemini     PAID ok (359 ms) google/gemini-4-neon
+ ( ) grok       PAID ok (358 ms) ~x-ai/grok-latest
+ ( ) muse       PAID ok (358 ms) meta/muse-wonder
+>( ) perplexity PAID ok (358 ms) perplexity/sonar-pro-search
 
 Using free models. Have fun, but they are limited and not reliable.
-
+12 selected; 4 more available. Scroll to choose.
  ↑/↓ or j/k Move · Space Toggle · f All free · Enter Save and open
  r Retry scan · Esc Back · q Quit · ? Help
 

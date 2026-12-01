@@ -87,96 +87,96 @@
     "kind": "startup",
     "trial": 1,
     "condition": "baseline",
-    "seconds": 0.9557367989327759,
+    "seconds": 0.9461441800231114,
     "ping_requests": 0,
-    "catalog_requests": 1
+    "models_endpoint_requests": 1
   },
   {
     "kind": "startup",
     "trial": 1,
     "condition": "cold",
-    "seconds": 1.3240402069641277,
+    "seconds": 1.3042494390392676,
     "ping_requests": 10,
-    "catalog_requests": 1
+    "models_endpoint_requests": 1
   },
   {
     "kind": "startup",
     "trial": 1,
     "condition": "warm",
-    "seconds": 0.8459226050181314,
+    "seconds": 0.849924394977279,
     "ping_requests": 0,
-    "catalog_requests": 1
+    "models_endpoint_requests": 1
   },
   {
     "kind": "startup",
     "trial": 2,
     "condition": "baseline",
-    "seconds": 0.960477966000326,
+    "seconds": 1.0089404350146651,
     "ping_requests": 0,
-    "catalog_requests": 1
+    "models_endpoint_requests": 1
   },
   {
     "kind": "startup",
     "trial": 2,
     "condition": "cold",
-    "seconds": 1.329797376994975,
+    "seconds": 1.3635301389731467,
     "ping_requests": 10,
-    "catalog_requests": 1
+    "models_endpoint_requests": 1
   },
   {
     "kind": "startup",
     "trial": 2,
     "condition": "warm",
-    "seconds": 0.8456181540386751,
+    "seconds": 0.8416004459140822,
     "ping_requests": 0,
-    "catalog_requests": 1
+    "models_endpoint_requests": 1
   },
   {
     "kind": "startup",
     "trial": 3,
     "condition": "baseline",
-    "seconds": 0.9508566509466618,
+    "seconds": 1.0079202249180526,
     "ping_requests": 0,
-    "catalog_requests": 1
+    "models_endpoint_requests": 1
   },
   {
     "kind": "startup",
     "trial": 3,
     "condition": "cold",
-    "seconds": 1.3179973650258034,
+    "seconds": 1.3659014230361208,
     "ping_requests": 10,
-    "catalog_requests": 1
+    "models_endpoint_requests": 1
   },
   {
     "kind": "startup",
     "trial": 3,
     "condition": "warm",
-    "seconds": 0.8429362820461392,
+    "seconds": 0.8670719069195911,
     "ping_requests": 0,
-    "catalog_requests": 1
+    "models_endpoint_requests": 1
   },
   {
     "kind": "startup",
     "trial": 4,
     "condition": "baseline",
-    "seconds": 0.9613240179605782,
+    "seconds": 1.003689231001772,
     "ping_requests": 0,
-    "catalog_requests": 1
+    "models_endpoint_requests": 1
   },
   {
     "kind": "startup",
     "trial": 4,
     "condition": "cold",
-    "seconds": 1.3354369170265272,
+    "seconds": 1.3671789929503575,
     "ping_requests": 10,
-    "catalog_requests": 1
+    "models_endpoint_requests": 1
   },
   {
     "kind": "startup",
     "trial": 4,
     "condition": "warm",
-    "seconds": 0.8362993970513344,
+    "seconds": 0.850481417030096,
     "ping_requests": 0,
-    "catalog_requests": 1
+    "models_endpoint_requests": 1
   }
 ]

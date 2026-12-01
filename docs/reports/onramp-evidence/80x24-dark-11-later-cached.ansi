@@ -3,9 +3,9 @@
                           \__ \ (_) | |_| / _ \| |) |
                           |___/\__\_\\___/_/ \_\___/
 
- Resolving 10 models…  0.0s
+ Resolving 10 models…  0.1s
 
-Updating model catalog from repo: 9 free models, catalog updates disabled
+Model catalog: 9 free models, unchanged
  ✓ ernie → ok (checked 0 min ago) [free]
  ✓ super → ok (checked 0 min ago) [free]
  ✓ ultra → ok (checked 0 min ago) [free]

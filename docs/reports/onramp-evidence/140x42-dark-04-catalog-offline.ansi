@@ -5,7 +5,7 @@
 
  Resolving 10 models…  0.0s
 
-Updating model catalog from repo: 9 free models, catalog updates disabled
+Model catalog: 9 free models, using built-in catalog: models fetch failed, hints fetch failed
  ⏳ ernie → baidu/ernie-5.5-flash-preview:free
  ⏳ super → nvidia/nemotron-3.5-super-vl:free
  ⏳ ultra → nvidia/nemotron-3-ultra-550b-a55b:free

@@ -1,24 +1,24 @@
  Squad setup · Choose models
 
  Free-tier key: paid models need credits and start unticked.
->(x) ernie      FREE ok (1208 ms) baidu/ernie-5.5-flash-previ smartest free one
- (x) super      FREE ok (1206 ms) nvidia/nemotron-3.5-su reads images and video
- (x) ultra      FREE ok (1208 ms) nvidia/nemotron-3-ult big open model, popular
- (x) lightning  FREE ok (1205 ms) nvidia/nemotron-3.5-lightnin open model, fast
- (x) gemma      FREE ok (1205 ms) google/gemma-4-3 Google open model, good chat
- (x) particle   FREE ok (1207 ms) particle-ai/partic new, quick, lightly tested
- (x) flint      FREE ok (1207 ms) recursive/flint-v1.0:free built for coding
- (x) free8      FREE ok (1206 ms) nvidia/nemotron-3-nano-omni-30b-a3b-reasonin
- ( ) claude     PAID needs credits ~anthropic/claude-opus-latest
- (x) free9      FREE ok (1206 ms) google/gemma-4-26b-a4b-it:free
- ( ) fable      PAID needs credits ~anthropic/claude-fable-latest
- ( ) openai     PAID needs credits ~openai/gpt-sol-latest
- ( ) gemini     PAID needs credits google/gemini-4-neon
- ( ) grok       PAID needs credits ~x-ai/grok-latest
- ( ) muse       PAID needs credits meta/muse-wonder
+>(x) ernie      FREE ok (1210 ms) baidu/er…flash-preview:free smartest free one
+ (x) super      FREE ok (1207 ms) nvi…-3.5-super-vl:free reads images and video
+ (x) ultra      FREE ok (1209 ms) nvi…tra-550b-a55b:free big open model, popul…
+ (x) lightning  FREE ok (1207 ms) nvidia/ne…3.5-lightning:free open model, fast
+ (x) gemma      FREE ok (1209 ms) goo…emma-4-31b-it:free Google open model, go…
+ (x) particle   FREE ok (1206 ms) par…ai/particle-1:free new, quick, lightly t…
+ (x) flint      FREE ok (1208 ms) recursive/flint-v1.0:free built for coding
+ (x) free8      FREE ok (1208 ms) nvidia/nemotron-3-nano-om…a3b-reasoning:free
+ ( ) claude     ?    needs credits ~anthropic/claude-opus-latest
+ (x) free9      FREE ok (1208 ms) google/gemma-4-26b-a4b-it:free
+ ( ) fable      ?    needs credits ~anthropic/claude-fable-latest
+ ( ) openai     ?    needs credits ~openai/gpt-sol-latest
+ ( ) gemini     ?    needs credits google/gemini-4-neon
+ ( ) grok       ?    needs credits ~x-ai/grok-latest
+ ( ) muse       ?    needs credits meta/muse-wonder
 
 Using free models. Have fun, but they are limited and not reliable.
-
+ ? = price unresolved; FREE? = catalog free, availability unconfirmed.
  ↑/↓ or j/k Move · Space Toggle · f All free · Enter Save and open
  r Retry scan · Esc Back · q Quit · ? Help
 

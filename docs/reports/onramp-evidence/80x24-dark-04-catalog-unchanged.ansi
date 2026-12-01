@@ -1,0 +1,24 @@
+                           ___  ___  _   _  _   ___
+                          / __|/ _ \| | | |/_\ |   \
+                          \__ \ (_) | |_| / _ \| |) |
+                          |___/\__\_\\___/_/ \_\___/
+
+ Resolving 10 models…  0.2s
+
+Model catalog: 9 free models, unchanged
+ ⏳ ernie → baidu/ernie-5.5-flash-preview:free
+ ⏳ super → nvidia/nemotron-3.5-super-vl:free
+ ⏳ ultra → nvidia/nemotron-3-ultra-550b-a55b:free
+ ⏳ lightning → nvidia/nemotron-3.5-lightning:free
+ ⏳ gemma → google/gemma-4-31b-it:free
+ ⏳ particle → particle-ai/particle-1:free
+ ⏳ flint → recursive/flint-v1.0:free
+ ⏳ free8 → nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
+ ⏳ free9 → google/gemma-4-26b-a4b-it:free
+ ⏳ judge → baidu/ernie-5.5-flash-preview:free
+
+
+
+
+
+ Ctrl+C to quit · ? help

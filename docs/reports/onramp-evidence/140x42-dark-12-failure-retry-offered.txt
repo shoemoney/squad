@@ -1,16 +1,16 @@
  Model check needs attention
 
 Using free models. Have fun, but they are limited and not reliable.
- ✓ ernie [free]: ok (395 ms)
+ ✓ ernie [free]: ok (399 ms)
  ✗ super [free]: not found; replace this model in your environment file
- ✓ ultra [free]: ok (394 ms)
- ✓ lightning [free]: ok (383 ms)
- ✓ gemma [free]: ok (383 ms)
- ✓ particle [free]: ok (383 ms)
- ✓ flint [free]: ok (383 ms)
- ✓ free8 [free]: ok (383 ms)
- ✓ free9 [free]: ok (383 ms)
- ✓ judge [free]: ok (383 ms)
+ ✓ ultra [free]: ok (398 ms)
+ ✓ lightning [free]: ok (398 ms)
+ ✓ gemma [free]: ok (388 ms)
+ ✓ particle [free]: ok (397 ms)
+ ✓ flint [free]: ok (387 ms)
+ ✓ free8 [free]: ok (387 ms)
+ ✓ free9 [free]: ok (387 ms)
+ ✓ judge [free]: ok (386 ms)
 
  c Continue without failed members (rate limits may be temporary)
  r Retry check · q Quit · ? Help

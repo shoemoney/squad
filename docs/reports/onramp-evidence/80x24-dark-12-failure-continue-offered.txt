@@ -4,13 +4,13 @@ Using free models. Have fun, but they are limited and not reliable.
  ✓ ernie [free]: ok (378 ms)
  ✗ super [free]: not found; replace this model in your environment file
  ✓ ultra [free]: ok (377 ms)
- ✓ lightning [free]: ok (376 ms)
+ ✓ lightning [free]: ok (377 ms)
  ✓ gemma [free]: ok (376 ms)
- ✓ particle [free]: ok (371 ms)
- ✓ flint [free]: ok (375 ms)
- ✓ free8 [free]: ok (375 ms)
- ✓ free9 [free]: ok (374 ms)
- ✓ judge [free]: ok (374 ms)
+ ✓ particle [free]: ok (376 ms)
+ ✓ flint [free]: ok (376 ms)
+ ✓ free8 [free]: ok (370 ms)
+ ✓ free9 [free]: ok (375 ms)
+ ✓ judge [free]: ok (375 ms)
 
  c Continue without failed members (rate limits may be temporary)
  r Retry check · q Quit · ? Help

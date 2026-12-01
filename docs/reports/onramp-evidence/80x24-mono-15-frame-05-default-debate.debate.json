@@ -1,0 +1,26 @@
+{
+  "state": {
+    "debateId": "01a22ee9-bf02-760a-80ad-468036a285ea",
+    "state": "COMPLETED",
+    "debaters": [
+      "ernie",
+      "super"
+    ],
+    "round": 10,
+    "totalRounds": 10,
+    "judgeModel": "nvidia/nemotron-3-ultra-550b-a55b:free",
+    "judgeRequested": true,
+    "stateVersion": 28,
+    "terminalReason": null,
+    "caseId": "01a22ee9-c1d5-7410-99b2-f05dd8a0530d",
+    "caseIds": [
+      "01a22ee9-c1d5-7410-99b2-f05dd8a0530d"
+    ]
+  },
+  "committed_verdicts": 1,
+  "spent_reserved_unknown": [
+    0,
+    0,
+    0
+  ]
+}

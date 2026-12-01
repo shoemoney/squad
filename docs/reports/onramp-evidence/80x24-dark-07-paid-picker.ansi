@@ -1,23 +1,23 @@
  Squad setup · Choose models
 
->(x) ernie      FREE ok (364 ms) baidu/ernie-5.5-flash-previe smartest free one
- (x) super      FREE ok (364 ms) nvidia/nemotron-3.5-sup reads images and video
- (x) ultra      FREE ok (363 ms) nvidia/nemotron-3-ultr big open model, popular
- (x) lightning  FREE ok (358 ms) nvidia/nemotron-3.5-lightning open model, fast
- (x) gemma      FREE ok (363 ms) google/gemma-4-31 Google open model, good chat
- (x) particle   FREE ok (363 ms) particle-ai/particl new, quick, lightly tested
- (x) flint      FREE ok (363 ms) recursive/flint-v1.0:free built for coding
- (x) free8      FREE ok (363 ms) nvidia/nemotron-3-nano-omni-30b-a3b-reasoning
- (x) claude     PAID ok (362 ms) ~anthropic/claude-opus-latest
- (x) free9      FREE ok (362 ms) google/gemma-4-26b-a4b-it:free
- (x) fable      PAID ok (362 ms) ~anthropic/claude-fable-latest
- (x) openai     PAID ok (362 ms) ~openai/gpt-sol-latest
- (x) gemini     PAID ok (362 ms) google/gemini-4-neon
- (x) grok       PAID ok (362 ms) ~x-ai/grok-latest
- (x) muse       PAID ok (356 ms) meta/muse-wonder
+>(x) ernie      FREE ok (365 ms) baidu/ern…flash-preview:free smartest free one
+ (x) super      FREE ok (359 ms) nvid…-3.5-super-vl:free reads images and video
+ (x) ultra      FREE ok (359 ms) nvid…tra-550b-a55b:free big open model, popul…
+ (x) lightning  FREE ok (364 ms) nvidia/nem…3.5-lightning:free open model, fast
+ (x) gemma      FREE ok (364 ms) goog…emma-4-31b-it:free Google open model, go…
+ (x) particle   FREE ok (364 ms) part…ai/particle-1:free new, quick, lightly t…
+ (x) flint      FREE ok (358 ms) recursive/flint-v1.0:free built for coding
+ (x) free8      FREE ok (358 ms) nvidia/nemotron-3-nano-omn…a3b-reasoning:free
+ (x) claude     PAID ok (358 ms) ~anthropic/claude-opus-latest
+ (x) free9      FREE ok (358 ms) google/gemma-4-26b-a4b-it:free
+ (x) fable      PAID ok (358 ms) ~anthropic/claude-fable-latest
+ (x) openai     PAID ok (358 ms) ~openai/gpt-sol-latest
+ ( ) gemini     PAID ok (358 ms) google/gemini-4-neon
+ ( ) grok       PAID ok (358 ms) ~x-ai/grok-latest
+ ( ) muse       PAID ok (357 ms) meta/muse-wonder
 
 Using free models. Have fun, but they are limited and not reliable.
-
+12 selected; 4 more available. Scroll to choose.
  ↑/↓ or j/k Move · Space Toggle · f All free · Enter Save and open
  r Retry scan · Esc Back · q Quit · ? Help
 

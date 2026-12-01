@@ -5,7 +5,7 @@
 
  Resolving 10 models…  0.2s
 
-Updating model catalog from repo: 9 free models, catalog updates disabled
+Model catalog: 9 free models, 0 new, 0 gone since last run
  ⏳ ernie → waiting for ping [free]
  ⏳ super → waiting for ping [free]
  ⏳ ultra → waiting for ping [free]

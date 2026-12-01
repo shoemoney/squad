@@ -1,23 +1,23 @@
  Squad setup · Choose models
 
  Free-tier key: paid models need credits and start unticked.
- ( ) super      FREE not found nvidia/nemotron-3.5-super reads images and video
- ( ) ultra      FREE not found nvidia/nemotron-3-ultra- big open model, popular
- ( ) lightning  FREE not found nvidia/nemotron-3.5-lightning:f open model, fast
- ( ) gemma      FREE not found google/gemma-4-31b- Google open model, good chat
- ( ) particle   FREE not found particle-ai/particle- new, quick, lightly tested
+ ( ) super      FREE not found nvidia…-3.5-super-vl:free reads images and video
+ ( ) ultra      FREE not found nvidi…tra-550b-a55b:free big open model, popular
+ ( ) lightning  FREE not found nvidia/nemot…3.5-lightning:free open model, fast
+ ( ) gemma      FREE not found googl…emma-4-31b-it:free Google open model, goo…
+ ( ) particle   FREE not found parti…ai/particle-1:free new, quick, lightly te…
  ( ) flint      FREE not found recursive/flint-v1.0:free built for coding
- ( ) free8      FREE not found nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:f
- ( ) claude     PAID needs credits ~anthropic/claude-opus-latest
+ ( ) free8      FREE not found nvidia/nemotron-3-nano-omni-…a3b-reasoning:free
+ ( ) claude     ?    needs credits ~anthropic/claude-opus-latest
  ( ) free9      FREE not found google/gemma-4-26b-a4b-it:free
- ( ) fable      PAID needs credits ~anthropic/claude-fable-latest
- ( ) openai     PAID needs credits ~openai/gpt-sol-latest
- ( ) gemini     PAID needs credits google/gemini-4-neon
- ( ) grok       PAID needs credits ~x-ai/grok-latest
- ( ) muse       PAID needs credits meta/muse-wonder
->( ) perplexity PAID needs credits perplexity/sonar-pro-search
+ ( ) fable      ?    needs credits ~anthropic/claude-fable-latest
+ ( ) openai     ?    needs credits ~openai/gpt-sol-latest
+ ( ) gemini     ?    needs credits google/gemini-4-neon
+ ( ) grok       ?    needs credits ~x-ai/grok-latest
+ ( ) muse       ?    needs credits meta/muse-wonder
+>( ) perplexity ?    needs credits perplexity/sonar-pro-search
 
-
+ ? = price unresolved; FREE? = catalog free, availability unconfirmed.
  ↑/↓ or j/k Move · Space Toggle · f All free · Enter Save and open
  r Retry scan · Esc Back · q Quit · ? Help
 

@@ -1,3 +1,13 @@
+SQUAD_REASONING_EFFORT_GEMMA: effective unset; source built-in default; default unset; accepted low, medium, high
+SQUAD_REASONING_EFFORT_PARTICLE: effective unset; source built-in default; default unset; accepted low, medium, high
+SQUAD_REASONING_EFFORT_FLINT: effective unset; source built-in default; default unset; accepted low, medium, high
+SQUAD_REASONING_EFFORT_FREE8: effective unset; source built-in default; default unset; accepted low, medium, high
+SQUAD_REASONING_EFFORT_FREE9: effective unset; source built-in default; default unset; accepted low, medium, high
+Credential presence: present
+Credential format: WARN - key lacks the usual sk-or- prefix; squad doctor --online tests whether it is accepted.
+Data directory: writable - /tmp/squad-onramp-y6lkgbmk/case-49/data/sessions/01a22eea-80a4-74b9-8ee7-c8e82aa5ad43
+Data directory mode: 0700
+Terminal capabilities: available; colour: true colour; size: 140x42
 Store integrity: ok.
 Daily accounting: 2026-11-30; actual $0.00; reserved $0.00; effective max $150.00; unknown-cost calls: 0
 Model identity: no recorded response-model mismatches.
@@ -17,26 +27,16 @@ free9 (member): google/gemma-4-26b-a4b-it:free -> google/gemma-4-26b-a4b-it:free
 judge (judge): baidu/ernie-5.5-flash-preview:free -> baidu/ernie-5.5-flash-preview:free free=true
 Using free models. Have fun, but they are limited and not reliable.
 Judge selection: baidu/ernie-5.5-flash-preview:free
-Judge fallbacks:
+Judge fallbacks: super, ultra, lightning, gemma, particle, flint, free8, free9
 
-Root data directory: WARN - group/world access enabled; run: chmod 700 '/tmp/squad-onramp-fi6m54co/case-43/data'
+Root data directory: WARN - group/world access enabled; run: chmod 700 '/tmp/squad-onramp-y6lkgbmk/case-49/data'
 Model catalog: 9 free models available locally (updates not checked)
 Catalog network check not run; use squad catalog --refresh.
 OpenRouter reachability: PASS
 OpenRouter key validity: PASS
-Model ping: ernie free=true ok (357 ms)
-Model ping: super free=true not found; replace this model in your environment file
-Model ping: ultra free=true ok (357 ms)
-Model ping: lightning free=true ok (357 ms)
-Model ping: gemma free=true ok (356 ms)
-Model ping: particle free=true ok (356 ms)
-Model ping: flint free=true ok (356 ms)
-Model ping: free8 free=true ok (356 ms)
-Model ping: free9 free=true ok (356 ms)
-Model ping: judge free=true ok (356 ms)
-Using free models. Have fun, but they are limited and not reliable.
-Overall: FAIL
-Most important next step: fix the first FAIL above, then rerun `squad doctor`.
+Model pings: SKIPPED - doctor never generates billed requests; use /ping in a room.
+Overall: PASS
+Checks passed: run `squad`.
 
-[EVIDENCE PROCESS EXIT 1]
+[EVIDENCE PROCESS EXIT 0]
 

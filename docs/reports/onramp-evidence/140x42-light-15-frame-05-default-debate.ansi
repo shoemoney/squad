@@ -1,42 +1,42 @@
 [38;2;89;89;89m SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, free8, free9, judge
-[39m$0.00 [38;2;138;86;0m▱▱▱▱▱▱▱▱[39m $150.00 · pending $0.00 · remaining $149.99
-[1m[38;2;157;70;28mernie · FREE        [0m [38;2;157;70;28m [39m
-[38;2;89;89;89midle W0 L0[39m           [38;2;105;77;175m│[1msuper · complete
-[0m[38;2;89;89;89m28 tok · $0.000     [39m [38;2;105;77;175m│[39m  SOURCE_nvidia/nemotron-3.5-super-vl:free
-[1m[38;2;105;77;175msuper · FREE        [0m [38;2;105;77;175m [39m
-[38;2;89;89;89midle W0 L0[39m           [38;2;0;117;91m│[1multra · complete
-[0m[38;2;89;89;89m28 tok · $0.000     [39m [38;2;0;117;91m│[39m  SOURCE_nvidia/nemotron-3-ultra-550b-a55b:free
-[1m[38;2;0;117;91multra · FREE        [0m [38;2;0;117;91m [39m
-[38;2;89;89;89midle W0 L0[39m           [38;2;39;96;183m│[1mlightning · complete
-[0m[38;2;89;89;89m28 tok · $0.000     [39m [38;2;39;96;183m│[39m  SOURCE_nvidia/nemotron-3.5-lightning:free
-[1m[38;2;39;96;183mlightning · FREE    [0m [38;2;39;96;183m [39m
-[38;2;89;89;89midle W0 L0[39m           [38;2;97;99;104m│[1mgemma · complete
-[0m[38;2;89;89;89m28 tok · $0.000     [39m [38;2;97;99;104m│[39m  SOURCE_google/gemma-4-31b-it:free
-[1m[38;2;97;99;104mgemma · FREE        [0m [38;2;97;99;104m [39m
-[38;2;89;89;89midle W0 L0[39m           [38;2;161;53;103m│[1mparticle · complete
-[0m[38;2;89;89;89m28 tok · $0.000     [39m [38;2;161;53;103m│[39m  SOURCE_particle-ai/particle-1:free
-[1m[38;2;161;53;103mparticle · FREE     [0m [38;2;161;53;103m [39m
-[38;2;89;89;89midle W0 L0[39m           [38;2;84;110;0m│[1mflint · complete
-[0m[38;2;89;89;89m28 tok · $0.000     [39m [38;2;84;110;0m│[39m  SOURCE_recursive/flint-v1.0:free
-[1m[38;2;84;110;0mflint · FREE        [0m [38;2;84;110;0m [39m
-[38;2;89;89;89midle W0 L0[39m           [38;2;0;111;131m│[1mfree8 · complete
-[0m[38;2;89;89;89m28 tok · $0.000     [39m [38;2;0;111;131m│[39m  SOURCE_nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free
-[1m[38;2;0;111;131mfree8 · FREE        [0m [38;2;0;111;131m [39m
-[38;2;89;89;89midle W0 L0[39m           [38;2;127;93;0m│[1mfree9 · complete
-[0m[38;2;89;89;89m28 tok · $0.000     [39m [38;2;127;93;0m│[39m  SOURCE_google/gemma-4-26b-a4b-it:free
-[1m[38;2;127;93;0mfree9 · FREE        [0m [38;2;127;93;0m [39m
-[38;2;89;89;89midle W0 L0[39m           [38;2;157;70;28m│[1mDEBATE
-[0m[38;2;89;89;89m28 tok · $0.000     [39m [38;2;157;70;28m│[39m  Failed
-                     [38;2;157;70;28m│[39m  MODEL UNAVAILABLE
-                     [38;2;157;70;28m│[39m  Run it again: edit and resubmit the contest command.
-                     [38;2;157;70;28m│[39m  /save · /export debate · F7 details
-                     [38;2;157;70;28m [39m
-[1m[38;2;138;86;0mdebate · Failed · No verdict produced[0m
+[39mFree models · no spend · request limits apply
+[1m[38;2;157;70;28mernie · FREE        [0m [38;2;157;70;28m│[39m  Round 7 · @ernie
+[38;2;89;89;89midle W1 L0[39m           [38;2;157;70;28m│[39m  CURRENT_TURN_baidu/ernie-5.5-flash-preview:free
+[38;2;89;89;89m28 tok · $0.000     [39m [38;2;157;70;28m│[39m  Round 8 · @super
+[1m[38;2;105;77;175msuper · FREE        [0m [38;2;157;70;28m│[39m  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
+[38;2;89;89;89midle W0 L1[39m           [38;2;157;70;28m│[39m  Round 8 · @ernie
+[38;2;89;89;89m28 tok · $0.000     [39m [38;2;157;70;28m│[39m  CURRENT_TURN_baidu/ernie-5.5-flash-preview:free
+[1m[38;2;0;117;91multra · FREE        [0m [38;2;157;70;28m│[39m  Round 9 · @ernie
+[38;2;89;89;89midle W0 L0[39m           [38;2;157;70;28m│[39m  CURRENT_TURN_baidu/ernie-5.5-flash-preview:free
+[38;2;89;89;89m28 tok · $0.000     [39m [38;2;157;70;28m│[39m  Round 9 · @super
+[1m[38;2;39;96;183mlightning · FREE    [0m [38;2;157;70;28m│[39m  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
+[38;2;89;89;89midle W0 L0[39m           [38;2;157;70;28m│[39m  Round 10 · @ernie
+[38;2;89;89;89m28 tok · $0.000     [39m [38;2;157;70;28m│[39m  CURRENT_TURN_baidu/ernie-5.5-flash-preview:free
+[1m[38;2;97;99;104mgemma · FREE        [0m [38;2;157;70;28m│[39m  Round 10 · @super
+[38;2;89;89;89midle W0 L0[39m           [38;2;157;70;28m│[39m  CURRENT_TURN_nvidia/nemotron-3.5-super-vl:free
+[38;2;89;89;89m28 tok · $0.000     [39m [38;2;157;70;28m│[39m  /save · /export debate · F7 details
+[1m[38;2;161;53;103mparticle · FREE     [0m [38;2;157;70;28m [39m
+[38;2;89;89;89midle W0 L0[39m           [38;2;157;70;28m│[1m[38;2;138;86;0m▾ Accepted verdict · @judge · nvidia/nemotron-3-ultra-550b-a55b:free[0m
+[38;2;89;89;89m28 tok · $0.000     [39m [38;2;157;70;28m│[39mFollow-up to accepted verdict
+[1m[38;2;84;110;0mflint · FREE        [0m [38;2;157;70;28m│[39mDebate · Compare designs @judge
+[38;2;89;89;89midle W0 L0[39m           [38;2;157;70;28m│[39mAsk a follow-up with @judge
+[38;2;89;89;89m28 tok · $0.000     [39m [38;2;157;70;28m│[39m[Follow up] · quotes this verdict to @judge only
+[1m[38;2;0;111;131mfree8 · FREE        [0m [38;2;157;70;28m [39m
+[38;2;89;89;89midle W0 L0[39m           [38;2;157;70;28m│[38;2;118;118;118m╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+[38;2;89;89;89m28 tok · $0.000     [39m [38;2;157;70;28m│[38;2;118;118;118m│[38;2;89;89;89mVERDICT[39m                                                                                                             [38;2;118;118;118m│
+[1m[38;2;127;93;0mfree9 · FREE        [0m [38;2;157;70;28m│[38;2;118;118;118m│[38;2;138;86;0mTie on score · judge picked @ernie[39m                                                                                  [38;2;118;118;118m│
+[38;2;89;89;89midle W0 L0[39m           [38;2;157;70;28m│[38;2;118;118;118m│[38;2;89;89;89mWeighted score[39m                                                                                                      [38;2;118;118;118m│
+[38;2;89;89;89m28 tok · $0.000     [39m [38;2;157;70;28m│[38;2;118;118;118m│[38;2;157;70;28mernie 5.00[39m : [38;2;105;77;175m5.00 super[39m                                                                                             [38;2;118;118;118m│
+[39m                     [38;2;157;70;28m│[1m[38;2;118;118;118m│[0m[38;2;89;89;89mRound tally 70 : 70 · Judge nvidia/nemotron-3-ultra-550b-a55b:free[39m                                                  [38;2;118;118;118m│
+[39m                     [38;2;157;70;28m│[38;2;118;118;118m│[39mJudge model changed to nvidia/nemotron-3-ultra-550b-a55b:free because @ernie is debating.                           [38;2;118;118;118m│
+[39m                     [38;2;157;70;28m│[38;2;118;118;118m│[38;2;138;86;0mDecision[39m                                                                                                            [38;2;118;118;118m│
+[39m                     [38;2;157;70;28m│[38;2;118;118;118m│[39mTie breaker                                                                                                         [38;2;118;118;118m│
+[39m                     [38;2;157;70;28m│[38;2;118;118;118m│[38;2;138;86;0mTakeaway · What to steal from the loser[39m                                                                             [38;2;118;118;118m│
+[39m                     [38;2;157;70;28m│[1m[38;2;118;118;118m│[0mF7 Expand scores & reasons · Follow up with @judge                                                                  [38;2;118;118;118m│
+[39m                     [38;2;157;70;28m│[38;2;118;118;118m╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+[39m                     [38;2;157;70;28m [39m
+[1m[38;2;138;86;0mdebate · Complete · Tie on score · judge picked @ernie[0m
 [38;2;138;86;0m/save · /export debate · F7 details · Esc dismiss[39m
-Contest could not advance
-Next: Rerun the contest.
-
-[38;2;138;86;0mEsc close
-[1m─ Input · To squad · quotes 0 [0m[38;2;118;118;118m──────────────────────────────────────────────────────────────────────────────────────────────────────────────
-[39m> @ernie @super
+[1m[38;2;138;86;0m─ Input · To squad · quotes 0 [0m[38;2;118;118;118m──────────────────────────────────────────────────────────────────────────────────────────────────────────────
+[39m> [38;2;89;89;89m@all your question…  ·  F1 help[39m
 [38;2;89;89;89mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
