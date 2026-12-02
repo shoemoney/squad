@@ -4,6 +4,14 @@ All notable changes to Squad will be documented in this file, following
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.0] - Unreleased
+
+### Changed
+
+- Fold the roster on narrow terminals, preserve useful reading width during theme previews, and remove repeated transcript rails and menu footers.
+- Wrap recovery copy and selected menu explanations, mark shortened cells with an ellipsis, and present recovery choices before result-dependent actions.
+- Use readable secondary text, consistent selection bars and visible setup defaults.
+
 ## [0.8.0] - 2026-12-02
 
 Squad started as a room where models debate. In 0.8.0 it helps you finish a plan: make a complete plan, pick a winner, find every reason it will fail, fix those, and save the PRD. A start menu asks what you are here for. It has three choices: Build a plan, Break something, and Just chat. After every contest, a **Now what?** menu suggests the next step (Tournament, then Blow it up, Patch the holes, Negative Nancy, and Write the PRD), and you can write the PRD at any point. Back to the room and Ctrl+C exit stay visible. Expert mode (Ctrl+G) turns the guidance off, puts each decision on one line, and keeps every existing command working. Negative Nancy (also `$why_it_fails`) has every model list all the reasons the plan will fail, then the plan is revised and attacked again. Squad ships 19 colour themes, chosen with `/theme`. Five direct MCP review tools expose the same contests. Among those tools, only Negative Nancy and Grill accept a rounds setting, both defaulting to three.

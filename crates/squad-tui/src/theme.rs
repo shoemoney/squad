@@ -52,18 +52,11 @@ impl Theme {
     pub fn is_mono(&self) -> bool {
         self.palette.tier == ColorTier::NoColor
     }
-    /// Quiet text. Dark and mono dim the default foreground; light themes use a real
-    /// grey, because dimmed black on white falls under text contrast.
+    /// Readable secondary text: muted colour, or italic default foreground in mono.
+    /// Terminal DIM is reserved for decorative rules.
     pub fn quiet_chrome(&self) -> Style {
         match self.palette.role(Role::Muted) {
-            ratatui::style::Color::Reset => {
-                if self.mode() == ThemeMode::Light && !self.is_mono() {
-                    // No grey meets text contrast in the 16-colour light tier: quiet is slanted.
-                    Style::default().add_modifier(Modifier::ITALIC)
-                } else {
-                    Style::default().add_modifier(Modifier::ITALIC)
-                }
-            }
+            ratatui::style::Color::Reset => Style::default().add_modifier(Modifier::ITALIC),
             muted => Style::default().fg(muted),
         }
     }
@@ -149,7 +142,7 @@ impl Theme {
     /// bold, one column of padding inside. An empty title draws no label. Reverse video is
     /// kept for the one focused element, so a title here is weight, not a bar.
     pub fn panel<'a>(&self, title: &'a str) -> Block<'a> {
-        self.framed(title, self.chrome())
+        self.framed(title, self.body().add_modifier(Modifier::BOLD))
     }
     /// A panel that has the keys: the same frame with the title as the focus label.
     pub fn panel_focused<'a>(&self, title: &'a str) -> Block<'a> {

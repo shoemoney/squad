@@ -1326,7 +1326,56 @@ impl App {
                 menu.unavailable.insert(index, reason.clone());
             }
         }
-        menu.hint="↑/↓ choose · Enter select · q/Esc: back to the room · Ctrl+C: exit Squad\nCtrl+P palette · $ modes / @ model / F1 help: normal prompt; result kept".into();
+        if !good
+            && result
+                .plan
+                .as_deref()
+                .is_none_or(|plan| plan.trim().is_empty())
+        {
+            let selected_action = menu.options[menu.selected].action;
+            let mut unavailable = std::collections::BTreeMap::new();
+            menu.options = menu
+                .options
+                .into_iter()
+                .enumerate()
+                .filter_map(|(old, row)| {
+                    if matches!(
+                        row.action,
+                        Action::BlowUp
+                            | Action::Nancy
+                            | Action::Patch
+                            | Action::Grill
+                            | Action::Forge
+                            | Action::Ask
+                            | Action::Prd
+                    ) {
+                        return None;
+                    }
+                    Some((old, row))
+                })
+                .enumerate()
+                .map(|(new, (old, row))| {
+                    if let Some(reason) = menu.unavailable.get(&old) {
+                        unavailable.insert(new, reason.clone());
+                    }
+                    row
+                })
+                .collect();
+            menu.unavailable = unavailable;
+            menu.selected = menu
+                .options
+                .iter()
+                .position(|o| o.action == selected_action)
+                .unwrap_or(0);
+            menu.exit = menu
+                .options
+                .iter()
+                .position(|o| o.action == Action::Leave)
+                .unwrap_or(menu.options.len() - 1);
+            menu.groups = vec![(0, "Recover".into())];
+            menu.trail = None;
+        }
+        menu.hint = "↑/↓ choose · Enter select · q/Esc: back to the room · Ctrl+C: exit Squad\nF7 full details · $ / @ / Ctrl+P / F1: normal prompt; result kept".into();
         self.guided.screen = None;
         self.now_what.menu = Some(menu);
         self.dirty = true;

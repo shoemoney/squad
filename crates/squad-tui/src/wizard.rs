@@ -231,6 +231,16 @@ pub fn render_key_at(
     ]))
     .block(theme.panel_focused("Key: paste it here"))
     .render(field, buffer);
+    let action_y = field.bottom();
+    if action_y < body.bottom() {
+        Paragraph::new(format!(
+            "{:<width$}",
+            "> [Enter] Check this key",
+            width = body.width as usize
+        ))
+        .style(theme.selected())
+        .render(Rect::new(body.x, action_y, body.width, 1), buffer);
+    }
     let mut y = field.bottom() + 1;
     let (symbol, style) = match tone {
         Tone::Problem => ("✗ ", theme.error()),
@@ -284,8 +294,8 @@ pub fn render_scan_consent(theme: &Theme, area: Rect, buffer: &mut Buffer, estim
         ),
         ratatui::text::Line::from(""),
         ratatui::text::Line::from(vec![
-            ratatui::text::Span::styled("Free scan: $0.00", theme.chrome()),
-            ratatui::text::Span::raw(" (Enter/f Check free models) "),
+            ratatui::text::Span::styled("> Free scan: $0.00", theme.selected()),
+            ratatui::text::Span::styled(" (Enter/f Check free models) ", theme.selected()),
             ratatui::text::Span::styled("(no charge)", theme.quiet_chrome()),
         ]),
         ratatui::text::Line::from(""),

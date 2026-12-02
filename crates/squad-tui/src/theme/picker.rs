@@ -82,13 +82,24 @@ impl Picker {
             layout::Rect,
             widgets::{Block, Borders, Clear, Widget},
         };
-        let width = (area.width / 3).max(24).min(area.width);
-        let panel = Rect::new(
-            area.right().saturating_sub(width),
-            area.y + 2.min(area.height),
-            width,
-            area.height.saturating_sub(5),
-        );
+        let side = crate::layout::drawer_width(area.width);
+        let panel = if side > 0 {
+            Rect::new(
+                area.right() - side,
+                area.y + 2.min(area.height),
+                side,
+                area.height.saturating_sub(5),
+            )
+        } else {
+            let height = area.height.saturating_sub(5).min(11);
+            Rect::new(
+                area.x,
+                area.bottom().saturating_sub(height + 3),
+                area.width,
+                height,
+            )
+        };
+        theme.dim_outside(buf, area, panel);
         Clear.render(panel, buf);
         let block = Block::default()
             .borders(Borders::ALL)
@@ -101,7 +112,7 @@ impl Picker {
         if let Some(notice) = &self.notice {
             menu.title.push(notice.clone());
         }
-        menu.hint = "↑/↓ preview\nEnter keep\nEsc restore previous\nF1 help · Ctrl+C exit".into();
+        menu.hint = "↑/↓ preview · Enter keep · Esc restore · F1 help · Ctrl+C exit".into();
         menu.render(inner, buf, theme, false);
     }
 }

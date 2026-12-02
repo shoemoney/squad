@@ -129,7 +129,13 @@ def table(args):
                 fg,bg=bg,fg
             dim=values.get('Muted')
             if dim is None:
-                dim=tuple(math.floor(x*args.dim_factor+.5) for x in fg)
+                # quiet_chrome uses italic with the default foreground, never DIM.
+                # Rule/border DIM is decorative and is not a disabled-text sample.
+                source=(ROOT/'crates/squad-tui/src/theme.rs').read_text()
+                quiet=source.split('pub fn quiet_chrome')[1].split('pub fn rule')[0]
+                assert 'Modifier::DIM' not in quiet, 'Inspect quiet text contrast after style change'
+                assert 'Modifier::ITALIC' in quiet, 'Inspect default quiet text style'
+                dim=fg
             accent=values.get('Accent',fg)
             error=values.get('Error',fg)
             pairs=[(fg,bg),(dim,bg),(bg,fg),(dim,bg),(error,bg),(accent,bg)]

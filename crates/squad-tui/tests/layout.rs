@@ -31,12 +31,22 @@ fn growth_offsets_and_footer() {
                 requested.clamp(2, squad_tui::widgets::input::max_input_rows(40))
             );
             assert_eq!(l.transcript.bottom(), l.input.y);
-            assert_eq!(l.participants.right(), l.divider.x);
-            assert_eq!(l.divider.right(), l.transcript.x);
+            if l.viewport == Viewport::Narrow {
+                assert_eq!(l.participants.height, 1);
+                assert_eq!(l.participants.width, area.width);
+                assert_eq!(l.participants.bottom(), l.transcript.y);
+                assert_eq!(l.divider.width, 0);
+                assert_eq!(l.transcript.width, area.width);
+            } else {
+                assert_eq!(l.participants.right(), l.divider.x);
+                assert_eq!(l.divider.width, 1);
+                assert_eq!(l.divider.right(), l.transcript.x);
+            }
             assert_eq!(l.transcript.right(), area.right());
             assert_eq!(
                 l.status.height
                     + l.spend.height
+                    + u16::from(l.viewport == Viewport::Narrow)
                     + l.transcript.height
                     + l.input.height
                     + l.help.height,
@@ -44,7 +54,14 @@ fn growth_offsets_and_footer() {
             );
             assert_eq!(layout::spend_destination(&l, 40), l.spend);
             let footer = layout::spend_destination(&l, 1);
-            assert_eq!(footer.bottom(), l.participants.bottom());
+            assert_eq!(
+                footer.bottom(),
+                if l.viewport == Viewport::Narrow {
+                    l.spend.bottom()
+                } else {
+                    l.participants.bottom()
+                }
+            );
             assert_eq!(footer.height, 1);
         }
     }

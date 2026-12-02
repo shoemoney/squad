@@ -68,4 +68,13 @@ pub fn terminal_too_small(area: Rect, buffer: &mut Buffer, spend: &str) {
     let rows = rows.min(area.height);
     let top = area.y + (area.height - rows) / 2;
     sentence.render(Rect::new(area.x, top, area.width, rows), buffer);
+    if top + rows < area.bottom() {
+        Paragraph::new(format!(
+            "{:<width$}",
+            "> Resize to continue",
+            width = area.width as usize
+        ))
+        .style(Style::default().add_modifier(Modifier::REVERSED))
+        .render(Rect::new(area.x, top + rows, area.width, 1), buffer);
+    }
 }

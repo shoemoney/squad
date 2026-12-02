@@ -51,7 +51,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     };
     let mut geometry = layout::with_input_rows(area, input_rows);
     if app.theme_picker.is_some() {
-        let panel = (area.width / 3).max(24).min(area.width);
+        let panel = layout::drawer_width(area.width);
         geometry.transcript.width = geometry.transcript.width.saturating_sub(panel);
     }
     app.input_area = geometry.input;
@@ -152,6 +152,14 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         notices.retain(|s| !s.starts_with("Expert mode on"));
     }
     app.status_notices.clone_from(&notices);
+    if let Some(menu) = &app.now_what.menu {
+        app.status_notices.extend(menu.title.iter().cloned());
+        if let Some(reason) = menu.unavailable.get(&menu.selected) {
+            app.status_notices.push(reason.clone());
+        } else if let Some(option) = menu.options.get(menu.selected) {
+            app.status_notices.push(option.description.clone());
+        }
+    }
     let exceptional = notices.first().map(|text| {
         let mut suffix = if notices.len() > 1 {
             format!(" · +{} notices · F7", notices.len() - 1)
@@ -201,7 +209,9 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         .collect::<Vec<_>>();
     let rows = notice.len() as u16;
     geometry.transcript.height = geometry.transcript.height.saturating_sub(rows);
-    geometry.participants.height = geometry.participants.height.saturating_sub(rows);
+    if geometry.viewport == layout::Viewport::Wide {
+        geometry.participants.height = geometry.participants.height.saturating_sub(rows);
+    }
     geometry.divider.height = geometry.divider.height.saturating_sub(rows);
     let notice_area = Rect::new(area.x, geometry.input.y - rows, area.width, rows);
     let compact_start_area = if matches!(app.guided.screen, Some(crate::guided::Screen::Start))
@@ -221,8 +231,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     };
     app.composed
         .set_outcome_width(if app.theme_picker.is_some() {
-            area.width
-                .saturating_sub((area.width / 3).max(24).min(area.width))
+            area.width.saturating_sub(layout::drawer_width(area.width))
         } else {
             area.width
         });
@@ -239,7 +248,9 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         .len()
         .min(if complete_room { 1 } else { 2 }) as u16;
     geometry.transcript.height = geometry.transcript.height.saturating_sub(outcome_rows);
-    geometry.participants.height = geometry.participants.height.saturating_sub(outcome_rows);
+    if geometry.viewport == layout::Viewport::Wide {
+        geometry.participants.height = geometry.participants.height.saturating_sub(outcome_rows);
+    }
     geometry.divider.height = geometry.divider.height.saturating_sub(outcome_rows);
     let outcome_area = Rect::new(
         area.x,
@@ -433,6 +444,24 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         participants_area,
         buffer,
     );
+    if geometry.viewport == layout::Viewport::Narrow && participants_area.height > 0 {
+        use ratatui::widgets::Widget;
+        let summary = format!(
+            "Members · {}",
+            members
+                .iter()
+                .map(|m| m.nick.as_str())
+                .collect::<Vec<_>>()
+                .join(" · ")
+        );
+        ratatui::widgets::Clear.render(participants_area, buffer);
+        buffer.set_string(
+            participants_area.x,
+            participants_area.y,
+            crate::widgets::menu::compact_text(&summary, participants_area.width as usize),
+            theme.quiet_chrome(),
+        );
+    }
     let transcript = crate::widgets::transcript::render(
         &app.composed.transcript,
         top,
@@ -732,21 +761,23 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     } else {
         format!("{prefix}{footer}")
     };
-    let footer = if app.theme_picker.is_some() {
-        String::new()
-    } else if complete_room {
-        completion_hints(
-            app.session
-                .latest_lifecycle()
-                .expect("complete lifecycle")
-                .kind
-                .as_str(),
-            usize::from(geometry.help.width),
-            app.session.transcript.follow,
-        )
-    } else {
-        footer
-    };
+    let footer =
+        if app.theme_picker.is_some() || app.now_what.menu.is_some() || app.guided.screen.is_some()
+        {
+            String::new()
+        } else if complete_room {
+            completion_hints(
+                app.session
+                    .latest_lifecycle()
+                    .expect("complete lifecycle")
+                    .kind
+                    .as_str(),
+                usize::from(geometry.help.width),
+                app.session.transcript.follow,
+            )
+        } else {
+            footer
+        };
     Paragraph::new(footer.trim_end_matches([' ', '·']))
         .style(theme.quiet_chrome())
         .render(geometry.help, frame.buffer_mut());
@@ -842,9 +873,10 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         let content = if ping {
             text.lines()
                 .map(|line| {
-                    line.chars()
-                        .take(usize::from(area.width.saturating_sub(2)))
-                        .collect::<String>()
+                    crate::widgets::menu::compact_text(
+                        line,
+                        usize::from(area.width.saturating_sub(2)),
+                    )
                 })
                 .collect::<Vec<_>>()
                 .join("\n")
