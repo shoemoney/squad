@@ -2,11 +2,11 @@
 source: crates/squad-tui/tests/now_what.rs
 expression: text
 ---
-🏆  Debate complete! member0 is your winner.                                                                                                 
+🏆  Debate complete! Member0 is your winner.                                                                                                 
+0 findings remain · 0 fixed                                                                                                                 
 Saved to shoe-marketplace-plan.md                                                                                                           
-Saved so far: nothing yet                                                                                                                   
 Now what?                                                                                                                                   
-Suggested path: Plan → Attack → Patch → Write the PRD                                                                                       
+[Tournament] → Blow it up → Patch → Negative Nancy → PRD                                                                                    
                                                                                                                                             
 Keep going                                                                                                                                  
 > 1. [b] 💣  Blow it up · quote at start: Everyone attacks the plan; keep the holes that survive                                             
@@ -18,8 +18,9 @@ Keep going
   7. [a] ?  Ask the champion · quote at start: One-on-one chat about the plan                                                               
                                                                                                                                             
 Finish                                                                                                                                      
-  8. [w] ▤  Write the PRD · quote at start: Turn everything so far into a build spec and save it                                            
-  9. [q] →  I'm leaving with my winner as is                                                                                                
+  8. [w] ▤  Write the PRD (build spec) · quote at start: Turn everything so far into a build spec and save it                               
+  9. [v] ▤  Read the result: Open the saved report                                                                                          
+  -. [q] →  Back to the room                                                                                                                
                                                                                                                                             
                                                                                                                                             
                                                                                                                                             
@@ -41,6 +42,5 @@ Finish
                                                                                                                                             
                                                                                                                                             
                                                                                                                                             
-                                                                                                                                            
-↑/↓ j/k · number/letter · Enter · Esc leave                                                                                                 
-$ / @ / F1 / palette: normal prompt; result kept
+↑/↓ choose · Enter select · q/Esc: back to the room · Ctrl+C: exit Squad                                                                    
+Ctrl+P palette · $ modes / @ model / F1 help: normal prompt; result kept

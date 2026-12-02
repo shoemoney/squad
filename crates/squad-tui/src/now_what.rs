@@ -16,6 +16,7 @@ use std::{
     Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize,
 )]
 pub enum Action {
+    Read,
     BlowUp,
     Nancy,
     Grill,
@@ -34,6 +35,7 @@ pub enum Action {
 impl Action {
     pub fn icon(self) -> &'static str {
         match self {
+            Self::Read => "▤",
             Self::BlowUp => "💣",
             Self::Nancy => "!",
             Self::Grill => "♨",
@@ -101,6 +103,8 @@ pub struct NowWhat {
     pub pending_request: Option<Request>,
     pub confirmation: Option<Action>,
     pub saving: bool,
+    pub reading: bool,
+    pub read_scroll: u16,
     pub return_to_start: bool,
     pub pending_reply: Option<(MessageId, EventId)>,
     pub retry_save: Option<(ContestId, SaveJob)>,
@@ -123,17 +127,26 @@ fn row(
         label: label.into(),
         compact_label: Some(
             match action {
+                Action::Read => "Read the result",
                 Action::BlowUp => "low it up",
                 Action::Nancy => "ancy",
                 Action::Patch => "atch",
                 Action::Grill => "rill",
                 Action::Forge => "orge",
                 Action::Prd => "rite PRD",
-                Action::Rematch => "ematch",
+                Action::Rematch => {
+                    if label == "Blow it up again" {
+                        "Blow it up again"
+                    } else if label == "Retry" {
+                        "Retry"
+                    } else {
+                        "ematch"
+                    }
+                }
                 Action::Ask => "sk",
                 Action::Models => "odels",
                 Action::Save => "ave",
-                Action::Leave => "uit",
+                Action::Leave => "Back to the room",
                 Action::Back => "back",
                 Action::WithoutSmallest => "Run without the smallest model",
                 Action::UseSummary => "Use an extractive summary",
@@ -144,6 +157,18 @@ fn row(
         price,
         action,
     }
+}
+fn display_member(nick: &str) -> String {
+    nick.split('_')
+        .map(|word| {
+            let mut chars = word.chars();
+            chars
+                .next()
+                .map(|c| c.to_uppercase().collect::<String>() + chars.as_str())
+                .unwrap_or_default()
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 /// Catalog-based preview, not a reservation. Normal core admission supplies the hard bound.
 pub fn price_preview(app: &App, action: Action, bytes: usize) -> String {
@@ -748,17 +773,28 @@ impl App {
                 },
                 result.status.label()
             )
+        } else if good && result.kind == ContestKind::NegativeNancy {
+            "Negative Nancy revised and tested the plan".into()
+        } else if good && result.kind == ContestKind::BlowItUp {
+            "Blow it up tested the plan".into()
         } else {
             match (result.kind, result.champion.as_deref(), good) {
                 (ContestKind::Tournament, Some(n), true) => {
-                    format!("🏆 Congratulations! {n} is your champion.")
+                    format!(
+                        "🏆 Congratulations! {} is your champion.",
+                        display_member(n)
+                    )
                 }
                 (ContestKind::Debate, Some(n), true) => {
-                    format!("🏆 Debate complete! {n} is your winner.")
+                    format!("🏆 Debate complete! {} is your winner.", display_member(n))
                 }
                 (_, _, _) => format!(
                     "{} · {}",
-                    squad_protocol::human::label(&result.kind),
+                    if result.kind == ContestKind::BassAckwardsPrd {
+                        "Build spec".into()
+                    } else {
+                        squad_protocol::human::label(&result.kind)
+                    },
                     result.status.label()
                 ),
             }
@@ -771,11 +807,46 @@ impl App {
                 saved.path.file_name().unwrap_or_default().to_string_lossy()
             )
         } else if result.can_save {
-            "No saved result yet · [s] save · [q] leave".into()
+            "No saved result yet. Choose Save what exists to retry.".into()
         } else {
             "No result produced · retry, change models or leave".into()
         };
-        let mut title = vec![headline, save_line];
+        let mut title = vec![headline];
+        if let Some(finished) =
+            self.session
+                .contests
+                .get(&result.id)
+                .and_then(|view| match &view.state {
+                    Some(ContestState::NegativeNancy(state)) => state.finished.as_ref(),
+                    _ => None,
+                })
+        {
+            let remaining = finished.surviving_reasons.len();
+            title.push(format!(
+                "{remaining} failure reasons remain. {}",
+                if remaining > 0 {
+                    "Review the findings before using the revised plan."
+                } else {
+                    "The revision addressed every recorded reason."
+                }
+            ));
+        } else if let Some(chain) = &result.chain {
+            let remaining = chain.surviving();
+            title.push(format!(
+                "{remaining} findings remain · {} fixed{}",
+                chain.fixed(),
+                if remaining > 0 {
+                    ". Review before using the plan."
+                } else {
+                    ""
+                }
+            ));
+        } else if result.findings.is_some() {
+            title.push("Findings remain. Review before using the plan.".into());
+        } else if good {
+            title.push("Result ready · no unresolved findings recorded.".into());
+        }
+        title.push(save_line);
         if !good
             && let Some(state) = self
                 .session
@@ -784,7 +855,14 @@ impl App {
                 .and_then(|v| v.state.as_ref())
             && let Some(lines) = crate::widgets::contest_status::terminal_lines(state)
         {
-            title.extend(lines.into_iter().skip(1));
+            // This decision screen owns its controls; the room card's controls do not apply here.
+            title.extend(
+                lines
+                    .into_iter()
+                    .skip(1)
+                    .take(1)
+                    .map(|line| line.chars().take(120).collect::<String>()),
+            );
             if !self.input.text().is_empty() {
                 let draft = self
                     .input
@@ -797,9 +875,6 @@ impl App {
                     .collect::<String>();
                 title.push(format!("> {draft}"));
             }
-        }
-        if let Some(chain) = &result.chain {
-            title.push(chain.summary());
         }
         title.push("Now what?".into());
         if let Some(error) = &result.error {
@@ -844,6 +919,10 @@ impl App {
                 Action::Forge,
             ),
         ] {
+            // A rematch repeats the same attack input; a new attack uses the current plan.
+            if action == Action::BlowUp && result.kind == ContestKind::BlowItUp {
+                continue;
+            }
             options.push(row(key, label, description, price(action), action));
         }
         let retry = if !good {
@@ -856,7 +935,13 @@ impl App {
         };
         options.push(row(
             'r',
-            if good { "Rematch" } else { "Retry" },
+            if !good {
+                "Retry"
+            } else if result.kind == ContestKind::BlowItUp {
+                "Blow it up again"
+            } else {
+                "Rematch"
+            },
             "Same prompt, same models, run it again",
             price(retry),
             retry,
@@ -896,37 +981,13 @@ impl App {
             if is_prd {
                 "Revise the PRD"
             } else {
-                "Write the PRD"
+                "Write the PRD (build spec)"
             },
             "Turn everything so far into a build spec and save it",
             price(Action::Prd),
             Action::Prd,
         ));
-        options.push(row(
-            'q',
-            if good && result.action == Some(Action::Patch) {
-                "I'm leaving with my patched plan"
-            } else if good && result.action == Some(Action::Ask) {
-                "I'm leaving with my champion's reply"
-            } else if good
-                && result.champion.is_some()
-                && matches!(result.kind, ContestKind::Tournament | ContestKind::Debate)
-            {
-                "I'm leaving with my winner as is"
-            } else if good
-                && (result.kind == ContestKind::BlowItUp
-                    || result.kind.as_str() == "negative_nancy")
-            {
-                "I'm leaving with my findings as is"
-            } else if good {
-                "I'm leaving with my result as is"
-            } else {
-                "Leave with what exists"
-            },
-            "",
-            None,
-            Action::Leave,
-        ));
+        options.push(row('q', "Back to the room", "", None, Action::Leave));
         if is_prd {
             let index = options
                 .iter()
@@ -935,26 +996,49 @@ impl App {
             let revise = options.remove(index);
             options.insert(options.len().min(2), revise);
         }
-        let exit = options.len() - 1;
         let finish = if is_prd {
-            exit
+            options.len() - 1
         } else {
             options
                 .iter()
                 .position(|o| o.action == Action::Prd)
                 .expect("PRD option")
         };
-        let recommended = if result.action == Some(Action::Patch) {
+        let remaining = result
+            .chain
+            .as_ref()
+            .map(|c| c.surviving())
+            .unwrap_or(usize::from(result.findings.is_some()));
+        let recommended = if !good {
+            retry
+        } else if remaining > 0 {
+            Action::Patch
+        } else if result.action == Some(Action::Patch) {
+            Action::Nancy
+        } else if result.kind == ContestKind::NegativeNancy {
             Action::Prd
         } else if is_prd {
-            Action::BlowUp
-        } else if result.findings.is_some() && options.iter().any(|o| o.action == Action::Patch) {
-            Action::Patch
-        } else if good {
-            Action::BlowUp
+            Action::Leave
+        } else if result.kind == ContestKind::BlowItUp {
+            Action::Nancy
         } else {
-            retry
+            Action::BlowUp
         };
+        // Reading is local and never needs admission or a provider.
+        if result.saved.is_some() {
+            options.insert(
+                options.len() - 1,
+                row(
+                    'v',
+                    "Read the result",
+                    "Open the saved report",
+                    None,
+                    Action::Read,
+                ),
+            );
+        }
+        let exit = options.len() - 1;
+        let finish = if is_prd { exit } else { finish };
         let selected = options
             .iter()
             .position(|o| o.action == recommended)
@@ -966,21 +1050,34 @@ impl App {
             .iter()
             .map(|row| (row.key, row.action.icon().to_owned()))
             .collect();
-        menu.trail = Some(format!(
-            "Suggested path: {}",
-            if !good {
-                "Recover → Review result → Write the PRD"
-            } else if is_prd {
-                "PRD → Attack → Revise the PRD"
-            } else {
-                match menu.options[selected].action {
-                    Action::Prd => "Patched plan → Write the PRD",
-                    Action::Patch => "Findings → Patch → Write the PRD",
-                    Action::BlowUp => "Plan → Attack → Patch → Write the PRD",
-                    _ => "Review result → Rematch → Write the PRD",
-                }
-            }
-        ));
+        let current = if is_prd {
+            4
+        } else if result.action == Some(Action::Patch) {
+            2
+        } else if result.kind == ContestKind::NegativeNancy {
+            3
+        } else if result.kind == ContestKind::BlowItUp {
+            1
+        } else {
+            0
+        };
+        menu.trail = Some(
+            ["Tournament", "Blow it up", "Patch", "Negative Nancy", "PRD"]
+                .iter()
+                .enumerate()
+                .map(|(i, name)| {
+                    if i == current {
+                        format!("[{name}]")
+                    } else {
+                        (*name).into()
+                    }
+                })
+                .collect::<Vec<_>>()
+                .join(" → "),
+        );
+        if !good {
+            menu.trail = Some("Suggested path: Recover → Review result → Write the PRD".into());
+        }
         menu.selected = selected;
         for (index, option) in menu.options.iter().enumerate() {
             if self.now_what.saving && option.action != Action::Leave {
@@ -991,7 +1088,10 @@ impl App {
                 );
                 continue;
             }
-            if matches!(option.action, Action::Leave | Action::Models | Action::Save) {
+            if matches!(
+                option.action,
+                Action::Leave | Action::Models | Action::Save | Action::Read
+            ) {
                 continue;
             }
             if option.action == Action::Rematch {
@@ -1007,7 +1107,7 @@ impl App {
                 menu.unavailable.insert(index, reason.clone());
             }
         }
-        menu.hint="↑/↓ j/k · number/letter · Enter · Esc leave\n$ / @ / F1 / palette: normal prompt; result kept".into();
+        menu.hint="↑/↓ choose · Enter select · q/Esc: back to the room · Ctrl+C: exit Squad\nCtrl+P palette · $ modes / @ model / F1 help: normal prompt; result kept".into();
         self.guided.screen = None;
         self.now_what.menu = Some(menu);
         self.dirty = true;
@@ -1023,6 +1123,31 @@ impl App {
             return false;
         };
         if key.kind == KeyEventKind::Release {
+            return true;
+        }
+        if self.now_what.reading {
+            match key.code {
+                KeyCode::Esc | KeyCode::Char('v') => self.now_what.reading = false,
+                KeyCode::Char('q') => {
+                    self.now_what.reading = false;
+                    self.choose_now_what(Action::Leave);
+                }
+                KeyCode::Down | KeyCode::Char('j') => {
+                    self.now_what.read_scroll = self.now_what.read_scroll.saturating_add(1)
+                }
+                KeyCode::Up | KeyCode::Char('k') => {
+                    self.now_what.read_scroll = self.now_what.read_scroll.saturating_sub(1)
+                }
+                KeyCode::PageDown => {
+                    self.now_what.read_scroll = self.now_what.read_scroll.saturating_add(16)
+                }
+                KeyCode::PageUp => {
+                    self.now_what.read_scroll = self.now_what.read_scroll.saturating_sub(16)
+                }
+                _ if key.modifiers.is_empty() => {}
+                _ => return false,
+            }
+            self.dirty = true;
             return true;
         }
         if matches!(key.code, KeyCode::Char('$' | '@' | '/') | KeyCode::F(1))
@@ -1051,6 +1176,12 @@ impl App {
         }
     }
     pub(crate) fn choose_now_what(&mut self, action: Action) {
+        if action == Action::Read {
+            self.now_what.reading = true;
+            self.now_what.read_scroll = 0;
+            self.dirty = true;
+            return;
+        }
         if action == Action::WithoutSmallest || action == Action::UseSummary {
             self.change_followup_input(action == Action::UseSummary);
             return;
@@ -1086,8 +1217,9 @@ impl App {
             return;
         }
         if self.now_what.saving {
-            self.notice =
-                Some("Saving result… wait for the saved files · Esc leave · $ prompt".into());
+            self.notice = Some(
+                "Saving result… wait for the saved files · Esc: back to the room · $ prompt".into(),
+            );
             self.dirty = true;
             return;
         }
@@ -1122,7 +1254,7 @@ impl App {
                 .is_some_and(|r| r.saved.is_none())
         {
             self.now_what.result.as_mut().unwrap().error =
-                Some("Save this result first: [s] retry saving · [q] leave".into());
+                Some("Save this result first: [s] retry saving · [q] back to the room".into());
             self.rebuild_now_what();
             return;
         }
@@ -1182,7 +1314,7 @@ impl App {
                                     } else {
                                         format!(
                                             "{}'s final plan",
-                                            r.champion.as_deref().unwrap_or("the saved author")
+                                            display_member(r.champion.as_deref().unwrap_or("the saved author"))
                                         )
                                     };
                                     let words = if content.plan.is_empty() {
@@ -1232,6 +1364,9 @@ impl App {
                 ],
                 1,
             ));
+            self.now_what.menu.as_mut().unwrap().hint =
+                "Enter: continue to admission · q/Esc: back to the result · Ctrl+C: exit Squad"
+                    .into();
             self.now_what.menu.as_mut().unwrap().options[0].compact_label =
                 Some("Continue to admission".into());
             self.dirty = true;

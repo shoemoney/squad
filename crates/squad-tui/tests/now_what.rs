@@ -434,7 +434,7 @@ fn a_long_failed_plan_cannot_push_the_menu_and_exit_off_screen() {
         .iter()
         .map(|c| c.symbol())
         .collect::<String>();
-    assert!(text.contains("[q] →  Leave with what exists"));
+    assert!(text.contains("[q] →  Back to the room"));
     assert!(text.contains("Suggested path: Recover"));
     assert!(text.contains("normal prompt; result kept"));
 }
@@ -752,9 +752,9 @@ fn startup_shows_catalog_price_before_enter_and_keeps_normal_admission() {
             .collect::<String>();
         assert!(
             text.contains(if free {
-                "Who takes part in $tournament? · free"
+                "Who takes part in tournament? · free"
             } else {
-                "Who takes part in $tournament? · ~$"
+                "Who takes part in tournament? · ~$"
             }),
             "{text}"
         );
@@ -808,7 +808,7 @@ fn oversized_plan_keeps_choices_and_recovery_changes_input_before_retry() {
     let menu = app.now_what.menu.as_ref().unwrap();
     assert_eq!(
         menu.options.iter().map(|o| o.key).collect::<Vec<_>>(),
-        ['b', 'n', 'p', 'g', 'f', 'r', 'a', 'w', 'q']
+        ['b', 'n', 'p', 'g', 'f', 'r', 'a', 'w', 'v', 'q']
     );
     assert!(menu.unavailable[&0].contains("context"));
     let area = Rect::new(0, 0, 80, 24);
@@ -1126,7 +1126,7 @@ fn icons_and_expert_choices_preserve_unavailable_style_and_reason() {
             text.contains("Unavailable: No surviving findings"),
             "{text}"
         );
-        assert!(text.contains("Esc leave"), "{text}");
+        assert!(text.contains("q/Esc: back to the room"), "{text}");
     }
 }
 
@@ -1151,4 +1151,140 @@ fn restored_result_keeps_startup_choices_from_covering_its_keys() {
     app.handle(key(KeyCode::Char('q')), std::time::Duration::ZERO);
     assert!(app.now_what.menu.is_none());
     assert_eq!(app.guided.screen, Some(squad_tui::guided::Screen::Start));
+}
+
+#[test]
+fn every_result_kind_has_identical_visible_actions_in_both_forms_at_both_sizes() {
+    let kinds = [
+        ContestKind::Tune,
+        ContestKind::BassAckwardsPrd,
+        ContestKind::Forge,
+        ContestKind::Forecast,
+        ContestKind::Decide,
+        ContestKind::Negotiate,
+        ContestKind::BlowItUp,
+        ContestKind::NegativeNancy,
+        ContestKind::Readback,
+        ContestKind::Debugging,
+        ContestKind::Trace,
+        ContestKind::Rank,
+        ContestKind::Debate,
+        ContestKind::Tournament,
+        ContestKind::Grill,
+        ContestKind::Census,
+        ContestKind::Crosscheck,
+        ContestKind::Survey,
+        ContestKind::Probe,
+    ];
+    for kind in kinds {
+        for status in [
+            LifecycleStatus::Complete,
+            LifecycleStatus::CompleteWithOpenItems,
+            LifecycleStatus::Failed,
+            LifecycleStatus::Cancelled,
+            LifecycleStatus::Stopped,
+        ] {
+            for (width, height) in [(80, 24), (140, 42)] {
+                let mut app = app();
+                let mut result = plan(kind, status);
+                saved_followups::attach(&mut app, &mut result);
+                app.now_what.result = Some(result);
+                app.rebuild_now_what();
+                let expected: std::collections::BTreeSet<char> = app
+                    .now_what
+                    .menu
+                    .as_ref()
+                    .unwrap()
+                    .options
+                    .iter()
+                    .map(|o| o.key)
+                    .collect();
+                let mut forms = vec![];
+                for expert in [false, true] {
+                    app.guided.enabled = !expert;
+                    let mut term =
+                        ratatui::Terminal::new(ratatui::backend::TestBackend::new(width, height))
+                            .unwrap();
+                    term.draw(|f| squad_tui::ui::render(&mut app, f, std::time::Duration::ZERO))
+                        .unwrap();
+                    let text = term
+                        .backend()
+                        .buffer()
+                        .content
+                        .chunks(width as usize)
+                        .map(|row| row.iter().map(|c| c.symbol()).collect::<String>())
+                        .collect::<Vec<_>>()
+                        .join("\n");
+                    let visible: std::collections::BTreeSet<char> = expected
+                        .iter()
+                        .copied()
+                        .filter(|key| text.contains(&format!("[{key}]")))
+                        .collect();
+                    assert_eq!(
+                        visible, expected,
+                        "{kind:?} {status:?} {width} expert={expert}\n{text}"
+                    );
+                    assert_eq!(text.matches("Ctrl+C: exit Squad").count(), 1, "{text}");
+                    assert!(
+                        !text.contains("Working") && !text.contains("/export"),
+                        "{text}"
+                    );
+                    forms.push(visible);
+                }
+                assert_eq!(forms[0], forms[1]);
+            }
+        }
+    }
+}
+
+#[test]
+fn suggested_path_follows_findings_then_patch_nancy_and_build_spec() {
+    for (kind, action, remaining, suggested) in [
+        (ContestKind::Tournament, None, false, Action::BlowUp),
+        (ContestKind::BlowItUp, None, true, Action::Patch),
+        (ContestKind::NegativeNancy, None, true, Action::Patch),
+        (
+            ContestKind::Tournament,
+            Some(Action::Patch),
+            false,
+            Action::Nancy,
+        ),
+        (ContestKind::NegativeNancy, None, false, Action::Prd),
+    ] {
+        let mut app = app();
+        let mut result = plan(kind, LifecycleStatus::Complete);
+        result.action = action;
+        if remaining {
+            result.findings = Some("A missing bound".into());
+        }
+        app.now_what.result = Some(result);
+        app.rebuild_now_what();
+        let menu = app.now_what.menu.as_ref().unwrap();
+        assert_eq!(menu.options[menu.selected].action, suggested);
+        assert!(menu.trail.as_ref().unwrap().contains("Negative Nancy"));
+        if kind == ContestKind::BlowItUp {
+            assert!(!menu.options.iter().any(|o| o.action == Action::BlowUp));
+            assert!(menu.options.iter().any(|o| o.label == "Blow it up again"));
+        }
+    }
+}
+
+#[test]
+fn read_result_is_local_scrollable_and_returns_without_losing_choices() {
+    let mut app = app();
+    app.now_what.result = Some(plan(ContestKind::NegativeNancy, LifecycleStatus::Complete));
+    app.rebuild_now_what();
+    app.handle(key(KeyCode::Char('v')), std::time::Duration::ZERO);
+    let selected = app.now_what.menu.as_ref().unwrap().selected;
+    assert_eq!(
+        app.now_what.menu.as_ref().unwrap().options[selected].action,
+        Action::Read
+    );
+    assert!(app.now_what.reading);
+    assert!(app.now_what.pending_request.is_none());
+    app.handle(key(KeyCode::Down), std::time::Duration::ZERO);
+    assert_eq!(app.now_what.read_scroll, 1);
+    app.handle(key(KeyCode::Esc), std::time::Duration::ZERO);
+    assert!(!app.now_what.reading);
+    assert_eq!(app.now_what.menu.as_ref().unwrap().selected, selected);
 }

@@ -3351,29 +3351,40 @@ impl RoomPort for FakeRoom {
 
 impl Session {
     pub fn provider_wait_hint(&self, now: DateTime) -> Option<String> {
+        // Terminal contests may receive their final presence update after their result.
+        // Their stale clocks must never advertise work that has already finished.
+        let running = |id: &WorkId| {
+            self.work_states
+                .get(id)
+                .and_then(|(_, work)| work.contest_id)
+                .and_then(|id| self.contest_lifecycle(id))
+                .is_none_or(|lifecycle| !lifecycle.status.is_terminal())
+        };
         // Only active starts are retained, so a frame never scans historical work.
-        let since = self
-            .work_started
-            .values()
-            .chain(
-                self.snapshot
-                    .participants
-                    .iter()
-                    .filter(|presence| {
-                        matches!(
-                            presence.status,
-                            PresenceStatus::Thinking | PresenceStatus::Streaming
-                        )
-                    })
-                    .filter_map(|presence| {
-                        presence
-                            .work_id
-                            .map(|id| self.work_started.get(&id).unwrap_or(&presence.observed_at))
-                    }),
-            )
-            .min()?;
+        let since =
+            self.work_started
+                .iter()
+                .filter(|(id, _)| running(id))
+                .map(|(_, at)| at)
+                .chain(
+                    self.snapshot
+                        .participants
+                        .iter()
+                        .filter(|presence| {
+                            matches!(
+                                presence.status,
+                                PresenceStatus::Thinking | PresenceStatus::Streaming
+                            )
+                        })
+                        .filter_map(|presence| {
+                            presence.work_id.filter(|id| running(id)).map(|id| {
+                                self.work_started.get(&id).unwrap_or(&presence.observed_at)
+                            })
+                        }),
+                )
+                .min()?;
         let elapsed = now.signed_duration_since(*since).num_seconds().max(0);
-        let active = |id: &&WorkId| self.work_started.contains_key(id);
+        let active = |id: &&WorkId| self.work_started.contains_key(id) && running(id);
         let limits = self
             .provider_limits
             .iter()

@@ -1,10 +1,6 @@
 use super::*;
-fn saved_result_screen(screen: &str, expert: bool) -> bool {
-    if expert {
-        screen.contains("Saved ·")
-    } else {
-        screen.contains("Saved to")
-    }
+fn saved_result_screen(screen: &str, _expert: bool) -> bool {
+    screen.contains("Saved to") && screen.contains("[v]")
 }
 fn environment(url: &str) -> Vec<(&str, &str)> {
     vec![
@@ -187,8 +183,10 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
         pty.send(b"n");
         pty.wait_for("Nancy admitted or estimated", |s| {
             s.contains("Continue to admission")
-                || s.lines()
-                    .any(|line| line.to_lowercase().starts_with("negative nancy ·"))
+                || s.lines().any(|line| {
+                    line.to_lowercase()
+                        .starts_with("negative nancy revised and tested")
+                })
         });
         if pty.contents().contains("Continue to admission") {
             pty.send(b"y");

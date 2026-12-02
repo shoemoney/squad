@@ -18,6 +18,7 @@ import threading
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
+TARGET = Path(os.environ.get('CARGO_TARGET_DIR', ROOT/'target'))
 KEY = 'evidence-synthetic-key'
 BAD_KEY = 'bad-fixture-key'
 ENV = {'PATH': '/usr/local/bin:/usr/bin:/bin', 'DISPLAY': ':1', 'LANG': 'C.UTF-8'}
@@ -55,7 +56,7 @@ class Provider:
         self.delay = .35
         self.requests = []
         self.log = open(temp / 'fixture-exports', 'w+')
-        self.proc = sp.Popen([ROOT/'target/debug/examples/mock_openrouter', '--scenario', 'wizard-paid'],
+        self.proc = sp.Popen([TARGET/'debug/examples/mock_openrouter', '--scenario', 'wizard-paid'],
                              stdout=self.log, env={'PATH': ENV['PATH']})
         end = time.monotonic()+15
         while time.monotonic() < end:
@@ -113,8 +114,8 @@ class Provider:
                 elif owner.mode == 'catalog-rejected' and self.path == '/test-catalog/catalog.json':
                     data = b'{"schema_version":999,"models":{}}'
                 elif self.path.endswith('/key'):
-                    data = json.dumps({'data': {'label': 'Offline fixture', 'is_free_tier': owner.mode not in ('paid', 'paid-only'),
-                                               'limit_remaining': 100 if owner.mode in ('paid', 'paid-only') else 0}}).encode()
+                    data = json.dumps({'data': {'label': 'Offline fixture', 'is_free_tier': owner.mode not in ('paid', 'paid-only', 'guided-paid'),
+                                               'limit_remaining': 100 if owner.mode in ('paid', 'paid-only', 'guided-paid') else 0}}).encode()
                 else:
                     connection = http.client.HTTPConnection('127.0.0.1', owner.backend, timeout=60)
                     upstream = {'/test-catalog/models':'/api/v1/models','/test-catalog/catalog.json':'/api/v1/catalog.json'}.get(self.path,self.path)
@@ -134,6 +135,13 @@ class Provider:
                                 catalog['data'].append({'context_length':1000000,
                                     'top_provider':{'max_completion_tokens':65536}, **model_data})
                         data = json.dumps(catalog).encode()
+                # BEGIN guided-r1 synthetic paid catalog (never a real provider)
+                if owner.mode == 'guided-paid' and self.path.endswith('/models') and status == 200:
+                    catalog = json.loads(data)
+                    for model_data in catalog['data']:
+                        model_data['pricing'] = {'prompt':'0.000001', 'completion':'0.000002'}
+                    data = json.dumps(catalog).encode()
+                # END guided-r1 synthetic paid catalog
                 if self.path.endswith('/chat/completions') and not ping and status == 200:
                     # The upstream fixture's ordinary chat routing marker embeds its slug.
                     # Supply a natural fixture reply, without changing any structured mode answer.
@@ -169,7 +177,7 @@ class Provider:
         self.proc.terminate()
         self.proc.wait(timeout=10)
         self.log.seek(0); self.log.truncate()
-        self.proc = sp.Popen([ROOT/'target/debug/examples/mock_openrouter', '--scenario', scenario], stdout=self.log, env={'PATH': ENV['PATH']})
+        self.proc = sp.Popen([TARGET/'debug/examples/mock_openrouter', '--scenario', scenario], stdout=self.log, env={'PATH': ENV['PATH']})
         end = time.monotonic()+15
         while time.monotonic() < end:
             self.log.seek(0)
@@ -290,9 +298,13 @@ class Capture:
                'COLORTERM': 'truecolor', 'SQUAD_THEME': theme, 'OPENROUTER_BASE_URL': self.provider.url,
                'SQUAD_TEST_CATALOG_MODELS_URL': self.provider.url.removesuffix('/api/v1/')+'/test-catalog/models',
                'SQUAD_TEST_CATALOG_HINTS_URL': self.provider.url.removesuffix('/api/v1/')+'/test-catalog/catalog.json'}
+        # BEGIN guided-r1 admission settings: synthetic loopback calls only.
+        if self.provider.mode == 'guided-paid':
+            env.update(SQUAD_DEBATE_CONFIRM_USD='0', SQUAD_DAILY_MAX_USD='200')
+        # END guided-r1 admission settings
         if theme == 'mono': env['NO_COLOR'] = '1'
         command = ['env', '-i']+[f'{k}={v}' for k,v in env.items()]+[
-            str(ROOT/'target/debug/squad'), '--env-file', str(self.state/'settings.conf'),
+            str(TARGET/'debug/squad'), '--env-file', str(self.state/'settings.conf'),
             '--data-dir', str(self.state/'data'), *flags]
         if doctor: command += ['doctor', '--online']
         # Keep the final real pane after exit. Shell never echoes pasted keys.
@@ -598,12 +610,15 @@ def guided_matrix(c, size, theme):
     c.send('C-g'); c.wait(lambda t: '[p]atch' in t, stable=True)
     c.shot('23-expert-attack-result')
     c.send('n')
-    c.wait(lambda t: 'Continue to admission' in t or ('negative nancy' in t.lower() and '[q]uit' in t), timeout=90)
+    c.wait(lambda t: 'Continue to admission' in t or ('negative nancy' in t.lower() and '[q]Back to the room' in t), timeout=90)
     if 'Continue to admission' in c.pane(): c.send('y')
-    c.wait(lambda t: 'negative nancy' in t.lower() and '[q]uit' in t and 'Saved ·' in t, timeout=90, stable=True)
+    c.wait(lambda t: 'negative nancy' in t.lower() and '[q]Back to the room' in t and 'Saved to' in t, timeout=90, stable=True)
     c.shot('23-expert-nancy-result')
     c.send('C-g'); c.wait(lambda t: 'Now what?' in t and '-nancy.md' in t, stable=True)
     c.shot('23-guided-nancy-result')
+    c.send('v'); c.wait(lambda t: 'v/Esc: result menu' in t, stable=True)
+    c.shot('r1-read-result'); c.send('Escape')
+    c.wait(lambda t: 'Now what?' in t, stable=True)
     c.send('p')
     c.wait(lambda t: 'Continue to admission' in t or 'Champion patched the plan' in t, timeout=90)
     if 'Continue to admission' in c.pane(): c.send('y')
@@ -620,7 +635,7 @@ def guided_matrix(c, size, theme):
     c.send('g'); c.wait(lambda t: 'Using:' in t and 'Continue to admission' in t, stable=True)
     c.send('y'); c.wait(lambda t: 'Now what?' in t and '-grilled.md' in t, timeout=90, stable=True)
     c.shot('26-guided-grill-result')
-    c.send('C-g'); c.wait(lambda t: '[w]rite PRD' in t and 'Saved ·' in t, stable=True)
+    c.send('C-g'); c.wait(lambda t: '[w]rite PRD' in t and 'Saved to' in t, stable=True)
     c.shot('26-expert-grill-result')
     c.send('C-g'); c.wait(lambda t: 'Now what?' in t and '-grilled.md' in t, stable=True)
     c.send('w'); c.wait(lambda t: 'Using:' in t and 'Continue to admission' in t, stable=True)
@@ -628,6 +643,58 @@ def guided_matrix(c, size, theme):
     c.send('Escape'); c.wait(lambda t: 'Now what?' in t and '-grilled.md' in t, stable=True)
     c.send('q'); c.wait(lambda t: 'Switch to expert mode?' in t, stable=True)
     c.send('n'); c.wait(lambda t: 'What are you here to do?' in t, stable=True)
+# BEGIN guided-r1 result evidence: keep this block independent of startup edits.
+def guided_r1_results(c, size, theme):
+    """Real provider-fixture outcomes, including priced admission and local save failure."""
+    if theme != 'dark':
+        return
+    def begin(question='Design a bounded offline marketplace'):
+        c.wait(lambda t: 'What are you here to do?' in t)
+        c.send('p'); c.wait(lambda t: 'Compete to choose the best plan' in t)
+        c.shot('r1-priced-options' if c.provider.mode == 'guided-paid' else 'r1-recovery-options')
+        c.send('Enter'); c.wait(lambda t: 'Type below' in t)
+        c.send(literal=question); c.send('Enter')
+        c.wait(lambda t: 'Who takes part' in t); c.send('Enter')
+    c.provider.mode = 'guided-paid'
+    c.launch(size, theme); c.key_step(); c.submit(paid=True, consent='r1-paid-scan-approval'); c.picker()
+    untick_all(c); tick_rows(c, [0, 1, 2]); c.send('Enter'); c.room()
+    begin()
+    c.wait(lambda t: 'Y Confirm' in t or 'Y: confirm' in t or 'Y: Confirm' in t, timeout=45, stable=True)
+    c.shot('r1-paid-contest-approval'); c.send('y')
+    c.wait(lambda t: 'Now what?' in t and 'Saved to' in t, timeout=90, stable=True)
+    c.shot('r1-paid-tournament-result')
+    c.send('b'); c.wait(lambda t: 'Continue to admission' in t, stable=True)
+    c.shot('r1-paid-followup-price'); c.send('y')
+    c.wait(lambda t: 'Y Confirm' in t or 'Y: confirm' in t or 'Y: Confirm' in t, timeout=45, stable=True)
+    c.shot('r1-paid-followup-approval'); c.send('n')
+    c.wait(lambda t: ('Cancelled' in t or 'cancelled' in t) and ('[q]' in t or 'Enter' in t), timeout=45, stable=True)
+    c.shot('r1-guided-cancelled')
+    # Fail through the real provider adapter; no contest-state injection.
+    c.bootstrap(size, theme); c.provider.fixture('malformed'); begin()
+    c.wait(lambda t: 'Now what?' in t and ('Failed' in t or 'Stopped' in t), timeout=120, stable=True)
+    c.shot('r1-guided-failed')
+    c.provider.fixture('wizard-paid')
+    # A one-member participant list is refused by tournament admission.
+    c.bootstrap(size, theme)
+    c.send('p'); c.wait(lambda t: 'Compete to choose the best plan' in t)
+    c.send('Enter'); c.wait(lambda t: 'Type below' in t)
+    c.send(literal='Design a bounded queue'); c.send('Enter')
+    c.wait(lambda t: 'Who takes part' in t)
+    c.send(literal='super'); c.send('Enter')
+    c.wait(lambda t: any(word in t.lower() for word in ('at least', 'needs', 'refused')) and ('Esc' in t or 'Cancel' in t), timeout=45, stable=True)
+    c.shot('r1-guided-refused')
+    # Deny only this fixture launch's working directory, then restore it.
+    c.bootstrap(size, theme)
+    home = c.state/'home'
+    home.chmod(0o500)
+    try:
+        begin('Design a save error fixture')
+        c.wait(lambda t: 'Now what?' in t and '[s]' in t and 'Saved to' not in t, timeout=90, stable=True)
+        c.shot('r1-guided-save-error')
+    finally:
+        home.chmod(0o700)
+# END guided-r1 result evidence
+
 def large_plan_matrix(c, size, theme):
     """Realistic generated plans cross the human command limit without hiding actions."""
     c.provider.fixture('large-plans')
@@ -1045,7 +1112,7 @@ def main():
         available = int(re.search(r'MemAvailable:\s+(\d+)', Path('/proc/meminfo').read_text())[1])/1024**2
         if available < 8: raise RuntimeError('Less than 8 GiB available; retry when release-prep build frees memory')
         sp.run(['cargo', 'build', '-p', 'squad-cli', '--bin', 'squad', '--example', 'mock_openrouter'],
-               env={**os.environ, 'CARGO_BUILD_JOBS':os.environ.get('CARGO_BUILD_JOBS', '4'), 'CARGO_TARGET_DIR':str(ROOT/'target')}, check=True)
+               env={**os.environ, 'CARGO_BUILD_JOBS':os.environ.get('CARGO_BUILD_JOBS', '4'), 'CARGO_TARGET_DIR':str(TARGET)}, check=True)
         build_seconds = time.monotonic()-build_started
     with tempfile.TemporaryDirectory(prefix='squad-onramp-') as temporary:
         c = Capture(out, Path(temporary))
@@ -1056,7 +1123,8 @@ def main():
                     for theme in ('dark', 'light', 'mono'): large_plan_matrix(c, size, theme)
                     continue
                 if args.guided_only:
-                    for theme in ('dark', 'light', 'mono'): guided_matrix(c, size, theme)
+                    for theme in ('dark', 'light', 'mono'):
+                        guided_matrix(c, size, theme)
                     continue
                 for theme in ('dark', 'light', 'mono'):
                     if args.contest_only:
@@ -1070,6 +1138,9 @@ def main():
                         guided_matrix(c, size, theme)
                         large_plan_matrix(c, size, theme)
                         standalone_forge_matrix(c, size, theme)
+            if args.guided_only:
+                for size in ('80x24', '140x42'):
+                    guided_r1_results(c, size, 'dark')
             if not args.quick and not args.guided_only and not args.contest_only and not args.large_only and not args.themes: measurements(c, args.repeats)
         finally:
             c.flush()

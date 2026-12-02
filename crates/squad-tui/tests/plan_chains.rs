@@ -129,7 +129,7 @@ fn write_prd_is_present_for_every_mode_and_terminal_state() {
     }
 }
 #[test]
-fn patch_preserves_ledger_and_recommends_prd_with_current_plan() {
+fn patch_preserves_ledger_and_recommends_patch_while_findings_remain() {
     let dir = tempfile::tempdir().unwrap();
     let mut r = result(&dir.path().join("plan.md"));
     let chain = r.chain.as_mut().unwrap();
@@ -189,7 +189,7 @@ fn patch_preserves_ledger_and_recommends_prd_with_current_plan() {
     a.now_what.result = Some(r);
     a.rebuild_now_what();
     let m = a.now_what.menu.as_ref().unwrap();
-    assert_eq!(m.options[m.selected].action, Action::Prd);
+    assert_eq!(m.options[m.selected].action, Action::Patch);
     key(&mut a, 'w');
     assert!(
         a.now_what
@@ -367,17 +367,18 @@ fn nine_choices_and_group_labels_fit_and_scroll_without_losing_exit() {
 }
 
 #[test]
-fn saved_prd_recommends_an_attack_and_groups_revision_under_keep_going() {
+fn saved_prd_with_open_findings_recommends_patch_and_groups_revision_under_keep_going() {
     let dir = tempfile::tempdir().unwrap();
     let mut r = result(&dir.path().join("prd.md"));
     r.action = Some(Action::Prd);
     r.kind = ContestKind::BassAckwardsPrd;
     r.findings = Some("accepted risk remains".into());
+    plan_chain::record(&mut r, None, None);
     let mut a = app();
     a.now_what.result = Some(r);
     a.rebuild_now_what();
     let m = a.now_what.menu.as_ref().unwrap();
-    assert_eq!(m.options[m.selected].action, Action::BlowUp);
+    assert_eq!(m.options[m.selected].action, Action::Patch);
     let revise = m
         .options
         .iter()

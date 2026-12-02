@@ -197,18 +197,18 @@ impl<A: Clone> Menu<A> {
             .take(title_limit)
             .map(|s| Line::from(compact_text(s, width)))
             .collect();
-        if self.title.len() > title_limit && title_limit >= 4 {
+        if self.title.len() > title_limit && title_limit >= 5 {
             title = self
                 .title
                 .iter()
-                .take(2)
+                .take(3)
                 .map(|s| Line::from(compact_text(s, width)))
                 .collect();
             title.push(Line::from("… result details retained"));
             title.extend(
                 self.title
                     .iter()
-                    .skip(self.title.len() - (title_limit - 3))
+                    .skip(self.title.len() - (title_limit - 4))
                     .map(|s| Line::from(compact_text(s, width))),
             );
         }
@@ -338,11 +338,10 @@ impl<A: Clone> Menu<A> {
         );
     }
     fn expert_lines(&self, theme: Option<&Theme>) -> Vec<Line<'static>> {
-        let mut lines: Vec<Line> = if self.groups.is_empty() {
-            self.title.iter().cloned().map(Line::from).collect()
-        } else {
-            vec![Line::from(self.title.first().cloned().unwrap_or_default())]
-        };
+        let mut lines: Vec<Line> = self.title.iter().cloned().map(Line::from).collect();
+        if let Some(trail) = &self.trail {
+            lines.push(Line::from(trail.clone()));
+        }
         let mut compact = vec![];
         for (i, option) in self.options.iter().enumerate() {
             if i > 0 {
@@ -369,24 +368,7 @@ impl<A: Clone> Menu<A> {
         if let Some(reason) = self.unavailable.get(&self.selected) {
             lines.push(Line::from(format!("Unavailable: {reason}")));
         }
-        lines.push(Line::from(
-            if self.title.iter().any(|line| line == "Saving result…") {
-                "Saving result… · Esc leave · $/@/F1 prompt".into()
-            } else {
-                format!(
-                    "{}{} · Enter choose · Esc leave · $/@/F1 prompt",
-                    if self.title.iter().any(|line| line.starts_with("Saved to ")) {
-                        "Saved · "
-                    } else {
-                        ""
-                    },
-                    self.options[self.selected]
-                        .price
-                        .as_deref()
-                        .unwrap_or("free")
-                )
-            },
-        ));
+        lines.extend(self.hint.lines().map(|line| Line::from(line.to_owned())));
         lines
     }
     pub fn expert_height(&self, width: u16) -> u16 {

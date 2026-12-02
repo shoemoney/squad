@@ -3,8 +3,8 @@ source: crates/squad-tui/tests/now_what.rs
 expression: text
 ---
 tournament · Failed                                                             
+0 findings remain · 0 fixed                                                     
 Saved to shoe-marketplace-plan.md                                               
-Saved so far: nothing yet                                                       
 Now what?                                                                       
 Suggested path: Recover → Review result → Write the PRD                         
                                                                                 
@@ -20,9 +20,9 @@ Keep going
   9. [s] ↓  Save what exists: Retry saving the result to disk                   
                                                                                 
 Finish                                                                          
-  -. [w] ▤  Write the PRD · quote at start: Turn everything so far into a build…
-  -. [q] →  Leave with what exists                                              
+  -. [w] ▤  Write the PRD (build spec) · quote at start: Turn everything so far…
+  -. [v] ▤  Read the result: Open the saved report                              
+  -. [q] →  Back to the room                                                    
                                                                                 
-                                                                                
-↑/↓ j/k · number/letter · Enter · Esc leave                                     
-$ / @ / F1 / palette: normal prompt; result kept
+↑/↓ choose · Enter select · q/Esc: back to the room · Ctrl+C: exit Squad        
+Ctrl+P palette · $ modes / @ model / F1 help: normal prompt; result kept

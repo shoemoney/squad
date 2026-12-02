@@ -912,23 +912,42 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         theme.dim_outside(frame.buffer_mut(), area, rect);
     }
     if let Some(menu) = &app.now_what.menu {
-        let rect = if crate::now_what::expert_mode(app) {
-            let height = menu.expert_height(area.width).min(area.height);
-            Rect::new(
-                area.x,
-                area.bottom().saturating_sub(height),
-                area.width,
-                height,
-            )
+        if app.now_what.reading {
+            Clear.render(area, frame.buffer_mut());
+            if let Some(saved) = app.now_what.result.as_ref().and_then(|r| r.saved.as_ref()) {
+                Paragraph::new(format!("Result · {}", saved.path.display()))
+                    .style(theme.body())
+                    .render(Rect::new(area.x, area.y, area.width, 1), frame.buffer_mut());
+                Paragraph::new(saved.markdown.as_str())
+                    .style(theme.body())
+                    .wrap(Wrap { trim: false })
+                    .scroll((app.now_what.read_scroll, 0))
+                    .render(
+                        Rect::new(
+                            area.x,
+                            area.y + 1,
+                            area.width,
+                            area.height.saturating_sub(2),
+                        ),
+                        frame.buffer_mut(),
+                    );
+                Paragraph::new(
+                    "↑/↓ PgUp/PgDn scroll · v/Esc: result menu · q: room · Ctrl+C: exit Squad",
+                )
+                .style(theme.body())
+                .render(
+                    Rect::new(area.x, area.bottom().saturating_sub(1), area.width, 1),
+                    frame.buffer_mut(),
+                );
+            }
         } else {
-            area
-        };
-        menu.render(
-            rect,
-            frame.buffer_mut(),
-            &theme,
-            crate::now_what::expert_mode(app),
-        );
+            menu.render(
+                area,
+                frame.buffer_mut(),
+                &theme,
+                crate::now_what::expert_mode(app),
+            );
+        }
     }
     if let Some(picker) = &app.session_picker {
         crate::session_picker::render(picker, area, frame.buffer_mut());

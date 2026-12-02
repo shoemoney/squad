@@ -11,7 +11,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-pub const COMPACT: &str = "[p]lan  [b]reak  [c]hat  ·  $ lists every mode";
+pub const COMPACT: &str = "[p]lan  [b]reak  [c]hat  ·  Type $ to choose a mode";
 pub const ESCAPE_HINT: &str = "$ / @ / Ctrl+P / F1: normal prompt · Ctrl+G: expert/guided";
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Door {
@@ -260,7 +260,7 @@ impl App {
             && self.input.text().is_empty()
         {
             self.guided.screen = Some(Screen::Offer);
-            self.guided.selected = 0;
+            self.guided.selected = 1;
             self.dirty = true;
         }
     }
@@ -503,6 +503,14 @@ fn read_material(path: &Path) -> Result<String, &'static str> {
     }
     Ok(text)
 }
+fn mode_label(mode: &str) -> String {
+    match mode {
+        "$bass_ackwards_prd" => "Write the PRD (build spec)".into(),
+        "$negative_nancy" => "Negative Nancy".into(),
+        "$blow_it_up" => "Blow it up".into(),
+        _ => mode.trim_start_matches('$').replace('_', " "),
+    }
+}
 fn input_hint(mode: &str) -> &'static str {
     match mode {
         "$trace" => "Question, then a line --, then source text.",
@@ -525,7 +533,7 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
         if *screen == Screen::Start && app.compact_start_menu() {
             let line = Rect::new(area.x, area.y, area.width, 1);
             Clear.render(line, buf);
-            Paragraph::new(format!("{}  ·  $ lists every mode", menu.compact()))
+            Paragraph::new(format!("{}  ·  Type $ to choose a mode", menu.compact()))
                 .style(app.theme.focus_label())
                 .render(line, buf);
         } else {
@@ -561,14 +569,14 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
     let price = crate::now_what::mode_price_preview(app, mode, bytes);
     match screen {
         Screen::Input(_, m) => {
-            lines.push(format!("{m} · {price}"));
+            lines.push(format!("{} · {price}", mode_label(m)));
             lines.push(input_hint(m).into());
             lines.push(
                 "Type below · Ctrl+J newline · > Enter next · Esc back · Ctrl+C exits".into(),
             );
         }
         Screen::Participants(_, m, _) => {
-            lines.push(format!("Who takes part in {m}? · {price}"));
+            lines.push(format!("Who takes part in {}? · {price}", mode_label(m)));
             lines.push("> Enter: everyone (all) · or type names below".into());
             lines.push(format!(
                 "Available: {}",
@@ -654,8 +662,18 @@ fn decision_menu(screen: &Screen) -> Option<crate::widgets::menu::Menu<usize>> {
         Screen::Offer => (
             "You seem to know your way around. Switch to expert mode?".to_owned(),
             vec![
-                ('y', "yes".into(), String::new(), None),
-                ('n', "not now".into(), String::new(), None),
+                (
+                    'y',
+                    "Use expert shortcuts".into(),
+                    "Menus become one-line shortcuts; Ctrl+G brings guidance back".into(),
+                    None,
+                ),
+                (
+                    'n',
+                    "Keep guidance".into(),
+                    "Keep labelled menus and suggested steps".into(),
+                    None,
+                ),
                 ('d', "don't ask again".into(), String::new(), None),
             ],
             1,
@@ -668,7 +686,7 @@ fn decision_menu(screen: &Screen) -> Option<crate::widgets::menu::Menu<usize>> {
                 .map(|(i, (m, description))| {
                     (
                         mode_key(i),
-                        m.trim_start_matches('$').replace('_', " "),
+                        mode_label(m),
                         mode_summary(m, description).to_owned(),
                         None,
                     )
@@ -686,7 +704,14 @@ fn decision_menu(screen: &Screen) -> Option<crate::widgets::menu::Menu<usize>> {
         _ => return None,
     };
     let mut menu = Menu::new(
-        vec![title],
+        if *screen == Screen::Offer {
+            vec![
+                title,
+                "Menus become one-line shortcuts. Ctrl+G brings guidance back.".into(),
+            ]
+        } else {
+            vec![title]
+        },
         rows.into_iter()
             .enumerate()
             .map(

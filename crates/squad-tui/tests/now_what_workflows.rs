@@ -639,7 +639,8 @@ async fn full_and_short_plan_chains_write_prd_from_saved_context_after_resume() 
                 app.now_what.menu.as_ref().unwrap().options
                     [app.now_what.menu.as_ref().unwrap().selected]
                     .action,
-                Action::Prd
+                Action::Patch,
+                "accepted findings remain open after this fixture revision"
             );
         }
         if full {
@@ -767,7 +768,7 @@ async fn realistic_large_tournament_keeps_every_option_and_loads_only_selected_a
         let menu = app.now_what.menu.as_ref().unwrap();
         assert_eq!(
             menu.options.iter().map(|o| o.key).collect::<Vec<_>>(),
-            ['b', 'n', 'p', 'g', 'f', 'r', 'a', 'w', 'q']
+            ['b', 'n', 'p', 'g', 'f', 'r', 'a', 'w', 'v', 'q']
         );
         for (i, option) in menu.options.iter().enumerate() {
             if option.key == 'p' {

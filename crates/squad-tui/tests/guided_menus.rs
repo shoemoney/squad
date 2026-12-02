@@ -420,3 +420,22 @@ fn back_from_long_material_keeps_mode_choices_and_exit_visible_at_eighty_columns
     assert_eq!(a.input.text(), material);
     assert!(a.pending.is_none());
 }
+
+#[test]
+fn expert_offer_defaults_to_keep_guidance_and_explains_the_change() {
+    let mut a = app();
+    for _ in 0..3 {
+        complete(&mut a, ContestId::new());
+    }
+    assert_eq!(a.guided.screen, Some(Screen::Offer));
+    assert_eq!(a.guided.selected, 1);
+    let text = frame(&mut a, 80, 24);
+    assert!(text.contains("Keep guidance"));
+    assert!(text.contains("one-line shortcuts") && text.contains("Ctrl+G brings guidance back"));
+    a.handle(
+        Event::Key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+    assert!(a.guided_menus_enabled());
+    assert!(a.guided.answered_offer);
+}

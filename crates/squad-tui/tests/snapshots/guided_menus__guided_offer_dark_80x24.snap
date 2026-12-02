@@ -6,16 +6,16 @@ expression: text
 Free · paid requests disabled · request limits apply
 ╭ Start here ──────────────────────────────────────────────────────────────────╮
 │ You seem to know your way around. Switch to expert mode?                     │
+│ Menus become one-line shortcuts. Ctrl+G brings guidance back.                │
 │                                                                              │
-│ > 1. [y] yes                                                                 │
-│   2. [n] not now                                                             │
+│ > 1. [y] Use expert shortcuts                                                │
+│     Menus become one-line shortcuts; Ctrl+G brings guidance back             │
+│   2. [n] Keep guidance                                                       │
+│     Keep labelled menus and suggested steps                                  │
 │   3. [d] don't ask again                                                     │
 │                                                                              │
 │ Enter chooses · Esc keeps guidance · Ctrl+C exits                            │
 │ $ / @ / Ctrl+P / F1: normal prompt · Ctrl+G: expert/guided                   │
-│                                                                              │
-│                                                                              │
-│                                                                              │
 │                                                                              │
 │                                                                              │
 │                                                                              │

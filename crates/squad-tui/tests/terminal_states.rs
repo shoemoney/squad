@@ -1494,13 +1494,17 @@ async fn dead_end_every_contest_terminal_outcome_opens_now_what() {
                     | squad_tui::session::LifecycleStatus::CompleteWithOpenItems
                     | squad_tui::session::LifecycleStatus::Unjudged
             ) {
-                squad_tui::now_what::Action::BlowUp
+                match mode {
+                    "blow_it_up" => squad_tui::now_what::Action::Nancy,
+                    "negative_nancy" => squad_tui::now_what::Action::Prd,
+                    _ => squad_tui::now_what::Action::BlowUp,
+                }
             } else {
                 squad_tui::now_what::Action::Rematch
             };
             assert_eq!(
                 menu.options[menu.selected].action, expected,
-                "{mode}/{status}: recommend attack after a result or retry after a failure"
+                "{mode}/{status}: follow the suggested path after a result or retry after a failure"
             );
             assert!(menu.unavailable.values().all(|reason| !reason.is_empty()));
             assert_eq!(menu.options[menu.exit].key, 'q');
@@ -1521,4 +1525,45 @@ async fn dead_end_unjudged_rejected_and_expired_debates_have_the_menu() {
         let _ = app.prepare_now_what();
         assert!(app.now_what.menu.is_some(), "{status}");
     }
+}
+
+#[tokio::test]
+async fn terminal_tournament_ignores_stale_provider_clock() {
+    let room = FakeRoom::default();
+    let contest = ContestId::new();
+    let work = WorkId::new();
+    room.commit(
+        Actor::System,
+        payload(state("tournament", contest, "ANSWERING", 1)),
+    );
+    room.commit(
+        Actor::System,
+        EnvelopePayload::WorkState(WorkStateEvent {
+            work_id: work,
+            trigger_event_id: EventId::new(),
+            target: Target::Member("openai".parse().unwrap()),
+            context_id: ContextId("main".into()),
+            attempt: 1,
+            status: WorkStatus::Running,
+            error: None,
+            debate_id: None,
+            case_id: None,
+            contest_id: Some(contest),
+        }),
+    );
+    let mut session = Session::default();
+    session.restore(room.state().await);
+    assert!(
+        session
+            .provider_wait_hint(chrono_now())
+            .unwrap()
+            .starts_with("Working")
+    );
+    // The terminal event arrives before the final work/presence update.
+    room.commit(
+        Actor::System,
+        payload(state("tournament", contest, "COMPLETE", 2)),
+    );
+    session.restore(room.state().await);
+    assert!(session.provider_wait_hint(chrono_now()).is_none());
 }
