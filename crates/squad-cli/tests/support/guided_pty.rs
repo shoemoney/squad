@@ -9,7 +9,7 @@ fn saved_result_screen(screen: &str, expert: bool) -> bool {
             screen.contains("[v]")
         }
 }
-fn environment(url: &str) -> Vec<(&str, &str)> {
+pub(super) fn environment(url: &str) -> Vec<(&str, &str)> {
     vec![
         ("OPENROUTER_API_KEY", "fixture-key"),
         ("OPENROUTER_BASE_URL", url),

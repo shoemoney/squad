@@ -26,6 +26,7 @@ const ARMED_STOP: help::HelpTopic = help::HelpTopic {
 };
 #[derive(Clone, Debug)]
 pub struct HelpState {
+    /// Requested key-reference context. Use display_context() for the visible topic.
     pub context: HelpContext,
     examples_enabled: bool,
     history: Vec<HelpState>,
@@ -140,7 +141,8 @@ impl HelpState {
             .or_else(|| app.session.last_error.clone());
         if matches!(
             routed,
-            HelpContext::GuidedStart
+            HelpContext::TooSmall
+                | HelpContext::GuidedStart
                 | HelpContext::GuidedBuild
                 | HelpContext::GuidedBreak
                 | HelpContext::GuidedOffer
@@ -170,7 +172,9 @@ impl HelpState {
                 palette.query, selected
             ));
         }
-        if let Some(crate::guided::Screen::Input(_, mode)) = &app.guided.screen {
+        if let Some(crate::guided::Screen::Input(_, mode)) = &app.guided.screen
+            && help::costs::is_mode(routed)
+        {
             let prerequisites = match mode.as_str() {
                 "$debate" => {
                     "Choose two speakers and a separate judge; three different models are needed."
@@ -189,7 +193,9 @@ impl HelpState {
                 prerequisites
             ));
         }
-        if let Some(crate::guided::Screen::Participants(_, mode, _)) = &app.guided.screen {
+        if let Some(crate::guided::Screen::Participants(_, mode, _)) = &app.guided.screen
+            && routed == HelpContext::GuidedParticipants
+        {
             let choices = app
                 .session
                 .snapshot
@@ -320,17 +326,17 @@ impl HelpState {
                 }
             }
             if let Some(result) = &app.now_what.result
-                && !Self::retained_outcome(result.status)
-                && let Some((cause, repair)) = app.session.provider_failure_summary(result.id)
-            {
-                lines.insert(0, format!("{repair}\n{cause}"));
-            }
-            if let Some(result) = &app.now_what.result
                 && let Some(error) = &app.session.error_payload
                 && error.contest_id == Some(result.id)
                 && (!Self::retained_outcome(result.status) || app.now_what.blocked_action.is_some())
             {
                 lines.insert(0, help::recovery::provider_repair(error).into());
+            }
+            if let Some(result) = &app.now_what.result
+                && !Self::retained_outcome(result.status)
+                && let Some((cause, repair)) = app.session.provider_failure_summary(result.id)
+            {
+                lines.insert(0, format!("{repair}\n{cause}"));
             }
             lines.extend(menu.title.clone());
             lines.extend(menu.options.iter().enumerate().map(|(index, option)| {
@@ -764,7 +770,7 @@ impl HelpState {
 }
 /// Where the help overlay sits, or `None` when the terminal is too small to draw it.
 pub fn modal_rect(area: Rect) -> Option<Rect> {
-    (area.width >= 80 && area.height >= 24).then(|| {
+    (area.width >= 60 && area.height >= 16).then(|| {
         Rect::new(
             area.x + (area.width - area.width.min(100)) / 2,
             area.y + 1,

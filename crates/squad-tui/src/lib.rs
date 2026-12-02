@@ -51,5 +51,4 @@ pub mod followup_recovery;
 mod followup_prices;
 pub mod readiness_admission;
 
-#[cfg(feature = "review-state")]
 pub mod review_state;

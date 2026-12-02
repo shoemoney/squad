@@ -3132,3 +3132,55 @@ fn discard_confirmation_help_keeps_the_draft_and_safe_default() {
     assert!(!app.quit_confirmation && !app.quit);
     assert_eq!(app.input.text(), "Keep this draft");
 }
+
+#[test]
+fn help_coverage_review_channel_matches_live_guided_topic() {
+    for door in [
+        squad_tui::guided::Door::Build,
+        squad_tui::guided::Door::Break,
+    ] {
+        for (mode, _) in squad_tui::guided::modes(door) {
+            let mut a = app();
+            a.guided.screen = Some(squad_tui::guided::Screen::Input(door, mode.into()));
+            a.handle(Event::Paste("Keep this draft".into()), Duration::ZERO);
+            let before = squad_tui::review_state::snapshot(&a);
+            press(&mut a, KeyCode::F(1));
+            let open = squad_tui::review_state::snapshot(&a);
+            assert_eq!(open["help"]["topic"], mode.trim_start_matches('$'));
+            let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+            terminal
+                .draw(|frame| squad_tui::ui::render(&mut a, frame, Duration::ZERO))
+                .unwrap();
+            assert!(
+                text(&terminal)
+                    .contains(help::topic(a.help.as_ref().unwrap().display_context()).title)
+            );
+            press(&mut a, KeyCode::Esc);
+            assert_eq!(squad_tui::review_state::snapshot(&a), before);
+        }
+    }
+}
+
+#[test]
+fn help_coverage_small_terminal_keeps_its_own_introduction() {
+    let mut a = app();
+    a.guided.screen = Some(squad_tui::guided::Screen::Input(
+        squad_tui::guided::Door::Build,
+        "$trace".into(),
+    ));
+    a.notice = Some("Unrelated previous notice".into());
+    a.viewport_size = Size::new(79, 23);
+    press(&mut a, KeyCode::F(1));
+    assert_eq!(
+        a.help.as_ref().unwrap().display_context(),
+        HelpContext::TooSmall
+    );
+    assert!(a.help.as_ref().unwrap().notice.is_none());
+    let mut terminal = Terminal::new(TestBackend::new(79, 23)).unwrap();
+    terminal
+        .draw(|frame| squad_tui::ui::render(&mut a, frame, Duration::ZERO))
+        .unwrap();
+    let rendered = text(&terminal);
+    assert!(rendered.contains("What can I do here?") && rendered.contains("Resize to at least 80"));
+    assert!(!rendered.contains("Enter material for Terminal"));
+}

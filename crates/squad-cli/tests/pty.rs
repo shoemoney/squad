@@ -2220,3 +2220,367 @@ async fn key_validation_finishes_inside_help_without_dismissing_the_answer() {
     assert!(!wizard_config_path(root.path()).exists());
     assert!(!String::from_utf8_lossy(&pty.raw()).contains("fixture-key"));
 }
+
+fn review_latest(path: &Path) -> serde_json::Value {
+    std::fs::read_to_string(path)
+        .unwrap_or_default()
+        .lines()
+        .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok())
+        .last()
+        .map(|record| record["state"].clone())
+        .unwrap_or(serde_json::Value::Null)
+}
+fn live_help_contract(
+    pty: &mut Pty,
+    channel: &Path,
+    topic: &str,
+    title: &str,
+    key: &[u8],
+) -> String {
+    let before = review_latest(channel);
+    pty.send(key);
+    pty.wait_for("specific live help title", |screen| {
+        screen.contains(title)
+            && screen.contains("What can I do here?")
+            && !review_latest(channel)["help"].is_null()
+    });
+    let open = review_latest(channel);
+    assert_eq!(
+        open["help"]["topic"], topic,
+        "review channel must name the rendered topic: {open}"
+    );
+    let rendered = pty.contents();
+    onramp_capture(&format!("r8-help-{topic}-80x24"), pty);
+    pty.send(b"\x1b");
+    pty.wait_for("help closed to originating surface", |_| {
+        review_latest(channel)["help"].is_null()
+    });
+    assert_eq!(
+        review_latest(channel),
+        before,
+        "help must preserve the entire structural origin"
+    );
+    rendered
+}
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn help_coverage_live_topics_and_origin_roundtrip() {
+    if pty_deadline::run_test("help_coverage_live_topics_and_origin_roundtrip") {
+        return;
+    }
+    let server = guided_offline::OfflineServer::start("happy", 0, 0)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let channel = root.path().join("review.jsonl");
+    let channel_arg = channel.to_str().unwrap();
+    let mut environment = guided_pty::environment(&server.base_url);
+    environment.push(("SQUAD_REVIEW_STATE", channel_arg));
+    let mut pty = Pty::spawn_sized(root.path(), None, &environment, 80, 24);
+    pty.wait_for("guided root", |s| s.contains("What are you here to do?"));
+    live_help_contract(&mut pty, &channel, "guided-start", "Choose a task", b"?");
+    live_help_contract(
+        &mut pty,
+        &channel,
+        "guided-start",
+        "Choose a task",
+        b"\x1bOP",
+    );
+    for door in [
+        squad_tui::guided::Door::Build,
+        squad_tui::guided::Door::Break,
+    ] {
+        pty.send(if door == squad_tui::guided::Door::Build {
+            b"p"
+        } else {
+            b"b"
+        });
+        pty.wait_for("mode menu", |_| {
+            review_latest(&channel)["id"] == "wizard.modes"
+        });
+        let (topic, title) = if door == squad_tui::guided::Door::Build {
+            ("guided-build", "Choose how to build")
+        } else {
+            ("guided-break", "Choose how to review")
+        };
+        live_help_contract(&mut pty, &channel, topic, title, b"\x1bOP");
+        live_help_contract(&mut pty, &channel, topic, title, b"?");
+        for (index, (mode, _)) in squad_tui::guided::modes(door).iter().enumerate() {
+            for _ in 0..32 {
+                let selected = review_latest(&channel)["selected"].as_u64().unwrap() as usize;
+                if selected == index {
+                    break;
+                }
+                pty.send(if selected > index {
+                    b"\x1b[A"
+                } else {
+                    b"\x1b[B"
+                });
+                pty.wait_for("mode selection moved", |_| {
+                    review_latest(&channel)["selected"].as_u64() != Some(selected as u64)
+                });
+            }
+            assert_eq!(review_latest(&channel)["selected"], index);
+            pty.send(b"\r");
+            pty.wait_for("mode material", |_| {
+                review_latest(&channel)["mode"] == *mode
+                    && review_latest(&channel)["id"] == "wizard.input"
+            });
+            let context = squad_tui::help::HelpContext::ALL
+                .iter()
+                .copied()
+                .find(|context| squad_tui::help::topic(*context).id == mode.trim_start_matches('$'))
+                .expect("each mode has an independently named topic");
+            let page = squad_tui::help::topic(context);
+            live_help_contract(&mut pty, &channel, page.id, page.title, b"\x1bOP");
+            let length = review_latest(&channel)["input_length"].as_u64().unwrap();
+            assert!(
+                !pty.contents().contains("F1/?"),
+                "text fields advertise F1 only"
+            );
+            pty.send(b"?");
+            pty.wait_for("literal question mark", |_| {
+                review_latest(&channel)["input_length"] == length + 1
+            });
+            assert!(review_latest(&channel)["help"].is_null());
+            pty.send(b"Material\r");
+            pty.wait_for("participants", |_| {
+                review_latest(&channel)["id"] == "wizard.participants"
+            });
+            live_help_contract(
+                &mut pty,
+                &channel,
+                "guided-participants",
+                "Choose who takes part",
+                b"\x1bOP",
+            );
+            let length = review_latest(&channel)["input_length"].as_u64().unwrap();
+            assert!(
+                !pty.contents().contains("F1/?"),
+                "participant fields advertise F1 only"
+            );
+            pty.send(b"?");
+            pty.wait_for("literal participant question mark", |_| {
+                review_latest(&channel)["input_length"] == length + 1
+            });
+            assert!(review_latest(&channel)["help"].is_null());
+            pty.send(b"\x1b");
+            pty.wait_for("back to material", |_| {
+                review_latest(&channel)["id"] == "wizard.input"
+            });
+            pty.send(b"\x1b");
+            pty.wait_for("back to modes", |_| {
+                review_latest(&channel)["id"] == "wizard.modes"
+            });
+        }
+        pty.send(b"\x1b");
+        pty.wait_for("back to root", |_| {
+            review_latest(&channel)["id"] == "wizard.start"
+        });
+    }
+    pty.send(b"c");
+    pty.wait_for("chat composer", |_| {
+        review_latest(&channel)["id"] == "room.ready"
+    });
+    pty.send(b"\x15/theme\r");
+    pty.wait_for("theme picker", |_| {
+        review_latest(&channel)["id"] == "theme.picker"
+    });
+    let selected = review_latest(&channel)["theme_selected"].clone();
+    pty.send(b"\x1b[B");
+    pty.wait_for("theme preview moved", |_| {
+        review_latest(&channel)["theme_selected"] != selected
+    });
+    live_help_contract(
+        &mut pty,
+        &channel,
+        "theme-picker",
+        "Choose a theme",
+        b"\x1bOP",
+    );
+    pty.send(b"\x1b");
+    pty.wait_for("theme closed", |_| {
+        review_latest(&channel)["id"] == "room.ready"
+    });
+    pty.send(b"\x10");
+    pty.wait_for("palette", |_| review_latest(&channel)["id"] == "palette");
+    pty.send(b"help");
+    pty.wait_for("palette filter", |_| {
+        review_latest(&channel)["palette_filter_length"] == 4
+    });
+    live_help_contract(&mut pty, &channel, "palette", "Command palette", b"\x1bOP");
+    pty.send(b"\x1b");
+    pty.wait_for("palette closed", |_| {
+        review_latest(&channel)["id"] == "room.ready"
+    });
+    pty.send(b"\x1b[18~");
+    pty.wait_for("status details", |_| {
+        review_latest(&channel)["id"] == "details.status"
+    });
+    live_help_contract(
+        &mut pty,
+        &channel,
+        "status-details",
+        "Status details",
+        b"\x1bOP",
+    );
+    pty.send(b"\x1b");
+    pty.wait_for("details closed", |_| {
+        review_latest(&channel)["id"] == "room.ready"
+    });
+    pty.master
+        .as_ref()
+        .unwrap()
+        .resize(PtySize {
+            rows: 23,
+            cols: 79,
+            pixel_width: 0,
+            pixel_height: 0,
+        })
+        .unwrap();
+    pty.screen.lock().unwrap().screen_mut().set_size(
+        std::num::NonZeroU16::new(23).unwrap(),
+        std::num::NonZeroU16::new(79).unwrap(),
+    );
+    pty.wait_for("small terminal", |_| {
+        review_latest(&channel)["id"] == "terminal.small"
+    });
+    live_help_contract(
+        &mut pty,
+        &channel,
+        "toosmall",
+        "Terminal too small",
+        b"\x1bOP",
+    );
+    pty.send(b"\x03y");
+    let _ = pty.wait_exit();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn help_coverage_live_setup_topics_and_origin_roundtrip() {
+    if pty_deadline::run_test("help_coverage_live_setup_topics_and_origin_roundtrip") {
+        return;
+    }
+    let server = onramp_provider::OfflineServer::start("wizard-paid", 0, 0)
+        .await
+        .unwrap();
+    let root = tempfile::tempdir().unwrap();
+    let channel = root.path().join("review.jsonl");
+    let mut pty = Pty::spawn_sized(
+        root.path(),
+        None,
+        &[
+            ("OPENROUTER_BASE_URL", &server.base_url),
+            ("SQUAD_REVIEW_STATE", channel.to_str().unwrap()),
+            ("SQUAD_FX", "off"),
+        ],
+        80,
+        24,
+    );
+    pty.wait_for("setup key", |_| {
+        review_latest(&channel)["id"] == "setup.key"
+    });
+    pty.send(b"?");
+    pty.wait_for("literal question mark in key", |_| {
+        review_latest(&channel)["input_length"] == 1
+    });
+    assert!(review_latest(&channel)["help"].is_null());
+    assert!(!pty.contents().contains("F1/?"));
+    live_help_contract(&mut pty, &channel, "setup-key", "OpenRouter key", b"\x1bOP");
+    pty.send(b"\x7ffixture-key\r");
+    pty.wait_for("scan consent", |_| {
+        review_latest(&channel)["id"] == "setup.consent"
+    });
+    live_help_contract(
+        &mut pty,
+        &channel,
+        "scan-approval",
+        "Approve a model scan",
+        b"?",
+    );
+    assert!(
+        server.ping_requests().is_empty(),
+        "help never approves a scan"
+    );
+    pty.send(b"a");
+    pty.wait_for("model roster", |_| {
+        review_latest(&channel)["id"] == "setup.roster"
+    });
+    pty.send(b"\x1b[B");
+    pty.wait_for("roster selection", |_| {
+        review_latest(&channel)["selected"] == 1
+    });
+    live_help_contract(&mut pty, &channel, "models", "Choose models", b"\x1bOP");
+    pty.send(b"\x03");
+    pty.wait_for("quit setup confirmation", |screen| {
+        screen.contains("Quit setup")
+    });
+    pty.send(b"q");
+    assert_eq!(pty.wait_exit().exit_code(), 130);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn help_coverage_live_results_and_reader_roundtrip() {
+    if pty_deadline::run_test("help_coverage_live_results_and_reader_roundtrip") {
+        return;
+    }
+    for scenario in ["happy", "auth-401"] {
+        let server = guided_offline::OfflineServer::start(scenario, 0, 0)
+            .await
+            .unwrap();
+        let root = tempfile::tempdir().unwrap();
+        let channel = root.path().join("review.jsonl");
+        let mut environment = guided_pty::environment(&server.base_url);
+        environment.push(("SQUAD_REVIEW_STATE", channel.to_str().unwrap()));
+        let mut pty = Pty::spawn_sized(root.path(), None, &environment, 80, 24);
+        pty.wait_for("root", |_| review_latest(&channel)["id"] == "wizard.start");
+        pty.send(b"p");
+        pty.wait_for("Build", |_| review_latest(&channel)["id"] == "wizard.modes");
+        pty.send(b"\r");
+        pty.wait_for("Tournament input", |_| {
+            review_latest(&channel)["id"] == "wizard.input"
+        });
+        pty.send(b"Design an offline marketplace\r");
+        pty.wait_for("participants", |_| {
+            review_latest(&channel)["id"] == "wizard.participants"
+        });
+        pty.send(b"\r");
+        pty.wait_for("result decision", |screen| {
+            review_latest(&channel)["id"] == "decision.ready"
+                && !screen.contains("Saving result")
+                && (scenario != "happy" || screen.contains("Saved to"))
+        });
+        let rendered = live_help_contract(
+            &mut pty,
+            &channel,
+            "result-menu",
+            "Choose the next step",
+            b"\x1bOP",
+        );
+        if scenario == "auth-401" {
+            assert!(
+                rendered.find("Check the OpenRouter key").unwrap()
+                    < rendered.find("unusable output").unwrap_or(usize::MAX),
+                "key repair must lead the first page"
+            );
+        }
+        if scenario == "happy" {
+            pty.send(b"v");
+            pty.wait_for("result reader", |_| {
+                review_latest(&channel)["id"] == "reader.result"
+            });
+            live_help_contract(
+                &mut pty,
+                &channel,
+                "read-result",
+                "Read the result",
+                b"\x1bOP",
+            );
+            pty.send(b"\x1b");
+            pty.wait_for("result menu restored", |_| {
+                review_latest(&channel)["id"] == "decision.ready"
+            });
+        }
+        pty.send(b"\x03y");
+        let _ = pty.wait_exit();
+    }
+}

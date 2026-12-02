@@ -29,24 +29,32 @@ pub fn surface(app: &App) -> &'static str {
 }
 
 pub fn snapshot(app: &App) -> Value {
-    let (id, mode) = match &app.guided.screen {
-        Some(Screen::Start) => ("wizard.start", None),
-        Some(Screen::Modes(_)) => ("wizard.modes", None),
-        Some(Screen::Input(_, mode)) => ("wizard.input", Some(mode.as_str())),
-        Some(Screen::Participants(_, mode, _)) => ("wizard.participants", Some(mode.as_str())),
-        Some(Screen::Offer) => ("wizard.expert_offer", None),
-        None if app.now_what.menu.is_some() => ("decision.ready", None),
-        None if app.session.active_contest() => ("contest.running", None),
-        None => ("room.ready", None),
+    let (id, mode) = if app.viewport_size.width < crate::layout::MIN_WIDTH
+        || app.viewport_size.height < crate::layout::MIN_HEIGHT
+    {
+        ("terminal.small", None)
+    } else if app.palette.is_some() {
+        ("palette", None)
+    } else if app.theme_picker.is_some() {
+        ("theme.picker", None)
+    } else if app.transient.is_some() {
+        ("details.status", None)
+    } else if app.participant_details {
+        ("models.details", None)
+    } else {
+        match &app.guided.screen {
+            Some(Screen::Start) => ("wizard.start", None),
+            Some(Screen::Modes(_)) => ("wizard.modes", None),
+            Some(Screen::Input(_, mode)) => ("wizard.input", Some(mode.as_str())),
+            Some(Screen::Participants(_, mode, _)) => ("wizard.participants", Some(mode.as_str())),
+            Some(Screen::Offer) => ("wizard.expert_offer", None),
+            None if app.now_what.reading => ("reader.result", None),
+            None if app.now_what.menu.is_some() => ("decision.ready", None),
+            None if app.session.active_contest() => ("contest.running", None),
+            None => ("room.ready", None),
+        }
     };
-    let help = app.help.as_ref().map(|h| {
-        json!({
-            "topic": crate::help::topic(h.context).id, "index": h.index_open,
-            "filtering": h.filtering, "globals": h.globals,
-            "selected": h.selected, "scroll": h.scroll,
-            "filter_length": h.filter.chars().count()
-        })
-    });
+    let help = help_snapshot(app.help.as_ref());
     let action = app
         .now_what
         .menu
@@ -55,7 +63,24 @@ pub fn snapshot(app: &App) -> Value {
         .map(|o| o.action);
     json!({"schema":1,"id":id,"surface":surface(app),"mode":mode,
         "selected":app.guided.selected,"action":action,"help":help,
+        "input_length":app.input.text().chars().count(), "cursor":app.input.cursor(),
+        "menu_selected":app.now_what.menu.as_ref().map(|menu| menu.selected),
+        "palette_selected":app.palette.as_ref().map(|palette| palette.selected),
+        "palette_filter_length":app.palette.as_ref().map(|palette| palette.query.chars().count()),
+        "theme_selected":app.theme_picker.as_ref().map(|picker| picker.menu.selected),
+        "reader_scroll":app.now_what.read_scroll, "status_scroll":app.status_scroll,
         "quit":app.quit})
+}
+
+fn help_snapshot(help: Option<&crate::widgets::help::HelpState>) -> Option<Value> {
+    help.map(|h| {
+        json!({
+            "topic": crate::help::topic(h.display_context()).id, "index": h.index_open,
+            "filtering": h.filtering, "globals": h.globals,
+            "selected": h.selected, "scroll": h.scroll,
+            "filter_length": h.filter.chars().count()
+        })
+    })
 }
 
 struct Channel {
@@ -66,6 +91,29 @@ struct Channel {
 static CHANNEL: OnceLock<Option<Mutex<Channel>>> = OnceLock::new();
 
 pub fn observe(app: &App, input_origin: Option<&'static str>) {
+    record(snapshot(app), input_origin);
+}
+
+/// Setup uses the same structural, opt-in channel as the room. Never copies key text.
+pub fn observe_setup(
+    id: &'static str,
+    help: Option<&crate::widgets::help::HelpState>,
+    selected: usize,
+    input_length: usize,
+    checked: &[bool],
+) {
+    if cfg!(feature = "review-state") {
+        record(
+            json!({"schema":1,"id":id,"selected":selected,"input_length":input_length,"checked":checked,"help":help_snapshot(help)}),
+            None,
+        );
+    }
+}
+
+fn record(state: Value, input_origin: Option<&'static str>) {
+    if !cfg!(feature = "review-state") {
+        return;
+    }
     let channel = CHANNEL.get_or_init(|| {
         let path = std::env::var_os("SQUAD_REVIEW_STATE")?;
         let mut options = OpenOptions::new();
@@ -86,7 +134,6 @@ pub fn observe(app: &App, input_origin: Option<&'static str>) {
     let Ok(mut channel) = channel.lock() else {
         return;
     };
-    let state = snapshot(app);
     if state == channel.previous && input_origin.is_none() {
         return;
     }

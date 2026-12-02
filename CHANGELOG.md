@@ -12,6 +12,9 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Report the displayed help topic in the review channel and verify live help routes and return state through PTYs, including setup. Keep help available just below the terminal minimum and preserve overlay-specific introductions.
+- Redraw theme previews without competing with the input reader for cursor replies.
+
 - Replace failed single-member steps across modes, including Nancy rewrites, and recover PRD trees before giving up on the first attempt.
 - Retry the durably admitted material with the current room roster. Check recovery alternatives against member, context and budget rules before selecting a default.
 - Preserve dimming for eliminated debugging rows when rendering saved reports.
