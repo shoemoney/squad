@@ -179,7 +179,29 @@ fn human_titles_and_saved_followups_keep_raw_material_private() {
         let (mut a, s) = fixture();
         a.session_id = Some(EventId::new().to_string());
         admit(&mut a, &s);
+        let trigger = a.session.snapshot.events.last().unwrap().base.id;
+        let mut event = saved_followups::committed(EnvelopePayload::WorkState(WorkStateEvent {
+            work_id: WorkId::new(),
+            trigger_event_id: trigger,
+            target: Target::Member("alice".parse().unwrap()),
+            context_id: ContextId("main".into()),
+            attempt: 1,
+            status: WorkStatus::Running,
+            error: None,
+            debate_id: None,
+            case_id: None,
+            contest_id: None,
+        }));
+        event.commit.seq = Cursor::new(11).unwrap();
+        a.session.reduce(
+            FeedItem::Committed(event),
+            FeedOrigin::Live,
+            Duration::ZERO,
+            &mut FxQueue::new(),
+        );
         let text = capture(&mut a, width, "header-patch");
+        assert!(text.contains("alice is patching: this attempt"), "{text}");
+        assert!(!text.contains("Saved evidence") && !text.contains("sourceVectorIds"));
         assert!(text.contains("Design a reliable job queue for"));
         assert!(text.contains("Patch the holes: fixing 1 surviving"));
         assert!(text.contains("1 finding · Enter or F7 to view"));

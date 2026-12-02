@@ -1990,6 +1990,12 @@ impl App {
                     ) =>
                     {
                         self.focus_input = !self.focus_input;
+                        if !self.focus_input
+                            && self.msg_focus.is_none()
+                            && !self.selectable_records().is_empty()
+                        {
+                            self.navigate_messages(-1);
+                        }
                         self.dirty = true;
                         return;
                     }

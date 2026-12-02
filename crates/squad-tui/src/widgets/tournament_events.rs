@@ -64,6 +64,19 @@ impl TournamentView {
                 for n in &mut self.entrants {
                     n.eliminated = s.eliminated.iter().any(|e| e.as_str() == n.nick);
                 }
+                for round in &mut self.rounds {
+                    if s.state.is_terminal()
+                        || round.number < s.round
+                        || (round.number == s.round && s.replay > 0 && round.replay.is_none())
+                    {
+                        for entry in &mut round.entries {
+                            if matches!(entry.status.as_str(), "waiting" | "streaming" | "running")
+                            {
+                                entry.status = "did not finish".into();
+                            }
+                        }
+                    }
+                }
                 if s.state == TournamentStatus::Answering {
                     self.round_mut(s.round, s.replay);
                 }

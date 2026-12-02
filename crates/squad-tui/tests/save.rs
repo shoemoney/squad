@@ -117,13 +117,13 @@ async fn forge_winner_is_saved_alone_with_default_name_and_0600() {
         format!(
             "Saved Forge result ({} lines) → {}",
             body.lines().count(),
-            path.display()
+            squad_tui::startup::path_line(&path, 48)
         )
     );
     let (main, appendix) = body
         .split_once("## Appendix: evidence and provenance")
         .unwrap();
-    assert!(main.starts_with("<!-- Squad /save"));
+    assert!(main.starts_with("# Forge:"));
     assert!(main.contains("# Forge: Write a launch plan for Squad!"));
     assert!(main.contains("## Full result\n\nThe winning artifact body.\nSecond line.\n"));
     assert!(main.contains("Fusion by @alpha beat the best draft."));
@@ -153,7 +153,7 @@ async fn saving_twice_never_overwrites() {
             format!(
                 "Saved Forge result ({} lines) → {}",
                 std::fs::read_to_string(&path).unwrap().lines().count(),
-                path.display()
+                squad_tui::startup::path_line(&path, 48)
             )
         );
     }
@@ -174,7 +174,7 @@ async fn explicit_path_is_relative_to_cwd_and_refuses_existing_files() {
         format!(
             "Saved Forge result ({} lines) → {}",
             std::fs::read_to_string(&plan).unwrap().lines().count(),
-            plan.display()
+            squad_tui::startup::path_line(&plan, 48)
         )
     );
     let second = save::save_file(&room, job(&app, Some("out/plan.md"), dir.path().into())).await;
@@ -356,7 +356,7 @@ async fn rank_uses_own_setup_after_unrelated_failed_prompt() {
         format!(
             "Saved Rank result ({} lines) → {}",
             std::fs::read_to_string(&impact).unwrap().lines().count(),
-            impact.display()
+            squad_tui::startup::path_line(&impact, 48)
         )
     );
     assert!(dir.path().join("impact-1.md").exists());

@@ -98,7 +98,11 @@ impl WorkCard {
     }
     /// A newer attempt replaces an older one; stale events never regress a card.
     pub fn accepts(&self, next: &WorkCard) -> bool {
-        next.attempt >= self.attempt
+        next.attempt > self.attempt
+            || (next.attempt == self.attempt
+                && (self.status == next.status
+                    || matches!(self.status, WorkStatus::Queued)
+                    || (self.status == WorkStatus::Running && next.status != WorkStatus::Queued)))
     }
 }
 
@@ -582,6 +586,28 @@ pub fn compact_report(text: &str) -> String {
         .collect::<Vec<_>>()
         .join("\n")
 }
+/// Fit file locators only when painting; the report retains its usable path.
+pub fn compact_report_for_width(text: &str, width: usize) -> String {
+    compact_report(text)
+        .lines()
+        .map(|line| {
+            for prefix in ["PRD saved to ", "Saved report: "] {
+                if let Some(path) = line.strip_prefix(prefix) {
+                    return format!(
+                        "{prefix}{}",
+                        crate::startup::path_line(
+                            std::path::Path::new(path),
+                            width.saturating_sub(prefix.len()),
+                        )
+                    );
+                }
+            }
+            line.to_owned()
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
 struct CompactRow {
     source: usize,
     text: String,

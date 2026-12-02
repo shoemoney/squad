@@ -83,6 +83,7 @@ impl WorkExecutor for MemberExecutor {
                 + std::time::Duration::from_millis(constants::TOTAL_TIMEOUT_MS);
             let mut fallback = None;
             let mut shorter_feedback = false;
+            let mut shorter_entry = false;
             let patch_validation = context.work.patch_validation(grant.work.work_id).await?;
             let mut patch_reminder: Option<String> = None;
             let result = async {
@@ -134,6 +135,9 @@ impl WorkExecutor for MemberExecutor {
                         request.messages.push(ChatMessage {role:"assistant".into(),name:None,content:previous.clone()});
                         request.messages.push(ChatMessage {role:"user".into(),name:Some("squad".into()),content:"Repair the patch answer once. Return the WHOLE revised plan, followed by one disposition for EVERY supplied finding ID. Exact Markdown format, filled example: \nRevised plan:\nAuthenticate and authorize every write before committing it.\n\n[F1] fixed: Every write now checks the caller's permission.\n[F2] accepted: Stolen credentials remain a risk; the operator monitors abuse.\nUse the actual finding IDs and explain each change or acceptance. No refusal, placeholder or commentary instead of the plan.".into()});
                     }
+                    if shorter_entry {
+                        request.messages.push(ChatMessage { role: "user".into(), name: Some("squad".into()), content: format!("Your previous answer exceeded the plan allowance. Give the complete plan once more, shorter: at most {} JSON-encoded bytes, including quotes and escapes. Aim for half that size. Do not acknowledge this instruction.", u64::from(grant.work.max_output_tokens.unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS)) * 4) });
+                    }
                     let expected_patch_ids = patch_validation.as_ref().map(|p| p.finding_ids.as_slice());
                     let outcome = {
                         let attempt_cancel = cancel.child_token();
@@ -183,6 +187,14 @@ impl WorkExecutor for MemberExecutor {
 
                             let tournament =
                                 grant.work.kind == WorkKind::Reply && grant.work.round.is_some();
+                            let oversized = tournament && serde_json::to_string(&output.content)
+                                .map_or(true, |text| text.len() as u64 > u64::from(grant.work.max_output_tokens.unwrap_or(constants::TOURNAMENT_ENTRY_VISIBLE_TOKENS)) * 4);
+                            if oversized && grant.work.attempt == 1 {
+                                provider_status(context, &grant, false, format!("{}'s plan exceeded the length allowance. Asking once for a shorter complete plan.", grant.work.target)).await?;
+                                grant = super::tournament::remind_completed_answer(context, &grant, None).await?;
+                                shorter_entry = true;
+                                continue;
+                            }
                             let non_answer = if tournament {
                                 let previous =
                                     super::tournament::previous_entry(context, &grant).await?;

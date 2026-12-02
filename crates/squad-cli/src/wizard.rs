@@ -264,7 +264,7 @@ async fn run_inner(
     let path = destination(options)?;
     let mut guard = squad_tui::terminal::TerminalGuard::enter_startup()
         .map_err(|_| "Cannot start setup terminal.")?;
-    let mut terminal = Terminal::new(CrosstermBackend::new(io::stdout()))
+    let mut terminal = Terminal::new(CrosstermBackend::new(squad_tui::terminal::TerminalOutput))
         .map_err(|_| "Cannot start setup screen.")?;
     let mut seed_env = environment.clone();
     seed_env.insert(
@@ -738,11 +738,8 @@ async fn run_inner(
                             fallback_names(&picker.candidates, &picker.checked, judge),
                         );
                         env.insert("SQUAD_JUDGE_MODEL".into(), judge.into());
-                        guard
-                            .restore()
-                            .map_err(|_| "Cannot restore setup terminal.")?;
                         squad_tui::startup::announce_saved(&path);
-                        eprintln!("{}", squad_tui::startup::saved_line(&path));
+                        squad_tui::startup::handoff(guard, terminal);
                         return Ok(Some(SavedSetup {
                             environment: env,
                             path,

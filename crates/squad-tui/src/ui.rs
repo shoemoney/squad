@@ -933,25 +933,31 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         if app.now_what.reading {
             Clear.render(area, frame.buffer_mut());
             if let Some(saved) = app.now_what.result.as_ref().and_then(|r| r.saved.as_ref()) {
-                Paragraph::new(crate::markdown::sanitize(&format!(
-                    "Result · {}",
-                    saved.path.display()
-                )))
+                Paragraph::new(crate::startup::shorten_middle(
+                    &format!(
+                        "{} · {}",
+                        saved.path.file_name().unwrap_or_default().to_string_lossy(),
+                        crate::startup::tidy_path(&saved.path)
+                    ),
+                    usize::from(area.width),
+                ))
                 .style(theme.body())
                 .render(Rect::new(area.x, area.y, area.width, 1), frame.buffer_mut());
-                Paragraph::new(crate::markdown::sanitize(&saved.markdown))
-                    .style(theme.body())
-                    .wrap(Wrap { trim: false })
-                    .scroll((app.now_what.read_scroll, 0))
-                    .render(
-                        Rect::new(
-                            area.x,
-                            area.y + 1,
-                            area.width,
-                            area.height.saturating_sub(2),
-                        ),
-                        frame.buffer_mut(),
-                    );
+                Paragraph::new(crate::markdown::sanitize(
+                    &crate::markdown::without_comments(&saved.markdown),
+                ))
+                .style(theme.body())
+                .wrap(Wrap { trim: false })
+                .scroll((app.now_what.read_scroll, 0))
+                .render(
+                    Rect::new(
+                        area.x,
+                        area.y + 1,
+                        area.width,
+                        area.height.saturating_sub(2),
+                    ),
+                    frame.buffer_mut(),
+                );
                 Paragraph::new(
                     "↑/↓ PgUp/PgDn scroll · v/Esc: result menu · q: room · Ctrl+C: exit Squad",
                 )
@@ -1135,8 +1141,18 @@ fn participant_models(app: &App) -> Vec<crate::widgets::participants::Participan
                 version,
                 model,
                 slot,
-                presence: presence
-                    .map_or(squad_protocol::PresenceStatus::Idle, |p| p.status.clone()),
+                presence: presence.map_or(squad_protocol::PresenceStatus::Idle, |p| {
+                    if matches!(
+                        p.status,
+                        squad_protocol::PresenceStatus::Thinking
+                            | squad_protocol::PresenceStatus::Streaming
+                    ) && p.work_id.is_some_and(|id| !app.session.work_in_flight(id))
+                    {
+                        squad_protocol::PresenceStatus::Idle
+                    } else {
+                        p.status.clone()
+                    }
+                }),
                 queue_depth: presence.map_or(0, |p| p.queue_depth),
                 contest: app.session.probe_participant_status(nick),
                 tokens: latest

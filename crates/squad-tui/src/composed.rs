@@ -593,6 +593,11 @@ impl Composed {
                     continue;
                 }
                 let mut view = source.clone();
+                if let Some(owner) = view.opened.contest_id.or(view.opened.debate_id) {
+                    view.settled |= session
+                        .contest_lifecycle(owner)
+                        .is_some_and(|s| s.status.is_terminal());
+                }
                 if let Some(owner) = view.opened.contest_id.or(view.opened.debate_id)
                     && let CaseMaterial::Debate { setup, .. } = &mut view.opened.material
                     && let Some(topic) = debate_title(session, owner)
@@ -1224,7 +1229,12 @@ impl Composed {
                 if !expanded {
                     lines = lines
                         .into_iter()
-                        .map(|s| widgets::contest_status::compact_report(&s))
+                        .map(|s| {
+                            widgets::contest_status::compact_report_for_width(
+                                &s,
+                                usize::from(body_width),
+                            )
+                        })
                         .collect();
                 }
                 let action = widgets::contest_status::action_row(session, state);

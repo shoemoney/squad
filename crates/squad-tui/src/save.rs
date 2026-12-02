@@ -605,7 +605,7 @@ pub async fn save_artifact(room: &dyn RoomPort, job: SaveJob) -> Result<SavedRes
                     Some(_) if partial => format!("partial {} result", meta.label),
                     Some(_) => format!("{} result", meta.label),
                 },
-                path.display()
+                crate::startup::path_line(&path, 48)
             ),
         }),
         Ok(Err(e)) => Err(write_error(&destination, &e)),
@@ -670,7 +670,7 @@ pub async fn save_once(room: &dyn RoomPort, job: SaveJob) -> Result<SavedResult,
         paths.into_iter().find_map(|path| {
             let markdown = std::fs::read_to_string(&path).ok()?;
             markdown.lines().any(|l| l == marker).then(|| SavedResult {
-                acknowledgement: format!("Saved to {}", path.display()),
+                acknowledgement: format!("Saved to {}", crate::startup::path_line(&path, 60)),
                 path,
                 markdown,
             })

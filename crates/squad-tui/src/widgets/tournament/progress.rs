@@ -63,14 +63,18 @@ pub(crate) fn prepare(view: &mut TournamentView, session: &Session, expanded: bo
         let received = ballots.len();
         let valid = ballots.values().filter(|b| b.response.is_some()).count();
         if !cases.is_empty() || received > 0 {
+            let settled = matches!(view.state.as_str(), "COMPLETE" | "STOPPED" | "FAILED")
+                || round.number < view.current_round;
             let status = if !round.ranking.is_empty() {
                 "complete"
+            } else if settled {
+                "voting ended without a ranking"
             } else if received < expected {
                 "awaiting ballot"
             } else {
                 "awaiting tie/quorum decision"
             };
-            let status = if received < expected && round.ranking.is_empty() {
+            let status = if received < expected && round.ranking.is_empty() && !settled {
                 format!("{status} from Voter {}", received + 1)
             } else {
                 status.into()
@@ -92,13 +96,20 @@ pub(crate) fn prepare(view: &mut TournamentView, session: &Session, expanded: bo
                 .enumerate()
                 .map(|(i, entrant)| {
                     let nick: MemberNick = entrant.nick.parse().expect("committed nick");
-                    let state = ballots.get(&nick).map_or("awaiting ballot", |b| {
-                        if b.response.is_some() {
-                            "ballot accepted"
-                        } else {
+                    let state = ballots.get(&nick).map_or(
+                        if settled || !round.ranking.is_empty() {
                             "ballot unavailable"
-                        }
-                    });
+                        } else {
+                            "awaiting ballot"
+                        },
+                        |b| {
+                            if b.response.is_some() {
+                                "ballot accepted"
+                            } else {
+                                "ballot unavailable"
+                            }
+                        },
+                    );
                     format!("Voter {} · {state}", i + 1)
                 })
                 .collect();

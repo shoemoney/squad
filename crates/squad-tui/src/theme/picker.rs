@@ -78,15 +78,31 @@ impl Picker {
         buf: &mut ratatui::buffer::Buffer,
         theme: &Theme,
     ) {
+        use ratatui::{
+            layout::Rect,
+            widgets::{Block, Borders, Clear, Widget},
+        };
+        let width = (area.width / 3).max(24).min(area.width);
+        let panel = Rect::new(
+            area.right().saturating_sub(width),
+            area.y + 2.min(area.height),
+            width,
+            area.height.saturating_sub(5),
+        );
+        Clear.render(panel, buf);
+        let block = Block::default()
+            .borders(Borders::ALL)
+            .title(" Themes ")
+            .style(theme.body());
+        let inner = block.inner(panel);
+        block.render(panel, buf);
         let mut menu = self.menu.clone();
+        menu.title = vec!["Live preview".into()];
         if let Some(notice) = &self.notice {
-            for line in notice.lines() {
-                for chunk in line.chars().collect::<Vec<_>>().chunks(70) {
-                    menu.title.push(chunk.iter().collect());
-                }
-            }
+            menu.title.push(notice.clone());
         }
-        menu.render(area, buf, theme, false);
+        menu.hint = "↑/↓ preview\nEnter keep\nEsc restore previous\nF1 help · Ctrl+C exit".into();
+        menu.render(inner, buf, theme, false);
     }
 }
 impl App {
