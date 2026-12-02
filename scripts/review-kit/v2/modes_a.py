@@ -158,6 +158,8 @@ class Journey:
             self.send('Enter', label='start-work')
             if self.case == 'cancel':
                 self.wait(lambda s,t: s.get('id') == 'contest.running', 'running')
+                if self.args.wait_enter:
+                    self.send('Enter', label='wait-default')
                 self.send('C-c', label='cancel-work')
                 self.observe()
                 if self.state.get('surface') == 'cancellation':
@@ -236,6 +238,7 @@ def main():
     p.add_argument('--provider', required=True)
     p.add_argument('--output', required=True)
     p.add_argument('--workers', type=int, default=1)
+    p.add_argument('--wait-enter', action='store_true', help='Probe the displayed Wait default before cancelling')
     p.add_argument('--modes', nargs='+', default=MODES)
     p.add_argument('--cases', nargs='+', default=['happy', 'rate', 'format', 'cancel'])
     p.add_argument('--sizes', nargs='+', default=['80x24', '120x36'])

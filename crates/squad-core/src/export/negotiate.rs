@@ -53,7 +53,7 @@ pub fn outcome_label(outcome: Option<NegotiateOutcome>) -> &'static str {
         Some(NegotiateOutcome::NoDeal) => "no deal",
         Some(NegotiateOutcome::Unfinished) => "unfinished",
         Some(NegotiateOutcome::Abandoned) => "abandoned",
-        None => "pending",
+        None => "unfinished",
     }
 }
 pub fn report(r: &NegotiateReport) -> String {
@@ -77,7 +77,18 @@ pub fn report(r: &NegotiateReport) -> String {
             t.rounds_used
         );
     }
-    section(&mut out, "Outcome counts", &r.counts);
+    // A stopped report can retain tables without a committed outcome. They are
+    // unfinished, rather than still pending; count the same labels we display.
+    let mut counts = std::collections::BTreeMap::from([
+        ("deal", 0_usize),
+        ("no deal", 0),
+        ("unfinished", 0),
+        ("abandoned", 0),
+    ]);
+    for table in &r.tables {
+        *counts.entry(outcome_label(table.outcome)).or_default() += 1;
+    }
+    section(&mut out, "Outcome counts", &counts);
     if r.no_rehearsal_evidence {
         out.push_str("\nNo rehearsal evidence.\n");
     }

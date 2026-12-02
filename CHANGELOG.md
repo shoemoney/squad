@@ -12,7 +12,7 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
-- Show option and criterion names in Decide reports and render Negotiate report sections as prose while retaining audit evidence.
+- Show option and criterion names in Decide reports and render Negotiate report sections as prose while retaining audit evidence. Close stopped negotiation tables as unfinished with matching outcome counts.
 - Add state-aware offline journeys and readable fixture prose for the seven Modes A review modes.
 
 - Keep private key pastes out of setup help and reject credential-like help searches.

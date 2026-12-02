@@ -4,6 +4,7 @@ import gzip
 import json
 from pathlib import Path
 import shutil
+import sqlite3
 
 import pyte
 
@@ -14,11 +15,24 @@ def pack(source, destination):
     summaries = []
     for run in sorted(p for p in source.iterdir() if p.is_dir()):
         summary = json.loads((run/'summary.json').read_text())
+        work_audit = []
+        contest_audit = []
+        for database in (run/'data').rglob('squad.db'):
+            with sqlite3.connect(database) as db:
+                work_audit.extend(dict(zip(('kind', 'target', 'status', 'error', 'count'), row))
+                    for row in db.execute("SELECT kind,target,status,COALESCE(json_extract(error_json,'$.code'),''),count(*) FROM work GROUP BY 1,2,3,4"))
+                contest_audit.extend(dict(zip(('kind', 'active', 'state'), row))
+                    for row in db.execute("SELECT kind,active,COALESCE(json_extract(state_json,'$.state'),json_extract(state_json,'$.status')) FROM contests"))
+        summary['work_audit'] = work_audit
+        summary['contest_audit'] = contest_audit
         summaries.append(summary)
         target = destination/run.name
         target.mkdir()
         for name in ('summary.json', 'events.jsonl', 'state.jsonl'):
-            shutil.copyfile(run/name, target/name)
+            if name == 'summary.json':
+                (target/name).write_text(json.dumps(summary, indent=2))
+            else:
+                shutil.copyfile(run/name, target/name)
         (target/'screens.txt').write_text(''.join(
             f'\n===== {p.name} =====\n{p.read_text()}' for p in sorted(run.glob('*.txt'))))
         documents = target/'documents'
