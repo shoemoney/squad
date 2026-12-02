@@ -179,5 +179,19 @@
       "Require full fitting filename and proper truncation for truly over-wide filename, with no cache roots",
       "HTTP fixture uses child-bound ephemeral port within original combined startup/initialize deadline"
     ]
+  },
+  {
+    "branch": "fix/v0.8.0-chain-a",
+    "fetched_head": "13fedbfbdf9fb389426b85eb660ff912bb29c7cf",
+    "merge_commit": "8e2fe62617f288b426a57c39c77185c8dddd72b8",
+    "included": true,
+    "conflicts": [
+      "CHANGELOG: preserve all bullets below lead",
+      "MCP context fixture: keep separate context/reasoning cases and child-bound ephemeral HTTP port",
+      "Offline inventory: retain all 42 scenarios including judge-429",
+      "Quote reply: retain scoped loading-menu updates; ignore late canceled replies",
+      "Plan-chain harness: explicitly resolve read-only quote; verify request before resolution and no provider work after it"
+    ],
+    "schema": 26
   }
 ]

@@ -67,7 +67,7 @@ pub fn hint_line(theme: &Theme, pairs: &[(&str, &str)]) -> Line<'static> {
     Line::from(spans)
 }
 
-/// Keep one footer row. Retry, expert and bulk selection hints yield first;
+/// Keep one footer row. Movement, expert and bulk selection hints yield first;
 /// help and the direct exit are retained at supported terminal widths.
 fn hint_lines(theme: &Theme, pairs: &[(&str, &str)], width: usize) -> Vec<Line<'static>> {
     let mut kept = pairs.to_vec();
@@ -76,10 +76,10 @@ fn hint_lines(theme: &Theme, pairs: &[(&str, &str)], width: usize) -> Vec<Line<'
         "Esc" => 90,
         "Enter" => 80,
         "Space" => 70,
-        "↑/↓" => 60,
+        "↑/↓" => 10,
         "f" => 30,
         "e" => 20,
-        "r" => 10,
+        "r" => 60,
         _ => 40,
     };
     while hint_line(theme, &kept).width() > width {
@@ -285,7 +285,7 @@ pub fn render_scan_consent(theme: &Theme, area: Rect, buffer: &mut Buffer, estim
         ratatui::text::Line::from(""),
         ratatui::text::Line::from(vec![
             ratatui::text::Span::styled("Free scan: $0.00", theme.chrome()),
-            ratatui::text::Span::raw(" (Enter) "),
+            ratatui::text::Span::raw(" (Enter/f Check free models) "),
             ratatui::text::Span::styled("(no charge)", theme.quiet_chrome()),
         ]),
         ratatui::text::Line::from(""),

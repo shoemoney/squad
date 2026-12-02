@@ -208,6 +208,9 @@ fn patch_preserves_ledger_and_recommends_patch_while_findings_remain() {
     let m = a.now_what.menu.as_ref().unwrap();
     assert_eq!(m.options[m.selected].action, Action::Patch);
     key(&mut a, 'w');
+    assert!(
+        matches!(&a.pending,Some(Request::FollowupQuote {source,..}) if source.mode==FollowupMode::Prd)
+    );
     resolve_cost_quote(&mut a);
     assert!(
         a.now_what
@@ -219,7 +222,8 @@ fn patch_preserves_ledger_and_recommends_patch_while_findings_remain() {
             .contains("1 surviving finding, 1 fixed")
     );
     assert!(
-        matches!(&a.pending,Some(Request::FollowupQuote {source,..}) if source.mode==FollowupMode::Prd)
+        a.pending.is_none(),
+        "a resolved price must not start provider work"
     );
 }
 #[test]

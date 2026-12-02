@@ -1458,7 +1458,11 @@ async fn wizard_paid_scan_needs_consent_and_defaults_to_free_seats() {
     );
     pty.wait_for("key wizard", |s| s.contains("Creating a key is free"));
     pty.send(b"fixture-key\r");
-    pty.wait_for("paid scan consent", |s| s.contains("Check paid models too"));
+    pty.wait_for("paid scan consent", |s| {
+        s.contains("Free scan: $0.00")
+            && s.contains("Optional paid scan (billed)")
+            && s.contains("No paid model is called unless you choose a.")
+    });
     assert!(server.ping_requests().is_empty());
     onramp_capture("paid-scan-consent-80x24", &pty);
     pty.send(b"a");
@@ -1473,7 +1477,8 @@ async fn wizard_paid_scan_needs_consent_and_defaults_to_free_seats() {
     let probes_before_retry = server.probe_requests().len();
     pty.send(b"r");
     pty.wait_for("retry paid-scan approval", |s| {
-        s.contains("Check paid models too")
+        s.contains("Optional paid scan (billed)")
+            && s.contains("No paid model is called unless you choose a.")
     });
     assert_eq!(
         server.probe_requests().len(),
@@ -1528,7 +1533,10 @@ async fn wizard_paid_scan_needs_consent_and_defaults_to_free_seats() {
     );
     quit.wait_for("key", |s| s.contains("Creating a key is free"));
     quit.send(b"fixture-key\r");
-    quit.wait_for("consent", |s| s.contains("Check paid models too"));
+    quit.wait_for("consent", |s| {
+        s.contains("Optional paid scan (billed)")
+            && s.contains("No paid model is called unless you choose a.")
+    });
     quit.send(b"q");
     assert_eq!(quit.wait_exit().exit_code(), 0);
     assert!(quit.contents().contains("No setup changes were saved."));

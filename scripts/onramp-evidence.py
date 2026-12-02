@@ -204,6 +204,8 @@ class Capture:
         self.out, self.temp = out, temp
         self.socket = f'onramp-evidence-{os.getpid()}'
         self.rows, self.measurements = [], []
+        self.bootstrap_frames = False
+        self.bootstrap_seen = set()
         self.commit = run('git', '-C', ROOT, 'rev-parse', 'HEAD').strip()
         self.window = self.xterm = None
         self.keys = []
@@ -441,8 +443,13 @@ class Capture:
         self.provider.mode = 'free'
         self.launch(size, theme)
         self.key_step()
+        capture_setup = self.bootstrap_frames and (size, theme) not in self.bootstrap_seen
+        if capture_setup: self.shot('01-no-key')
         self.submit()
         self.picker()
+        if capture_setup:
+            self.shot('06-free-picker')
+            self.bootstrap_seen.add((size, theme))
         self.send('Enter')
         self.room()
         return self.state
@@ -1147,6 +1154,7 @@ def main():
         build_seconds = time.monotonic()-build_started
     with tempfile.TemporaryDirectory(prefix='squad-onramp-') as temporary:
         c = Capture(out, Path(temporary))
+        c.bootstrap_frames = args.guided_only
         try:
             if args.themes: theme_matrix(c)
             for size in (() if args.themes else ('80x24', '140x42')):

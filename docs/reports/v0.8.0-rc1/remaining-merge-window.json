@@ -11,5 +11,7 @@
     "Parent confirmation that chain-a, chain-b and polish-f have each pushed their last commit"
   ],
   "merge_policy": "Merge as pushed, focused checks, push each passing merge",
-  "event_loop_deadline_met": true
+  "event_loop_deadline_met": true,
+  "final_gate_authorized": true,
+  "completion_signal": "Parent confirmed chain-a 13fedbfb, chain-b ea8ac0c0 and polish-f 3feaa55d complete; fetch found no newer required heads"
 }

@@ -1,6 +1,6 @@
 # v0.8.0 release candidate
 
-The event-loop integration is `f536350c` on `integration/v0.8.0-rc1`. The final gate and native evidence wait for explicit parent confirmation that chain-A, chain-B and polish-F have pushed their last commits. Updates continue to merge with focused checks. No release tag, Squad main push or force push was performed.
+The final required chain-A head `13fedbfb` is merged at `8e2fe626`. Fetch confirms the final chain-B, polish-F, event-loop, README and attack-engine refs are included. Parent authorized final validation. The corrected focused rendering batch passes 89 tests; final gates and native evidence are now running. No release tag, Squad main push or force push was performed.
 
 ## Integration and conflicts
 
@@ -89,3 +89,5 @@ The polish-E integration also exposed plan-chain tests that predated asynchronou
 Polish-F focused integration preserves the canonical path contract while the actual reader and both report renderers hide cache roots. Context refusal still asserts context1024, native numeric counts, three choices and no provider calls; a separate new test covers reasoning-output refusal. The theme regression compares identical preview geometry and additionally requires re-wrap plus Escape restoration. Reader checks preserve full fitting filenames and proper ellipsis for truly over-wide ones without cache paths. The HTTP fixture now reads its child-bound ephemeral port, keeping its original combined 10-second startup/initialize deadline and protocol checks. Initial test/compile diagnostics remain archived. [Per-target focused results](validation/polish-f-integrated-focus.json) distinguish the corrected final MCP run from its failed startup attempt.
 
 unverified
+
+Final chain-A merge conflicts preserve the cause/recovery menu, scoped quote replies, separate MCP refusal fixtures, all 42 offline scenarios and schema 26. The late-canceled quote regression passes. Pricing assertions now check the pending quote before resolution and no provider work afterward. A narrow picker preserves Retry; free scan consent states its action explicitly. The inspected one-row footer legitimately exposes one extra model, and its test checks both the exact hidden count and visible boundary. PTY consent checks require the new free/billed/no-paid-without-opt-in wording while retaining no-probe and renewed-consent assertions. Corrected focused results: 44 onramp, 32 PTY, 13 plan-chain, all zero failures. Initial diagnostic logs remain available.
