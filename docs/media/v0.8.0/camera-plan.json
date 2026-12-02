@@ -206,7 +206,8 @@
       {
         "moment": "paste",
         "text": "Paste replacement key",
-        "seconds": 1.3
+        "seconds": 1.3,
+        "match": "masked-prefix"
       }
     ]
   },

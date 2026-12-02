@@ -9,6 +9,8 @@ if len(sys.argv)!=3 or not re.fullmatch(r'\d+(?:-dryrun)?',sys.argv[2]):
  raise SystemExit('Usage: record-all.sh <path-to-release-binary> <round-number> (e.g. 3-dryrun)')
 binary=Path(sys.argv[1]).resolve(); round_id='round-'+sys.argv[2]
 if not binary.is_file() or not os.access(binary,os.X_OK): raise SystemExit('Release binary is not executable')
+version=subprocess.check_output([str(binary),'--version'],text=True).strip()
+if not re.search(r'\b0\.8\.0\b',version): raise SystemExit('Expected Squad v0.8.0, got '+version)
 for tool in ['vhs','ffmpeg','ffprobe','gifsicle','tesseract','ttyd']:
  if not shutil.which(tool): raise SystemExit('Missing required tool: '+tool)
 import PIL, pyte
@@ -23,7 +25,7 @@ if not fixture.exists():
  with (root/'fixture-build.log').open('w') as log:
   subprocess.run(['cargo','build','--release','-p','squad-cli','--example','mock_openrouter'],env=env,stdout=log,stderr=subprocess.STDOUT,check=True)
 sha=lambda f:hashlib.sha256(Path(f).read_bytes()).hexdigest()
-provenance={'recorded':datetime.date.today().isoformat(),'purpose':'pipeline dry run; not for review or publication' if 'dryrun' in round_id else 'candidate recording; requires visual inspection','source_commit':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'binary':str(binary),'binary_sha256':sha(binary),'fixture_sha256':sha(fixture),'camera_plan_sha256':sha(base/'camera-plan.json'),'round':round_id,'fixture':True,'live_calls':False,'visual_review':'pending'}
+provenance={'recorded':datetime.date.today().isoformat(),'purpose':'pipeline dry run; not for review or publication' if 'dryrun' in round_id else 'candidate recording; requires visual inspection','source_commit':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'binary':str(binary),'binary_version':version,'binary_sha256':sha(binary),'fixture_sha256':sha(fixture),'camera_plan_sha256':sha(base/'camera-plan.json'),'round':round_id,'fixture':True,'live_calls':False,'visual_review':'pending'}
 if (root/'build.json').exists():
  previous=json.loads((root/'build.json').read_text())
  if previous['binary_sha256']!=provenance['binary_sha256'] or previous['fixture_sha256']!=provenance['fixture_sha256']:
@@ -49,7 +51,9 @@ for n in names:
   old_timeline=json.loads((d/'timeline.json').read_text())
   keys=['moment','box','seconds','pan_to']
   camera_ok=[{k:z[k] for k in keys if k in z} for z in old_timeline['zooms']]==plan.get('zooms',[])
-  extras=camera_ok and duration_ok and (n!='chain' or (d/'saved-report.md').exists()) and (n!='mcp' or (d/'mcp-progress.jsonl').exists())
+  badge_keys=['moment','text','seconds','match']
+  badge_ok=[{k:b[k] for k in badge_keys if k in b} for b in old_timeline['badges']]==plan.get('badges',[])
+  extras=badge_ok and camera_ok and duration_ok and (n!='chain' or (d/'saved-report.md').exists()) and (n!='mcp' or (d/'mcp-progress.jsonl').exists())
   if extras and all((media/(n+ext)).exists() and sha(media/(n+ext))==v for ext,v in j['sha256'].items()): print('resume: verified '+n,flush=True);continue
  tape=(base/'recipes'/(n+'.tape')).read_text().replace('{{MEDIA}}',str(media.resolve())).replace('{{EVIDENCE}}',str(root.resolve()))
  tape='# Binary: '+str(binary)+' sha256 '+sha(binary)+'\n# Fixture: '+str(fixture.resolve())+'\n'+tape

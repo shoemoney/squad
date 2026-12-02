@@ -22,9 +22,9 @@ with tempfile.TemporaryDirectory(prefix='squad-camera-') as tmp:
   tolerance=.02 if source.stem in ('paste','paste-command') else .6
   if name=='failure' and source.stem=='paste':
    # Masked dots occupy too little of the whole frame for a global tolerance.
-   target=Image.open(source).convert('RGB').crop((40,225,1000,310)).resize((192,40))
-   errors=[sum(ImageStat.Stat(ImageChops.difference(target,Image.open(f).convert('RGB').crop((40,225,1000,310)).resize((192,40)))).mean) if i>=lower else float('inf') for i,f in enumerate(files)]
-   tolerance=.02
+   target=Image.open(source).convert('RGB').crop((75,250,145,285)).resize((140,70))
+   errors=[sum(ImageStat.Stat(ImageChops.difference(target,Image.open(f).convert('RGB').crop((75,250,145,285)).resize((140,70)))).mean) if i>=lower else float('inf') for i,f in enumerate(files)]
+   tolerance=2
   best=min(errors); idx=next(i for i,e in enumerate(errors) if e<=best+tolerance)
   anchors[source.stem]={'raw_frame':idx,'tape_line':lineno,'match_error':errors[idx],'key_moment':'/steps/' in line}; lower=idx
  cuts=[]
