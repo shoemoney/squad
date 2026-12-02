@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Transparent PTY recorder helper. F12 pages the real reader to Definition of done.
+"""Transparent PTY recorder helper. Ctrl+Y pages the real reader to Definition of done.
 All app bytes pass through unchanged. This avoids a fixed page count when the
 candidate moves ledger material into its appendix. No screens are synthesized.
 """
@@ -21,9 +21,9 @@ try:
    os.write(1,data); stream.feed(decoder.decode(data))
   if 0 in ready:
    data=os.read(0,4096)
-   if b'\x1b[24~' in data:
+   if b'\x19' in data:
     paging=True; pages=0; next_page=time.monotonic()+.2
-    data=data.replace(b'\x1b[24~',b'')
+    data=data.replace(b'\x19',b'')
    if data: os.write(master,data)
   if paging and time.monotonic()>=next_page:
    text='\n'.join(screen.display).lower()

@@ -63,7 +63,7 @@ Sleep 1s
 Screenshot {{EVIDENCE}}/chain/cuts/saved-prd.png
 Type "v"
 Sleep 1s
-F12
+Ctrl+Y
 Sleep 2s
 Screenshot {{EVIDENCE}}/chain/steps/prd-content.png
 Sleep 5s

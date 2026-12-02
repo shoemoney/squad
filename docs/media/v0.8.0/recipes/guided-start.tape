@@ -31,6 +31,7 @@ Sleep 1s
 Type@1ms "Design a job queue that survives a crash"
 Sleep 1s
 Screenshot {{EVIDENCE}}/guided-start/marks/paste.png
+Sleep 300ms
 Enter
 Sleep 1s
 Type "1 2 3"
@@ -43,6 +44,7 @@ Sleep 700ms
 Screenshot {{EVIDENCE}}/guided-start/marks/wait-start.png
 Wait+Screen@40s /Now what\?/
 Screenshot {{EVIDENCE}}/guided-start/marks/wait-end.png
+Sleep 500ms
 Type "v"
 Sleep 700ms
 Screenshot {{EVIDENCE}}/guided-start/steps/first-result.png

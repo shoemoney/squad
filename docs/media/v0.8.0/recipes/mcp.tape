@@ -33,6 +33,9 @@ Sleep 200ms
 Screenshot {{EVIDENCE}}/mcp/steps/result.png
 Sleep 4s
 Type@1ms "python3 mcp-contest.py --read-report"
+Sleep 200ms
+Screenshot {{EVIDENCE}}/mcp/marks/paste-command.png
+Sleep 800ms
 Enter
 Sleep 1s
 Screenshot {{EVIDENCE}}/mcp/steps/report.png

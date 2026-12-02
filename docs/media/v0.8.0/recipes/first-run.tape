@@ -40,4 +40,4 @@ Sleep 4s
 Enter
 Sleep 1s
 Screenshot {{EVIDENCE}}/first-run/steps/room-open.png
-Sleep 2s
+Sleep 1s
