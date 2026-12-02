@@ -27,7 +27,7 @@ def call(i,method,params):
    # One actual event per round: fewer lines, no slowed or buffered playback.
    import re
    stage=re.search(r'round\s+(\d+)',value,re.I)
-   if not stage or stage.group(1) in shown_rounds: continue
+   if not stage or stage.group(1)=='0' or stage.group(1) in shown_rounds: continue
    shown_rounds.add(stage.group(1))
    value=value.split('. Cancel with')[0]
    print(textwrap.fill('progress: '+value,80,subsequent_indent='  '),flush=True)

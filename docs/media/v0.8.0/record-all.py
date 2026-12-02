@@ -30,6 +30,7 @@ if (root/'build.json').exists():
   raise SystemExit('Existing round belongs to a different build; use a new round number')
  provenance['visual_review']=previous.get('visual_review','pending')
 (root/'build.json').write_text(json.dumps(provenance,indent=2)+'\n')
+if not (root/'limitations.md').exists(): (root/'limitations.md').write_text('# Visual assessment pending\n\nInspect all contacts, strips and 420 px payoff derivatives. Record visible product issues and unexercised cases here before approving this round. Pipeline completion alone does not establish product polish.\n')
 def index():
  s='# '+round_id+' · '+provenance['purpose']+'\n\nAll clips are offline fixtures, with an unzoomed permanent caption. Camera moves are labelled “zoom”; every removed wait is labelled TIME CUT with its measured duration. No playback speed changes. [Build](build.json).\n\n| Clip | GIF bytes | Seconds | Evidence |\n|---|---:|---:|---|\n'
  for n in names:
@@ -43,12 +44,16 @@ for n in names:
  scan=d/'credential-scan.json'
  if scan.exists():
   j=json.loads(scan.read_text())
-  if all((media/(n+ext)).exists() and sha(media/(n+ext))==v for ext,v in j['sha256'].items()): print('resume: verified '+n,flush=True);continue
+  extras=(n!='chain' or (d/'saved-report.md').exists()) and (n!='mcp' or (d/'mcp-progress.jsonl').exists())
+  if extras and all((media/(n+ext)).exists() and sha(media/(n+ext))==v for ext,v in j['sha256'].items()): print('resume: verified '+n,flush=True);continue
  tape=(base/'recipes'/(n+'.tape')).read_text().replace('{{MEDIA}}',str(media.resolve())).replace('{{EVIDENCE}}',str(root.resolve()))
+ tape='# Binary: '+str(binary)+' sha256 '+sha(binary)+'\n# Fixture: '+str(fixture.resolve())+'\nEnv REC_BINARY '+json.dumps(str(binary))+'\nEnv CARGO_TARGET_DIR '+json.dumps(str(target.resolve()))+'\n'+tape
  tape='\n'.join('Screenshot '+json.dumps(line.split(' ',1)[1]) if line.startswith('Screenshot ') else line for line in tape.splitlines())+'\n'
  (media/(n+'.tape')).write_text(tape)
  print('record: '+n,flush=True)
  with (d/'vhs.log').open('w') as log: subprocess.run(['vhs',str(media/(n+'.tape'))],env=env,stdout=log,stderr=subprocess.STDOUT,check=True)
+ if n=='chain' and not (d/'saved-report.md').exists(): raise SystemExit('Chain did not preserve its actual saved PRD; inspect VHS log')
+ if n=='mcp' and not (d/'mcp-progress.jsonl').exists(): raise SystemExit('MCP progress transcript missing')
  for script in ['camera.py','evidence.py','scan.py']:
   with (d/(script+'.log')).open('w') as log:
    try: subprocess.run(['/usr/bin/python3',str(base/script),n],env=env,stdout=log,stderr=subprocess.STDOUT,check=True)
@@ -56,9 +61,17 @@ for n in names:
     if script=='scan.py':
      for ext in ['.gif','.mp4']: (media/(n+ext)).unlink(missing_ok=True)
     raise
+ checks={'hero':('champion-next-step','champion'),'guided-start':('first-result','tournament'),'chain':('prd-content','definition of done'),'themes':('mocha','theme'),'expert':('expert','champion'),'first-run':('picker','free'),'failure':('cause-and-options','key rejected'),'mcp':('result','finding')}
+ moment,expected=checks[n]
+ recognized=subprocess.check_output(['tesseract',str(d/'frames'/(moment+'.png')),'stdout','--psm','11'],stderr=subprocess.DEVNULL,text=True).lower()
+ if expected not in recognized: raise SystemExit(n+': expected payoff not recognized; inspect the actual take')
+ (d/'payoff-check.json').write_text(json.dumps({'moment':moment,'expected':expected,'recognized':True})+'\n')
  j=json.loads((d/'measure.json').read_text())
+ timeline=json.loads((d/'timeline.json').read_text())
+ if j['mp4']['frame_count']!=timeline['output_frame_count']: raise SystemExit(n+': encoded frame count differs from edit timeline')
  if j['gif']['bytes']>=10000000:raise SystemExit(n+' GIF exceeds the hard 10 MB limit')
  (d/'raw.mp4').unlink(missing_ok=True)
  index(); print('completed: '+n,flush=True)
-(root/'captions.md').write_text('\n'.join(f'- **{n}:** Squad v0.8.0, offline fixture, {provenance["recorded"]}; {round_id}. Camera punch-ins labelled zoom; all wait cuts listed in {n}/timeline.json. Synthetic model aliases, answers, scores and failures; no real credentials or paid calls.' for n in names)+'\n')
+stories={'hero':'Blind queue-design votes, lowest-score elimination, champion plan and suggested follow-up.', 'guided-start':'Build a plan, pasted question, participant choice and completed judged result.', 'chain':'Attack finding, fenced/bounded patch, Nancy critique and saved PRD title/Definition of done.', 'themes':'Five deliberate theme previews over a completed contest; actual room before/after the picker.', 'expert':'Same completed contest in guided and expert layouts, with two-second Ctrl+G badges.', 'first-run':'No key, three-step wizard, four-second free picker and two-second final room.', 'failure':'Named key rejection, visible masked replacement paste and answered free roster.', 'mcp':'MCP stdio contest with rounds, selected actual progress events, concrete findings and saved-report excerpt.'}
+(root/'captions.md').write_text('\n'.join(f'- **{n}:** {stories[n]} Squad v0.8.0, offline fixture, {provenance["recorded"]}; {round_id}. Camera punch-ins labelled zoom; all wait cuts listed in {n}/timeline.json. Synthetic model aliases, answers, scores and failures; no real credentials or paid calls.' for n in names)+'\n')
 index();print('Complete: '+str(root/'index.md')+'; inspect contacts and strips before committing.',flush=True)

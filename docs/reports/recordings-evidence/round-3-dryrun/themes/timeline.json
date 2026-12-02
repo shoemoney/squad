@@ -1,0 +1,53 @@
+{
+  "fps": 10,
+  "raw_frame_count": 132,
+  "output_frame_count": 132,
+  "anchors": {
+    "mocha": {
+      "raw_frame": 12,
+      "tape_line": 34,
+      "match_error": 0.1102092352092352,
+      "key_moment": true,
+      "output_frame": 12
+    },
+    "dracula": {
+      "raw_frame": 45,
+      "tape_line": 40,
+      "match_error": 0.2095959595959596,
+      "key_moment": true,
+      "output_frame": 45
+    },
+    "kept-theme": {
+      "raw_frame": 93,
+      "tape_line": 48,
+      "match_error": 0.34893578643578643,
+      "key_moment": true,
+      "output_frame": 103
+    }
+  },
+  "cuts": [],
+  "zooms": [
+    {
+      "moment": "kept-theme",
+      "box": [
+        0,
+        100,
+        850,
+        541
+      ],
+      "seconds": 2.8,
+      "start": 9.3,
+      "end": 12.100000000000001
+    }
+  ],
+  "badges": [
+    {
+      "moment": "mocha",
+      "text": "Enter keep / Esc restore",
+      "seconds": 8.5,
+      "start": 1.2,
+      "end": 9.7
+    }
+  ],
+  "camera": "0.4 s cosine ease in/out; no retiming; caption composed after zoom"
+}

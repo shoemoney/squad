@@ -25,7 +25,7 @@ Enter
 Sleep 250ms
 Wait+Screen@20s /Now what\?/
 Show
-Sleep 1s
+Sleep 700ms
 Type "b"
 Sleep 1s
 Enter
@@ -62,15 +62,17 @@ Wait+Screen@30s /Now what\?/
 Sleep 1s
 Screenshot {{EVIDENCE}}/chain/cuts/saved-prd.png
 Type "v"
-Sleep 1s
+Sleep 700ms
+Screenshot {{EVIDENCE}}/chain/marks/prd-title.png
+Sleep 2200ms
 Ctrl+Y
 Sleep 2s
 Screenshot {{EVIDENCE}}/chain/steps/prd-content.png
-Sleep 5s
+Sleep 4s
 # Preserve the actual saved PRD for reviewers after the visible story ends.
 Hide
 Ctrl+C
 Sleep 500ms
-Type `cp design-a-job-queue-t-1-prd.md "$REC_REPO/{{EVIDENCE}}/chain/saved-report.md"`
+Type `cp design-a-job-queue-t-1-prd.md "{{EVIDENCE}}/chain/saved-report.md"`
 Enter
 Sleep 500ms

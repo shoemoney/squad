@@ -1,5 +1,11 @@
 #!/usr/bin/env bash
 # Run from any directory. Binary must be a real release build; fixtures are loopback only.
 set -euo pipefail
+if [[ $# != 2 ]]; then
+    echo 'Usage: record-all.sh <path-to-release-binary> <round-number>' >&2
+    exit 2
+fi
+recording_binary=$(realpath -- "$1")
+recording_round=$2
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
-exec /usr/bin/python3 docs/media/v0.8.0/record-all.py "$@"
+exec /usr/bin/python3 docs/media/v0.8.0/record-all.py "$recording_binary" "$recording_round"

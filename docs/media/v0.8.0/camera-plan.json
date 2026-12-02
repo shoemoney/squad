@@ -83,6 +83,16 @@
         "seconds": 3.2
       },
       {
+        "moment": "prd-title",
+        "box": [
+          0,
+          180,
+          820,
+          522
+        ],
+        "seconds": 2.2
+      },
+      {
         "moment": "prd-content",
         "box": [
           0,
@@ -96,7 +106,7 @@
     "badges": [
       {
         "moment": "prd-content",
-        "text": "PgDn",
+        "text": "Read PRD",
         "seconds": 1
       }
     ]
