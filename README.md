@@ -2,23 +2,23 @@
 
 <a id="top"></a>
 
-<img src="docs/media/banner.svg" alt="Squad: many minds, one room. An animated terminal banner with the word SQUAD in glowing pixels, six model seats and a typing debate command." width="420">
+<img src="docs/media/banner.svg" alt="Squad: many minds, one room. An animated terminal banner with the word SQUAD in glowing pixels, six model seats and a typing debate command." width="300">
 
 </div>
 
 **Squad is a terminal app where several AI models debate, run elimination tournaments and attack each other's plans, then turn the winner into a PRD.** 🎙️
 
-## ⚡ TL;DR
-
-😖 **Pain.** You ask one model, get one confident answer, and cannot tell whether it is the best one or what it missed.
-
-✨ **Potential.** What if up to twelve models shared one terminal room, argued head to head, attacked each other's plans, and a judge named the answer that survives, with blind steps in the modes that need them?
-
-✅ **Proof.** The clip below is a **v0.5.0 workflow recording** (2026-11-29) on an **offline fixture with synthetic responses**: it shows the steps, not a model's answer. The **$2.81** is a **separate historical live measurement**, the mean of **two** ten-round judged debates ([source](docs/costs.md)).
-
 ```bash
 curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | bash
 ```
+
+## ⚡ TL;DR
+
+😖 **Pain.** One model, one confident answer, no way to tell if it is the best.
+
+✨ **Potential.** Up to twelve models argue in one room, and a judge names the answer that survives.
+
+✅ **Proof.** The clip is a **v0.5.0 offline-fixture workflow recording with synthetic answers**. Separately, a historical live ten-round debate cost **$2.81** (two runs, [source](docs/costs.md)).
 
 ⬇️ [Other ways to install, and key setup](#-quick-start)
 
@@ -27,7 +27,17 @@ curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | b
 <p align="center"><sub><b>v0.5.0 workflow recording, 2026-11-29: offline fixture, synthetic responses.</b></sub></p>
 
 <details>
-<summary><b>🎞️ About this recording, and what it shows in text</b></summary>
+<summary><b>🎞️ About this recording, plus the longer version of the three beats</b></summary>
+
+**The longer version of the three beats**
+
+😖 **Pain.** You ask one model, get one confident answer, and cannot tell whether it is the best one or what it missed.
+
+✨ **Potential.** What if up to twelve models shared one terminal room, argued head to head, attacked each other's plans, and a judge named the answer that survives, with blind steps in the modes that need them?
+
+✅ **Proof.** The clip is a **v0.5.0 workflow recording** (2026-11-29) on an **offline fixture with synthetic responses**: it shows the steps, not a model's answer. The **$2.81** is a **separate historical live measurement**, the mean of **two** ten-round judged debates ([source](docs/costs.md)).
+
+---
 
 <p align="center"><sub><i>Recorded on 2026-11-29 from the <b>v0.5.0</b> build (commit <code>2529c89</code>, debug binary, so it starts a little slower than a release build) against the <b>offline fixture</b>: a loopback fake provider with <b>synthetic answers, no network, no key and no spend</b>. The members' replies read <code>SOURCE_fixture/member0</code> because the fixture is a workflow exerciser, not a language model. Nothing is sped up or cut. Tape: <a href="docs/demo/squad.tape"><code>docs/demo/squad.tape</code></a>. All recordings and their provenance: <a href="docs/demo.md">docs/demo.md</a>.</i></sub></p>
 
@@ -71,7 +81,7 @@ curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | b
 | Topic | Links |
 |:--|:--|
 | **🚀 Get going** | [Quick start](#-quick-start) · [Architecture](#-architecture) · [Finish setup](#-finish-setup-key-doctor-first-message) · [At a glance](#-squad-at-a-glance) · [What's new](#-whats-new-in-v080) · [Guided mode](#-guided-mode) · [Start free](#-start-free) · [Now what?](#-now-what-v080) |
-| **🥋 Play** | [The arena](#-the-arena-nineteen-contest-modes) · [New modes](#-new-modes-in-v020) · [The room](#-the-room) · [Costs](#-costs-and-the-safety-net) |
+| **🥋 Play** | [The arena](#-the-arena-nineteen-contest-modes) · [New modes](#-new-modes-in-v020) · [The room](#-the-room) · [Commands and keys](#-commands-and-keys) · [Costs](#-costs-and-the-safety-net) |
 | **🔌 Plug in** | [Coding agents](#-use-squad-from-your-coding-agent) · [MCP server](#-mcp-server) · [CLI](#-cli-one-shot-use) · [Configuration](#-configuration) |
 | **🛟 Look up** | [Reference manual](#-reference-manual) · [Troubleshooting](#-troubleshooting) · [Known limits](#-known-limitations-beta) · [Roadmap](#-roadmap) · [Public repo](#-public-repository) · [Dev checks](#-development-checks) · [Contributing](#-contributing) · [Notices](#-notices) · [Licence](#-licence) |
 
@@ -178,7 +188,7 @@ On macOS use `shasum -a 256 -c` instead of `sha256sum -c`.
 
 ## 🧱 Architecture
 
-> 🏗️ **Six boundaries, one binary.** Open the folds for the crate graph, the press-Enter flow and the life of a contest.
+> 🏗️ **Six boundaries, one binary.** Open the folds for the crate inventory, the press-Enter flow and the life of a contest.
 
 ```mermaid
 flowchart TB
@@ -213,6 +223,11 @@ flowchart TB
 
 `squad-protocol` (📜 wire types, config and the command parser) is shared by every crate.
 
+### 🕸️ Crate inventory and dependency graph
+
+<details>
+<summary><b>🕸️ Show the full crate inventory and the dependency graph</b></summary>
+
 Squad is a Cargo workspace of six crates, plus a private test-support crate. Each crate has one job, and the table shows the `[dependencies]` edges from each crate's `Cargo.toml`. Dev-only links are left out; the seventh package, `squad-test-support` (shared test deadlines, a development dependency only), never ships in the binary.
 
 | Crate | What it does | Depends on |
@@ -226,10 +241,7 @@ Squad is a Cargo workspace of six crates, plus a private test-support crate. Eac
 
 In short: **`squad-cli` depends on the TUI, core, store and protocol; the TUI on core and protocol; core on agents, store and protocol; agents and store only on protocol.**
 
-### 🕸️ Crate dependency diagram
-
-<details>
-<summary><b>🕸️ Show the crate dependency graph</b></summary>
+🔍 [Open the dependency graph full size](https://mermaid.live/view#base64:eyJjb2RlIjogImZsb3djaGFydCBURFxuICAgIGNsaVtcIlx1ZDgzZVx1ZGRmMCBzcXVhZC1jbGk8YnIvPmJpbmFyeTogc3F1YWRcIl0gLS0-IHR1aVtcIlx1ZDgzZFx1ZGRhNVx1ZmUwZiBzcXVhZC10dWlcIl1cbiAgICBjbGkgLS0-IGNvcmVbXCJcdWQ4M2VcdWRkZTAgc3F1YWQtY29yZVwiXVxuICAgIGNsaSAtLT4gc3RvcmVbXCJcdWQ4M2RcdWRkYzRcdWZlMGYgc3F1YWQtc3RvcmVcIl1cbiAgICBjbGkgLS0-IHByb3RvW1wiXHVkODNkXHVkY2RjIHNxdWFkLXByb3RvY29sXCJdXG4gICAgdHVpIC0tPiBjb3JlXG4gICAgdHVpIC0tPiBwcm90b1xuICAgIGNvcmUgLS0-IGFnZW50c1tcIlx1ZDgzZVx1ZGQxNiBzcXVhZC1hZ2VudHNcIl1cbiAgICBjb3JlIC0tPiBzdG9yZVxuICAgIGNvcmUgLS0-IHByb3RvXG4gICAgYWdlbnRzIC0tPiBwcm90b1xuICAgIHN0b3JlIC0tPiBwcm90b1xuICAgIGNsYXNzRGVmIHRvcCBmaWxsOiM0YzViZDQsc3Ryb2tlOiMyZjNhOWEsY29sb3I6I2ZmZlxuICAgIGNsYXNzRGVmIG1pZCBmaWxsOiM3YTRmZDAsc3Ryb2tlOiM0ZDJmOTYsY29sb3I6I2ZmZlxuICAgIGNsYXNzRGVmIGxlYWYgZmlsbDojMmY4ZjZiLHN0cm9rZTojMWQ2MTQ4LGNvbG9yOiNmZmZcbiAgICBjbGFzcyBjbGksdHVpIHRvcFxuICAgIGNsYXNzIGNvcmUsYWdlbnRzIG1pZFxuICAgIGNsYXNzIHN0b3JlLHByb3RvIGxlYWYiLCAibWVybWFpZCI6ICJ7XCJ0aGVtZVwiOiBcImRhcmtcIn0iLCAiYXV0b1N5bmMiOiB0cnVlLCAidXBkYXRlRGlhZ3JhbSI6IHRydWV9)
 
 ```mermaid
 flowchart TD
@@ -252,14 +264,14 @@ flowchart TD
     class store,proto leaf
 ```
 
-🔍 [Open this diagram full size](https://mermaid.live/view#base64:eyJjb2RlIjogImZsb3djaGFydCBURFxuICAgIGNsaVtcIlx1ZDgzZVx1ZGRmMCBzcXVhZC1jbGk8YnIvPmJpbmFyeTogc3F1YWRcIl0gLS0-IHR1aVtcIlx1ZDgzZFx1ZGRhNVx1ZmUwZiBzcXVhZC10dWlcIl1cbiAgICBjbGkgLS0-IGNvcmVbXCJcdWQ4M2VcdWRkZTAgc3F1YWQtY29yZVwiXVxuICAgIGNsaSAtLT4gc3RvcmVbXCJcdWQ4M2RcdWRkYzRcdWZlMGYgc3F1YWQtc3RvcmVcIl1cbiAgICBjbGkgLS0-IHByb3RvW1wiXHVkODNkXHVkY2RjIHNxdWFkLXByb3RvY29sXCJdXG4gICAgdHVpIC0tPiBjb3JlXG4gICAgdHVpIC0tPiBwcm90b1xuICAgIGNvcmUgLS0-IGFnZW50c1tcIlx1ZDgzZVx1ZGQxNiBzcXVhZC1hZ2VudHNcIl1cbiAgICBjb3JlIC0tPiBzdG9yZVxuICAgIGNvcmUgLS0-IHByb3RvXG4gICAgYWdlbnRzIC0tPiBwcm90b1xuICAgIHN0b3JlIC0tPiBwcm90b1xuICAgIGNsYXNzRGVmIHRvcCBmaWxsOiM0YzViZDQsc3Ryb2tlOiMyZjNhOWEsY29sb3I6I2ZmZlxuICAgIGNsYXNzRGVmIG1pZCBmaWxsOiM3YTRmZDAsc3Ryb2tlOiM0ZDJmOTYsY29sb3I6I2ZmZlxuICAgIGNsYXNzRGVmIGxlYWYgZmlsbDojMmY4ZjZiLHN0cm9rZTojMWQ2MTQ4LGNvbG9yOiNmZmZcbiAgICBjbGFzcyBjbGksdHVpIHRvcFxuICAgIGNsYXNzIGNvcmUsYWdlbnRzIG1pZFxuICAgIGNsYXNzIHN0b3JlLHByb3RvIGxlYWYiLCAibWVybWFpZCI6ICJ7XCJ0aGVtZVwiOiBcImRhcmtcIn0iLCAiYXV0b1N5bmMiOiB0cnVlLCAidXBkYXRlRGlhZ3JhbSI6IHRydWV9)
-
 </details>
 
 ### 🗺️ Detailed runtime diagram
 
 <details>
-<summary><b>🗺️ Show the detailed runtime diagram</b></summary>
+<summary><b>🗺️ Show the detailed runtime diagram (wide, zoom on a phone)</b></summary>
+
+🔍 [Open this diagram full size](https://mermaid.live/view#base64:eyJjb2RlIjogImZsb3djaGFydCBUQlxuICAgIHlvdVtcIlx1ZDgzZVx1ZGRkMSBZb3UsIGluIGEgdGVybWluYWxcIl1cbiAgICBjbGllbnRbXCJcdWQ4M2VcdWRkMTYgQ29kaW5nIGFnZW50PGJyLz5DbGF1ZGUgQ29kZSwgQ29kZXgsIENoYXRHUFRcIl1cbiAgICBzdWJncmFwaCBiaW5bXCJcdWQ4M2RcdWRjZTYgdGhlIHNxdWFkIGJpbmFyeVwiXVxuICAgICAgICBjbGlbXCJcdWQ4M2VcdWRkZjAgc3F1YWQtY2xpPGJyLz5hcmd1bWVudHMsIG9uZS1zaG90IGNvbW1hbmRzLDxici8-ZG9jdG9yLCBtb2RlbHMsIGV4cG9ydFwiXVxuICAgICAgICBtY3BbXCJcdWQ4M2RcdWRkMGMgTUNQIHNlcnZlcjxici8-c3RkaW8gb3IgU3RyZWFtYWJsZSBIVFRQXCJdXG4gICAgICAgIHR1aVtcIlx1ZDgzZFx1ZGRhNVx1ZmUwZiBzcXVhZC10dWk8YnIvPlJhdGF0dWlcIl1cbiAgICAgICAgc3ViZ3JhcGggY29yZVtcIlx1ZDgzZVx1ZGRlMCBzcXVhZC1jb3JlXCJdXG4gICAgICAgICAgICByb29tW1wiXHVkODNjXHVkZmUwIHJvb20gaGFuZGxlXCJdXG4gICAgICAgICAgICBidXNbXCJcdWQ4M2RcdWRlOGMgaW4tcHJvY2VzcyBidXNcIl1cbiAgICAgICAgICAgIHJvdXRlcltcIlx1ZDgzZVx1ZGRlZCByb3V0ZXI8YnIvPnNlcmlhbGl6ZWQgYXV0aG9yaXR5PGJyLz5mb3Igcm9vbSBjaGFuZ2VzXCJdXG4gICAgICAgICAgICBlbmdpbmVbXCJcdWQ4M2VcdWRkNGIgY29udGVzdCBlbmdpbmU8YnIvPmFuZCBwcm9tcHRzXCJdXG4gICAgICAgIGVuZFxuICAgICAgICBhZ2VudHNbXCJcdWQ4M2VcdWRkMTYgc3F1YWQtYWdlbnRzPGJyLz5PcGVuUm91dGVyIGNsaWVudCwgcmVnaXN0cnksPGJyLz5jb250ZXh0LWJvdW5kIHdvcmtlcnNcIl1cbiAgICAgICAgc3RvcmVbXCJcdWQ4M2RcdWRkYzRcdWZlMGYgc3F1YWQtc3RvcmU8YnIvPnRyYW5zYWN0aW9uYWwgY29tbWl0c1wiXVxuICAgICAgICBwcm90b1tcIlx1ZDgzZFx1ZGNkYyBzcXVhZC1wcm90b2NvbDxici8-d2lyZSB0eXBlcyB1c2VkIGJ5IGV2ZXJ5IGNyYXRlXCJdXG4gICAgZW5kXG4gICAgZGJbKFwiXHVkODNkXHVkY2JlIFNRTGl0ZSBldmVudCBsb2c8YnIvPm9uZSBzdG9yZSBwZXIgc2Vzc2lvblwiKV1cbiAgICBvcltcIlx1ZDgzY1x1ZGYxMCBPcGVuUm91dGVyXCJdXG4gICAgeW91IC0tPiBjbGlcbiAgICBjbGkgLS0-IHR1aVxuICAgIGNsaWVudCAtLT58XCJzdGRpbyBvciBTdHJlYW1hYmxlIEhUVFBcInwgbWNwXG4gICAgY2xpIC0tLSBtY3BcbiAgICB0dWkgLS0-IHJvb21cbiAgICBtY3AgLS0-IHJvb21cbiAgICByb29tIC0tPiBidXNcbiAgICBidXMgLS0-IHJvdXRlclxuICAgIGVuZ2luZSAtLT58XCJjb250ZXN0IG1vdmVzXCJ8IHJvdXRlclxuICAgIHJvdXRlciAtLT58XCJjb21taXRzXCJ8IHN0b3JlXG4gICAgc3RvcmUgLS0-IGRiXG4gICAgcm91dGVyIC0tPnxcImxlYXNlcyB3b3JrXCJ8IGFnZW50c1xuICAgIGFnZW50cyAtLT58XCJvbmUgY2FsbCBwZXIgYXR0ZW1wdFwifCBvclxuICAgIGFnZW50cyAtLT58XCJzdWJtaXRzIHJlc3VsdHNcInwgcm91dGVyXG4gICAgYnVzIC0uLT58XCJldmVudHMsIG9ubHkgYWZ0ZXIgdGhlIGNvbW1pdFwifCB0dWlcbiAgICBwcm90byAtLi0gYmluXG4gICAgY2xhc3NEZWYgZWRnZSBmaWxsOiM0YzViZDQsc3Ryb2tlOiMyZjNhOWEsY29sb3I6I2ZmZlxuICAgIGNsYXNzRGVmIGJyYWluIGZpbGw6IzdhNGZkMCxzdHJva2U6IzRkMmY5Nixjb2xvcjojZmZmXG4gICAgY2xhc3NEZWYgZGlzayBmaWxsOiMyZjhmNmIsc3Ryb2tlOiMxZDYxNDgsY29sb3I6I2ZmZlxuICAgIGNsYXNzRGVmIG5ldCBmaWxsOiNjMjY5M2Msc3Ryb2tlOiM4YTQ1MjEsY29sb3I6I2ZmZlxuICAgIGNsYXNzRGVmIGh1bWFuIGZpbGw6IzlhNjcwMCxzdHJva2U6IzZiNDcwMCxjb2xvcjojZmZmXG4gICAgY2xhc3MgY2xpLG1jcCx0dWkgZWRnZVxuICAgIGNsYXNzIHJvb20sYnVzLHJvdXRlcixlbmdpbmUsYWdlbnRzIGJyYWluXG4gICAgY2xhc3Mgc3RvcmUsZGIscHJvdG8gZGlza1xuICAgIGNsYXNzIG9yIG5ldFxuICAgIGNsYXNzIHlvdSxjbGllbnQgaHVtYW4iLCAibWVybWFpZCI6ICJ7XCJ0aGVtZVwiOiBcImRhcmtcIn0iLCAiYXV0b1N5bmMiOiB0cnVlLCAidXBkYXRlRGlhZ3JhbSI6IHRydWV9)
 
 ```mermaid
 flowchart TB
@@ -309,8 +321,6 @@ flowchart TB
     class you,client human
 ```
 
-🔍 [Open this diagram full size](https://mermaid.live/view#base64:eyJjb2RlIjogImZsb3djaGFydCBUQlxuICAgIHlvdVtcIlx1ZDgzZVx1ZGRkMSBZb3UsIGluIGEgdGVybWluYWxcIl1cbiAgICBjbGllbnRbXCJcdWQ4M2VcdWRkMTYgQ29kaW5nIGFnZW50PGJyLz5DbGF1ZGUgQ29kZSwgQ29kZXgsIENoYXRHUFRcIl1cbiAgICBzdWJncmFwaCBiaW5bXCJcdWQ4M2RcdWRjZTYgdGhlIHNxdWFkIGJpbmFyeVwiXVxuICAgICAgICBjbGlbXCJcdWQ4M2VcdWRkZjAgc3F1YWQtY2xpPGJyLz5hcmd1bWVudHMsIG9uZS1zaG90IGNvbW1hbmRzLDxici8-ZG9jdG9yLCBtb2RlbHMsIGV4cG9ydFwiXVxuICAgICAgICBtY3BbXCJcdWQ4M2RcdWRkMGMgTUNQIHNlcnZlcjxici8-c3RkaW8gb3IgU3RyZWFtYWJsZSBIVFRQXCJdXG4gICAgICAgIHR1aVtcIlx1ZDgzZFx1ZGRhNVx1ZmUwZiBzcXVhZC10dWk8YnIvPlJhdGF0dWlcIl1cbiAgICAgICAgc3ViZ3JhcGggY29yZVtcIlx1ZDgzZVx1ZGRlMCBzcXVhZC1jb3JlXCJdXG4gICAgICAgICAgICByb29tW1wiXHVkODNjXHVkZmUwIHJvb20gaGFuZGxlXCJdXG4gICAgICAgICAgICBidXNbXCJcdWQ4M2RcdWRlOGMgaW4tcHJvY2VzcyBidXNcIl1cbiAgICAgICAgICAgIHJvdXRlcltcIlx1ZDgzZVx1ZGRlZCByb3V0ZXI8YnIvPnNlcmlhbGl6ZWQgYXV0aG9yaXR5PGJyLz5mb3Igcm9vbSBjaGFuZ2VzXCJdXG4gICAgICAgICAgICBlbmdpbmVbXCJcdWQ4M2VcdWRkNGIgY29udGVzdCBlbmdpbmU8YnIvPmFuZCBwcm9tcHRzXCJdXG4gICAgICAgIGVuZFxuICAgICAgICBhZ2VudHNbXCJcdWQ4M2VcdWRkMTYgc3F1YWQtYWdlbnRzPGJyLz5PcGVuUm91dGVyIGNsaWVudCwgcmVnaXN0cnksPGJyLz5jb250ZXh0LWJvdW5kIHdvcmtlcnNcIl1cbiAgICAgICAgc3RvcmVbXCJcdWQ4M2RcdWRkYzRcdWZlMGYgc3F1YWQtc3RvcmU8YnIvPnRyYW5zYWN0aW9uYWwgY29tbWl0c1wiXVxuICAgICAgICBwcm90b1tcIlx1ZDgzZFx1ZGNkYyBzcXVhZC1wcm90b2NvbDxici8-d2lyZSB0eXBlcyB1c2VkIGJ5IGV2ZXJ5IGNyYXRlXCJdXG4gICAgZW5kXG4gICAgZGJbKFwiXHVkODNkXHVkY2JlIFNRTGl0ZSBldmVudCBsb2c8YnIvPm9uZSBzdG9yZSBwZXIgc2Vzc2lvblwiKV1cbiAgICBvcltcIlx1ZDgzY1x1ZGYxMCBPcGVuUm91dGVyXCJdXG4gICAgeW91IC0tPiBjbGlcbiAgICBjbGkgLS0-IHR1aVxuICAgIGNsaWVudCAtLT58XCJzdGRpbyBvciBTdHJlYW1hYmxlIEhUVFBcInwgbWNwXG4gICAgY2xpIC0tLSBtY3BcbiAgICB0dWkgLS0-IHJvb21cbiAgICBtY3AgLS0-IHJvb21cbiAgICByb29tIC0tPiBidXNcbiAgICBidXMgLS0-IHJvdXRlclxuICAgIGVuZ2luZSAtLT58XCJjb250ZXN0IG1vdmVzXCJ8IHJvdXRlclxuICAgIHJvdXRlciAtLT58XCJjb21taXRzXCJ8IHN0b3JlXG4gICAgc3RvcmUgLS0-IGRiXG4gICAgcm91dGVyIC0tPnxcImxlYXNlcyB3b3JrXCJ8IGFnZW50c1xuICAgIGFnZW50cyAtLT58XCJvbmUgY2FsbCBwZXIgYXR0ZW1wdFwifCBvclxuICAgIGFnZW50cyAtLT58XCJzdWJtaXRzIHJlc3VsdHNcInwgcm91dGVyXG4gICAgYnVzIC0uLT58XCJldmVudHMsIG9ubHkgYWZ0ZXIgdGhlIGNvbW1pdFwifCB0dWlcbiAgICBwcm90byAtLi0gYmluXG4gICAgY2xhc3NEZWYgZWRnZSBmaWxsOiM0YzViZDQsc3Ryb2tlOiMyZjNhOWEsY29sb3I6I2ZmZlxuICAgIGNsYXNzRGVmIGJyYWluIGZpbGw6IzdhNGZkMCxzdHJva2U6IzRkMmY5Nixjb2xvcjojZmZmXG4gICAgY2xhc3NEZWYgZGlzayBmaWxsOiMyZjhmNmIsc3Ryb2tlOiMxZDYxNDgsY29sb3I6I2ZmZlxuICAgIGNsYXNzRGVmIG5ldCBmaWxsOiNjMjY5M2Msc3Ryb2tlOiM4YTQ1MjEsY29sb3I6I2ZmZlxuICAgIGNsYXNzRGVmIGh1bWFuIGZpbGw6IzlhNjcwMCxzdHJva2U6IzZiNDcwMCxjb2xvcjojZmZmXG4gICAgY2xhc3MgY2xpLG1jcCx0dWkgZWRnZVxuICAgIGNsYXNzIHJvb20sYnVzLHJvdXRlcixlbmdpbmUsYWdlbnRzIGJyYWluXG4gICAgY2xhc3Mgc3RvcmUsZGIscHJvdG8gZGlza1xuICAgIGNsYXNzIG9yIG5ldFxuICAgIGNsYXNzIHlvdSxjbGllbnQgaHVtYW4iLCAibWVybWFpZCI6ICJ7XCJ0aGVtZVwiOiBcImRhcmtcIn0iLCAiYXV0b1N5bmMiOiB0cnVlLCAidXBkYXRlRGlhZ3JhbSI6IHRydWV9)
-
 </details>
 
 ### 🔁 What happens when you press Enter
@@ -319,6 +329,8 @@ In short: **your message and its work commit in one transaction, spend is reserv
 
 <details>
 <summary><b>🔁 Show the press-Enter flow</b></summary>
+
+🔍 [Open this diagram full size](https://mermaid.live/view#base64:eyJjb2RlIjogImZsb3djaGFydCBURFxuICAgIFVbXCJcdWQ4M2VcdWRkZDEgWW91IHNlbmQgYSBtZXNzYWdlXCJdIC0tPiBUW1wiXHVkODNkXHVkZGE1XHVmZTBmIFRVSSBzdWJtaXRzIGl0XCJdXG4gICAgVCAtLT4gSzFbXCJcdWQ4M2VcdWRkZTAgQ29yZSBjb21taXRzIG1lc3NhZ2UgYW5kIHdvcms8YnIvPmluIG9uZSB0cmFuc2FjdGlvblwiXVxuICAgIEsxIC0tPiBLMltcIlx1ZDgzZFx1ZGRjNFx1ZmUwZiBTcGVuZCByZXNlcnZlZCBhZ2FpbnN0IHRoZSBkYWlseSBjYXBcIl1cbiAgICBLMiAtLT4gQVtcIlx1ZDgzZVx1ZGQxNiBXb3JrZXIgZGlzcGF0Y2hlZCwgYm91bmQgdG88YnIvPndoYXQgd2FzIGFkZHJlc3NlZFwiXVxuICAgIEEgLS0-IE9bXCJcdWQ4M2NcdWRmMTAgT3BlblJvdXRlciBzdHJlYW1zIHRoZSByZXBseVwiXVxuICAgIE8gLS0-IEszW1wiXHVkODNlXHVkZGUwIFJlcGx5IGNvbW1pdHRlZCw8YnIvPnJlc2VydmF0aW9uIHNldHRsZWRcIl1cbiAgICBLMyAtLT4gTltcIlx1ZDgzZFx1ZGRhNVx1ZmUwZiBVSSBub3RpZmllZCBvbmx5IGFmdGVyIHRoZSBjb21taXRcIl1cbiAgICBOIC0tPiBSW1wiXHVkODNlXHVkZGQxIFJlcGx5IGFwcGVhcnMgaW4gdGhlIHJvb21cIl1cbiAgICBjbGFzc0RlZiB5b3UgZmlsbDojOWE2NzAwLHN0cm9rZTojNmI0NzAwLGNvbG9yOiNmZmZcbiAgICBjbGFzc0RlZiBjb3JlIGZpbGw6IzdhNGZkMCxzdHJva2U6IzRkMmY5Nixjb2xvcjojZmZmXG4gICAgY2xhc3NEZWYgdWkgZmlsbDojNGM1YmQ0LHN0cm9rZTojMmYzYTlhLGNvbG9yOiNmZmZcbiAgICBjbGFzc0RlZiBuZXQgZmlsbDojYzI2OTNjLHN0cm9rZTojOGE0NTIxLGNvbG9yOiNmZmZcbiAgICBjbGFzcyBVLFIgeW91XG4gICAgY2xhc3MgSzEsSzIsSzMsQSBjb3JlXG4gICAgY2xhc3MgVCxOIHVpXG4gICAgY2xhc3MgTyBuZXQiLCAibWVybWFpZCI6ICJ7XCJ0aGVtZVwiOiBcImRhcmtcIn0iLCAiYXV0b1N5bmMiOiB0cnVlLCAidXBkYXRlRGlhZ3JhbSI6IHRydWV9)
 
 ```mermaid
 flowchart TD
@@ -340,16 +352,16 @@ flowchart TD
     class O net
 ```
 
-🔍 [Open this diagram full size](https://mermaid.live/view#base64:eyJjb2RlIjogImZsb3djaGFydCBURFxuICAgIFVbXCJcdWQ4M2VcdWRkZDEgWW91IHNlbmQgYSBtZXNzYWdlXCJdIC0tPiBUW1wiXHVkODNkXHVkZGE1XHVmZTBmIFRVSSBzdWJtaXRzIGl0XCJdXG4gICAgVCAtLT4gSzFbXCJcdWQ4M2VcdWRkZTAgQ29yZSBjb21taXRzIG1lc3NhZ2UgYW5kIHdvcms8YnIvPmluIG9uZSB0cmFuc2FjdGlvblwiXVxuICAgIEsxIC0tPiBLMltcIlx1ZDgzZFx1ZGRjNFx1ZmUwZiBTcGVuZCByZXNlcnZlZCBhZ2FpbnN0IHRoZSBkYWlseSBjYXBcIl1cbiAgICBLMiAtLT4gQVtcIlx1ZDgzZVx1ZGQxNiBXb3JrZXIgZGlzcGF0Y2hlZCwgYm91bmQgdG88YnIvPndoYXQgd2FzIGFkZHJlc3NlZFwiXVxuICAgIEEgLS0-IE9bXCJcdWQ4M2NcdWRmMTAgT3BlblJvdXRlciBzdHJlYW1zIHRoZSByZXBseVwiXVxuICAgIE8gLS0-IEszW1wiXHVkODNlXHVkZGUwIFJlcGx5IGNvbW1pdHRlZCw8YnIvPnJlc2VydmF0aW9uIHNldHRsZWRcIl1cbiAgICBLMyAtLT4gTltcIlx1ZDgzZFx1ZGRhNVx1ZmUwZiBVSSBub3RpZmllZCBvbmx5IGFmdGVyIHRoZSBjb21taXRcIl1cbiAgICBOIC0tPiBSW1wiXHVkODNlXHVkZGQxIFJlcGx5IGFwcGVhcnMgaW4gdGhlIHJvb21cIl1cbiAgICBjbGFzc0RlZiB5b3UgZmlsbDojOWE2NzAwLHN0cm9rZTojNmI0NzAwLGNvbG9yOiNmZmZcbiAgICBjbGFzc0RlZiBjb3JlIGZpbGw6IzdhNGZkMCxzdHJva2U6IzRkMmY5Nixjb2xvcjojZmZmXG4gICAgY2xhc3NEZWYgdWkgZmlsbDojNGM1YmQ0LHN0cm9rZTojMmYzYTlhLGNvbG9yOiNmZmZcbiAgICBjbGFzc0RlZiBuZXQgZmlsbDojYzI2OTNjLHN0cm9rZTojOGE0NTIxLGNvbG9yOiNmZmZcbiAgICBjbGFzcyBVLFIgeW91XG4gICAgY2xhc3MgSzEsSzIsSzMsQSBjb3JlXG4gICAgY2xhc3MgVCxOIHVpXG4gICAgY2xhc3MgTyBuZXQiLCAibWVybWFpZCI6ICJ7XCJ0aGVtZVwiOiBcImRhcmtcIn0iLCAiYXV0b1N5bmMiOiB0cnVlLCAidXBkYXRlRGlhZ3JhbSI6IHRydWV9)
-
 </details>
 
 ### 🎞️ The life of a contest
 
 A peer-voted tournament, from the prompt to the follow-ups. Other modes change the middle steps; the commit, spend and notify rhythm stays the same.
 
-<details>
-<summary><b>🎞️ Show the contest in eight steps</b></summary>
+<details open>
+<summary><b>🎞️ Show the contest in eight steps (portrait, fits a phone)</b></summary>
+
+🔍 [Open this diagram full size](https://mermaid.live/view#base64:eyJjb2RlIjogImZsb3djaGFydCBUQlxuICAgIHAxW1wiMSBcdWQ4M2VcdWRkZDEgUHJvbXB0PGJyLz5jb3N0IHByZXZpZXcsIGNvbmZpcm1cIl0gLS0-IHAyW1wiMiBcdWQ4M2RcdWRkMTIgQ29tbWl0PGJyLz53b3JrIHNhdmVkLCBzcGVuZCByZXNlcnZlZFwiXVxuICAgIHAyIC0tPiBwM1tcIjMgXHVkODNlXHVkZDE2IEZhbiBvdXQ8YnIvPmV2ZXJ5IGVudHJhbnQgYW5zd2Vyc1wiXVxuICAgIHAzIC0tPiBwNFtcIjQgXHVkODNkXHVkZTQ4IEJsaW5kIGJhbGxvdHM8YnIvPnNjb3JlcyBhbmQgY3JpdGlxdWVzXCJdXG4gICAgcDQgLS0-IHA1W1wiNSBcdTI3MDJcdWZlMGYgRWxpbWluYXRlPGJyLz50aGUgbG93ZXN0IGdvZXMgb3V0XCJdXG4gICAgcDUgLS0-IHA2W1wiNiBcdTI3MGRcdWZlMGYgUmV2aXNlPGJyLz5mcm9tIHRoZSBjcml0aXF1ZXNcIl1cbiAgICBwNiAtLT58XCJuZXh0IHJvdW5kXCJ8IHA0XG4gICAgcDYgLS0-IHA3W1wiNyBcdWQ4M2NcdWRmYzYgQ2hhbXBpb248YnIvPnJlc3VsdCBzYXZlZFwiXVxuICAgIHA3IC0tPiBwOFtcIjggXHVkODNjXHVkZmFmIE5vdyB3aGF0Pzxici8-XHVkODNkXHVkY2EzIFx1ZDgzZFx1ZGVhMiBcdWQ4M2RcdWRjODEgXHVkODNkXHVkY2NiXCJdXG4gICAgY2xhc3NEZWYgYSBmaWxsOiM0YzViZDQsc3Ryb2tlOiMyZjNhOWEsY29sb3I6I2ZmZlxuICAgIGNsYXNzRGVmIGIgZmlsbDojN2E0ZmQwLHN0cm9rZTojNGQyZjk2LGNvbG9yOiNmZmZcbiAgICBjbGFzc0RlZiBjIGZpbGw6IzJmOGY2YixzdHJva2U6IzFkNjE0OCxjb2xvcjojZmZmXG4gICAgY2xhc3MgcDEscDggYVxuICAgIGNsYXNzIHAyLHAzLHA0LHA1LHA2IGJcbiAgICBjbGFzcyBwNyBjIiwgIm1lcm1haWQiOiAie1widGhlbWVcIjogXCJkYXJrXCJ9IiwgImF1dG9TeW5jIjogdHJ1ZSwgInVwZGF0ZURpYWdyYW0iOiB0cnVlfQ)
 
 ```mermaid
 flowchart TB
@@ -369,12 +381,12 @@ flowchart TB
     class p7 c
 ```
 
-🔍 [Open this diagram full size](https://mermaid.live/view#base64:eyJjb2RlIjogImZsb3djaGFydCBUQlxuICAgIHAxW1wiMSBcdWQ4M2VcdWRkZDEgUHJvbXB0PGJyLz5jb3N0IHByZXZpZXcsIGNvbmZpcm1cIl0gLS0-IHAyW1wiMiBcdWQ4M2RcdWRkMTIgQ29tbWl0PGJyLz53b3JrIHNhdmVkLCBzcGVuZCByZXNlcnZlZFwiXVxuICAgIHAyIC0tPiBwM1tcIjMgXHVkODNlXHVkZDE2IEZhbiBvdXQ8YnIvPmV2ZXJ5IGVudHJhbnQgYW5zd2Vyc1wiXVxuICAgIHAzIC0tPiBwNFtcIjQgXHVkODNkXHVkZTQ4IEJsaW5kIGJhbGxvdHM8YnIvPnNjb3JlcyBhbmQgY3JpdGlxdWVzXCJdXG4gICAgcDQgLS0-IHA1W1wiNSBcdTI3MDJcdWZlMGYgRWxpbWluYXRlPGJyLz50aGUgbG93ZXN0IGdvZXMgb3V0XCJdXG4gICAgcDUgLS0-IHA2W1wiNiBcdTI3MGRcdWZlMGYgUmV2aXNlPGJyLz5mcm9tIHRoZSBjcml0aXF1ZXNcIl1cbiAgICBwNiAtLT58XCJuZXh0IHJvdW5kXCJ8IHA0XG4gICAgcDYgLS0-IHA3W1wiNyBcdWQ4M2NcdWRmYzYgQ2hhbXBpb248YnIvPnJlc3VsdCBzYXZlZFwiXVxuICAgIHA3IC0tPiBwOFtcIjggXHVkODNjXHVkZmFmIE5vdyB3aGF0Pzxici8-XHVkODNkXHVkY2EzIFx1ZDgzZFx1ZGVhMiBcdWQ4M2RcdWRjODEgXHVkODNkXHVkY2NiXCJdXG4gICAgY2xhc3NEZWYgYSBmaWxsOiM0YzViZDQsc3Ryb2tlOiMyZjNhOWEsY29sb3I6I2ZmZlxuICAgIGNsYXNzRGVmIGIgZmlsbDojN2E0ZmQwLHN0cm9rZTojNGQyZjk2LGNvbG9yOiNmZmZcbiAgICBjbGFzc0RlZiBjIGZpbGw6IzJmOGY2YixzdHJva2U6IzFkNjE0OCxjb2xvcjojZmZmXG4gICAgY2xhc3MgcDEscDggYVxuICAgIGNsYXNzIHAyLHAzLHA0LHA1LHA2IGJcbiAgICBjbGFzcyBwNyBjIiwgIm1lcm1haWQiOiAie1widGhlbWVcIjogXCJkYXJrXCJ9IiwgImF1dG9TeW5jIjogdHJ1ZSwgInVwZGF0ZURpYWdyYW0iOiB0cnVlfQ)
-
 </details>
 
 <details>
-<summary><b>🎞️ Show the life of a contest as a sequence</b></summary>
+<summary><b>🎞️ Show the compact sequence (wide diagram, zoom on a phone)</b></summary>
+
+🔍 [Open this diagram full size](https://mermaid.live/view#base64:eyJjb2RlIjogInNlcXVlbmNlRGlhZ3JhbVxuICAgIGF1dG9udW1iZXJcbiAgICBwYXJ0aWNpcGFudCBVIGFzIFx1ZDgzZVx1ZGRkMSBZb3VcbiAgICBwYXJ0aWNpcGFudCBDIGFzIFx1ZDgzZVx1ZGRlMCBDb3JlXG4gICAgcGFydGljaXBhbnQgUyBhcyBcdWQ4M2RcdWRkYzRcdWZlMGYgU3RvcmVcbiAgICBwYXJ0aWNpcGFudCBNIGFzIFx1ZDgzZVx1ZGQxNiBNZW1iZXJzXG4gICAgVS0-PkM6ICR0b3VybmFtZW50IGJyaWVmIEBwZWVyc1xuICAgIEMtLT4-VTogY29zdCBwcmV2aWV3LCBjb25maXJtXG4gICAgQy0-PlM6IGNvbW1pdCB3b3JrLCByZXNlcnZlIHNwZW5kXG4gICAgQy0-Pk06IGZhbiBvdXQgdGhlIGJyaWVmXG4gICAgTS0-PkM6IGVudHJpZXNcbiAgICBsb29wIGVhY2ggcm91bmRcbiAgICAgICAgQy0-Pk06IGJsaW5kIGJhbGxvdHNcbiAgICAgICAgTS0-PkM6IHNjb3JlcywgY3JpdGlxdWVzXG4gICAgICAgIE5vdGUgb3ZlciBDOiBubyBxdW9ydW0_IGp1ZGdlIGRlY2lkZXNcbiAgICAgICAgQy0-PkM6IGRyb3AgdGhlIGxvd2VzdFxuICAgICAgICBDLT4-TTogY3JpdGlxdWVzLCByZXZpc2VcbiAgICBlbmRcbiAgICBDLT4-UzogY29tbWl0IGNoYW1waW9uLCBzYXZlIHJlc3VsdFxuICAgIEMtLT4-VTogbm90aWZ5LCB0aGVuIE5vdyB3aGF0P1xuICAgIE5vdGUgb3ZlciBVLEM6IFx1ZDgzZFx1ZGNhMyBcdWQ4M2RcdWRlYTIgXHVkODNkXHVkYzgxIFx1ZDgzZFx1ZGNjYiBmb2xsb3ctdXBzIiwgIm1lcm1haWQiOiAie1widGhlbWVcIjogXCJkYXJrXCJ9IiwgImF1dG9TeW5jIjogdHJ1ZSwgInVwZGF0ZURpYWdyYW0iOiB0cnVlfQ)
 
 ```mermaid
 sequenceDiagram
@@ -400,12 +412,12 @@ sequenceDiagram
     Note over U,C: 💣 🚢 💁 📋 follow-ups
 ```
 
-🔍 [Open this diagram full size](https://mermaid.live/view#base64:eyJjb2RlIjogInNlcXVlbmNlRGlhZ3JhbVxuICAgIGF1dG9udW1iZXJcbiAgICBwYXJ0aWNpcGFudCBVIGFzIFx1ZDgzZVx1ZGRkMSBZb3VcbiAgICBwYXJ0aWNpcGFudCBDIGFzIFx1ZDgzZVx1ZGRlMCBDb3JlXG4gICAgcGFydGljaXBhbnQgUyBhcyBcdWQ4M2RcdWRkYzRcdWZlMGYgU3RvcmVcbiAgICBwYXJ0aWNpcGFudCBNIGFzIFx1ZDgzZVx1ZGQxNiBNZW1iZXJzXG4gICAgVS0-PkM6ICR0b3VybmFtZW50IGJyaWVmIEBwZWVyc1xuICAgIEMtLT4-VTogY29zdCBwcmV2aWV3LCBjb25maXJtXG4gICAgQy0-PlM6IGNvbW1pdCB3b3JrLCByZXNlcnZlIHNwZW5kXG4gICAgQy0-Pk06IGZhbiBvdXQgdGhlIGJyaWVmXG4gICAgTS0-PkM6IGVudHJpZXNcbiAgICBsb29wIGVhY2ggcm91bmRcbiAgICAgICAgQy0-Pk06IGJsaW5kIGJhbGxvdHNcbiAgICAgICAgTS0-PkM6IHNjb3JlcywgY3JpdGlxdWVzXG4gICAgICAgIE5vdGUgb3ZlciBDOiBubyBxdW9ydW0_IGp1ZGdlIGRlY2lkZXNcbiAgICAgICAgQy0-PkM6IGRyb3AgdGhlIGxvd2VzdFxuICAgICAgICBDLT4-TTogY3JpdGlxdWVzLCByZXZpc2VcbiAgICBlbmRcbiAgICBDLT4-UzogY29tbWl0IGNoYW1waW9uLCBzYXZlIHJlc3VsdFxuICAgIEMtLT4-VTogbm90aWZ5LCB0aGVuIE5vdyB3aGF0P1xuICAgIE5vdGUgb3ZlciBVLEM6IFx1ZDgzZFx1ZGNhMyBcdWQ4M2RcdWRlYTIgXHVkODNkXHVkYzgxIFx1ZDgzZFx1ZGNjYiBmb2xsb3ctdXBzIiwgIm1lcm1haWQiOiAie1widGhlbWVcIjogXCJkYXJrXCJ9IiwgImF1dG9TeW5jIjogdHJ1ZSwgInVwZGF0ZURpYWdyYW0iOiB0cnVlfQ)
-
 </details>
 
 <details>
-<summary><b>🎞️ Show the detailed contest sequence</b></summary>
+<summary><b>🎞️ Show the detailed sequence (wide diagram, zoom on a phone)</b></summary>
+
+🔍 [Open this diagram full size](https://mermaid.live/view#base64:eyJjb2RlIjogInNlcXVlbmNlRGlhZ3JhbVxuICAgIGF1dG9udW1iZXJcbiAgICBwYXJ0aWNpcGFudCBVIGFzIFx1ZDgzZVx1ZGRkMSBZb3VcbiAgICBwYXJ0aWNpcGFudCBUIGFzIFx1ZDgzZFx1ZGRhNVx1ZmUwZiBUVUlcbiAgICBwYXJ0aWNpcGFudCBDIGFzIFx1ZDgzZVx1ZGRlMCBDb3JlXG4gICAgcGFydGljaXBhbnQgUyBhcyBcdWQ4M2RcdWRkYzRcdWZlMGYgU1FMaXRlIGxvZ1xuICAgIHBhcnRpY2lwYW50IE0gYXMgXHVkODNlXHVkZDE2IE1lbWJlcnMgdmlhIE9wZW5Sb3V0ZXJcbiAgICBVLT4-VDogQGFsbCAkdG91cm5hbWVudCBicmllZiBAcGVlcnNcbiAgICBULT4-Qzogc3VibWl0XG4gICAgQy0tPj5VOiBjb3N0IHByZXZpZXdcbiAgICBVLT4-QzogY29uZmlybVxuICAgIEMtPj5TOiBjb21taXQgd29yaywgcmVzZXJ2ZSBzcGVuZFxuICAgIEMtPj5NOiBmYW4gb3V0IHRoZSBicmllZiwgb25lIGNhbGwgZWFjaFxuICAgIE0tPj5DOiBlbnRyaWVzXG4gICAgQy0-PlM6IGNvbW1pdCBlbnRyaWVzXG4gICAgbG9vcCBlYWNoIHJvdW5kLCB1bnRpbCBvbmUgY2hhbXBpb24gaXMgbGVmdFxuICAgICAgICBDLT4-TTogYmxpbmQgZW50cmllcywgbm90IHlvdXIgb3duXG4gICAgICAgIE0tPj5DOiBzY29yZXMgMSB0byAxMCwgY3JpdGlxdWVzXG4gICAgICAgIE5vdGUgb3ZlciBDOiBubyBxdW9ydW0_IHRoZSBqdWRnZSBkZWNpZGVzXG4gICAgICAgIEMtPj5TOiBjb21taXQgYmFsbG90c1xuICAgICAgICBDLT4-QzogZWxpbWluYXRlIHRoZSBsb3dlc3RcbiAgICAgICAgQy0-Pk06IGFsbCBjcml0aXF1ZXMsIGFub255bW91c1xuICAgICAgICBNLT4-QzogcmV2aXNlZCBlbnRyaWVzXG4gICAgZW5kXG4gICAgQy0-PlM6IGNvbW1pdCBjaGFtcGlvbiwgc2F2ZSByZXN1bHRcbiAgICBDLS0-PlQ6IG5vdGlmeSwgYWZ0ZXIgdGhlIGNvbW1pdFxuICAgIFQtLT4-VTogTm93IHdoYXQ_XG4gICAgTm90ZSBvdmVyIFQsQzogXHVkODNkXHVkY2EzIEJsb3cgaXQgdXAsIFx1ZDgzZFx1ZGVhMiBQYXRjaCB0aGUgaG9sZXMsPGJyLz5cdWQ4M2RcdWRjODEgTmVnYXRpdmUgTmFuY3ksIFx1ZDgzZFx1ZGNjYiBXcml0ZSB0aGUgUFJEIiwgIm1lcm1haWQiOiAie1widGhlbWVcIjogXCJkYXJrXCJ9IiwgImF1dG9TeW5jIjogdHJ1ZSwgInVwZGF0ZURpYWdyYW0iOiB0cnVlfQ)
 
 ```mermaid
 sequenceDiagram
@@ -437,8 +449,6 @@ sequenceDiagram
     T-->>U: Now what?
     Note over T,C: 💣 Blow it up, 🚢 Patch the holes,<br/>💁 Negative Nancy, 📋 Write the PRD
 ```
-
-🔍 [Open this diagram full size](https://mermaid.live/view#base64:eyJjb2RlIjogInNlcXVlbmNlRGlhZ3JhbVxuICAgIGF1dG9udW1iZXJcbiAgICBwYXJ0aWNpcGFudCBVIGFzIFx1ZDgzZVx1ZGRkMSBZb3VcbiAgICBwYXJ0aWNpcGFudCBUIGFzIFx1ZDgzZFx1ZGRhNVx1ZmUwZiBUVUlcbiAgICBwYXJ0aWNpcGFudCBDIGFzIFx1ZDgzZVx1ZGRlMCBDb3JlXG4gICAgcGFydGljaXBhbnQgUyBhcyBcdWQ4M2RcdWRkYzRcdWZlMGYgU1FMaXRlIGxvZ1xuICAgIHBhcnRpY2lwYW50IE0gYXMgXHVkODNlXHVkZDE2IE1lbWJlcnMgdmlhIE9wZW5Sb3V0ZXJcbiAgICBVLT4-VDogQGFsbCAkdG91cm5hbWVudCBicmllZiBAcGVlcnNcbiAgICBULT4-Qzogc3VibWl0XG4gICAgQy0tPj5VOiBjb3N0IHByZXZpZXdcbiAgICBVLT4-QzogY29uZmlybVxuICAgIEMtPj5TOiBjb21taXQgd29yaywgcmVzZXJ2ZSBzcGVuZFxuICAgIEMtPj5NOiBmYW4gb3V0IHRoZSBicmllZiwgb25lIGNhbGwgZWFjaFxuICAgIE0tPj5DOiBlbnRyaWVzXG4gICAgQy0-PlM6IGNvbW1pdCBlbnRyaWVzXG4gICAgbG9vcCBlYWNoIHJvdW5kLCB1bnRpbCBvbmUgY2hhbXBpb24gaXMgbGVmdFxuICAgICAgICBDLT4-TTogYmxpbmQgZW50cmllcywgbm90IHlvdXIgb3duXG4gICAgICAgIE0tPj5DOiBzY29yZXMgMSB0byAxMCwgY3JpdGlxdWVzXG4gICAgICAgIE5vdGUgb3ZlciBDOiBubyBxdW9ydW0_IHRoZSBqdWRnZSBkZWNpZGVzXG4gICAgICAgIEMtPj5TOiBjb21taXQgYmFsbG90c1xuICAgICAgICBDLT4-QzogZWxpbWluYXRlIHRoZSBsb3dlc3RcbiAgICAgICAgQy0-Pk06IGFsbCBjcml0aXF1ZXMsIGFub255bW91c1xuICAgICAgICBNLT4-QzogcmV2aXNlZCBlbnRyaWVzXG4gICAgZW5kXG4gICAgQy0-PlM6IGNvbW1pdCBjaGFtcGlvbiwgc2F2ZSByZXN1bHRcbiAgICBDLS0-PlQ6IG5vdGlmeSwgYWZ0ZXIgdGhlIGNvbW1pdFxuICAgIFQtLT4-VTogTm93IHdoYXQ_XG4gICAgTm90ZSBvdmVyIFQsQzogXHVkODNkXHVkY2EzIEJsb3cgaXQgdXAsIFx1ZDgzZFx1ZGVhMiBQYXRjaCB0aGUgaG9sZXMsPGJyLz5cdWQ4M2RcdWRjODEgTmVnYXRpdmUgTmFuY3ksIFx1ZDgzZFx1ZGNjYiBXcml0ZSB0aGUgUFJEIiwgIm1lcm1haWQiOiAie1widGhlbWVcIjogXCJkYXJrXCJ9IiwgImF1dG9TeW5jIjogdHJ1ZSwgInVwZGF0ZURpYWdyYW0iOiB0cnVlfQ)
 
 </details>
 
@@ -1951,6 +1961,10 @@ With no colour, nothing relies on hue: the focused input label is bold, the sele
 
 Try any of them without touching your own environment: `SQUAD_THEME=light scripts/offline-room.sh` (see [the offline fixture](docs/offline-fixture.md)). Which terminals have actually been tried is in [docs/terminal-support.md](docs/terminal-support.md).
 
+### 🔑 Commands and keys
+
+**Addressing** (`@nick`, `@all`) · **Slash commands** (`/help`, `/save`, `/export`) · **Keys** (`F1`, `Ctrl+P`). The full reference is in the fold below.
+
 <details>
 <summary><b>📖 Room manual: addressing, commands, question-first debates and every key</b></summary>
 
@@ -2415,6 +2429,19 @@ squad --env-file /path/to/squad.env --data-dir /path/to/squad-room mcp
 
 Local clients use stdio. Remote clients use Streamable HTTP through an HTTPS proxy, with a private bearer token file or an external OAuth provider.
 
+**Common entry points**
+
+| Tool | What it does |
+|:--|:--|
+| `squad_roster` | Configured roster to use when selecting entrants. |
+| `squad_ask` | Asks selected members, or everyone, one question. No judging and no elimination; returns a durable `runId`, and the result tool returns each member's reply or failure. |
+| `squad_tournament_start` | Starts or prepares a tournament, with an optional `jury: "peers"`; returns `runId`, `contestId`, status and cost estimates. |
+| `squad_contest_status` | Current status, phase, work and usage. |
+| `squad_contest_result` | Champion, winning plan, rankings, placements and Markdown. |
+
+<details>
+<summary><b>📖 Complete MCP tool reference (all 13 tools)</b></summary>
+
 | Tool | What it does |
 |:--|:--|
 | `squad_roster` | Configured roster to use when selecting entrants. |
@@ -2430,6 +2457,8 @@ Local clients use stdio. Remote clients use Streamable HTTP through an HTTPS pro
 | `squad_contest_result` | Champion, winning plan, rankings, placements and Markdown. |
 | `squad_contest_cancel` | Cancels a run. Provider requests already started can still incur charges. |
 | `squad_contests_list` | Run summaries in this room. |
+
+</details>
 
 > 🔐 **Legacy start/confirm policy.** An MCP client cannot approve pending legacy estimates: `confirm: true` returns a fixed error until a human confirms in the TUI, or you restart `squad mcp` with `--allow-self-confirm`. The daily cap always applies. Full setup for Claude Code, Codex, HTTP, the OpenAI Responses API and ChatGPT OAuth, plus a Supabase product-planning brief, is in [docs/mcp.md](docs/mcp.md).
 
