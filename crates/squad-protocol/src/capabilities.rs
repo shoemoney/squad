@@ -205,7 +205,16 @@ pub type SubmitFuture<'a> =
 pub trait HistoryReader: Send + Sync {
     fn for_work(&self, work_id: WorkId) -> ReaderFuture<'_, Vec<HistoryEntry>>;
 }
+/// Server-issued patch validation contract, never inferred from message prose.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PatchValidation {
+    pub finding_ids: Vec<String>,
+}
 pub trait WorkReader: Send + Sync {
+    fn patch_validation(&self, _work_id: WorkId) -> ReaderFuture<'_, Option<PatchValidation>> {
+        Box::pin(async { Ok(None) })
+    }
     /// Frozen, authorized, router-supplied prompt metadata for this work (e.g.
     /// opponent nick, round, total rounds, final-round flag and word limits).
     /// Already filtered by the visibility table; never another member's content.

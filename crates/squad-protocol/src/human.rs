@@ -64,6 +64,7 @@ fn label_value(v: &serde_json::Value) -> String {
     use serde_json::Value;
     match v {
         Value::Null => NONE_LABEL.to_string(),
+        Value::String(s) if s == "unruled_kept" => "Unruled, kept".into(),
         Value::String(s) => humanize(s),
         Value::Bool(b) => if *b { "yes" } else { "no" }.to_string(),
         Value::Number(n) => n.to_string(),

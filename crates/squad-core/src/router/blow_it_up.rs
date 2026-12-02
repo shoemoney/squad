@@ -491,7 +491,7 @@ pub fn stage_input(db: &Connection, s: &BlowItUpState, target: &Target) -> Resul
             json!({"target":setup.target,"scope":setup.scope,"lens":setup.lenses.get(n).ok_or_else(invalid)?,"wordLimit":700}),
         );
     }
-    let pool = squad_store::blow_it_up::pool(db, s.contest_id)?;
+    let mut pool = squad_store::blow_it_up::pool(db, s.contest_id)?;
     if s.state == BlowItUpStatus::Challenging {
         let Target::Member(n) = target else {
             return Err(invalid());
@@ -514,12 +514,32 @@ pub fn stage_input(db: &Connection, s: &BlowItUpState, target: &Target) -> Resul
     if s.state == BlowItUpStatus::Ruling && *target == Target::Judge {
         let ballots =
             squad_store::blow_it_up::ballots::<BlowItUpChallenge>(db, s.contest_id, "challenge")?;
+        if let Some(member) = fallback_participant(db, s.contest_id)? {
+            let own = pool
+                .provenance
+                .iter()
+                .filter(|p| p.attacker == member)
+                .map(|p| p.vector_id.clone())
+                .collect::<Vec<_>>();
+            pool.vectors.retain(|v| !own.contains(&v.vector_id));
+        }
+        let ids = pool
+            .vectors
+            .iter()
+            .map(|v| v.vector_id.clone())
+            .collect::<Vec<_>>();
+        let mut tallies = squad_store::blow_it_up::tally(db, s.contest_id)?;
+        tallies.vectors.retain(|v| ids.contains(&v.vector_id));
         let material = BlowItUpCaseMaterial {
             target: setup.target,
             scope: setup.scope,
             vectors: pool.vectors,
-            tallies: squad_store::blow_it_up::tally(db, s.contest_id)?,
-            challenges: ballots.into_iter().flat_map(|(_, b)| b.verdicts).collect(),
+            tallies,
+            challenges: ballots
+                .into_iter()
+                .flat_map(|(_, b)| b.verdicts)
+                .filter(|v| ids.contains(&v.vector_id))
+                .collect(),
         };
         let mut v = blind(serde_json::to_value(material)?, &p);
         v["wordLimit"] = p.settings["planWords"].clone();
@@ -763,10 +783,32 @@ pub fn barrier(tx: &Transaction<'_>, g: &mut CommitGroup, commit: BarrierCommit)
 }
 fn fallback_binding(db: &Connection, c: ContestId) -> Result<Option<ExecutorBinding>> {
     let raw: Option<String> = db.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='blow_it_up.fallback'", [c.to_string()], |r|r.get(0)).optional()?;
-    raw.map(|raw| serde_json::from_str(&raw).map_err(Into::into))
-        .transpose()
+    raw.map(|raw| {
+        let value: Value = serde_json::from_str(&raw)?;
+        serde_json::from_value(value.get("binding").unwrap_or(&value).clone()).map_err(Into::into)
+    })
+    .transpose()
 }
-fn choose_fallback(db: &Connection, c: ContestId) -> Result<Option<ExecutorBinding>> {
+fn fallback_participant(db: &Connection, c: ContestId) -> Result<Option<MemberNick>> {
+    let raw: Option<String> = db.query_row("SELECT map_json FROM contest_private_maps WHERE contest_id=? AND scope_key='blow_it_up.fallback'", [c.to_string()], |r|r.get(0)).optional()?;
+    let Some(raw) = raw else { return Ok(None) };
+    let value: Value = serde_json::from_str(&raw)?;
+    if let Some(member) = value.get("member") {
+        return Ok(Some(serde_json::from_value(member.clone())?));
+    }
+    // Resume fallback cases written before participant identity was persisted.
+    let binding: ExecutorBinding = serde_json::from_value(value)?;
+    let p = plan(db, c)?;
+    let attacks = squad_store::blow_it_up::ballots::<BlowItUpAttack>(db, c, "attack")?;
+    Ok(squad_store::blow_it_up::setup(db, c)?
+        .participants
+        .into_iter()
+        .find(|n| {
+            p.settings["bindings"][n.as_str()]["model"] == binding.model.as_str()
+                && attacks.iter().any(|(a, _)| a == n.as_str())
+        }))
+}
+fn choose_fallback(db: &Connection, c: ContestId) -> Result<Option<(MemberNick, ExecutorBinding)>> {
     let p = plan(db, c)?;
     let setup = squad_store::blow_it_up::setup(db, c)?;
     let attacks = squad_store::blow_it_up::ballots::<BlowItUpAttack>(db, c, "attack")?;
@@ -775,7 +817,7 @@ fn choose_fallback(db: &Connection, c: ContestId) -> Result<Option<ExecutorBindi
         if attacks.iter().any(|(a, _)| a == n.as_str())
             && value["model"] != p.settings["bindings"]["judge"]["model"]
         {
-            return Ok(Some(serde_json::from_value(value.clone())?));
+            return Ok(Some((n, serde_json::from_value(value.clone())?)));
         }
     }
     Ok(None)
@@ -941,20 +983,32 @@ fn complete_stage(
             } else {
                 None
             };
-            if let Some(binding) = next_judge {
-                tx.execute("INSERT INTO contest_private_maps(contest_id,scope_key,map_json) VALUES (?,'blow_it_up.fallback',?)",params![s.contest_id.to_string(),serde_json::to_string(&binding)?])?;
-                push(tx,g,id,s.contest_id,EnvelopePayload::SystemNotice(SystemNotice{code:Text::new("JUDGE_FALLBACK").unwrap(),text:Text::new("The judge could not rule after one retry. Another eligible member will rule; wait, /stop, or review the result when ready.").unwrap(),work_id:None,debate_id:None,case_id:None,contest_id:Some(s.contest_id)}))?;
+            if let Some((member, binding)) = next_judge {
+                tx.execute("INSERT INTO contest_private_maps(contest_id,scope_key,map_json) VALUES (?,'blow_it_up.fallback',?)",params![s.contest_id.to_string(),json!({"member":member,"binding":binding}).to_string()])?;
+                push(tx,g,id,s.contest_id,EnvelopePayload::SystemNotice(SystemNotice{code:Text::new("JUDGE_FALLBACK").unwrap(),text:Text::new(format!("The judge could not rule after one retry. Participant {member} will rule on other members’ findings; its own findings remain Unruled, kept. Wait, /stop, or review the result when ready.")).unwrap(),work_id:None,debate_id:None,case_id:None,contest_id:Some(s.contest_id)}))?;
             } else {
                 let unruled = rulings.is_empty();
                 let pool = squad_store::blow_it_up::pool(tx, s.contest_id)?;
                 let tally = squad_store::blow_it_up::tally(tx, s.contest_id)?;
-                let projected;
-                let r = if let Some((_, r)) = rulings.first() {
-                    r
-                } else {
-                    projected = script::unruled(&pool, &tally);
-                    &projected
-                };
+                let mut ruling = rulings
+                    .first()
+                    .map(|(_, r)| r.clone())
+                    .unwrap_or_else(|| script::unruled(&pool, &tally));
+                let participant_judge = fallback_participant(tx, s.contest_id)?;
+                if let Some(member) = &participant_judge
+                    && !unruled
+                {
+                    let mut own_pool = pool.clone();
+                    own_pool.vectors.retain(|v| {
+                        pool.provenance
+                            .iter()
+                            .any(|p| p.vector_id == v.vector_id && &p.attacker == member)
+                    });
+                    ruling
+                        .findings
+                        .extend(script::unruled(&own_pool, &tally).findings);
+                }
+                let r = &ruling;
                 s.state = BlowItUpStatus::Reporting;
                 save(tx, g, id, s)?;
                 let ballots = squad_store::blow_it_up::ballots::<BlowItUpChallenge>(
@@ -997,6 +1051,7 @@ fn complete_stage(
                 }
                 let mut report = script::report(r, &pool, &tally, &report_ballots, skipped);
                 report.unruled = unruled;
+                report.participant_judge = participant_judge.filter(|_| !unruled);
                 report.attack_answers = Some(attacks.len() as u32);
                 report.challenge_answers = Some(ballots.len() as u32);
                 report.participants = Some(setup.participants.len() as u32);

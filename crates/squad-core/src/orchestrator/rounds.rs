@@ -113,7 +113,7 @@ pub fn failure_policy(
     failure: super::types::FailureClass,
 ) -> AttemptDecision {
     if kind.is_executor() {
-        return if attempt > 0 && attempt < 2 {
+        return if attempt > 0 && attempt < u32::from(budget.min(attempt_limit(kind))) {
             AttemptDecision::Retry {
                 work_id,
                 next_attempt: attempt + 1,
