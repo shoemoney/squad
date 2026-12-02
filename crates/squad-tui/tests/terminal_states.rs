@@ -669,19 +669,28 @@ fn compact_report_hides_diagnostics_but_preserves_answer() {
     let path = format!("PRD saved to /tmp/sessions/{stable_id}/exports/prd-{stable_id}.md");
     assert_eq!(
         squad_tui::widgets::contest_status::compact_report(&path),
-        path
+        format!(
+            "PRD saved to {}",
+            squad_tui::startup::path_line(
+                std::path::Path::new(path.strip_prefix("PRD saved to ").unwrap()),
+                40
+            )
+        )
     );
     let saved = format!("Saved report: /tmp/sessions/{stable_id}/exports/queue-prd.md");
     assert_eq!(
         squad_tui::widgets::contest_status::compact_report(&saved),
-        saved
+        "Saved report: queue-prd.md · in this session's folder"
     );
     let display = squad_tui::widgets::contest_status::compact_report_for_width(&saved, 60);
     assert!(
         unicode_width::UnicodeWidthStr::width(display.as_str()) <= 60,
         "{display}"
     );
-    assert!(display.ends_with("queue-prd.md"), "{display}");
+    assert!(
+        display.contains("queue-prd.md") && !display.contains("/tmp/"),
+        "{display}"
+    );
     assert!(!display.contains(stable_id), "{display}");
     let census = squad_tui::widgets::contest_status::compact_report(
         "Findings\nChao1 provenance: raw counts\nDiscovery curve\nPass 1: one finding",
@@ -842,10 +851,10 @@ async fn outcome_bar_survives_scroll_and_notice_at_80x24() {
             .map(|c| c.symbol())
             .collect::<String>()
     };
-    assert!(row(18).contains("rank · Complete"));
-    assert!(row(19).contains("/save · /export rank"));
+    assert!(row(19).contains("rank · Complete"));
+    assert!(row(23).contains("/save · /export") && row(23).contains("F7 details"));
     assert!(row(20).contains("Saved report"));
-    assert!(row(23).contains("F1 help"));
+    assert!(row(22).contains("F1 help"));
 }
 
 #[tokio::test]
@@ -869,14 +878,8 @@ async fn outcome_bar_has_one_bold_headline_and_an_action_row_at_normal_weight() 
             .filter(|x| buffer[(*x, y)].symbol() != " ")
             .all(|x| buffer[(x, y)].modifier.contains(Modifier::BOLD))
     };
-    let accent = buffer[(1, 18)].fg;
-    assert!(bold(18), "the headline row is the one bold element");
-    assert!(!bold(19), "its action row is not bold too");
-    assert_eq!(
-        buffer[(1, 19)].fg,
-        accent,
-        "one accent colour across both rows"
-    );
+    assert!(bold(19), "the headline row is the one bold element");
+    assert!(!bold(23), "the single completion footer is not bold too");
     let hint_row = 20;
     assert!(
         !(0..80).any(|x| buffer[(x, hint_row)].modifier.contains(Modifier::BOLD)),

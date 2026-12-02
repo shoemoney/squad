@@ -740,6 +740,9 @@ pub fn compact_styled_report(
         .map(|row| {
             let mut line = source[row.source].clone();
             if line.to_string() != row.text {
+                if row.redactions.is_empty() {
+                    return ratatui::text::Line::styled(row.text, line.style);
+                }
                 let mut spans = Vec::new();
                 let mut offset = 0;
                 for span in &line.spans {

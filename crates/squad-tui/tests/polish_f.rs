@@ -10,6 +10,11 @@ fn locators_do_not_disclose_temp_roots_and_summaries_drop_markers() {
         82,
     );
     assert_eq!(shown, "result-prd.md · in this session's folder");
+    let styled =
+        squad_tui::widgets::contest_status::compact_styled_report(&[ratatui::text::Line::raw(
+            "Saved report: /data/cache/temporary/session/result-prd.md",
+        )]);
+    assert!(!styled[0].to_string().contains("/data/"));
     assert_eq!(
         squad_tui::markdown::plain_summary("## Queue\n- Durable jobs\n.\n"),
         "Queue\n- Durable jobs"
@@ -56,6 +61,11 @@ fn captures_reflowed_room_and_consent_at_both_widths() {
                 .unwrap();
             };
             save("theme", terminal.backend().buffer());
+            app.theme_picker = None;
+            terminal
+                .draw(|f| ui::render(&mut app, f, Duration::ZERO))
+                .unwrap();
+            save("complete", terminal.backend().buffer());
             terminal
                 .draw(|f| {
                     squad_tui::wizard::render_scan_consent(
@@ -116,6 +126,8 @@ fn complete_room_hint_rows_have_unique_keys_and_no_dangling_separators() {
                 || r.contains("Ctrl+G")
                 || r.contains("Ctrl+C")
                 || r.contains("F1 help")
+                || r.contains("/save")
+                || r.contains("/export")
         })
         .collect::<Vec<_>>();
     for row in &hints {

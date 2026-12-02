@@ -434,7 +434,7 @@ async fn permission_denied_names_destination() {
         error.text.as_str(),
         format!(
             "Permission denied saving {}. Try: /save out.md in a writable folder.",
-            path.display()
+            squad_tui::startup::path_line(&path, 48)
         )
     );
 }

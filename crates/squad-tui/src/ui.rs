@@ -139,7 +139,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     let complete_room = app
         .session
         .latest_lifecycle()
-        .is_some_and(|l| l.status.is_terminal())
+        .is_some_and(|l| l.status == crate::session::LifecycleStatus::Complete)
         && app.guided.screen.is_none()
         && app.now_what.menu.is_none();
     if complete_room {
@@ -194,7 +194,17 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     } else {
         None
     };
-    app.composed.set_outcome_width(area.width);
+    app.composed
+        .set_outcome_width(if app.theme_picker.is_some() {
+            area.width
+                .saturating_sub((area.width / 3).max(24).min(area.width))
+        } else {
+            area.width
+        });
+    if app.composed.completion_footer != complete_room {
+        app.composed.completion_footer = complete_room;
+        app.composed.invalidate_theme();
+    }
     app.composed.session_id = app.session_id.clone();
     app.composed
         .prepare(&app.session, geometry.transcript.width, &theme.palette);

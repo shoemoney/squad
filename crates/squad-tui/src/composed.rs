@@ -44,6 +44,7 @@ fn judge_name(session: &Session, slug: &str) -> String {
 pub struct Composed {
     pub transcript: TranscriptView,
     pub outcome_bar: Vec<String>,
+    pub completion_footer: bool,
     outcome_width: Option<u16>,
     outcome_dirty: bool,
     dismissed_outcome: Option<(ContestId, u64)>,
@@ -1218,6 +1219,21 @@ impl Composed {
                         lines.push(summary);
                     }
                 }
+                if self.completion_footer
+                    && !expanded
+                    && widgets::contest_status::outcome(state)
+                        == widgets::contest_status::RunOutcome::Complete
+                {
+                    for line in &mut lines {
+                        *line = line
+                            .lines()
+                            .filter(|row| {
+                                !row.starts_with("Next:") && *row != "Save the result: /save"
+                            })
+                            .collect::<Vec<_>>()
+                            .join("\n");
+                    }
+                }
                 let key = identity(id);
                 models.retain(|model| model.id != key);
                 self.graphics.remove(&key);
@@ -1242,7 +1258,11 @@ impl Composed {
                         .collect();
                 }
                 let action = widgets::contest_status::action_row(session, state);
-                if expanded {
+                let show_action = expanded
+                    || !self.completion_footer
+                    || widgets::contest_status::outcome(state)
+                        != widgets::contest_status::RunOutcome::Complete;
+                if show_action {
                     lines.push(action.clone());
                 }
                 let mut model = TranscriptMessage::new(key, title, lines.join("\n"));
@@ -1256,7 +1276,7 @@ impl Composed {
                 {
                     let mut styled: Vec<Line<'static>> = lines
                         .iter()
-                        .take(lines.len().saturating_sub(usize::from(expanded)))
+                        .take(lines.len().saturating_sub(usize::from(show_action)))
                         .flat_map(|text| {
                             crate::markdown::rendered_lines(text, usize::from(body_width))
                         })
@@ -1264,11 +1284,13 @@ impl Composed {
                     if expanded {
                         styled.extend(styled_report);
                     } else {
-                        styled.extend(widgets::contest_status::compact_styled_report(
-                            &styled_report,
-                        ));
+                        let compact =
+                            widgets::contest_status::compact_styled_report(&styled_report);
+                        styled.extend(compact.into_iter().filter(|line| {
+                            show_action || !line.to_string().trim_start().starts_with("Next:")
+                        }));
                     }
-                    if expanded {
+                    if show_action {
                         styled.push(Line::from(format!("  {action}")));
                     }
                     let height = styled
