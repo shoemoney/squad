@@ -1,0 +1,24 @@
+Result · /tmp/squad-onramp-hzff48bc/case-4/home/design-an-offline-sh-1-nancy.md
+<!-- Squad /save · shareable result. For the complete transcript and evidence,
+run /export negative_nancy in the original room for its latest contest; see the
+appendix for this exact contest. -->
+# Negative nancy: Original question: Design an offline shoe marketplace  Current
+best version: Reply from gemma.
+
+## Result
+
+1 failure reason remains. Review the findings before using the revised plan.
+
+## Full result
+
+Reasons this will fail
+
+1 failure reason remains. Review the findings before using the revised plan.
+
+### high · R1 · Unauthenticated requests expose records · 9 members · fixed by
+revision
+
+Already raised: 26
+
+- @super, before revision round 1: The supplied plan does not bound demand or
+↑/↓ PgUp/PgDn scroll · v/Esc: result menu · q: room · Ctrl+C: exit Squad

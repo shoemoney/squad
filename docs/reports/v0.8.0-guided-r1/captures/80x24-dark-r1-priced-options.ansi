@@ -1,0 +1,24 @@
+[2m SQUAD   /   01a234e5-6524-702e-a1d3-268cc369d718
+[0m$0.00 [38;2;255;210;63m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.00 · remaining $199.99
+[2m╭[1m[38;2;255;210;63m Start here [0;2m──────────────────────────────────────────────────────────────────╮
+│[0m Build a plan                                                                 [2m│
+│[0m                                                                              [2m│
+│[0m [1m[38;2;255;210;63m> 1. [a] tournament · ~$0.37: Compete to choose the best plan[0m                [2m│
+│[0m   2. [b] forge · ~$0.31: Merge drafts into one strong result                 [2m│
+│[0m   3. [c] debate · ~$0.37: Compare opposing arguments                         [2m│
+│[0m   4. [d] decide · ~$0.37: Score options against a rubric                     [2m│
+│[0m   5. [e] forecast · ~$0.37: Estimate probability and key risks               [2m│
+│[0m   6. [f] Write the PRD (build spec) · ~$0.50: Work backwards into a build sp [2m│
+│[0m   7. [g] negotiate · ~$0.37: Prepare and rehearse a negotiation              [2m│
+│[0m   8. [h] rank · ~$0.37: Put a list in priority order                         [2m│
+│[0m   9. [i] survey · ~$0.37: Compare independent answers                        [2m│
+│[0m   -. [l] census · ~$0.37: Collect and refine independent plans               [2m│
+│[0m   -. [q] Back                                                                [2m│
+│[0m                                                                              [2m│
+│[0m 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                         [2m│
+│[0m $ / @ / Ctrl+P / F1: normal prompt · Ctrl+G: expert/guided                   [2m│
+│[0m                                                                              [2m│
+╰──────────────────────────────────────────────────────────────────────────────╯
+[0;1m[38;2;255;210;63m─ Input · To squad [0;2m─────────────────────────────────────────────────────────────
+[0m> [2m@all your question…  ·  F1 help[0m
+[2mINPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands
