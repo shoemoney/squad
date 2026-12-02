@@ -1,0 +1,619 @@
+{
+  "schema": 7,
+  "source_width": 1320,
+  "source_height": 1120,
+  "published_body_height": 380,
+  "fps": 10,
+  "raw_frame_count": 780,
+  "output_frame_count": 194,
+  "anchors": {
+    "setup-choices": {
+      "raw_frame": 0,
+      "tape_line": 30,
+      "match_error": 0.2648809523809524,
+      "key_moment": true,
+      "output_frame": 8,
+      "source_anchor": "start",
+      "spotlight_box": [
+        66,
+        177,
+        1188,
+        154
+      ],
+      "render_cell_px": 26.031363428571428,
+      "spotlight_panels": [
+        {
+          "box": [
+            78,
+            189,
+            1164,
+            62
+          ],
+          "render_cell_px": 26.031363428571428
+        },
+        {
+          "box": [
+            78,
+            261,
+            1164,
+            58
+          ],
+          "render_cell_px": 24.6242627027027
+        }
+      ]
+    },
+    "question-participants": {
+      "raw_frame": 327,
+      "tape_line": 47,
+      "match_error": 0.7104978354978355,
+      "key_moment": true,
+      "output_frame": 41,
+      "source_anchor": "participants",
+      "spotlight_box": [
+        66,
+        172,
+        1188,
+        163
+      ],
+      "render_cell_px": 32.539204285714284,
+      "spotlight_panels": [
+        {
+          "box": [
+            78,
+            184,
+            1164,
+            81
+          ],
+          "render_cell_px": 32.539204285714284
+        },
+        {
+          "box": [
+            78,
+            275,
+            1164,
+            48
+          ],
+          "render_cell_px": 19.181004631578947
+        }
+      ]
+    },
+    "scores": {
+      "raw_frame": 554,
+      "tape_line": 55,
+      "match_error": 0.24864718614718614,
+      "key_moment": true,
+      "output_frame": 89,
+      "source_anchor": "scores",
+      "spotlight_box": [
+        66,
+        124,
+        1188,
+        260
+      ],
+      "render_cell_px": 28.033776,
+      "spotlight_panels": [
+        {
+          "box": [
+            78,
+            136,
+            1164,
+            72
+          ],
+          "render_cell_px": 28.033776
+        },
+        {
+          "box": [
+            78,
+            218,
+            1164,
+            72
+          ],
+          "render_cell_px": 28.033776
+        },
+        {
+          "box": [
+            78,
+            300,
+            1164,
+            72
+          ],
+          "render_cell_px": 28.033776
+        }
+      ]
+    },
+    "first-result": {
+      "raw_frame": 681,
+      "tape_line": 63,
+      "match_error": 0.2711038961038961,
+      "key_moment": true,
+      "output_frame": 131,
+      "source_anchor": "first-result",
+      "spotlight_box": [
+        66,
+        79,
+        1188,
+        350
+      ],
+      "render_cell_px": 24.6242627027027,
+      "spotlight_panels": [
+        {
+          "box": [
+            78,
+            91,
+            1164,
+            61
+          ],
+          "render_cell_px": 24.6242627027027
+        },
+        {
+          "box": [
+            78,
+            162,
+            1164,
+            61
+          ],
+          "render_cell_px": 24.6242627027027
+        },
+        {
+          "box": [
+            78,
+            233,
+            1164,
+            184
+          ],
+          "render_cell_px": 24.6242627027027
+        }
+      ]
+    },
+    "start": {
+      "raw_frame": 0,
+      "tape_line": 30,
+      "match_error": 0.2648809523809524,
+      "key_moment": true,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "tournament": {
+      "raw_frame": 102,
+      "tape_line": 34,
+      "match_error": 0.3400974025974026,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "question": {
+      "raw_frame": 219,
+      "tape_line": 40,
+      "match_error": 0.6642316017316017,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "participants": {
+      "raw_frame": 327,
+      "tape_line": 47,
+      "match_error": 0.7104978354978355,
+      "key_moment": true,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "wait-start": {
+      "raw_frame": 434,
+      "tape_line": 52,
+      "match_error": 0.20977633477633478,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    },
+    "wait-end": {
+      "raw_frame": 676,
+      "tape_line": 59,
+      "match_error": 0.2774170274170274,
+      "key_moment": false,
+      "output_frame": 0,
+      "omitted": true
+    }
+  },
+  "cuts": [
+    {
+      "start_frame": 33,
+      "end_frame": 327,
+      "removed_seconds": 29.4,
+      "kind": "editorial",
+      "reason": "Reading budget: navigation or excess source hold omitted",
+      "output_frame": 33
+    },
+    {
+      "start_frame": 375,
+      "end_frame": 554,
+      "removed_seconds": 17.9,
+      "kind": "wait",
+      "reason": "Reading budget: navigation or excess source hold omitted",
+      "output_frame": 81
+    },
+    {
+      "start_frame": 596,
+      "end_frame": 681,
+      "removed_seconds": 8.5,
+      "kind": "wait",
+      "reason": "Reading budget: navigation or excess source hold omitted",
+      "output_frame": 123
+    }
+  ],
+  "zooms": [
+    {
+      "moment": "setup-choices",
+      "start": 0.0,
+      "end": 3.3,
+      "stable_start": 0.4,
+      "stable_end": 2.9,
+      "stable_seconds": 2.5,
+      "hold_end": false,
+      "ease_seconds": 0.4,
+      "exit_ease_seconds": 0.4,
+      "opaque": true,
+      "word_count": 5,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 2,
+      "panel_layout": [
+        {
+          "box": [
+            200,
+            274,
+            700,
+            37
+          ],
+          "source_anchor": "start",
+          "source_frame": 0,
+          "ocr_text": "Build a plan",
+          "words": 3,
+          "scale_width": 700,
+          "dynamic": true,
+          "scale": 1.6628571428571428,
+          "top": 12,
+          "height": 62,
+          "render_cell_px": 26.031363428571428
+        },
+        {
+          "box": [
+            200,
+            275,
+            300,
+            37
+          ],
+          "source_anchor": "tournament",
+          "source_frame": 102,
+          "ocr_text": "tournament - free:",
+          "words": 2,
+          "scale_width": 740,
+          "dynamic": false,
+          "scale": 1.572972972972973,
+          "top": 84,
+          "height": 58,
+          "render_cell_px": 24.6242627027027
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 26.031363428571428,
+      "kind": "spotlight",
+      "card_width": 1188,
+      "card_height": 154,
+      "card_box": [
+        66,
+        113,
+        1188,
+        154
+      ]
+    },
+    {
+      "moment": "question-participants",
+      "start": 3.3,
+      "end": 8.1,
+      "stable_start": 3.6999999999999997,
+      "stable_end": 7.699999999999999,
+      "stable_seconds": 4.0,
+      "hold_end": false,
+      "ease_seconds": 0.4,
+      "exit_ease_seconds": 0.4,
+      "opaque": true,
+      "word_count": 12,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 2,
+      "panel_layout": [
+        {
+          "box": [
+            390,
+            113,
+            560,
+            39
+          ],
+          "source_anchor": "first-result",
+          "source_frame": 681,
+          "ocr_text": "job queue that survives a crash",
+          "words": 6,
+          "scale_width": 560,
+          "dynamic": false,
+          "scale": 2.0785714285714287,
+          "top": 12,
+          "height": 81,
+          "render_cell_px": 32.539204285714284
+        },
+        {
+          "box": [
+            240,
+            275,
+            950,
+            39
+          ],
+          "source_anchor": "participants",
+          "source_frame": 327,
+          "ocr_text": "[1] Claude - [2] Gemini - [3] OpenAI",
+          "words": 6,
+          "scale_width": 950,
+          "dynamic": true,
+          "scale": 1.2252631578947368,
+          "top": 103,
+          "height": 48,
+          "render_cell_px": 19.181004631578947
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 32.539204285714284,
+      "kind": "spotlight",
+      "card_width": 1188,
+      "card_height": 163,
+      "card_box": [
+        66,
+        108,
+        1188,
+        163
+      ]
+    },
+    {
+      "moment": "scores",
+      "start": 8.1,
+      "end": 12.3,
+      "stable_start": 8.5,
+      "stable_end": 11.9,
+      "stable_seconds": 3.4,
+      "hold_end": false,
+      "ease_seconds": 0.4,
+      "exit_ease_seconds": 0.4,
+      "opaque": true,
+      "word_count": 10,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 3,
+      "panel_layout": [
+        {
+          "box": [
+            360,
+            234,
+            650,
+            40
+          ],
+          "source_anchor": "scores",
+          "source_frame": 554,
+          "ocr_text": "@claude - score 9",
+          "words": 3,
+          "scale_width": 650,
+          "dynamic": true,
+          "scale": 1.7907692307692307,
+          "top": 12,
+          "height": 72,
+          "render_cell_px": 28.033776
+        },
+        {
+          "box": [
+            360,
+            314,
+            650,
+            40
+          ],
+          "source_anchor": "scores",
+          "source_frame": 554,
+          "ocr_text": "@openai - score 8",
+          "words": 3,
+          "scale_width": 650,
+          "dynamic": true,
+          "scale": 1.7907692307692307,
+          "top": 94,
+          "height": 72,
+          "render_cell_px": 28.033776
+        },
+        {
+          "box": [
+            360,
+            395,
+            650,
+            40
+          ],
+          "source_anchor": "scores",
+          "source_frame": 554,
+          "ocr_text": "@gemini - score 6 + ELIMINATED",
+          "words": 4,
+          "scale_width": 650,
+          "dynamic": true,
+          "scale": 1.7907692307692307,
+          "top": 176,
+          "height": 72,
+          "render_cell_px": 28.033776
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 28.033776,
+      "kind": "spotlight",
+      "card_width": 1188,
+      "card_height": 260,
+      "card_box": [
+        66,
+        60,
+        1188,
+        260
+      ]
+    },
+    {
+      "moment": "first-result",
+      "start": 12.3,
+      "end": 19.4,
+      "stable_start": 12.700000000000001,
+      "stable_end": 19.4,
+      "stable_seconds": 6.7,
+      "hold_end": true,
+      "ease_seconds": 0.4,
+      "exit_ease_seconds": 0,
+      "opaque": true,
+      "word_count": 20,
+      "word_limit": 35,
+      "reading_rate": 3,
+      "line_count": 5,
+      "panel_layout": [
+        {
+          "box": [
+            60,
+            557,
+            740,
+            39
+          ],
+          "source_anchor": "first-result",
+          "source_frame": 681,
+          "ocr_text": "Champion: claude - trophies 1",
+          "words": 4,
+          "scale_width": 740,
+          "dynamic": true,
+          "scale": 1.572972972972973,
+          "top": 12,
+          "height": 61,
+          "render_cell_px": 24.6242627027027
+        },
+        {
+          "box": [
+            60,
+            759,
+            740,
+            39
+          ],
+          "source_anchor": "first-result",
+          "source_frame": 681,
+          "ocr_text": "Champion's final answer",
+          "words": 3,
+          "scale_width": 740,
+          "dynamic": true,
+          "scale": 1.572972972972973,
+          "top": 83,
+          "height": 61,
+          "render_cell_px": 24.6242627027027
+        },
+        {
+          "box": [
+            60,
+            801,
+            740,
+            117
+          ],
+          "source_anchor": "first-result",
+          "source_frame": 681,
+          "ocr_text": "LedgerQueue: durable jobs\n\u00a2 Save jobs before saying OK.\n\u00a2 Lease work for 30 seconds.",
+          "words": 13,
+          "scale_width": 740,
+          "dynamic": true,
+          "scale": 1.572972972972973,
+          "top": 154,
+          "height": 184,
+          "render_cell_px": 24.6242627027027
+        }
+      ],
+      "primary_panel": 0,
+      "render_cell_px": 24.6242627027027,
+      "kind": "spotlight",
+      "card_width": 1188,
+      "card_height": 350,
+      "card_box": [
+        66,
+        15,
+        1188,
+        350
+      ]
+    }
+  ],
+  "badges": [
+    {
+      "start": 0.0,
+      "end": 3.3,
+      "text": "Setup"
+    },
+    {
+      "start": 3.3,
+      "end": 8.1,
+      "text": "Participants"
+    },
+    {
+      "start": 8.1,
+      "end": 12.3,
+      "text": "Scores"
+    },
+    {
+      "start": 12.3,
+      "end": 19.4,
+      "text": "Winner"
+    }
+  ],
+  "shots": [
+    {
+      "moment": "setup-choices",
+      "source_anchor": "start",
+      "raw_start": 0,
+      "raw_end": 33,
+      "output_start": 0,
+      "output_end": 33,
+      "kind": "spotlight",
+      "words": 5,
+      "stable_seconds": 2.5
+    },
+    {
+      "moment": "question-participants",
+      "source_anchor": "participants",
+      "raw_start": 327,
+      "raw_end": 375,
+      "output_start": 33,
+      "output_end": 81,
+      "kind": "spotlight",
+      "words": 12,
+      "stable_seconds": 4.0
+    },
+    {
+      "moment": "scores",
+      "source_anchor": "scores",
+      "raw_start": 554,
+      "raw_end": 596,
+      "output_start": 81,
+      "output_end": 123,
+      "kind": "spotlight",
+      "words": 10,
+      "stable_seconds": 3.4
+    },
+    {
+      "moment": "first-result",
+      "source_anchor": "first-result",
+      "raw_start": 681,
+      "raw_end": 752,
+      "output_start": 123,
+      "output_end": 194,
+      "kind": "spotlight",
+      "words": 20,
+      "stable_seconds": 6.7
+    }
+  ],
+  "payoff": {
+    "name": "scores",
+    "description": "scores",
+    "begins": 8.5
+  },
+  "round_5_duration": 26.2,
+  "round_6_duration": 18.0,
+  "duration_limit": 19.5,
+  "source_capture_sha256": "0cca7705aa163029dea7113006fe59120906f44a229b6ab6515ac072d7b38fa1",
+  "camera": "Opaque whole-raster cards over 30% live context. Excerpts retain real-time 10 fps; comparisons cite separate source anchors. All internal omitted intervals labelled CUT. No freeze frames or speed changes. Short cards follow the word budget without empty padding."
+}

@@ -50,6 +50,16 @@
     "themes/mocha-420.png": "e23e6d63da0f2f4546530703d5fcfe3b2e7dc957550879580464d91f2aff65b6",
     "themes/gif-light-420.png": "071fc2f59c3f242897c1238607df3c851f4b1bb2c5dae8082e6919fa7f691fad",
     "themes/everforest-420.png": "9a162e74bd079121516504df257101c3c6886e4563e8242b7583b3d14bf26cb7",
-    "themes/light-420.png": "128407a0d162074c08a7e83d2d4a46c565ed388ff6110c0ad34513a068ba89fd"
+    "themes/light-420.png": "128407a0d162074c08a7e83d2d4a46c565ed388ff6110c0ad34513a068ba89fd",
+    "guided-start/contact.png": "70e76b1245341c918963cf1d131c18032c7739544fc23fc06ad295b4aaf4270e",
+    "guided-start/strip-scores.png": "eb91315ae52472e841206e670333df95c661aebc91b504b48b0a4a8546cb04a1",
+    "guided-start/strip-question-participants.png": "b6239a6b9953181c32548a4c9a01d3ef649787fc012ee53d4a0ce5a26b1d39d7",
+    "guided-start/strip-first-result.png": "79b14e777a99fff6aea864f671ddce9d29a5b034eec77500950808fff9c2d3b0",
+    "guided-start/strip-setup-choices.png": "7b68b58e66d318063207dbc6c6ffdce93672e65d1490075994b5a0a1d9cf60ab",
+    "guided-start/camera-question-participants-420.png": "edade2d3814dae4e7bd98d805c6584effd9258ad4059d7462476c8f882ef39b7",
+    "guided-start/first-result-420.png": "fd924f3480470e660547d253f862d20fc7be4fe7c67243a689a63b69bb6c52d8",
+    "guided-start/scores-420.png": "7b5b857c5b89358ed40944eee26cde95a67fb82ef7a664039503929b8773144b",
+    "guided-start/camera-setup-choices-420.png": "4446e58a36ec3fd2088f3ead728ca2924da5c13c2f2a254517b640e9c8a12d6a",
+    "guided-start/gif-first-result-420.png": "208b851efaa1a6eab0f9f8dd3ab4e8c6bf013f8c9a833403ff785e1000ea852a"
   }
 }

@@ -1,0 +1,138 @@
+{
+  "capture": {
+    "binary": "7be64de8fe1b126cb19af6eba3430346e3d891f5018746af7186054713a61ab2",
+    "fixture_sha256": "dc61ef91b6917174a2eb5dec93eb8cc9298062802dd0a56deb4caa5534873032",
+    "tape": "a3ae3e11ca306ae412fd64bca4f2e50efce231dee65db424f2d3e560a9c19f83",
+    "mp4": "0cca7705aa163029dea7113006fe59120906f44a229b6ab6515ac072d7b38fa1"
+  },
+  "plan": {
+    "payoff": "scores",
+    "shots": [
+      {
+        "moment": "setup-choices",
+        "source": "start",
+        "panels": [
+          {
+            "anchor": "start",
+            "box": [
+              200,
+              274,
+              700,
+              37
+            ]
+          },
+          {
+            "anchor": "tournament",
+            "box": [
+              200,
+              275,
+              300,
+              37
+            ],
+            "scale_width": 740
+          }
+        ],
+        "badge": "Setup"
+      },
+      {
+        "moment": "question-participants",
+        "source": "participants",
+        "panels": [
+          {
+            "anchor": "first-result",
+            "box": [
+              390,
+              113,
+              560,
+              39
+            ]
+          },
+          {
+            "anchor": "participants",
+            "box": [
+              240,
+              275,
+              950,
+              39
+            ]
+          }
+        ],
+        "badge": "Participants"
+      },
+      {
+        "moment": "scores",
+        "source": "scores",
+        "panels": [
+          {
+            "anchor": "scores",
+            "box": [
+              360,
+              234,
+              650,
+              40
+            ]
+          },
+          {
+            "anchor": "scores",
+            "box": [
+              360,
+              314,
+              650,
+              40
+            ]
+          },
+          {
+            "anchor": "scores",
+            "box": [
+              360,
+              395,
+              650,
+              40
+            ]
+          }
+        ],
+        "badge": "Scores"
+      },
+      {
+        "moment": "first-result",
+        "source": "first-result",
+        "panels": [
+          {
+            "anchor": "first-result",
+            "box": [
+              60,
+              557,
+              740,
+              39
+            ]
+          },
+          {
+            "anchor": "first-result",
+            "box": [
+              60,
+              759,
+              740,
+              39
+            ]
+          },
+          {
+            "anchor": "first-result",
+            "box": [
+              60,
+              801,
+              740,
+              117
+            ]
+          }
+        ],
+        "badge": "Winner"
+      }
+    ],
+    "canvas_height": 380
+  },
+  "scripts": {
+    "spotlight-camera-r7.py": "3f2f6b81f1671db5ec4f135b852d7f8caa14816c6821501f6cb279407e1892cc",
+    "evidence.py": "f6a5504153f43f68bc55aacbc97fd2ffd716f715ecac2ac166d6230f35a73414",
+    "scan.py": "59e546193a3fe638dfcc89b82164d118b49e353f66319defd72e1cd60f30951c"
+  }
+}
