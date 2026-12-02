@@ -829,6 +829,21 @@ pub fn sanitize_buffer(buffer: &mut ratatui::buffer::Buffer) {
     }
 }
 
+/// HTML comments are metadata, including in older saved artifacts.
+pub fn without_comments(text: &str) -> String {
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some((before, comment)) = rest.split_once("<!--") {
+        out.push_str(before);
+        match comment.split_once("-->") {
+            Some((_, after)) => rest = after,
+            None => return out.trim_start().into(),
+        }
+    }
+    out.push_str(rest);
+    out.trim_start().into()
+}
+
 #[cfg(test)]
 mod paint_tests {
     use super::*;
@@ -878,19 +893,4 @@ mod paint_tests {
             }
         }
     }
-}
-
-/// HTML comments are metadata, including in older saved artifacts.
-pub fn without_comments(text: &str) -> String {
-    let mut out = String::new();
-    let mut rest = text;
-    while let Some((before, comment)) = rest.split_once("<!--") {
-        out.push_str(before);
-        match comment.split_once("-->") {
-            Some((_, after)) => rest = after,
-            None => return out.trim_start().into(),
-        }
-    }
-    out.push_str(rest);
-    out.trim_start().into()
 }
