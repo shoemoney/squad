@@ -94,3 +94,64 @@ fn populated_theme_preview_leaves_complete_status_lines_visible() {
         .unwrap();
     }
 }
+
+#[test]
+fn report_markdown_keeps_semantic_colours_on_wrapped_rows_and_table_cells() {
+    use ratatui::{
+        style::{Color, Style},
+        text::Line,
+    };
+    use squad_tui::markdown::rendered_report_lines;
+    let quiet = Style::default().fg(Color::DarkGray);
+    let source = [
+        Line::from("### Differential"),
+        Line::from(""),
+        Line::from("| Status | Cause |"),
+        Line::from("| --- | --- |"),
+        Line::styled("| eliminated | **ELIMINATED_CAUSE** with `proof` |", quiet),
+        Line::from("| live | LIVE_CAUSE |"),
+        Line::from(""),
+        Line::styled(
+            "eliminated **SECOND_CAUSE** with a long explanation that wraps onto another row",
+            quiet,
+        ),
+        Line::from("LIVE_AGAIN"),
+    ];
+    for width in [24, 80] {
+        let lines = rendered_report_lines(&source, width);
+        let text = lines
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(!text.contains("###") && !text.contains("**") && !text.contains('`'));
+        for marker in ["ELIMINATED_CAUSE", "proof", "SECOND_CAUSE", "explanation"] {
+            let spans = lines
+                .iter()
+                .flat_map(|line| &line.spans)
+                .filter(|span| span.content.contains(marker))
+                .collect::<Vec<_>>();
+            assert!(!spans.is_empty(), "{width}/{marker}: {text}");
+            assert!(
+                spans
+                    .iter()
+                    .all(|span| span.style.fg == Some(Color::DarkGray)),
+                "{width}/{marker}: {spans:?}"
+            );
+        }
+        for marker in ["LIVE_CAUSE", "LIVE_AGAIN"] {
+            let spans = lines
+                .iter()
+                .flat_map(|line| &line.spans)
+                .filter(|span| span.content.contains(marker))
+                .collect::<Vec<_>>();
+            assert!(!spans.is_empty(), "{width}/{marker}: {text}");
+            assert!(
+                spans
+                    .iter()
+                    .all(|span| span.style.fg != Some(Color::DarkGray)),
+                "{width}/{marker}: {spans:?}"
+            );
+        }
+    }
+}

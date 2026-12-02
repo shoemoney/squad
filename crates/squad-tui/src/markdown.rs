@@ -358,38 +358,32 @@ pub fn rendered_lines(source: &str, width: usize) -> Vec<Line<'static>> {
     renderer.visible_rows(0..rows).lines
 }
 
-/// Render report Markdown while retaining semantic severity colours on headings.
+/// Render report Markdown without losing semantic row colours during parsing.
 pub fn rendered_report_lines(source: &[Line<'_>], width: usize) -> Vec<Line<'static>> {
-    let text = source
-        .iter()
-        .map(ToString::to_string)
-        .collect::<Vec<_>>()
-        .join("\n");
-    let mut renderer = MarkdownRenderer::new();
-    renderer.update("report", &text, true, width.max(1));
-    let mut offset = 0;
-    for heading in source {
-        let text = heading.to_string();
-        if text.trim_start().starts_with('#') {
-            let style = heading
-                .spans
-                .first()
-                .map_or(heading.style, |span| heading.style.patch(span.style));
-            for block in &mut renderer.blocks {
-                if matches!(block.kind, BlockKind::Heading)
-                    && (offset..=offset + text.len()).contains(&block.source_range.start)
-                {
-                    for row in &mut block.wrapped {
-                        for span in &mut row.spans {
-                            span.style = style.patch(span.style);
-                        }
-                    }
-                }
-            }
+    let mut text = String::new();
+    let mut styles = Vec::new();
+    for line in source {
+        let start = text.len();
+        text.push_str(&sanitize(&line.to_string()));
+        let style = line
+            .spans
+            .first()
+            .map_or(line.style, |span| line.style.patch(span.style));
+        if style != Style::default() {
+            styles.push((start..text.len(), style));
         }
-        offset += text.len() + 1;
+        text.push('\n');
     }
-    renderer.visible_rows(0..renderer.row_count()).lines
+    parse_styled_blocks(&text, 0, &mut FenceHighlighter::default(), &styles)
+        .into_iter()
+        .flat_map(|block| {
+            wrap_lines_policy(
+                &block.styled,
+                width.max(1),
+                !matches!(block.kind, BlockKind::Code { .. }),
+            )
+        })
+        .collect()
 }
 
 pub fn sanitize(input: &str) -> String {
@@ -456,10 +450,20 @@ fn sanitize_into(input: &str, output: &mut String) {
 }
 
 fn parse_blocks(source: &str, base: usize, fence: &mut FenceHighlighter) -> Vec<MarkdownBlock> {
+    parse_styled_blocks(source, base, fence, &[])
+}
+
+fn parse_styled_blocks(
+    source: &str,
+    base: usize,
+    fence: &mut FenceHighlighter,
+    source_styles: &[(Range<usize>, Style)],
+) -> Vec<MarkdownBlock> {
     let options =
         Options::ENABLE_TABLES | Options::ENABLE_STRIKETHROUGH | Options::ENABLE_TASKLISTS;
     let mut blocks = Vec::new();
     let mut events = Vec::new();
+    let mut event_styles = Vec::new();
     let mut depth = 0usize;
     let mut start = 0;
     for (event, range) in Parser::new_ext(source, options).into_offset_iter() {
@@ -479,6 +483,16 @@ fn parse_blocks(source: &str, base: usize, fence: &mut FenceHighlighter) -> Vec<
             Event::Code(text) => Event::Code(sanitize(&text).into()),
             event => event,
         };
+        if !source_styles.is_empty() {
+            let source_offset = base + range.start;
+            let index = source_styles.partition_point(|(range, _)| range.end <= source_offset);
+            event_styles.push(
+                source_styles
+                    .get(index)
+                    .filter(|(range, _)| range.contains(&source_offset))
+                    .map_or(Style::default(), |(_, style)| *style),
+            );
+        }
         events.push(event);
         if depth == 0 {
             let kind = match &events[0] {
@@ -513,7 +527,7 @@ fn parse_blocks(source: &str, base: usize, fence: &mut FenceHighlighter) -> Vec<
                 code_source = Some(code);
                 lines
             } else {
-                render_events(&events, base + start, fence)
+                render_events(&events, &event_styles, base + start, fence)
             };
             blocks.push(MarkdownBlock {
                 kind,
@@ -534,6 +548,7 @@ fn parse_blocks(source: &str, base: usize, fence: &mut FenceHighlighter) -> Vec<
                 wrapped: Vec::new(),
             });
             events.clear();
+            event_styles.clear();
         }
     }
     blocks
@@ -541,6 +556,7 @@ fn parse_blocks(source: &str, base: usize, fence: &mut FenceHighlighter) -> Vec<
 
 fn render_events(
     events: &[Event<'_>],
+    event_styles: &[Style],
     offset: usize,
     fence: &mut FenceHighlighter,
 ) -> Vec<Line<'static>> {
@@ -591,7 +607,8 @@ fn render_events(
             }
             continue;
         }
-        let style = *styles.last().unwrap_or(&Style::default());
+        let semantic = event_styles.get(index).copied().unwrap_or_default();
+        let style = styles.last().copied().unwrap_or_default().patch(semantic);
         match event {
             Event::Start(tag) => match tag {
                 Tag::Emphasis => styles.push(style.add_modifier(Modifier::ITALIC)),
@@ -699,7 +716,7 @@ fn render_events(
                 }
                 spans.push(Span::styled(
                     code.to_string(),
-                    style.fg(crate::theme::legacy::CODE),
+                    style.fg(crate::theme::legacy::CODE).patch(semantic),
                 ));
             }
             Event::SoftBreak | Event::HardBreak => {

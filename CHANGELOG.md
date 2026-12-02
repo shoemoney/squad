@@ -76,7 +76,7 @@ Squad started as a room where models debate. In 0.8.0 it helps you finish a plan
 - Expose Negative Nancy, Blow It Up, peer-voted tournaments, Grill and Forge as direct MCP review tools with bounded paid authorization, free-only defaults, confined file inputs, structured results and chainable saved reports.
 - Emit contest progress and honor request/task cancellation through core reservation cleanup; support the tasks extension available in the pinned rmcp 3.11.0.
 - Add `--mcp-http` with generated private bearer credentials and explicit non-loopback opt-in, retaining stdio and Streamable HTTP.
-- Write the PRD from any result, or keep improving the plan. Group next steps into Keep going and Finish; recommend Patch after findings and Nancy after a patch. Saved PRDs offer attacks, revision and leave.
+- Write the PRD from any result, or keep improving the plan. Group next steps into Keep going and Finish; recommend Patch after findings and Nancy after a patch. Saved PRDs preselect their reader, with attacks, revision and return-to-room actions also available.
 - Resume PRD drafting without starting it again, and revise a PRD that was started on its own.
 - Remember each plan’s saved files, current version and finding dispositions across quit/resume. PRDs use the latest plan, fixed and surviving reasons, accepted risks and original question in fresh context; the confirmation names the inputs and price. New plans start separate chains.
 - Detect macOS terminal loss during startup as well as room use; support Darwin terminal-loss fixtures without TIOCNOTTY, use native wizard config paths, and preserve the user's saved-plan directory spelling.
@@ -87,7 +87,7 @@ Squad started as a room where models debate. In 0.8.0 it helps you finish a plan
 - Use at most four asynchronous worker threads by default on many-core machines, reducing spare allocator memory while keeping all members concurrent. `TOKIO_WORKER_THREADS` remains an explicit override.
 - Add offline memory-growth and terminal-timing checks, with pauses recorded when builds or low available RAM interrupt measurement.
 
-- Show a preselected “Now what?” menu when any contest completes, fails, stops or is cancelled. Save results automatically, reuse prior saves, and offer applicable follow-ups with catalog price previews and normal budget admission.
+- Show a preselected “Now what?” menu when any contest completes, fails, stops or is cancelled. Save results automatically, reuse prior saves, and offer applicable follow-ups with material-specific price previews and normal budget admission.
 - Chain attacks, champion revisions, Forge, PRD, rematches and champion chat using isolated contexts and suffixed result files. Negative Nancy is available in the Break door and after saved results.
 - Use the same numbered choices, letter keys, back controls and compact expert lines throughout guidance. Existing commands, help and the palette remain available.
 
@@ -107,6 +107,7 @@ Squad started as a room where models debate. In 0.8.0 it helps you finish a plan
 
 ### Fixed
 
+- Preserve eliminated differential row colours through formatted Markdown, including wrapped text, inline code and table cells.
 - Name exhausted rate-limit failures as HTTP 429 in live and restored result menus, with retry-after guidance.
 - Print a copyable setup command for the actual built binary, including custom Cargo target directories and paths containing spaces.
 - CI: the `rust` job now installs cargo-nextest 0.9.152 itself (prebuilt binary, `cargo install` fallback, skipped when already present), so a brand-new self-hosted runner or a hosted runner no longer fails with "no such command: nextest".
