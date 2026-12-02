@@ -41,15 +41,19 @@ pub fn sweep(router: &mut Router, now: DateTime) -> Result<Vec<CommitOutcome>> {
             if !matches!(record.status, WorkStatus::Queued | WorkStatus::Running) { continue; }
             let mut work = squad_store::work::template(tx, work_id)?.ok_or(StoreError::Unavailable)?.0;
             work.attempt = record.attempt;
-            // A lost first ruling still gets its one retry before the separate
-            // fallback case. Fence the old call and retain unknown-charge holds.
-            if work.kind == WorkKind::BlowItUpRule && work.attempt == 1 && record.status == WorkStatus::Running {
+            // An expired, durably started call can use an admitted retry. A
+            // missing call or exhausted budget must settle instead of waiting.
+            let budget = if work.kind == WorkKind::BlowItUpRule {
                 let ordinal: u32 = tx.query_row("SELECT ordinal FROM contest_steps WHERE step_id=?",[work.step_id.ok_or(StoreError::Unavailable)?.to_string()],|r|r.get(0))?;
-                if ordinal == 3 {
-                    tx.execute("UPDATE work SET status='queued',lease_fence=lease_fence+1,lease_owner=NULL,lease_until=NULL,execution_deadline=NULL WHERE work_id=?",[work_id.to_string()])?;
-                    crate::router::contests::queued(tx,group,&work)?;
-                    continue;
-                }
+                if ordinal == 4 {1}else{2}
+            } else if matches!(work.kind, WorkKind::Judge | WorkKind::JudgeRound | WorkKind::SurveyExtract | WorkKind::SurveyReport) {
+                work.attempt
+            } else {u32::from(super::rounds::attempt_limit(&work.kind))};
+            let started:bool=tx.query_row("SELECT EXISTS(SELECT 1 FROM attempts WHERE work_id=? AND attempt=?)",params![work_id.to_string(),work.attempt],|r|r.get(0))?;
+            if started && record.status == WorkStatus::Running && work.attempt < budget {
+                tx.execute("UPDATE work SET status='queued',lease_fence=lease_fence+1,lease_owner=NULL,lease_until=NULL,execution_deadline=NULL WHERE work_id=?",[work_id.to_string()])?;
+                crate::router::contests::queued(tx,group,&work)?;
+                continue;
             }
             // terminal() also fences old owners and releases only unstarted holds.
             let mut failure = error(ErrorCode::PROVIDER_TIMEOUT, "This work stopped without a usable result or a scheduled retry; its slot was forfeited. Review the partial result, rerun with different models, or leave.");

@@ -120,8 +120,7 @@ impl Router {
             let mut q=db.prepare("SELECT contest_id FROM contests WHERE active=1 AND kind='debate' AND json_type(state_json,'$.debaters')='array'")?;
             Ok(q.query_map([],|r|r.get::<_,String>(0))?.collect::<rusqlite::Result<Vec<_>>>()?)
         })?;
-        let mut outcomes = super::watchdog::sweep(self, chrono::Utc::now())?;
-        outcomes.extend(self.drive_tournaments()?);
+        let mut outcomes = self.drive_tournaments()?;
         outcomes.extend(self.drive_grills()?);
         outcomes.extend(self.drive_census()?);
         outcomes.extend(self.drive_surveys()?);
@@ -190,6 +189,9 @@ impl Router {
             )?);
         }
         outcomes.extend(self.drive_crosschecks()?);
+        // Owning recovery gets first use of its admitted retries. The shared
+        // invariant then catches work that no mode-specific path settled.
+        outcomes.extend(super::watchdog::sweep(self, chrono::Utc::now())?);
         Ok(outcomes)
     }
     fn fail_engine(&self, mut state: DebateState, failure: StoreError) -> Result<CommitOutcome> {
