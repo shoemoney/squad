@@ -4,25 +4,25 @@ expression: output
 ---
  SQUAD / How should we build a reliable · Resumed: 10 messages
 $1.57 ▰▰▰▰▰▰▱▱ $2.00 · pending $0.10 · remaining $0.33
-claude · claude- ││Takeaway · What to steal from the loser                     │
-ready            ││• Bounded input-first scheduling                            │
-1 win, 0 losses  ││F7 Expand scores & reasons · Follow up with @judge          │
-fable · claude-f │╰────────────────────────────────────────────────────────────╯
-ready
-openai · gpt-sol │grok · complete
-ready            │  Grill me on this plan: ship one writer, one reducer, and a
-0 wins, 1 loss   │  twelve-stream release gate. Ask what happens when the
-gemini · 4-neon  │  writer stalls; my answer is bounded backpressure and
-ready            │  visible pending receipts, never a frozen keyboard.
-grok · grok-late
-ready            │CHOOSE WHO GETS GRILLED
-muse · muse-wond │Select: @grok · names only · Esc to cancel
-ready            │Adding text sends an ordinary message; quotes are not picks.
-perplexity · son │pick pending
-ready            │▸ @grok · answered · eligible
+Members · claude · fable · openai · gemini · grok · muse · perplexity
+ │Takeaway · What to steal from the loser                                      │
+ │• Bounded input-first scheduling                                             │
+ │F7 Expand scores & reasons · Follow up with @judge                           │
+ ╰─────────────────────────────────────────────────────────────────────────────╯
+
+ grok · complete
+   Grill me on this plan: ship one writer, one reducer, and a twelve-stream
+   release gate. Ask what happens when the writer stalls; my answer is bounded
+   backpressure and visible pending receipts, never a frozen keyboard.
+
+ CHOOSE WHO GETS GRILLED
+ Select: @grok · names only · Esc to cancel
+ Adding text sends an ordinary message; quotes are not picks.
+ pick pending
+ ▸ @grok · answered · eligible
 
 grill · waiting for you · Choose participants
 Choose 1 @names from the answers above; Enter sends, Esc cancels. · F1 help
 ─ Input · To squad · Pick: @grok ───────────────────────────────────────────────
-> @all your question…  ·  F1 help
+> @all your question…
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C stop · Ctrl+P commands

@@ -248,3 +248,66 @@ fn partial_prd_keeps_its_machine_source_record_in_the_collapsed_appendix() {
             && appendix.contains("01900000-0000-7000-8000-000000000001")
     );
 }
+
+#[test]
+fn findings_keep_distinct_evidence_and_do_not_repeat_titles_in_any_saved_result_kind() {
+    use ContestKind::*;
+    let title = "Stale worker can commit twice";
+    let material = format!(
+        "Goal\nSaved evidence 1:\n{}",
+        serde_json::json!({
+            "detail":{"title":title,"exploit":format!("{title}."),"raisedBy":"alpha"},
+            "status":"fixed","handling":"Fence stale writes."
+        })
+    );
+    let risks = squad_core::export::bass_ackwards_prd::readable_risks(&material);
+    for kind in [
+        Debate,
+        Tournament,
+        Grill,
+        Census,
+        Crosscheck,
+        Survey,
+        Probe,
+        Forge,
+        Tune,
+        BassAckwardsPrd,
+        Forecast,
+        Decide,
+        Negotiate,
+        BlowItUp,
+        NegativeNancy,
+        Readback,
+        Debugging,
+        Trace,
+        Rank,
+    ] {
+        let full = format!("# Patched queue\n\n## Overview\nA durable queue.\n{risks}");
+        let saved = result::render_answers(
+            &full,
+            &ResultMeta {
+                label: kind.as_str().into(),
+                scope: kind.as_str().into(),
+                topic: "Queue".into(),
+                ..Default::default()
+            },
+        );
+        let main = saved.split(result::APPENDIX_HEADING).next().unwrap();
+        let risk_line = main
+            .lines()
+            .find(|line| line.contains(title))
+            .unwrap_or_else(|| panic!("missing risk in {kind:?}: {main}"));
+        assert_eq!(risk_line.matches(title).count(), 1, "{kind:?}: {risk_line}");
+        assert!(
+            main.contains("Raised by alpha.") && main.contains("Fence stale writes."),
+            "{kind:?}: {main}"
+        );
+    }
+    let full = format!(
+        "Reasons this will fail\n\nOne risk remains.\n\n### high · R1 · {title} · 1 members · fixed\nAlready raised: 0\n\n- @alpha, before revision round 1: {title}.\n\nREVISED PLAN\n\nUse a fenced queue.\n\nWhat the revision fixed\n- R1 · addressed: Fence stale writes.\n\n## Target snapshot\nOriginal plan\n"
+    );
+    let saved = result::render(&full, NegativeNancy, &meta(false));
+    let main = saved.split(result::APPENDIX_HEADING).next().unwrap();
+    assert_eq!(main.matches(title).count(), 1, "{main}");
+    assert!(main.contains("Raised by alpha.") && main.contains("Fence stale writes."));
+}

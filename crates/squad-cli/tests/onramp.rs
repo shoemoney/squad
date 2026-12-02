@@ -1232,13 +1232,44 @@ async fn every_onramp_state_keeps_warnings_and_controls_at_80_columns() {
         ] {
             let mut buf = Buffer::empty(area);
             render_key_themed(&theme, area, &mut buf, 100, message, tone);
-            if mode == squad_tui::fx::ThemeMode::Mono {
-                assert!(
-                    buf.content
-                        .iter()
-                        .all(|c| !c.modifier.contains(ratatui::style::Modifier::REVERSED)),
-                    "Key screen must not resemble a selected row"
-                );
+            let selected_row = buf
+                .content
+                .chunks(usize::from(area.width))
+                .position(|row| {
+                    row.iter()
+                        .map(|c| c.symbol())
+                        .collect::<String>()
+                        .contains("> [Enter] Check this key")
+                })
+                .expect("key setup visibly selects its default action");
+            let row = &buf.content[selected_row * usize::from(area.width)
+                ..(selected_row + 1) * usize::from(area.width)];
+            let selected_columns = row
+                .iter()
+                .enumerate()
+                .filter_map(|(x, c)| {
+                    c.modifier
+                        .contains(ratatui::style::Modifier::REVERSED)
+                        .then_some(x)
+                })
+                .collect::<Vec<_>>();
+            assert!(
+                selected_columns.len() >= usize::from(area.width.saturating_sub(4)),
+                "default action fills the content row"
+            );
+            assert_eq!(
+                selected_columns,
+                (*selected_columns.first().unwrap()..=*selected_columns.last().unwrap())
+                    .collect::<Vec<_>>(),
+                "selection is one continuous bar"
+            );
+            for (index, cell) in buf.content.iter().enumerate() {
+                if index / usize::from(area.width) != selected_row {
+                    assert!(
+                        !cell.modifier.contains(ratatui::style::Modifier::REVERSED),
+                        "the key field and recovery copy remain unselected"
+                    );
+                }
             }
             check(
                 &buf,

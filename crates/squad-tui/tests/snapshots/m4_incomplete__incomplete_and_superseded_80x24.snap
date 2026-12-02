@@ -4,25 +4,25 @@ expression: screen
 ---
  SQUAD / New room
 Free · paid requests disabled · request limits apply
-                 │claude · superseded
-                 │  ⟳ Replaced by @claude. This earlier attempt is kept for
-                 │  reference.
-                 │  First attempt answer
+No members · /models to choose
+ claude · superseded
+   ⟳ Replaced by @claude. This earlier attempt is kept for reference.
+   First attempt answer
 
-                 │grok · incomplete · failed
-                 │  Half an ans
-                 │  — Output stopped: this reply did not finish.
+ grok · incomplete · failed
+   Half an ans
+   — Output stopped: this reply did not finish.
 
-                 │gemini · incomplete · cancelled
-                 │  Stopped early
-                 │  — Output stopped: cancelled before it finished.
+ gemini · incomplete · cancelled
+   Stopped early
+   — Output stopped: cancelled before it finished.
 
-                 │claude · complete
-                 │  Second attempt answer
+ claude · complete
+   Second attempt answer
 
 
 
 
 ─ Input · To squad ─────────────────────────────────────────────────────────────
-> @all your question…  ·  F1 help
+> @all your question…
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

@@ -595,7 +595,7 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
                 }
             }
             Clear.render(area, buf);
-            let panel = app.theme.panel("Start here");
+            let panel = app.theme.panel_focused("Start here");
             let inner = panel.inner(area);
             panel.render(area, buf);
             menu.render(inner, buf, &app.theme, false);
@@ -645,7 +645,7 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
     Clear.render(rect, buf);
     Paragraph::new(lines.join("\n"))
         .style(app.theme.quiet_chrome())
-        .block(app.theme.panel("Start here"))
+        .block(app.theme.panel_focused("Start here"))
         .wrap(Wrap { trim: false })
         .render(rect, buf);
 }

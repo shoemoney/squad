@@ -521,16 +521,7 @@ pub fn render(
             let row = local + offset;
             let row_y = y + offset as u16;
             let rail = Rect::new(area.x, row_y, 1, 1);
-            buf.set_string(
-                area.x,
-                row_y,
-                if row + 1 == message.height {
-                    " "
-                } else {
-                    "│"
-                },
-                Style::default().fg(color),
-            );
+            buf.set_string(area.x, row_y, " ", Style::default().fg(color));
             geometry.rails.push(rail);
             if !message.model.complete && row + 1 == body_end {
                 buf.set_string(area.x, row_y, "▌", Style::default().fg(color));

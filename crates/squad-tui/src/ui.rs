@@ -74,7 +74,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     };
     let mut geometry = layout::with_input_rows(area, input_rows);
     if app.theme_picker.is_some() {
-        let panel = (area.width / 3).max(24).min(area.width);
+        let panel = layout::drawer_width(area.width);
         geometry.transcript.width = geometry.transcript.width.saturating_sub(panel);
     }
     app.input_area = geometry.input;
@@ -175,6 +175,17 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         notices.retain(|s| !s.starts_with("Expert mode on"));
     }
     app.status_notices.clone_from(&notices);
+    if let Some(menu) = &app.now_what.menu {
+        app.status_notices.extend(menu.title.iter().cloned());
+        if let Some(error) = app.now_what.result.as_ref().and_then(|r| r.error.as_ref()) {
+            app.status_notices.push(error.clone());
+        }
+        if let Some(reason) = menu.unavailable.get(&menu.selected) {
+            app.status_notices.push(reason.clone());
+        } else if let Some(option) = menu.options.get(menu.selected) {
+            app.status_notices.push(option.description.clone());
+        }
+    }
     let exceptional = notices.first().map(|text| {
         let mut suffix = if notices.len() > 1 {
             format!(" · +{} notices · F7", notices.len() - 1)
@@ -224,7 +235,9 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         .collect::<Vec<_>>();
     let rows = notice.len() as u16;
     geometry.transcript.height = geometry.transcript.height.saturating_sub(rows);
-    geometry.participants.height = geometry.participants.height.saturating_sub(rows);
+    if geometry.viewport == layout::Viewport::Wide {
+        geometry.participants.height = geometry.participants.height.saturating_sub(rows);
+    }
     geometry.divider.height = geometry.divider.height.saturating_sub(rows);
     let notice_area = Rect::new(area.x, geometry.input.y - rows, area.width, rows);
     let compact_start_area = if matches!(app.guided.screen, Some(crate::guided::Screen::Start))
@@ -244,8 +257,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     };
     app.composed
         .set_outcome_width(if app.theme_picker.is_some() {
-            area.width
-                .saturating_sub((area.width / 3).max(24).min(area.width))
+            area.width.saturating_sub(layout::drawer_width(area.width))
         } else {
             area.width
         });
@@ -262,7 +274,9 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         .len()
         .min(if complete_room { 1 } else { 2 }) as u16;
     geometry.transcript.height = geometry.transcript.height.saturating_sub(outcome_rows);
-    geometry.participants.height = geometry.participants.height.saturating_sub(outcome_rows);
+    if geometry.viewport == layout::Viewport::Wide {
+        geometry.participants.height = geometry.participants.height.saturating_sub(outcome_rows);
+    }
     geometry.divider.height = geometry.divider.height.saturating_sub(outcome_rows);
     let outcome_area = Rect::new(
         area.x,
@@ -456,6 +470,42 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         participants_area,
         buffer,
     );
+    if geometry.viewport == layout::Viewport::Narrow && participants_area.height > 0 {
+        use ratatui::widgets::Widget;
+        let summary = if members.is_empty() {
+            "No members · /models to choose".to_owned()
+        } else {
+            format!(
+                "Members · {}",
+                members
+                    .iter()
+                    .map(|m| m.nick.as_str())
+                    .collect::<Vec<_>>()
+                    .join(" · ")
+            )
+        };
+        let focused = !app.focus_input && !app.read_only_surface();
+        let summary = if focused {
+            format!("Transcript · {summary}")
+        } else {
+            summary
+        };
+        ratatui::widgets::Clear.render(participants_area, buffer);
+        buffer.set_string(
+            participants_area.x,
+            participants_area.y,
+            crate::widgets::menu::compact_text(&summary, participants_area.width as usize),
+            theme.quiet_chrome(),
+        );
+        if focused {
+            buffer.set_string(
+                participants_area.x,
+                participants_area.y,
+                "Transcript",
+                theme.focus_label(),
+            );
+        }
+    }
     let transcript = crate::widgets::transcript::render(
         &app.composed.transcript,
         top,
@@ -682,21 +732,24 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     let title = Rect::new(geometry.input.x, geometry.input.y, geometry.input.width, 1);
     Paragraph::new(Line::from(vec![
         Span::styled(
-            format!(
-                "─ Input{input_status} · To {recipients}{to_status}{} ",
-                if app.quotes.ids.is_empty() {
-                    String::new()
-                } else {
-                    format!(
-                        " · {} quoted {}",
-                        app.quotes.ids.len(),
-                        if app.quotes.ids.len() == 1 {
-                            "reply"
-                        } else {
-                            "replies"
-                        }
-                    )
-                }
+            crate::widgets::menu::compact_text(
+                &format!(
+                    "─ Input{input_status} · To {recipients}{to_status}{} ",
+                    if app.quotes.ids.is_empty() {
+                        String::new()
+                    } else {
+                        format!(
+                            " · {} quoted {}",
+                            app.quotes.ids.len(),
+                            if app.quotes.ids.len() == 1 {
+                                "reply"
+                            } else {
+                                "replies"
+                            }
+                        )
+                    }
+                ),
+                usize::from(title.width.saturating_sub(1)),
             ),
             label_style,
         ),
@@ -717,7 +770,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         editor,
         frame.buffer_mut(),
         &mut app.input,
-        app.theme_picker.is_none(),
+        complete_room && app.theme_picker.is_none(), // Completion hints omit the global help key.
     );
     if app.composer_active()
         && app.theme_picker.is_none()
@@ -787,7 +840,11 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     } else {
         format!("{prefix}{footer}")
     };
-    let footer = if app.theme_picker.is_some() && !app.quit_confirmation {
+    let footer = if (app.theme_picker.is_some()
+        || app.now_what.menu.is_some()
+        || app.guided.screen.is_some())
+        && !app.quit_confirmation
+    {
         String::new()
     } else if complete_room && !app.quit_confirmation {
         completion_hints(
@@ -815,6 +872,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             transcript_area.height.min(12),
         );
         clear_overlay_rows(details, area, frame.buffer_mut());
+        theme.dim_outside(frame.buffer_mut(), area, details);
         let mut lines = vec![ratatui::text::Line::styled(
             format!("↑/↓ choose · {}", bindings::close_hint("F8")),
             theme.quiet_chrome(),
@@ -822,7 +880,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         lines.extend(member.lines(&theme.palette));
         Paragraph::new(lines)
             .wrap(ratatui::widgets::Wrap { trim: false })
-            .block(theme.panel("Model details"))
+            .block(theme.panel_focused("Model details"))
             .render(details, frame.buffer_mut());
     }
     if !app.quotes.ids.is_empty() {
@@ -865,16 +923,15 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             .all(|s| s.starts_with('$') && crate::typeahead::MODES.iter().any(|(m, _)| m == s));
         let height = ((app.completion.items.len().min(6) + if grouped { 2 } else { 0 }) as u16)
             .min(geometry.transcript.height);
-        completion::render(
-            &app.completion,
-            Rect::new(
-                geometry.input.x + 2,
-                geometry.transcript.bottom() - height,
-                geometry.input.width.saturating_sub(2),
-                height,
-            ),
-            frame.buffer_mut(),
+        let popup = Rect::new(
+            geometry.input.x + 2,
+            geometry.transcript.bottom() - height,
+            geometry.input.width.saturating_sub(2),
+            height,
         );
+        clear_overlay_rows(popup, area, frame.buffer_mut());
+        theme.dim_outside(frame.buffer_mut(), area, popup);
+        completion::render_themed(&app.completion, popup, frame.buffer_mut(), &theme);
     }
     // The rectangle of a modal dialog, if one is open: everything outside it is quieted below.
     let mut dialog: Option<Rect> = None;
@@ -897,9 +954,10 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         let content = if ping {
             text.lines()
                 .map(|line| {
-                    line.chars()
-                        .take(usize::from(area.width.saturating_sub(2)))
-                        .collect::<String>()
+                    crate::widgets::menu::compact_text(
+                        line,
+                        usize::from(area.width.saturating_sub(2)),
+                    )
                 })
                 .collect::<Vec<_>>()
                 .join("\n")
@@ -976,10 +1034,15 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     app.fx.post(frame.buffer_mut(), area, now);
     if app.debug_open || app.fx.debug_tag().is_some() {
         let debug_rect = if app.debug_open {
-            clear_overlay_rows(geometry.transcript, area, frame.buffer_mut());
-            let panel = theme.panel("Diagnostics");
-            let inner = panel.inner(geometry.transcript);
-            panel.render(geometry.transcript, frame.buffer_mut());
+            let mut region = geometry.transcript;
+            if geometry.viewport == layout::Viewport::Narrow {
+                region.height += region.y.saturating_sub(geometry.participants.y);
+                region.y = geometry.participants.y;
+            }
+            clear_overlay_rows(region, area, frame.buffer_mut());
+            let panel = theme.panel_focused("Diagnostics");
+            let inner = panel.inner(region);
+            panel.render(region, frame.buffer_mut());
             inner
         } else {
             geometry.status
@@ -1083,13 +1146,30 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
                 ))
                 .style(theme.body())
                 .render(Rect::new(area.x, area.y, area.width, 1), frame.buffer_mut());
+                if app
+                    .now_what
+                    .reader_source
+                    .as_ref()
+                    .is_none_or(|(raw, _)| raw != &saved.markdown)
+                {
+                    app.now_what.reader_source = Some((
+                        saved.markdown.clone(),
+                        squad_protocol::human::deduplicate_finding_descriptions(
+                            &crate::markdown::without_comments(&saved.markdown),
+                        ),
+                    ));
+                }
                 let reader = app
                     .now_what
                     .reader_markdown
                     .get_or_insert_with(crate::markdown::MarkdownRenderer::new);
                 reader.update(
                     "saved-result",
-                    &crate::markdown::without_comments(&saved.markdown),
+                    &app.now_what
+                        .reader_source
+                        .as_ref()
+                        .expect("prepared reader source")
+                        .1,
                     true,
                     usize::from(area.width),
                 );

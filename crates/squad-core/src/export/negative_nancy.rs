@@ -15,17 +15,20 @@ pub fn report_text(r: &NegativeNancyReport, expanded: bool) -> String {
             reason.already_raised
         );
         for o in &reason.occurrences {
+            let detail =
+                human::distinct_finding_description(reason.title.as_str(), o.evidence.as_str())
+                    .map(|text| format!(": {text}"))
+                    .unwrap_or_default();
             let _ = writeln!(
                 out,
-                "- @{}, {} round {}: {}",
+                "- @{}, {} round {}{detail}",
                 o.member,
                 if o.after_revision {
                     "after revision"
                 } else {
                     "before revision"
                 },
-                o.round,
-                o.evidence
+                o.round
             );
         }
     }
@@ -74,7 +77,7 @@ pub fn report_text(r: &NegativeNancyReport, expanded: bool) -> String {
             "not written; use /save to keep the result"
         }
     );
-    out
+    human::deduplicate_finding_descriptions(&out)
 }
 pub fn render(
     snapshot: &super::ExportSnapshot,

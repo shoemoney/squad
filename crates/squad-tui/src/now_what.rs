@@ -112,6 +112,8 @@ pub struct NowWhat {
     pub reading: bool,
     pub read_scroll: u16,
     pub reader_markdown: Option<crate::markdown::MarkdownRenderer>,
+    /// Original bytes and their human projection; rebuilt only when the saved file changes.
+    pub reader_source: Option<(String, String)>,
     pub return_to_start: bool,
     pub pending_reply: Option<(MessageId, EventId)>,
     pub retry_save: Option<(ContestId, SaveJob)>,
@@ -1073,22 +1075,17 @@ impl App {
                 }));
             }
             if !self.input.text().is_empty() {
-                let draft = self
-                    .input
-                    .text()
-                    .lines()
-                    .next()
-                    .unwrap_or_default()
-                    .chars()
-                    .take(60)
-                    .collect::<String>();
+                let draft = crate::widgets::menu::compact_text(
+                    self.input.text().lines().next().unwrap_or_default(),
+                    60,
+                );
                 title.push(format!("> {draft}"));
             }
         }
         title.push("Now what?".into());
         if let Some(error) = &result.error {
             let first = error.lines().next().unwrap_or(error);
-            let summary = first.chars().take(120).collect::<String>();
+            let summary = crate::widgets::menu::compact_text(first, 120);
             title.push(
                 summary
                     .replace(
@@ -1364,6 +1361,57 @@ impl App {
                 menu.unavailable.insert(index, reason.clone());
             }
         }
+        if !good
+            && result
+                .plan
+                .as_deref()
+                .is_none_or(|plan| plan.trim().is_empty())
+        {
+            let selected_action = menu.options[menu.selected].action;
+            let mut unavailable = std::collections::BTreeMap::new();
+            menu.options = menu
+                .options
+                .into_iter()
+                .enumerate()
+                .filter_map(|(old, row)| {
+                    if row.key != 'r'
+                        && matches!(
+                            row.action,
+                            Action::BlowUp
+                                | Action::Nancy
+                                | Action::Patch
+                                | Action::Grill
+                                | Action::Forge
+                                | Action::Ask
+                                | Action::Prd
+                        )
+                    {
+                        return None;
+                    }
+                    Some((old, row))
+                })
+                .enumerate()
+                .map(|(new, (old, row))| {
+                    if let Some(reason) = menu.unavailable.get(&old) {
+                        unavailable.insert(new, reason.clone());
+                    }
+                    row
+                })
+                .collect();
+            menu.unavailable = unavailable;
+            menu.selected = menu
+                .options
+                .iter()
+                .position(|o| o.action == selected_action)
+                .unwrap_or(0);
+            menu.exit = menu
+                .options
+                .iter()
+                .position(|o| o.action == Action::Leave)
+                .unwrap_or(menu.options.len() - 1);
+            menu.groups = vec![(0, "Recover".into())];
+            menu.trail = None;
+        }
         if menu.unavailable.contains_key(&menu.selected) {
             menu.selected = [Action::Prd, Action::Read, Action::Leave]
                 .iter()
@@ -1376,7 +1424,7 @@ impl App {
                 })
                 .unwrap_or(menu.exit);
         }
-        menu.hint="↑/↓ choose · Enter select · q/Esc: back to the room · Ctrl+C: exit Squad\nCtrl+P commands · F1 / ? help · $ / @: normal prompt; result kept".into();
+        menu.hint = "↑/↓ choose · Enter select · q/Esc: back to the room · Ctrl+C: exit Squad\nF7 details · Ctrl+P commands · F1/? help · $/@: normal prompt; result kept".into();
         self.guided.screen = None;
         self.now_what.menu = Some(menu);
         self.dirty = true;

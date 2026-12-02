@@ -438,15 +438,26 @@ fn guided_action_rows_keep_only_keys_labels_prices_and_wrapped_selected_details(
                 .map(|y| (0..width).map(|x| b[(x, y)].symbol()).collect::<String>())
                 .collect::<Vec<_>>();
             assert!(rows.iter().all(|row| !row.trim_end().ends_with('…')));
-            for option in &menu.options {
+            for (index, option) in menu.options.iter().enumerate() {
                 let row = rows
                     .iter()
                     .find(|row| row.contains(&format!("[{}]", option.key)))
-                    .unwrap();
+                    .unwrap_or_else(|| {
+                        panic!(
+                            "missing {} at width {width}, selected {selected}: {}",
+                            option.key,
+                            rows.join("\n")
+                        )
+                    });
                 assert!(row.contains(&option.label));
                 assert!(!row.contains("EXPLANATION"));
                 assert!(!row.contains("No surviving findings"));
-                if let Some(price) = &option.price {
+                if menu.unavailable.contains_key(&index) {
+                    assert!(row.contains("unavailable"));
+                    if let Some(price) = &option.price {
+                        assert!(!row.contains(price));
+                    }
+                } else if let Some(price) = &option.price {
                     assert!(row.contains(price));
                 }
             }
@@ -671,7 +682,11 @@ async fn theme_switch_recolours_retained_report_rows_like_a_fresh_frame() {
         .unwrap()
         .widget_rows
         .clone();
-    assert_ne!(old_preview, old, "preview must reflow the populated room");
+    assert_eq!(
+        old_preview, old,
+        "compact preview keeps the useful reading width and cached layout"
+    );
+    assert!(a.composed.viewport.width >= squad_tui::layout::MIN_PROSE_PANE);
     let picker = a.theme_picker.as_mut().unwrap();
     picker.dir = dir.path().into();
     picker.menu.selected = picker

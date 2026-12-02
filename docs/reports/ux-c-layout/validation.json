@@ -1,0 +1,51 @@
+{
+  "source_commit": "5eb1c8a586dd51aec5b88583093c358cb5020764",
+  "fmt": "pass",
+  "clippy_workspace_all_targets_deny_warnings": "pass",
+  "workspace": {
+    "passed": 2937,
+    "failed": 0,
+    "ignored": 14
+  },
+  "checks": {
+    "help_coverage": {
+      "status": "ok",
+      "passed": 46,
+      "failed": 0,
+      "ignored": 0
+    },
+    "dead_end": {
+      "status": "ok",
+      "passed": 23,
+      "failed": 0,
+      "ignored": 0
+    },
+    "palette_safety": {
+      "status": "ok",
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0
+    },
+    "ux_c_layout": {
+      "status": "ok",
+      "passed": 10,
+      "failed": 0,
+      "ignored": 0
+    },
+    "ux_r4_terminal": {
+      "status": "ok",
+      "passed": 35,
+      "failed": 0,
+      "ignored": 4
+    }
+  },
+  "contrast_themes": 19,
+  "mono_disabled_contrast": 15.14,
+  "build_folder_bytes_before_cleanup": 65109794816,
+  "build_folder_removed": true,
+  "cleanup_seconds": 13.57,
+  "filesystem_free_bytes_increase": 64782000128,
+  "gate_command": "env -u NO_COLOR -u COLORTERM -u SQUAD_THEME -u COLORFGBG bash -c 'cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace --no-fail-fast'",
+  "cargo_target_dir": "~/squad-targets/polish-e",
+  "cargo_build_jobs": 4
+}

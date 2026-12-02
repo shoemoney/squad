@@ -4,25 +4,25 @@ expression: expanded
 ---
  SQUAD / How should we build a reliable · Resumed: 10 messages
 $1.57 ▰▰▰▰▰▰▱▱ $2.00 · pending $0.10 · remaining $0.33
-claude · claude- │╭────────────────────────────────────────────────────────────╮
-ready            ││VERDICT                                                     │
-1 win, 0 losses  ││Winner: @claude                                             │
-fable · claude-f ││Weighted score                                              │
-ready            ││claude 8.00 : 7.00 openai                                   │
-openai · gpt-sol ││Round tally 24 : 21 · Judge: judge (demo/judge)             │
-ready            ││Decision                                                    │
-0 wins, 1 loss   ││Durability wins the foundation; take bounded, input-first   │
-gemini · 4-neon  ││scheduling from the other proposal. Together they make a    │
-ready            ││responsive room that survives restarts.                     │
-grok · grok-late ││Takeaway · What to steal from the loser                     │
-ready            ││• Bounded input-first scheduling                            │
-muse · muse-wond ││Fit                                                         │
-ready            ││@claude: 8/10                                               │
-perplexity · son ││@openai: 7/10                                               │
-ready            ││@claude: A concrete, testable proposal supported by the     │
-                 ││discussion.                                                 │
-                 ││@openai: A concrete, testable proposal supported by the     │
-                 ││discussion.                                                 │
+Members · claude · fable · openai · gemini · grok · muse · perplexity
+ ╭─────────────────────────────────────────────────────────────────────────────╮
+ │VERDICT                                                                      │
+ │Winner: @claude                                                              │
+ │Weighted score                                                               │
+ │claude 8.00 : 7.00 openai                                                    │
+ │Round tally 24 : 21 · Judge: judge (demo/judge)                              │
+ │Decision                                                                     │
+ │Durability wins the foundation; take bounded, input-first scheduling from the│
+ │other proposal. Together they make a responsive room that survives restarts. │
+ │Takeaway · What to steal from the loser                                      │
+ │• Bounded input-first scheduling                                             │
+ │Criteria · scale 1–10                claude             openai               │
+ │Fit                                    8/10               7/10               │
+ │@claude: A concrete, testable proposal supported by the discussion.          │
+ │@openai: A concrete, testable proposal supported by the discussion.          │
+ │Feasibility                            8/10               7/10               │
+ │@claude: A concrete, testable proposal supported by the discussion.          │
+ │@openai: A concrete, testable proposal supported by the discussion.          │
 ─ Input · To squad ─────────────────────────────────────────────────────────────
 > @all your question…  ·  F1 help
 End: back to live · /save · /export debate · F7 details · Esc back · Ctrl+C quit

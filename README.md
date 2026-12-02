@@ -585,7 +585,11 @@ Squad is a terminal chat room for several LLMs at once, through [OpenRouter](htt
 - **Broader fail-over:** every frozen single-member step can replace a failed model within its approved bounds. The offline Enter-only chaos chain verifies the path through injected failures to a saved PRD.
 - **Review tooling:** optional structural telemetry and help-control checker utilities support repeatable offline reviews. Review Kit v2 remains an [incomplete checkpoint](docs/review-kit/v2/README.md), with explicit native-capture and scenario limitations.
 
-Keyboard, state-preserving help and responsive-layout changes are being integrated; their final verification is recorded in the [beta report](docs/reports/v0.9.0-beta.1/report.md).
+- **Predictable keys:** Ctrl+C cancels active work in place before quitting; Esc backs out without quitting setup. q exits root menus, returns from submenus and remains literal in text fields. Unsaved draft discard defaults to keeping your text.
+- **Help in place:** mode-specific F1 help keeps drafts, participant choices, menu selection and reader position. Setup uses the same help controller; theme and palette help return to their exact origin.
+- **Readable narrow screens:** folded member lists preserve prose width, selected explanations wrap, shortened cells show an ellipsis, and failed runs present recovery before result-dependent actions. Repeated finding descriptions appear once.
+
+The [beta report](docs/reports/v0.9.0-beta.1/report.md) records integration checks and the final Linux/macOS gate. The recordings below remain labelled **Squad v0.8.0, offline fixture**.
 
 ### Guided workflow from v0.8.0
 
@@ -629,7 +633,7 @@ Without a `max_usd` cap, MCP runs use verified free members only. Paid runs need
 
 Opening an idle room asks **What are you here to do?** Choose **Build a plan**, **Break something**, or **Just chat**. The first option is selected: arrows and Enter work, as do the displayed numbers and letters. Resumed rooms preserve their transcript with the same three choices on a compact line; incoming work dismisses it. Each door lists its modes with a short description and a free or priced-when-you-start label. Paid prices are calculated for the material at admission, rather than showing a generic catalog maximum. Enter the requested question or material, then press Enter for everyone or type member names (without `@`) to select participants. Normal admission, budget checks and cost approval still apply; free rooms say FREE.
 
-Paste material directly, or enter `file:/path/to/plan.md` to load a UTF-8 file up to 64 KiB. Modes that need multiple sections explain the `--` separator; Ctrl+J inserts a newline. Esc goes back at each step and opens plain chat at the first screen. `$`, `@`, `/`, Ctrl+P and F1 leave any menu for normal commands or help. `$` retains every registered mode and groups suggestions under the same doors.
+Paste material directly, or enter `file:/path/to/plan.md` to load a UTF-8 file up to 64 KiB. Modes that need multiple sections explain the `--` separator; Ctrl+J inserts a newline. Esc goes back at each step and opens plain chat at the first screen. `$`, `@` and `/` switch to the normal prompt. Ctrl+P opens commands; F1 and ? open help and return to the same menu. `$` retains every registered mode and groups suggestions under the same doors.
 
 | 🚪 Door | Modes |
 |---|---|
@@ -3319,7 +3323,7 @@ Logs are written to `<data directory>/logs/squad.jsonl`. The file is created wit
 
 The first start of v0.8.0 upgrades the database schema from version 23 to 26 in one step, with no downgrade path. A v0.7.0 build cannot open the upgraded database; copy your data directory before upgrading.
 
-Release-candidate validation targets v0.8.0 dated 2026-12-02. Offline checks and captures are recorded in [the RC report](docs/reports/v0.8.0-rc1/report.md). The first three are the ones most likely to surprise you.
+Stable v0.8.0 was released on 2026-12-02. Its historical release-candidate evidence is retained. Offline checks and captures are recorded in [the RC report](docs/reports/v0.8.0-rc1/report.md). The first three are the ones most likely to surprise you.
 
 - 🖥️ **Terminals:** builds exist for macOS arm64 and Linux x64 only. Real-terminal checks cover kitty and xterm on Linux and tmux on Linux; everything else (macOS Terminal.app and iTerm2, other Linux terminals, Windows, SSH, screen readers) is **unverified**. The per-feature matrix, with how and when each cell was checked, is in [docs/terminal-support.md](docs/terminal-support.md). Key bindings follow the table in [Keyboard](#-keyboard-tui) and may differ in terminals that do not pass Ctrl, Alt or function keys through.
 - 📋 **Clipboard is not confirmed:** `Ctrl+Y` sends an OSC 52 copy request and says so; whether text reaches your clipboard depends on your terminal. `/save` and `/export` write files instead. No host clipboard delivery has been tested in any terminal.
@@ -3350,7 +3354,7 @@ Release-candidate validation targets v0.8.0 dated 2026-12-02. Offline checks and
 | ✅ | **v0.7.0** | Guided free first run, model checks before the room opens, a live free-model catalog, peer-voted tournaments, `squad_ask` over MCP, an in-room session picker, and the fix for a vanished terminal leaving Squad spinning | 2026-12-01 |
 | ✅ | **v0.8.0** | Three-choice guided start, Now what? after contests, Write the PRD at any step, expert mode (Ctrl+G), Negative Nancy (`$why_it_fails`), 19 colour themes and five direct MCP review tools | Stable, 2026-12-02 |
 
-| 🚧 | **v0.9.0-beta.1** | Round-seven keyboard, help and layout repairs; retained Retry material and checked recovery; broader member fail-over | Prerelease integration |
+| 🚧 | **v0.9.0-beta.1** | Round-seven keyboard, help and layout repairs; retained Retry material and checked recovery; broader member fail-over | Prerelease, validation pending |
 
 The full history is in [CHANGELOG.md](CHANGELOG.md).
 

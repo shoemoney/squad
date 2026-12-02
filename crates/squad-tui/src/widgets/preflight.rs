@@ -401,10 +401,10 @@ pub fn source_preview(plan: &PendingPreflight, session: &crate::session::Session
             .map(|s| format!("Brief: {}", s.brief.observation)),
         _ => None,
     };
-    crate::markdown::sanitize(text.as_deref().unwrap_or(""))
-        .chars()
-        .take(240)
-        .collect()
+    super::menu::compact_text(
+        &crate::markdown::sanitize(text.as_deref().unwrap_or("")),
+        240,
+    )
 }
 
 pub fn render_with_source(view: &PreflightView, source: &str, area: Rect, buffer: &mut Buffer) {

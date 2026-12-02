@@ -208,6 +208,57 @@ fn check(session: &Session, composed: &mut Composed, id: ContestId, heading: &st
         )),
         "terminal action row: {text}"
     );
+    // Every mode's offline terminal fixture is measured at both release viewports.
+    for (width, height) in [(80, 24), (120, 36)] {
+        let mut fixture = Composed::default();
+        fixture.prepare(session, width, &Palette::new(ColorTier::TrueColor));
+        let card = fixture
+            .transcript
+            .message(id.to_string().parse().unwrap())
+            .unwrap();
+        for line in card
+            .before_body
+            .iter()
+            .chain(&card.widget_rows)
+            .chain(&card.after_body)
+        {
+            assert!(
+                line.width() < width as usize,
+                "{width}x{height} row overruns: {line}"
+            );
+            let line = line.to_string();
+            assert!(
+                !line.trim_start().starts_with("# ") && !line.contains("**"),
+                "unrendered Markdown: {line}"
+            );
+        }
+        let area = ratatui::layout::Rect::new(0, 0, width, height);
+        let source = format!("{} {} {}", card.source, card.author, card.status);
+        let words = source
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|w| !w.is_empty())
+            .collect::<std::collections::BTreeSet<_>>();
+        for top in (0..fixture.transcript.total_rows()).step_by(height as usize) {
+            let mut b = ratatui::buffer::Buffer::empty(area);
+            squad_tui::widgets::transcript::render(
+                &fixture.transcript,
+                top,
+                area,
+                &mut b,
+                &Palette::new(ColorTier::TrueColor),
+            );
+            for row in b.content.chunks(width as usize) {
+                let text = row.iter().map(|c| c.symbol()).collect::<String>();
+                if text.chars().last().is_some_and(char::is_alphanumeric) {
+                    let end = text.rsplit(|c: char| !c.is_alphanumeric()).next().unwrap();
+                    assert!(
+                        words.contains(end),
+                        "{width}x{height} clips a word without ellipsis: {text}"
+                    );
+                }
+            }
+        }
+    }
     assert_eq!(composed.outcome_bar.len(), 2);
     assert!(composed.outcome_bar[0].contains(heading));
     assert!(!session.active_contest());

@@ -70,7 +70,10 @@ fn captures_reflowed_room_and_consent_at_both_widths() {
         terminal
             .draw(|f| ui::render(&mut app, f, Duration::ZERO))
             .unwrap();
-        assert!(app.composed.viewport.width < width * 2 / 3);
+        assert_eq!(
+            app.composed.viewport.width, width,
+            "compact drawer overlays whole lines and preserves useful reading width"
+        );
         let screen = terminal
             .backend()
             .buffer()

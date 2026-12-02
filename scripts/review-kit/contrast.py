@@ -114,10 +114,10 @@ def table(args):
           '(dim_text). Focus uses accent. Bold does not lower the text threshold.\n')
     print(f'Legacy terminal assumptions: foreground `{args.fg}`, background `{args.bg}` '
           f'(light reverses these), DIM channel multiplier `{args.dim_factor}`. '
-          'DIM is terminal-defined; † marks conditional measurements. Mono also depends on terminal '
+          'Secondary text uses colour or italic, not DIM; † marks conditional measurements. Mono also depends on terminal '
           'defaults. Pass --fg, --bg and --dim-factor for the terminal under review. '
           'This table does not certify 256/16-colour mappings, opacity or actual display output.\n')
-    print('| Theme | Body | Dim | Selection | Disabled | Error | Focus marker |')
+    print('| Theme | Body | Secondary | Selection | Disabled | Error | Focus marker |')
     print('|---|---|---|---|---|---|---|')
     fmt=lambda c:'#'+bytes(c).hex()
     failures=[]
@@ -129,10 +129,16 @@ def table(args):
                 fg,bg=bg,fg
             dim=values.get('Muted')
             if dim is None:
-                dim=tuple(math.floor(x*args.dim_factor+.5) for x in fg)
+                # quiet_chrome uses italic with the default foreground, never DIM.
+                # Rule/border DIM is decorative and is not a disabled-text sample.
+                source=(ROOT/'crates/squad-tui/src/theme.rs').read_text()
+                quiet=source.split('pub fn quiet_chrome')[1].split('pub fn rule')[0]
+                assert 'Modifier::DIM' not in quiet, 'Inspect quiet text contrast after style change'
+                assert 'Modifier::ITALIC' in quiet, 'Inspect default quiet text style'
+                dim=fg
             accent=values.get('Accent',fg)
             error=values.get('Error',fg)
-            pairs=[(fg,bg),(dim,bg),(bg,fg),(dim,bg),(error,bg),(accent,bg)]
+            pairs=[(fg,bg),(dim,bg),(bg,accent),(dim,bg),(error,bg),(accent,bg)]
             conditional=True
         else:
             bg,surface=values['background'],values['surface']

@@ -24,7 +24,7 @@ All notable changes to Squad will be documented in this file, following
 - Guided-menu ? and F1 open help without abandoning navigation. Palette ? filters and F1 opens help; Tab expands compact action lists. Only the input owner shows composer focus.
 - Setup and guided navigation share the binding registry; keyboard journey and PTY checks enforce cancellation, focus return and terminal restoration.
 
-### Added and changed
+- Add specific draft-discard help and preserve its safe default and any underlying help reader.
 
 - Keep completed-result help focused on the current repair after model failover, without reviving earlier provider errors.
 
@@ -41,6 +41,11 @@ All notable changes to Squad will be documented in this file, following
 - Open guided help on the current step; add phase-specific guidance for all nineteen modes and repairs for every protocol refusal. Explain mode choices and historical costs without inventing unmeasured totals.
 - Put the context answer first in the help index, search repairs and cost notes, restore prior reader position with Backspace, and show related topics. Correct cancellation defaults and offline doctor guidance.
 - Exercise help starters through the offline provider fixture, check phase/refusal inventories and prices, audit end-menu defaults and exits, and record ten 80×24 help frames plus widget-owner follow-ups.
+
+- Print a finding title once when its description repeats it, consistently in saved risks and transcript findings while retaining attribution and resolution.
+- Fold the roster on narrow terminals, preserve useful reading width during theme previews, and remove repeated transcript rails and menu footers.
+- Wrap recovery copy and selected menu explanations, mark shortened cells with an ellipsis, and present recovery choices before result-dependent actions.
+- Use readable secondary text, consistent selection bars and visible setup defaults.
 
 ## [0.8.0] - 2026-12-02
 

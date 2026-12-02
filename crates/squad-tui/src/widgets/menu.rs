@@ -139,11 +139,7 @@ impl<A: Clone> Menu<A> {
         use unicode_width::UnicodeWidthStr;
         let selected = i == self.selected;
         let style = if selected {
-            if theme.is_mono() || !theme.palette.legacy {
-                theme.selected().patch(theme.focus_label())
-            } else {
-                theme.focus_label()
-            }
+            theme.selected().patch(theme.focus_label())
         } else if self.unavailable.contains_key(&i) {
             theme.quiet_chrome()
         } else {
@@ -175,13 +171,18 @@ impl<A: Clone> Menu<A> {
             icon,
             " ".repeat(2usize.saturating_sub(icon.width()))
         );
-        let price = option
-            .price
-            .as_ref()
-            .map(|p| format!(" · {p}"))
-            .unwrap_or_default();
+        let price = if self.unavailable.contains_key(&i) {
+            " · unavailable".to_owned()
+        } else {
+            option
+                .price
+                .as_ref()
+                .map(|p| format!(" · {p}"))
+                .unwrap_or_default()
+        };
         let tail = format!("{}{price}", option.label);
         let tail = compact_text(&tail, width.saturating_sub(prefix.width() + icon.width()));
+        let padding = width.saturating_sub(prefix.width() + icon.width() + tail.width());
         Line::from(vec![
             Span::styled(prefix, style),
             Span::styled(
@@ -193,36 +194,51 @@ impl<A: Clone> Menu<A> {
                 },
             ),
             Span::styled(tail, style),
+            Span::styled(" ".repeat(padding), style),
         ])
     }
     fn render_grouped(&self, area: Rect, buf: &mut Buffer, theme: &Theme) {
         let list_only = self.options.iter().all(|o| o.key == '\0');
         let width = usize::from(area.width);
         let hint_height = self.hint.lines().count().min(usize::from(area.height));
-        let title_limit = (usize::from(area.height) / 3)
-            .min(8)
-            .saturating_sub(usize::from(self.trail.is_some()));
+        // Recovery copy wraps into the space left by actions and selected details.
+        let description = self
+            .unavailable
+            .get(&self.selected)
+            .map(|reason| format!("Unavailable: {reason}"))
+            .unwrap_or_else(|| {
+                self.options
+                    .get(self.selected)
+                    .map(|o| o.description.clone())
+                    .unwrap_or_default()
+            });
+        let detail_estimate = if description.is_empty() {
+            0
+        } else {
+            Paragraph::new(description.as_str())
+                .wrap(Wrap { trim: true })
+                .line_count(area.width.saturating_sub(4).max(1))
+                + 1
+        };
+        let list_rows = self.options.len().min(12)
+            + self.groups.len()
+            + if list_only {
+                0
+            } else {
+                self.groups.len().saturating_sub(1)
+            };
+        let title_limit = usize::from(area.height)
+            .saturating_sub(
+                hint_height + list_rows + detail_estimate + usize::from(self.trail.is_some()),
+            )
+            .max(1);
         let mut title: Vec<Line> = self
             .title
             .iter()
+            .flat_map(|s| wrapped_text(s, width))
             .take(title_limit)
-            .map(|s| Line::from(compact_text(s, width)))
+            .map(Line::from)
             .collect();
-        if self.title.len() > title_limit && title_limit >= 5 {
-            title = self
-                .title
-                .iter()
-                .take(3)
-                .map(|s| Line::from(compact_text(s, width)))
-                .collect();
-            title.push(Line::from("Result details retained"));
-            title.extend(
-                self.title
-                    .iter()
-                    .skip(self.title.len() - (title_limit - 4))
-                    .map(|s| Line::from(compact_text(s, width))),
-            );
-        }
         if let Some(trail) = &self.trail {
             title.push(Line::styled(
                 compact_text(trail, width),
@@ -237,15 +253,23 @@ impl<A: Clone> Menu<A> {
         let body_height = area
             .height
             .saturating_sub(title_height + hint_height as u16);
+        let detail_rows = if description.is_empty() {
+            0
+        } else {
+            Paragraph::new(description.as_str())
+                .wrap(Wrap { trim: true })
+                .line_count(area.width.saturating_sub(4).max(1))
+                .min(usize::from(body_height.saturating_sub(3))) as u16
+        };
+        let list_height = body_height.saturating_sub(detail_rows + u16::from(detail_rows > 0));
         let minimum_rows = self.options.len()
             + self.groups.len()
             + if list_only {
                 0
             } else {
                 self.groups.len().saturating_sub(1)
-            }
-            + usize::from(self.unavailable.contains_key(&self.selected));
-        let mut lines = if !list_only && usize::from(body_height) > minimum_rows {
+            };
+        let mut lines = if !list_only && usize::from(list_height) > minimum_rows {
             vec![Line::from("")]
         } else {
             vec![]
@@ -271,6 +295,11 @@ impl<A: Clone> Menu<A> {
                 .as_ref()
                 .map(|p| format!(" · {p}"))
                 .unwrap_or_default();
+            let price = if self.unavailable.contains_key(&i) {
+                " · unavailable".to_owned()
+            } else {
+                price
+            };
             let mut label = format!(
                 "{}{} [{}] {}{price}",
                 if i == self.selected { "> " } else { "  " },
@@ -293,13 +322,9 @@ impl<A: Clone> Menu<A> {
                 lines.push(self.icon_row(i, o, width, theme));
             } else {
                 lines.push(Line::from(Span::styled(
-                    compact_text(&label, width),
+                    format!("{:<width$}", compact_text(&label, width)),
                     if i == self.selected {
-                        if theme.is_mono() || !theme.palette.legacy {
-                            theme.selected().patch(theme.focus_label())
-                        } else {
-                            theme.focus_label()
-                        }
+                        theme.selected().patch(theme.focus_label())
                     } else if self.unavailable.contains_key(&i) {
                         theme.quiet_chrome()
                     } else {
@@ -309,30 +334,25 @@ impl<A: Clone> Menu<A> {
             }
         }
 
-        let spare = usize::from(body_height).saturating_sub(lines.len());
-        let offset = if lines.len() > usize::from(body_height) {
-            selected_row.saturating_sub(usize::from(body_height).saturating_sub(1))
+        let spare = usize::from(detail_rows);
+        let offset = if lines.len() > usize::from(list_height) {
+            selected_row.saturating_sub(usize::from(list_height).saturating_sub(1))
         } else {
             0
         };
+        let used_list_height = lines.len().min(usize::from(list_height)) as u16;
         Paragraph::new(lines)
             .style(theme.body())
             .scroll((offset as u16, 0))
-            .render(Rect::new(area.x, body_y, area.width, body_height), buf);
+            .render(Rect::new(area.x, body_y, area.width, list_height), buf);
         // Details occupy a separate bounded area after the list. Changing selection
         // never inserts rows between actions or moves their keys and names.
-        let description = self
-            .unavailable
-            .get(&self.selected)
-            .map(|reason| format!("Unavailable: {reason}"))
-            .unwrap_or_else(|| self.options[self.selected].description.clone());
         if spare > 0 && !description.is_empty() {
             let detail_height = Paragraph::new(description.as_str())
                 .wrap(Wrap { trim: true })
                 .line_count(area.width.saturating_sub(4).max(1))
-                .min(spare)
-                .min(3) as u16;
-            let detail_y = body_y + body_height - detail_height;
+                .min(spare) as u16;
+            let detail_y = body_y + used_list_height + 1;
             Paragraph::new(description.as_str())
                 .style(theme.quiet_chrome())
                 .wrap(Wrap { trim: true })
@@ -486,82 +506,7 @@ impl<A: Clone> Menu<A> {
                 .render(area, buf);
             return;
         }
-        if !self.groups.is_empty() {
-            self.render_grouped(area, buf, theme);
-            return;
-        }
-        let mut lines: Vec<Line> = self.title.iter().cloned().map(Line::from).collect();
-        let spaced = area.height as usize
-            >= self.title.len() + self.options.len() + self.hint.lines().count() + 2;
-        if spaced {
-            lines.push(Line::from(""));
-        }
-        for (i, o) in self.options.iter().enumerate() {
-            let price = o
-                .price
-                .as_ref()
-                .map(|p| format!(" · {p}"))
-                .unwrap_or_default();
-            let mut label = format!(
-                "{}{} [{}] {}{price}",
-                if i == self.selected { "> " } else { "  " },
-                if i < 9 {
-                    format!("{}.", i + 1)
-                } else {
-                    "  ".into()
-                },
-                o.key,
-                o.label
-            );
-            if o.key == '\0' {
-                label = format!(
-                    "{}{}",
-                    if i == self.selected { "> " } else { "  " },
-                    o.label
-                );
-            }
-            let separate_description =
-                area.height as usize >= self.title.len() + self.options.len() * 2 + 5;
-            if !separate_description && !o.description.is_empty() {
-                label.push_str(": ");
-                let mut width = unicode_width::UnicodeWidthStr::width(label.as_str());
-                for ch in o.description.chars() {
-                    let next = unicode_width::UnicodeWidthChar::width(ch).unwrap_or(0);
-                    if width + next > area.width as usize {
-                        break;
-                    }
-                    label.push(ch);
-                    width += next;
-                }
-            }
-            lines.push(Line::from(Span::styled(
-                label,
-                if i == self.selected {
-                    if theme.is_mono() || !theme.palette.legacy {
-                        theme.selected().patch(theme.focus_label())
-                    } else {
-                        theme.focus_label()
-                    }
-                } else {
-                    theme.body()
-                },
-            )));
-            if !o.description.is_empty() && separate_description {
-                lines.push(Line::from(Span::styled(
-                    format!("    {}", o.description),
-                    theme.quiet_chrome(),
-                )));
-            }
-        }
-        if spaced {
-            lines.push(Line::from(""));
-        }
-        lines.extend(self.hint.lines().map(|line| Line::from(line.to_owned())));
-        // Wrapping preserves every key and option at the supported 80-column minimum.
-        Paragraph::new(lines)
-            .style(theme.body())
-            .wrap(Wrap { trim: false })
-            .render(area, buf);
+        self.render_grouped(area, buf, theme);
     }
 }
 
@@ -611,7 +556,7 @@ impl<A: Clone> Step<A> {
     }
 }
 
-fn compact_text(text: &str, width: usize) -> String {
+pub(crate) fn compact_text(text: &str, width: usize) -> String {
     use unicode_segmentation::UnicodeSegmentation;
     use unicode_width::UnicodeWidthStr;
     if text.width() <= width {
@@ -620,11 +565,94 @@ fn compact_text(text: &str, width: usize) -> String {
     let mut out = String::new();
     let mut cells = 0;
     for grapheme in text.graphemes(true) {
-        if cells + grapheme.width() > width {
+        if cells + grapheme.width() > width.saturating_sub(1) {
             break;
         }
         cells += grapheme.width();
         out.push_str(grapheme);
     }
+    if width > 0 {
+        out.push('…');
+    }
     out
+}
+
+/// Wrap prose at word boundaries; long indivisible cells advertise shortening.
+fn wrapped_text(text: &str, width: usize) -> Vec<String> {
+    use unicode_width::UnicodeWidthStr;
+    let mut rows = Vec::new();
+    let mut row = String::new();
+    for word in text.split_whitespace() {
+        if !row.is_empty() && row.width() + 1 + word.width() > width {
+            rows.push(std::mem::take(&mut row));
+        }
+        if !row.is_empty() {
+            row.push(' ');
+        }
+        row.push_str(&compact_text(word, width));
+    }
+    rows.push(row);
+    rows
+}
+
+#[cfg(test)]
+mod layout_tests {
+    use super::*;
+    #[test]
+    fn shortened_cells_advertise_every_removed_suffix_and_respect_wide_clusters() {
+        use unicode_width::UnicodeWidthStr;
+        for source in [
+            "A long explanation with a final marker",
+            "界界界 wide characters",
+            "👩‍💻 linked clusters",
+        ] {
+            for width in 0..40 {
+                let shown = compact_text(source, width);
+                assert!(shown.width() <= width);
+                if source.width() > width && width > 0 {
+                    assert!(shown.ends_with('…'));
+                }
+                if source.width() <= width {
+                    assert_eq!(shown, source);
+                }
+            }
+        }
+    }
+    #[test]
+    fn selected_explanation_wraps_in_reserved_rows_and_selection_fills_the_row() {
+        let menu = Menu::new(
+            vec!["Choose".into()],
+            vec![OptionRow {
+                key: 'a',
+                label: "A deliberately long title that cannot fit in this cell".into(),
+                compact_label: None,
+                description: "The complete explanation wraps across bounded rows with DETAIL_END"
+                    .into(),
+                price: None,
+                action: (),
+            }],
+            0,
+        );
+        let area = Rect::new(0, 0, 32, 14);
+        let mut b = Buffer::empty(area);
+        menu.render(
+            area,
+            &mut b,
+            &Theme::new(crate::fx::ColorTier::NoColor),
+            false,
+        );
+        let rows = b
+            .content
+            .chunks(32)
+            .map(|r| r.iter().map(|c| c.symbol()).collect::<String>())
+            .collect::<Vec<_>>();
+        let selected = rows.iter().position(|r| r.contains("[a]")).unwrap();
+        assert!(rows[selected].ends_with('…'));
+        assert!(
+            b[(31, selected as u16)]
+                .modifier
+                .contains(ratatui::style::Modifier::REVERSED)
+        );
+        assert!(rows.join("\n").contains("DETAIL_END"));
+    }
 }

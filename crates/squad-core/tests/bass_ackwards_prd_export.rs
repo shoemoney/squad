@@ -171,3 +171,20 @@ fn readable_risks_keep_recorded_attackers_and_omit_unknown_attribution() {
         }
     }
 }
+
+#[test]
+fn risk_descriptions_only_repeat_the_title_once_without_losing_attribution_or_resolution() {
+    let title = "Stale worker can commit twice";
+    for status in ["fixed", "surviving"] {
+        let material = format!(
+            "Goal\nSaved evidence 1:\n{}",
+            serde_json::json!({
+                "detail":{"title":title,"exploit":format!("{title}."),"raisedBy":"alpha"},
+                "status":status,"handling":"Fence stale writes."
+            })
+        );
+        let text = squad_core::export::bass_ackwards_prd::readable_risks(&material);
+        assert_eq!(text.matches(title).count(), 1, "{text}");
+        assert!(text.contains("Raised by alpha.") && text.contains("Fence stale writes."));
+    }
+}

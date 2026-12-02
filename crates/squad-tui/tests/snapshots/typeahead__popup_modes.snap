@@ -4,13 +4,13 @@ expression: "screen(&mut app, 80)"
 ---
  SQUAD / New room
 Free · paid requests disabled · request limits apply
-···· · grok-reso ╭ Start here ─────────────────────────────────────────────────╮
-ready            │ Ask everyone: @all <question>                               │
-········ · deeps │ Ask one: @grok …                                            │
-ready            │ Run a contest: type $ to see 19 modes                       │
-······· · debora │ Ctrl+P commands · F1 help · Ctrl+C quit                     │
-ready            ╰─────────────────────────────────────────────────────────────╯
-
+Members · grok · deepseek · deborah
+╭ Start here ──────────────────────────────────────────────────────────────╮
+│ Ask everyone: @all <question>                                            │
+│ Ask one: @grok …                                                         │
+│ Run a contest: type $ to see 19 modes                                    │
+│ Ctrl+P commands · F1 help · Ctrl+C quit                                  │
+╰──────────────────────────────────────────────────────────────────────────╯
 
 
 

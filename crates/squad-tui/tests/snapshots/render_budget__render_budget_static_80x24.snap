@@ -4,14 +4,14 @@ expression: text(&first)
 ---
  SQUAD / New room
 Free · paid requests disabled · request limits apply
-                 ╭ Start here ─────────────────────────────────────────────────╮
-                 │ Ask everyone: @all <question>                               │
-                 │ Ask one: @all …                                             │
-                 │ Run a contest: type $ to see 19 modes                       │
-                 │ Ctrl+P commands · F1 help · Ctrl+C quit                     │
-                 │ TIP: /set ROUNDS 3                                          │
-                 ╰─────────────────────────────────────────────────────────────╯
-
+No members · /models to choose
+╭ Start here ──────────────────────────────────────────────────────────────╮
+│ Ask everyone: @all <question>                                            │
+│ Ask one: @all …                                                          │
+│ Run a contest: type $ to see 19 modes                                    │
+│ Ctrl+P commands · F1 help · Ctrl+C quit                                  │
+│ TIP: /set ROUNDS 3                                                       │
+╰──────────────────────────────────────────────────────────────────────────╯
 
 
 
@@ -24,5 +24,5 @@ Free · paid requests disabled · request limits apply
 
 Next: Write @all and a question, then press Enter. · F7 details
 ─ Input · To squad ─────────────────────────────────────────────────────────────
-> @all your question…  ·  F1 help
+> @all your question…
 INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

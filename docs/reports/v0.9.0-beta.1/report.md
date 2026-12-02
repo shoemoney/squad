@@ -12,7 +12,7 @@ This is a prerelease. Stable installation examples remain pinned to v0.8.0.
 | Review Kit v2 | `b98a5389` | An explicitly incomplete tooling checkpoint; native capture and scenario limits remain documented. |
 | Keyboard contract | `94be241c` | 165 TUI and 38 PTY integration checks pass; worker gate receipt inspected. |
 | Help everywhere | `b255eba4` | 78 help and 28 guided contracts pass after integration repairs; four physical setup/help contract checks pass. |
-| Layout and hierarchy | Pending | Awaiting worker gate receipt. |
+| Layout and hierarchy | `f711c297` | 211 focused TUI checks pass; all snapshot differences inspected. |
 | README recordings | `ff3eead9` | Exact captions, all image paths/sizes, prefix scan and round-seven provenance checks pass. |
 
 ## Integration decisions
@@ -42,6 +42,13 @@ Physical setup tests now explicitly close help, keep Esc safe, return from the
 picker to retained key entry, then choose Quit setup. Exact input/selection,
 no scan approval and no saved configuration assertions remain. All four
 help/setup/scan PTY checks pass without changing deadlines.
+
+Layout retains its recovery-first filtering, ellipses, wrapped selected details,
+narrow roster and quiet background. Chain E's enabled-default selection runs
+**after** filtering. Keyboard help/command hints and active-work stop labels
+remain accurate. Regenerated snapshots differ only in those hints and the
+retained current-roster Retry description; their full diff was inspected.
+The latest affected suites pass 211 tests, with no failed or ignored tests.
 
 ## README recording swap
 
@@ -76,8 +83,9 @@ The final six-lane release gate and branch CI are pending.
 
 ## Remaining work
 
-Finish the six-lane union, beta metadata, exact workspace and shell gates,
-and explicit Linux/macOS branch CI. Remove `/data/cache/targets/rc09` after
+All six requested lanes and the additional README recordings are integrated.
+Finish the exact final workspace and shell gates, and explicit Linux/macOS
+branch CI. Remove `/data/cache/targets/rc09` after
 all checks finish. Native macOS review-kit capture remains limited by the
 checkpoint's recorded Screen Recording permission failure.
 

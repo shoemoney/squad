@@ -25,7 +25,7 @@ Buffer {
         "                                                                                                                        ",
         "                                                                                                                        ",
         "                   Terminal too small: needs 80×24, has 120×40. Resize to continue, or Ctrl+C to quit.                  ",
-        "                                                                                                                        ",
+        "                                                  > Resize to continue                                                  ",
         "                                                                                                                        ",
         "                                                                                                                        ",
         "                                                                                                                        ",
@@ -50,5 +50,7 @@ Buffer {
         x: 0, y: 0, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
         x: 19, y: 19, fg: Reset, bg: Reset, underline: Reset, modifier: BOLD,
         x: 102, y: 19, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
+        x: 0, y: 20, fg: Reset, bg: Reset, underline: Reset, modifier: BOLD | REVERSED,
+        x: 0, y: 21, fg: Reset, bg: Reset, underline: Reset, modifier: NONE,
     ]
 }

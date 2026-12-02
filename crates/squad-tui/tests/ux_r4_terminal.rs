@@ -58,14 +58,14 @@ fn light_frames_carry_no_faint_text_and_quiet_text_is_a_real_grey() {
             .map(|c| c.symbol().to_owned())
             .collect();
         assert!(faint.is_empty(), "{term_vars:?}: faint cells {faint:?}");
-        for cell in &buffer.content {
+        for (index, cell) in buffer.content.iter().enumerate() {
             if let Some(rgb) = to_rgb(cell.fg)
                 && cell.symbol().chars().any(char::is_alphanumeric)
             {
                 assert!(
                     contrast_ratio(rgb, LIGHT_BACKGROUND) >= TEXT_CONTRAST,
-                    "{term_vars:?}: {:?}",
-                    cell.fg
+                    "{term_vars:?}: {cell:?}, row {}",
+                    row_text(&buffer, (index / 100) as u16)
                 );
             }
         }
@@ -240,7 +240,7 @@ fn start_here_is_as_tall_as_its_content() {
 
 /// The too-small screen is one bold, centred sentence: the size needed, the size had, the way out.
 #[test]
-fn too_small_screen_is_one_centred_sentence() {
+fn too_small_screen_centres_recovery_and_marks_the_default_action() {
     let mut app = app(&[("TERM", "xterm-256color")], (50, 14));
     let buffer = draw(&mut app, (50, 14));
     let text: String = (0..14)
@@ -250,8 +250,12 @@ fn too_small_screen_is_one_centred_sentence() {
         .join(" ");
     assert_eq!(
         text,
-        "Terminal too small: needs 80×24, has 50×14. Resize to continue, or Ctrl+C to quit."
+        "Terminal too small: needs 80×24, has 50×14. Resize to continue, or Ctrl+C to quit. > Resize to continue"
     );
+    let default = (0..14)
+        .find(|y| row_text(&buffer, *y).contains("> Resize to continue"))
+        .unwrap();
+    assert!(buffer[(0, default)].modifier.contains(Modifier::REVERSED));
     let rows: Vec<u16> = (0..14)
         .filter(|y| !row_text(&buffer, *y).trim().is_empty())
         .collect();
