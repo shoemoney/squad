@@ -97,7 +97,7 @@ with tempfile.TemporaryDirectory(prefix='squad-spotlight-') as tmp:
    at=output_frame(c['start_frame'])/fps
    if at<=t<at+1.8:cutlabels.append(('TIME CUT' if c['kind']=='wait' else 'CUT')+f" {c['removed_seconds']:g} s")
   labels=[] if cutlabels else [b['text'] for b in badges if b['start']<=t<b['end']]
-  if active:labels.append('palette' if active.get('kind')=='inset' else 'zoom')
+  if active:labels.append('zoom')
   labels+=cutlabels
   if labels:
    label=' · '.join(labels);width=d.textbbox((0,0),label,font=badge_font)[2];assert width<720,(name,label,width);d.text((source_width-64-width,18),label,font=badge_font,fill='#f9e2af')

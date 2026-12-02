@@ -17,5 +17,5 @@ for path in sorted(root.glob('*/timeline.json')):
   rows.append(dict(clip=path.parent.name,moment=z['moment'],lines=z['line_count'],stable_seconds=actual,required_seconds=required,opaque=z.get('opaque',False),pass_=actual+.001>=required and z.get('opaque',False)))
 result={'pass':bool(rows) and all(r['pass_'] for r in rows) and all(s['whole_strip_in_full_size_hold'] for s in samples),'method':'timeline end-start minus 0.4 s entrance and 0.4 s exit; no exit deducted for final held cards. Five or more source text lines require 3 s, other cards 2.5 s. Theme insets also satisfy this bound.','checks':rows,'key_strip_samples':samples}
 (root/'checks').mkdir(exist_ok=True);(root/clip/'hold-check.json' if clip else root/'checks/hold-check.json').write_text(json.dumps(result,indent=2)+'\n')
-print('Hold gate:',len(rows),'cards;',sum(not r['pass_'] for r in rows),'failures')
+print('Hold gate:',len(rows),'cards;',sum(not r['pass_'] for r in rows)+sum(not s['whole_strip_in_full_size_hold'] for s in samples),'failures')
 raise SystemExit(0 if result['pass'] else 1)
