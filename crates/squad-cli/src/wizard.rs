@@ -408,6 +408,10 @@ async fn run_inner(
                 },
                 _ => (),
             }
+            if status.starts_with("Key rejected") && !key.is_empty() {
+                status = "Previous key was rejected. Press Enter to check this one.".into();
+                tone = Tone::Plain;
+            }
         }
         let mut include_paid = false;
         if !free_only {

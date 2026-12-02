@@ -149,3 +149,25 @@ fn full_evidence_keeps_the_exact_source_ledger_without_exporting_arbitrary_setti
     assert_eq!(source["today"], "Prototype");
     assert!(!exported.contains("private-setting-sentinel") && !exported.contains("privateField"));
 }
+
+#[test]
+fn readable_risks_keep_recorded_attackers_and_omit_unknown_attribution() {
+    for name in [Some("alpha, beta"), None] {
+        let mut detail =
+            serde_json::json!({"title":"Capacity", "exploit":"Burst load exceeds storage"});
+        if let Some(name) = name {
+            detail["raisedBy"] = name.into();
+        }
+        let material = format!(
+            "Goal\nSaved evidence fixture\n{}",
+            serde_json::json!({"detail":detail,"status":"surviving","handling":"Bound admission"})
+        );
+        let text = squad_core::export::bass_ackwards_prd::readable_risks(&material);
+        assert!(text.contains("Capacity") && text.contains("Bound admission"));
+        if let Some(name) = name {
+            assert!(text.contains(&format!("Raised by {name}.")));
+        } else {
+            assert!(!text.contains("Raised by") && !text.contains("not recorded"));
+        }
+    }
+}

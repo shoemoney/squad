@@ -1304,30 +1304,22 @@ impl Composed {
                         })
                         .collect();
                     if expanded {
-                        let source = styled_report
-                            .iter()
-                            .map(ToString::to_string)
-                            .collect::<Vec<_>>()
-                            .join("\n");
-                        styled.extend(crate::markdown::rendered_lines(
-                            &source,
+                        styled.extend(crate::markdown::rendered_report_lines(
+                            &styled_report,
                             usize::from(body_width),
                         ));
                     } else {
                         let compact = widgets::contest_status::compact_styled_report_for_width(
                             &styled_report,
                             usize::from(body_width),
-                        );
-                        let source = compact
-                            .into_iter()
-                            .filter(|line| {
-                                show_action || !line.to_string().trim_start().starts_with("Next:")
-                            })
-                            .map(|line| line.to_string())
-                            .collect::<Vec<_>>()
-                            .join("\n");
-                        styled.extend(crate::markdown::rendered_lines(
-                            &source,
+                        )
+                        .into_iter()
+                        .filter(|line| {
+                            show_action || !line.to_string().trim_start().starts_with("Next:")
+                        })
+                        .collect::<Vec<_>>();
+                        styled.extend(crate::markdown::rendered_report_lines(
+                            &compact,
                             usize::from(body_width),
                         ));
                     }

@@ -14,6 +14,8 @@ Squad started as a room where models debate. In 0.8.0 it helps you finish a plan
 
 ### Added and changed
 
+- Keep live status lines clear of overlays, refresh rejected-key guidance on edits, and carry attack authors through patched-plan risks while omitting unknown attribution.
+
 - Render saved readers and expanded review reports with the shared Markdown layout, preserving cached wrapping and live theme styles.
 
 - Replace exhausted single-member format failures automatically; identify cut-off patches and request a shorter complete answer. Retry names the next member.

@@ -1391,7 +1391,12 @@ async fn wizard_rejected_key_retries_and_quit_leaves_no_config() {
     pty.wait_for("browser fallback", |s| s.contains("Copy this link"));
     pty.send(b"bad-fixture-key\r");
     pty.wait_for("rejected key", |s| s.contains("Key rejected"));
-    pty.send(b"fixture-key\r");
+    pty.send(b"\x1b[200~fixture-key\x1b[201~");
+    pty.wait_for("edited rejected key", |s| {
+        s.contains("Previous key was rejected. Press Enter to check this one.")
+    });
+    assert!(!pty.contents().contains("Key rejected;"));
+    pty.send(b"\r");
     pty.wait_for("model picker", |s| s.contains("Choose models"));
     pty.send(b"q");
     assert_eq!(pty.wait_exit().exit_code(), 0);

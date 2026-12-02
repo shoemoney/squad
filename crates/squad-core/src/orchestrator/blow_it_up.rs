@@ -126,6 +126,7 @@ pub fn report(
         })
         .collect();
     BlowItUpReport {
+        provenance: pool.provenance.clone(),
         participant_judge: None,
         unruled: false,
         attack_answers: None,
