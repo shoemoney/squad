@@ -707,11 +707,17 @@ impl Picker {
         if self.nothing_works() {
             return self.render_none(theme, area, buffer);
         }
-        let mut footer: Vec<(&str, &str)> =
-            vec![("↑/↓", "Move"), ("Space", "Tick"), ("e", "Expert")];
+        // Keep the decision keys together at 80 columns. Secondary shortcuts live
+        // in the title so none are dropped and the model list keeps its height.
+        let mut title = format!(
+            "Choose models · {} proven · ↑/↓ Move · e Expert",
+            self.proven.len()
+        );
         if self.results.iter().any(|r| r.free && r.ok) {
-            footer.push(("f", "All free"));
+            title.push_str(" · f All free");
         }
+        title.push_str(" · F1 Help");
+        let mut footer = vec![("Space", "Tick")];
         if self.count() > 0 {
             footer.push(("Enter", "Save and open"));
         }
@@ -719,15 +725,9 @@ impl Picker {
             ("r", "Retry scan"),
             ("Esc", "Back"),
             ("q", "Quit"),
-            ("F1/?", "Help"),
+            ("?", "Help"),
         ]);
-        let body = frame(
-            theme,
-            area,
-            buffer,
-            &format!("Choose models · {} proven", self.proven.len()),
-            &footer,
-        );
+        let body = frame(theme, area, buffer, &title, &footer);
         let width = usize::from(body.width);
         let count = self.count();
         let (free_n, paid_n) = self
