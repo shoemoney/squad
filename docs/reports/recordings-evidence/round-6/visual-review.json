@@ -36,7 +36,24 @@
     "mcp/progress-420.png": "7516144321af907833c5b3cf1e2da49dbaa3dd179555248f64c55a95088fcc04",
     "mcp/gif-report-420.png": "c61dc447f9ff439aca07ed92c1ab2939568af612d6028d8f960eb666cd8d464e",
     "mcp/result-420.png": "e8ed2e71656b4c0df3310fa42a1012d57fdadcc027c729228aa10204a2529097",
-    "mcp/report-420.png": "7a4f2cf30edba80b12556d86b27dcaa517dc37c13978517ab75a41384fed40fb"
+    "mcp/report-420.png": "7a4f2cf30edba80b12556d86b27dcaa517dc37c13978517ab75a41384fed40fb",
+    "chain/contact.png": "62033e1e7a881cb1573a1ab31192be687c51f956dd3c6ed0e6b0f93cff299837",
+    "chain/strip-prd-content.png": "c0b164a953caff7a7c70f29412b74aa31ed546b4275dd183ffcdf1e46ff6786d",
+    "chain/strip-findings.png": "2f304374f10dc8980eb88181e6916f1f77fed908f1b774c2b90476162f753986",
+    "chain/camera-the-fix-420.png": "4a69d1e30b88502d863c16152fb9efb32402895414fbe0f3dbbf018c73141568",
+    "chain/gif-prd-content-420.png": "02a662259bcf003928a219771c88e1ccea6576b275eb95c96584d771687c35ae",
+    "chain/findings-420.png": "0778b7075c66a185f292313418a2fb195276363f44ea52d5a1f3061a98a08a8d",
+    "chain/camera-risk-closed-420.png": "8f4c9721c5df791871984693a30fc673ae60a18c886696596555918fbac8c477",
+    "chain/prd-content-420.png": "9cfa55e247cbf98b56cdba4c4526cf104b43b40e41096f14c76bfd16312f2d23",
+    "chain/camera-prd-title-420.png": "9da6f6a03149b9a681328cad097231fe499c14d376588b25c643b4f81bc336c7",
+    "guided-start/contact.png": "deeed5fb99c3561d3df95663fc30561fad9020c08a39dc6c94445ee360049c8b",
+    "guided-start/strip-question-participants.png": "fb23d4e4c1afd5d2e0b96c14321fc4a434c586700bda4842c88c7ba19a7ceb79",
+    "guided-start/strip-first-result.png": "0c41cadd2e24732dcad1d6816da545d2af3384849a2e0033db85f348054840b7",
+    "guided-start/strip-setup-choices.png": "79406ffdd59ed1c681155504c4c311e37834b1039c5ec271b28d14aa823d7a82",
+    "guided-start/camera-question-participants-420.png": "c8fb0c55e4f15dfb61de3f449588f486690537100cea33cf3b4d910a143cb17d",
+    "guided-start/first-result-420.png": "0c3c0a9bb51ef850de3a5cb1bce56f08ec252506160eebcf99ce0b25ca9b8e09",
+    "guided-start/camera-setup-choices-420.png": "71656f642f3d5e2fd7885f5c807f27f55f6ab43c6062cd48df0edc67e5d0516d",
+    "guided-start/gif-first-result-420.png": "9b4aed4d7c9ea506400ed4d6c7c6d730e8d7a67331136adb385a7a4754867e4c"
   },
   "method": "Opened each contact sheet, every-frame strip and 420 px render using image viewer; hashes identify inspected pixels."
 }
