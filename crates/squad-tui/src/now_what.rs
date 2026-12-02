@@ -518,6 +518,14 @@ impl App {
                 work.insert(w.work_id, w.status.clone());
             }
         }
+        for event in &self.session.snapshot.events {
+            if let EnvelopePayload::SystemNotice(notice) = &event.content
+                && notice.code.as_str() == "MODEL_FAILOVER"
+                && let Some(replaced) = notice.work_id
+            {
+                work.remove(&replaced);
+            }
+        }
         if work.is_empty()
             || work
                 .values()
@@ -555,6 +563,24 @@ impl App {
         result.action = Some(action);
         if action == Action::Patch {
             result.plan = Some(text.clone());
+            if let Some(member) =
+                self.session
+                    .snapshot
+                    .events
+                    .iter()
+                    .rev()
+                    .find_map(|event| match &event.content {
+                        EnvelopePayload::WorkState(state) if work.contains_key(&state.work_id) => {
+                            match &state.target {
+                                Target::Member(nick) => Some(nick.to_string()),
+                                _ => None,
+                            }
+                        }
+                        _ => None,
+                    })
+            {
+                result.champion = Some(member);
+            }
         }
         result.status = status;
         result.can_save = !text.is_empty();
