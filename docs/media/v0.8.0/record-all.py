@@ -61,7 +61,7 @@ for n in names:
     if script=='scan.py':
      for ext in ['.gif','.mp4']: (media/(n+ext)).unlink(missing_ok=True)
     raise
- checks={'hero':('champion-next-step','champion'),'guided-start':('first-result','tournament'),'chain':('prd-content','definition of done'),'themes':('mocha','theme'),'expert':('expert','champion'),'first-run':('picker','free'),'failure':('cause-and-options','key rejected'),'mcp':('result','finding')}
+ checks={'hero':('champion-next-step','champion'),'guided-start':('first-result','tournament'),'chain':('prd-content','definition of done'),'themes':('mocha','theme'),'expert':('expert','now what'),'first-run':('picker','free'),'failure':('cause-and-options','key rejected'),'mcp':('result','finding')}
  moment,expected=checks[n]
  recognized=subprocess.check_output(['tesseract',str(d/'frames'/(moment+'.png')),'stdout','--psm','11'],stderr=subprocess.DEVNULL,text=True).lower()
  if expected not in recognized: raise SystemExit(n+': expected payoff not recognized; inspect the actual take')
@@ -74,4 +74,5 @@ for n in names:
  index(); print('completed: '+n,flush=True)
 stories={'hero':'Blind queue-design votes, lowest-score elimination, champion plan and suggested follow-up.', 'guided-start':'Build a plan, pasted question, participant choice and completed judged result.', 'chain':'Attack finding, fenced/bounded patch, Nancy critique and saved PRD title/Definition of done.', 'themes':'Five deliberate theme previews over a completed contest; actual room before/after the picker.', 'expert':'Same completed contest in guided and expert layouts, with two-second Ctrl+G badges.', 'first-run':'No key, three-step wizard, four-second free picker and two-second final room.', 'failure':'Named key rejection, visible masked replacement paste and answered free roster.', 'mcp':'MCP stdio contest with rounds, selected actual progress events, concrete findings and saved-report excerpt.'}
 (root/'captions.md').write_text('\n'.join(f'- **{n}:** {stories[n]} Squad v0.8.0, offline fixture, {provenance["recorded"]}; {round_id}. Camera punch-ins labelled zoom; all wait cuts listed in {n}/timeline.json. Synthetic model aliases, answers, scores and failures; no real credentials or paid calls.' for n in names)+'\n')
+subprocess.run(['/usr/bin/python3',str(base/'verify-round.py'),str(root)],check=True)
 index();print('Complete: '+str(root/'index.md')+'; inspect contacts and strips before committing.',flush=True)
