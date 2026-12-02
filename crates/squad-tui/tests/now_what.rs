@@ -364,6 +364,8 @@ fn failed_champion_save_retries_the_exact_job_without_a_contest_lifecycle() {
         app.now_what.result = Some(fixture_result);
     }
     app.rebuild_now_what();
+    let menu = app.now_what.menu.as_ref().unwrap();
+    assert_eq!(menu.options[menu.selected].action, Action::Save);
     app.handle(key(KeyCode::Char('s')), std::time::Duration::ZERO);
     let (saved_id, retry) = app
         .prepare_now_what()

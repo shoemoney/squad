@@ -439,3 +439,25 @@ fn expert_offer_defaults_to_keep_guidance_and_explains_the_change() {
     assert!(a.guided_menus_enabled());
     assert!(a.guided.answered_offer);
 }
+
+#[test]
+fn guided_participants_use_display_names_and_numbers_resolve_to_roster_members() {
+    let mut a = app();
+    a.session.snapshot.context.roster = ["gemma_26b", "openai", "super"]
+        .map(|n| n.parse().unwrap())
+        .to_vec();
+    a.guided.screen = Some(Screen::Participants(
+        Door::Build,
+        "$tournament".into(),
+        "Build a queue service".into(),
+    ));
+    let text = frame(&mut a, 80, 24);
+    assert!(text.contains("[1] Gemma 26B") && text.contains("[2] OpenAI"));
+    assert!(!text.contains("gemma_26b"));
+    paste(&mut a, "1 2 3");
+    key(&mut a, KeyCode::Enter);
+    assert!(
+        matches!(&a.pending, Some(Request::UserMessage { input, .. })
+        if input.text.as_str().starts_with("@gemma_26b @openai @super $tournament"))
+    );
+}

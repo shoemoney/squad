@@ -414,13 +414,23 @@ impl App {
                 true
             }
             Screen::Participants(d, m, input) if choice.is_some() => {
+                let selection_input = self.input.text().to_owned();
                 let recipients = if self.input.text().trim().is_empty() {
                     "@all".into()
                 } else {
                     self.input
                         .text()
                         .split_whitespace()
-                        .map(|n| format!("@{}", n.trim_start_matches('@')))
+                        .map(|n| {
+                            let nick = n
+                                .parse::<usize>()
+                                .ok()
+                                .and_then(|i| i.checked_sub(1))
+                                .and_then(|i| self.session.snapshot.context.roster.get(i))
+                                .map(ToString::to_string)
+                                .unwrap_or_else(|| n.trim_start_matches('@').to_owned());
+                            format!("@{nick}")
+                        })
                         .collect::<Vec<_>>()
                         .join(" ")
                 };
@@ -435,7 +445,7 @@ impl App {
                             .any(|r| format!("@{r}") == n)
                             && n != "@all"
                 }) {
-                    self.notice = Some("Use all or listed names; Esc goes back.".into());
+                    self.notice = Some("Use all, listed numbers or names; Esc goes back.".into());
                     return true;
                 }
                 self.input.save_for_replacement();
@@ -450,7 +460,7 @@ impl App {
                     self.input.save_for_replacement();
                     let _ = self
                         .input
-                        .apply(EditorAction::Insert(recipients.replace('@', "")));
+                        .apply(EditorAction::Insert(selection_input.clone()));
                     self.menu_screen(Some(Screen::Participants(d, m, input)));
                     return true;
                 }
@@ -458,7 +468,7 @@ impl App {
                     self.input.save_for_replacement();
                     let _ = self
                         .input
-                        .apply(EditorAction::Insert(recipients.replace('@', "")));
+                        .apply(EditorAction::Insert(selection_input.clone()));
                     return true;
                 }
                 self.guided.admission_origin = Some((d, m.clone(), input.clone(), recipients));
@@ -577,7 +587,7 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
         }
         Screen::Participants(_, m, _) => {
             lines.push(format!("Who takes part in {}? · {price}", mode_label(m)));
-            lines.push("> Enter: everyone (all) · or type names below".into());
+            lines.push("> Enter: everyone (all) · or type model numbers below".into());
             lines.push(format!(
                 "Available: {}",
                 app.session
@@ -585,9 +595,14 @@ pub fn render(app: &App, area: Rect, buf: &mut Buffer) {
                     .context
                     .roster
                     .iter()
-                    .map(ToString::to_string)
+                    .enumerate()
+                    .map(|(i, nick)| format!(
+                        "[{}] {}",
+                        i + 1,
+                        crate::now_what::display_member(nick.as_str())
+                    ))
                     .collect::<Vec<_>>()
-                    .join(" ")
+                    .join(" · ")
             ));
             lines.push("Enter starts via normal cost approval · Esc back · Ctrl+C exits".into());
         }

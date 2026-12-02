@@ -17,12 +17,12 @@ Keep going
 > 6. [r] ↻  Retry · quote at start: Same prompt, same models, run it again                                                                  
   7. [m] ⚙  Change models: Open the model picker                                                                                            
   8. [a] ?  Ask the champion · quote at start: One-on-one chat about the plan                                                               
-  9. [s] ↓  Save what exists: Retry saving the result to disk                                                                               
+  9. [s] ↓  Save what exists · free: Retry saving the result to disk                                                                        
                                                                                                                                             
 Finish                                                                                                                                      
   -. [w] ▤  Write the PRD (build spec) · quote at start: Turn everything so far into a build spec and save it                               
-  -. [v] ▤  Read the result: Open the saved report                                                                                          
-  -. [q] →  Back to the room                                                                                                                
+  -. [v] ▤  Read the result · free: Open the saved report                                                                                   
+  -. [q] →  Back to the room · free                                                                                                         
                                                                                                                                             
                                                                                                                                             
                                                                                                                                             

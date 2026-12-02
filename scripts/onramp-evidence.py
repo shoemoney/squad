@@ -135,13 +135,6 @@ class Provider:
                                 catalog['data'].append({'context_length':1000000,
                                     'top_provider':{'max_completion_tokens':65536}, **model_data})
                         data = json.dumps(catalog).encode()
-                # BEGIN guided-r1 synthetic paid catalog (never a real provider)
-                if owner.mode == 'guided-paid' and self.path.endswith('/models') and status == 200:
-                    catalog = json.loads(data)
-                    for model_data in catalog['data']:
-                        model_data['pricing'] = {'prompt':'0.000001', 'completion':'0.000002'}
-                    data = json.dumps(catalog).encode()
-                # END guided-r1 synthetic paid catalog
                 if self.path.endswith('/chat/completions') and not ping and status == 200:
                     # The upstream fixture's ordinary chat routing marker embeds its slug.
                     # Supply a natural fixture reply, without changing any structured mode answer.
@@ -364,6 +357,8 @@ class Capture:
             if hue: reached, reason = False, f'Mono theme drew colour: {sorted(hue)[:4]}'
         # XSync in ImageMagick reads the actual owned terminal drawable; never desktop/focus.
         png = self.out/(stem+'.png')
+        self.tm('refresh-client', '-S')
+        time.sleep(.15)  # Let the owned xterm paint the tmux redraw before XSync reads it.
         run('import', '-display', ':1', '-window', self.window, png, env=ENV)
         ocr = run('tesseract', png, 'stdout', '--psm', '6', env=ENV, stderr=sp.DEVNULL)
         if name == '15-frame-05-default-debate' and reached:
@@ -651,13 +646,13 @@ def guided_r1_results(c, size, theme):
     def begin(question='Design a bounded offline marketplace'):
         c.wait(lambda t: 'What are you here to do?' in t)
         c.send('p'); c.wait(lambda t: 'Compete to choose the best plan' in t)
-        c.shot('r1-priced-options' if c.provider.mode == 'guided-paid' else 'r1-recovery-options')
+        if c.provider.mode == 'guided-paid': c.shot('r1-priced-options')
         c.send('Enter'); c.wait(lambda t: 'Type below' in t)
         c.send(literal=question); c.send('Enter')
         c.wait(lambda t: 'Who takes part' in t); c.send('Enter')
     c.provider.mode = 'guided-paid'
     c.launch(size, theme); c.key_step(); c.submit(paid=True, consent='r1-paid-scan-approval'); c.picker()
-    untick_all(c); tick_rows(c, [0, 1, 2]); c.send('Enter'); c.room()
+    untick_all(c); tick_rows(c, [9, 10, 11]); c.send('Enter'); c.room()
     begin()
     c.wait(lambda t: 'Y Confirm' in t or 'Y: confirm' in t or 'Y: Confirm' in t, timeout=45, stable=True)
     c.shot('r1-paid-contest-approval'); c.send('y')
@@ -667,8 +662,8 @@ def guided_r1_results(c, size, theme):
     c.shot('r1-paid-followup-price'); c.send('y')
     c.wait(lambda t: 'Y Confirm' in t or 'Y: confirm' in t or 'Y: Confirm' in t, timeout=45, stable=True)
     c.shot('r1-paid-followup-approval'); c.send('n')
-    c.wait(lambda t: ('Cancelled' in t or 'cancelled' in t) and ('[q]' in t or 'Enter' in t), timeout=45, stable=True)
-    c.shot('r1-guided-cancelled')
+    c.wait(lambda t: any(word in t for word in ('Cancelled', 'cancelled', 'Stopped')) and ('[q]' in t or 'Enter' in t), timeout=45, stable=True)
+    c.shot('r1-guided-cancelled', reason='N Cancel at cost approval; core records Stopped before provider calls.')
     # Fail through the real provider adapter; no contest-state injection.
     c.bootstrap(size, theme); c.provider.fixture('malformed'); begin()
     c.wait(lambda t: 'Now what?' in t and ('Failed' in t or 'Stopped' in t), timeout=120, stable=True)
@@ -680,7 +675,7 @@ def guided_r1_results(c, size, theme):
     c.send('Enter'); c.wait(lambda t: 'Type below' in t)
     c.send(literal='Design a bounded queue'); c.send('Enter')
     c.wait(lambda t: 'Who takes part' in t)
-    c.send(literal='super'); c.send('Enter')
+    c.send(literal='2'); c.send('Enter')
     c.wait(lambda t: any(word in t.lower() for word in ('at least', 'needs', 'refused')) and ('Esc' in t or 'Cancel' in t), timeout=45, stable=True)
     c.shot('r1-guided-refused')
     # Deny only this fixture launch's working directory, then restore it.

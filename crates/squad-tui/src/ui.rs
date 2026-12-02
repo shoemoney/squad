@@ -242,7 +242,11 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         .iter()
         .filter(|m| m.free())
         .filter_map(|m| match &m.nick {
-            squad_protocol::Actor::Member(n) => Some(n.to_string()),
+            squad_protocol::Actor::Member(n) => Some(if app.guided.screen.is_some() {
+                crate::now_what::display_member(n.as_str())
+            } else {
+                n.to_string()
+            }),
             _ => None,
         })
         .collect();
@@ -253,7 +257,11 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         .iter()
         .filter(|m| !m.free())
         .filter_map(|m| match &m.nick {
-            squad_protocol::Actor::Member(n) => Some(n.to_string()),
+            squad_protocol::Actor::Member(n) => Some(if app.guided.screen.is_some() {
+                crate::now_what::display_member(n.as_str())
+            } else {
+                n.to_string()
+            }),
             squad_protocol::Actor::Judge => Some("judge".into()),
             _ => None,
         })

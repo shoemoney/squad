@@ -154,11 +154,22 @@ fn row(
             .into(),
         ),
         description: description.into(),
-        price,
+        price: price.or_else(|| {
+            matches!(
+                action,
+                Action::Read | Action::Save | Action::Leave | Action::Back
+            )
+            .then(|| "free".into())
+        }),
         action,
     }
 }
-fn display_member(nick: &str) -> String {
+pub(crate) fn display_member(nick: &str) -> String {
+    match nick {
+        "openai" => return "OpenAI".into(),
+        "gemma_26b" => return "Gemma 26B".into(),
+        _ => {}
+    }
     nick.split('_')
         .map(|word| {
             let mut chars = word.chars();
@@ -866,13 +877,15 @@ impl App {
             && let Some(lines) = crate::widgets::contest_status::terminal_lines(state)
         {
             // This decision screen owns its controls; the room card's controls do not apply here.
-            title.extend(
-                lines
-                    .into_iter()
-                    .skip(1)
-                    .take(1)
-                    .map(|line| line.chars().take(120).collect::<String>()),
-            );
+            title.extend(lines.into_iter().skip(1).take(1).map(|line| {
+                line.replace(
+                    "JUDGE_INVALID_VERDICT",
+                    "The judge returned an invalid verdict.",
+                )
+                .chars()
+                .take(120)
+                .collect::<String>()
+            }));
             if !self.input.text().is_empty() {
                 let draft = self
                     .input
@@ -893,7 +906,16 @@ impl App {
             if first.chars().count() > 120 {
                 summary.push('…');
             }
-            title.push(summary);
+            title.push(
+                summary
+                    .replace("bass_ackwards_prd", "build spec")
+                    .replace("blow_it_up", "Blow it up")
+                    .replace("negative_nancy", "Negative Nancy")
+                    .replace(
+                        "JUDGE_INVALID_VERDICT",
+                        "The judge returned an invalid verdict.",
+                    ),
+            );
         }
         let mut options = vec![];
         let price = |a| Some(result_price_preview(self, result, a));
@@ -1019,7 +1041,13 @@ impl App {
             .as_ref()
             .map(|c| c.surviving())
             .unwrap_or(usize::from(result.findings.is_some()));
-        let recommended = if !good {
+        let recommended = if !self.now_what.saving
+            && self.now_what.retry_save.is_some()
+            && result.error.is_some()
+            && result.can_save
+        {
+            Action::Save
+        } else if !good {
             retry
         } else if remaining > 0 {
             Action::Patch
