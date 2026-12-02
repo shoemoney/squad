@@ -1568,7 +1568,7 @@ async fn terminal_tournament_ignores_stale_provider_clock() {
         session
             .provider_wait_hint(chrono_now())
             .unwrap()
-            .starts_with("Working")
+            .starts_with("openai: this attempt ")
     );
     // The terminal event arrives before the final work/presence update.
     room.commit(
