@@ -2,7 +2,7 @@
 # Fixture: /data/cache/targets/recordings/release/examples/mock_openrouter
 # Prepared recipe: supplied release binary via REC_BINARY, loopback fixture example via CARGO_TARGET_DIR.
 # Render with record-all.sh; camera/cut annotations are in camera-plan-r4.json. No real credentials.
-Output "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4/media/expert.mp4"
+Output "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4b/media/expert.mp4"
 Set Shell "bash"
 Set FontFamily "DejaVu Sans Mono"
 Set FontSize 26
@@ -29,12 +29,12 @@ Enter
 Wait+Screen@30s /Now what\?/
 Show
 Sleep 200ms
-Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4/expert/steps/guided.png"
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4b/expert/steps/guided.png"
 Sleep 800ms
 Ctrl+G
 Sleep 300ms
 Sleep 200ms
-Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4/expert/steps/expert.png"
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4b/expert/steps/expert.png"
 Sleep 1400ms
 Type "b"
 Wait+Screen@15s /Continue to admission/
@@ -42,10 +42,12 @@ Enter
 Wait+Screen@30s /Blow it up tested the plan/
 Escape
 Sleep 200ms
-Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4/expert/steps/attack-result.png"
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4b/expert/steps/attack-result.png"
 Sleep 900ms
 Ctrl+G
 Sleep 300ms
 Sleep 200ms
-Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4/expert/marks/guided-restored.png"
+Screenshot "/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/docs/reports/recordings-evidence/round-4b/expert/marks/guided-restored.png"
 Sleep 2s
+
+# round-4b edit: run edit-round.sh 4 4b after capture; spotlight plan camera-plan-r4b.json.
