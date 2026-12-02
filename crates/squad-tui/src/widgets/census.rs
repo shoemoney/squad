@@ -36,12 +36,14 @@ impl CensusView {
                 squad_protocol::human::label(&s.status)
             ));
             if let Some(reason) = &s.terminal_reason {
-                let reason = if reason.as_str().chars().any(char::is_whitespace) {
+                let shown = if reason.as_str().chars().any(char::is_whitespace)
+                    && !reason.as_str().contains('_')
+                {
                     reason.to_string()
                 } else {
                     squad_protocol::human::humanize(reason.as_str())
                 };
-                out.push_str(&format!("{reason}\n"));
+                out.push_str(&format!("{shown}\n"));
             }
         }
         for plan in &self.plans {
@@ -123,7 +125,7 @@ mod mode_b_review_tests {
     use super::*;
     #[test]
     fn terminal_census_reason_uses_words_instead_of_wire_code() {
-        let view = CensusView {
+        let mut view = CensusView {
             state: Some(CensusState {
                 contest_id: ContestId::new(),
                 state_version: 1,
@@ -141,5 +143,9 @@ mod mode_b_review_tests {
         assert!(text.contains("Too few members supplied usable findings."));
         assert!(!text.contains("insufficient_attacks"));
         assert!(!text.contains("/continue keeps this plan"));
+        let state = view.state.as_mut().unwrap();
+        state.status = CensusStatus::Complete;
+        state.terminal_reason = Some("Pass limit reached".parse().unwrap());
+        assert!(view.text().contains("Pass limit reached"));
     }
 }

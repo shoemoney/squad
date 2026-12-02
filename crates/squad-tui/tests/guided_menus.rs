@@ -66,6 +66,26 @@ fn doors_build_parser_checked_contest_requests() {
         );
     }
 }
+
+#[test]
+fn pasted_cr_material_keeps_negotiate_sections_separate_through_admission() {
+    for material in [
+        "Our goal\r--\rTheir position",
+        "Our goal\r\n--\rTheir position",
+    ] {
+        let mut a = app();
+        a.guided.screen = Some(Screen::Input(Door::Build, "$negotiate".into()));
+        paste(&mut a, material);
+        assert_eq!(a.input.text(), "Our goal\n--\nTheir position");
+        key(&mut a, KeyCode::Enter);
+        assert!(matches!(a.guided.screen, Some(Screen::Participants(..))));
+        key(&mut a, KeyCode::Enter);
+        assert!(
+            matches!(&a.pending, Some(Request::UserMessage { input, .. })
+            if input.text.as_str().contains("Our goal\n--\nTheir position"))
+        );
+    }
+}
 #[test]
 fn every_mode_appears_once_and_can_submit_valid_input() {
     let build = squad_tui::guided::modes(Door::Build);

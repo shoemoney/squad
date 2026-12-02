@@ -29,10 +29,13 @@ All notable changes to Squad will be documented in this file, following
 
 - Show option and criterion names in Decide reports and render Negotiate report sections as prose while retaining audit evidence. Preserve retained Decide report headings and fallback labels. Close stopped negotiation tables as unfinished with matching outcome counts.
 - Add state-aware offline journeys and readable fixture prose for the seven Modes A review modes.
-- Keep Rank comparison identifiers and failure codes out of its compact report, name Nancy findings in revision dispositions, explain Blow it up export status, and keep Census estimator internals behind details.
+- Describe Survey rosters separately from accepted participation, keep degraded status in saved summaries, and avoid doubled punctuation in consensus quotes.
+
+- Keep Rank comparison identifiers and failure codes out of its compact report, use human finding numbers in Nancy revision dispositions, explain Blow it up export status, and keep Census estimator internals behind details with plain labels for recognized missing work while preserving other report text for literal search.
 - Save Grill’s final plan as a document when its empty evidence heading is omitted by the document parser, including runs where every questioner passes.
 - Enforce terminal colour/ASCII and reduced-motion preferences, add a linear renderer and plain startup guard, and expose fixture-tested headless planning, file/stdin input, versioned JSON and cancellation/exit contracts.
 
+- Preserve graphemes and visible ellipses in footer/path clipping, match Ratatui cell widths for contextual ligatures, bound narrow Markdown/editor rows, and sanitize direct styled wrapping and residual cells; add hostile-content and streaming-resize regression coverage.
 - Keep private key pastes out of setup help and reject credential-like help searches.
 - Prefer fresh fail-over models and disclose recently failed last resorts; report damaged Tune state without a panic.
 - Dismiss recovery with one Escape, provide safe empty-control fallbacks, and keep read-only price previews from sending Stop.

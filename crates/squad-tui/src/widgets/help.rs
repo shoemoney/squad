@@ -661,11 +661,7 @@ impl HelpState {
             .filter(|c| !c.is_control())
             .collect();
         let candidate = format!("{}{incoming}", self.filter);
-        if candidate
-            .as_bytes()
-            .windows(6)
-            .any(|part| part.eq_ignore_ascii_case(b"sk-or-"))
-        {
+        if Self::contains_private_key(&candidate) {
             self.refuse_private_paste();
             return;
         }
@@ -678,6 +674,18 @@ impl HelpState {
         self.filter = candidate;
         self.selected = 0;
         self.scroll = 0;
+    }
+    fn contains_private_key(text: &str) -> bool {
+        // Invisible separators must not disguise a credential as help prose.
+        // Normalize only for detection; keep ordinary Unicode search text intact.
+        let visible: String = text
+            .chars()
+            .filter(|c| unicode_width::UnicodeWidthChar::width(*c).is_some_and(|width| width > 0))
+            .collect();
+        visible
+            .as_bytes()
+            .windows(6)
+            .any(|part| part.eq_ignore_ascii_case(b"sk-or-"))
     }
     /// Secret-field owners must not send paste into the help search box.
     pub fn refuse_private_paste(&mut self) {
@@ -788,13 +796,7 @@ impl HelpState {
                 self.scroll = 0;
             }
             KeyCode::Char(c) if self.filtering => {
-                if c == '-'
-                    && self
-                        .filter
-                        .as_bytes()
-                        .last_chunk::<5>()
-                        .is_some_and(|part| part.eq_ignore_ascii_case(b"sk-or"))
-                {
+                if c == '-' && Self::contains_private_key(&format!("{}{c}", self.filter)) {
                     self.refuse_private_paste();
                     return false;
                 }

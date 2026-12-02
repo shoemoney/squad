@@ -6,11 +6,11 @@ Members · member0 · member1 · member2 · perplexity
    ranked
    Result: ranked
    ORDER
-   1. Fix data loss (score 0.42; 4–2)
-   close gap (60.2% implied win chance)
-   2. Add icons (score 0.00; 3–3)
-   close gap (60.2% implied win chance)
-   3. Improve search (score -0.42; 2–4)
+   1. Fix data loss (score 0.44; 4–2)
+   close gap (50.0% implied win chance)
+   2. Add icons (score 0.44; 4–2)
+   clear gap (79.7% implied win chance)
+   3. Improve search (score -0.93; 1–5)
    Why the top items
    • Fix data loss: Supported by the pairwise comparisons
    • Add icons: Supported by the pairwise comparisons
@@ -18,7 +18,7 @@ Members · member0 · member1 · member2 · perplexity
    Caveats: Close gaps are uncertain
 
   /save  [path]
-rank · Complete · Top choice: Fix data loss
+rank · Complete · Tied top choices: Fix data loss, Add icons
 ─ Input · To squad ─────────────────────────────────────────────────────────────
 > /save
 /save · /export rank · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit

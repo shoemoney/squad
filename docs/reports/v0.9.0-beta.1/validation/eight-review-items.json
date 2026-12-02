@@ -45,6 +45,12 @@
   "failed": 0,
   "format": "passed",
   "strict_workspace_clippy": "passed",
-  "checkpoint_gate": "pending",
-  "checkpoint_ci": "pending"
+  "checkpoint_gate": "All397 harness summaries green3037/0/16; aggregate wrapper exit143 caveat retained in evidence.",
+  "checkpoint_ci": {
+    "url": "https://github.com/shoemoney/squad/actions/runs/46944325374",
+    "source": "5c72e83c",
+    "result": "success",
+    "linux_passed": 3035,
+    "macos_passed": 3033
+  }
 }
