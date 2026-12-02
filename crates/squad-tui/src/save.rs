@@ -595,19 +595,24 @@ pub async fn save_artifact(room: &dyn RoomPort, job: SaveJob) -> Result<SavedRes
     })
     .await
     {
-        Ok(Ok(path)) => Ok(SavedResult {
-            path: path.clone(),
-            markdown: saved_markdown,
-            acknowledgement: format!(
-                "Saved {} ({lines} lines) → {}",
+        Ok(Ok(path)) => {
+            let prefix = format!(
+                "Saved {} ({lines} lines) → ",
                 match job.kind {
                     None => "message".to_owned(),
                     Some(_) if partial => format!("partial {} result", meta.label),
                     Some(_) => format!("{} result", meta.label),
-                },
-                crate::startup::path_line(&path, 48)
-            ),
-        }),
+                }
+            );
+            let width = 80usize
+                .saturating_sub(unicode_width::UnicodeWidthStr::width(prefix.as_str()))
+                .min(48);
+            Ok(SavedResult {
+                path: path.clone(),
+                markdown: saved_markdown,
+                acknowledgement: format!("{prefix}{}", crate::startup::path_line(&path, width)),
+            })
+        }
         Ok(Err(e)) => Err(write_error(&destination, &e)),
         Err(e) => Err(format!("Could not save: {e}")),
     }

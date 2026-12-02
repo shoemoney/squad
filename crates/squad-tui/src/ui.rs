@@ -927,12 +927,8 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         if app.now_what.reading {
             Clear.render(area, frame.buffer_mut());
             if let Some(saved) = app.now_what.result.as_ref().and_then(|r| r.saved.as_ref()) {
-                Paragraph::new(crate::startup::shorten_middle(
-                    &format!(
-                        "{} · {}",
-                        saved.path.file_name().unwrap_or_default().to_string_lossy(),
-                        crate::startup::tidy_path(&saved.path)
-                    ),
+                Paragraph::new(crate::startup::result_header(
+                    &saved.path,
                     usize::from(area.width),
                 ))
                 .style(theme.body())

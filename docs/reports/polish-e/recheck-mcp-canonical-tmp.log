@@ -1,0 +1,53 @@
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling squad-cli v0.8.0 (/Users/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-polish-e-2feae9c6facf34c3/crates/squad-cli)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.30s
+     Running tests/mcp.rs (/Users/shoemoney/squad-targets/polish-e/debug/build/squad-cli/a1a570e20ae25cf8/out/mcp-a1a570e20ae25cf8)
+
+running 30 tests
+test modes_no_key_refusal_has_next_calls_without_provider_io ... ok
+test help_coverage_stdio_discovers_tools_without_credentials_provider_io_or_banner ... ok
+Squad MCP HTTP listening on 127.0.test dead_end_direct_mcp_tools_offer_recovery_without_provider_calls ... ok
+0.1:Squad MCP HTTP listening on 57951/mcp
+127.0.0.1:57954test modes_unpriced_aliases_are_refused_before_any_resolution_probe ... ok/mcp
+
+Squad MCP HTTP listening on 127.0.0.1:58241/mcp
+test modes_http_generates_private_token_once_and_reuses_it ... ok
+test modes_context_fit_refusal_keeps_exact_counts_and_options ... ok
+test modes_read_only_roster_does_not_spend_on_configured_startup_pings ... ok
+test stdio_preconfirmation_still_obeys_the_daily_cap ... ok
+test streamable_http_requires_bearer_for_discovery_and_calls ... ok
+test stdio_ordinary_question_expiry_is_durable_and_validates_recipients ... ok
+test stdio_read_tools_preserve_expired_preflight_until_next_start ... ok
+test stdio_cancels_pending_tournament_without_provider_calls ... ok
+test stdio_ordinary_question_confirms_reopens_and_returns_each_reply ... ok
+test modes_file_text_redacts_provider_credential_before_prompting ... ok
+test modes_http_tasks_are_bound_to_the_creating_session ... ok
+test modes_material_cannot_change_members_rounds_or_commands ... ok
+test modes_tasks_extension_completes_and_cancels ... ok
+test stdio_requires_server_opt_in_for_self_confirmation ... ok
+test stdio_ordinary_question_confirmation_policy_and_scoped_cancellation ... ok
+test modes_http_nancy_progress_and_chain ... ok
+test modes_stdio_nancy_progress_report_chain_and_refusals ... ok
+test stdio_tournament_confirms_runs_and_retries_once_per_request ... ok
+test modes_free_default_needs_no_paid_authorization ... ok
+test modes_failed_contest_labels_result_and_report_with_terminal_reason ... ok
+test modes_max_usd_covers_all_rounds_and_repairs_before_dispatch ... ok
+test modes_cancelled_request_releases_unstarted_reservations ... ok
+test stdio_peer_jury_argument_estimate_and_vote_export ... ok
+test modes_other_fronts_use_existing_engines ... ok
+test modes_grill_preserves_native_ten_round_limit ... ok
+test offline_empty_directory_tournament_estimates_and_resumed_details ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.85s
+
