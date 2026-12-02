@@ -819,7 +819,7 @@ async fn paid_scan_estimate(base: &str, key: &str, budget: f64) -> String {
                 String::new()
             };
             format!(
-                "Scan: about ${:.2} at most for {priced} models{missing}. Daily budget: ${budget:.2}.",
+                "Paid option only: about ${:.2} at most for {priced} models{missing}. Daily budget: ${budget:.2}.",
                 (estimate * 100.0).ceil() / 100.0
             )
         }

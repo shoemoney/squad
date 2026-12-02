@@ -119,7 +119,7 @@ fn reader_starts_at_title_hides_legacy_comments_and_preserves_filename() {
     let visible = text(&buffer);
     let rows = visible.lines().collect::<Vec<_>>();
     assert!(
-        rows[0].contains("status-page-prd.md") && rows[0].contains('~'),
+        rows[0].contains("status-page-prd.md") && rows[0].contains("in this session's folder"),
         "{}",
         rows[0]
     );

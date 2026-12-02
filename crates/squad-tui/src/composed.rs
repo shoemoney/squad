@@ -1154,7 +1154,9 @@ impl Composed {
                             if view.champion.is_some() {
                                 lines.push(format!(
                                     "Champion's final answer: {}",
-                                    view.champion_answer().unwrap_or("Did not answer")
+                                    crate::markdown::plain_summary(
+                                        view.champion_answer().unwrap_or("Did not answer")
+                                    )
                                 ));
                             }
                         }
@@ -1175,7 +1177,9 @@ impl Composed {
                             lines.push(format!("Champion: @{champion}"));
                             lines.push(format!(
                                 "Champion's final answer: {}",
-                                view.champion_answer().unwrap_or("Did not answer")
+                                crate::markdown::plain_summary(
+                                    view.champion_answer().unwrap_or("Did not answer")
+                                )
                             ));
                         }
                         if !view.placements.is_empty() {
@@ -1238,7 +1242,9 @@ impl Composed {
                         .collect();
                 }
                 let action = widgets::contest_status::action_row(session, state);
-                lines.push(action.clone());
+                if expanded {
+                    lines.push(action.clone());
+                }
                 let mut model = TranscriptMessage::new(key, title, lines.join("\n"));
                 model.presentation.report_revision = self.terminal_exports as u64;
                 if !styled_report.is_empty()
@@ -1250,7 +1256,7 @@ impl Composed {
                 {
                     let mut styled: Vec<Line<'static>> = lines
                         .iter()
-                        .take(lines.len().saturating_sub(1))
+                        .take(lines.len().saturating_sub(usize::from(expanded)))
                         .flat_map(|text| {
                             crate::markdown::rendered_lines(text, usize::from(body_width))
                         })
@@ -1262,7 +1268,9 @@ impl Composed {
                             &styled_report,
                         ));
                     }
-                    styled.push(Line::from(format!("  {action}")));
+                    if expanded {
+                        styled.push(Line::from(format!("  {action}")));
+                    }
                     let height = styled
                         .iter()
                         .map(|line| line.width().div_ceil(usize::from(body_width.max(1))) * 2 + 1)

@@ -1,0 +1,130 @@
+#[path = "support/nancy_view.rs"]
+mod nancy_view;
+use ratatui::{Terminal, backend::TestBackend};
+use squad_tui::{app::App, fx::TerminalCaps, ui};
+use std::time::Duration;
+#[test]
+fn locators_do_not_disclose_temp_roots_and_summaries_drop_markers() {
+    let shown = squad_tui::startup::path_line(
+        std::path::Path::new("/data/cache/random/work/result-prd.md"),
+        82,
+    );
+    assert_eq!(shown, "result-prd.md · in this session's folder");
+    assert_eq!(
+        squad_tui::markdown::plain_summary("## Queue\n- Durable jobs\n.\n"),
+        "Queue\n- Durable jobs"
+    );
+}
+#[test]
+fn captures_reflowed_room_and_consent_at_both_widths() {
+    for width in [80, 82] {
+        let mut app = App::new(
+            TerminalCaps::resolve(
+                |k| match k {
+                    "TERM" => Some("xterm-256color".into()),
+                    "SQUAD_FX" => Some("off".into()),
+                    _ => None,
+                },
+                false,
+                (width, 24).into(),
+            )
+            .unwrap(),
+        );
+        app.session =
+            nancy_view::session(squad_protocol::negative_nancy::NegativeNancyStatus::Complete);
+        app.session.snapshot.context.roster = ["alpha", "beta"].map(|s| s.parse().unwrap()).into();
+        app.session.snapshot.context.active_contest = app
+            .session
+            .contests
+            .values()
+            .next()
+            .and_then(|v| v.state.clone());
+        app.open_themes();
+        let mut terminal = Terminal::new(TestBackend::new(width, 24)).unwrap();
+        terminal
+            .draw(|f| ui::render(&mut app, f, Duration::ZERO))
+            .unwrap();
+        assert!(app.composed.viewport.width < width * 2 / 3);
+        if let Ok(dir) = std::env::var("POLISH_F_CAPTURE") {
+            std::fs::create_dir_all(&dir).unwrap();
+            let save = |name: &str, b: &ratatui::buffer::Buffer| {
+                let cells=b.content.iter().map(|c|serde_json::json!({"text":c.symbol(),"fg":format!("{:?}",c.fg),"bg":format!("{:?}",c.bg)})).collect::<Vec<_>>();
+                std::fs::write(
+                    format!("{dir}/{name}-{width}.json"),
+                    serde_json::to_vec(&cells).unwrap(),
+                )
+                .unwrap();
+            };
+            save("theme", terminal.backend().buffer());
+            terminal
+                .draw(|f| {
+                    squad_tui::wizard::render_scan_consent(
+                        &app.theme,
+                        f.area(),
+                        f.buffer_mut(),
+                        "Paid option only: about $0.18",
+                    )
+                })
+                .unwrap();
+            save("consent", terminal.backend().buffer());
+            app.theme_picker = None;
+            let markdown="# Queue PRD\n\n## Overview\nDurable jobs and bounded retries.\n\n## Requirements\n- Fence stale writes.\n".to_owned();
+            app.now_what.result = Some(squad_tui::now_what::ResultPlan {
+        repeat:None, chain:None, id:squad_protocol::ContestId::new(), kind:squad_protocol::ContestKind::BassAckwardsPrd,
+        question:"Crash-safe job queue".into(), rematch_prompt:"Crash-safe job queue".into(), rematch_command:None,
+        plan:Some(markdown.clone()), action:None, champion:Some("alpha".into()), members:vec!["alpha".into(),"beta".into()],
+        saved:Some(squad_tui::save::SavedResult { path: std::path::PathBuf::from(std::env::var("HOME").unwrap()).join("Library/Caches/squad/a-very-long-internal-session-location/results/status-page-prd.md"), markdown:format!("<!-- old metadata\nnot content -->\n{markdown}"), acknowledgement:"saved".into() }),
+        root:None, findings:None, status:squad_tui::session::LifecycleStatus::Complete, error:None, can_save:true,
+    });
+            app.rebuild_now_what();
+            app.now_what.reading = true;
+
+            terminal
+                .draw(|f| ui::render(&mut app, f, Duration::ZERO))
+                .unwrap();
+            save("reader", terminal.backend().buffer());
+        }
+    }
+}
+
+#[test]
+fn complete_room_hint_rows_have_unique_keys_and_no_dangling_separators() {
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (82, 24).into()).unwrap());
+    app.session =
+        nancy_view::session(squad_protocol::negative_nancy::NegativeNancyStatus::Complete);
+    app.session.snapshot.context.active_contest = app
+        .session
+        .contests
+        .values()
+        .next()
+        .and_then(|v| v.state.clone());
+    let mut terminal = Terminal::new(TestBackend::new(82, 24)).unwrap();
+    terminal
+        .draw(|f| ui::render(&mut app, f, Duration::ZERO))
+        .unwrap();
+    let rows = terminal
+        .backend()
+        .buffer()
+        .content
+        .chunks(82)
+        .map(|r| r.iter().map(|c| c.symbol()).collect::<String>())
+        .collect::<Vec<_>>();
+    let hints = rows
+        .iter()
+        .filter(|r| {
+            r.contains("F7")
+                || r.contains("Ctrl+G")
+                || r.contains("Ctrl+C")
+                || r.contains("F1 help")
+        })
+        .collect::<Vec<_>>();
+    for row in &hints {
+        assert!(!row.trim_end().ends_with('·'), "{row}");
+    }
+    for key in ["F7", "Ctrl+G", "Ctrl+C", "/save", "/export"] {
+        assert!(
+            hints.iter().map(|r| r.matches(key).count()).sum::<usize>() == 1,
+            "duplicate {key}: {hints:?}"
+        );
+    }
+}

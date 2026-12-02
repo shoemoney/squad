@@ -284,16 +284,17 @@ pub fn render_scan_consent(theme: &Theme, area: Rect, buffer: &mut Buffer, estim
         ),
         ratatui::text::Line::from(""),
         ratatui::text::Line::from(vec![
-            ratatui::text::Span::styled("f  ", theme.chrome()),
-            ratatui::text::Span::raw("Check the free models "),
+            ratatui::text::Span::styled("Free scan: $0.00", theme.chrome()),
+            ratatui::text::Span::raw(" (Enter) "),
             ratatui::text::Span::styled("(no charge)", theme.quiet_chrome()),
         ]),
+        ratatui::text::Line::from(""),
         ratatui::text::Line::from(vec![
             ratatui::text::Span::styled("a  ", theme.chrome()),
-            ratatui::text::Span::raw("Check paid models too "),
+            ratatui::text::Span::raw("Optional paid scan "),
             ratatui::text::Span::styled("(billed)", theme.quiet_chrome()),
         ]),
-        ratatui::text::Line::styled(estimate.to_owned(), theme.warning()),
+        ratatui::text::Line::styled(estimate.to_owned(), theme.quiet_chrome()),
         ratatui::text::Line::from(
             "Change it: quit, then run SQUAD_DAILY_MAX_USD=5 squad (sets $5/day).",
         ),

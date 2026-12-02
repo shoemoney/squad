@@ -582,6 +582,7 @@ pub fn latest_contest(session: &crate::session::Session) -> Option<ContestId> {
 pub fn compact_report(text: &str) -> String {
     compact_rows(text)
         .into_iter()
+        .filter(|row| row.text.trim() != ".")
         .map(|row| row.text)
         .collect::<Vec<_>>()
         .join("\n")
@@ -621,7 +622,17 @@ fn compact_rows(text: &str) -> Vec<CompactRow> {
         if line.starts_with("PRD saved to ") || line.starts_with("Saved report: ") {
             visible.push(CompactRow {
                 source,
-                text: line.to_owned(),
+                text: if let Some((prefix, path)) = ["PRD saved to ", "Saved report: "]
+                    .iter()
+                    .find_map(|prefix| line.strip_prefix(prefix).map(|path| (*prefix, path)))
+                {
+                    format!(
+                        "{prefix}{}",
+                        crate::startup::path_line(std::path::Path::new(path), 40)
+                    )
+                } else {
+                    line.to_owned()
+                },
                 redactions: vec![],
             });
             continue;
@@ -821,6 +832,10 @@ pub fn owned_summary(kind: ContestKind, text: &str) -> String {
 
 /// Clip by terminal cells, retaining whole words where possible and marking omission.
 pub fn fit_summary(text: &str, width: usize) -> String {
+    let plain = crate::markdown::plain_summary(text)
+        .replace(" · ## ", " · ")
+        .replace(" · # ", " · ");
+    let text = plain.as_str();
     use unicode_segmentation::UnicodeSegmentation;
     use unicode_width::UnicodeWidthStr;
     if text.width() <= width {
@@ -917,7 +932,9 @@ pub fn result_summary(session: &crate::session::Session, state: &ContestState) -
                                 format!(" · {missing}")
                             }
                         },
-                        v.champion_answer().unwrap_or("Did not answer")
+                        crate::markdown::plain_summary(
+                            v.champion_answer().unwrap_or("Did not answer")
+                        )
                     )
             })
         });

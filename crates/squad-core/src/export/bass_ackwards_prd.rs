@@ -34,8 +34,8 @@ pub fn render_document(
     // The setup goal is model input, including the follow-up ledger. It is not
     // document prose. Keep that machine record in the full contest export.
     let mut out = format!(
-        "# {}\n\n{}\n\n## Overview\n{}\n\n## Requirements\n",
-        d.title, d.overview, d.overview
+        "# {}\n\n## Overview\n{}\n\n## Requirements\n",
+        d.title, d.overview
     );
     for item in &done.items {
         let _ = writeln!(out, "- {}", item.test);
