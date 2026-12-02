@@ -3355,13 +3355,20 @@ impl RoomPort for FakeRoom {
 }
 
 impl Session {
+    fn work_contest_id(&self, work: &WorkStateEvent) -> Option<ContestId> {
+        work.contest_id.or(work.debate_id).or_else(|| {
+            work.case_id
+                .and_then(|id| self.cases.get(&id))
+                .and_then(|case| case.opened.contest_id)
+        })
+    }
     /// Billing can settle after execution ends; it must never imply running work.
     pub fn work_in_flight(&self, id: WorkId) -> bool {
         if let Some((_, work)) = self.work_states.get(&id) {
             if !matches!(work.status, WorkStatus::Queued | WorkStatus::Running) {
                 return false;
             }
-            if let Some(contest) = work.contest_id.or(work.debate_id)
+            if let Some(contest) = self.work_contest_id(work)
                 && self
                     .contest_lifecycle(contest)
                     .is_some_and(|s| s.status.is_terminal())
@@ -3386,7 +3393,7 @@ impl Session {
         let errors: Vec<_> = self
             .work_states
             .values()
-            .filter(|(_, w)| w.contest_id.or(w.debate_id) == Some(id))
+            .filter(|(_, w)| self.work_contest_id(w) == Some(id))
             .filter_map(|(_, w)| w.error.as_ref())
             .collect();
         if errors.iter().any(|e| {
@@ -3433,23 +3440,27 @@ impl Session {
         if let Some(id) = self
             .work_states
             .get(work)
-            .and_then(|(_, w)| w.contest_id.or(w.debate_id))
-            && let Some(round) = self
-                .tournaments
-                .get(&id)
-                .and_then(|t| t.rounds.iter().find(|r| r.number == t.current_round))
-            && let Some(progress) = &round.peer_progress
+            .and_then(|(_, w)| self.work_contest_id(w))
+            && let Some(mut view) = self.tournaments.get(&id).cloned()
         {
-            let count = progress
-                .split(" · ")
-                .nth(1)
-                .unwrap_or(progress)
-                .replace(" ballots received", " in");
-            return Some(format!(
-                "Voting: {count} · this vote {}:{:02}{limit} · /stop cancels",
-                elapsed / 60,
-                elapsed % 60
-            ));
+            crate::widgets::tournament::progress::prepare(&mut view, self, false);
+            if let Some(progress) = view
+                .rounds
+                .iter()
+                .find(|r| r.number == view.current_round)
+                .and_then(|r| r.peer_progress.as_ref())
+            {
+                let count = progress
+                    .split(" · ")
+                    .nth(1)
+                    .unwrap_or(progress)
+                    .replace(" ballots received", " in");
+                return Some(format!(
+                    "Voting: {count} · this vote {}:{:02}{limit} · /stop cancels",
+                    elapsed / 60,
+                    elapsed % 60
+                ));
+            }
         }
         let phase = "";
         let retry = if self.provider_retry.contains_key(work) {

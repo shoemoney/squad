@@ -1,0 +1,24 @@
+ SQUAD · FREE: ernie, super, ultra, lightning, gemma, particle, flint, +2 more
+Free models: no charge
+ernie · FREE     ╭ Start here ─────────────────────────────────────────────────╮
+ready            │ Key and members saved to:                                   │
+super · FREE     │ /tmp/round6-r2-evidence-8owek1fu/case-5/settings.conf       │
+ready            │ Only you can read it                                        │
+ultra · FREE     │ Ask everyone: @all <question>                               │
+ready            │ Ask one: @ernie …                                           │
+lightning · FREE │ Run a contest: type $ to see 19 modes                       │
+ready            │ Ctrl+P commands · F1 help · Ctrl+C quit                     │
+gemma · FREE     │ TIP: @all what's the most underrated Unix command?          │
+ready            ╰─────────────────────────────────────────────────────────────╯
+particle · FREE
+ready
+flint · FREE
+ready
+nano · FREE
+ready
+gemma_26b · FREE
+ready
+Next: Write @all and a question, then press Enter. · F7 details
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

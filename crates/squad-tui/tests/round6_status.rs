@@ -106,3 +106,63 @@ async fn transport_failures_keep_their_cause_after_restore() {
         assert!(recovery.contains(repair));
     }
 }
+
+#[tokio::test]
+async fn voting_row_uses_committed_ballot_counts_and_current_attempt_clock() {
+    use squad_protocol::*;
+    use squad_tui::{
+        session::FakeRoom,
+        widgets::tournament::{Round, TournamentView},
+    };
+    let room = FakeRoom::default();
+    let id = ContestId::new();
+    let work = WorkId::new();
+    room.commit(
+        Actor::System,
+        EnvelopePayload::WorkState(WorkStateEvent {
+            work_id: work,
+            trigger_event_id: EventId::new(),
+            target: Target::Judge,
+            context_id: ContextId("main".into()),
+            attempt: 1,
+            status: WorkStatus::Running,
+            error: None,
+            debate_id: None,
+            case_id: None,
+            contest_id: Some(id),
+        }),
+    );
+    room.commit(
+        Actor::System,
+        EnvelopePayload::SystemNotice(SystemNotice {
+            code: "PROVIDER_LIMITS".parse().unwrap(),
+            text: "each model has up to 2 min".parse().unwrap(),
+            work_id: Some(work),
+            debate_id: None,
+            case_id: None,
+            contest_id: Some(id),
+        }),
+    );
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+    app.session.restore(room.state().await);
+    app.session.tournaments.insert(
+        id,
+        TournamentView {
+            current_round: 1,
+            rounds: vec![Round {
+                number: 1,
+                peer_progress: Some("Peer vote · 3/5 ballots received · awaiting ballot".into()),
+                ..Default::default()
+            }],
+            ..Default::default()
+        },
+    );
+    let line = app
+        .session
+        .provider_wait_hint(std::time::SystemTime::now().into())
+        .unwrap();
+    assert!(
+        line.starts_with("Voting: 3/5 in · this vote 0:00 / 2 min"),
+        "{line}"
+    );
+}

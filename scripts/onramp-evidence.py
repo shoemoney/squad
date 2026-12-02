@@ -105,6 +105,16 @@ class Provider:
                         error, reason = 429, 'Provider returned error'
                     else:
                         time.sleep(65)  # keep siblings active while the exhausted entry is published
+                if self.path.endswith('/chat/completions') and not ping:
+                    if owner.mode in ('cause-401', 'cause-504'):
+                        error = int(owner.mode.split('-')[1])
+                        reason = 'Synthetic authentication failure' if error == 401 else 'Synthetic gateway timeout'
+                    if owner.mode == 'cause-drop':
+                        stamp.update(end=time.monotonic(), status='dropped')
+                        self.connection.shutdown(2)
+                        self.connection.close()
+                        return
+                    if owner.mode == 'slow-votes': time.sleep(2)
                 catalog_request = self.path.startswith('/test-catalog/')
                 stamp['has_authorization'] = bool(self.headers.get('Authorization'))
                 if owner.mode == 'catalog-offline' and catalog_request: error = 503

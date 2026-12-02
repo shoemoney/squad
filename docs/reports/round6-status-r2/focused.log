@@ -1,0 +1,12 @@
+   Compiling squad-tui v0.7.0 (/home/shoemoney/.t3/worktrees/Squad/fix-v0.8.0-round6-8e704ba80e30f435/crates/squad-tui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.30s
+     Running tests/round6_status.rs (/data/cache/targets/round6/debug/deps/round6_status-2ae6fe9aa12cac3c)
+
+running 4 tests
+test readable_quiet_text_never_uses_terminal_dim ... ok
+test voting_row_uses_committed_ballot_counts_and_current_attempt_clock ... ok
+test transport_failures_keep_their_cause_after_restore ... ok
+test status_details_scroll_to_last_wrapped_line_and_back ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+

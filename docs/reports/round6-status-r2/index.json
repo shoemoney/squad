@@ -1,0 +1,688 @@
+[
+  {
+    "case": "voting",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-voting.txt",
+      "80x24-dark-voting.png",
+      "80x24-dark-voting.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "Escape",
+      {
+        "paste": "@ernie @super @ultra $tournament Compare designs @peers"
+      },
+      "Enter"
+    ],
+    "commit": "1fdc22c312499ef066fb757c3dda060a9dccb156",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/round6-r2-evidence-8owek1fu/case-1/home",
+        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-8owek1fu/case-1/home/config",
+        "XDG_DATA_HOME=/tmp/round6-r2-evidence-8owek1fu/case-1/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:41581/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41581/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41581/test-catalog/catalog.json",
+        "/data/cache/targets/round6/debug/squad",
+        "--env-file",
+        "/tmp/round6-r2-evidence-8owek1fu/case-1/settings.conf",
+        "--data-dir",
+        "/tmp/round6-r2-evidence-8owek1fu/case-1/data"
+      ],
+      "working_directory": "/tmp/round6-r2-evidence-8owek1fu/case-1/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "details-top",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-details-top.txt",
+      "80x24-dark-details-top.png",
+      "80x24-dark-details-top.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "Escape",
+      {
+        "paste": "@ernie @super @ultra $tournament Compare designs @peers"
+      },
+      "Enter",
+      "F7"
+    ],
+    "commit": "1fdc22c312499ef066fb757c3dda060a9dccb156",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/round6-r2-evidence-8owek1fu/case-1/home",
+        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-8owek1fu/case-1/home/config",
+        "XDG_DATA_HOME=/tmp/round6-r2-evidence-8owek1fu/case-1/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:41581/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41581/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41581/test-catalog/catalog.json",
+        "/data/cache/targets/round6/debug/squad",
+        "--env-file",
+        "/tmp/round6-r2-evidence-8owek1fu/case-1/settings.conf",
+        "--data-dir",
+        "/tmp/round6-r2-evidence-8owek1fu/case-1/data"
+      ],
+      "working_directory": "/tmp/round6-r2-evidence-8owek1fu/case-1/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "details-end",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-details-end.txt",
+      "80x24-dark-details-end.png",
+      "80x24-dark-details-end.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "Escape",
+      {
+        "paste": "@ernie @super @ultra $tournament Compare designs @peers"
+      },
+      "Enter",
+      "F7",
+      "End"
+    ],
+    "commit": "1fdc22c312499ef066fb757c3dda060a9dccb156",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/round6-r2-evidence-8owek1fu/case-1/home",
+        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-8owek1fu/case-1/home/config",
+        "XDG_DATA_HOME=/tmp/round6-r2-evidence-8owek1fu/case-1/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:41581/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41581/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41581/test-catalog/catalog.json",
+        "/data/cache/targets/round6/debug/squad",
+        "--env-file",
+        "/tmp/round6-r2-evidence-8owek1fu/case-1/settings.conf",
+        "--data-dir",
+        "/tmp/round6-r2-evidence-8owek1fu/case-1/data"
+      ],
+      "working_directory": "/tmp/round6-r2-evidence-8owek1fu/case-1/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "cause-401",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-cause-401.txt",
+      "80x24-dark-cause-401.png",
+      "80x24-dark-cause-401.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "Escape",
+      {
+        "paste": "@ernie @super @ultra $tournament Compare designs @peers"
+      },
+      "Enter"
+    ],
+    "commit": "1fdc22c312499ef066fb757c3dda060a9dccb156",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/round6-r2-evidence-8owek1fu/case-2/home",
+        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-8owek1fu/case-2/home/config",
+        "XDG_DATA_HOME=/tmp/round6-r2-evidence-8owek1fu/case-2/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:41581/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41581/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41581/test-catalog/catalog.json",
+        "/data/cache/targets/round6/debug/squad",
+        "--env-file",
+        "/tmp/round6-r2-evidence-8owek1fu/case-2/settings.conf",
+        "--data-dir",
+        "/tmp/round6-r2-evidence-8owek1fu/case-2/data"
+      ],
+      "working_directory": "/tmp/round6-r2-evidence-8owek1fu/case-2/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "cause-504",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-cause-504.txt",
+      "80x24-dark-cause-504.png",
+      "80x24-dark-cause-504.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "Escape",
+      {
+        "paste": "@ernie @super @ultra $tournament Compare designs @peers"
+      },
+      "Enter"
+    ],
+    "commit": "1fdc22c312499ef066fb757c3dda060a9dccb156",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/round6-r2-evidence-8owek1fu/case-3/home",
+        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-8owek1fu/case-3/home/config",
+        "XDG_DATA_HOME=/tmp/round6-r2-evidence-8owek1fu/case-3/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:41581/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41581/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41581/test-catalog/catalog.json",
+        "/data/cache/targets/round6/debug/squad",
+        "--env-file",
+        "/tmp/round6-r2-evidence-8owek1fu/case-3/settings.conf",
+        "--data-dir",
+        "/tmp/round6-r2-evidence-8owek1fu/case-3/data"
+      ],
+      "working_directory": "/tmp/round6-r2-evidence-8owek1fu/case-3/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "cause-drop",
+    "size": "80x24",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-dark-cause-drop.txt",
+      "80x24-dark-cause-drop.png",
+      "80x24-dark-cause-drop.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "Escape",
+      {
+        "paste": "@ernie @super @ultra $tournament Compare designs @peers"
+      },
+      "Enter"
+    ],
+    "commit": "1fdc22c312499ef066fb757c3dda060a9dccb156",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/round6-r2-evidence-8owek1fu/case-4/home",
+        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-8owek1fu/case-4/home/config",
+        "XDG_DATA_HOME=/tmp/round6-r2-evidence-8owek1fu/case-4/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:41581/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41581/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41581/test-catalog/catalog.json",
+        "/data/cache/targets/round6/debug/squad",
+        "--env-file",
+        "/tmp/round6-r2-evidence-8owek1fu/case-4/settings.conf",
+        "--data-dir",
+        "/tmp/round6-r2-evidence-8owek1fu/case-4/data"
+      ],
+      "working_directory": "/tmp/round6-r2-evidence-8owek1fu/case-4/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "mono-quiet",
+    "size": "80x24",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "80x24-mono-mono-quiet.txt",
+      "80x24-mono-mono-quiet.png",
+      "80x24-mono-mono-quiet.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "Escape"
+    ],
+    "commit": "1fdc22c312499ef066fb757c3dda060a9dccb156",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/round6-r2-evidence-8owek1fu/case-5/home",
+        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-8owek1fu/case-5/home/config",
+        "XDG_DATA_HOME=/tmp/round6-r2-evidence-8owek1fu/case-5/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:41581/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41581/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41581/test-catalog/catalog.json",
+        "NO_COLOR=1",
+        "/data/cache/targets/round6/debug/squad",
+        "--env-file",
+        "/tmp/round6-r2-evidence-8owek1fu/case-5/settings.conf",
+        "--data-dir",
+        "/tmp/round6-r2-evidence-8owek1fu/case-5/data"
+      ],
+      "working_directory": "/tmp/round6-r2-evidence-8owek1fu/case-5/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "voting",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-voting.txt",
+      "140x42-dark-voting.png",
+      "140x42-dark-voting.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "Escape",
+      {
+        "paste": "@ernie @super @ultra $tournament Compare designs @peers"
+      },
+      "Enter"
+    ],
+    "commit": "1fdc22c312499ef066fb757c3dda060a9dccb156",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/round6-r2-evidence-8owek1fu/case-6/home",
+        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-8owek1fu/case-6/home/config",
+        "XDG_DATA_HOME=/tmp/round6-r2-evidence-8owek1fu/case-6/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:41581/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41581/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41581/test-catalog/catalog.json",
+        "/data/cache/targets/round6/debug/squad",
+        "--env-file",
+        "/tmp/round6-r2-evidence-8owek1fu/case-6/settings.conf",
+        "--data-dir",
+        "/tmp/round6-r2-evidence-8owek1fu/case-6/data"
+      ],
+      "working_directory": "/tmp/round6-r2-evidence-8owek1fu/case-6/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "details-top",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-details-top.txt",
+      "140x42-dark-details-top.png",
+      "140x42-dark-details-top.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "Escape",
+      {
+        "paste": "@ernie @super @ultra $tournament Compare designs @peers"
+      },
+      "Enter",
+      "F7"
+    ],
+    "commit": "1fdc22c312499ef066fb757c3dda060a9dccb156",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/round6-r2-evidence-8owek1fu/case-6/home",
+        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-8owek1fu/case-6/home/config",
+        "XDG_DATA_HOME=/tmp/round6-r2-evidence-8owek1fu/case-6/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:41581/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41581/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41581/test-catalog/catalog.json",
+        "/data/cache/targets/round6/debug/squad",
+        "--env-file",
+        "/tmp/round6-r2-evidence-8owek1fu/case-6/settings.conf",
+        "--data-dir",
+        "/tmp/round6-r2-evidence-8owek1fu/case-6/data"
+      ],
+      "working_directory": "/tmp/round6-r2-evidence-8owek1fu/case-6/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "details-end",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-details-end.txt",
+      "140x42-dark-details-end.png",
+      "140x42-dark-details-end.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "Escape",
+      {
+        "paste": "@ernie @super @ultra $tournament Compare designs @peers"
+      },
+      "Enter",
+      "F7",
+      "End"
+    ],
+    "commit": "1fdc22c312499ef066fb757c3dda060a9dccb156",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/round6-r2-evidence-8owek1fu/case-6/home",
+        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-8owek1fu/case-6/home/config",
+        "XDG_DATA_HOME=/tmp/round6-r2-evidence-8owek1fu/case-6/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:41581/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41581/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41581/test-catalog/catalog.json",
+        "/data/cache/targets/round6/debug/squad",
+        "--env-file",
+        "/tmp/round6-r2-evidence-8owek1fu/case-6/settings.conf",
+        "--data-dir",
+        "/tmp/round6-r2-evidence-8owek1fu/case-6/data"
+      ],
+      "working_directory": "/tmp/round6-r2-evidence-8owek1fu/case-6/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "cause-401",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-cause-401.txt",
+      "140x42-dark-cause-401.png",
+      "140x42-dark-cause-401.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "Escape",
+      {
+        "paste": "@ernie @super @ultra $tournament Compare designs @peers"
+      },
+      "Enter"
+    ],
+    "commit": "1fdc22c312499ef066fb757c3dda060a9dccb156",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/round6-r2-evidence-8owek1fu/case-7/home",
+        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-8owek1fu/case-7/home/config",
+        "XDG_DATA_HOME=/tmp/round6-r2-evidence-8owek1fu/case-7/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:41581/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41581/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41581/test-catalog/catalog.json",
+        "/data/cache/targets/round6/debug/squad",
+        "--env-file",
+        "/tmp/round6-r2-evidence-8owek1fu/case-7/settings.conf",
+        "--data-dir",
+        "/tmp/round6-r2-evidence-8owek1fu/case-7/data"
+      ],
+      "working_directory": "/tmp/round6-r2-evidence-8owek1fu/case-7/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "cause-504",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-cause-504.txt",
+      "140x42-dark-cause-504.png",
+      "140x42-dark-cause-504.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "Escape",
+      {
+        "paste": "@ernie @super @ultra $tournament Compare designs @peers"
+      },
+      "Enter"
+    ],
+    "commit": "1fdc22c312499ef066fb757c3dda060a9dccb156",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/round6-r2-evidence-8owek1fu/case-8/home",
+        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-8owek1fu/case-8/home/config",
+        "XDG_DATA_HOME=/tmp/round6-r2-evidence-8owek1fu/case-8/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:41581/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41581/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41581/test-catalog/catalog.json",
+        "/data/cache/targets/round6/debug/squad",
+        "--env-file",
+        "/tmp/round6-r2-evidence-8owek1fu/case-8/settings.conf",
+        "--data-dir",
+        "/tmp/round6-r2-evidence-8owek1fu/case-8/data"
+      ],
+      "working_directory": "/tmp/round6-r2-evidence-8owek1fu/case-8/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "cause-drop",
+    "size": "140x42",
+    "theme": "dark",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-dark-cause-drop.txt",
+      "140x42-dark-cause-drop.png",
+      "140x42-dark-cause-drop.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "Escape",
+      {
+        "paste": "@ernie @super @ultra $tournament Compare designs @peers"
+      },
+      "Enter"
+    ],
+    "commit": "1fdc22c312499ef066fb757c3dda060a9dccb156",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/round6-r2-evidence-8owek1fu/case-9/home",
+        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-8owek1fu/case-9/home/config",
+        "XDG_DATA_HOME=/tmp/round6-r2-evidence-8owek1fu/case-9/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=dark",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:41581/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41581/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41581/test-catalog/catalog.json",
+        "/data/cache/targets/round6/debug/squad",
+        "--env-file",
+        "/tmp/round6-r2-evidence-8owek1fu/case-9/settings.conf",
+        "--data-dir",
+        "/tmp/round6-r2-evidence-8owek1fu/case-9/data"
+      ],
+      "working_directory": "/tmp/round6-r2-evidence-8owek1fu/case-9/home",
+      "fixture": "free"
+    }
+  },
+  {
+    "case": "mono-quiet",
+    "size": "140x42",
+    "theme": "mono",
+    "status": "REACHED",
+    "reason": "",
+    "files": [
+      "140x42-mono-mono-quiet.txt",
+      "140x42-mono-mono-quiet.png",
+      "140x42-mono-mono-quiet.ansi"
+    ],
+    "keys": [
+      {
+        "paste": "<SYNTHETIC_KEY>"
+      },
+      "Enter",
+      "Enter",
+      "Escape"
+    ],
+    "commit": "1fdc22c312499ef066fb757c3dda060a9dccb156",
+    "launch": {
+      "argv": [
+        "env",
+        "-i",
+        "PATH=/usr/local/bin:/usr/bin:/bin",
+        "HOME=/tmp/round6-r2-evidence-8owek1fu/case-10/home",
+        "XDG_CONFIG_HOME=/tmp/round6-r2-evidence-8owek1fu/case-10/home/config",
+        "XDG_DATA_HOME=/tmp/round6-r2-evidence-8owek1fu/case-10/home/data",
+        "TERM=xterm-256color",
+        "LANG=C.UTF-8",
+        "COLORTERM=truecolor",
+        "SQUAD_THEME=mono",
+        "OPENROUTER_BASE_URL=http://127.0.0.1:41581/api/v1/",
+        "SQUAD_TEST_CATALOG_MODELS_URL=http://127.0.0.1:41581/test-catalog/models",
+        "SQUAD_TEST_CATALOG_HINTS_URL=http://127.0.0.1:41581/test-catalog/catalog.json",
+        "NO_COLOR=1",
+        "/data/cache/targets/round6/debug/squad",
+        "--env-file",
+        "/tmp/round6-r2-evidence-8owek1fu/case-10/settings.conf",
+        "--data-dir",
+        "/tmp/round6-r2-evidence-8owek1fu/case-10/data"
+      ],
+      "working_directory": "/tmp/round6-r2-evidence-8owek1fu/case-10/home",
+      "fixture": "free"
+    }
+  }
+]
