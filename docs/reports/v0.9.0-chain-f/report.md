@@ -16,7 +16,7 @@ The new paid fixture also reproduced a second confirmation after accepting a com
 
 ## Verification
 
-Focused checks pass: 16 Nancy workflows; five recovery tests covering a 192-configuration menu sweep, large paid ledger, 64K judge and same-class room replacement; the paid-resume regression including cancelled scans and paid judge preservation; 15 context-recovery and 45 result-menu tests; both free and paid Enter-only chaos PTYs; and the UTF-8/whole-material summary bound test. The final workspace gate is pending. Baseline regressions reproduced the disabled PRD summary/Back default and paid resume replacing one saved member with seven launch defaults. The corrected Nancy fixture separately verifies the before/after paid replacement path, completed-critique retention and bounded all-author exhaustion.
+Focused checks pass: 16 Nancy workflows; five recovery tests covering a 192-configuration menu sweep, large paid ledger, 64K judge and same-class room replacement; the paid-resume regression including cancelled scans and paid judge preservation; 15 context-recovery and 45 result-menu tests; both free and paid Enter-only chaos PTYs; and the UTF-8/whole-material summary bound test. The pinned workspace gate and final focused repair results are recorded below. Baseline regressions reproduced the disabled PRD summary/Back default and paid resume replacing one saved member with seven launch defaults. The corrected Nancy fixture separately verifies the before/after paid replacement path, completed-critique retention and bounded all-author exhaustion.
 
 
 ## Pinned workspace gate receipt
@@ -26,3 +26,12 @@ Launched from clean source `ab7c4297` after merging integration `da4339c2`, usin
 Both free and paid Enter-only chaos tests passed in that sweep. Failures exposed the omitted new scenario in the exact fixture-name assertion, a fresh-setup/provisional-roster restore boundary, fixed peer-voter and Tune executor eligibility, and legacy exhaustion/replay fixtures or counters that paid model failover now reaches. Repairs retain semantic, per-work retry, context, reservation and spending assertions. Scoped repairs were made after the failed harnesses while the remaining sweep continued; this receipt is not a final-repair-head gate.
 
 Per integrator coordination, no second full gate or unrelated integration refresh will run in this worker. Already-queued focused checks verify the repairs; the parent owns the final merged-union gate and CI.
+
+
+## Final repair verification and handoff
+
+At code head `15e70aa7`, formatting and workspace Clippy with warnings denied pass. The four queued repair batches pass **125 tests / zero failures**: 15 wizard/list/paid-scan checks, 46 Survey/Tournament tests, 13 Tune workflows plus three shared failover invariants, and 48 paid Census/context-fit/Crosscheck/Grill tests. Existing peer/quorum and Tune workflow assertions remain intact. Census/Crosscheck/Grill remain priced fixtures with exact bounded replacement counts. Maximum-entry replay coverage still asserts 28 entries, four replays, and all frozen input/cost-share bounds.
+
+Tune's comparison executor is fixed by the admitted experiment and cannot be replaced by a different model; shared coverage checks the unchanged assignment and absence of replacement work for each failure class. Peer ballots similarly keep their original voter. Failure fixtures for replaceable judges now attach to their logical stage or replay, so a valid alternate cannot accidentally bypass an exhaustion test.
+
+Receipts: `validation/repairs-result.json` and the four repair log archives. No real provider calls, force pushes, main pushes or tags. The dedicated **158 GiB** `/data/cache/targets/chain-f` cache is removed after verification. No additional full sweep or unrelated integration refresh was run after the parent assigned final merged-union gate/CI ownership. This branch is ready for that integration; a green final merged-union gate is not claimed.
