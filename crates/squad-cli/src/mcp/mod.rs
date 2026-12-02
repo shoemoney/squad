@@ -1,11 +1,12 @@
 //! Built-in MCP adapter. The core room owns execution, persistence and billing.
 pub mod backend;
 pub mod http;
+mod tasks;
 pub mod types;
 use rmcp::{
     model::*,
     service::{RequestContext, RoleServer},
-    task_manager::{TaskExit, TaskManager, TaskOptions},
+    task_manager::TaskExit,
 };
 
 use backend::{Backend, BackendError};
@@ -24,7 +25,7 @@ use types::{AskArgs, ConfirmArgs, RunArgs, StartArgs};
 #[derive(Clone)]
 pub struct SquadMcp {
     backend: Arc<Backend>,
-    tasks: TaskManager,
+    tasks: Arc<tasks::Tasks>,
     tool_router: ToolRouter<Self>,
 }
 
@@ -66,8 +67,16 @@ impl SquadMcp {
         backend.disable_startup_pings();
         Self {
             backend,
-            tasks: TaskManager::new(),
+            tasks: Arc::default(),
             tool_router: Self::tool_router(),
+        }
+    }
+
+    /// HTTP calls this once per transport session; clones within that session share tasks.
+    pub fn new_session(&self) -> Self {
+        Self {
+            tasks: Arc::default(),
+            ..self.clone()
         }
     }
 
@@ -321,7 +330,7 @@ impl ServerHandler for SquadMcp {
                 return Ok(CallToolResponse::Complete(self.backend.redact_result(CallToolResult::structured_error(json!({
                     "code":"INVALID_COMMAND", "message":format!("Invalid review arguments (0 calls started): {error}"), "fix":"Use the documented fields and types, with exactly one subject or path.",
                     "options":[
-                        {"label":"Retry with literal plan text", "selected":true,"call":{"name":request.name,"arguments":{"subject":"Paste the plan to review here"}}},
+                        {"label":"Retry with literal plan text", "selected":true,"description":"Uses verified free models only; paid work costs up to a newly chosen ceiling and needs max_usd.","call":{"name":request.name,"arguments":{"subject":"Paste the plan to review here"}}},
                         {"label":"Inspect roster and prices","call":{"name":"squad_roster","arguments":{}}},
                         {"label":"Stop here","action":"Return to caller"}
                     ]
@@ -334,37 +343,34 @@ impl ServerHandler for SquadMcp {
                 .is_some_and(|c| c.supports_tasks())
         {
             let server = self.clone();
-            let task = self.tasks.spawn(
-                TaskOptions::new().with_poll_interval_ms(250),
-                move |task_ctx| {
-                    Box::pin(async move {
-                        let mut ctx = context;
-                        // The creating RPC ends immediately; its request token then closes. Tasks have their own lifetime.
-                        ctx.ct = tokio_util::sync::CancellationToken::new();
-                        let cancellation = ctx.ct.clone();
-                        let future = async {
-                            let tcc = rmcp::handler::server::tool::ToolCallContext::new(
-                                &server, request, ctx,
-                            );
-                            server.tool_router.call(tcc).await
-                        };
-                        tokio::pin!(future);
-                        let response = tokio::select! {
-                            response = &mut future => response,
-                            () = task_ctx.cancelled() => {
-                                cancellation.cancel();
-                                let _ = future.await;
-                                return Err(TaskExit::Cancelled);
-                            }
+            let task = self.tasks.spawn(move |task_ctx| {
+                Box::pin(async move {
+                    let mut ctx = context;
+                    // The creating RPC ends immediately; its request token then closes. Tasks have their own lifetime.
+                    ctx.ct = tokio_util::sync::CancellationToken::new();
+                    let cancellation = ctx.ct.clone();
+                    let future = async {
+                        let tcc = rmcp::handler::server::tool::ToolCallContext::new(
+                            &server, request, ctx,
+                        );
+                        server.tool_router.call(tcc).await
+                    };
+                    tokio::pin!(future);
+                    let response = tokio::select! {
+                        response = &mut future => response,
+                        () = task_ctx.cancelled() => {
+                            cancellation.cancel();
+                            let _ = future.await;
+                            return Err(TaskExit::Cancelled);
                         }
-                        .map_err(|_| TaskExit::Cancelled)?;
-                        match response {
-                            CallToolResponse::Complete(r) => Ok(r),
-                            _ => Err(TaskExit::Cancelled),
-                        }
-                    })
-                },
-            );
+                    }
+                    .map_err(|_| TaskExit::Cancelled)?;
+                    match response {
+                        CallToolResponse::Complete(r) => Ok(r),
+                        _ => Err(TaskExit::Cancelled),
+                    }
+                })
+            })?;
             return Ok(CallToolResponse::Task(CreateTaskResult::new(task)));
         }
         let tcc = rmcp::handler::server::tool::ToolCallContext::new(self, request, context);

@@ -146,7 +146,7 @@ fn authenticated_router(
         .with_allowed_origins([endpoint.origin.clone()])
         .with_max_request_body_bytes(MAX_REQUEST_BYTES);
     let service: StreamableHttpService<_, LocalSessionManager> =
-        StreamableHttpService::new(move || Ok(server.clone()), Arc::default(), config);
+        StreamableHttpService::new(move || Ok(server.new_session()), Arc::default(), config);
     let mcp = Router::new()
         .route_service(MCP_PATH, service)
         .route_layer(middleware::from_fn_with_state(Arc::new(auth), authorize));

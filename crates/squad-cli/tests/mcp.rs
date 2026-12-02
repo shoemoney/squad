@@ -66,7 +66,49 @@ fn initialized() -> Value {
     json!({"jsonrpc": "2.0", "method": "notifications/initialized"})
 }
 
+fn assert_suggestions_need_fresh_authorization(value: &Value) {
+    match value {
+        Value::Object(object) => {
+            if let Some(call) = object.get("call") {
+                assert!(
+                    call["arguments"].get("max_usd").is_none(),
+                    "Suggestion reuses spend approval: {call}"
+                );
+                if call["name"].as_str().is_some_and(|name| {
+                    [
+                        "squad_negative_nancy",
+                        "squad_grill",
+                        "squad_blow_it_up",
+                        "squad_forge",
+                        "squad_tournament",
+                    ]
+                    .contains(&name)
+                }) {
+                    let description = object["description"]
+                        .as_str()
+                        .expect("spending suggestion needs description");
+                    assert!(
+                        description.to_lowercase().contains("costs up to"),
+                        "{description}"
+                    );
+                    assert!(description.contains("needs max_usd"), "{description}");
+                }
+            }
+            for child in object.values() {
+                assert_suggestions_need_fresh_authorization(child);
+            }
+        }
+        Value::Array(array) => {
+            for child in array {
+                assert_suggestions_need_fresh_authorization(child);
+            }
+        }
+        _ => {}
+    }
+}
+
 fn rpc_result(message: Value, id: u64) -> Value {
+    assert_suggestions_need_fresh_authorization(&message);
     assert_eq!(message["jsonrpc"], "2.0", "{message}");
     assert_eq!(message["id"], id, "{message}");
     message
@@ -1375,6 +1417,7 @@ fn offline_squad(root: &Path, provider: &offline::OfflineServer) -> Command {
         ])
         .current_dir(root)
         .args(["--env-file", "/dev/null", "--data-dir", "room", "mcp"])
+        .args(["--allow-path", "."])
         .kill_on_drop(true);
     cmd
 }
@@ -2005,4 +2048,254 @@ async fn dead_end_direct_mcp_tools_offer_recovery_without_provider_calls() {
     }
     assert!(provider.chat_bodies().is_empty());
     session.finish().await;
+}
+
+#[tokio::test]
+async fn modes_max_usd_covers_all_rounds_and_repairs_before_dispatch() {
+    for (tool, rounds) in [("squad_negative_nancy", 5), ("squad_grill", 10)] {
+        let root = tempfile::tempdir().unwrap();
+        let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+        let mut session = StdioMcp::start(&mut offline_squad(root.path(), &provider)).await;
+        let first = session
+            .tool(tool, json!({"subject":"Plan", "rounds":1, "max_usd":100}))
+            .await;
+        let bound = first["worst_case_usd"].as_f64().unwrap();
+        assert!(bound > 0., "fixture must charge positive prices: {first}");
+        let session_dir = squad_cli::sessions::select(&root.path().join("room"), Some(""), false)
+            .unwrap()
+            .data_dir;
+        let db = rusqlite::Connection::open(session_dir.join("squad.db")).unwrap();
+        let plan: String = db
+            .query_row(
+                "SELECT plan_json FROM contests WHERE contest_id=?",
+                [first["contest_id"].as_str().unwrap()],
+                |row| row.get(0),
+            )
+            .unwrap();
+        let plan: Value = serde_json::from_str(&plan).unwrap();
+        let first_pass = plan["estimate"]["estimatedUsd"].as_f64().unwrap();
+        assert!(
+            first_pass < bound * 0.75,
+            "repair refusal must fit the first pass, but not every permitted attempt: {plan}"
+        );
+        let calls = provider.chat_bodies().len();
+        for (rounds, ceiling) in [(rounds, bound), (1, bound * 0.75)] {
+            let refusal = session
+                .tool_error(
+                    tool,
+                    json!({"subject":"Plan", "rounds":rounds, "max_usd":ceiling}),
+                )
+                .await;
+            assert_eq!(refusal["code"], "DAILY_MAX_REACHED", "{refusal}");
+            assert!(
+                refusal["message"]
+                    .as_str()
+                    .unwrap()
+                    .contains("0 provider calls started"),
+                "{refusal}"
+            );
+            assert_eq!(
+                provider.chat_bodies().len(),
+                calls,
+                "rounds and repair allowance must fit before dispatch"
+            );
+        }
+        session.finish().await;
+    }
+}
+
+#[tokio::test]
+async fn modes_file_text_redacts_provider_credential_before_prompting() {
+    let root = tempfile::tempdir().unwrap();
+    let provider = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+    std::fs::write(
+        root.path().join("plan.md"),
+        "Plan includes fixture-key and Bearer fixture-key for testing",
+    )
+    .unwrap();
+    let mut session = StdioMcp::start(&mut offline_squad(root.path(), &provider)).await;
+    session
+        .tool(
+            "squad_negative_nancy",
+            json!({"path":"plan.md", "rounds":1, "max_usd":100}),
+        )
+        .await;
+    let bodies = provider.chat_bodies();
+    assert!(!bodies.is_empty());
+    assert!(
+        bodies
+            .iter()
+            .all(|body| !body.to_string().contains("fixture-key"))
+    );
+    assert!(
+        bodies
+            .iter()
+            .any(|body| body.to_string().contains("[REDACTED]"))
+    );
+    session.finish().await;
+}
+
+#[tokio::test]
+async fn modes_failed_contest_labels_result_and_report_with_terminal_reason() {
+    for (scenario, expected, finding_status) in [
+        ("attack-unusable", "FAILED", "failed"),
+        ("attack-unruled", "PARTIAL", "partial"),
+    ] {
+        let root = tempfile::tempdir().unwrap();
+        let provider = offline::OfflineServer::start(scenario, 0, 0).await.unwrap();
+        let mut session = StdioMcp::start(&mut offline_squad(root.path(), &provider)).await;
+        let result = session
+            .tool("squad_blow_it_up", json!({"subject":"Plan", "max_usd":100}))
+            .await;
+        assert_eq!(result["status"], expected, "{result}");
+        let reason = result["terminal_reason"].as_str().unwrap();
+        assert!(!reason.is_empty());
+        assert!(result["summary"].as_str().unwrap().contains(reason));
+        if expected == "PARTIAL" {
+            assert!(!result["findings"].as_array().unwrap().is_empty());
+        }
+        for finding in result["findings"].as_array().unwrap() {
+            assert_eq!(finding["status"], finding_status);
+        }
+        let markdown = std::fs::read_to_string(result["report_path"].as_str().unwrap()).unwrap();
+        assert!(
+            markdown.starts_with(&format!("# Contest {finding_status}:")),
+            "{markdown}"
+        );
+        assert!(!markdown.contains("WHAT SURVIVED"));
+        assert!(markdown.contains(reason));
+        session.finish().await;
+    }
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn modes_http_tasks_are_bound_to_the_creating_session() {
+    use std::os::unix::fs::PermissionsExt;
+    let root = tempfile::tempdir().unwrap();
+    let provider = offline::OfflineServer::start("happy", 0, 100)
+        .await
+        .unwrap();
+    let token = "task-isolation-test-0123456789abcdef";
+    let token_path = root.path().join("token");
+    std::fs::write(&token_path, token).unwrap();
+    std::fs::set_permissions(&token_path, std::fs::Permissions::from_mode(0o600)).unwrap();
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = listener.local_addr().unwrap();
+    drop(listener);
+    let mut child = offline_squad(root.path(), &provider)
+        .args(["--http", &addr.to_string(), "--token-file"])
+        .arg(token_path)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::inherit())
+        .spawn()
+        .unwrap();
+    let client = reqwest::Client::builder().no_proxy().build().unwrap();
+    let endpoint = format!("http://{addr}/mcp");
+    let post = || {
+        client
+            .post(&endpoint)
+            .bearer_auth(token)
+            .header("Accept", "application/json, text/event-stream")
+    };
+    let mut init = initialize_params();
+    init["capabilities"] = json!({"extensions":{"io.modelcontextprotocol/tasks":{}}});
+    let mut sessions = vec![];
+    for _ in 0..2 {
+        let response =
+            squad_test_support::timeout(Duration::from_secs(10), "HTTP session startup", async {
+                loop {
+                    match post()
+                        .json(&request(1, "initialize", init.clone()))
+                        .send()
+                        .await
+                    {
+                        Ok(response) => break response,
+                        Err(error) if error.is_connect() => sleep(Duration::from_millis(20)).await,
+                        Err(error) => panic!("{error}"),
+                    }
+                }
+            })
+            .await
+            .unwrap();
+        let id = response.headers()["Mcp-Session-Id"].clone();
+        check_initialize(&rpc_result(http_message(response).await, 1));
+        assert_eq!(
+            post()
+                .header("Mcp-Session-Id", id.clone())
+                .header("MCP-Protocol-Version", PROTOCOL_VERSION)
+                .json(&initialized())
+                .send()
+                .await
+                .unwrap()
+                .status(),
+            202
+        );
+        sessions.push(id);
+    }
+    let session_post = |index: usize| {
+        post()
+            .header("Mcp-Session-Id", sessions[index].clone())
+            .header("MCP-Protocol-Version", PROTOCOL_VERSION)
+    };
+    let response = session_post(0)
+        .json(&request(
+            2,
+            "tools/call",
+            mode_call(
+                "squad_negative_nancy",
+                json!({"subject":"Plan", "rounds":1,"max_usd":100}),
+            ),
+        ))
+        .send()
+        .await
+        .unwrap();
+    let task = rpc_result(http_message(response).await, 2);
+    assert_eq!(task["resultType"], "task", "{task}");
+    let task_id = task["taskId"].clone();
+    // Even clients sharing the HTTP bearer cannot inspect, cancel or update another session's task.
+    for (method, params) in [
+        ("tasks/get", json!({"taskId":task_id})),
+        ("tasks/cancel", json!({"taskId":task_id})),
+        (
+            "tasks/update",
+            json!({"taskId":task_id,"inputResponses":{}}),
+        ),
+    ] {
+        let response = session_post(1)
+            .json(&request(3, method, params))
+            .send()
+            .await
+            .unwrap();
+        let error = http_message(response).await;
+        assert_eq!(error["error"]["code"], -32602, "{method}: {error}");
+    }
+    let result =
+        squad_test_support::timeout(Duration::from_secs(20), "owner task completes", async {
+            loop {
+                let response = session_post(0)
+                    .json(&request(4, "tasks/get", json!({"taskId":task_id})))
+                    .send()
+                    .await
+                    .unwrap();
+                let task = rpc_result(http_message(response).await, 4);
+                if task["status"] == "completed" {
+                    break task["result"].clone();
+                }
+                assert_eq!(task["status"], "working", "{task}");
+                sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .unwrap();
+    assert_review(root.path(), &result);
+    let response = session_post(1)
+        .json(&request(5, "tasks/get", json!({"taskId":task_id})))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(http_message(response).await["error"]["code"], -32602);
+    child.kill().await.unwrap();
+    child.wait().await.unwrap();
 }
