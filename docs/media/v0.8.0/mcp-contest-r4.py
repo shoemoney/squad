@@ -32,11 +32,17 @@ def call(i,method,params):
    with open('mcp-progress.jsonl','a') as transcript: transcript.write(json.dumps(msg)+'\n')
    # Show round/reply events; omit repetitive per-model deadline boilerplate.
    if value.startswith('each model'): continue
-   # One actual event per round: fewer lines, no slowed or buffered playback.
+   # Keep actual stage-start wording on both the rehearsal and polish-f build.
    import re
-   stage=re.search(r'round\s+(\d+)',value,re.I)
-   if not stage or stage.group(1)=='0' or stage.group(1) in shown_rounds: continue
-   shown_rounds.add(stage.group(1))
+   if value.startswith('Stage started:'):
+    if not any(word in value.lower() for word in ['attack','revision']): continue
+    stage=value.split('. Cancel with')[0]
+   else:
+    match=re.search(r'round\s+(\d+)',value,re.I)
+    if not match or match.group(1)=='0': continue
+    stage=match.group(1)
+   if stage in shown_rounds: continue
+   shown_rounds.add(stage)
    value=value.split('. Cancel with')[0]
    print(textwrap.fill('progress: '+value,44,subsequent_indent='  '),flush=True)
   if msg.get('id')==i:

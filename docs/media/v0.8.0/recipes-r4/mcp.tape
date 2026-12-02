@@ -27,6 +27,8 @@ Wait+Screen@20s /progress:/
 Sleep 200ms
 Screenshot {{EVIDENCE}}/mcp/steps/progress.png
 Sleep 1200ms
+Wait+Screen@20s /progress: (Round started: Round 2|Stage started: Attack 2)/
+Sleep 1200ms
 Sleep 200ms
 Screenshot {{EVIDENCE}}/mcp/marks/wait-start.png
 Wait+Screen@40s /RESULT COMPLETE/
