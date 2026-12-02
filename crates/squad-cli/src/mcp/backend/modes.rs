@@ -516,13 +516,13 @@ impl Backend {
             if disconnected() {
                 return Err(BackendError::new(
                     ErrorCode::NOT_READY,
-                    "Cancelled before dispatch; 0 provider calls started.",
+                    "Cancelled before admission; 0 calls started.",
                 ));
             }
             return Err(BackendError::new(
                 ErrorCode::DAILY_MAX_REACHED,
                 format!(
-                    "Bounded cost {bound:.6} USD exceeds authorized max_usd {:.6} USD. 0 provider calls started.",
+                    "Bounded cost {bound:.6} USD exceeds authorized max_usd {:.6} USD, or call was cancelled. 0 provider calls started.",
                     args.max_usd.unwrap_or(0.)
                 ),
             ));

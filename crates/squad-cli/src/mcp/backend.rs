@@ -508,9 +508,7 @@ impl Backend {
         self.mode_workers.close();
         tokio::time::timeout(std::time::Duration::from_secs(5), self.mode_workers.wait())
             .await
-            .map_err(|_| {
-                BackendError::new(ErrorCode::UNAVAILABLE, "Timed out stopping MCP contests.")
-            })?;
+            .map_err(|_| BackendError::new(ErrorCode::UNAVAILABLE, "MCP shutdown timed out"))?;
         let mut slot = self.room.lock().await;
         if let RoomSlot::Open(room) = std::mem::replace(&mut *slot, RoomSlot::Closed) {
             RoomApi::shutdown(room.as_ref())

@@ -276,7 +276,10 @@ impl SquadMcp {
         description = "Read Squad's configured roster, resolved models and current daily budget. Uses the same configured room as Squad.",
         annotations(read_only_hint = true, idempotent_hint = true)
     )]
-    async fn squad_roster(&self) -> CallToolResult {
+    async fn squad_roster(
+        &self,
+        Parameters(_args): Parameters<types::EmptyArgs>,
+    ) -> CallToolResult {
         self.result(self.backend.roster().await).await
     }
 
@@ -357,7 +360,10 @@ impl SquadMcp {
         description = "List durable question and tournament run IDs and compact progress from the configured room, including runs recovered after a server restart.",
         annotations(read_only_hint = true, idempotent_hint = true)
     )]
-    async fn squad_contests_list(&self) -> CallToolResult {
+    async fn squad_contests_list(
+        &self,
+        Parameters(_args): Parameters<types::EmptyArgs>,
+    ) -> CallToolResult {
         self.result(self.backend.list_runs().await).await
     }
 }
@@ -369,18 +375,6 @@ impl ServerHandler for SquadMcp {
         request: CallToolRequestParams,
         context: RequestContext<RoleServer>,
     ) -> Result<CallToolResponse, rmcp::ErrorData> {
-        if matches!(
-            request.name.as_ref(),
-            "squad_roster" | "squad_contests_list"
-        ) && request
-            .arguments
-            .as_ref()
-            .is_some_and(|args| !args.is_empty())
-        {
-            return Ok(CallToolResult::structured_error(json!({
-                "code":"INVALID_COMMAND", "message":"This tool takes no arguments.", "fix":"Call it with an empty arguments object."
-            })).into());
-        }
         let is_mode = matches!(
             request.name.as_ref(),
             "squad_negative_nancy"

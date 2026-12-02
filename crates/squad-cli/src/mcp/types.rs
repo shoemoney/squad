@@ -1,6 +1,10 @@
 use rmcp::schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+#[derive(Clone, Debug, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct EmptyArgs {}
+
 /// Legacy run tools return different objects as a run changes phase. Direct
 /// reviews have a stable envelope; mode-specific evidence remains extensible.
 pub fn output_schema(direct: bool) -> serde_json::Map<String, serde_json::Value> {

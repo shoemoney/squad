@@ -229,331 +229,337 @@
   },
   {
     "key": "mcp/backend/01f79811b38d46bc",
-    "state": "mcp/backend/126",
+    "state": "mcp/backend/130",
     "cause": "MCP self-confirmation is disabled. Restart with --allow-self-confirm only after operator authorization. A human can also confirm tournament previews in the TUI.",
     "sites": 1
   },
   {
     "key": "mcp/backend/0b4206a83855da32",
-    "state": "mcp/backend/243",
+    "state": "mcp/backend/247",
     "cause": "Could not read questions.",
     "sites": 1
   },
   {
     "key": "mcp/backend/1752ddecb48e317d",
-    "state": "mcp/backend/698",
+    "state": "mcp/backend/709",
     "cause": "Unexpected tournament receipt.",
     "sites": 1
   },
   {
     "key": "mcp/backend/1e5420adc3302e22",
-    "state": "mcp/backend/555",
+    "state": "mcp/backend/566",
     "cause": "jury must be judge or peers",
     "sites": 1
   },
   {
     "key": "mcp/backend/2146db04c7b4fdf9",
-    "state": "mcp/backend/595",
+    "state": "mcp/backend/606",
     "cause": "Selected {} participants; at least {} {} required. Edit the participant list and retry, or cancel.",
     "sites": 1
   },
   {
     "key": "mcp/backend/28f2c08fac0009e1",
-    "state": "mcp/backend/644",
+    "state": "mcp/backend/655",
     "cause": "Invalid tournament request.",
     "sites": 1
   },
   {
     "key": "mcp/backend/2c7bd78cf27be4bf",
-    "state": "mcp/backend/505",
+    "state": "mcp/backend/516",
     "cause": "Could not shut down the room.",
     "sites": 1
   },
   {
     "key": "mcp/backend/3424ef9ebd5682a4",
-    "state": "mcp/backend/587",
+    "state": "mcp/backend/598",
     "cause": "Participant nicknames must be distinct.",
     "sites": 1
   },
   {
     "key": "mcp/backend/38c54b7b5e5b5c19",
-    "state": "mcp/backend/638",
+    "state": "mcp/backend/649",
     "cause": "Invalid tournament brief.",
     "sites": 1
   },
   {
     "key": "mcp/backend/4c74a998a0876d60",
-    "state": "mcp/backend/281",
+    "state": "mcp/backend/285",
     "cause": "Invalid ordinary question.",
     "sites": 2
   },
   {
     "key": "mcp/backend/5515c75aeaffacbb",
-    "state": "mcp/backend/890",
+    "state": "mcp/backend/901",
     "cause": "Could not read question.",
     "sites": 1
   },
   {
     "key": "mcp/backend/5d27065d12680dad",
-    "state": "mcp/backend/146",
+    "state": "mcp/backend/150",
     "cause": "The MCP room has shut down.",
     "sites": 1
   },
   {
     "key": "mcp/backend/5fae651c844f30b5",
-    "state": "mcp/backend/540",
+    "state": "mcp/backend/551",
     "cause": "Could not create run ID.",
     "sites": 2
   },
   {
     "key": "mcp/backend/6acfc57fe68bcee2",
-    "state": "mcp/backend/581",
+    "state": "mcp/backend/592",
     "cause": "Invalid participant nickname.",
     "sites": 1
   },
   {
+    "key": "mcp/backend/820b919267287553",
+    "state": "mcp/backend/511",
+    "cause": "MCP shutdown timed out",
+    "sites": 1
+  },
+  {
     "key": "mcp/backend/895e4015f11e0fa0",
-    "state": "mcp/backend/545",
+    "state": "mcp/backend/556",
     "cause": "run_id must be a Squad run ID.",
     "sites": 1
   },
   {
     "key": "mcp/backend/918ef43e62a1e546",
-    "state": "mcp/backend/745",
+    "state": "mcp/backend/756",
     "cause": "Could not read tournament activity.",
     "sites": 1
   },
   {
     "key": "mcp/backend/a63d6c652091e632",
-    "state": "mcp/backend/711",
+    "state": "mcp/backend/722",
     "cause": "Tournament cost estimate is unavailable.",
     "sites": 1
   },
   {
     "key": "mcp/backend/aa02a243a39886f4",
-    "state": "mcp/backend/485",
+    "state": "mcp/backend/489",
     "cause": "Could not export the tournament.",
     "sites": 1
   },
   {
     "key": "mcp/backend/aacd96afd4bbb0ca",
-    "state": "mcp/backend/686",
+    "state": "mcp/backend/697",
     "cause": "Could not read tournament history.",
     "sites": 1
   },
   {
     "key": "mcp/backend/ad9a16649382ae0c",
-    "state": "mcp/backend/522",
+    "state": "mcp/backend/533",
     "cause": "request_id must be a UUID.",
     "sites": 2
   },
   {
     "key": "mcp/backend/c643a10080ca79f3",
-    "state": "mcp/backend/447",
+    "state": "mcp/backend/451",
     "cause": "The question is still in progress.",
     "sites": 1
   },
   {
     "key": "mcp/backend/d52e559059a868bb",
-    "state": "mcp/backend/175",
+    "state": "mcp/backend/179",
     "cause": "{ALIAS_PIN_REQUIRED}: {} unpriced selector(s) in {}. Alias identity requires generation probes whose price cannot be bounded before resolution. Run squad catalog and pin these variables to explicit model IDs, then restart. 0 provider calls started.",
     "sites": 1
   },
   {
     "key": "mcp/backend/e29c842b54cd394b",
-    "state": "mcp/backend/272",
+    "state": "mcp/backend/276",
     "cause": "An ordinary question is required.",
     "sites": 1
   },
   {
     "key": "mcp/backend/e7bb9747cd756cff",
-    "state": "mcp/backend/458",
+    "state": "mcp/backend/462",
     "cause": "The tournament is still in progress.",
     "sites": 1
   },
   {
     "key": "mcp/backend/ee022848806e7e2b",
-    "state": "mcp/backend/569",
+    "state": "mcp/backend/580",
     "cause": "A brief is required.",
     "sites": 1
   },
   {
     "key": "mcp/backend/f07f321a4d46a25a",
-    "state": "mcp/backend/218",
+    "state": "mcp/backend/222",
     "cause": "Could not read the room roster.",
     "sites": 1
   },
   {
     "key": "mcp/backend/fbea316d8c3d33cb",
-    "state": "mcp/backend/270",
+    "state": "mcp/backend/274",
     "cause": "Invalid ordinary question or participant.",
     "sites": 1
   },
   {
     "key": "mcp/http/1bd2597bce322e7d",
-    "state": "mcp/http/394",
+    "state": "mcp/http/441",
     "cause": "Cannot create private HTTP token file",
     "sites": 1
   },
   {
     "key": "mcp/http/2e549c5c51c308b4",
-    "state": "mcp/http/73",
+    "state": "mcp/http/119",
     "cause": "could not read MCP HTTP listener address: {}",
     "sites": 1
   },
   {
     "key": "mcp/http/347f5da0c02c7ff3",
-    "state": "mcp/http/171",
+    "state": "mcp/http/218",
     "cause": "Non-loopback HTTP requires an HTTPS --public-url and --allow-remote; use loopback, configure a TLS proxy, or stop the server",
     "sites": 1
   },
   {
     "key": "mcp/http/3a57fc88e7342e87",
-    "state": "mcp/http/344",
+    "state": "mcp/http/391",
     "cause": "MCP bearer token file must contain one valid bearer token of at least 32 bytes",
     "sites": 1
   },
   {
     "key": "mcp/http/553b1cb3f05f3586",
-    "state": "mcp/http/80",
+    "state": "mcp/http/126",
     "cause": "could not set the MCP HTTP listener port",
     "sites": 1
   },
   {
     "key": "mcp/http/55e0f0ef73010833",
-    "state": "mcp/http/378",
+    "state": "mcp/http/425",
     "cause": "Cannot create token directory",
     "sites": 1
   },
   {
     "key": "mcp/http/650996c05558bcd2",
-    "state": "mcp/http/165",
+    "state": "mcp/http/212",
     "cause": "MCP public URL must be an HTTPS /mcp URL (HTTP is allowed for loopback bearer mode)",
     "sites": 1
   },
   {
     "key": "mcp/http/70c8864dd02953b7",
-    "state": "mcp/http/338",
+    "state": "mcp/http/385",
     "cause": "could not read MCP bearer token file",
     "sites": 1
   },
   {
     "key": "mcp/http/8870c0c12ca317e2",
-    "state": "mcp/http/174",
+    "state": "mcp/http/221",
     "cause": "MCP HTTP must listen on loopback; --allow-remote explicitly permits other interfaces behind an HTTPS reverse proxy",
     "sites": 1
   },
   {
     "key": "mcp/http/8c9aee06bb710889",
-    "state": "mcp/http/177",
+    "state": "mcp/http/224",
     "cause": "loopback MCP public URL port must match the listener",
     "sites": 1
   },
   {
     "key": "mcp/http/8f2611a1ef657f84",
-    "state": "mcp/http/383",
+    "state": "mcp/http/430",
     "cause": "Cannot obtain secure randomness for HTTP token",
     "sites": 1
   },
   {
     "key": "mcp/http/953da5b543dc619e",
-    "state": "mcp/http/118",
+    "state": "mcp/http/164",
     "cause": "invalid MCP resource metadata URL",
     "sites": 1
   },
   {
     "key": "mcp/http/9a43a117c52b4945",
-    "state": "mcp/http/101",
+    "state": "mcp/http/147",
     "cause": "MCP HTTP server failed: {}",
     "sites": 1
   },
   {
     "key": "mcp/http/a04f3cfa6a9654db",
-    "state": "mcp/http/331",
+    "state": "mcp/http/378",
     "cause": "could not inspect MCP bearer token file",
     "sites": 1
   },
   {
     "key": "mcp/http/b76350a14ee07f1d",
-    "state": "mcp/http/212",
+    "state": "mcp/http/259",
     "cause": "missing MCP public URL hostname",
     "sites": 1
   },
   {
     "key": "mcp/http/c98d80b39d443139",
-    "state": "mcp/http/328",
+    "state": "mcp/http/375",
     "cause": "could not open MCP bearer token file",
     "sites": 1
   },
   {
     "key": "mcp/http/d7fa3c327ce9fd37",
-    "state": "mcp/http/397",
+    "state": "mcp/http/444",
     "cause": "Cannot save HTTP token",
     "sites": 1
   },
   {
     "key": "mcp/http/e66b4f59f156091b",
-    "state": "mcp/http/70",
+    "state": "mcp/http/116",
     "cause": "could not bind MCP HTTP listener: {}",
     "sites": 1
   },
   {
     "key": "mcp/http/f6516ab2320f9ab8",
-    "state": "mcp/http/333",
+    "state": "mcp/http/380",
     "cause": "MCP bearer token file must be a private regular file (chmod 600)",
     "sites": 1
   },
   {
     "key": "mcp/mod/37073e67b3f0a968",
-    "state": "mcp/mod/477",
+    "state": "mcp/mod/533",
     "cause": "MCP protocol startup failed",
     "sites": 1
   },
   {
     "key": "mcp/mod/820b919267287553",
-    "state": "mcp/mod/491",
+    "state": "mcp/mod/547",
     "cause": "MCP shutdown timed out",
     "sites": 1
   },
   {
     "key": "mcp/mod/9d92a3227acf27b0",
-    "state": "mcp/mod/139/json",
+    "state": "mcp/mod/188/json",
     "cause": "Contest worker stopped unexpectedly",
     "sites": 1
   },
   {
     "key": "mcp/mod/ab509deeed742901",
-    "state": "mcp/mod/440",
+    "state": "mcp/mod/496",
     "cause": "OAuth requires an audience",
     "sites": 1
   },
   {
     "key": "mcp/mod/ca34bc95abc7b376",
-    "state": "mcp/mod/482",
+    "state": "mcp/mod/538",
     "cause": "MCP service task failed",
     "sites": 1
   },
   {
     "key": "mcp/mod/ddbe25410ca3c4ee",
-    "state": "mcp/mod/439",
+    "state": "mcp/mod/495",
     "cause": "HTTP requires bearer or OAuth authentication",
     "sites": 1
   },
   {
     "key": "mcp/mod/ec319df9903cfea3",
-    "state": "mcp/mod/431",
+    "state": "mcp/mod/487",
     "cause": "Invalid MCP listener URL",
     "sites": 1
   },
   {
     "key": "mcp/mod/f1c7401df391f948",
-    "state": "mcp/mod/443",
+    "state": "mcp/mod/499",
     "cause": "OAuth requires the allowed owner subject",
     "sites": 1
   },
   {
     "key": "mcp/mod/f7f3343e0d98b5d9",
-    "state": "mcp/mod/446",
+    "state": "mcp/mod/502",
     "cause": "HTTP token generation requires valid configuration; pass --token-file or run squad setup",
     "sites": 1
   },
@@ -565,7 +571,7 @@
   },
   {
     "key": "mcp/modes/1616f31f132d65a7",
-    "state": "mcp/modes/332",
+    "state": "mcp/modes/364",
     "cause": "Invalid member nickname.",
     "sites": 1
   },
@@ -583,13 +589,13 @@
   },
   {
     "key": "mcp/modes/2d14735f09c48890",
-    "state": "mcp/modes/649",
+    "state": "mcp/modes/686",
     "cause": "Configuration unavailable.",
     "sites": 2
   },
   {
     "key": "mcp/modes/4709dd808a3a9b39",
-    "state": "mcp/modes/639",
+    "state": "mcp/modes/676",
     "cause": "Report directory resolves outside working directory.",
     "sites": 1
   },
@@ -601,25 +607,25 @@
   },
   {
     "key": "mcp/modes/4fd7bab0537a0dbf",
-    "state": "mcp/modes/636",
+    "state": "mcp/modes/673",
     "cause": "Cannot resolve report directory.",
     "sites": 1
   },
   {
     "key": "mcp/modes/5ae37a6fe617dd55",
-    "state": "mcp/modes/658",
+    "state": "mcp/modes/695",
     "cause": "Cannot save report; check directory permissions.",
     "sites": 1
   },
   {
     "key": "mcp/modes/682200d6068f758d",
-    "state": "mcp/modes/683",
+    "state": "mcp/modes/721",
     "cause": "Cannot encode redacted result.",
     "sites": 1
   },
   {
     "key": "mcp/modes/6850c9f970c6f3fb",
-    "state": "mcp/modes/630",
+    "state": "mcp/modes/667",
     "cause": "Cannot create squad-mcp-reports; check directory permissions and retry.",
     "sites": 1
   },
@@ -631,13 +637,13 @@
   },
   {
     "key": "mcp/modes/776f33873e388fcb",
-    "state": "mcp/modes/604",
+    "state": "mcp/modes/642",
     "cause": "Could not export report.",
     "sites": 1
   },
   {
     "key": "mcp/modes/799e48e1a0b144e0",
-    "state": "mcp/modes/665",
+    "state": "mcp/modes/702",
     "cause": "Could not finish saving report.",
     "sites": 1
   },
@@ -649,37 +655,37 @@
   },
   {
     "key": "mcp/modes/8dc4b5c0f394f0f9",
-    "state": "mcp/modes/364",
+    "state": "mcp/modes/396",
     "cause": "{} eligible selected members; {min} distinct configured members required.",
     "sites": 1
   },
   {
     "key": "mcp/modes/a22fc065a894fce2",
-    "state": "mcp/modes/513",
+    "state": "mcp/modes/551",
     "cause": "Cancelled; unstarted reservations released. Already started provider calls may remain billable.",
     "sites": 1
   },
   {
     "key": "mcp/modes/a3b574ff85eaa9be",
-    "state": "mcp/modes/304",
+    "state": "mcp/modes/336",
     "cause": "max_usd must be finite and at least 0 USD.",
     "sites": 1
   },
   {
     "key": "mcp/modes/b35d3d936b8a07f7",
-    "state": "mcp/modes/445",
+    "state": "mcp/modes/517",
     "cause": "Cancelled before admission; 0 calls started.",
-    "sites": 1
+    "sites": 2
   },
   {
     "key": "mcp/modes/bb3accf58105098f",
-    "state": "mcp/modes/457",
+    "state": "mcp/modes/489",
     "cause": "Expected a preview before dispatch (0 USD authorized).",
     "sites": 1
   },
   {
     "key": "mcp/modes/c17e9d64f869e292",
-    "state": "mcp/modes/292",
+    "state": "mcp/modes/324",
     "cause": "Working directory is unavailable.",
     "sites": 1
   },
@@ -691,19 +697,19 @@
   },
   {
     "key": "mcp/modes/cb51b53d9d69a395",
-    "state": "mcp/modes/347",
+    "state": "mcp/modes/379",
     "cause": "max_usd is absent (0 USD authorized); {} selected members have paid, unknown or unavailable pricing.",
     "sites": 1
   },
   {
     "key": "mcp/modes/d393dca69ef03524",
-    "state": "mcp/modes/313",
+    "state": "mcp/modes/345",
     "cause": "Nancy accepts 1 to 5 rounds; Grill accepts 1 to 10 (default 3); other modes determine their own steps.",
     "sites": 1
   },
   {
     "key": "mcp/modes/d743f86618acb04d",
-    "state": "mcp/modes/417",
+    "state": "mcp/modes/449",
     "cause": "Material exceeds the room input limit.",
     "sites": 1
   },
@@ -715,13 +721,13 @@
   },
   {
     "key": "mcp/modes/ea98368d108b670c",
-    "state": "mcp/modes/384",
+    "state": "mcp/modes/416",
     "cause": "max_usd is absent (0 USD authorized), but this mode's judge/fallback judge is paid or has unknown pricing.",
     "sites": 1
   },
   {
     "key": "mcp/modes/f86c77aef74855cb",
-    "state": "mcp/modes/484",
+    "state": "mcp/modes/522",
     "cause": "Bounded cost {bound:.6} USD exceeds authorized max_usd {:.6} USD, or call was cancelled. 0 provider calls started.",
     "sites": 1
   },
