@@ -69,8 +69,9 @@ class Rig:
                **{f"SQUAD_MODEL_MEMBER{i}": f"fixture/member{i}" for i in range(3)}}
         # /usr/bin/env -i prevents all clients from forwarding the developer's
         # provider settings. Values below are fixture-only, not real credentials.
+        server_args = ["--env-file", "/dev/null", "--data-dir", "room", "mcp", "--allow-self-confirm", "--allow-path", "."]
         stdio = {"command": "/usr/bin/env", "args": ["-i", *[f"{k}={v}" for k, v in env.items()],
-                  str(self.options.target / "debug/squad"), "--env-file", "/dev/null", "--data-dir", "room", "mcp", "--allow-self-confirm"],
+                  str(self.options.target / "debug/squad"), *server_args],
                  "env": {}, "cwd": str(self.root)}
         self.config = {"transport": self.transport, "stdio": stdio}
         if self.transport == "http":
@@ -78,7 +79,7 @@ class Rig:
             token_file = self.root / "http-token"
             token_file.write_text(token)
             token_file.chmod(0o600)
-            http = await self.spawn(self.options.target / "debug/squad", *stdio["args"][-6:],
+            http = await self.spawn(self.options.target / "debug/squad", *server_args,
                                    "--http", "127.0.0.1:0", "--token-file", token_file,
                                    env=env, cwd=self.root, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE)
             while True:
@@ -301,6 +302,7 @@ def refusal(reply):
 async def matrix(options, stack, transport):
     row = {"client": stack, "transport": transport}
     async with Rig(options, stack, transport) as rig:
+        (rig.root / "oversized.md").write_text("x" * 1048577)
         row["initialize/list"] = len(rig.tools)
         from jsonschema import Draft202012Validator
         for tool in rig.tools:
@@ -319,8 +321,11 @@ async def matrix(options, stack, transport):
             assert Path(data["report_path"]).is_file()
             assert "/sessions/" not in json.dumps(data), "private session path in result"
             options.examples.setdefault(name, {"arguments": args, "result": data})
-            for invalid in ({}, {"subject": 42}, {"subject": "x" * 1048577}, {"path": "../outside.md"}, {"path": "/etc/passwd"}):
-                refusal(await rig.call(name, invalid))
+            for invalid in ({}, {"subject": 42}, {"subject": "x" * 1048577}, {"path": "oversized.md"}, {"path": "../outside.md"}, {"path": "/etc/passwd"}):
+                reply = await rig.call(name, invalid)
+                refusal(reply)
+                if invalid.get("path") == "oversized.md" or (stack == "inspector" and isinstance(invalid.get("subject"), str) and len(invalid["subject"]) > 1048576):
+                    assert reply["result"]["structuredContent"]["code"] == "MESSAGE_TOO_LARGE", reply
         row["five tools valid/invalid"] = "pass"
         for name in ("squad_roster", "squad_contests_list"):
             success(await rig.call(name, {}))

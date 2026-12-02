@@ -34,6 +34,15 @@ inline bodies over the 1 MiB request cap receive 413, including JSON overhead.
 Every supporting tool is called, then receives missing/wrong required fields or
 unexpected arguments for the no-argument tools.
 
+A final harness review caught that Inspector's original oversized-file case was
+refused by the fixture HOME policy before reaching the size check. The harness
+now explicitly allows its temporary project root and checks the exact error code.
+All five tools were rechecked in every client on both transports: **30/30** calls
+returned `MESSAGE_TOO_LARGE` for a regular 1,048,577-byte file.
+[oversize-files.json](oversize-files.json) is the corrective receipt and supersedes
+the original file-size cell. The needed binaries were rebuilt without debug
+symbols for this final recheck, then the dedicated target was removed again.
+
 Every direct engine is separately started with a delayed provider attempt before
 SDK cancellation or abrupt client loss. The harness verifies no active contest,
 queued/running contest work or unstarted reservation remains. It then waits

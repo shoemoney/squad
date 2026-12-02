@@ -101,5 +101,6 @@
       "disconnect": "pass (no active work or unstarted reservations)",
       "cancel": "unverified: CLI has no cancellation API; configured requestTimeout did not cancel an in-flight call"
     }
-  ]
+  ],
+  "oversized_file_recheck": "oversize-files.json"
 }

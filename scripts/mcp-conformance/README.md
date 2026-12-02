@@ -51,7 +51,10 @@ Every direct tool receives valid input, missing material, wrong types, a materia
 over 1 MiB, a parent traversal and an absolute outside path. For Inspector the
 oversize case uses a file: macOS cannot pass a megabyte as an argv element. HTTP
 inline over-limit requests receive 413; oversized files receive a tool error.
-The auxiliary eight tools are also called, and every advertised schema is compiled.
+The fixture explicitly permits its temporary project root with `--allow-path .`,
+so file-size checks reach material validation. Inspector must return the exact
+`MESSAGE_TOO_LARGE` code for its oversized-file case. The auxiliary eight tools
+are also called, and every advertised schema is compiled.
 SDK cancellation and disconnect run separately for every direct contest engine.
 Inspector disconnect likewise runs each engine. Inspector cancellation has the
 limitation stated above.

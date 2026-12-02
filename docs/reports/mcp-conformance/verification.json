@@ -59,5 +59,13 @@
   "cleanup": {
     "cargo_target_removed": true,
     "shared_services_stopped": false
+  },
+  "oversize_file_correction": {
+    "receipt": "oversize-files.json",
+    "calls": 30,
+    "all_passed": true,
+    "expected_code": "MESSAGE_TOO_LARGE",
+    "explicit_project_root": true,
+    "rebuild_debug_symbols": false
   }
 }
