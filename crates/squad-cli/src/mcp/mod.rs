@@ -36,7 +36,8 @@ fn result(value: Result<Value, BackendError>) -> CallToolResult {
             let recovery = error
                 .recovery
                 .clone()
-                .or_else(|| squad_core::router::error(error.code, error.message.clone()).recovery);
+                .or_else(|| squad_core::router::error(error.code, error.message.clone()).recovery)
+                .unwrap_or_else(squad_tui::help::recovery::fallback_decision);
             if error.message.starts_with(backend::ALIAS_PIN_REQUIRED) {
                 return CallToolResult::structured_error(
                     json!({"code":error.code,"message":error.message,"fix":"Run squad catalog, pin explicit model IDs and restart the server.","options":backend::modes::alias_options()}),
@@ -119,7 +120,8 @@ impl SquadMcp {
                 let fix = if error.message.starts_with(backend::ALIAS_PIN_REQUIRED) {
                     None
                 } else {
-                    backend::modes::fix(error.code)
+                    squad_tui::help::mcp::repair(&error.message)
+                        .or_else(|| backend::modes::fix(error.code))
                 };
                 let options = if error.message.starts_with(backend::ALIAS_PIN_REQUIRED) {
                     backend::modes::alias_options()
@@ -536,6 +538,31 @@ mod ping_error_tests {
 
 #[cfg(test)]
 mod context_recovery_tests {
+    #[test]
+    fn every_audited_mcp_cause_reaches_the_wire_with_its_specific_repair() {
+        for &(cause, expected) in squad_tui::help::mcp::REPAIRS {
+            let error = super::backend::BackendError {
+                code: squad_protocol::ErrorCode::INTERNAL_ERROR,
+                message: cause.into(),
+                recovery: None,
+            };
+            let wire = serde_json::to_value(super::result(Err(error))).unwrap();
+            let data = &wire["structuredContent"];
+            assert_eq!(data["fix"].as_str(), Some(expected), "{cause}");
+            let options = data["recovery"]["options"].as_array().unwrap();
+            assert_eq!(
+                options
+                    .iter()
+                    .filter(|option| option["selected"] == true)
+                    .count(),
+                1,
+                "{cause}"
+            );
+            assert!(options.iter().any(|option| option["action"] == "cancel"));
+            assert!(options.iter().all(|option| option["action"] != "submit"));
+        }
+    }
+
     #[test]
     fn structured_admission_refusal_preserves_numbers_and_options() {
         let error = super::backend::BackendError {

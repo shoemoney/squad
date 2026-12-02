@@ -70,6 +70,41 @@ impl HelpState {
             .notice
             .clone()
             .or_else(|| app.session.last_error.clone());
+        if context == HelpContext::Confirm
+            && !app.awaiting_ack
+            && let Some(plan) = app.session.snapshot.preflights.first()
+        {
+            let (kind, participants, estimate) = match plan {
+                squad_protocol::PendingPreflight::Debate(plan) => (
+                    squad_protocol::ContestKind::Debate,
+                    plan.debaters
+                        .iter()
+                        .map(ToString::to_string)
+                        .collect::<Vec<_>>(),
+                    &plan.estimate,
+                ),
+                squad_protocol::PendingPreflight::Contest(plan) => (
+                    plan.kind,
+                    plan.participants
+                        .iter()
+                        .map(ToString::to_string)
+                        .collect::<Vec<_>>(),
+                    &plan.estimate,
+                ),
+            };
+            let topic = help::topic(help::kind_context(kind));
+            help.notice = Some(format!(
+                "Review {} before starting.\nMembers: {}\nExpected cost: ${:.4}; upper bound: ${:.4}; remaining daily budget: ${:.4}.\nCancel is preselected: Enter / Esc / n / q cancels; y approves.",
+                topic.title,
+                participants.join(", "),
+                estimate.estimated_usd,
+                estimate.reserved_usd,
+                estimate.remaining_usd
+            ));
+        }
+        if routed == HelpContext::AdmissionWaiting {
+            help.notice = None;
+        }
         if app.stop_confirmation.is_some() && context == HelpContext::Confirm {
             help.notice = Some("Stop armed: a second Esc within two seconds stops active work. F1 opens this explanation without cancelling the arm; the original deadline still applies. Close help to return to the room.".into());
         }
@@ -87,11 +122,17 @@ impl HelpState {
         if context == HelpContext::Settings {
             help.notice = app.transient.clone();
         }
-        if let Some((mode, notice)) = help::task_context(app)
+        if routed == context
+            && let Some((mode, notice)) = help::task_context(app)
             && (context == HelpContext::Composer || context == mode)
         {
             help.mode = Some(mode);
             help.notice = Some(notice);
+        }
+        if context == HelpContext::Pick
+            && let Some(answer) = help::states::selection_surface(app)
+        {
+            help.notice = Some(answer);
         }
         if context == HelpContext::HumanStep
             && let Some(pending) = help::pending_human(app)
@@ -109,6 +150,16 @@ impl HelpState {
                 "Correct the export target or run that mode first, then retry. Bare mode exports use the latest contest of that mode; explicit IDs must belong to it. /export room exports the room instead.".into()
             } else {
                 help::recovery_message(app, dead_end)
+            };
+            let fix = if let Some(error) = &app.session.error_payload {
+                let repair = help::recovery::repair(error.code);
+                if !fix.contains(repair) {
+                    format!("{fix}\n{repair}")
+                } else {
+                    fix
+                }
+            } else {
+                fix
             };
             help.notice = Some(match help.notice.take() {
                 Some(diagnostic) => format!("{fix}\n{diagnostic}"),
@@ -142,7 +193,7 @@ impl HelpState {
             });
         }
         let limits = app.session.provider_limit_details();
-        if !limits.is_empty() {
+        if !limits.is_empty() && routed != HelpContext::AdmissionWaiting {
             help.notice = Some(match help.notice.take() {
                 Some(text) => format!(
                     "{text}\nCall limits\n{limits}\nF7 opens call details; Esc closes help."
@@ -167,8 +218,11 @@ impl HelpState {
                 self.context
             };
         let fresh = Self::from_app(app, next_context);
-        let changed = self.context != next_context || self.notice != fresh.notice;
+        let changed = self.context != next_context
+            || self.routed_context != fresh.routed_context
+            || self.notice != fresh.notice;
         self.context = next_context;
+        self.routed_context = fresh.routed_context;
         self.notice = fresh.notice;
         self.mode = fresh.mode;
         self.vars = fresh.vars;
@@ -458,6 +512,7 @@ pub fn render(state: &HelpState, area: Rect, buf: &mut Buffer) {
 }
 pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Theme) {
     let Some(modal) = modal_rect(area) else {
+        crate::screens::terminal_too_small(area, buf, "");
         return;
     };
     Clear.render(modal, buf);

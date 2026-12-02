@@ -118,3 +118,69 @@ pub static ScanConsent: HelpTopic = HelpTopic {
     tips: &["Free-tier keys skip this choice and check only free candidates."],
     see_also: &[HelpContext::WizardKey, HelpContext::ModelPicker],
 };
+
+#[allow(non_upper_case_globals)]
+pub static ModelScan: HelpTopic = HelpTopic {
+    id: "model-scan",
+    title: "Checking the models",
+    summary: "Squad is checking which models can answer and follow the contest format. Keep waiting is the default. Results lead to model selection or the room. Ctrl+C stops the check. Help never approves paid checks or starts another scan.",
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Help),
+        super::super::bindings::hint(super::super::bindings::Action::Quit),
+    ],
+    commands: &[],
+    tips: &[
+        "A failed check is explained in the results. Choose a working model or retry after its reported problem is repaired. Esc closes help; during setup, Esc or q outside help exits without saving.",
+    ],
+    see_also: &[HelpContext::ModelPicker, HelpContext::Startup],
+};
+#[allow(non_upper_case_globals)]
+pub static KeyCheck: HelpTopic = HelpTopic {
+    id: "key-check",
+    title: "Checking your key",
+    summary: "Squad is checking the key with the configured provider. Keep waiting is the default. A successful check leads to scan choices; a failed check returns to key entry with its cause. Esc or Ctrl+C cancels setup without saving the key.",
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Help),
+        super::super::bindings::hint(super::super::bindings::Action::Quit),
+    ],
+    commands: &[],
+    tips: &[
+        "Close help with Esc to return to the check. If the provider is unreachable, check connectivity with squad doctor --online after quitting, then retry setup.",
+    ],
+    see_also: &[HelpContext::WizardKey, HelpContext::ModelScan],
+};
+
+#[allow(non_upper_case_globals)]
+pub static CatalogWait: HelpTopic = HelpTopic {
+    id: "catalog-wait",
+    title: "Reading model information",
+    summary: "Squad is reading model descriptions or prices. Keep waiting is the default. These requests do not generate model replies or approve a paid scan. The current operation and its result appear above. Esc or q outside help cancels setup; Ctrl+C also exits.",
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Help),
+        super::super::bindings::hint(super::super::bindings::Action::Quit),
+    ],
+    commands: &[],
+    tips: &[
+        "If the catalog is unreachable, the next step explains whether an included list or missing price estimate was used. Close help to continue. Never assume a failed price lookup makes a paid model free.",
+    ],
+    see_also: &[HelpContext::ScanConsent, HelpContext::ModelPicker],
+};
+
+#[allow(non_upper_case_globals)]
+pub static CreditsLink: HelpTopic = HelpTopic {
+    id: "account-credits",
+    title: "Account credits",
+    summary: "A selected model needs account credits. This screen only shows the OpenRouter credits link; it does not make a payment or start another check. Enter or Esc returns to the recovery options. q or Ctrl+C exits.",
+    keys: &[
+        ("Enter", "Back to recovery options"),
+        ("Esc", "Back to recovery options"),
+        ("q", "Quit"),
+        ("F1", "Help"),
+        ("Ctrl+C", "Exit"),
+    ],
+    commands: &[],
+    tips: &[
+        "After adding credits in your browser, return to the recovery options and retry. You can choose different models instead of adding credits.",
+    ],
+    see_also: &[HelpContext::Startup, HelpContext::ModelPicker],
+};

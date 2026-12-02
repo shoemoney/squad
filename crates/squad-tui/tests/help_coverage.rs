@@ -176,7 +176,9 @@ fn help_coverage_modal_preserves_surroundings_and_small_viewport() {
     let mut buffer = Buffer::filled(area, Cell::new("x"));
     let before = buffer.clone();
     squad_tui::widgets::help::render(&HelpState::new(HelpContext::TooSmall), area, &mut buffer);
-    assert_eq!(before, buffer);
+    assert_ne!(before, buffer);
+    let text: String = buffer.content.iter().map(|cell| cell.symbol()).collect();
+    assert!(text.contains("Terminal too small") && text.contains("Ctrl+C"));
 }
 
 #[test]
@@ -1895,40 +1897,118 @@ fn every_displayed_room_command_example_parses_in_its_state() {
 
 #[test]
 fn checked_in_audit_covers_the_runtime_help_inventory() {
-    let audit = include_str!("../../../docs/reports/help-audit/states.md");
-    for phase in help::states::mode_phases() {
-        let context = format!("{:?}", phase.context);
-        assert!(
-            audit.lines().any(|line| {
-                let state = line.split('|').nth(1).unwrap_or_default().trim();
-                state
-                    .strip_prefix(&format!("phase/{context}/"))
-                    .is_some_and(|variant| {
-                        variant.to_lowercase() == phase.wire.replace('_', "").to_lowercase()
+    let output = std::process::Command::new("python3")
+        .args(["docs/help/audit.py", "--check"])
+        .current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
+        .output()
+        .expect("python3 is required for code-derived help discovery");
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let contracts: Vec<serde_json::Value> =
+        serde_json::from_str(include_str!("../../../docs/help/state-contracts.json")).unwrap();
+    let mut seen = std::collections::BTreeSet::new();
+    for contract in &contracts {
+        let key = contract["key"].as_str().unwrap();
+        assert!(seen.insert(key), "duplicate audited contract: {key}");
+        let state = contract["state"].as_str().unwrap();
+        let parts: Vec<_> = state.split('/').collect();
+        let normalized = |s: &str| s.replace('_', "").to_lowercase();
+        match parts[0] {
+            "surface" => {
+                let context = *HelpContext::ALL
+                    .iter()
+                    .find(|context| format!("{context:?}") == parts[1])
+                    .expect("audited surface must route to a topic");
+                let reader = HelpState::new(context);
+                assert_eq!(reader.display_context(), context);
+                assert!(!help::topic(context).summary.is_empty());
+            }
+            "phase" => {
+                let phase = help::states::mode_phases()
+                    .iter()
+                    .find(|phase| {
+                        format!("{:?}", phase.context) == parts[1]
+                            && normalized(&phase.wire) == normalized(parts[2])
                     })
-            }),
-            "{phase:?}"
-        );
-    }
-    for code in help::recovery::ERRORS {
-        assert!(audit.contains(&format!("| refusal/{code:?} |")));
+                    .expect("audited phase must have a specific runtime answer");
+                assert_eq!(
+                    help::states::phase_help(phase.context, &phase.wire)
+                        .unwrap()
+                        .answer,
+                    phase.answer
+                );
+            }
+            "selection" => assert!(
+                help::states::selection_phases()
+                    .iter()
+                    .any(|phase| normalized(&phase.wire) == normalized(parts[1]))
+            ),
+            "refusal" => {
+                let code: squad_protocol::ErrorCode =
+                    serde_json::from_value(serde_json::json!(parts[1]))
+                        .expect("audited refusal code");
+                let mut a = app();
+                a.session.error_payload = Some(squad_core::router::error(code, "Fixture refusal"));
+                a.expire(Duration::ZERO);
+                press(&mut a, KeyCode::F(1));
+                assert!(
+                    a.help
+                        .as_ref()
+                        .unwrap()
+                        .notice
+                        .as_deref()
+                        .unwrap()
+                        .contains(help::recovery::repair(code)),
+                    "{key}"
+                );
+            }
+            "recovery" => {
+                let state = *help::DeadEnd::ALL
+                    .iter()
+                    .find(|state| format!("{state:?}") == parts[1])
+                    .expect("audited recovery");
+                let line = help::next_action_line(state);
+                assert!(line.contains("Ctrl+C") && line.contains("help"), "{key}");
+            }
+            "ping-failure" | "readiness" => audited_picker_cause(parts[0], parts[1]),
+            "detail" => assert!(
+                help::details::all().iter().any(|detail| detail.id == state),
+                "missing specific detail: {key}"
+            ),
+            "setup" => assert!(
+                help::setup::repair(contract["cause"].as_str().unwrap()).is_some(),
+                "missing setup cause repair: {key}"
+            ),
+            "mcp" => assert!(
+                help::mcp::repair(contract["cause"].as_str().unwrap()).is_some(),
+                "missing MCP cause repair: {key}"
+            ),
+            "terminal" | "terminal-call" => {
+                let reason = parts.last().unwrap();
+                if reason.contains(' ') {
+                    let explanation = help::recovery::terminal_explanation("Fixture runtime cause");
+                    assert!(
+                        explanation.contains("Fixture runtime cause")
+                            && explanation.contains("Ctrl+C")
+                    );
+                } else {
+                    assert!(
+                        help::recovery::terminal_repair(reason).is_some(),
+                        "missing terminal repair: {key}"
+                    );
+                }
+            }
+            _ => panic!("audit has an untested category: {key}"),
+        }
     }
     for &context in HelpContext::ALL {
-        assert!(audit.contains(&format!("| surface/{context:?} |")));
+        assert!(seen.contains(format!("surface/{context:?}").as_str()));
     }
-    for line in audit
-        .lines()
-        .filter(|line| line.starts_with("| terminal/") || line.starts_with("| terminal-call/"))
-    {
-        let state = line.split('|').nth(1).unwrap().trim();
-        let reason = state.rsplit('/').next().unwrap();
-        if reason.contains(' ') {
-            continue;
-        } // Open-ended runtime text is explicitly audited as such.
-        assert!(
-            help::recovery::terminal_repair(reason).is_some(),
-            "missing terminal repair: {state}"
-        );
+    for detail in help::details::all() {
+        assert!(seen.contains(detail.id.as_str()));
     }
 }
 
@@ -2007,6 +2087,34 @@ fn dynamic_terminal_cause_is_preserved_with_a_repair_and_exit() {
 }
 
 #[test]
+fn admission_wait_help_has_only_wait_controls_and_refreshes_when_the_request_settles() {
+    let mut a = app();
+    a.awaiting_ack = true;
+    press(&mut a, KeyCode::F(1));
+    let mut reader = a.help.take().unwrap();
+    assert_eq!(reader.display_context(), HelpContext::AdmissionWaiting);
+    let topic = help::topic(reader.display_context());
+    assert!(topic.summary.contains("waiting"));
+    assert!(
+        topic
+            .keys
+            .iter()
+            .all(
+                |(key, _)| help::bindings::parse(key).is_some_and(|binding| matches!(
+                    binding.action,
+                    help::bindings::Action::Help | help::bindings::Action::Quit
+                ))
+            )
+    );
+    a.awaiting_ack = false;
+    assert!(reader.refresh(&a, HelpContext::Composer));
+    assert_eq!(reader.display_context(), HelpContext::Composer);
+    a.help = Some(reader);
+    press(&mut a, KeyCode::Esc);
+    assert!(a.help.is_none() && a.pending.is_none());
+}
+
+#[test]
 fn detail_routing_uses_status_fields_not_words_in_user_text() {
     assert!(!help::details::contains(
         &serde_json::json!({"body":"failed", "nick":"error"}),
@@ -2016,6 +2124,114 @@ fn detail_routing_uses_status_fields_not_words_in_user_text() {
         &serde_json::json!({"data":{"claims":[{"status":"failed"}]}}),
         "failed"
     ));
+}
+
+#[test]
+fn every_selected_report_detail_opens_its_status_answer() {
+    use squad_protocol::*;
+    for detail in help::details::all()
+        .iter()
+        .filter(|row| row.contexts.contains(&HelpContext::Detail))
+    {
+        let field = if detail.id.starts_with("detail/RebuttalStatus/") {
+            "rebuttalStatus"
+        } else if detail.id.starts_with("detail/ForfeitReason/") {
+            "reasonCode"
+        } else if detail.id.starts_with("detail/FinishReason/") {
+            "finishReason"
+        } else if detail.id.starts_with("detail/GrillPassReason/") {
+            "reason"
+        } else {
+            "status"
+        };
+        let mut a = app();
+        let artifact = ContestArtifact {
+            contest_id: ContestId::new(),
+            step_id: StepId::new(),
+            artifact_kind: "fixture.report".parse().unwrap(),
+            work_id: None,
+            source_refs: vec![],
+            data: serde_json::json!({}),
+            kind: None,
+            round: None,
+            actor: None,
+            audience: None,
+            body: Some(serde_json::json!({field: detail.wire})),
+        };
+        let event = help_event(EnvelopePayload::ContestArtifact(artifact), 1);
+        a.msg_focus = Some(event.base.id);
+        a.session.snapshot.events.push(event);
+        a.focus_input = false;
+        a.composed.verdict_expanded = true;
+        press(&mut a, KeyCode::F(1));
+        let reader = a.help.as_ref().unwrap();
+        assert_eq!(reader.display_context(), HelpContext::Detail);
+        assert!(
+            reader.notice.as_deref().unwrap().contains(detail.answer),
+            "{}: {:?}",
+            detail.id,
+            reader.notice
+        );
+        press(&mut a, KeyCode::Esc);
+        assert!(a.composed.verdict_expanded && a.msg_focus.is_some());
+    }
+}
+
+#[test]
+fn trace_help_opens_on_the_selected_claim_not_an_unrelated_message() {
+    use squad_protocol::{trace::*, *};
+    for status in [
+        TraceClaimStatus::Supported,
+        TraceClaimStatus::Disputed,
+        TraceClaimStatus::Unsupported,
+        TraceClaimStatus::Unverified,
+    ] {
+        let mut a = app();
+        let id = ContestId::new();
+        let view = &mut a.session.contests.entry(id).or_default().trace;
+        view.state = Some(TraceState {
+            contest_id: id,
+            state_version: 1,
+            state: TraceStatus::Verifying,
+            step_id: None,
+            round: 0,
+            artifact_event_ids: vec![],
+            terminal_reason: None,
+        });
+        view.selected_claim = Some("C1".into());
+        let wire = serde_json::to_value(status).unwrap();
+        view.artifacts.insert(EventId::new(), ContestArtifact { contest_id: id, step_id: StepId::new(), artifact_kind: "trace.ledger".parse().unwrap(), work_id: None, source_refs: vec![], data: serde_json::json!({}), kind: Some(ContestKind::Trace), round: Some(0), actor: None, audience: None, body: Some(serde_json::json!({"claims":[{"claimId":"C1","status":wire},{"claimId":"C2","status":"unverified"}]})) });
+        a.focus_input = false;
+        press(&mut a, KeyCode::F(1));
+        let reader = a.help.as_ref().unwrap();
+        assert_eq!(reader.display_context(), HelpContext::TraceClaim);
+        let expected = help::details::all()
+            .iter()
+            .find(|row| {
+                row.id.starts_with("detail/TraceClaimStatus/") && row.wire == wire.as_str().unwrap()
+            })
+            .unwrap();
+        assert!(
+            reader
+                .notice
+                .as_deref()
+                .unwrap()
+                .starts_with(&expected.title)
+        );
+        assert!(reader.notice.as_deref().unwrap().contains(expected.answer));
+        if status != TraceClaimStatus::Unverified {
+            let unrelated = help::details::all()
+                .iter()
+                .find(|row| row.id == "detail/TraceClaimStatus/Unverified")
+                .unwrap();
+            assert!(!reader.notice.as_deref().unwrap().contains(unrelated.answer));
+        }
+        press(&mut a, KeyCode::Esc);
+        assert_eq!(
+            a.session.contests[&id].trace.selected_claim.as_deref(),
+            Some("C1")
+        );
+    }
 }
 
 #[test]
@@ -2046,4 +2262,128 @@ fn refusal_help_names_the_actual_preselected_option_without_consuming_it() {
         a.session.error_payload.as_ref().unwrap().recovery,
         error.recovery
     );
+}
+
+fn audited_picker_cause(category: &str, variant: &str) {
+    use squad_core::ping::{
+        FailureKind, PingReport, PingResult,
+        readiness::{Check, Readiness},
+    };
+    use squad_protocol::roster::PickerCandidate;
+    use squad_tui::wizard::Picker;
+    let mut result = PingResult {
+        nick: "alpha".into(),
+        model: "fixture/alpha".into(),
+        free: true,
+        price_known: true,
+        ok: true,
+        detail: "answered".into(),
+        response: None,
+        latency_ms: 0,
+        cached_age_seconds: None,
+        readiness: None,
+    };
+    let expected = if category == "ping-failure" {
+        result.ok = false;
+        result.detail = match variant {
+            "Busy" => "rate limited",
+            "NoAccess" => "no access",
+            "NeedsCredits" => "no access; needs credits",
+            "NotFound" => "not found",
+            "TimedOut" => "timed out",
+            "NotChecked" => "provider error; paid scan not approved",
+            "CheckBlocked" => "budget/accounting refused",
+            "Connection" => "connection failed",
+            "Overloaded" => "overloaded",
+            "Unavailable" => "temporarily unavailable",
+            "Rejected" => "request rejected",
+            "BadResponse" => "bad response",
+            "Other" => "unexpected failure",
+            _ => panic!("new failure needs an audited fixture: {variant}"),
+        }
+        .into();
+        assert_eq!(
+            format!("{:?}", FailureKind::from_detail(&result.detail)),
+            variant
+        );
+        result.explanation()
+    } else {
+        let status = match variant {
+            "Ready" => Readiness::Ready,
+            "Shaky" => Readiness::Shaky,
+            "NotReady" => Readiness::NotReady,
+            "Unknown" => Readiness::Unknown,
+            _ => panic!("new readiness needs an audited fixture: {variant}"),
+        };
+        result.readiness = Some(Check {
+            status,
+            reason: format!("Fixture explanation for {variant}"),
+            catalog_version: "fixture".into(),
+            checked_at: 0,
+        });
+        format!("{}: Fixture explanation for {variant}", status.label())
+    };
+    let picker = Picker::new(
+        vec![PickerCandidate {
+            id: result.model.clone(),
+            nick: result.nick.clone(),
+            free: true,
+            note: None,
+            order: 0,
+            hidden: false,
+        }],
+        PingReport {
+            models: vec![result],
+            notice: None,
+        },
+        true,
+    );
+    let reader = picker.help();
+    assert_eq!(reader.display_context(), HelpContext::ModelPicker);
+    assert!(
+        reader.notice.as_deref().unwrap().contains(&expected),
+        "{category}/{variant}: {:?}",
+        reader.notice
+    );
+}
+
+#[test]
+fn participant_selection_help_names_the_actual_count_eligible_members_and_failure() {
+    use squad_protocol::*;
+    for (kind, required_picks) in [(ContestKind::Debate, 2), (ContestKind::Grill, 1)] {
+        for eligible in [
+            vec![],
+            vec!["alpha".parse().unwrap(), "beta".parse().unwrap()],
+        ] {
+            let mut a = app();
+            let request = ContestPickRequested {
+                contest_id: ContestId::new(),
+                kind,
+                question_message_id: MessageId::new(),
+                eligible,
+                required_picks,
+                banner: String::new(),
+            };
+            a.session.pick = Some(squad_tui::session::PickView {
+                request: request.clone(),
+            });
+            a.session.last_error = Some("Choose eligible names only".into());
+            press(&mut a, KeyCode::F(1));
+            let reader = a.help.as_ref().unwrap();
+            assert_eq!(reader.display_context(), HelpContext::Pick);
+            let notice = reader.notice.as_deref().unwrap();
+            assert!(
+                notice.contains(&format!("exactly {required_picks}")) && notice.contains("Ctrl+C")
+            );
+            assert!(notice.contains("Choose eligible names only"));
+            if request.eligible.is_empty() {
+                assert!(notice.contains("No eligible names"));
+            } else {
+                assert!(notice.contains("@alpha, @beta"));
+            }
+            press(&mut a, KeyCode::Esc);
+            assert_eq!(a.session.pick.as_ref().unwrap().request, request);
+            assert!(a.pending.is_none());
+        }
+    }
 }

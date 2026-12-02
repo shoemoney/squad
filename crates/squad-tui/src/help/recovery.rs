@@ -293,3 +293,30 @@ pub fn terminal_explanation(reason: &str) -> String {
         "Why this run ended: {cause}\nReview retained evidence before starting again. Use /save when a result is available, or /export room to keep the transcript. Ctrl+C exits."
     )
 }
+
+/// A safe presentation fallback for failures without a computed admission plan.
+/// It never submits work; dismissing is preselected and the original draft stays.
+pub fn fallback_decision() -> squad_protocol::RecoveryDecision {
+    use squad_protocol::{RecoveryAction, RecoveryDecision, RecoveryOption};
+    RecoveryDecision {
+        options: vec![
+            RecoveryOption {
+                entry_tokens: None,
+                key: "Esc".into(),
+                label: "Close this notice; keep the draft".into(),
+                selected: true,
+                action: RecoveryAction::Cancel,
+                draft: None,
+            },
+            RecoveryOption {
+                entry_tokens: None,
+                key: "1".into(),
+                label: "Read the repair above, then edit the draft".into(),
+                selected: false,
+                action: RecoveryAction::Edit,
+                draft: None,
+            },
+        ],
+        details: serde_json::json!({"displayOnly":true}),
+    }
+}

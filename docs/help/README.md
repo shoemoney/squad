@@ -18,7 +18,11 @@ Use a dedicated Cargo target directory and one build at a time:
 
 ```sh
 CARGO_TARGET_DIR="$HOME/squad-targets/help-everywhere" cargo test -p squad-tui --test help_coverage --test dead_end --test palette_safety
-python3 docs/help/audit.py
+python3 docs/help/audit.py --check
 ```
 
 Set `SQUAD_HELP_CAPTURE_DIR` to an absolute output directory and run the `representative_help_frames_answer_before_the_fold` test to capture ten 80×24 frames with the existing Ratatui TestBackend harness. These are text framebuffer captures, not native-terminal screenshots. The separate `scripts/onramp-evidence.py` native capture harness requires Linux X11, xterm and xdotool; it cannot run unchanged on this Mac.
+
+The checked-in [state contracts](state-contracts.json) are the reviewed inventory. `help_coverage` runs source discovery and rejects new enum values, error messages, terminal assignments and F1 topics that are absent from the contracts. It then resolves each contract to a runtime topic or specific repair. `dead_end` uses the same refusal contracts and checks rendered default choices and exits. New cases require an implemented answer, a runtime test, and deliberate review before `python3 docs/help/audit.py --accept-contracts` updates the inventory. Ordinary regeneration never approves new states.
+
+Setup keeps the masked entry, selected models and scan choices while help is open. Validation and catalog results wait for help to close before advancing. Headless failures print or return their specific repair rather than offering terminal keys.

@@ -314,6 +314,21 @@ pub struct Picker {
     pub reply_prices: std::collections::BTreeMap<String, f64>,
     top: Cell<usize>,
 }
+fn help_explanation(result: &PingResult) -> String {
+    let mut answer = result.explanation();
+    if let Some(check) = &result.readiness {
+        answer.push_str(&format!(
+            " · {}: {}",
+            check.status.label(),
+            crate::markdown::sanitize(&check.reason)
+        ));
+    }
+    if result.ok && !result.price_known {
+        answer.push_str(" · Price is unconfirmed. This model cannot be selected yet; r rescans, or choose a model with a confirmed price.");
+    }
+    answer
+}
+
 impl Picker {
     pub fn help(&self) -> crate::widgets::help::HelpState {
         let mut help = crate::widgets::help::HelpState::new(crate::help::HelpContext::ModelPicker);
@@ -338,14 +353,14 @@ impl Picker {
             lines.push(format!(
                 "Highlighted member {}: {}",
                 result.nick,
-                result.explanation()
+                help_explanation(result)
             ));
         }
         if self.nothing_works() || self.low_ready() {
             lines.extend(
                 self.results
                     .iter()
-                    .map(|result| format!("{}: {}", result.nick, result.explanation())),
+                    .map(|result| format!("{}: {}", result.nick, help_explanation(result))),
             );
         }
         if !self.message.is_empty() {

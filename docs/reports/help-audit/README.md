@@ -1,5 +1,9 @@
 # Help audit result
 
+The sections below preserve the first-pass baseline. The second-pass source inventory currently contains **667 states/source sites** and **633 reviewed semantic contracts**. It adds live detail/setup/MCP repairs, validation/catalog/scan waiting help, visible refusal defaults and exact return navigation. The source scanner checks the reviewed contract list during `help_coverage`; new discovered states cannot be silently regenerated into coverage. A theme-picker F1 gap remains in excluded owner code, so this is **not yet zero gaps**. See the current [handoff status](needs-widget-change.md). Final integration and gate verification are pending.
+
+## First-pass baseline
+
 ## Inventory and coverage
 
 The source-derived table contains **644 states/source sites**, not that many mutually exclusive screens. Repeated failures in different source locations remain separate rows. It includes 62 registered help surfaces, 204 phases across all nineteen modes, four selection phases, 70 protocol refusals, 25 recovery states, 37 detail statuses, 41 setup error sites, 84 terminal assignments, 43 terminal-reason helper calls and 74 MCP error sites.

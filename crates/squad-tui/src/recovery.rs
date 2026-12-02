@@ -10,6 +10,18 @@ use ratatui::{
 };
 use squad_protocol::{RecoveryAction, RecoveryDecision, constants};
 
+/// Keep computed options intact. Ordinary work failures use their reply actions;
+/// only unscoped notices need this safe choice surface.
+pub fn ensure_decision(app: &mut App) {
+    if let Some(error) = &mut app.session.error_payload
+        && error.work_id.is_none()
+        && error.contest_id.is_none()
+        && error.recovery.is_none()
+    {
+        error.recovery = Some(crate::help::recovery::fallback_decision());
+    }
+}
+
 pub fn decision(app: &App) -> Option<&RecoveryDecision> {
     let error = app.session.error_payload.as_ref()?;
     if error.work_id.is_some()
@@ -292,7 +304,7 @@ pub fn render(app: &App, frame: &mut Frame<'_>) {
     } else {
         options.render(options_area, frame.buffer_mut());
     }
-    Paragraph::new("↑/↓ select · Enter choose · PgUp/PgDn details · Esc cancel · Ctrl+C exit")
+    Paragraph::new("↑/↓ move · Enter choose · PgUp/PgDn read · F1 help · Esc cancel · Ctrl+C exit")
         .render(
             Rect {
                 y: inner.bottom() - 1,

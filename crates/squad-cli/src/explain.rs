@@ -122,6 +122,10 @@ pub fn fix(code: ErrorCode) -> String {
 /// Each entry is (message prefix, fix); the first match wins.
 pub const MESSAGE_FIXES: &[(&str, &str)] = &[
     (
+        "Non-loopback HTTP requires",
+        "use a loopback --http address, or set an HTTPS --public-url behind your TLS proxy and explicitly pass --allow-remote.",
+    ),
+    (
         "MCP public URL",
         "set --public-url to the client-facing HTTPS /mcp URL with a hostname.",
     ),
@@ -374,10 +378,15 @@ pub fn human(code: ErrorCode, message: &str, retry: &str) -> String {
     {
         message.to_owned()
     } else {
-        let fix = MESSAGE_FIXES
-            .iter()
-            .find(|(prefix, _)| message.starts_with(prefix))
-            .map_or_else(|| fix(code), |(_, fix)| (*fix).to_owned());
+        let fix = squad_tui::help::setup::repair(message)
+            .or_else(|| squad_tui::help::mcp::repair(message))
+            .map(str::to_owned)
+            .unwrap_or_else(|| {
+                MESSAGE_FIXES
+                    .iter()
+                    .find(|(prefix, _)| message.starts_with(prefix))
+                    .map_or_else(|| fix(code), |(_, fix)| (*fix).to_owned())
+            });
         format!("{message}\nFix: {fix}")
     }
 }

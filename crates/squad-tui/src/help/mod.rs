@@ -11,7 +11,9 @@ mod content {
 pub mod bindings;
 pub mod costs;
 pub mod details;
+pub mod mcp;
 pub mod recovery;
+pub mod setup;
 pub mod states;
 #[derive(Debug)]
 pub struct HelpTopic {
@@ -40,6 +42,10 @@ ResultMenu => guided,
 Palette => palette,
 Startup => startup,
 ModelCheck => startup,
+ModelScan => startup,
+KeyCheck => startup,
+CatalogWait => startup,
+CreditsLink => startup,
 WizardKey => startup,
 ModelPicker => startup,
 ScanConsent => startup,
@@ -60,6 +66,7 @@ Transcript => room,
 Search => room,
 Typeahead => room,
 Confirm => room,
+AdmissionWaiting => room,
 ExportPath => room,
 Pick => room,
 HumanStep => room,
@@ -313,7 +320,15 @@ pub fn classify_error(error: &squad_protocol::ErrorPayload) -> DeadEnd {
         | E::JUDGE_INVALID_MODE_OUTPUT
         | E::JUDGE_INVALID_VERDICT
         | E::JUDGE_INVALID_RANKING => DeadEnd::InvalidOutput,
-        E::COST_UNKNOWN if error.work_id.is_none() && error.recovery.is_some() => {
+        E::COST_UNKNOWN
+            if error.work_id.is_none()
+                && error.recovery.as_ref().is_some_and(|decision| {
+                    decision
+                        .options
+                        .iter()
+                        .any(|option| option.action == squad_protocol::RecoveryAction::Models)
+                }) =>
+        {
             DeadEnd::ModelSelection
         }
         E::COST_UNKNOWN => DeadEnd::Accounting,
@@ -733,6 +748,14 @@ pub fn pending_human(app: &crate::app::App) -> Option<&squad_protocol::parser::P
 /// All help entry points that have an App use this same routing seam.
 pub fn surface_context(app: &crate::app::App, fallback: HelpContext) -> HelpContext {
     use crate::guided::{Door, Screen};
+    if app.awaiting_ack
+        && matches!(
+            fallback,
+            HelpContext::Composer | HelpContext::Confirm | HelpContext::GuidedMenus
+        )
+    {
+        return HelpContext::AdmissionWaiting;
+    }
     if fallback != HelpContext::GuidedMenus {
         return fallback;
     }

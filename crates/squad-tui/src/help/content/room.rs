@@ -187,3 +187,19 @@ pub static GuidedMenus: HelpTopic = HelpTopic {
     ],
     see_also: &[HelpContext::Composer, HelpContext::Palette],
 };
+
+#[allow(non_upper_case_globals)]
+pub static AdmissionWaiting: HelpTopic = HelpTopic {
+    id: "admission-wait",
+    title: "Waiting for acknowledgement",
+    summary: "Your request was sent and Squad is waiting for the room to acknowledge it. Keep waiting is the default. Approval and editing keys are paused so the request cannot be sent twice. Ctrl+C exits; the request may already have been accepted.",
+    keys: &[
+        super::super::bindings::hint(super::super::bindings::Action::Help),
+        super::super::bindings::hint(super::super::bindings::Action::Quit),
+    ],
+    commands: &[],
+    tips: &[
+        "If the room stops responding, quit and reopen the same session with squad -r. Inspect its history before sending again; do not assume an unacknowledged request was unbilled.",
+    ],
+    see_also: &[HelpContext::Confirm, HelpContext::Sessions],
+};

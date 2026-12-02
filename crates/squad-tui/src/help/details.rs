@@ -17,7 +17,7 @@ fn build() -> Vec<DetailHelp> {
     macro_rules! group { ($module:ident::$ty:ident, [$($ctx:ident),+], {$($variant:ident => $answer:literal),+ $(,)?}) => {{ use squad_protocol::$module::$ty; for value in [$($ty::$variant),+] { let (name, answer) = match value { $($ty::$variant => (stringify!($variant), $answer)),+ }; rows.push(DetailHelp { id: format!("detail/{}/{}", stringify!($ty), name), wire: serde_json::to_value(value).unwrap().as_str().unwrap().into(), title: super::states::words(name), answer, contexts: &[$(HelpContext::$ctx),+] }); } }}; }
     group!(blow_it_up::VectorStatus, [BlowItUp, Reports, Detail], {Killed => "The challenge disproved this attack. Review its ruling before removing the risk.",Contested => "This attack is disputed. Compare the attack, challenge and ruling before accepting its risk.",Standing => "This attack still stands after review. Patch the plan or explicitly accept the risk.",Unchallenged => "No usable challenge arrived. This is not proof that the attack is correct; inspect its evidence."});
     group!(blow_it_up::RebuttalStatus, [BlowItUp, Reports, Detail], {UnruledKept => "No usable ruling arrived. The finding was retained as unruled, rather than silently discarded. Review its evidence before patching.",Survived => "This concern survived review. Read its supporting evidence before patching or accepting the risk.",Weakened => "This challenge lost strength under review. Keep the remaining concern visible when patching."});
-    group!(debate::PreflightStatus, [Confirm, Detail], {Confirmed => "The preview was approved. Follow progress; /stop stops active work.",Cancelled => "This work was cancelled. Recall or edit the original message to start again. A cancelled reply cannot use retry.",Expired => "The preview expired before starting. Submit the draft again for a fresh preview.",Rejected => "The plan was refused. Read the specific refusal and correct it before submitting again."});
+    group!(debate::PreflightStatus, [Confirm, Transcript, Detail], {Confirmed => "The preview was approved. Follow progress; /stop stops active work.",Cancelled => "This work was cancelled. Recall or edit the original message to start again. A cancelled reply cannot use retry.",Expired => "The preview expired before starting. Submit the draft again for a fresh preview.",Rejected => "The plan was refused. Read the specific refusal and correct it before submitting again."});
     group!(debate::ForfeitReason, [Debate, Tournament, Grill, Reports, Detail], {Timeout => "This participant missed the response deadline. Remaining work may continue. Check the final outcome before starting again.",Error => "This participant reported a problem. Read its diagnostic before choosing another model or retrying a failed ordinary reply."});
     group!(debugging::DebuggingHypothesisStatus, [Debugging, Reports, Detail], {Live => "This cause still fits the observations. Run the next proposed test and report what you observe.",Eliminated => "The observations ruled this cause out. Keep the observation as evidence; do not retest without new information."});
     group!(envelopes::FinishReason, [Transcript, Detail], {Stop => "The model finished its reply normally. Read it before quoting or asking a follow-up.",Length => "The reply reached its output limit and may be incomplete. Ask for a shorter answer or a focused continuation.",ContentFilter => "The provider filtered this reply. Rephrase the request or choose a suitable model; retrying unchanged may give the same result."});
@@ -34,7 +34,14 @@ pub fn contains(value: &serde_json::Value, wire: &str) -> bool {
         serde_json::Value::Object(values) => values.iter().any(|(key, value)| {
             (matches!(
                 key.as_str(),
-                "state" | "status" | "finishReason" | "forfeitReason" | "passReason" | "reason"
+                "state"
+                    | "status"
+                    | "rebuttalStatus"
+                    | "finishReason"
+                    | "forfeitReason"
+                    | "reasonCode"
+                    | "passReason"
+                    | "reason"
             ) && value.as_str() == Some(wire))
                 || contains(value, wire)
         }),
@@ -49,8 +56,41 @@ pub fn reference(context: HelpContext) -> String {
         .collect::<Vec<_>>()
         .join("\n")
 }
+fn selected_claim(value: &serde_json::Value, id: &str) -> Option<serde_json::Value> {
+    match value {
+        serde_json::Value::Object(fields)
+            if fields.get("claimId").and_then(|v| v.as_str()) == Some(id)
+                && fields.contains_key("status") =>
+        {
+            Some(value.clone())
+        }
+        serde_json::Value::Object(fields) => {
+            fields.values().find_map(|value| selected_claim(value, id))
+        }
+        serde_json::Value::Array(values) => {
+            values.iter().find_map(|value| selected_claim(value, id))
+        }
+        _ => None,
+    }
+}
+
 pub fn current(app: &crate::app::App, context: HelpContext) -> String {
-    let value = if context == HelpContext::Participants {
+    let value = if context == HelpContext::TraceClaim {
+        app.session
+            .contests
+            .values()
+            .next_back()
+            .and_then(|contest| {
+                let view = &contest.trace;
+                let state = view.state.as_ref()?;
+                let id = view.selected_claim.as_deref()?;
+                view.artifacts
+                    .values()
+                    .filter(|artifact| artifact.contest_id == state.contest_id)
+                    .filter_map(|artifact| artifact.body.as_ref())
+                    .find_map(|body| selected_claim(body, id))
+            })
+    } else if context == HelpContext::Participants {
         app.session
             .snapshot
             .participants
@@ -65,7 +105,11 @@ pub fn current(app: &crate::app::App, context: HelpContext) -> String {
         None
     };
     let Some(value) = value else {
-        return String::new();
+        return if context == HelpContext::TraceClaim {
+            "The selected claim has no retained evidence. F9 selects another claim when available; /help trace shows how to start a source check. Esc closes help; Ctrl+C exits.".into()
+        } else {
+            String::new()
+        };
     };
     all()
         .iter()

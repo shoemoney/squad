@@ -2,9 +2,13 @@
 """Rebuild the code-derived help inventory. Never opens user configuration."""
 from pathlib import Path
 import re
+import json
+import sys
+import hashlib
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "docs/reports/help-audit/states.md"
+CONTRACTS = ROOT / "docs/help/state-contracts.json"
 
 
 def read(path):
@@ -44,7 +48,34 @@ def call_sites(text, pattern):
         yield match.start(), text[start:cursor - 1]
 
 
-def main():
+def arguments(expression):
+    """Split top-level Rust arguments without mistaking JSON data for messages."""
+    result, start, depth, quoted, escaped = [], 0, 0, False, False
+    for index, char in enumerate(expression):
+        if quoted:
+            if escaped: escaped = False
+            elif char == "\\": escaped = True
+            elif char == '"': quoted = False
+        elif char == '"': quoted = True
+        elif char in "([{": depth += 1
+        elif char in ")]}": depth -= 1
+        elif char == "," and depth == 0:
+            result.append(expression[start:index].strip())
+            start = index + 1
+    result.append(expression[start:].strip())
+    return result
+
+
+def message_literals(expression):
+    expression = expression.strip()
+    if "explain::human(" in expression or "explain::human\n" in expression:
+        return []
+    if expression.startswith(('BackendError::', 'ErrorData::', 'rejection(', 'crate::explain::', 'explain::', 'crate::explain\n', 'format!(\"{error}')):
+        return [] # the nested constructor is enumerated at its own source site
+    return re.findall(r'"((?:[^"\\]|\\.)*)"', expression)[:1]
+
+
+def discover():
     rows = []
     def add(state, reached, before, after, keys, exit):
         rows.append(tuple(map(cell, (state, reached, before, after, keys, exit))))
@@ -91,6 +122,16 @@ def main():
                     "reports / detail / transcript (generic for reason)", "reports / detail / transcript; reason-specific hooks need widget change",
                     "Partial: detail controls; no reason-specific help route", "Esc detail; Ctrl+C exit")
 
+    for category, path, name in [
+        ("ping-failure", "crates/squad-core/src/ping.rs", "FailureKind"),
+        ("readiness", "crates/squad-agents/src/readiness.rs", "Readiness"),
+    ]:
+        for variant in enum(read(path), name):
+            add(f"{category}/{variant}", f"{path}: {name}::{variant}",
+                "pick (generic)" if category == "pick-surface" else "models (generic)",
+                "Participant selection: actual phase, eligible names and feedback" if category == "pick-surface" else "Model picker: focused model cause, readiness reason and repair",
+                "F1 opens picker help; r rescan; Esc back; q exit", "Esc closes help; picker selection retained")
+
     # Setup error construction sites also remain visible even without an F1 hook.
     for path in ["crates/squad-cli/src/wizard.rs", "crates/squad-tui/src/wizard.rs"]:
         text = read(path)
@@ -130,8 +171,12 @@ def main():
     # Static MCP error messages. Keep each source site, even if text repeats.
     for source in sorted((ROOT / "crates/squad-cli/src/mcp").rglob("*.rs")):
         text = source.read_text()
-        for offset, expression in call_sites(text, r"(?:BackendError::new|ErrorData::[a-z_]+|return Err)\("):
-            for message in re.findall(r'"((?:[^"\\]|\\.)*)"', expression):
+        pattern = r"(?:BackendError::new|ErrorData::[a-z_]+|return Err|rejection)\("
+        for offset, expression in call_sites(text, pattern):
+            head = text[offset:text.index("(", offset)]
+            args = arguments(expression)
+            message = args[1] if head == "BackendError::new" and len(args) > 1 else args[0]
+            for message in message_literals(message):
                 if not message or len(message) > 600:
                     continue
                 line = text[:offset].count("\n") + 1
@@ -139,6 +184,29 @@ def main():
                     "none (headless CLI)", "none (headless CLI); docs/help/mcp.md repair guide", "No TUI footer; JSON/text response", "Client cancellation or process exit; no F1 surface")
 
     rows = list(dict.fromkeys(rows))
+    return rows
+
+
+def main():
+    rows = discover()
+    if "--json" in sys.argv:
+        print(json.dumps(rows, ensure_ascii=False))
+        return
+    discovered = contracts(rows)
+    if "--accept-contracts" in sys.argv:
+        CONTRACTS.write_text(json.dumps(discovered, indent=2, ensure_ascii=False) + "\n")
+    approved = json.loads(CONTRACTS.read_text())
+    expected = {row["key"]: row for row in approved}
+    actual = {row["key"]: row for row in discovered}
+    missing = actual.keys() - expected.keys()
+    removed = expected.keys() - actual.keys()
+    changed = [key for key in actual.keys() & expected.keys() if actual[key]["sites"] != expected[key]["sites"]]
+    if missing or removed or changed:
+        raise SystemExit("Unreviewed help states: " + repr(sorted(missing)) + "\nRemoved help states: " + repr(sorted(removed)) + "\nChanged site counts: " + repr(sorted(changed)))
+    if "--check" in sys.argv:
+        print(f"{len(rows)} source sites match {len(approved)} approved help contracts")
+        return
+    rows = [covered(row) for row in rows]
     counts = {}
     for row in rows:
         category = row[0].split("/")[0]
@@ -150,6 +218,46 @@ def main():
               "| State | How reached / source | F1 before | F1 after | Footer names working keys? | Visible way out? |", "|---|---|---|---|---|---|"]
     OUT.write_text("\n".join(header + ["| " + " | ".join(row) + " |" for row in rows]) + "\n")
     print(f"{len(rows)} states/sites: {counts}")
+
+
+def contracts(rows):
+    """Freeze semantic identities, not line numbers. New literals require review."""
+    result = {}
+    for state, source, *_ in rows:
+        kind = state.split("/")[0]
+        cause = source.split(": ", 1)[1] if kind in {"setup", "mcp"} else ""
+        key = state
+        if kind in {"setup", "mcp"}:
+            key = "/".join(state.split("/")[:2]) + "/" + hashlib.sha256(cause.encode()).hexdigest()[:16]
+        elif kind in {"terminal", "terminal-call"}:
+            key = "/".join(state.split("/")[:2] + state.split("/")[3:])
+        sites = result.get(key, {}).get("sites", 0) + 1
+        result[key] = {"key": key, "state": state, "cause": cause, "sites": sites}
+    return [result[key] for key in sorted(result)]
+
+
+def covered(row):
+    state, source, before, after, keys, exit = row
+    kind = state.split("/")[0]
+    if kind == "detail":
+        after = "Selected status answer from help/details.rs; searchable reference in its owning topic"
+        keys = "Owning topic controls; detail/participant selection retained across F1"
+    elif kind == "setup":
+        after = "Step-specific help plus help/setup.rs cause repair; fatal terminal failures print CLI Fix instead"
+        keys = "Step footer and help controls; validation/catalog wait has F1; no input sent from help"
+        exit = "Esc closes help or goes back; Ctrl+C exits; fatal errors return to shell"
+    elif kind == "mcp":
+        after = "Headless response: cause-specific help/mcp.rs repair, structured recovery or task rejection options"
+        keys = "No terminal footer; repair and options in response"
+        exit = "Client cancellation or server process exit; cancel option is preselected in recovery"
+    elif kind in {"terminal", "terminal-call"}:
+        after = "Result topic + terminal_explanation: reason repair or preserved dynamic cause and save/export recovery"
+        keys = "Result actions and F1; retained result selection"
+    elif kind == "surface":
+        after = after.removeprefix("none/generic; registered ")
+        keys = "Context controls listed in topic; F1/? where interactive; fatal startup exits print repair"
+        exit = "Esc closes help and restores originating state; Ctrl+C exits"
+    return state, source, before, after, keys, exit
 
 
 if __name__ == "__main__":

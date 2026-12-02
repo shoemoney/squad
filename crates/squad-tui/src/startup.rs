@@ -103,6 +103,27 @@ pub struct StartupScreen {
     judge_model: String,
 }
 impl StartupScreen {
+    pub fn help(&self) -> crate::widgets::help::HelpState {
+        let mut help = crate::widgets::help::HelpState::new(crate::help::HelpContext::ModelScan);
+        let mut lines = vec![if self.setup {
+            "Setup scan: wait for the results, or Ctrl+C to quit. Esc/q outside help also quits setup.".to_owned()
+        } else {
+            "Opening the room: wait for the checks, or Ctrl+C to quit.".to_owned()
+        }];
+        if let Some(status) = &self.catalog_status {
+            lines.push(crate::markdown::sanitize(status));
+        }
+        for seat in &self.seats {
+            let status = match &seat.result {
+                None => "waiting for this check".into(),
+                Some(Ok(result)) | Some(Err(result)) => crate::markdown::sanitize(result),
+            };
+            lines.push(format!("{}: {status}", seat.nick));
+        }
+        help.notice = Some(lines.join("\n"));
+        help
+    }
+
     pub fn new(config: &SquadConfig) -> Self {
         Self {
             notice: None,
@@ -476,7 +497,13 @@ pub async fn wait<T>(
     let mut progress_open = true;
     let mut help: Option<crate::widgets::help::HelpState> = None;
     let mut background = None;
+    let mut completed = None;
     loop {
+        if help.is_none()
+            && let Some(result) = completed.take()
+        {
+            return Ok(Some((result, guard, terminal)));
+        }
         if guard.capabilities().background != background {
             background = guard.capabilities().background;
             screen.set_background(background);
@@ -490,11 +517,12 @@ pub async fn wait<T>(
                     }
                     if !event::poll(Duration::ZERO)? { break; }
                     for event in guard.filter_event(event::read()?) {
+                    if let Event::Paste(text) = &event && let Some(help) = &mut help { help.paste(text); continue; }
                     if let Event::Key(key) = event && key.kind != KeyEventKind::Release {
                         if key.code == KeyCode::Char('c') && key.modifiers.contains(KeyModifiers::CONTROL) { return Ok(None); }
-                        if screen.notice.is_some() && key.code == KeyCode::Enter { screen.notice = None; }
+                        if help.is_none() && screen.notice.is_some() && key.code == KeyCode::Enter { screen.notice = None; }
                         if let Some(state) = &mut help { if state.key(&key) { help = None; } }
-                        else if crate::help::bindings::matches(&key, crate::help::bindings::Action::Help) { help = Some(crate::widgets::help::HelpState::new(crate::help::HelpContext::Startup)); }
+                        else if crate::help::bindings::matches(&key, crate::help::bindings::Action::Help) { help = Some(screen.help()); }
                     }
                     }
                 }
@@ -511,11 +539,16 @@ pub async fn wait<T>(
                 })?;
             }
             signal = signals.wait() => { return Err(io::Error::new(io::ErrorKind::Interrupted, Interrupted(signal))); },
-            result = &mut opening, if screen.notice.is_none() => {
+            result = &mut opening, if screen.notice.is_none() && completed.is_none() => {
                 while let Ok(update) = progress.try_recv() { screen.update(update); }
-                terminal.draw(|frame| screen.render(frame.area(),frame.buffer_mut(),started.elapsed()))?;
-                tokio::time::sleep(Duration::from_millis(750)).await;
-                return Ok(Some((result, guard, terminal)));
+                if let Some(help) = &mut help {
+                    help.notice = Some("Startup checks finished. Close help to return to the room or its recovery options.".into());
+                    completed = Some(result);
+                } else {
+                    terminal.draw(|frame| screen.render(frame.area(),frame.buffer_mut(),started.elapsed()))?;
+                    tokio::time::sleep(Duration::from_millis(750)).await;
+                    return Ok(Some((result, guard, terminal)));
+                }
             },
         }
     }
@@ -898,18 +931,49 @@ pub fn render_scan_help_themed(theme: &Theme, area: Rect, buffer: &mut ratatui::
         .render(body, buffer);
 }
 
+pub fn recovery_help(report: &squad_core::ping::PingReport) -> crate::widgets::help::HelpState {
+    let mut help = crate::widgets::help::HelpState::new(crate::help::HelpContext::Startup);
+    let mut lines = vec![
+        format!(
+            "Model checks need attention: {} answered; {} failed.",
+            report.models.iter().filter(|m| m.ok).count(),
+            report.models.iter().filter(|m| !m.ok).count()
+        ),
+        "> Enter/r: Retry the check (preselected). m: Choose different models. q/Esc: Quit.".into(),
+    ];
+    if report.can_continue() {
+        lines.push("c: Continue without failed members for this session only.".into());
+    }
+    if report
+        .models
+        .iter()
+        .any(|m| m.failure() == Some(squad_core::ping::FailureKind::NeedsCredits))
+    {
+        lines.push("a: Show the account credits link.".into());
+    }
+    lines.extend(
+        report
+            .models
+            .iter()
+            .filter(|m| !m.ok)
+            .map(|model| format!("{}: {}", model.nick, model.explanation())),
+    );
+    help.notice = Some(lines.join("\n"));
+    help
+}
+
 pub async fn recover(
     report: &squad_core::ping::PingReport,
     mut guard: TerminalGuard,
     mut terminal: StartupTerminal,
     config: &SquadConfig,
 ) -> io::Result<(Recovery, StartupSession)> {
-    let mut help = false;
+    let mut help: Option<crate::widgets::help::HelpState> = None;
     let mut credits_link = false;
     loop {
         let theme = crate::wizard::setup_theme(guard.capabilities().background);
         terminal.draw(|frame| {
-            if !help && !credits_link {
+            if help.is_none() && !credits_link {
                 render_ping_failure_themed(&theme, report, frame.area(), frame.buffer_mut());
             }
             if credits_link {
@@ -918,7 +982,11 @@ pub async fn recover(
                     frame.area(),
                     frame.buffer_mut(),
                     "Add OpenRouter credits",
-                    &[("Enter/Esc", "Back to options"), ("q", "Quit")],
+                    &[
+                        ("Enter/Esc", "Back to options"),
+                        ("F1/?", "Help"),
+                        ("q", "Quit"),
+                    ],
                 );
                 use ratatui::widgets::Widget;
                 Paragraph::new(
@@ -926,8 +994,8 @@ pub async fn recover(
                 )
                 .render(body, frame.buffer_mut());
             }
-            if help {
-                render_ping_help_themed(&theme, frame.area(), frame.buffer_mut());
+            if let Some(help) = &help {
+                crate::widgets::help::render_themed(help, frame.area(), frame.buffer_mut(), &theme);
             }
         })?;
         tokio::time::sleep(Duration::from_millis(30)).await;
@@ -935,16 +1003,31 @@ pub async fn recover(
             continue;
         }
         for event in guard.filter_event(event::read()?) {
+            if let Event::Paste(text) = &event
+                && let Some(help) = &mut help
+            {
+                help.paste(text);
+                continue;
+            }
             if let Event::Key(key) = event
                 && key.kind != KeyEventKind::Release
             {
+                if let Some(open) = &mut help
+                    && !(key.code == KeyCode::Char('c')
+                        && key.modifiers.contains(KeyModifiers::CONTROL))
+                {
+                    if open.key(&key) {
+                        help = None;
+                    }
+                    continue;
+                }
                 match key.code {
                     KeyCode::Enter | KeyCode::Esc if credits_link => {
                         credits_link = false;
                         continue;
                     }
                     KeyCode::Char('a')
-                        if !help
+                        if help.is_none()
                             && report.models.iter().any(|m| {
                                 m.failure() == Some(squad_core::ping::FailureKind::NeedsCredits)
                             }) =>
@@ -952,7 +1035,7 @@ pub async fn recover(
                         credits_link = true;
                         continue;
                     }
-                    KeyCode::Char('m') if !help && !credits_link => {
+                    KeyCode::Char('m') if help.is_none() && !credits_link => {
                         return Ok((
                             Recovery::ChooseModels,
                             StartupSession {
@@ -964,7 +1047,7 @@ pub async fn recover(
                         ));
                     }
                     KeyCode::Char('q') => (),
-                    KeyCode::Esc if !help => (),
+                    KeyCode::Esc if help.is_none() => (),
                     KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => {
                         return Ok((
                             Recovery::Interrupted,
@@ -976,15 +1059,17 @@ pub async fn recover(
                             },
                         ));
                     }
-                    KeyCode::Esc if help => {
-                        help = false;
-                        continue;
-                    }
                     KeyCode::Char('?') | KeyCode::F(1) => {
-                        help = !help;
+                        help = Some(if credits_link {
+                            crate::widgets::help::HelpState::new(
+                                crate::help::HelpContext::CreditsLink,
+                            )
+                        } else {
+                            recovery_help(report)
+                        });
                         continue;
                     }
-                    KeyCode::Char('r') | KeyCode::Enter if !help && !credits_link => {
+                    KeyCode::Char('r') | KeyCode::Enter if help.is_none() && !credits_link => {
                         return Ok((
                             Recovery::Retry,
                             StartupSession {
@@ -995,7 +1080,9 @@ pub async fn recover(
                             },
                         ));
                     }
-                    KeyCode::Char('c') if !help && !credits_link && report.can_continue() => {
+                    KeyCode::Char('c')
+                        if help.is_none() && !credits_link && report.can_continue() =>
+                    {
                         return Ok((
                             Recovery::Continue,
                             StartupSession {

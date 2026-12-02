@@ -559,3 +559,49 @@ pub fn selection_phases() -> Vec<ModePhase> {
         ModePhase { context: HelpContext::Pick, wire: serde_json::to_value(status).unwrap().as_str().unwrap().into(), label: label.into(), answer }
     }).collect()
 }
+
+pub fn selection_surface(app: &crate::app::App) -> Option<String> {
+    let mut lines = if let Some(pick) = &app.session.pick {
+        let request = &pick.request;
+        let mut lines = vec![format!(
+            "Choose exactly {} eligible member name(s). Type only the @names, then Enter. /stop cancels selection; Ctrl+C exits.",
+            request.required_picks
+        )];
+        if request.eligible.is_empty() {
+            lines.push("No eligible names were supplied. Use /stop, inspect model failures and start again with working models.".into());
+        } else {
+            lines.push(format!(
+                "Eligible now: {}",
+                request
+                    .eligible
+                    .iter()
+                    .map(|name| format!("@{name}"))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ));
+        }
+        lines
+    } else if let Some(squad_protocol::ContestState::Selection(state)) =
+        &app.session.snapshot.context.active_contest
+    {
+        let wire = serde_json::to_value(&state.state).ok()?;
+        let phase = phase_help(HelpContext::Pick, wire.as_str()?)?;
+        vec![
+            format!("{}: {} Ctrl+C exits.", phase.label, phase.answer),
+            format!(
+                "{} of {} addressed members have supplied answers. The room will name eligible participants when selection opens.",
+                state.answers.len(),
+                state.addressed.len()
+            ),
+        ]
+    } else {
+        return None;
+    };
+    if let Some(feedback) = &app.session.last_error {
+        lines.push(format!(
+            "Correct this before choosing again: {}",
+            crate::markdown::sanitize(feedback)
+        ));
+    }
+    Some(lines.join("\n"))
+}

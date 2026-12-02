@@ -1194,6 +1194,7 @@ impl App {
         self.dirty = true;
     }
     pub fn expire(&mut self, now: Duration) {
+        crate::recovery::ensure_decision(self);
         let storage_error = self
             .storage_errors
             .as_ref()
@@ -1377,6 +1378,7 @@ impl App {
             && self.viewport_size.height >= crate::layout::MIN_HEIGHT
     }
     pub fn handle(&mut self, event: Event, now: Duration) {
+        crate::recovery::ensure_decision(self);
         let events = self.terminal_replies.push(event);
         let mut caps = self.fx.caps().clone();
         caps.apply_background(self.terminal_replies.background);

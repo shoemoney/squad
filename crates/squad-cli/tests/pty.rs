@@ -1889,3 +1889,55 @@ async fn help_setup_key_and_picker_restore_exact_input_and_selection() {
         assert!(!String::from_utf8_lossy(&pty.raw()).contains("fixture-key"));
     }
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn key_validation_finishes_inside_help_without_dismissing_the_answer() {
+    if pty_deadline::run_test("key_validation_finishes_inside_help_without_dismissing_the_answer") {
+        return;
+    }
+    use wiremock::{
+        Mock, MockServer, ResponseTemplate,
+        matchers::{method, path},
+    };
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/v1/key"))
+        .respond_with(ResponseTemplate::new(401).set_delay(Duration::from_secs(1)))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let root = tempfile::tempdir().unwrap();
+    let mut pty = Pty::spawn(
+        root.path(),
+        None,
+        &[
+            ("OPENROUTER_BASE_URL", &format!("{}/api/v1", server.uri())),
+            ("SQUAD_FX", "off"),
+        ],
+    );
+    pty.wait_for("key entry", |screen| {
+        screen.contains("Creating a key is free")
+    });
+    pty.send(b"fixture-key\r");
+    pty.wait_for("key check", |screen| {
+        screen.contains("Checking your key with OpenRouter")
+    });
+    pty.send(b"\x1bOP");
+    pty.wait_for("validation help", |screen| {
+        screen.contains("Checking your key") && screen.contains("What can I do here?")
+    });
+    pty.wait_for("specific completed failure stays in help", |screen| {
+        screen.contains("Key rejected") && screen.contains("Close help to return to key entry")
+    });
+    onramp_capture("help-key-rejection-80x24", &pty);
+    assert!(pty.contents().contains("What can I do here?"));
+    pty.send(b"\x1bOP");
+    pty.wait_for("key repair restored", |screen| {
+        screen.contains("Key rejected") && !screen.contains("What can I do here?")
+    });
+    pty.send(b"\x1b");
+    assert_eq!(pty.wait_exit().exit_code(), 0);
+    assert!(pty.cooked());
+    assert!(!wizard_config_path(root.path()).exists());
+    assert!(!String::from_utf8_lossy(&pty.raw()).contains("fixture-key"));
+}
