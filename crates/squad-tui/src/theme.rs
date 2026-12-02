@@ -61,7 +61,7 @@ impl Theme {
                     // No grey meets text contrast in the 16-colour light tier: quiet is slanted.
                     Style::default().add_modifier(Modifier::ITALIC)
                 } else {
-                    Style::default().add_modifier(Modifier::DIM)
+                    Style::default().add_modifier(Modifier::ITALIC)
                 }
             }
             muted => Style::default().fg(muted),

@@ -754,9 +754,20 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         } else {
             crate::markdown::rendered_lines(&content, usize::from(target.width.saturating_sub(4)))
         };
-        Paragraph::new(rendered)
-            .wrap(Wrap { trim: false })
-            .block(theme.overlay(if ping {
+        let status = text.starts_with("Status details\n");
+        let paragraph = Paragraph::new(rendered).wrap(Wrap { trim: false });
+        if status {
+            let max = paragraph
+                .line_count(target.width.saturating_sub(2))
+                .saturating_sub(usize::from(target.height.saturating_sub(2)))
+                .min(usize::from(u16::MAX)) as u16;
+            app.status_scroll = app.status_scroll.min(max);
+        }
+        paragraph
+            .scroll((if status { app.status_scroll } else { 0 }, 0))
+            .block(theme.overlay(if status {
+                "↑/↓ PgUp/PgDn Home/End scroll · F7/Esc/q close"
+            } else if ping {
                 "Model ping · Esc Close · ? Help"
             } else {
                 "Esc / q close"

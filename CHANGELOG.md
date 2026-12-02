@@ -8,6 +8,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### 0.8.0 (unreleased)
 
+- Consolidate voting counts with the current vote clock; make F7 status details scrollable. Explain provider authentication, timeout and connection failures in result summaries. Raise dark and mono quiet-text contrast without terminal DIM.
+
 - Label provider clocks per attempt, reset them on attempt changes and exclude terminal execution from activity while billing settles. Compact room notices into one exceptional row with F7 details. Paid admission defaults to Cancel (Enter/Esc); literal Y approves. Preserve separate recovery paragraphs.
 
 - Keep next steps ready after standalone Forge, Forecast, Decide, Rank, Readback and Negotiate runs: write the PRD from the saved result, or run the original task again with its inputs and models.

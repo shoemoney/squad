@@ -216,6 +216,12 @@ pub fn terminal_lines(state: &ContestState) -> Option<Vec<String>> {
     let explanation = match reason {
         // The core refuses a debate with this reason only when no model outside it can judge.
         _ if no_judge => "A debate needs a judge that is not debating.".into(),
+        "JUDGE_INVALID_VERDICT" | "JUDGE_INVALID_MODE_OUTPUT" => {
+            "The judge could not return a usable decision.".into()
+        }
+        "PROVIDER_ERROR" => "The model provider could not finish the request.".into(),
+        "PROVIDER_TIMEOUT" => "The model timed out.".into(),
+        "PROVIDER_NETWORK_ERROR" => "The connection dropped.".into(),
         "insufficient_comparisons" => {
             "Too few valid comparisons were returned to rank the items.".into()
         }

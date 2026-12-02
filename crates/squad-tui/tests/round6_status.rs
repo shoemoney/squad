@@ -1,0 +1,108 @@
+use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+use ratatui::{Terminal, backend::TestBackend};
+use squad_tui::session::RoomPort;
+use squad_tui::{app::App, fx::TerminalCaps};
+use std::time::Duration;
+fn press(app: &mut App, code: KeyCode) {
+    app.handle(
+        Event::Key(KeyEvent::new(code, KeyModifiers::NONE)),
+        Duration::ZERO,
+    );
+}
+fn draw(app: &mut App) -> String {
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|f| squad_tui::ui::render(app, f, Duration::ZERO))
+        .unwrap();
+    terminal
+        .backend()
+        .buffer()
+        .content
+        .iter()
+        .map(|c| c.symbol())
+        .collect()
+}
+#[test]
+fn status_details_scroll_to_last_wrapped_line_and_back() {
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+    app.guided.screen = None;
+    app.transient = Some(format!(
+        "Status details\n{}\nLAST DETAIL",
+        "a long provider notice with words to wrap at the viewport width. ".repeat(100)
+    ));
+    assert!(!draw(&mut app).contains("LAST DETAIL"));
+    press(&mut app, KeyCode::End);
+    assert!(draw(&mut app).contains("LAST DETAIL"));
+    assert!(draw(&mut app).contains("PgUp/PgDn"));
+    press(&mut app, KeyCode::Home);
+    assert!(!draw(&mut app).contains("LAST DETAIL"));
+    press(&mut app, KeyCode::Esc);
+    assert!(app.transient.is_none());
+}
+#[test]
+fn readable_quiet_text_never_uses_terminal_dim() {
+    use squad_tui::{
+        fx::{ColorTier, ThemeMode},
+        theme::Theme,
+    };
+    for mode in [ThemeMode::Dark, ThemeMode::Mono] {
+        let theme = Theme::with_mode(ColorTier::TrueColor, mode);
+        assert!(
+            !theme
+                .quiet_chrome()
+                .add_modifier
+                .contains(ratatui::style::Modifier::DIM)
+        );
+    }
+}
+
+#[tokio::test]
+async fn transport_failures_keep_their_cause_after_restore() {
+    use squad_protocol::*;
+    use squad_tui::session::FakeRoom;
+    for (status, code, headline, repair) in [
+        (
+            Some(401),
+            ErrorCode::PROVIDER_ERROR,
+            "OpenRouter rejected the key (401)",
+            "key",
+        ),
+        (
+            Some(504),
+            ErrorCode::PROVIDER_ERROR,
+            "The model timed out (504)",
+            "later",
+        ),
+        (
+            None,
+            ErrorCode::PROVIDER_NETWORK_ERROR,
+            "The connection dropped",
+            "connection",
+        ),
+    ] {
+        let room = FakeRoom::default();
+        let id = ContestId::new();
+        let work = WorkId::new();
+        let error:ErrorPayload=serde_json::from_value(serde_json::json!({"code":code,"text":"fixture transport failure","retryable":false,"workId":work,"contestId":id,"providerStatus":status})).unwrap();
+        room.commit(
+            Actor::System,
+            EnvelopePayload::WorkState(WorkStateEvent {
+                work_id: work,
+                trigger_event_id: EventId::new(),
+                target: Target::Judge,
+                context_id: ContextId("main".into()),
+                attempt: 1,
+                status: WorkStatus::Failed,
+                error: Some(error),
+                debate_id: None,
+                case_id: None,
+                contest_id: Some(id),
+            }),
+        );
+        let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+        app.session.restore(room.state().await);
+        let (cause, recovery) = app.session.provider_failure_summary(id).unwrap();
+        assert_eq!(cause, headline);
+        assert!(recovery.contains(repair));
+    }
+}

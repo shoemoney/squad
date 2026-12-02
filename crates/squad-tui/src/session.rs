@@ -3382,6 +3382,35 @@ impl Session {
     pub fn execution_in_flight(&self) -> bool {
         self.work_started.keys().any(|id| self.work_in_flight(*id))
     }
+    pub fn provider_failure_summary(&self, id: ContestId) -> Option<(String, String)> {
+        let errors: Vec<_> = self
+            .work_states
+            .values()
+            .filter(|(_, w)| w.contest_id.or(w.debate_id) == Some(id))
+            .filter_map(|(_, w)| w.error.as_ref())
+            .collect();
+        if errors.iter().any(|e| {
+            matches!(e.provider_status, Some(401 | 403)) || e.code == ErrorCode::CREDENTIALS_MISSING
+        }) {
+            return Some(("OpenRouter rejected the key (401)".into(), "Check the OpenRouter key with squad doctor; correct the key before starting again. Your draft is kept.".into()));
+        }
+        if errors
+            .iter()
+            .any(|e| e.provider_status == Some(504) || e.code == ErrorCode::PROVIDER_TIMEOUT)
+        {
+            return Some(("The model timed out (504)".into(), "The provider did not finish in time. Try again later or choose another model; your draft is kept.".into()));
+        }
+        if errors.iter().any(|e| {
+            e.code == ErrorCode::PROVIDER_NETWORK_ERROR
+                || (e.code == ErrorCode::PROVIDER_ERROR && e.provider_status.is_none())
+        }) {
+            return Some((
+                "The connection dropped".into(),
+                "Check the connection, then try again; your draft is kept.".into(),
+            ));
+        }
+        None
+    }
     pub fn provider_wait_hint(&self, now: DateTime) -> Option<String> {
         let (work, since) = self
             .work_started
@@ -3401,16 +3430,28 @@ impl Session {
             .and_then(|s| s.strip_prefix("each model has up to "))
             .map(|s| format!(" / {s}"))
             .unwrap_or_default();
-        let phase = self
+        if let Some(id) = self
             .work_states
             .get(work)
             .and_then(|(_, w)| w.contest_id.or(w.debate_id))
-            .and_then(|id| self.contests.get(&id))
-            .and_then(|v| v.state.as_ref())
-            .and_then(|state| serde_json::to_value(state).ok())
-            .and_then(|value| value["state"]["state"].as_str().map(str::to_owned))
-            .map(|phase| format!("{phase}: "))
-            .unwrap_or_default();
+            && let Some(round) = self
+                .tournaments
+                .get(&id)
+                .and_then(|t| t.rounds.iter().find(|r| r.number == t.current_round))
+            && let Some(progress) = &round.peer_progress
+        {
+            let count = progress
+                .split(" · ")
+                .nth(1)
+                .unwrap_or(progress)
+                .replace(" ballots received", " in");
+            return Some(format!(
+                "Voting: {count} · this vote {}:{:02}{limit} · /stop cancels",
+                elapsed / 60,
+                elapsed % 60
+            ));
+        }
+        let phase = "";
         let retry = if self.provider_retry.contains_key(work) {
             "Retrying the model"
         } else {

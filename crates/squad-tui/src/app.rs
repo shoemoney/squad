@@ -101,6 +101,7 @@ pub struct App {
     pub pending_updates: Vec<VariableUpdate>,
     pub notice: Option<String>,
     pub status_notices: Vec<String>,
+    pub status_scroll: u16,
     accounting_dismissed: Option<(String, u32)>,
     pub stop_confirmation: Option<Duration>,
     stop_was_contest: bool,
@@ -344,6 +345,7 @@ impl App {
             pending_updates: vec![],
             notice: None,
             status_notices: Vec::new(),
+            status_scroll: 0,
             accounting_dismissed: None,
             stop_confirmation: None,
             stop_was_contest: false,
@@ -1611,6 +1613,31 @@ impl App {
                 self.dirty = true;
                 return;
             }
+            if self
+                .transient
+                .as_deref()
+                .is_some_and(|s| s.starts_with("Status details\n"))
+                && matches!(
+                    key.code,
+                    KeyCode::Up
+                        | KeyCode::Down
+                        | KeyCode::PageUp
+                        | KeyCode::PageDown
+                        | KeyCode::Home
+                        | KeyCode::End
+                )
+            {
+                self.status_scroll = match key.code {
+                    KeyCode::Home => 0,
+                    KeyCode::End => u16::MAX,
+                    KeyCode::Up => self.status_scroll.saturating_sub(1),
+                    KeyCode::PageUp => self.status_scroll.saturating_sub(10),
+                    KeyCode::PageDown => self.status_scroll.saturating_add(10),
+                    _ => self.status_scroll.saturating_add(1),
+                };
+                self.dirty = true;
+                return;
+            }
             // Visible read-only surfaces own all keys, including otherwise-global actions.
             if self.export_path.is_none() && self.read_only_surface() {
                 if key.code == KeyCode::Char('q') && key.modifiers.is_empty() {
@@ -1839,6 +1866,7 @@ impl App {
                     ) =>
                     {
                         if !self.status_notices.is_empty() {
+                            self.status_scroll = 0;
                             self.transient = Some(format!(
                                 "Status details\n{}\n{}\nEsc: close · Ctrl+C: exit",
                                 self.status_notices.join("\n\n"),
