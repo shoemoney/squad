@@ -1,4 +1,5 @@
 //! Guided startup is a presentation layer over the ordinary composer and admission path.
+use crate::help::bindings::{self, Action};
 use crate::{app::App, widgets::input::EditorAction};
 use crossterm::event::{Event, KeyCode, KeyEventKind, KeyModifiers};
 use ratatui::{
@@ -53,6 +54,7 @@ pub enum Screen {
 pub struct Guidance {
     pub screen: Option<Screen>,
     pub selected: usize,
+    selections: [usize; 3],
     pub enabled: bool,
     saved_enabled: bool,
     pub answered_offer: bool,
@@ -65,6 +67,7 @@ impl Default for Guidance {
         Self {
             screen: None,
             selected: 0,
+            selections: [0; 3],
             enabled: true,
             saved_enabled: true,
             answered_offer: false,
@@ -265,8 +268,17 @@ impl App {
         }
     }
     fn menu_screen(&mut self, screen: Option<Screen>) {
+        let slot = |screen: &Option<Screen>| match screen {
+            Some(Screen::Start) => Some(0),
+            Some(Screen::Modes(Door::Build)) => Some(1),
+            Some(Screen::Modes(Door::Break)) => Some(2),
+            _ => None,
+        };
+        if let Some(i) = slot(&self.guided.screen) {
+            self.guided.selections[i] = self.guided.selected;
+        }
+        self.guided.selected = slot(&screen).map_or(0, |i| self.guided.selections[i]);
         self.guided.screen = screen;
-        self.guided.selected = 0;
         self.completion_open = false;
     }
     pub fn return_to_guided_admission(&mut self, edit: bool) -> bool {
@@ -329,7 +341,11 @@ impl App {
         if key.modifiers.contains(KeyModifiers::CONTROL) {
             return false;
         }
-        if key.code == KeyCode::Esc {
+        if key.code == bindings::TRANSCRIPT_QUIT && matches!(screen, Screen::Start) {
+            self.request_quit();
+            return true;
+        }
+        if bindings::matches(key, Action::Escape) {
             if screen == Screen::Offer {
                 self.guided.answered_offer = true;
                 self.save_guidance();
@@ -341,10 +357,10 @@ impl App {
             return true;
         }
         // Startup and result menus share number/letter/arrow dispatch.
-        let mut choice = (key.code == KeyCode::Enter).then_some(self.guided.selected);
+        let mut choice = (bindings::matches(key, Action::Enter)).then_some(self.guided.selected);
         if let Some(mut menu) = decision_menu(&screen) {
             menu.selected = self.guided.selected;
-            if matches!(screen, Screen::Modes(_)) && key.code == KeyCode::Char('0') {
+            if matches!(screen, Screen::Modes(_)) && key.code == bindings::BACK_NUMBER {
                 choice = Some(menu.exit);
             } else {
                 choice = match menu.key(*key) {

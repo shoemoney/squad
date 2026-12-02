@@ -612,7 +612,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         .ok()
         .filter(|v| !v.recipients.is_empty())
         .map_or("squad".into(), |v| v.recipients.join(" "));
-    let label_style = if app.focus_input {
+    let label_style = if app.composer_active() {
         theme.focus_label()
     } else {
         theme.quiet_chrome()
@@ -696,7 +696,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         &mut app.input,
         app.theme_picker.is_none(),
     );
-    if app.focus_input
+    if app.composer_active()
         && app.theme_picker.is_none()
         && app.now_what.menu.is_none()
         && crate::recovery::decision(app).is_none()
@@ -798,7 +798,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         Paragraph::new(text).render(rect, frame.buffer_mut());
     }
     if app.completion_open
-        && app.focus_input
+        && app.composer_active()
         && !app.search_open
         && !app.participant_details
         && app.export_path.is_none()
@@ -991,7 +991,15 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
     }
     // The pane that has the keys is marked: a heavy bar down the gutter between roster and
     // transcript while the transcript is focused (the composer's label carries its own focus).
-    if !app.focus_input && !app.read_only_surface() && geometry.divider.height > 0 {
+    if !app.focus_input
+        && !app.read_only_surface()
+        && app.help.is_none()
+        && app.palette.is_none()
+        && app.theme_picker.is_none()
+        && app.guided.screen.is_none()
+        && app.now_what.menu.is_none()
+        && geometry.divider.height > 0
+    {
         for y in geometry.divider.y..geometry.divider.bottom() {
             frame
                 .buffer_mut()
@@ -1071,13 +1079,6 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             frame.buffer_mut(),
         );
     }
-    if let Some(help) = &app.help {
-        if let Some(rect) = crate::widgets::help::modal_rect(area) {
-            clear_overlay_rows(rect, area, frame.buffer_mut());
-            theme.dim_outside(frame.buffer_mut(), area, rect);
-        }
-        crate::widgets::help::render_themed(help, area, frame.buffer_mut(), &theme);
-    }
     if let Some(palette) = &app.palette {
         clear_overlay_rows(
             crate::widgets::palette::modal_rect(area),
@@ -1104,6 +1105,13 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
                 .min(area.height),
         );
         picker.render(preview, frame.buffer_mut(), &theme);
+    }
+    if let Some(help) = &app.help {
+        if let Some(rect) = crate::widgets::help::modal_rect(area) {
+            clear_overlay_rows(rect, area, frame.buffer_mut());
+            theme.dim_outside(frame.buffer_mut(), area, rect);
+        }
+        crate::widgets::help::render_themed(help, area, frame.buffer_mut(), &theme);
     }
     theme.palette.finish_buffer(frame.buffer_mut());
 }

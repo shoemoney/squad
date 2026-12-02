@@ -191,8 +191,8 @@ pub fn render_key_at(
         &[
             ("o", "Open key page"),
             ("Enter", "Check key"),
-            ("Esc", "Quit"),
-            ("?", "Help"),
+            ("Esc", "Quit setup options"),
+            ("F1", "Help"),
         ],
     );
     let link = match theme.palette.role(Role::Link) {

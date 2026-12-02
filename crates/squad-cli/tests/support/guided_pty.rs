@@ -45,7 +45,7 @@ async fn guided_pty_each_door_starts_a_real_offline_contest() {
             "All requests are accepted without authentication.",
         ),
     ] {
-        let server = guided_offline::OfflineServer::start("happy", 0, 0)
+        let server = guided_offline::OfflineServer::start("happy", 0, 3000)
             .await
             .unwrap();
         let root = tempfile::tempdir().unwrap();
@@ -65,6 +65,15 @@ async fn guided_pty_each_door_starts_a_real_offline_contest() {
             !work_statuses(root.path()).is_empty() && !server.chat_log().is_empty()
         });
         assert!(!server.chat_log().is_empty());
+        pty.send(b"\x03");
+        pty.wait_for("cancelled result and recovery menu", |s| {
+            s.contains("Stopped") && s.contains("Now what?") && s.contains("Retry")
+        });
+        assert!(
+            pty.child.try_wait().unwrap().is_none(),
+            "interrupt keeps room open"
+        );
+        capture(&pty, &format!("cancelled-{mode}"));
         pty.send(b"\x03");
         assert_eq!(pty.wait_exit().exit_code(), 0);
         assert_restored(&pty);
@@ -101,6 +110,11 @@ async fn guided_pty_back_escape_expert_and_saved_offer() {
     pty.send(b"\x1b");
     pty.wait_for("plain chat", |s| !s.contains("What are you here"));
     pty.send(b"\x03");
+    pty.wait_for("unsaved draft confirmation", |s| {
+        s.contains("Discard unsaved draft?")
+    });
+    capture(&pty, "unsaved-draft-confirmation");
+    pty.send(b"y");
     assert_eq!(pty.wait_exit().exit_code(), 0);
     // Persisted prior successful contest identities are the same data written by the live reducer.
     let preferences = root.path().join("data/menu-preferences.json");

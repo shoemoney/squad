@@ -95,13 +95,13 @@ pub struct NextAction {
 pub fn next_action(state: DeadEnd) -> NextAction {
     let message = match state {
         DeadEnd::ScanConsent => {
-            "Press f to check free models, a to approve paid checks, Esc to go back, or q to exit."
+            "Press f to check free models, a to approve paid checks, Esc or q to go back."
         }
         DeadEnd::WizardKey => {
-            "Paste your OpenRouter key and press Enter, open its page with o, or quit with Esc."
+            "Paste your OpenRouter key and press Enter, open its page with o, or open Quit setup choices with Esc."
         }
         DeadEnd::ModelPicker => {
-            "Select 1–12 models with Space; f selects all working free models. Enter saves, Esc goes back, q exits."
+            "Select 1–12 models with Space; f selects all working free models. Enter saves, Esc and q go back."
         }
         DeadEnd::PingFailure => {
             "Retry with r, continue without failed members with c when available, or quit with q."

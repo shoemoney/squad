@@ -174,7 +174,7 @@ pub static GuidedMenus: HelpTopic = HelpTopic {
         ("Esc", "Back / plain chat"),
         ("Ctrl+G", "Toggle expert mode"),
         ("F1", "Open help"),
-        ("Ctrl+C", "Exit"),
+        ("Ctrl+C", "Cancel work; otherwise quit"),
     ],
     commands: &[
         ("$", "Every mode, grouped by purpose"),

@@ -833,6 +833,17 @@ fn missing_key_starts_masked_wizard_and_quit_restores_terminal_without_saving() 
     pty.wait_for("masked field", |screen| screen.contains("•••"));
     assert!(!String::from_utf8_lossy(&pty.raw()).contains("offline-masked-value"));
     pty.send(b"\x1b");
+    pty.wait_for("explicit setup quit choices", |s| {
+        s.contains("Continue setup") && s.contains("Quit setup")
+    });
+    pty.send(b"\r");
+    pty.wait_for("safe default keeps setup", |s| {
+        s.contains("Key: paste it here")
+    });
+    assert!(pty.child.try_wait().unwrap().is_none());
+    pty.send(b"\x1b");
+    pty.wait_for("setup quit choices again", |s| s.contains("Continue setup"));
+    pty.send(b"q");
     let status = pty.wait_exit();
     assert_eq!(status.exit_code(), 0);
     assert!(pty.contents().contains("No setup changes were saved."));

@@ -47,7 +47,7 @@ impl Palette {
         let mut entries = Vec::new();
         for (i, binding) in BINDINGS.iter().enumerate() {
             if binding.context.is_some_and(|c| c != context)
-                || matches!(binding.action, Action::Palette)
+                || matches!(binding.action, Action::Palette | Action::Setup)
             {
                 continue;
             }
@@ -260,7 +260,7 @@ impl Palette {
                 }
                 .into(),
                 key: if binding.action == Action::Help {
-                    "F1 / ?"
+                    "F1"
                 } else {
                     binding.key
                 },
