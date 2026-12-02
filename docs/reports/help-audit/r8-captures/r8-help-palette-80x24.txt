@@ -1,0 +1,24 @@
+ SQUAD / New room
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ Command palette                                                              ┃
+┃ What can I do here?                                                          ┃
+┃ Find a command or topic without leaving your current task.                   ┃
+┃ Filter: help                                                                 ┃
+┃ Selected: Help (runs). Help                                                  ┃
+┃ Close help to keep filtering or choosing. Enter runs or inserts the selected ┃
+┃ action as labelled. Esc closes the palette; no action runs by opening help.  ┃
+┃ Ctrl+P opens commands from any focus. Type or paste to filter. Rows say runs ┃
+┃ or inserts; inserted drafts are never sent. Dimmed rows explain why they are ┃
+┃ unavailable.                                                                 ┃
+┃ Local keys                                                                   ┃
+┃ Ctrl+P: commands                                                             ┃
+┃ Up: Previous                                                                 ┃
+┃ Down: Next                                                                   ┃
+┃ PgUp: Page up                                                                ┃
+┃ PgDn: Page down                                                              ┃
+┃ Enter: Open / submit                                                         ┃
+┃ Esc: Back one step; press twice to stop a contest                            ┃
+┃ Topics: Command palette · / search · Tab index                               ┃
+┃ 1-18 of 59 · PgDn more                                                       ┃
+┗ Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals ━━━━━━━━┛
+HELP · Ctrl+F search · F6 focus · ? help · Ctrl+C quit · Ctrl+P commands

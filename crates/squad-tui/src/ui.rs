@@ -86,6 +86,9 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             frame.buffer_mut(),
             &app.session.snapshot.daily_spend.label(),
         );
+        if let Some(help) = &app.help {
+            crate::widgets::help::render_themed(help, area, frame.buffer_mut(), &theme);
+        }
         app.fx.settle();
         theme.palette.finish_buffer(frame.buffer_mut());
         return;

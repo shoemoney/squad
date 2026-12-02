@@ -46,6 +46,7 @@ tokio-util = "0.7"
 schemars = "1"
 
 [dev-dependencies]
+squad-tui = { workspace = true, features = ["review-state"] }
 squad-test-support.workspace = true
 filedescriptor = "0.8"
 wiremock = "0.6"

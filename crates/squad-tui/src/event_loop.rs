@@ -358,7 +358,13 @@ where
                     if !app.dirty && !app.redraw { continue; }
                     // Draw must happen ahead of another ready feed batch. A
                     // sustained burst cannot starve a frame once its deadline is due.
-                    if std::mem::take(&mut app.redraw) { terminal.clear()?; }
+                    if std::mem::take(&mut app.redraw) {
+                        // Input belongs to the event reader. Terminal::clear queries
+                        // cursor position synchronously and competes for its replies.
+                        terminal.backend_mut().clear()?;
+                        terminal.swap_buffers();
+                        terminal.swap_buffers();
+                    }
                     terminal.draw(|frame| ui::render(app, frame, now))?;
                     app.draws += 1; app.dirty = false; input_pending = false; input_batch = 0; effect_at = None; last_draw = Some(app.now());
                     app.fx.observe_frame(FrameSample { draw_and_flush: started.elapsed(), bytes_per_second: 0, input_wait: Duration::ZERO });
