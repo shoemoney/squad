@@ -60,6 +60,14 @@
     "guided-start/first-result-420.png": "fd924f3480470e660547d253f862d20fc7be4fe7c67243a689a63b69bb6c52d8",
     "guided-start/scores-420.png": "7b5b857c5b89358ed40944eee26cde95a67fb82ef7a664039503929b8773144b",
     "guided-start/camera-setup-choices-420.png": "4446e58a36ec3fd2088f3ead728ca2924da5c13c2f2a254517b640e9c8a12d6a",
-    "guided-start/gif-first-result-420.png": "208b851efaa1a6eab0f9f8dd3ab4e8c6bf013f8c9a833403ff785e1000ea852a"
+    "guided-start/gif-first-result-420.png": "208b851efaa1a6eab0f9f8dd3ab4e8c6bf013f8c9a833403ff785e1000ea852a",
+    "failure/contact.png": "0c5a986ce737f84afa72af4a50fbdd5985b98ee7c33c0b6e150fc60dc1300c81",
+    "failure/strip-cause-and-options.png": "f08c28867736f238d4e29caea9e44b65e2239e2043aa5e4738867fe748cf0ab0",
+    "failure/strip-paste.png": "11bcc2cd7c15c7d797eac9d9dba4e3d3b250a708bfed60203cc2f78b5b7a25b6",
+    "failure/strip-repair.png": "d4d5742f37d0900b72829891267dc627f3406b973bc7e49df2140bb7c62c1e4f",
+    "failure/cause-and-options-420.png": "de4eb49498840d8ca6372147e6cc9cbdbff05a92d368e172c4e5779dbe65a383",
+    "failure/repair-420.png": "c8cc064f43ad090b8d43c5068a143f1cd9d9295ec3b112615c5a431dc7210e2d",
+    "failure/gif-cause-and-options-420.png": "fb01af34ff882b43b11aa7c27e85f32b9e8c6c95f0784a18e82f21751e150d01",
+    "failure/paste-420.png": "e40d1c6431823df94e302d083e1825ca1531521fec209362d90d52a933094b0e"
   }
 }
