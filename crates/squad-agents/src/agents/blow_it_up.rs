@@ -22,15 +22,11 @@ pub async fn execute(
             return failed_with(context, grant, ErrorCode::PROVIDER_ERROR, Some(&e)).await;
         }
     };
-    let result = complete_json(&output)
-        .map_err(|e| validation::ValidationError {
-            message: e.to_string(),
-        })
-        .and_then(|v| {
-            validate_shape(&grant.work.kind, &v)
-                .and_then(|()| validate(&grant.work.kind, data, &v))
-                .map(|()| v)
-        });
+    let result = complete_object(&output).and_then(|v| {
+        validate_shape(&grant.work.kind, &v)
+            .and_then(|()| validate(&grant.work.kind, data, &v))
+            .map(|()| v)
+    });
     match result {
         Ok(body) => {
             let actor = match &grant.work.target {

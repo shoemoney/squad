@@ -477,7 +477,12 @@ async fn enter_only_chaos_chain_is_the_v090_release_bar() {
         .await
         .unwrap();
     let root = tempfile::tempdir().unwrap();
-    let mut pty = Pty::spawn_sized(root.path(), None, &environment(&server.base_url), 80, 24);
+    let mut env = environment(&server.base_url);
+    env.iter_mut()
+        .find(|(key, _)| *key == "SQUAD_DAILY_MAX_USD")
+        .unwrap()
+        .1 = "0";
+    let mut pty = Pty::spawn_sized(root.path(), None, &env, 80, 24);
     pty.wait_for("start", |s| s.contains("What are you here to do?"));
     pty.send(b"\r");
     pty.wait_for("build", |s| s.contains("Compete to choose the best plan"));

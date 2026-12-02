@@ -364,6 +364,14 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
                 return streaming("An incomplete patch", "length");
             }
         }
+        if all_text.contains("Negative Nancy: give ONLY concrete reasons")
+            && model == "fixture/member0"
+        {
+            return streaming(
+                "{\"reasons\":[],\"offTask\":\"partial critique\"}",
+                "length",
+            );
+        }
         if prompt.contains("Rewrite the WHOLE") {
             let mut failed = contracts.chaos_failed_models.lock().unwrap();
             let first = failed

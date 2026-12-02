@@ -554,3 +554,19 @@ singleton_smoke_test!(
     "tune",
     "$TUNE_GENERATIONS=1 @all $tune Answer clearly\n--\nprovide helpful concise answers"
 );
+
+#[tokio::test]
+async fn a_single_nancy_critique_cutoff_repairs_then_replaces_instead_of_becoming_a_nonanswer() {
+    let f = Fixture::open("chaos-chain").await;
+    f.command("@member0 $negative_nancy ```A bounded local service.``` --rounds 1")
+        .await;
+    f.finished("negative_nancy", "COMPLETE").await;
+    let failed:i64=f.db.query_row("SELECT COUNT(*) FROM work WHERE kind='negative_nancy.attack' AND status='failed' AND attempt=2 AND json_extract(scheduling_meta,'$.replacedBy') IS NOT NULL",[],|r|r.get(0)).unwrap();
+    assert_eq!(
+        failed, 2,
+        "both critique rounds must exhaust repair and switch models"
+    );
+    let completed:i64=f.db.query_row("SELECT COUNT(*) FROM work WHERE kind='negative_nancy.attack' AND status='completed' AND json_extract(scheduling_meta,'$.failedModels') IS NOT NULL",[],|r|r.get(0)).unwrap();
+    assert_eq!(completed, 2);
+    f.room.shutdown().await.unwrap();
+}
