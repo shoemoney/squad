@@ -62,7 +62,9 @@ Fresh owned app/fixture instances isolate each key. Fourteen state kinds × five
 keys × two sizes produce **140 cases**: root, submenu, input, participants,
 running, result, reader, failure, help, palette, theme, setup key, setup consent,
 and setup picker. Keys are q, Esc, Ctrl+C, ?, F1. Each case saves before/after
-structural snapshots and text/ANSI/PNG frames. F1 must open help (or close it
+structural snapshots and text/ANSI/PNG frames. A bounded one-second observation
+window records graceful shutdown receipts before the after-state, so a slow exit
+is not incorrectly labelled as a no-op. F1 must open help (or close it
 when already open); the other documented help-close keys must close it.
 
 ## Lifecycle

@@ -191,9 +191,14 @@ def prepare(r,kind):
     elif kind=='theme': r.send('c',label='chat'); r.command('/theme'); r.wait(lambda s:s.get('surface')=='theme')
 
 def matrix_case(r,kind,key):
-    prepare(r,kind); before=r.shot('before-key'); after=r.send(key,label='after-key')
+    prepare(r,kind); before=r.shot('before-key'); r.send(key,label='key-dispatched')
+    # A key can initiate asynchronous shutdown without another state-channel row.
+    # Observe the owned process receipt as well as state, before recording after.
+    deadline=time.monotonic()+1
+    while time.monotonic()<deadline and not (r.out/'exit-code').exists(): time.sleep(.02)
+    after=r.shot('after-key')
     exited=(r.out/'exit-code').exists()
-    row=dict(kind=kind,key=key,before=before,after=after,exited=exited)
+    row=dict(kind=kind,key=key,before=before,after=after,exited=exited,observation_window_seconds=1)
     (r.out/'key-result.json').write_text(json.dumps(row,indent=2))
     if key=='F1':
         opened=after.get('help_open') if kind.startswith('setup-') else after.get('help') is not None
