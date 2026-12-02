@@ -28,6 +28,7 @@ fn footer_prefix_preserves_complete_graphemes() {
         let source = markdown::sanitize(&source).replace(['\n', '\t'], " ");
         for width in 0..32 {
             let prefix = text::help_prefix(&source, width);
+            assert!(prefix.width() <= width);
             let prefix = if source.width() > width && width > 0 {
                 prefix.strip_suffix('…').expect("visible omission")
             } else {
@@ -54,18 +55,42 @@ fn middle_truncation_marks_omissions_without_splitting_either_end() {
         for width in 0..32 {
             let result = squad_tui::startup::shorten_middle(&source, width);
             assert!(result.width() <= width, "{result:?}");
-            if source.width() <= width {
+            if width == 0 {
+                assert!(result.is_empty());
+            } else if source.width() <= width {
                 assert_eq!(result, source);
-            } else if width > 0 {
+            } else {
                 let (prefix, suffix) = result.split_once('…').expect("visible omission");
                 assert!(boundaries.contains(&prefix.len()));
                 assert!(boundaries.contains(&(source.len() - suffix.len())));
                 assert!(source.starts_with(prefix) && source.ends_with(suffix));
-            } else {
-                assert!(result.is_empty());
             }
         }
     }
+}
+
+#[test]
+fn path_and_summary_helpers_bound_long_components_and_mark_omissions() {
+    for source in hostile() {
+        for width in [0, 1, 2, 5, 40, 80, 200] {
+            let path = squad_tui::startup::wrap_path(&source, width);
+            assert!(path.lines().all(|line| line.width() <= width));
+            assert!(!path.chars().any(|c| c.is_control() && c != '\n'));
+            let summary = squad_tui::widgets::contest_status::fit_summary(&source, width);
+            assert!(summary.width() <= width);
+            assert!(!summary.chars().any(char::is_control));
+            for label in [
+                text::help_prefix(&source, width),
+                squad_tui::startup::shorten_middle(&source, width),
+            ] {
+                assert!(label.width() <= width);
+                assert!(!label.chars().any(|c| c.is_control() || matches!(c,
+                    '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')));
+            }
+        }
+    }
+    assert!(squad_tui::startup::wrap_path(&"界".repeat(100), 40).contains('…'));
+    assert!(squad_tui::widgets::contest_status::fit_summary(&"界".repeat(100), 40).ends_with('…'));
 }
 
 #[test]
@@ -80,8 +105,8 @@ fn editor_rows_preserve_source_ranges_and_safe_bounded_cells() {
                 for cell in &row.cells {
                     assert_eq!(cell.column, column);
                     assert_eq!(cell.width, cell.display.width());
-                    assert!(boundaries.contains(&cell.source.start));
-                    assert!(boundaries.contains(&cell.source.end));
+                    assert!(boundaries.binary_search(&cell.source.start).is_ok());
+                    assert!(boundaries.binary_search(&cell.source.end).is_ok());
                     assert!(!cell.display.chars().any(char::is_control));
                     column += cell.width;
                 }
@@ -121,6 +146,7 @@ proptest! {
         }
         let clean = markdown::sanitize(&source).replace(['\n', '\t'], " ");
         let fitted = text::help_prefix(&clean, width);
+        prop_assert!(fitted.width() <= width);
         let prefix = if clean.width() > width {
             fitted.strip_suffix('…').expect("visible omission")
         } else { &fitted };

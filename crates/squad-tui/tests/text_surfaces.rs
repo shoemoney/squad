@@ -222,6 +222,7 @@ proptest::proptest! {
     #[test]
     fn arbitrary_content_on_major_room_surfaces(input in ".{0,128}", size in 0usize..SIZES.len()) {
         let (w,h) = SIZES[size];
+        exercise_setup_surfaces(input.clone(),w,h);
         exercise_room_surfaces(input,w,h);
     }
 }
@@ -253,74 +254,70 @@ fn replace_strings(value: &mut serde_json::Value, input: &str) {
 
 #[test]
 fn hostile_setup_and_generic_menu_slots() {
+    for input in inputs() {
+        for &(w, h) in SIZES {
+            exercise_setup_surfaces(input.clone(), w, h);
+        }
+    }
+}
+fn exercise_setup_surfaces(input: String, w: u16, h: u16) {
     use squad_tui::{
         widgets::menu::{Menu, OptionRow},
         wizard,
     };
     let theme = app().theme;
-    for input in inputs() {
-        let report = squad_core::ping::PingReport {
-            models: vec![squad_core::ping::PingResult {
-                readiness: None,
-                nick: input.clone(),
-                model: input.clone(),
-                free: true,
-                price_known: true,
-                ok: false,
-                detail: input.clone(),
-                response: Some(input.clone()),
-                latency_ms: 0,
-                cached_age_seconds: None,
-            }],
-            notice: Some(input.clone()),
-        };
-        let mut picker = wizard::Picker::new(
-            vec![squad_protocol::roster::PickerCandidate {
-                id: input.clone(),
-                nick: input.clone(),
-                free: true,
-                note: Some(input.clone()),
-                order: 0,
-                hidden: false,
-            }],
-            report.clone(),
-            true,
-        );
-        picker.message = input.clone();
-        let menu = Menu::new(
-            vec![input.clone()],
-            vec![OptionRow {
-                key: 'q',
-                label: input.clone(),
-                compact_label: Some(input.clone()),
-                description: input.clone(),
-                price: Some(input.clone()),
-                action: (),
-            }],
-            0,
-        );
-        for &(w, h) in SIZES {
-            for screen in 0..6 {
-                let mut b = Buffer::empty(Rect::new(0, 0, w, h));
-                match screen {
-                    0 => wizard::render_key_themed(
-                        &theme,
-                        b.area,
-                        &mut b,
-                        12,
-                        &input,
-                        wizard::Tone::Problem,
-                    ),
-                    1 => wizard::render_scan_consent(&theme, b.area, &mut b, &input),
-                    2 => picker.render_themed(&theme, b.area, &mut b),
-                    3 => squad_tui::startup::render_ping_failure_themed(
-                        &theme, &report, b.area, &mut b,
-                    ),
-                    _ => menu.render(b.area, &mut b, &theme, screen == 5),
-                }
-                assert_buffer(&b, &format!("setup/menu {screen} {w}x{h}"));
+    let report = squad_core::ping::PingReport {
+        models: vec![squad_core::ping::PingResult {
+            readiness: None,
+            nick: input.clone(),
+            model: input.clone(),
+            free: true,
+            price_known: true,
+            ok: false,
+            detail: input.clone(),
+            response: Some(input.clone()),
+            latency_ms: 0,
+            cached_age_seconds: None,
+        }],
+        notice: Some(input.clone()),
+    };
+    let mut picker = wizard::Picker::new(
+        vec![squad_protocol::roster::PickerCandidate {
+            id: input.clone(),
+            nick: input.clone(),
+            free: true,
+            note: Some(input.clone()),
+            order: 0,
+            hidden: false,
+        }],
+        report.clone(),
+        true,
+    );
+    picker.message = input.clone();
+    let menu = Menu::new(
+        vec![input.clone()],
+        vec![OptionRow {
+            key: 'q',
+            label: input.clone(),
+            compact_label: Some(input.clone()),
+            description: input.clone(),
+            price: Some(input.clone()),
+            action: (),
+        }],
+        0,
+    );
+    for screen in 0..6 {
+        let mut b = Buffer::empty(Rect::new(0, 0, w, h));
+        match screen {
+            0 => {
+                wizard::render_key_themed(&theme, b.area, &mut b, 12, &input, wizard::Tone::Problem)
             }
+            1 => wizard::render_scan_consent(&theme, b.area, &mut b, &input),
+            2 => picker.render_themed(&theme, b.area, &mut b),
+            3 => squad_tui::startup::render_ping_failure_themed(&theme, &report, b.area, &mut b),
+            _ => menu.render(b.area, &mut b, &theme, screen == 5),
         }
+        assert_buffer(&b, &format!("setup/menu {screen} {w}x{h}"));
     }
 }
 
@@ -328,17 +325,20 @@ fn hostile_setup_and_generic_menu_slots() {
 fn streaming_contest_recovers_after_fifty_deterministic_random_resizes() {
     use crossterm::event::Event;
     let mut a = app();
+    a.session = nancy_view::session(squad_protocol::NegativeNancyStatus::Attacking);
+    a.session.snapshot.context.roster = ["alpha", "beta"].map(|n| n.parse().unwrap()).to_vec();
     let id = MessageId::new();
     let mut source = String::new();
     let mut seed = 0x5afe_u64;
     let mut terminal = Terminal::new(TestBackend::new(120, 36)).unwrap();
-    for index in 0..50 {
+    for fixed in SIZES
+        .iter()
+        .copied()
+        .map(Some)
+        .chain(std::iter::repeat_n(None, 50 - SIZES.len()))
+    {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
-        let (w, h) = if index < SIZES.len() {
-            SIZES[index]
-        } else {
-            ((seed % 200 + 1) as u16, ((seed >> 32) % 60 + 1) as u16)
-        };
+        let (w, h) = fixed.unwrap_or(((seed % 200 + 1) as u16, ((seed >> 32) % 60 + 1) as u16));
         source.push_str("Evidence 世界 👩🏽‍💻 e\u{301}\n");
         a.session.transcript.complete(
             id,
@@ -347,6 +347,11 @@ fn streaming_contest_recovers_after_fifty_deterministic_random_resizes() {
             source.clone(),
         );
         a.session.transcript.cards.get_mut(&id).unwrap().complete = false;
+        a.session.transcript.cards.get_mut(&id).unwrap().terminal = None;
+        assert_eq!(
+            a.session.transcript.state_of(id),
+            Some(squad_tui::transcript::CardState::Streaming)
+        );
         terminal.backend_mut().resize(w, h);
         terminal.resize(Rect::new(0, 0, w, h)).unwrap();
         a.handle(Event::Resize(w, h), Duration::ZERO);

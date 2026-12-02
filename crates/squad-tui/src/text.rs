@@ -132,11 +132,13 @@ pub fn is_wrap_delimiter(text: &str) -> bool {
 
 /// Clip a footer prefix by terminal columns, preserving the help suffix.
 pub fn help_prefix(text: &str, width: usize) -> String {
-    if text.width() <= width {
-        return text.into();
-    }
     if width == 0 {
         return String::new();
+    }
+    let clean = single_line(text);
+    let text = clean.as_ref();
+    if text.width() <= width {
+        return text.into();
     }
     let mut used = 0usize;
     let mut prefix: String = text
@@ -154,4 +156,14 @@ pub(crate) fn unsafe_control(c: char) -> bool {
     c.is_control()
         || matches!(c,
         '\u{061c}' | '\u{200e}' | '\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+}
+
+/// Preserve the fast path for trusted chrome, while treating external locators
+/// and labels as one safe terminal line before measuring them.
+pub(crate) fn single_line(text: &str) -> std::borrow::Cow<'_, str> {
+    if text.chars().any(unsafe_control) {
+        std::borrow::Cow::Owned(crate::markdown::sanitize(text).replace(['\n', '\t'], " "))
+    } else {
+        std::borrow::Cow::Borrowed(text)
+    }
 }

@@ -47,15 +47,22 @@ pub fn tidy_path(path: &std::path::Path) -> String {
     }
 }
 
-/// Wrap at directory separators; never split a path component in the middle.
+/// Wrap at directory separators; mark oversized components without splitting
+/// graphemes or allowing path control characters into terminal output.
 pub fn wrap_path(path: &str, width: usize) -> String {
+    if width == 0 {
+        return String::new();
+    }
+    let path = crate::markdown::sanitize(path).replace(['\n', '\t'], " ");
     let mut lines = vec![String::new()];
     for part in path.split_inclusive('/') {
-        if lines.last().unwrap().width() + part.width() > width && !lines.last().unwrap().is_empty()
+        let part = shorten_middle(part, width);
+        if lines.last().unwrap().width().saturating_add(part.width()) > width
+            && !lines.last().unwrap().is_empty()
         {
             lines.push(String::new());
         }
-        lines.last_mut().unwrap().push_str(part);
+        lines.last_mut().unwrap().push_str(&part);
     }
     lines.join("\n")
 }
@@ -377,15 +384,11 @@ impl StartupScreen {
 
 /// Cut to `width` columns with an ellipsis; only ever used on identifiers.
 fn clip(text: &str, width: usize) -> String {
-    if text.width() <= width {
-        return text.to_owned();
-    }
-    let kept: String = text.chars().take(width.saturating_sub(1)).collect();
-    format!("{kept}…")
+    crate::text::help_prefix(text, width)
 }
 
 fn fit_nick(nick: &str, width: usize) -> String {
-    nick.chars().take(width).collect()
+    crate::text::help_prefix(nick, width)
 }
 
 /// Terminal ownership begins synchronously, before the async worker pool and
@@ -1138,11 +1141,13 @@ pub async fn recover(
 /// Fit one locator line, retaining both ends (especially the filename suffix).
 pub fn shorten_middle(text: &str, width: usize) -> String {
     use unicode_segmentation::UnicodeSegmentation;
-    if text.width() <= width {
-        return text.into();
-    }
     if width == 0 {
         return String::new();
+    }
+    let clean = crate::text::single_line(text);
+    let text = clean.as_ref();
+    if text.width() <= width {
+        return text.into();
     }
     let left = (width - 1) / 2;
     let right = width - 1 - left;

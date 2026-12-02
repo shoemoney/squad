@@ -863,6 +863,9 @@ pub fn owned_summary(kind: ContestKind, text: &str) -> String {
 
 /// Clip by terminal cells, retaining whole words where possible and marking omission.
 pub fn fit_summary(text: &str, width: usize) -> String {
+    if width == 0 {
+        return String::new();
+    }
     let plain = crate::markdown::plain_summary(text);
     let plain = crate::markdown::rendered_lines(
         &plain,
@@ -879,17 +882,14 @@ pub fn fit_summary(text: &str, width: usize) -> String {
     if text.width() <= width {
         return text.into();
     }
-    if width == 0 {
-        return String::new();
-    }
-    let mut used = 0;
+    let mut used = 0usize;
     let mut end = 0;
     for (i, grapheme) in text.grapheme_indices(true) {
         let cells = grapheme.width();
-        if used + cells > width - 1 {
+        if used.saturating_add(cells) > width - 1 {
             break;
         }
-        used += cells;
+        used = used.saturating_add(cells);
         end = i + grapheme.len();
     }
     let prefix = &text[..end];
