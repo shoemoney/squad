@@ -172,3 +172,14 @@ local Markdown targets in the review resolve. The review is provisional and
 incomplete, with a 6.2/10 score; native capture and unexecuted matrix limits
 remain explicit. It is not a beta-readiness sign-off. Twelve incoming code/data
 lanes remain.
+
+## Modes A integration
+
+Merged `e73dfa40` via `b18db428` using the owner's quiet-report readiness
+fallback: the exact report head was observed unchanged from 18:49:47 through
+19:10:02 UTC. Its worker full-gate status is still pending, not claimed green.
+Focused integration checks pass: 26 Decide/Negotiate export/workflow tests,
+three prose-fixture tests and ten review-kit utility tests, zero failures.
+The changed Rust mock-provider example compiles. Shared handoff defects remain
+tracked for integration repairs; mode-owned fixes are retained. Checkpoint CI
+continues independently on the prior fixed code at `5c72e83c`.
