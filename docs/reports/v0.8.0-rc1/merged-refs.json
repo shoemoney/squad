@@ -69,5 +69,14 @@
     "conflicts": [
       "README.md: retain reviewed layout and reapply all 13 newer semantic edits"
     ]
+  },
+  {
+    "branch": "fix/v0.8.0-polish-e",
+    "fetched_head": "1f85c55ec41f5c829175eaf3d71216faffafb1cc",
+    "merge_commit": "2573b204d65196f00e94156e4856be34c2451e1f",
+    "included": true,
+    "conflicts": [
+      "CHANGELOG.md: retain both polish entries beneath release lead"
+    ]
   }
 ]
