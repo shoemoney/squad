@@ -1,4 +1,11 @@
 use super::*;
+fn saved_result_screen(screen: &str, expert: bool) -> bool {
+    if expert {
+        screen.contains("Saved ·")
+    } else {
+        screen.contains("Saved to")
+    }
+}
 fn environment(url: &str) -> Vec<(&str, &str)> {
     vec![
         ("OPENROUTER_API_KEY", "fixture-key"),
@@ -142,7 +149,7 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
             if expert {
                 s.contains("Congratulations!")
                     && s.contains("[b]low it up")
-                    && !s.contains("Saving result")
+                    && saved_result_screen(s, expert)
             } else {
                 s.contains("Now what?") && s.contains("Saved to") && s.contains("champion")
             }
@@ -164,7 +171,7 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
             if expert {
                 s.to_lowercase().contains("blow it up")
                     && s.contains("[p]atch")
-                    && !s.contains("Saving result")
+                    && saved_result_screen(s, expert)
             } else {
                 s.contains("Now what?") && s.contains("-blown-up.md")
             }
@@ -191,7 +198,7 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
                 s.to_lowercase().contains("negative nancy")
                     && s.contains("[p]atch")
                     && s.contains("[w]rite PRD")
-                    && !s.contains("Saving result")
+                    && saved_result_screen(s, expert)
             } else {
                 s.contains("Now what?") && s.contains("-nancy.md")
             }
@@ -212,7 +219,9 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
             pty.send(b"y");
         }
         pty.wait_for("saved patch recommends PRD", |s| {
-            s.contains("Champion patched the plan") && s.contains("[w]")
+            s.contains("Champion patched the plan")
+                && s.contains("[w]")
+                && saved_result_screen(s, expert)
         });
         capture(
             &pty,
@@ -288,13 +297,7 @@ async fn guided_and_expert_pty_short_prd_path_survives_quit_and_resume() {
         pty.wait_for("participants", |s| s.contains("Who takes part"));
         pty.send(b"\r");
         pty.wait_for("tournament has PRD option", |s| {
-            s.contains("Congratulations!")
-                && s.contains("[w]")
-                && if expert {
-                    s.contains("Saved ·")
-                } else {
-                    s.contains("Saved to")
-                }
+            s.contains("Congratulations!") && s.contains("[w]") && saved_result_screen(s, expert)
         });
         pty.send(b"w");
         pty.wait_for("PRD confirmation", |s| {
