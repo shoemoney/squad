@@ -1,7 +1,7 @@
 //! Affordable saved-follow-up choices derived from the admission planner.
 use super::*;
 impl Router {
-    fn quote_saved(&mut self, source: SavedFollowup) -> Option<DebateEstimate> {
+    fn checked_saved_quote(&mut self, source: SavedFollowup) -> Result<DebateEstimate> {
         match self
             .process_request(
                 Request::FollowupQuote {
@@ -9,13 +9,18 @@ impl Router {
                     source,
                 },
                 None,
-            )
-            .ok()?
+            )?
             .result
         {
-            RequestResult::Internal(InternalResult::FollowupQuote { estimate }) => Some(estimate),
-            _ => None,
+            RequestResult::Internal(InternalResult::FollowupQuote { estimate }) => Ok(estimate),
+            RequestResult::Rejected { error, .. } => {
+                Err(StoreError::DomainOwned(error.code, error.text.to_string()))
+            }
+            _ => Err(StoreError::Unavailable),
         }
+    }
+    fn quote_saved(&mut self, source: SavedFollowup) -> Option<DebateEstimate> {
+        self.checked_saved_quote(source).ok()
     }
     pub(super) fn followup_budget_recovery(
         &mut self,
@@ -167,20 +172,45 @@ impl Router {
                 candidates.push((format!("Run without {smallest}"), without));
             }
             if !source.summary {
-                let mut summary = source;
+                let mut summary = source.clone();
                 summary.summary = true;
-                candidates.push((
-                    "Use an extractive summary (partial coverage)".into(),
-                    summary,
-                ));
+                candidates.insert(
+                    0,
+                    (
+                        "Use an extractive summary (partial coverage; context-sized PRD stages)"
+                            .into(),
+                        summary,
+                    ),
+                );
             }
             for (label, candidate) in candidates {
-                let reason = match self.quote_saved(candidate.clone()) {
-                    Some(q) if q.reserved_usd <= q.remaining_usd => None,
-                    Some(_) => Some("Exceeds the remaining daily budget".to_owned()),
-                    None => Some(
-                        "Does not meet this step's member, context or model requirements"
-                            .to_owned(),
+                let reason = match self.checked_saved_quote(candidate.clone()) {
+                    Ok(q) if q.reserved_usd <= q.remaining_usd => None,
+                    Ok(_) => Some("Exceeds the remaining daily budget".to_owned()),
+                    Err(_)
+                        if candidate.participants.len()
+                            < if candidate.mode == FollowupMode::NegativeNancy {
+                                1
+                            } else {
+                                3
+                            } =>
+                    {
+                        Some("This step needs at least three members".to_owned())
+                    }
+                    Err(error) => Some(
+                        match error.domain_code() {
+                            Some(ErrorCode::CONTEXT_TOO_LARGE) => {
+                                "This version still exceeds a selected member or judge's context"
+                            }
+                            Some(ErrorCode::MODEL_UNAVAILABLE) => {
+                                "A selected member or judge is unavailable"
+                            }
+                            Some(ErrorCode::MODEL_PARAMETER_UNSUPPORTED) => {
+                                "A selected model cannot supply this step's required output"
+                            }
+                            _ => "This version cannot start with the current model settings",
+                        }
+                        .to_owned(),
                     ),
                 };
                 let index = options.len();
@@ -203,11 +233,12 @@ impl Router {
             }
             failure.text = Text::new("The saved material does not fit every model for this step. Choose a checked alternative below; the full material remains stored.").map_err(|_| StoreError::Unavailable)?;
         }
+        let forward_selected = contextual && !options.iter().any(|o| o.selected);
         options.push(RecoveryOption {
             entry_tokens: None,
             key: "m".into(),
             label: "Choose different models".into(),
-            selected: false,
+            selected: forward_selected,
             action: RecoveryAction::Models,
             draft: None,
         });

@@ -13,6 +13,7 @@ pub fn resolve(
     id: EventId,
     mut source: SavedFollowup,
     roster: &[MemberNick],
+    bindings: &BTreeMap<String, ExecutorBinding>,
 ) -> Result<Resolved> {
     if source.participants.is_empty()
         || source.participants.iter().any(|n| !roster.contains(n))
@@ -105,7 +106,28 @@ pub fn resolve(
             })
             .collect(),
     });
-    let material = content.material(source.mode, source.summary);
+    let material = if source.summary && source.mode == FollowupMode::Prd {
+        let smallest = source
+            .participants
+            .iter()
+            .map(|n| n.as_str())
+            .chain(std::iter::once("judge"))
+            .filter_map(|nick| bindings.get(nick))
+            .map(|binding| {
+                db.query_row(
+                    "SELECT context_length FROM catalog WHERE slug=?",
+                    [binding.model.as_str()],
+                    |r| r.get::<_, i64>(0),
+                )
+            })
+            .collect::<rusqlite::Result<Vec<_>>>()?
+            .into_iter()
+            .min()
+            .unwrap_or(131_072);
+        content.context_summary(source.mode, (smallest / 32).clamp(512, 8192) as usize)
+    } else {
+        content.material(source.mode, source.summary)
+    };
     let leader = source
         .leader
         .as_ref()
@@ -378,7 +400,7 @@ pub fn resolve(
             }
             admitted.participants = source.participants;
             admitted.leader = source.leader;
-            return resolve(db, id, admitted, roster);
+            return resolve(db, id, admitted, roster, bindings);
         }
         let meta = parser::SubmissionMeta {
             quote: original.input.quote.clone().unwrap_or_default(),

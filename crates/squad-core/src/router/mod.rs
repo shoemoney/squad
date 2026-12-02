@@ -568,7 +568,7 @@ impl Router {
             let max = self.daily_max;
             let estimate = self.store.call(move |db| {
                 let tx = db.transaction()?;
-                let resolved = followups::resolve(&tx, request_id, source, &roster)?;
+                let resolved = followups::resolve(&tx, request_id, source, &roster, &bindings)?;
                 let parsed = resolved.parsed.ok_or(StoreError::Unavailable)?;
                 let kind = new_mode_parsed_kind(&parsed).ok_or(StoreError::Domain(
                     ErrorCode::INVALID_COMMAND,
@@ -652,7 +652,7 @@ impl Router {
             let mut patch_validation = None;
             let (request,fresh,stored_reference) = match request {
                 Request::FollowupStart {request_id,source} => {
-                    let resolved=followups::resolve(tx,request_id,source,&roster)?;
+                    let resolved=followups::resolve(tx,request_id,source,&roster,&bindings)?;
                     patch_validation = resolved.patch_validation;
                     if let Some(setup)=resolved.grill {
                         return grill::prepare(tx,group,id,resolved.input,setup,&bindings,max,threshold,false,engine_config.as_ref().ok_or(StoreError::Unavailable)?,false);
