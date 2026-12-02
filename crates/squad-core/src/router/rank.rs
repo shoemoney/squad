@@ -583,7 +583,7 @@ pub(crate) fn drive_move(
         return Ok(g.accepted(id));
     }
     if s.state == RankStatus::Aggregating {
-        let tally = script::aggregate(&setup, &run.batches)?;
+        let tally = script::try_aggregate(&setup, &run.batches)?;
         let judged = tally
             .wins
             .iter()

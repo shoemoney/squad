@@ -33,6 +33,23 @@ fn damaged_rank_designs_and_tallies_return_diagnostics() {
         right: 0,
     };
     assert!(rank::try_fit(&vec![vec![0; 2]; 2], &[pair]).is_err());
+    let setup = squad_protocol::rank::RankSetup {
+        criterion: "Impact".into(),
+        items: vec![],
+        participants: vec![],
+        pairs: vec![],
+        votes_per_pair: 0,
+        deal: BTreeMap::new(),
+        models: BTreeMap::new(),
+        prompt_refs: BTreeMap::new(),
+        room_words: 0,
+    };
+    assert!(
+        rank::try_aggregate(&setup, &BTreeMap::new())
+            .unwrap_err()
+            .to_string()
+            .contains("Rank")
+    );
 }
 
 #[test]

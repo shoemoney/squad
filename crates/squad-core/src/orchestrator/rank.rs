@@ -95,7 +95,12 @@ pub fn try_design(n: usize, members: &[MemberNick], seed: u64) -> squad_store::R
     }
     Ok((pairs, v, deal))
 }
-pub fn aggregate(
+/// Compatibility projection for existing callers with already validated inputs.
+/// Runtime dispatch uses try_aggregate so damaged inputs reach a typed refusal.
+pub fn aggregate(setup: &RankSetup, batches: &BTreeMap<MemberNick, RankBatch>) -> RankTally {
+    try_aggregate(setup, batches).unwrap_or_else(|_| fit(&[], &[]))
+}
+pub fn try_aggregate(
     setup: &RankSetup,
     batches: &BTreeMap<MemberNick, RankBatch>,
 ) -> squad_store::Result<RankTally> {
