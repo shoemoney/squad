@@ -593,6 +593,11 @@ impl Composed {
                     continue;
                 }
                 let mut view = source.clone();
+                if let Some(owner) = view.opened.contest_id.or(view.opened.debate_id) {
+                    view.settled |= session
+                        .contest_lifecycle(owner)
+                        .is_some_and(|s| s.status.is_terminal());
+                }
                 if let Some(owner) = view.opened.contest_id.or(view.opened.debate_id)
                     && let CaseMaterial::Debate { setup, .. } = &mut view.opened.material
                     && let Some(topic) = debate_title(session, owner)

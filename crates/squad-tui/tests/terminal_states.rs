@@ -1472,7 +1472,7 @@ async fn footer_uses_the_running_attempts_published_limits_and_retry_status() {
         );
         a.session.restore(room.state().await);
         let hint = a.session.provider_wait_hint(chrono_now()).unwrap();
-        assert!(hint.contains("Retrying the model") && hint.contains("/stop cancels"));
+        assert!(hint.contains("Retrying openai") && hint.contains("/stop cancels"));
         assert!(hint.chars().count() <= 80);
         assert!(!hint.contains(retry));
     }
@@ -1636,7 +1636,7 @@ fn presence_only_work_retains_scoped_clock_and_execution_activity() {
         session
             .provider_wait_hint(now)
             .unwrap()
-            .starts_with("model: this attempt 0:08")
+            .starts_with("openai: this attempt 0:08")
     );
     session.snapshot.participants[0].status = PresenceStatus::Idle;
     assert!(!session.execution_in_flight());

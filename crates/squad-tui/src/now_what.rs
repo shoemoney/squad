@@ -514,7 +514,7 @@ impl App {
             .join("\n\n");
         self.now_what.pending_reply = None;
         let id: ContestId = message.to_string().parse().expect("same UUID");
-        let status = if text.is_empty() {
+        let status = if !work.values().all(|s| *s == WorkStatus::Completed) {
             if work.values().all(|s| *s == WorkStatus::Cancelled) {
                 LifecycleStatus::Cancelled
             } else {
@@ -531,6 +531,9 @@ impl App {
         result.can_save = !text.is_empty();
         self.now_what.result = Some(result);
         if text.is_empty() {
+            if let Err(error) = self.persist_plan_chains() {
+                self.notice = Some(error);
+            }
             self.rebuild_now_what();
             return None;
         }
@@ -675,6 +678,14 @@ impl App {
     /// Restore a persisted menu only after receiving the authoritative room snapshot.
     /// Explicitly opening a historical saved plan still uses rebuild_now_what.
     pub fn restore_now_what(&mut self) {
+        // A reply result uses its submitted message identity, not the prior contest.
+        // Keep save work queued for the normal event loop after restoring its menu.
+        if self.now_what.pending_reply.is_some() && !self.session.active_contest() {
+            if self.prepare_reply_result().is_some() {
+                self.now_what.saving = false;
+                self.now_what.retry_save_requested = true;
+            }
+        }
         if self.now_what.lineage.is_none()
             && !self.session.active_contest()
             && self
@@ -684,6 +695,28 @@ impl App {
                 .is_some_and(|result| self.result_matches_latest_user(result.id))
         {
             self.rebuild_now_what();
+            if let Some(menu) = &mut self.now_what.menu {
+                let result = self.now_what.result.as_ref().expect("restored result");
+                menu.title.insert(
+                    0,
+                    format!(
+                        "Resumed: {} {}",
+                        result.action.map_or("Step", |a| match a {
+                            Action::Patch => "Patch",
+                            Action::Ask => "Champion reply",
+                            _ => "Step",
+                        }),
+                        if matches!(
+                            result.status,
+                            LifecycleStatus::Failed | LifecycleStatus::Cancelled
+                        ) {
+                            "failed; your saved plan is kept."
+                        } else {
+                            "finished; choose the next step."
+                        }
+                    ),
+                );
+            }
         } else {
             self.now_what.menu = None;
             self.dirty = true;

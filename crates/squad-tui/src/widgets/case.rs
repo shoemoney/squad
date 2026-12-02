@@ -28,6 +28,8 @@ pub struct CaseView {
     pub warning: Option<String>,
     pub failure: Option<String>,
     pub debate_status: Option<squad_protocol::DebateStatus>,
+    pub tournament_ranking: Option<squad_protocol::TournamentRanking>,
+    pub settled: bool,
 }
 impl From<&CaseOpened> for CaseView {
     fn from(opened: &CaseOpened) -> Self {
@@ -42,6 +44,8 @@ impl From<&CaseOpened> for CaseView {
             warning: None,
             failure: None,
             debate_status: None,
+            tournament_ranking: None,
+            settled: false,
         }
     }
 }
@@ -87,6 +91,10 @@ pub fn render(view: &CaseView, area: Rect, buf: &mut Buffer, palette: &Palette) 
             if view.collapsed { "▸" } else { "▾" },
             if view.original_verdict.is_some() {
                 "Accepted verdict"
+            } else if view.tournament_ranking.is_some() {
+                "Judged"
+            } else if view.settled {
+                "Judging ended"
             } else if view.failure.is_some() {
                 "Judging failed"
             } else if let Some(status) = &view.debate_status {
@@ -154,6 +162,24 @@ pub fn render(view: &CaseView, area: Rect, buf: &mut Buffer, palette: &Palette) 
             c.line(&format!("Debate · {}", setup.topic_text), body);
         }
     }
+    if let Some(ranking) = &view.tournament_ranking {
+        for row in &ranking.ranking {
+            c.line(
+                &format!(
+                    "@{} · {} · score {}",
+                    row.nick,
+                    if row.rank < ranking.ranking.len() as u32 {
+                        "advanced"
+                    } else {
+                        "cut"
+                    },
+                    row.score
+                        .map_or_else(|| "forfeit".into(), |s| s.to_string())
+                ),
+                body,
+            );
+        }
+    }
     for entry in &view.entries {
         match entry {
             CaseEntry::Ruling(ruling) => {
@@ -172,13 +198,18 @@ pub fn render(view: &CaseView, area: Rect, buf: &mut Buffer, palette: &Palette) 
             CaseEntry::Followup { event, text } => {
                 c.line("Follow-up", accent);
                 out.followups.push(c.line(text, body));
-                if !view.entries.iter().any(|e| matches!(e, CaseEntry::Ruling(r) if r.judge_invocation_id == event.judge_invocation_id)) { c.line("@judge · awaiting follow-up ruling", body); }
+                if !view.entries.iter().any(|e| matches!(e, CaseEntry::Ruling(r) if r.judge_invocation_id == event.judge_invocation_id)) { c.line(if view.settled { "Follow-up ended without a ruling" } else { "@judge · awaiting follow-up ruling" }, body); }
             }
         }
     }
-    if view.entries.is_empty() && view.failure.is_none() {
+    if view.entries.is_empty() && view.failure.is_none() && view.tournament_ranking.is_none() {
         if view.original_verdict.is_some() {
             c.line("Ask a follow-up with @judge", body);
+        } else if view.settled {
+            c.line(
+                "Judging ended without an accepted ruling · F7 details",
+                body,
+            );
         } else {
             let status = match view.debate_status {
                 Some(squad_protocol::DebateStatus::RoundRunning) => {
