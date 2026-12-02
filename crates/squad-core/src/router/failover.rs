@@ -24,6 +24,30 @@ pub(crate) fn try_next(
     {
         return Ok(false);
     }
+    // Tune compares prompt versions using one frozen executor. Substituting a
+    // different model would change the experiment and misattribute its outputs.
+    if work.kind == WorkKind::TuneExecute {
+        return Ok(false);
+    }
+    if work.kind == WorkKind::JudgeTournament
+        && let Some(contest) = work.contest_id
+    {
+        // A peer ballot belongs to one entrant. Another entrant cannot vote in
+        // that seat: its blind labels exclude the original voter's own entry.
+        // The separate tie/quorum fallback judge has no voter and may fail over.
+        let scope = format!(
+            "tournament.jury.{}.{}.current",
+            work.round.unwrap_or(0),
+            work.replay.unwrap_or(0)
+        );
+        let fixed_voter: bool = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM contest_private_maps WHERE contest_id=? AND scope_key=? AND json_type(map_json,'$.voter')='text')",
+            params![contest.to_string(), scope], |r| r.get(0),
+        )?;
+        if fixed_voter {
+            return Ok(false);
+        }
+    }
     let patch: bool = tx.query_row("SELECT json_extract(scheduling_meta,'$.patchValidation') IS NOT NULL FROM work WHERE work_id=?", [work.work_id.to_string()], |r| r.get(0))?;
     let single: bool = if let Some(step) = work.step_id {
         tx.query_row(

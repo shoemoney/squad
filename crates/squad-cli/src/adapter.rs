@@ -565,7 +565,7 @@ impl Runtime {
     ) -> Result<(u8, Option<String>), RoomError> {
         let guided_override = config.guided_menus;
         let mut draft = None;
-        let mut reopening_room = false;
+        let mut reopening_room = session_id.is_some();
         'room: loop {
             let (room, guard, terminal) = loop {
                 let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
@@ -620,6 +620,10 @@ impl Runtime {
                 };
                 match room {
                     Ok(room) => {
+                        if let Err(failure) = crate::sessions::remember_config(&config) {
+                            let _ = room.shutdown().await;
+                            return Err(error(failure));
+                        }
                         squad_tui::terminal::set_startup_exit_cleanup(None);
                         let _ = std::fs::remove_file(config.data_dir.join(".startup-pending"));
                         break (Arc::new(room), guard, terminal);

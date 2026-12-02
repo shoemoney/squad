@@ -36,6 +36,7 @@ mod tune;
 pub const SCENARIOS: &[&str] = &[
     "happy",
     "chaos-chain",
+    "chaos-chain-paid",
     "nancy-all-format",
     "singleton-429",
     "patch-champion-429",
@@ -376,7 +377,7 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
     if scenario == "nancy-all-format" && prompt.contains("Rewrite the WHOLE") {
         return streaming("Invalid rewrite after repair", "stop");
     }
-    if scenario == "chaos-chain" {
+    if matches!(scenario, "chaos-chain" | "chaos-chain-paid") {
         let model = v["model"].as_str().unwrap_or("");
         let all_text = v["messages"].to_string();
         if prompt.contains("Tournament prompt and anonymized answers") && model == "fixture/judge" {
@@ -501,6 +502,14 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
         && let Some(reply) = peer_showcase::respond(&v)
     {
         return reply;
+    }
+    if scenario == "chaos-chain-paid" && prompt.contains("Rewrite the WHOLE") {
+        return negative_nancy::Answers.respond_paid(&req);
+    }
+    if scenario == "chaos-chain-paid"
+        && prompt.contains("Negative Nancy: give ONLY concrete reasons")
+    {
+        return negative_nancy::Answers.respond_paid(&req);
     }
     if let Some(reply) = tournament::respond(&v, scenario) {
         return reply;
@@ -749,6 +758,13 @@ async fn serve(
                         model["pricing"] =
                             json!({"prompt":"0","completion":"0","request":"0","web_search":"0"});
                     }
+                }
+            }
+            if scenario == "chaos-chain-paid" {
+                for model in catalog["data"].as_array_mut().unwrap() {
+                    model["context_length"] = json!(128000);
+                    model["top_provider"] = json!({"max_completion_tokens":65536});
+                    model["pricing"] = json!({"prompt":"0.0000001","completion":"0.0000002"});
                 }
             }
             if scenario == "proof-cheap" {

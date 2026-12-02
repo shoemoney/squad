@@ -480,13 +480,41 @@ async fn crosscheck_judge_repairs_once_and_exhaustion_fails() {
         })
         .await;
         assert_eq!(f.count("crosscheck.report"), i64::from(repair));
-        assert_eq!(
-            f.db()
-                .query_row("SELECT COUNT(*) FROM judge_repairs", [], |r| r
-                    .get::<_, i64>(0))
-                .unwrap(),
-            1
-        );
+        let db = f.db();
+        let repairs: i64 = db
+            .query_row("SELECT COUNT(*) FROM judge_repairs", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(repairs, if repair { 1 } else { 2 });
+        let unbounded: i64 = db
+            .query_row(
+                "SELECT COUNT(*) FROM work WHERE kind='crosscheck.normalize' AND attempt>2",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(unbounded, 0);
+        if !repair {
+            let status: String = db
+                .query_row(
+                    "SELECT json_extract(state_json,'$.status') FROM contests",
+                    [],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            assert_eq!(status, "FAILED");
+            let replacements: i64 = db.query_row("SELECT COUNT(*) FROM work WHERE kind='crosscheck.normalize' AND json_type(scheduling_meta,'$.replacedBy') IS NOT NULL", [], |r|r.get(0)).unwrap();
+            assert_eq!(replacements, 1);
+            let changed_inputs: i64 = db.query_row("SELECT COUNT(*) FROM work original JOIN work replacement ON replacement.work_id=json_extract(original.scheduling_meta,'$.replacedBy') WHERE original.kind='crosscheck.normalize' AND (original.context_id<>replacement.context_id OR original.history_through<>replacement.history_through OR json_extract(original.scheduling_meta,'$.binding.model')=json_extract(replacement.scheduling_meta,'$.binding.model'))", [], |r|r.get(0)).unwrap();
+            assert_eq!(changed_inputs, 0);
+            let mut q=db.prepare("SELECT a.model,COUNT(*) FROM attempts a JOIN work w USING(work_id) WHERE w.kind='crosscheck.normalize' GROUP BY a.model").unwrap();
+            let counts = q
+                .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))
+                .unwrap()
+                .collect::<Result<Vec<_>, _>>()
+                .unwrap();
+            assert_eq!(counts.len(), 2);
+            assert!(counts.iter().all(|(_, count)| *count <= 2), "{counts:?}");
+        }
         room.shutdown().await.unwrap();
     }
 }

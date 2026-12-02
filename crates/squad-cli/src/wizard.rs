@@ -363,6 +363,9 @@ async fn run_inner(
     existing: Option<&SquadConfig>,
     reuse_session: bool,
 ) -> Result<Option<SavedSetup>, String> {
+    if let Some(config) = existing {
+        crate::sessions::remember_config(config).map_err(|error| error.message)?;
+    }
     let path = destination(options)?;
     let mut guard = squad_tui::terminal::TerminalGuard::enter_startup()
         .map_err(|_| "Cannot start setup terminal.")?;
@@ -640,7 +643,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                 tone = Tone::Plain;
             }
         }
-        let mut include_paid = false;
+        let mut include_paid = session_scan_includes_paid(existing, free_only);
         if !free_only {
             let mut estimate_env = environment.clone();
             estimate_env.insert("OPENROUTER_API_KEY".into(), key.clone());
@@ -675,11 +678,12 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                 );
                 terminal
                     .draw(|f| {
-                        squad_tui::wizard::render_scan_consent(
+                        squad_tui::wizard::render_scan_consent_with_default(
                             &theme,
                             f.area(),
                             f.buffer_mut(),
                             &estimate,
+                            include_paid,
                         );
                         if let Some(help) = &scan_help {
                             squad_tui::widgets::help::render_themed(
@@ -727,11 +731,20 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                                 squad_tui::help::HelpContext::ScanConsent,
                             );
                             help.notice = Some(format!(
-                                "Free-only scan is selected. Enter or f checks free models; a approves the paid scan described below. Esc or q returns to key entry.\n{estimate}"
+                                "{} Esc or q returns to key entry.\n{estimate}",
+                                if include_paid {
+                                    "This saved room uses paid models. Enter or a includes paid models; f checks only free models."
+                                } else {
+                                    "Free-only scan is selected. Enter or f checks free models; a approves the paid scan described below."
+                                }
                             ));
                             scan_help = Some(help);
                         }
-                        bindings::FREE_MODELS | bindings::ENTER => break,
+                        bindings::FREE_MODELS => {
+                            include_paid = false;
+                            break;
+                        }
+                        bindings::ENTER => break,
                         bindings::APPROVE_PAID => {
                             include_paid = true;
                             break;
@@ -774,7 +787,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                 "Model lookup cancelled. Key kept; Enter retries · Esc opens Quit setup.".into();
             continue 'setup;
         };
-        let candidates = crate::catalog::picker_candidates(&catalog);
+        let candidates = recovery_candidates(crate::catalog::picker_candidates(&catalog), existing);
         let mut env = environment.clone();
         env.insert("OPENROUTER_API_KEY".into(), key.clone());
         env.insert("OPENROUTER_BASE_URL".into(), base.clone());
@@ -787,6 +800,9 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
             .or_else(|| catalog.candidates.first())
             .map(|c| c.model_id.clone())
             .ok_or("No free models available; retry catalog update.")?;
+        if include_paid && let Some(config) = existing {
+            scan.judge.model = config.judge.model.clone();
+        }
         prepare_scan_session(&mut scan, &mut scan_session, reuse_session)?;
         scan.agents = candidates
             .iter()
@@ -922,6 +938,7 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
             .collect::<Vec<_>>();
         let stale_notice = (!stale.is_empty()).then(||format!("Dropped unavailable bindings: {}. Choose the working models below, retry the scan, or go back.", stale.join(", ")));
         let mut picker = Picker::new(candidates, report, free_only);
+        restore_picker_selection(&mut picker, existing);
         picker.apply_proven(catalog.proven.clone());
         let prices = catalog_with_help(
             async {
@@ -970,7 +987,8 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
             let theme = setup_theme(guard.capabilities().background);
             let judge_notice = match (
                 stale_notice.as_deref(),
-                debate_judge(&picker).and_then(|(_, notice)| notice),
+                debate_judge_with_existing(&picker, include_paid && existing.is_some())
+                    .and_then(|(_, notice)| notice),
             ) {
                 (Some(stale), Some(judge)) => Some(format!("{stale} {judge}")),
                 (Some(stale), None) => Some(stale.to_owned()),
@@ -1085,13 +1103,14 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
                     bindings::HELP_QUESTION=>picker.message="Tick 1 to 12 members. FREE models cost nothing; PAID ones are charged to your OpenRouter credits. Enter saves and opens the room.".into(),
                     bindings::ENTER if picker.valid()=>{
                         let selected:Vec<_>=picker.candidates.iter().zip(&picker.checked).filter_map(|(c,t)|t.then_some(c)).collect();
-                        let judge=debate_judge(&picker).expect("valid picker").0;
+                        let judge=debate_judge_with_existing(&picker, include_paid && existing.is_some()).expect("valid picker").0;
                         save(&path,&key,&picker.candidates,&picker.checked,judge)?;
                         let selected_names=selected.iter().map(|c|c.nick.to_uppercase()).collect();
                         env.retain(|k,_|!k.starts_with("SQUAD_MODEL_") && k!="SQUAD_JUDGE_FALLBACKS" && member_setting_kept(k,&selected_names));
                         for c in selected {env.insert(format!("SQUAD_MODEL_{}",c.nick.to_uppercase()),c.id.clone());}
                         env.insert("SQUAD_JUDGE_FALLBACKS".into(),fallback_names(&picker.candidates,&picker.checked,judge));
                         env.insert("SQUAD_JUDGE_MODEL".into(),judge.into());
+                        remember_selected_roster(&scan, options, &env, &path)?;
                         squad_tui::startup::announce_saved(&path);
                         squad_tui::startup::handoff(guard, terminal);
                         return Ok(Some(SavedSetup{environment:env,path,resume:scan_session.as_ref().map(|s|s.id.clone())}));
@@ -1101,6 +1120,19 @@ Close help to return to key entry.", crate::explain::scrub(cause), squad_tui::he
             }
         }
     }
+}
+
+fn remember_selected_roster(
+    scan: &SquadConfig,
+    options: &LoadOptions,
+    environment: &BTreeMap<String, String>,
+    path: &Path,
+) -> Result<(), String> {
+    let mut selected_options = options.clone();
+    selected_options.env_file = Some(path.to_path_buf());
+    selected_options.data_dir = Some(scan.data_dir.clone());
+    let selected = load_scan_config(&selected_options, environment)?;
+    crate::sessions::remember_config(&selected).map_err(|error| error.message)
 }
 
 fn prepare_scan_session(
@@ -1138,6 +1170,108 @@ fn accepted_scan_config(
     // Setup is a recovery scan, even when the room inherited --no-ping.
     scan.ping.enabled = true;
     Ok(scan)
+}
+
+fn session_scan_includes_paid(existing: Option<&SquadConfig>, free_only: bool) -> bool {
+    if free_only {
+        return false;
+    }
+    existing.is_some_and(|config| {
+        if let Some(paid) = crate::sessions::saved_paid_class(config) {
+            return paid;
+        }
+        crate::sessions::saved_resolution(&config.data_dir)
+            .ok()
+            .flatten()
+            .is_some_and(|snapshot| {
+                snapshot
+                    .members
+                    .iter()
+                    .chain(std::iter::once(&snapshot.judge))
+                    .any(|seat| {
+                        (config
+                            .agents
+                            .iter()
+                            .any(|agent| agent.model == seat.configured)
+                            || config.judge.model == seat.configured)
+                            && seat.model.as_ref().is_some_and(|model| !model.is_free())
+                    })
+            })
+    })
+}
+
+fn recovery_candidates(
+    mut candidates: Vec<PickerCandidate>,
+    existing: Option<&SquadConfig>,
+) -> Vec<PickerCandidate> {
+    if let Some(config) = existing {
+        let snapshot = crate::sessions::saved_resolution(&config.data_dir)
+            .ok()
+            .flatten();
+        for agent in &config.agents {
+            let saved_free = snapshot
+                .as_ref()
+                .and_then(|snapshot| {
+                    snapshot
+                        .members
+                        .iter()
+                        .find(|seat| seat.configured == agent.model)
+                })
+                .and_then(|seat| seat.model.as_ref())
+                .map(|model| model.is_free());
+            if let Some(candidate) = candidates
+                .iter_mut()
+                .find(|candidate| candidate.nick == agent.nick.as_str())
+            {
+                candidate.free =
+                    saved_free.unwrap_or(candidate.id == agent.model && candidate.free);
+                candidate.id = agent.model.clone();
+                candidate.hidden = false;
+            } else if !candidates
+                .iter()
+                .any(|candidate| candidate.id == agent.model)
+            {
+                candidates.push(PickerCandidate {
+                    id: agent.model.clone(),
+                    nick: agent.nick.to_string(),
+                    free: saved_free.unwrap_or(false),
+                    note: Some("Saved room model".into()),
+                    order: candidates.len() as u32,
+                    hidden: false,
+                });
+            }
+        }
+    }
+    candidates
+}
+
+fn restore_picker_selection(picker: &mut Picker, existing: Option<&SquadConfig>) {
+    let Some(config) = existing else {
+        return;
+    };
+    let checked: Vec<_> = picker
+        .candidates
+        .iter()
+        .zip(&picker.results)
+        .map(|(candidate, result)| {
+            result.ok
+                && result.price_known
+                && (!picker.free_only || result.free)
+                && config
+                    .agents
+                    .iter()
+                    .any(|agent| agent.model == candidate.id || agent.model == result.model)
+        })
+        .collect();
+    if checked.iter().any(|checked| *checked) {
+        picker.checked = checked;
+        picker.selected = picker
+            .checked
+            .iter()
+            .position(|checked| *checked)
+            .unwrap_or(0);
+        picker.message = "Working models from this saved room are selected. Space changes a tick; f selects free models; Enter saves; Esc returns.".into();
+    }
 }
 
 /// Price only paid picker candidates, retaining useful estimates when another
@@ -1210,6 +1344,13 @@ async fn paid_scan_estimate(base: &str, key: &str, budget: f64) -> String {
 
 /// Select a scanned judge without adding it to the speaking roster.
 pub fn debate_judge(picker: &Picker) -> Option<(&str, Option<String>)> {
+    debate_judge_with_existing(picker, false)
+}
+
+fn debate_judge_with_existing(
+    picker: &Picker,
+    preserve_judge: bool,
+) -> Option<(&str, Option<String>)> {
     let selected: Vec<_> = picker
         .candidates
         .iter()
@@ -1231,7 +1372,9 @@ pub fn debate_judge(picker: &Picker) -> Option<(&str, Option<String>)> {
         .iter()
         .filter(eligible)
         .find(|r| r.free && outside(&r.model));
-    let judge_result = free_spare
+    let judge_result = recommended
+        .filter(|_| preserve_judge)
+        .or(free_spare)
         .or(recommended.filter(|r| r.free))
         .or_else(|| picker.results.iter().filter(eligible).find(|r| r.free))
         // Paid judges require an explicitly ticked paid model.
@@ -1363,6 +1506,210 @@ fn setting_name(line: &str) -> &str {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn fresh_picker_confirmation_beats_paid_provisional_scan() {
+        let root = tempfile::tempdir().unwrap();
+        let options = LoadOptions {
+            env_file: Some("/dev/null".into()),
+            data_dir: Some(root.path().into()),
+            working_dir: root.path().into(),
+            config_dir: None,
+            default_data_dir: root.path().into(),
+        };
+        let env = BTreeMap::from([("OPENROUTER_API_KEY".into(), "synthetic".into())]);
+        let scan = load_scan_config(&options, &env).unwrap();
+        let db = squad_store::open(root.path().join("squad.db")).unwrap();
+        db.execute_batch(
+            "CREATE TABLE startup_resolution (id INTEGER PRIMARY KEY, snapshot_json TEXT NOT NULL)",
+        )
+        .unwrap();
+        let scanned_seat = serde_json::json!({
+            "nick":"paid", "configured":"fixture/paid", "model":null,
+            "error":null, "probes":[], "free":false
+        });
+        let provisional = serde_json::json!({
+            "catalog":{"fetched_at":0,"models":{}}, "cached":false,
+            "members":[scanned_seat], "judge":scanned_seat, "diagnostics":[]
+        });
+        db.execute(
+            "INSERT INTO startup_resolution VALUES (1, ?1)",
+            [provisional.to_string()],
+        )
+        .unwrap();
+        let mut selected_env = env.clone();
+        selected_env.insert("SQUAD_MODEL_FREE".into(), "fixture/free".into());
+        selected_env.insert("SQUAD_JUDGE_MODEL".into(), "fixture/free".into());
+        remember_selected_roster(&scan, &options, &selected_env, Path::new("/dev/null")).unwrap();
+        // Main treats the scan's allocated session as a resume. Its restore
+        // must use the confirmed ticks rather than all provisional candidates.
+        let mut resumed = load_scan_config(&options, &env).unwrap();
+        crate::sessions::restore_config(&mut resumed).unwrap();
+        assert_eq!(resumed.agents.len(), 1);
+        assert_eq!(resumed.agents[0].nick.as_str(), "free");
+        assert_eq!(resumed.agents[0].model, "fixture/free");
+        assert_eq!(resumed.judge.model, "fixture/free");
+        assert!(!session_scan_includes_paid(Some(&resumed), false));
+    }
+
+    #[test]
+    fn paid_recovery_restores_session_roster_before_scan() {
+        let root = tempfile::tempdir().unwrap();
+        let options = LoadOptions {
+            env_file: Some("/dev/null".into()),
+            data_dir: Some(root.path().into()),
+            working_dir: root.path().into(),
+            config_dir: None,
+            default_data_dir: root.path().into(),
+        };
+        let env = BTreeMap::from([("OPENROUTER_API_KEY".into(), "synthetic".into())]);
+        let mut existing = load_scan_config(&options, &env).unwrap();
+        let db = squad_store::open(root.path().join("squad.db")).unwrap();
+        db.execute_batch(
+            "CREATE TABLE startup_resolution (id INTEGER PRIMARY KEY, snapshot_json TEXT NOT NULL)",
+        )
+        .unwrap();
+        let model = squad_agents::resolver::Model {
+            id: "fixture/paid".into(),
+            context_length: 32000,
+            output_limit: 4000,
+            supported_parameters: vec![],
+            reasoning_efforts: vec![],
+            pricing: serde_json::json!({"prompt":"0.000001", "completion":"0.000002"}),
+        };
+        let seat = squad_agents::resolver::PinnedModel {
+            nick: "paid".into(),
+            configured: model.id.clone(),
+            model: Some(model),
+            error: None,
+            probes: vec![],
+            free: false,
+        };
+        let snapshot = squad_agents::resolver::ResolutionSnapshot {
+            catalog: squad_agents::resolver::CatalogSnapshot {
+                fetched_at: 0,
+                models: BTreeMap::new(),
+            },
+            cached: false,
+            members: vec![seat.clone()],
+            judge: squad_agents::resolver::PinnedModel {
+                nick: "judge".into(),
+                ..seat
+            },
+            diagnostics: vec![],
+        };
+        db.execute(
+            "INSERT INTO startup_resolution VALUES (1, ?1)",
+            [serde_json::to_string(&snapshot).unwrap()],
+        )
+        .unwrap();
+        crate::sessions::restore_config(&mut existing).unwrap();
+        let scan = accepted_scan_config(&options, &env, Some(&existing)).unwrap();
+        assert_eq!(
+            scan.agents.len(),
+            1,
+            "resume must retain the saved roster instead of scanning the current free defaults"
+        );
+        assert_eq!(scan.agents[0].model, "fixture/paid");
+        assert_eq!(scan.judge.model, "fixture/paid");
+        assert!(session_scan_includes_paid(Some(&scan), false));
+        assert!(
+            !session_scan_includes_paid(Some(&scan), true),
+            "a key without credits must stay free-only"
+        );
+        assert!(
+            !session_scan_includes_paid(None, false),
+            "new setup still defaults to free"
+        );
+        let candidates = recovery_candidates(Vec::new(), Some(&scan));
+        assert_eq!(candidates.len(), 1);
+        assert_eq!(candidates[0].id, "fixture/paid");
+        assert!(!candidates[0].free);
+        let mut picker = Picker::new(
+            candidates,
+            squad_core::ping::PingReport {
+                models: vec![PingResult {
+                    nick: "paid".into(),
+                    model: "fixture/paid".into(),
+                    free: false,
+                    price_known: true,
+                    ok: true,
+                    detail: "fixture".into(),
+                    response: None,
+                    latency_ms: 0,
+                    cached_age_seconds: None,
+                    readiness: None,
+                }],
+                notice: None,
+            },
+            false,
+        );
+        restore_picker_selection(&mut picker, Some(&scan));
+        assert_eq!(
+            picker.checked,
+            vec![true],
+            "working saved paid models remain selected"
+        );
+        picker.judge = Some(picker.results[0].clone());
+        let mut free_spare = picker.results[0].clone();
+        free_spare.nick = "free".into();
+        free_spare.model = "fixture/free".into();
+        free_spare.free = true;
+        picker.results.push(free_spare);
+        assert_eq!(debate_judge(&picker).unwrap().0, "fixture/free");
+        assert_eq!(
+            debate_judge_with_existing(&picker, true).unwrap().0,
+            "fixture/paid"
+        );
+        assert_eq!(scan.budget, existing.budget);
+        assert_eq!(scan.openrouter_api_key, existing.openrouter_api_key);
+        crate::sessions::remember_config(&scan).unwrap();
+        // A cancelled free-only scan may replace the provisional resolution,
+        // but must never replace the active room or its paid recovery default.
+        let mut provisional = snapshot;
+        provisional.members[0].nick = "free".into();
+        for seat in provisional
+            .members
+            .iter_mut()
+            .chain(std::iter::once(&mut provisional.judge))
+        {
+            seat.configured = "fixture/free".into();
+            seat.free = true;
+            let model = seat.model.as_mut().unwrap();
+            model.id = "fixture/free".into();
+            model.pricing = serde_json::json!({"prompt":"0", "completion":"0"});
+        }
+        db.execute(
+            "UPDATE startup_resolution SET snapshot_json=?1 WHERE id=1",
+            [serde_json::to_string(&provisional).unwrap()],
+        )
+        .unwrap();
+        let mut reopened = load_scan_config(&options, &env).unwrap();
+        crate::sessions::restore_config(&mut reopened).unwrap();
+        assert_eq!(reopened.agents.len(), 1);
+        assert_eq!(reopened.agents[0].model, "fixture/paid");
+        assert_eq!(reopened.judge.model, "fixture/paid");
+        crate::sessions::remember_config(&reopened).unwrap();
+        assert!(session_scan_includes_paid(Some(&reopened), false));
+        let saved: serde_json::Value = serde_json::from_slice(
+            &std::fs::read(root.path().join("session-roster.json")).unwrap(),
+        )
+        .unwrap();
+        assert!(saved.get("openrouter_api_key").is_none());
+        assert!(saved["members"][0].get("persona").is_none());
+        let area = ratatui::layout::Rect::new(0, 0, 80, 24);
+        let mut buffer = ratatui::buffer::Buffer::empty(area);
+        squad_tui::wizard::render_scan_consent_with_default(
+            &setup_theme(None),
+            area,
+            &mut buffer,
+            "Fixture estimate: $0.01",
+            true,
+        );
+        let text: String = buffer.content.iter().map(|cell| cell.symbol()).collect();
+        assert!(text.contains("Enter/a"));
+        assert!(text.contains("This saved room uses paid models"));
+    }
+
     #[test]
     fn setup_quit_ignores_keyboard_release_events() {
         for (code, modifiers) in [

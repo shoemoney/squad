@@ -147,18 +147,37 @@ struct Scripted {
     calls: std::sync::Arc<std::sync::atomic::AtomicUsize>,
     fail_member: bool,
     judge_delay: Duration,
+    db_path: std::path::PathBuf,
 }
 impl Respond for Scripted {
     fn respond(&self, r: &HttpRequest) -> ResponseTemplate {
         let body: serde_json::Value = serde_json::from_slice(&r.body).unwrap();
-        if body["model"] == "fixture/judge"
-            && body["messages"][0]["content"]
-                .as_str()
-                .unwrap()
-                .contains("summoned judge")
+        if body["messages"][0]["content"]
+            .as_str()
+            .unwrap()
+            .contains("summoned judge")
         {
-            let n = self.calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-            if n < self.invalid {
+            // Keep the original judge's repair count visible, while applying
+            // exhaustion to the logical judging step on every replacement.
+            let primary = body["model"] == "fixture/judge";
+            let n = if primary {
+                self.calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+            } else {
+                self.calls.load(std::sync::atomic::Ordering::SeqCst)
+            };
+            let first_round_before_replay = if self.invalid == 3 {
+                let db = rusqlite::Connection::open(&self.db_path).unwrap();
+                db.query_row(
+                    "SELECT EXISTS(SELECT 1 FROM contests WHERE kind='tournament' AND json_extract(state_json,'$.round')=1 AND json_extract(state_json,'$.replay')=0)",
+                    [], |row| row.get::<_, bool>(0),
+                ).unwrap()
+            } else {
+                false
+            };
+            if self.invalid == usize::MAX
+                || first_round_before_replay
+                || (self.invalid != 3 && primary && n < self.invalid)
+            {
                 return streaming("{\"ranking\":[]}", "stop").set_delay(self.judge_delay);
             }
             Answers.respond(r).set_delay(self.judge_delay)
@@ -184,6 +203,7 @@ impl Fixture {
                 calls: calls.clone(),
                 fail_member,
                 judge_delay,
+                db_path: self.config.data_dir.join("squad.db"),
             })
             .with_priority(1)
             .mount(&self.fake.server)
@@ -773,9 +793,7 @@ async fn judge_http_failure_carries_sanitized_provider_status_and_message() {
     let f = Fixture::new().await;
     Mock::given(method("POST"))
         .and(path("/api/v1/chat/completions"))
-        .and(wiremock::matchers::body_partial_json(
-            serde_json::json!({"model":"fixture/judge"}),
-        ))
+        .and(wiremock::matchers::body_string_contains("summoned judge"))
         .respond_with(
             ResponseTemplate::new(500)
                 .insert_header("x-private", "header-secret")

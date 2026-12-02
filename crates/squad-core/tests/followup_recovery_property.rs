@@ -138,10 +138,20 @@ fn every_fixture_failure_menu_enter_admits_or_changes_state_never_repeats_the_re
                             && error.code == ErrorCode::CONTEXT_TOO_LARGE
                         {
                             assert!(
-                                recovery.details["disabled"].get("0").is_some(),
+                                recovery.options.iter().enumerate().any(|(i, o)| o
+                                    .label
+                                    .starts_with("Run without")
+                                    && recovery.details["disabled"].get(i.to_string()).is_some()),
                                 "two seats cannot meet PRD's minimum"
                             );
                             disabled_minimums += 1;
+                        }
+                        if error.code == ErrorCode::CONTEXT_TOO_LARGE {
+                            assert_ne!(
+                                selected.1.action,
+                                RecoveryAction::Cancel,
+                                "context recovery must select a forward action"
+                            );
                         }
                         match selected.1.action {
                             RecoveryAction::Submit => {
@@ -215,5 +225,147 @@ fn missing_material_names_the_loss_and_preselects_back() {
     assert_eq!(
         menu.options.iter().find(|o| o.selected).unwrap().action,
         RecoveryAction::Cancel
+    );
+}
+
+#[test]
+fn paid_small_context_prd_summarizes_the_whole_ledger_before_enter() {
+    let (mut router, mut source, _root) = fixture(131_072, 3, 200_000_000, true);
+    let finding = router.store.call(|db| {
+        let tx = db.transaction()?;
+        let mut g = squad_store::commit::CommitGroup::speculative(&tx)?;
+        let event = squad_core::router::envelope(EventId::new(), Actor::System, vec![Recipient::Me], EnvelopePayload::ContestReport(ContestReport {
+            contest_id: ContestId::new(), step_id: StepId::new(), artifact_event_ids: vec![], skipped_work_ids: vec![],
+            data: serde_json::json!({"findings": (0..50).map(|i| serde_json::json!({"title": format!("Risk {i}"), "evidence": "Long synthetic evidence. ".repeat(200), "severity": "high"})).collect::<Vec<_>>()}),
+        }));
+        let id = event.base.id;
+        g.push(&tx, event)?;
+        tx.execute("UPDATE room_meta SET next_event_seq=4", [])?;
+        tx.commit()?;
+        Ok(id)
+    }).unwrap();
+    source.findings.push(finding);
+    let RequestResult::Rejected { error, .. } = router
+        .process(
+            Request::FollowupStart {
+                request_id: EventId::new(),
+                source,
+            },
+            None,
+        )
+        .unwrap()
+        .result
+    else {
+        panic!("fixture must hit the context wall")
+    };
+    assert_eq!(error.code, ErrorCode::CONTEXT_TOO_LARGE);
+    let menu = error.recovery.unwrap();
+    let selected = menu.options.iter().find(|o| o.selected).unwrap();
+    assert_eq!(selected.action, RecoveryAction::Submit, "{menu:?}");
+    let candidate: SavedFollowup = serde_json::from_str(selected.draft.as_ref().unwrap()).unwrap();
+    assert!(
+        candidate.summary,
+        "prefer the summary before dropping members"
+    );
+    let result = router
+        .process(
+            Request::FollowupStart {
+                request_id: EventId::new(),
+                source: candidate,
+            },
+            None,
+        )
+        .unwrap()
+        .result;
+    assert!(
+        !matches!(result, RequestResult::Rejected { .. }),
+        "{result:?}"
+    );
+}
+
+#[test]
+fn small_judge_uses_bounded_prd_stages_even_with_larger_members() {
+    let (mut router, mut source, _root) = fixture(131_072, 3, 200_000_000, true);
+    router
+        .store
+        .call(|db| {
+            db.execute(
+                "UPDATE catalog SET context_length=65536 WHERE slug='fixture/judge'",
+                [],
+            )?;
+            Ok(())
+        })
+        .unwrap();
+    let RequestResult::Rejected { error, .. } = router
+        .process(
+            Request::FollowupStart {
+                request_id: EventId::new(),
+                source: source.clone(),
+            },
+            None,
+        )
+        .unwrap()
+        .result
+    else {
+        panic!("must hit context wall")
+    };
+    let menu = error.recovery.unwrap();
+    let selected = menu.options.iter().find(|o| o.selected).unwrap();
+    assert_eq!(selected.action, RecoveryAction::Submit, "{menu:?}");
+    source = serde_json::from_str(selected.draft.as_ref().unwrap()).unwrap();
+    assert!(source.summary);
+    let result = router
+        .process(
+            Request::FollowupStart {
+                request_id: EventId::new(),
+                source,
+            },
+            None,
+        )
+        .unwrap()
+        .result;
+    assert!(
+        !matches!(result, RequestResult::Rejected { .. }),
+        "{result:?}"
+    );
+}
+
+#[test]
+fn prd_swaps_undersized_members_with_same_class_room_alternatives() {
+    let (mut router, mut source, _root) = fixture(8192, 4, 200_000_000, true);
+    source.participants.truncate(3);
+    let RequestResult::Rejected { error, .. } = router
+        .process(
+            Request::FollowupStart {
+                request_id: EventId::new(),
+                source,
+            },
+            None,
+        )
+        .unwrap()
+        .result
+    else {
+        panic!("must hit context wall")
+    };
+    let menu = error.recovery.unwrap();
+    let selected = menu.options.iter().find(|o| o.selected).unwrap();
+    assert_eq!(selected.action, RecoveryAction::Submit, "{menu:?}");
+    let source: SavedFollowup = serde_json::from_str(selected.draft.as_ref().unwrap()).unwrap();
+    assert_eq!(source.participants.len(), 3);
+    assert!(source.participants.iter().any(|n| n.as_str() == "member3"));
+    assert!(!source.participants.iter().any(|n| n.as_str() == "member0"));
+    let result = router
+        .process(
+            Request::FollowupStart {
+                request_id: EventId::new(),
+                source,
+            },
+            None,
+        )
+        .unwrap()
+        .result;
+    assert!(
+        !matches!(result, RequestResult::Rejected { .. }),
+        "{result:?}"
     );
 }

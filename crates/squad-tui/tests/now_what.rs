@@ -1834,7 +1834,7 @@ fn failed_cost_quote_keeps_the_cause_and_model_repair_choices() {
             .iter()
             .any(|line| line.contains("No eligible judge"))
     );
-    assert_eq!(menu.options[menu.selected].action, Action::Back);
+    assert_eq!(menu.options[menu.selected].action, Action::Models);
     assert!(menu.options.iter().any(|o| o.action == Action::Models));
     assert_eq!(menu.options[menu.exit].action, Action::Back);
     assert!(!menu.options.iter().any(

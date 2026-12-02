@@ -104,6 +104,16 @@ pub fn artifact(
     squad_store::contest_steps::artifact(tx, &a, seq)?;
     Ok(seq)
 }
+// Small-context summaries keep the same isolated, separately generated PRD stages,
+// with bounded documents instead of reserving three full 8K-token versions.
+fn visible_tokens(setup: &BassAckwardsPrdSetup, kind: &WorkKind) -> u32 {
+    let ceiling = match setup.prd_words {
+        0..=600 => 2048,
+        601..=1200 => 4096,
+        _ => 8192,
+    };
+    kind.new_mode_visible_tokens().unwrap_or(2048).min(ceiling)
+}
 pub fn steps(
     setup: &BassAckwardsPrdSetup,
     pack: &crate::prompts::PromptPack,
@@ -115,9 +125,20 @@ pub fn steps(
     let done = 12 * limited(2048, 50);
     // Later versions can retain the merge plus each accepted sparse patch.
     // Reserve their accumulated input size, including minted keys/projection framing.
-    let document = project(artifact(8192));
-    let revised = document + project(artifact(8192));
-    let assembled = revised + project(artifact(8192));
+    let document = project(artifact(visible_tokens(
+        setup,
+        &WorkKind::BassAckwardsPrdMerge,
+    )));
+    let revised = document
+        + project(artifact(visible_tokens(
+            setup,
+            &WorkKind::BassAckwardsPrdRevise,
+        )));
+    let assembled = revised
+        + project(artifact(visible_tokens(
+            setup,
+            &WorkKind::BassAckwardsPrdFinalize,
+        )));
     let member = project(limited(2048, setup.room_words));
     let tree = project(limited(4096, setup.plan_words));
     let mut out = vec![];
@@ -156,6 +177,7 @@ pub fn steps(
             8192,
         ),
     ] {
+        let visible = visible.min(visible_tokens(setup, &kind));
         if kind == WorkKind::BassAckwardsPrdApply && !setup.human_review {
             continue;
         }
@@ -258,6 +280,33 @@ pub fn prepare(
     {
         human = i64::from(update.value);
     }
+    let summary_context = if end_result.contains("[Context-sized extractive summary:") {
+        participants
+            .iter()
+            .map(|n| n.as_str())
+            .chain(std::iter::once("judge"))
+            .filter_map(|nick| models.get(nick))
+            .map(|b| {
+                tx.query_row(
+                    "SELECT context_length FROM catalog WHERE slug=?",
+                    [b.model.as_str()],
+                    |r| r.get::<_, i64>(0),
+                )
+            })
+            .collect::<rusqlite::Result<Vec<_>>>()?
+            .into_iter()
+            .min()
+            .unwrap_or(i64::MAX)
+    } else {
+        i64::MAX
+    };
+    let prd_words = if summary_context < 100_000 {
+        600
+    } else if summary_context < 192_000 {
+        1200
+    } else {
+        2400
+    };
     let setup = BassAckwardsPrdSetup {
         contest_id: contest,
         end_result: end_result.clone(),
@@ -268,8 +317,8 @@ pub fn prepare(
         models,
         prompt_refs: refs,
         room_words: config.prompts.limits.room_words,
-        plan_words: config.prompts.limits.plan_words,
-        prd_words: 2400,
+        plan_words: config.prompts.limits.plan_words.min(prd_words),
+        prd_words,
         data_dir: config.data_dir.to_string_lossy().into_owned(),
         redaction_tokens: config
             .agents
@@ -637,7 +686,7 @@ fn allocate(
             .get(&target.to_string())
             .ok_or_else(invalid)?
             .clone();
-        let visible = kind.new_mode_visible_tokens().ok_or_else(invalid)?;
+        let visible = visible_tokens(setup, &kind);
         let words = match kind {
             WorkKind::BassAckwardsPrdDone | WorkKind::BassAckwardsPrdMustHave => 300,
             WorkKind::BassAckwardsPrdTree => setup.plan_words,

@@ -1,7 +1,8 @@
 //! Affordable saved-follow-up choices derived from the admission planner.
 use super::*;
+use rusqlite::OptionalExtension;
 impl Router {
-    fn quote_saved(&mut self, source: SavedFollowup) -> Option<DebateEstimate> {
+    fn checked_saved_quote(&mut self, source: SavedFollowup) -> Result<DebateEstimate> {
         match self
             .process_request(
                 Request::FollowupQuote {
@@ -9,13 +10,18 @@ impl Router {
                     source,
                 },
                 None,
-            )
-            .ok()?
+            )?
             .result
         {
-            RequestResult::Internal(InternalResult::FollowupQuote { estimate }) => Some(estimate),
-            _ => None,
+            RequestResult::Internal(InternalResult::FollowupQuote { estimate }) => Ok(estimate),
+            RequestResult::Rejected { error, .. } => {
+                Err(StoreError::DomainOwned(error.code, error.text.to_string()))
+            }
+            _ => Err(StoreError::Unavailable),
         }
+    }
+    fn quote_saved(&mut self, source: SavedFollowup) -> Option<DebateEstimate> {
+        self.checked_saved_quote(source).ok()
     }
     pub(super) fn followup_budget_recovery(
         &mut self,
@@ -167,20 +173,95 @@ impl Router {
                 candidates.push((format!("Run without {smallest}"), without));
             }
             if !source.summary {
-                let mut summary = source;
+                let mut summary = source.clone();
                 summary.summary = true;
-                candidates.push((
-                    "Use an extractive summary (partial coverage)".into(),
-                    summary,
-                ));
+                candidates.insert(
+                    0,
+                    (
+                        "Use an extractive summary (partial coverage; context-sized PRD stages)"
+                            .into(),
+                        summary,
+                    ),
+                );
+            }
+            // Replace undersized seats with larger-context members already in this
+            // room and the same free/paid class. Every resulting roster is quoted.
+            if source.mode == FollowupMode::Prd {
+                let bindings = self.bindings.clone();
+                let roster = self.roster.clone();
+                let mut seats =
+                    self.store.call(move |db| {
+                        let mut seats = Vec::new();
+                        for nick in roster {
+                            if let Some(binding) = bindings.get(nick.as_str()) {
+                                let row: Option<(i64, String)> = db.query_row(
+                                "SELECT context_length,pricing_json FROM catalog WHERE slug=?",
+                                [binding.model.as_str()],
+                                |r| Ok((r.get(0)?, r.get(1)?)),
+                            ).optional()?;
+                                if let Some((size, pricing)) = row
+                                    && let Ok(pricing) =
+                                        serde_json::from_str::<serde_json::Value>(&pricing)
+                                {
+                                    seats.push((nick, size, pricing_is_free(&pricing)));
+                                }
+                            }
+                        }
+                        Ok(seats)
+                    })?;
+                seats.sort_by_key(|(_, size, _)| std::cmp::Reverse(*size));
+                let mut larger = source.clone();
+                larger.summary = true;
+                let mut occupied: std::collections::BTreeSet<_> =
+                    larger.participants.iter().cloned().collect();
+                for nick in &mut larger.participants {
+                    let Some((_, size, free)) = seats.iter().find(|(n, ..)| n == nick) else {
+                        continue;
+                    };
+                    if let Some((replacement, ..)) = seats.iter().find(|(n, context, class)| {
+                        !occupied.contains(n) && context > size && class == free
+                    }) {
+                        occupied.remove(nick);
+                        occupied.insert(replacement.clone());
+                        *nick = replacement.clone();
+                    }
+                }
+                if larger.participants != source.participants {
+                    larger.leader = larger.participants.first().cloned();
+                    candidates.push((
+                        "Use a summary with larger-context room members".into(),
+                        larger,
+                    ));
+                }
             }
             for (label, candidate) in candidates {
-                let reason = match self.quote_saved(candidate.clone()) {
-                    Some(q) if q.reserved_usd <= q.remaining_usd => None,
-                    Some(_) => Some("Exceeds the remaining daily budget".to_owned()),
-                    None => Some(
-                        "Does not meet this step's member, context or model requirements"
-                            .to_owned(),
+                let reason = match self.checked_saved_quote(candidate.clone()) {
+                    Ok(q) if q.reserved_usd <= q.remaining_usd => None,
+                    Ok(_) => Some("Exceeds the remaining daily budget".to_owned()),
+                    Err(_)
+                        if candidate.participants.len()
+                            < if candidate.mode == FollowupMode::NegativeNancy {
+                                1
+                            } else {
+                                3
+                            } =>
+                    {
+                        Some("This step needs at least three members".to_owned())
+                    }
+                    Err(error) => Some(
+                        match error.domain_code() {
+                            Some(ErrorCode::CONTEXT_TOO_LARGE) => {
+                                "This version still exceeds a selected member or judge's context"
+                            }
+                            Some(ErrorCode::MODEL_UNAVAILABLE) => {
+                                "A selected member or judge is unavailable"
+                            }
+                            Some(ErrorCode::MODEL_PARAMETER_UNSUPPORTED) => {
+                                "A selected model cannot supply this step's required output"
+                            }
+                            _ => "This version cannot start with the current model settings",
+                        }
+                        .to_owned(),
                     ),
                 };
                 let index = options.len();
@@ -203,16 +284,17 @@ impl Router {
             }
             failure.text = Text::new("The saved material does not fit every model for this step. Choose a checked alternative below; the full material remains stored.").map_err(|_| StoreError::Unavailable)?;
         }
+        let forward_selected = contextual && !options.iter().any(|o| o.selected);
         options.push(RecoveryOption {
             entry_tokens: None,
             key: "m".into(),
             label: "Choose different models".into(),
-            selected: false,
+            selected: forward_selected,
             action: RecoveryAction::Models,
             draft: None,
         });
-        // Returning to the result always works, even if every candidate is disabled
-        // or material is genuinely missing. Never default to a roster scan loop.
+        // Missing references return to the saved result; context refusals select
+        // a checked submission or the model picker as their forward action.
         let selected = !options.iter().any(|o| o.selected);
         options.push(RecoveryOption {
             entry_tokens: None,

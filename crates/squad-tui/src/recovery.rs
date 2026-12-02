@@ -277,6 +277,15 @@ fn apply_option(app: &mut App, option: squad_protocol::RecoveryOption) -> bool {
         KeyModifiers::NONE,
     );
     let handled = key(app, &event_key);
+    // Selecting the computed, priced shorter plan is the guided confirmation.
+    // Preserve it through submission rather than opening an Enter-to-cancel prompt.
+    if origin.is_some()
+        && option.action == RecoveryAction::Submit
+        && option.entry_tokens.is_some()
+        && let Some(Request::UserMessage { preconfirmed, .. }) = &mut app.pending
+    {
+        *preconfirmed = true;
+    }
     app.guided.admission_origin = origin;
     if matches!(option.action, RecoveryAction::Cancel | RecoveryAction::Edit) {
         app.return_to_guided_admission(option.action == RecoveryAction::Edit);

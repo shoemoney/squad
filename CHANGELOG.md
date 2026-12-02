@@ -19,6 +19,12 @@ All notable changes to Squad will be documented in this file, following
 - Derive plain room titles from fenced material and use readable Rank explanations in terminal cards.
 - Preserve carriage-return paste sections and block credential-like help input with invisible separators.
 - Require nonzero panic receipts in the review kit, close resources after constructor failures, and unify setup telemetry without copying private text.
+- Admit small-context PRD follow-ups with an explicitly selected, context-sized extractive summary of the question, plan and findings, and bounded staged document generation. Check larger-context room replacements, select a forward recovery action, and explain unavailable alternatives.
+- Keep peer ballots attached to their assigned voter during model recovery, while allowing the separate quorum judge to fail over.
+- Automatically replace paid Nancy rewrite authors after invalid output while retaining completed critiques, and describe exhausted rewrites without claiming other members are still working.
+- Restore a resumed room's own roster and paid scan class, preserving working saved model selections during recovery and keeping fresh setup's confirmed roster separate from provisional scans.
+- Carry a guided shorter-tournament recovery choice through confirmation so Enter does not cancel it.
+- Exercise the Enter-only chaos chain with a priced, small-context roster through a saved complete PRD and reader exit.
 
 - Keep plain/quiet JSON behavior consistent, retain typed partial results in exit codes, and report plan destination errors as storage failures with the completed PRD retained.
 
