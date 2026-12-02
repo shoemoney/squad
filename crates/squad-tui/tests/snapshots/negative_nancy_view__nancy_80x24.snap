@@ -2,7 +2,7 @@
 source: crates/squad-tui/tests/negative_nancy_view.rs
 expression: screen
 ---
- SQUAD   /   main   ·   many minds, one room
+ SQUAD / New room
 Free · paid requests disabled · request limits apply
                  │
                  │- @alpha, before revision round 1: The plan has no peak-demand

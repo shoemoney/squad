@@ -178,6 +178,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         None
     };
     app.composed.set_outcome_width(area.width);
+    app.composed.session_id = app.session_id.clone();
     app.composed
         .prepare(&app.session, geometry.transcript.width, &theme.palette);
     let outcome_rows = app.composed.outcome_bar.len().min(2) as u16;
@@ -236,20 +237,21 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
             .collect::<Vec<_>>(),
     )
     .render(outcome_area, buffer);
-    Paragraph::new(app.session_id.as_ref().map_or_else(
-        || " SQUAD   /   main   ·   many minds, one room".to_owned(),
-        |id| format!(" SQUAD   /   {id}"),
-    ))
-    .style(theme.quiet_chrome())
-    .render(geometry.status, buffer);
-    if let (Some(id), Some(count)) = (&app.session_id, app.session.restored_messages)
-        && count > 0
-    {
-        Paragraph::new(format!(
-            " SQUAD   / Resumed session {id} · {count} messages"
-        ))
+    let restored = app
+        .session
+        .restored_messages
+        .filter(|count| *count > 0)
+        .map(|count| {
+            format!(
+                " · Resumed: {count} {}",
+                if count == 1 { "message" } else { "messages" }
+            )
+        })
+        .unwrap_or_default();
+    let room_headline = format!(" SQUAD / {}{restored}", app.room_title());
+    Paragraph::new(room_headline.clone())
+        .style(theme.quiet_chrome())
         .render(geometry.status, buffer);
-    }
     let free: Vec<_> = app
         .session
         .snapshot
@@ -291,6 +293,10 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         } else {
             mixed_header(&paid_names, free.len(), width)
         };
+        let line = format!(
+            "{room_headline} · {}",
+            line.trim_start_matches(" SQUAD").trim_start_matches(" · ")
+        );
         Paragraph::new(line)
             .style(theme.quiet_chrome())
             .render(geometry.status, buffer);
@@ -776,7 +782,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
         } else {
             crate::markdown::rendered_lines(&content, usize::from(target.width.saturating_sub(4)))
         };
-        let status = text.starts_with("Status details\n");
+        let status = text.starts_with("Status details\n") || text.starts_with("Saved material\n");
         let paragraph = Paragraph::new(rendered).wrap(Wrap { trim: false });
         if status {
             let max = paragraph

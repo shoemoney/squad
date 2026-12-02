@@ -28,6 +28,7 @@ pub struct Menu<A> {
     pub unavailable: std::collections::BTreeMap<usize, String>,
     pub trail: Option<String>,
     pub icons: Vec<(char, String)>,
+    pub full_list: bool,
 }
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Choice<A> {
@@ -56,6 +57,7 @@ impl<A: Clone> Menu<A> {
             unavailable: Default::default(),
             trail: None,
             icons: vec![],
+            full_list: false,
             selected: 0,
             exit,
             hint: "↑/↓ j/k · number/letter · Enter choose · Esc leave".into(),
@@ -67,6 +69,10 @@ impl<A: Clone> Menu<A> {
             .intersects(KeyModifiers::CONTROL | KeyModifiers::ALT)
         {
             return Choice::Prompt;
+        }
+        if key.code == KeyCode::Char('?') {
+            self.full_list = !self.full_list;
+            return Choice::Pending;
         }
         match key.code {
             KeyCode::Up | KeyCode::Char('k') => {
@@ -164,17 +170,7 @@ impl<A: Clone> Menu<A> {
             .as_ref()
             .map(|p| format!(" · {p}"))
             .unwrap_or_default();
-        let tail = format!(
-            "{}{price}{}",
-            option.label,
-            if let Some(reason) = self.unavailable.get(&i) {
-                format!(": {reason}")
-            } else if option.description.is_empty() {
-                String::new()
-            } else {
-                format!(": {}", option.description)
-            }
-        );
+        let tail = format!("{}{price}", option.label);
         let tail = compact_text(&tail, width.saturating_sub(prefix.width() + icon.width()));
         Line::from(vec![
             Span::styled(prefix, style),
@@ -209,7 +205,7 @@ impl<A: Clone> Menu<A> {
                 .take(3)
                 .map(|s| Line::from(compact_text(s, width)))
                 .collect();
-            title.push(Line::from("… result details retained"));
+            title.push(Line::from("Result details retained"));
             title.extend(
                 self.title
                     .iter()
@@ -266,7 +262,7 @@ impl<A: Clone> Menu<A> {
                 .map(|p| format!(" · {p}"))
                 .unwrap_or_default();
             let mut label = format!(
-                "{}{} [{}] {}{price}{}",
+                "{}{} [{}] {}{price}",
                 if i == self.selected { "> " } else { "  " },
                 if i < 9 {
                     format!("{}.", i + 1)
@@ -274,14 +270,7 @@ impl<A: Clone> Menu<A> {
                     "  ".into()
                 },
                 o.key,
-                o.label,
-                if let Some(reason) = self.unavailable.get(&i) {
-                    format!(": {reason}")
-                } else if o.description.is_empty() {
-                    String::new()
-                } else {
-                    format!(": {}", o.description)
-                }
+                o.label
             );
             if list_only {
                 label = format!(
@@ -308,18 +297,8 @@ impl<A: Clone> Menu<A> {
                     },
                 )));
             }
-            if i == self.selected
-                && let Some(reason) = self.unavailable.get(&i)
-            {
-                lines.push(Line::from(Span::styled(
-                    compact_text(&format!("    Unavailable: {reason}"), width),
-                    theme.quiet_chrome(),
-                )));
-                if i == self.selected {
-                    selected_row = lines.len() - 1;
-                }
-            }
         }
+
         let spare = usize::from(body_height).saturating_sub(lines.len());
         let offset = if lines.len() > usize::from(body_height) {
             selected_row.saturating_sub(usize::from(body_height).saturating_sub(1))
@@ -332,7 +311,11 @@ impl<A: Clone> Menu<A> {
             .render(Rect::new(area.x, body_y, area.width, body_height), buf);
         // Details occupy a separate bounded area after the list. Changing selection
         // never inserts rows between actions or moves their keys and names.
-        let description = &self.options[self.selected].description;
+        let description = self
+            .unavailable
+            .get(&self.selected)
+            .map(|reason| format!("Unavailable: {reason}"))
+            .unwrap_or_else(|| self.options[self.selected].description.clone());
         if spare > 0 && !description.is_empty() {
             let detail_height = Paragraph::new(description.as_str())
                 .wrap(Wrap { trim: true })
@@ -366,21 +349,61 @@ impl<A: Clone> Menu<A> {
             buf,
         );
     }
-    fn expert_lines(&self, theme: Option<&Theme>) -> Vec<Line<'static>> {
+    fn expert_lines(&self, theme: Option<&Theme>, width: u16) -> Vec<Line<'static>> {
         let mut lines: Vec<Line> = self.title.iter().cloned().map(Line::from).collect();
         if let Some(trail) = &self.trail {
             lines.push(Line::from(trail.clone()));
         }
+        let mut labels = self
+            .options
+            .iter()
+            .map(|o| o.compact_label.as_deref().unwrap_or(&o.label).to_owned())
+            .collect::<Vec<_>>();
+        let measure = |labels: &[String]| -> usize {
+            use unicode_width::UnicodeWidthStr;
+            labels.iter().map(|s| s.width() + 3).sum::<usize>() + labels.len().saturating_sub(1) + 1
+        };
+        // Shorten exit/read/save first, then longest labels; preserve action keys.
+        let adaptive = self.options.iter().all(|o| o.compact_label.is_some());
+        let mut priority = if adaptive {
+            (0..labels.len()).collect::<Vec<_>>()
+        } else {
+            vec![]
+        };
+        priority.sort_by_key(|&i| {
+            (
+                if matches!(self.options[i].key, 'q' | 'v' | 's') {
+                    0
+                } else {
+                    1
+                },
+                std::cmp::Reverse(labels[i].len()),
+            )
+        });
+        for i in priority {
+            if measure(&labels) <= usize::from(width) {
+                break;
+            }
+            labels[i] = match labels[i].as_str() {
+                "Back to the room" => "Room".into(),
+                "Read the result" => "Read".into(),
+                "low it up" => "low up".into(),
+                "rite PRD" => "PRD".into(),
+                "Blow it up again" => "Repeat".into(),
+                _ => labels[i].clone(),
+            };
+        }
+        let letters = adaptive && measure(&labels) > usize::from(width);
         let mut compact = vec![];
         for (i, option) in self.options.iter().enumerate() {
             if i > 0 {
-                compact.push(Span::raw(if self.groups.is_empty() { "  " } else { " " }));
+                compact.push(Span::raw(" "));
             }
             let label = format!(
                 "{}[{}]{}",
                 if i == self.selected { ">" } else { "" },
                 option.key,
-                option.compact_label.as_deref().unwrap_or(&option.label)
+                if letters { "" } else { &labels[i] }
             );
             let style = theme.map_or_else(ratatui::style::Style::default, |t| {
                 if self.unavailable.contains_key(&i) {
@@ -393,15 +416,22 @@ impl<A: Clone> Menu<A> {
             });
             compact.push(Span::styled(label, style));
         }
+        if letters {
+            compact.push(Span::raw(" ? more"));
+        }
         lines.push(Line::from(compact));
-        if let Some(reason) = self.unavailable.get(&self.selected) {
+        if let Some(reason) = self
+            .unavailable
+            .get(&self.selected)
+            .or_else(|| self.unavailable.values().next())
+        {
             lines.push(Line::from(format!("Unavailable: {reason}")));
         }
         lines.extend(self.hint.lines().map(|line| Line::from(line.to_owned())));
         lines
     }
     pub fn expert_height(&self, width: u16) -> u16 {
-        Paragraph::new(self.expert_lines(None))
+        Paragraph::new(self.expert_lines(None, width))
             .wrap(Wrap { trim: false })
             .line_count(width.max(1))
             .min(u16::MAX as usize) as u16
@@ -436,8 +466,8 @@ impl<A: Clone> Menu<A> {
     }
     fn render_clean(&self, area: Rect, buf: &mut Buffer, theme: &Theme, expert: bool) {
         Clear.render(area, buf);
-        if expert {
-            Paragraph::new(self.expert_lines(Some(theme)))
+        if expert && !self.full_list {
+            Paragraph::new(self.expert_lines(Some(theme), area.width))
                 .style(theme.body())
                 .wrap(Wrap { trim: false })
                 .render(area, buf);
@@ -577,14 +607,11 @@ fn compact_text(text: &str, width: usize) -> String {
     let mut out = String::new();
     let mut cells = 0;
     for grapheme in text.graphemes(true) {
-        if cells + grapheme.width() + 1 > width {
+        if cells + grapheme.width() > width {
             break;
         }
         cells += grapheme.width();
         out.push_str(grapheme);
-    }
-    if width > 0 {
-        out.push('…');
     }
     out
 }

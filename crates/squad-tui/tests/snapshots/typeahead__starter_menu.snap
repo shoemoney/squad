@@ -2,7 +2,7 @@
 source: crates/squad-tui/tests/typeahead.rs
 expression: "screen(&mut app, 80)"
 ---
- SQUAD   /   main   ·   many minds, one room
+ SQUAD / New room
 Free · paid requests disabled · request limits apply
 ···· · grok-reso ╭ Start here ─────────────────────────────────────────────────╮
 ready            │ Ask everyone: @all <question>                               │

@@ -2,7 +2,7 @@
 source: crates/squad-tui/tests/ui_composed.rs
 expression: output
 ---
- SQUAD   /   main   ·   many minds, one room
+ SQUAD / How should we build a reliable · Resumed: 10 messages
 $1.57 ▰▰▰▰▰▰▱▱ $2.00 · pending $0.10 · remaining $0.33
 claude · claude-opus │  Opening: protect the human loop. A durable answer is useful only if the person can still type while all models
 ready                │  stream. Drain a bounded feed batch, paint the newest prepared rows, and service input first. Put a measurable

@@ -90,6 +90,14 @@ impl Picker {
     }
 }
 impl App {
+    /// Invalidate the terminal's diff buffer on every palette transaction step.
+    /// The existing redraw path clears and paints the whole next frame.
+    fn apply_theme_switch(&mut self, theme: Theme) {
+        self.theme = theme;
+        self.composed.invalidate_theme();
+        self.redraw = true;
+        self.dirty = true;
+    }
     pub fn open_themes(&mut self) {
         self.theme_picker = Some(Picker::new(&self.theme, data::config_dir()));
         if let Some(picker) = &mut self.theme_picker {
@@ -109,23 +117,23 @@ impl App {
             }
             if key.code == KeyCode::F(1) {
                 self.theme_manual = picker.previous_manual;
-                self.theme = picker.previous;
+                self.apply_theme_switch(picker.previous);
                 self.help = Some(crate::widgets::help::HelpState::new(
                     crate::help::HelpContext::Commands,
                 ));
             } else if key.code == KeyCode::Esc {
                 self.theme_manual = picker.previous_manual;
-                self.theme = picker.previous;
+                self.apply_theme_switch(picker.previous);
                 self.notice = Some("Previous theme restored · /theme opens the picker.".into());
             } else if crate::help::bindings::matches(&key, crate::help::bindings::Action::Quit) {
                 self.theme_manual = picker.previous_manual;
-                self.theme = picker.previous;
+                self.apply_theme_switch(picker.previous);
                 self.quit = true;
             } else if key.code == KeyCode::Enter {
                 let name = &picker.menu.options[picker.menu.selected].action;
                 match Theme::named(self.fx.caps().available_color, name, &picker.dir) {
                     Ok(theme) => {
-                        self.theme = theme;
+                        self.apply_theme_switch(theme);
                         let result = std::fs::create_dir_all(&picker.dir).and_then(|_| {
                             std::fs::write(picker.dir.join("theme"), format!("{name}\n"))
                         });
@@ -151,7 +159,7 @@ impl App {
                     let name = &picker.menu.options[picker.menu.selected].action;
                     match Theme::named(self.fx.caps().available_color, name, &picker.dir) {
                         Ok(theme) => {
-                            self.theme = theme;
+                            self.apply_theme_switch(theme);
                             self.notice = None;
                             picker.notice = None;
                         }

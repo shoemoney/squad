@@ -2,7 +2,7 @@
 source: crates/squad-tui/tests/guided_menus.rs
 expression: text
 ---
- SQUAD   /   main   ·   many minds, one room
+ SQUAD / New room
 Free · paid requests disabled · request limits apply
 ╭ Start here ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │ tournament · quote at start                                                                                                              │

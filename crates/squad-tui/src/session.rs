@@ -291,6 +291,7 @@ pub struct PickView {
 #[derive(Debug, Default)]
 pub struct Session {
     pub presentation_epoch: u64,
+    pub followup_cards: BTreeMap<MessageId, FollowupDisplay>,
     pub snapshot: RoomSnapshot,
     pub transcript: Transcript,
     failed_replies: BTreeMap<WorkId, MessageId>,
@@ -333,7 +334,11 @@ fn sent_inputs(events: &[CommittedEnvelope]) -> Vec<String> {
         .iter()
         .filter(|e| e.base.sender == Actor::Me)
         .filter_map(|e| match &e.content {
-            EnvelopePayload::UserMessage(m) => Some(m.input.text.as_str().to_owned()),
+            EnvelopePayload::UserMessage(m)
+                if saved_followup_source(m.input.text.as_str()).is_none() =>
+            {
+                Some(m.input.text.as_str().to_owned())
+            }
             _ => None,
         })
         .collect()
@@ -381,6 +386,7 @@ impl Session {
         self.census.clear();
         self.pick = None;
         self.transcript.clear();
+        self.followup_cards.clear();
         self.failed_replies.clear();
         self.work_states.clear();
         let active_work_times = std::mem::take(&mut self.work_started);
@@ -1456,11 +1462,18 @@ impl Session {
                     target: m.input.message_id.to_string(),
                     duration: Duration::from_millis(600),
                 });
+                let display = followup_display(&m.input, &self.snapshot.events);
+                let visible = display
+                    .as_ref()
+                    .map_or_else(|| m.body.clone(), |d| d.message.clone());
+                if let Some(display) = display {
+                    self.followup_cards.insert(m.input.message_id, display);
+                }
                 self.transcript.complete(
                     m.input.message_id,
                     base.sender.clone(),
                     0,
-                    m.body.clone(),
+                    visible.clone(),
                 );
                 self.record(
                     base,
@@ -1468,7 +1481,7 @@ impl Session {
                     "user.message",
                     Some(m.input.message_id),
                     None,
-                    m.body.clone(),
+                    visible,
                 );
             }
             EnvelopePayload::MessageFinal(m) | EnvelopePayload::AgentReply(m) => {
@@ -2370,6 +2383,7 @@ impl Session {
                 self.dismiss_error();
                 self.presentation_epoch = self.presentation_epoch.wrapping_add(1);
                 self.transcript.clear();
+                self.followup_cards.clear();
                 self.failed_replies.clear();
                 self.work_states.clear();
                 self.work_started.clear();

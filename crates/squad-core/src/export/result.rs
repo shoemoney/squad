@@ -1374,6 +1374,8 @@ fn strip_saved_line(full: &str) -> &str {
 /// whole, cleaned of JSON, rather than dropped.
 pub fn render(full: &str, kind: ContestKind, meta: &ResultMeta) -> String {
     let mut doc = parse(strip_saved_line(strip_note(full)));
+    doc.secs
+        .retain(|s| s.title != "Saved follow-up raw evidence");
     // Provider evidence is already sanitized at transport. Keep its original
     // text in the appendix instead of turning raw JSON into a cleaned summary.
     let diagnostics = if kind == ContestKind::Tournament {

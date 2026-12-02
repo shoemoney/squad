@@ -1,6 +1,13 @@
 use super::*;
-fn saved_result_screen(screen: &str, _expert: bool) -> bool {
-    screen.contains("Saved to") && screen.contains("[v]")
+fn saved_result_screen(screen: &str, expert: bool) -> bool {
+    screen.contains("Saved to")
+        && if expert {
+            screen
+                .lines()
+                .any(|line| line.contains("[v]") && line.contains("[q]"))
+        } else {
+            screen.contains("[v]")
+        }
 }
 fn environment(url: &str) -> Vec<(&str, &str)> {
     vec![
@@ -144,7 +151,7 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
         pty.wait_for("saved tournament decision", |s| {
             if expert {
                 s.contains("Congratulations!")
-                    && s.contains("[b]low it up")
+                    && s.contains("[b]")
                     && saved_result_screen(s, expert)
             } else {
                 s.contains("Now what?") && s.contains("Saved to") && s.contains("champion")
@@ -158,6 +165,27 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
                 "integration-guided-result"
             },
         );
+        if expert {
+            let contents = pty.contents();
+            let row = contents.lines().find(|line| line.contains("[b]")).unwrap();
+            for key in ['b', 'n', 'p', 'g', 'f', 'r', 'a', 'w', 'v', 'q'] {
+                assert!(row.contains(&format!("[{key}]")), "{row}");
+            }
+            assert!(row.contains("? more"));
+            pty.send(b"?");
+            pty.wait_for("full expert action list", |s| {
+                s.contains("Blow it up")
+                    && s.contains("Patch the holes")
+                    && s.contains("Write the PRD")
+                    && s.contains("Back to the room")
+            });
+            pty.send(b"?");
+            pty.wait_for("compact expert action row", |s| {
+                s.lines().any(|line| {
+                    line.contains("[b]") && line.contains("[q]") && line.contains("? more")
+                })
+            });
+        }
         pty.send(b"b");
         pty.wait_for("follow-up estimate", |s| {
             s.contains("Continue to admission")
@@ -166,7 +194,7 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
         pty.wait_for("saved attack decision", |s| {
             if expert {
                 s.to_lowercase().contains("blow it up")
-                    && s.contains("[p]atch")
+                    && s.contains("[p]")
                     && saved_result_screen(s, expert)
             } else {
                 s.contains("Now what?") && s.contains("-blown-up.md")
@@ -194,8 +222,8 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
         pty.wait_for("saved Nancy decision", |s| {
             if expert {
                 s.to_lowercase().contains("negative nancy")
-                    && s.contains("[p]atch")
-                    && s.contains("[w]rite PRD")
+                    && s.contains("[p]")
+                    && s.contains("[w]")
                     && saved_result_screen(s, expert)
             } else {
                 s.contains("Now what?") && s.contains("-nancy.md")
@@ -258,7 +286,9 @@ async fn guided_and_expert_pty_chain_from_start_to_result_and_back() {
         }
         pty.wait_for("return destination", |s| {
             if expert {
-                !s.contains("[b]low it up") && !s.contains("What are you here to do?")
+                ready_screen(s)
+                    && !s.contains("Now what?")
+                    && !s.contains("What are you here to do?")
             } else {
                 s.contains("What are you here to do?")
             }

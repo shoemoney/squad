@@ -1084,7 +1084,8 @@ fn saving_menus_keep_options_visible_but_wait_until_followups_are_ready() {
         );
     }
     assert!(menu.compact().contains("[w]"));
-    assert!(menu.title.iter().any(|line| line == "Saving result…"));
+    assert!(menu.title.iter().any(|line| line == "Saving result"));
+    assert!(menu.title.iter().all(|line| !line.ends_with('…')));
     app.handle(key(KeyCode::Char('w')), std::time::Duration::ZERO);
     assert!(app.pending.is_none());
     assert!(app.now_what.confirmation.is_none());
@@ -1436,8 +1437,24 @@ fn deterministic_failures_select_repair_and_disable_unchanged_retry() {
             );
             let text: String = buffer.content.iter().map(|cell| cell.symbol()).collect();
             assert!(
-                text.to_lowercase().contains("unavailable:"),
+                text.to_lowercase().contains(cause),
                 "expert={expert}: {text}"
+            );
+            // Non-selected rows carry no descriptions; hover Retry to read its reason.
+            let mut hovered = menu.clone();
+            hovered.selected = retry;
+            let mut detail = Buffer::empty(area);
+            hovered.render(
+                area,
+                &mut detail,
+                &squad_tui::theme::Theme::with_mode(ColorTier::TrueColor, ThemeMode::Dark),
+                expert,
+            );
+            let detail: String = detail.content.iter().map(|cell| cell.symbol()).collect();
+            assert!(
+                detail.to_lowercase().contains("unavailable:")
+                    && detail.to_lowercase().contains(cause),
+                "expert={expert}: {detail}"
             );
             assert!(
                 text.contains("Ctrl+C: exit Squad"),

@@ -2,7 +2,7 @@
 source: crates/squad-tui/tests/render_budget.rs
 expression: text(&first)
 ---
- SQUAD   /   main   ·   many minds, one room
+ SQUAD / New room
 Free · paid requests disabled · request limits apply
                  ╭ Start here ─────────────────────────────────────────────────╮
                  │ Ask everyone: @all <question>                               │

@@ -830,7 +830,7 @@ impl App {
             }
         };
         let save_line = if self.now_what.saving {
-            "Saving result…".into()
+            "Saving result".into()
         } else if let Some(saved) = &result.saved {
             format!(
                 "Saved to {}",
@@ -929,10 +929,7 @@ impl App {
         title.push("Now what?".into());
         if let Some(error) = &result.error {
             let first = error.lines().next().unwrap_or(error);
-            let mut summary = first.chars().take(120).collect::<String>();
-            if first.chars().count() > 120 {
-                summary.push('…');
-            }
+            let summary = first.chars().take(120).collect::<String>();
             title.push(
                 summary
                     .replace("bass_ackwards_prd", "build spec")
