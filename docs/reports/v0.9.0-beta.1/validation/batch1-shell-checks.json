@@ -1,0 +1,8 @@
+{
+  "source": "e063b8aa",
+  "test-setup": 0,
+  "test-setup-doctor": 0,
+  "test-update-homebrew-tap": 0,
+  "shellcheck": 0,
+  "notes": "Setup/tap/shellcheck ran on50c5508d; realdoctor on repairedcodee063b8aa. No catalognetworkcheck."
+}

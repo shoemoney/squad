@@ -245,3 +245,7 @@ artifacts, 40 terminal/layout, 18 core and three Nancy view tests).
 First-batch mocked setup, tap updater and ShellCheck each exit0. A fresh full
 gate, real setup-doctor and batch CI remain pending. Checkpoint CI46944325374
 has macOS Rust and all setup/shell jobs green; Linux Rust is still running.
+
+Real setup-doctor on repaired code `e063b8aa` exits0. Missing-key setup
+completes with labelled next steps; both obstructed-data cases fail correctly.
+No catalog network check was run. First-batch shell/install checks are all green.
