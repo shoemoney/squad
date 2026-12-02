@@ -17,3 +17,5 @@ All content is synthetic. Every application/provider ran in a private loopback-o
 A blank frame marked `pane_dead=true` records a successful process exit, not an empty application screen. Runtime sources are selectively rechecked by mode after mode-local writer fixes; the index distinguishes every source pin.
 
 `validation-*.log.gz` preserve gate attempts and isolated rechecks. `validation-gate.log.gz` is the initial complete failure; `validation-gate-final.log.gz` is an explicitly interrupted, superseded attempt, not a completed gate. The report identifies the authoritative final gate and all unresolved findings.
+
+`validation-final-gate.log.gz` and `validation-final-gate.json` are the authoritative final receipt: format/Clippy pass, 3,051 tests pass, one shared palette snapshot failure. `validation-gate-census-search.log.gz` preserves the complete pre-fix run. The Census search/export rechecks pass without changing the shared test. The dedicated Cargo target was removed and its absence checked after all builds/tests finished.
