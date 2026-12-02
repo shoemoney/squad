@@ -209,20 +209,16 @@ pub fn alias_options() -> Value {
 // ModeArgs derives struct serialization with scalar/string/vector fields, so
 // to_value produces an object; clones retain that shape until the removals.
 pub fn options(tool: &str, args: &ModeArgs, code: Option<ErrorCode>) -> Value {
-    // Error recovery must not echo megabytes of rejected material back to a
-    // client (twice, through text and structuredContent).
+    // Recovery is a small control message, independent of accepted material size.
+    // Bound the complete argument object, including vectors and JSON escaping.
     let mut safe_args = args.clone();
-    for text in [
-        &mut safe_args.subject,
-        &mut safe_args.focus,
-        &mut safe_args.path,
-    ] {
-        if text
-            .as_ref()
-            .is_some_and(|text| text.len() > MAX_FILE as usize)
-        {
-            *text = None;
-        }
+    if serde_json::to_vec(&safe_args).map_or(true, |bytes| bytes.len() > 2048) {
+        safe_args.subject = Some(
+            "Replace this placeholder with review material, or use a permitted file path.".into(),
+        );
+        safe_args.focus = None;
+        safe_args.path = None;
+        safe_args.members = None;
     }
     let args = &safe_args;
     let mut retry = serde_json::to_value(args).unwrap_or_default();
@@ -500,6 +496,7 @@ impl Backend {
             contest,
             plan: Some(preflight.plan_id),
             armed: true,
+            workers: self.mode_workers.clone(),
         };
         let bound = preflight
             .settings
@@ -538,6 +535,13 @@ impl Backend {
             .await,
         )?;
         cleanup.plan = None;
+        #[cfg(feature = "review-state")]
+        if std::env::var_os("SQUAD_REVIEW_MCP_ADMISSION_ERROR").is_some() {
+            return Err(BackendError::new(
+                ErrorCode::UNAVAILABLE,
+                "Could not read tournament history.",
+            ));
+        }
         let mut count = 0;
         let mut cursor = state.events.last().map(|e| e.commit.seq.get()).unwrap_or(0);
         let mut last_round = String::new();
@@ -643,6 +647,15 @@ impl Backend {
             .await
             .map_err(|e| BackendError::new(e.code, "Could not export report."))?;
         let mut output = mode_result(&final_state.events, contest, tool)?;
+        // The core's expanded local report may name its private cache. The MCP
+        // report is a public chaining input, so remove that locator before disk I/O.
+        let markdown = output["report"]["finished"]["savedResultPath"]
+            .as_str()
+            .filter(|path| !path.is_empty())
+            .map_or_else(
+                || markdown.clone(),
+                |path| markdown.replace(path, "session report (private locator omitted)"),
+            );
         let markdown = if output["status"] != "COMPLETE" {
             format!(
                 "# {}\n\n{}",
@@ -975,6 +988,7 @@ struct Cleanup {
     contest: ContestId,
     plan: Option<PlanId>,
     armed: bool,
+    workers: tokio_util::task::TaskTracker,
 }
 impl Drop for Cleanup {
     fn drop(&mut self) {
@@ -988,7 +1002,7 @@ impl Drop for Cleanup {
             // Without a runtime the durable work is left for startup recovery.
             return;
         };
-        runtime.spawn(async move {
+        runtime.spawn(self.workers.track_future(async move {
             let request = match plan {
                 Some(plan_id) => Request::ContestCancel {
                     request_id: EventId::new(),
@@ -1001,7 +1015,7 @@ impl Drop for Cleanup {
                 },
             };
             let _ = room.submit(request).await;
-        });
+        }));
     }
 }
 

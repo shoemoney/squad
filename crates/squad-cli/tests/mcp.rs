@@ -1512,8 +1512,29 @@ async fn modes_stdio_nancy_progress_report_chain_and_refusals() {
         .unwrap();
     }
     let path = &response["structuredContent"]["report_path"];
+    let private_root = root.path().join("room").to_string_lossy().into_owned();
+    let report = std::fs::read_to_string(path.as_str().unwrap()).unwrap();
+    assert!(
+        !report.contains(&private_root),
+        "public report exposes private cache root"
+    );
+    assert!(
+        !report.contains("/sessions/"),
+        "public report exposes a session locator"
+    );
+    let before_chain = provider.chat_bodies().len();
     let chained=session.call("tools/call",mode_call("squad_negative_nancy",json!({"path":path,"members":["member0","member1","member2"],"rounds":1,"max_usd":100}))).await;
     assert_review(root.path(), &chained);
+    for body in provider.chat_bodies().iter().skip(before_chain) {
+        assert!(
+            !body.to_string().contains(&private_root),
+            "chained input exposes private cache root"
+        );
+        assert!(
+            !body.to_string().contains("/sessions/"),
+            "chained input exposes a session locator"
+        );
+    }
     let requests = provider.chat_bodies().len();
     for args in [
         json!({"subject":"Plan","members":["member0"]}),
@@ -2266,19 +2287,31 @@ async fn modes_http_tasks_are_bound_to_the_creating_session() {
     let token_path = root.path().join("token");
     std::fs::write(&token_path, token).unwrap();
     std::fs::set_permissions(&token_path, std::fs::Permissions::from_mode(0o600)).unwrap();
-    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-    let addr = listener.local_addr().unwrap();
-    drop(listener);
     let mut child = offline_squad(root.path(), &provider)
-        .args(["--http", &addr.to_string(), "--token-file"])
+        .args(["--http", "127.0.0.1:0", "--token-file"])
         .arg(token_path)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::inherit())
+        .stderr(Stdio::piped())
         .spawn()
         .unwrap();
     let client = reqwest::Client::builder().no_proxy().build().unwrap();
-    let endpoint = format!("http://{addr}/mcp");
+    let mut lines = BufReader::new(child.stderr.take().unwrap()).lines();
+    let endpoint =
+        squad_test_support::timeout(Duration::from_secs(10), "HTTP session startup", async {
+            loop {
+                let line = lines
+                    .next_line()
+                    .await
+                    .unwrap()
+                    .expect("HTTP server exited before listening");
+                if let Some(address) = line.strip_prefix("Squad MCP HTTP listening on ") {
+                    break format!("http://{address}");
+                }
+            }
+        })
+        .await
+        .unwrap();
     let post = || {
         client
             .post(&endpoint)
@@ -2542,6 +2575,8 @@ async fn conformance_stdio_every_direct_tool_schema_validity_and_refusals() {
             json!({}),
             json!({"subject":42}),
             json!({"subject":"x".repeat(1048577)}),
+            json!({"subject":"x".repeat(900_000),"rounds":255}),
+            json!({"subject":"x".repeat(900_000),"path":"plan.md"}),
             json!({"path":"../outside.md"}),
             json!({"path":"/etc/passwd"}),
         ] {
@@ -2697,6 +2732,51 @@ async fn conformance_disconnect_stdio_stops_contest_before_room_shutdown() {
         count,
         "no calls after disconnect"
     );
+    #[cfg(feature = "review-state")]
+    for failed_tool in DIRECT_TOOLS {
+        let failed_root = tempfile::tempdir().unwrap();
+        let failed_provider = offline::OfflineServer::start("happy", 0, 1500)
+            .await
+            .unwrap();
+        let mut command = offline_squad(failed_root.path(), &failed_provider);
+        command.env("SQUAD_REVIEW_MCP_ADMISSION_ERROR", "1");
+        let mut failed = StdioMcp::start(&mut command).await;
+        let error = failed
+            .tool_error(failed_tool, direct_args(failed_tool))
+            .await;
+        assert_eq!(error["code"], "UNAVAILABLE", "{error}");
+        let selected =
+            squad_cli::sessions::select(&failed_root.path().join("room"), Some(""), false).unwrap();
+        let db = rusqlite::Connection::open(selected.data_dir.join("squad.db")).unwrap();
+        let contests: i64 = db
+            .query_row("SELECT COUNT(*) FROM contests", [], |r| r.get(0))
+            .unwrap();
+        assert!(contests > 0, "injected error must occur after admission");
+        failed.finish().await;
+        // Shutdown success must imply cleanup is durable, without waiting for a
+        // background task after process exit.
+        let active: i64 = db
+            .query_row("SELECT COUNT(*) FROM contests WHERE active=1", [], |r| {
+                r.get(0)
+            })
+            .unwrap();
+        let work: i64 = db.query_row("SELECT COUNT(*) FROM work WHERE contest_id IS NOT NULL AND status IN ('queued','running')", [], |r| r.get(0)).unwrap();
+        let plans: i64 = db
+            .query_row(
+                "SELECT COUNT(*) FROM reservations WHERE attempt IS NULL",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!((active, work, plans), (0, 0, 0));
+        let calls = failed_provider.chat_bodies().len();
+        sleep(Duration::from_millis(1700)).await;
+        assert_eq!(
+            failed_provider.chat_bodies().len(),
+            calls,
+            "no calls after error shutdown"
+        );
+    }
 }
 
 #[tokio::test]

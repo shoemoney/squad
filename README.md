@@ -616,13 +616,13 @@ Squad is a terminal chat room for several LLMs at once, through [OpenRouter](htt
 
 - **Retained recovery material:** Retry reconstructs the admitted input and uses the current room roster. Recovery alternatives are checked against member, context and budget rules before they become defaults.
 - **Broader fail-over:** every frozen single-member step can replace a failed model within its approved bounds. The offline Enter-only chaos chain verifies the path through injected failures to a saved PRD.
-- **Review tooling:** optional structural telemetry and help-control checker utilities support repeatable offline reviews. Review Kit v2 remains an [incomplete checkpoint](docs/review-kit/v2/README.md), with explicit native-capture and scenario limitations.
+- **Review tooling:** structural telemetry, help-control checks and the [expanded review kit](docs/review-kit/v2/README.md) drive offline journeys, including native macOS capture. Receipts distinguish worker captures from integration checks.
 
 - **Predictable keys:** Ctrl+C cancels active work in place before quitting; Esc backs out without quitting setup. q exits root menus, returns from submenus and remains literal in text fields. Unsaved draft discard defaults to keeping your text.
 - **Help in place:** mode-specific F1 help keeps drafts, participant choices, menu selection and reader position. Setup uses the same help controller; theme and palette help return to their exact origin.
 - **Readable narrow screens:** folded member lists preserve prose width, selected explanations wrap, shortened cells show an ellipsis, and failed runs present recovery before result-dependent actions. Repeated finding descriptions appear once.
 
-The [beta report](docs/reports/v0.9.0-beta.1/report.md) records integration checks and the final Linux/macOS gate. The recordings below remain labelled **Squad v0.8.0, offline fixture**.
+The [beta report](docs/reports/v0.9.0-beta.1/report.md) tracks integration checks, Linux/macOS CI and remaining review limits. The recordings below remain labelled **Squad v0.8.0, offline fixture**.
 
 ### Guided workflow from v0.8.0
 

@@ -20,6 +20,8 @@ All notable changes to Squad will be documented in this file, following
 
 ### Fixed
 
+- Omit private Nancy cache locators from public MCP reports, bound refusal recovery payloads, and drain scoped contest cleanup before shutdown, including error exits.
+
 - Reject damaged replay positions, overflowing ledger balances, invalid Tune/Rank/Forge/Trace artifacts and out-of-range saved deadlines; validate dispatch without blocking watchdog recovery and retain room state after a poisoned worker lock.
 - Lead analytical results with Read and their own mode trail, preserve recovery instructions, show Census plan pauses explicitly, and keep empty Enter waiting during provider work.
 - Derive plain room titles from fenced material and use readable Rank explanations in terminal cards.
