@@ -9,10 +9,14 @@ use squad_protocol::{ErrorCode, config::SquadConfig};
 use squad_store::Store;
 use std::time::{Duration, Instant};
 
+pub use squad_agents::readiness;
+
 pub const FREE_NOTICE: &str = "Using free models. Have fun, but they are limited and not reliable.";
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PingResult {
+    #[serde(default)]
+    pub readiness: Option<squad_agents::readiness::Check>,
     pub nick: String,
     pub model: String,
     pub free: bool,
@@ -126,6 +130,11 @@ impl FailureKind {
 }
 impl PingResult {
     /// `None` when the model answered.
+    pub fn contest_readiness(&self) -> squad_agents::readiness::Readiness {
+        self.readiness
+            .as_ref()
+            .map_or(squad_agents::readiness::Readiness::Unknown, |c| c.status)
+    }
     pub fn failure(&self) -> Option<FailureKind> {
         (!self.ok).then(|| FailureKind::from_detail(&self.detail))
     }
@@ -262,6 +271,17 @@ pub async fn check(
     store: &Store,
     progress: &(dyn Fn(&PinnedModel) + Send + Sync),
 ) -> Result<PingReport, RoomError> {
+    check_impl(client, config, snapshot, store, progress, false).await
+}
+
+async fn check_impl(
+    client: &OpenRouterClient,
+    config: &SquadConfig,
+    snapshot: &ResolutionSnapshot,
+    store: &Store,
+    progress: &(dyn Fn(&PinnedModel) + Send + Sync),
+    approved_paid: bool,
+) -> Result<PingReport, RoomError> {
     if !config.ping.enabled {
         let models = snapshot
             .members
@@ -284,6 +304,7 @@ pub async fn check(
                     response: None,
                     latency_ms: 0,
                     cached_age_seconds: None,
+                    readiness: None,
                 }
             })
             .collect::<Vec<_>>();
@@ -314,7 +335,7 @@ pub async fn check(
         let model = seat.model.as_ref();
         let mut result = PingResult {
             nick: seat.nick.clone(), model: model.map_or_else(|| seat.configured.clone(), |m| m.id.clone()),
-            free: seat.free, price_known: model.is_some(), ok: false, detail: String::new(), response: None, latency_ms: 0, cached_age_seconds: None,
+            free: seat.free, price_known: model.is_some(), ok: false, detail: String::new(), response: None, latency_ms: 0, cached_age_seconds: None, readiness: None,
         };
         let now = chrono::Utc::now().timestamp();
         let endpoint = cache_scope(config);
@@ -366,6 +387,14 @@ pub async fn check(
                 "not found; OpenRouter has no model with this name".into()
             } else { failure_detail(status, text) };
         }
+        if result.ok && let Some(model) = model {
+            result.readiness = if seat.free || approved_paid {
+                Some(contest_check(client, config, model, store, cache_store, max).await?)
+            } else {
+                // Startup must not introduce a paid check outside the explicitly approved scan.
+                cached_readiness(config).get(&model.id).cloned()
+            };
+        }
         // A forced failure invalidates any earlier pass; failures never become cache entries.
         if !result.ok {
             let endpoint = cache_scope(config); let id = result.model.clone();
@@ -382,6 +411,105 @@ pub async fn check(
         models: results,
         notice,
     })
+}
+
+/// Readiness shares the private ping database, scoped by endpoint, credential and probe version.
+pub async fn contest_check(
+    client: &OpenRouterClient,
+    config: &SquadConfig,
+    model: &squad_agents::resolver::Model,
+    store: &Store,
+    cache: &squad_store::model_ping::PingCache,
+    max: i64,
+) -> Result<squad_agents::readiness::Check, RoomError> {
+    use squad_agents::readiness::{
+        Check, INPUT_TOKENS, Probe, Readiness, TOKENS, TTL_SECONDS, VERSION,
+    };
+    let scope = format!("{}:{VERSION}", cache_scope(config));
+    let now = chrono::Utc::now().timestamp();
+    if !config.ping.force
+        && let Some((at, raw)) = cache.cached(&scope, &model.id)?
+        && (0..TTL_SECONDS).contains(&(now - at))
+        && let Ok(check) = serde_json::from_str::<Check>(&raw)
+        && check.catalog_version == VERSION
+    {
+        return Ok(check);
+    }
+    let mut ledger = ResolutionPersistence::new(store.clone(), max)?;
+    let nick = "contest-ready";
+    let tokens = TOKENS.min(model.output_limit);
+    let mut status = Readiness::NotReady;
+    let mut detail = "Ballot output failed schema or label validation".to_owned();
+    for attempt in 1..=2 {
+        ledger.before_probe(nick, &model.id, attempt, tokens)?;
+        let prompt = if attempt == 1 {
+            Probe::Ballot.prompt().to_owned()
+        } else {
+            format!(
+                "Repair reminder: return only the exact JSON contract, no markdown. {}",
+                Probe::Ballot.prompt()
+            )
+        };
+        debug_assert!(prompt.len() < (INPUT_TOKENS as usize) * 4);
+        let response = client
+            .contest_probe(
+                &model.id,
+                &prompt,
+                tokens,
+                model.lowest_reasoning_effort(),
+                Duration::from_secs(config.ping.timeout_seconds),
+            )
+            .await;
+        let mut record = ProbeAttempt::capture(tokens, &response);
+        for value in [
+            &mut record.generation_id,
+            &mut record.response_model,
+            &mut record.error,
+        ]
+        .into_iter()
+        .flatten()
+        {
+            *value = config.openrouter_api_key.redact(value);
+        }
+        if model.is_free() {
+            record.usage.get_or_insert_with(Default::default).cost = Some(0.0);
+        }
+        ledger.after_probe(nick, &model.id, attempt, &record)?;
+        match response {
+            Ok(value) => {
+                status = Probe::Ballot.classify(visible_content(&value).unwrap_or(""));
+                if status != Readiness::NotReady {
+                    if attempt == 2 {
+                        status = Readiness::Shaky;
+                    }
+                    detail = if status == Readiness::Ready {
+                        "Strict ballot JSON and labels passed"
+                    } else {
+                        "may fumble contests; fine for chat"
+                    }
+                    .into();
+                    break;
+                }
+            }
+            Err(error) => {
+                detail = reason(&error);
+                break;
+            }
+        }
+    }
+    let check = Check {
+        status,
+        reason: detail,
+        catalog_version: VERSION.into(),
+        checked_at: now,
+    };
+    cache.save(
+        &scope,
+        &model.id,
+        now,
+        &serde_json::to_string(&check).expect("readiness"),
+    )?;
+    Ok(check)
 }
 
 /// Doctor uses the same store, lock, resolution and accounting as room startup.
@@ -409,10 +537,10 @@ pub async fn diagnose_with_progress(
     )
     .await
     .map_err(|e| RoomError::new(ErrorCode::MODEL_UNAVAILABLE, e.to_string()))?;
-    check(&client, config, &snapshot, &store, progress).await
+    check_impl(&client, config, &snapshot, &store, progress, true).await
 }
 
-fn cache_scope(config: &SquadConfig) -> String {
+pub fn cache_scope(config: &SquadConfig) -> String {
     use sha2::{Digest, Sha256};
     let credential = config
         .openrouter_api_key
@@ -425,11 +553,112 @@ fn cache_scope(config: &SquadConfig) -> String {
     )
 }
 
+/// Cache-only view for models, doctor and admission; never sends requests.
+pub fn cached_readiness(
+    config: &SquadConfig,
+) -> std::collections::BTreeMap<String, squad_agents::readiness::Check> {
+    use squad_agents::readiness::{Check, TTL_SECONDS, VERSION};
+    let root = config
+        .data_dir
+        .parent()
+        .filter(|p| p.file_name().is_some_and(|n| n == "sessions"))
+        .and_then(std::path::Path::parent)
+        .unwrap_or(&config.data_dir);
+    let path = root.join("model-ping.db");
+    if !path.exists() {
+        return Default::default();
+    }
+    let Ok(cache) = squad_store::model_ping::PingCache::open(&path) else {
+        return Default::default();
+    };
+    let now = chrono::Utc::now().timestamp();
+    cache
+        .entries(&format!("{}:{VERSION}", cache_scope(config)))
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|(_, at, _)| (0..TTL_SECONDS).contains(&(now - *at)))
+        .filter_map(|(id, _, raw)| {
+            serde_json::from_str::<Check>(&raw)
+                .ok()
+                .filter(|c| c.catalog_version == VERSION)
+                .map(|c| (id, c))
+        })
+        .collect()
+}
+
 fn visible_content(value: &serde_json::Value) -> Option<&str> {
     value
         .pointer("/choices/0/message/content")
         .and_then(serde_json::Value::as_str)
         .filter(|s| !s.trim().is_empty())
+}
+
+/// Explicit proof shares startup's durable reservations, receipts and daily limit.
+pub struct ProofLedger {
+    ledger: ResolutionPersistence,
+    _lock: squad_store::room_lock::RoomLock,
+}
+impl ProofLedger {
+    pub fn open(
+        config: &SquadConfig,
+        catalog: &squad_agents::resolver::Catalog,
+    ) -> Result<Self, RoomError> {
+        crate::room::check_data_dir(&config.data_dir)?;
+        let lock = squad_store::room_lock::RoomLock::acquire(&config.data_dir.join("main.lock"))
+            .map_err(|_| RoomError::new(ErrorCode::UNAVAILABLE, "Close the room before proving models, choose another data directory, or leave."))?;
+        let store = crate::room::open_configured_store(config, &config.data_dir.join("squad.db"))?;
+        let models = catalog.clone();
+        store.call(move |db| {
+            let tx = db.transaction()?;
+            for model in models.values() {
+                tx.execute("INSERT INTO catalog VALUES (?,?,?,?,?,?) ON CONFLICT(slug) DO UPDATE SET context_length=excluded.context_length,max_output=excluded.max_output,pricing_json=excluded.pricing_json,supported_params_json=excluded.supported_params_json,fetched_at=excluded.fetched_at",rusqlite::params![model.id,model.context_length,model.output_limit,model.pricing.to_string(),serde_json::to_string(&model.supported_parameters)?,chrono::Utc::now().to_rfc3339()])?;
+            }
+            tx.commit()?;
+            Ok(())
+        })?;
+        let max = squad_store::accounting::reported_micros(config.budget.daily_max_usd)
+            .map_err(|_| RoomError::new(ErrorCode::CONFIG_INVALID, "Invalid daily budget"))?;
+        Ok(Self {
+            ledger: ResolutionPersistence::new(store, max)?,
+            _lock: lock,
+        })
+    }
+    pub async fn probe(
+        &mut self,
+        client: &OpenRouterClient,
+        config: &SquadConfig,
+        model: &squad_agents::resolver::Model,
+        probe: squad_agents::readiness::Probe,
+    ) -> Result<Result<serde_json::Value, TransportError>, RoomError> {
+        let nick = format!("contest-proof:{}:{}", model.id, probe.name());
+        let tokens = squad_agents::readiness::TOKENS.min(model.output_limit);
+        self.ledger.before_probe(&nick, &model.id, 1, tokens)?;
+        let result = client
+            .contest_probe(
+                &model.id,
+                probe.prompt(),
+                tokens,
+                model.lowest_reasoning_effort(),
+                Duration::from_secs(config.ping.timeout_seconds),
+            )
+            .await;
+        let mut attempt = ProbeAttempt::capture(tokens, &result);
+        for text in [
+            &mut attempt.generation_id,
+            &mut attempt.response_model,
+            &mut attempt.error,
+        ]
+        .into_iter()
+        .flatten()
+        {
+            *text = config.openrouter_api_key.redact(text);
+        }
+        if model.is_free() {
+            attempt.usage.get_or_insert_with(Default::default).cost = Some(0.0);
+        }
+        self.ledger.after_probe(&nick, &model.id, 1, &attempt)?;
+        Ok(result)
+    }
 }
 
 #[cfg(test)]

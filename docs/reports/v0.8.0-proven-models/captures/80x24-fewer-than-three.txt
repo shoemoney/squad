@@ -1,0 +1,24 @@
+┏ Fewer than three ready models ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ 2 models are ready for contests.                                             ┃
+┃ Tournaments need three entrants. Chat works with one.                        ┃
+┃                                                                              ┃
+┃ > Enter/u Use the ones that are ready (default)                              ┃
+┃   s       Include shaky ones; they may fumble contests                       ┃
+┃   a       Add a key for paid models                                          ┃
+┃   e       Expert: choose not-ready models                                    ┃
+┃   Esc/q  Leave setup                                                         ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃                                                                              ┃
+┃ Enter Use default · e Expert picker · s Include shaky · a Add paid key       ┃
+┃ Esc/q Leave                                                                  ┃
+┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛

@@ -36,10 +36,42 @@
           },
           "recommended_judge": {
             "type": "boolean"
+          },
+          "proven": {
+            "type": "object",
+            "required": [
+              "ballot",
+              "attack",
+              "ruling",
+              "revise",
+              "checked"
+            ],
+            "properties": {
+              "ballot": {
+                "type": "boolean"
+              },
+              "attack": {
+                "type": "boolean"
+              },
+              "ruling": {
+                "type": "boolean"
+              },
+              "revise": {
+                "type": "boolean"
+              },
+              "checked": {
+                "type": "string",
+                "format": "date"
+              }
+            },
+            "additionalProperties": false
           }
         },
         "additionalProperties": false
       }
+    },
+    "proof_version": {
+      "const": 1
     }
   },
   "additionalProperties": false

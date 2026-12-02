@@ -47,6 +47,7 @@ impl EscapeAction {
     }
 }
 pub struct App {
+    pub readiness_admission: crate::readiness_admission::Admission,
     pub now_what: crate::now_what::NowWhat,
 
     pub guided: crate::guided::Guidance,
@@ -361,6 +362,7 @@ impl App {
             fx: FxManager::new(clock.clone(), caps),
             clock,
             now_what: Default::default(),
+            readiness_admission: Default::default(),
             picker_requested: false,
             input_events: InputEvents::default(),
             preview: validation::validate("", &Default::default(), &Default::default()),
@@ -383,6 +385,9 @@ impl App {
         self.clock.now()
     }
     pub fn queue(&mut self, mut request: Request) {
+        if !self.awaiting_ack && !self.palette_replay && self.readiness_intercept(&request) {
+            return;
+        }
         if let Request::UserMessage {
             parsed: ParsedInput::Tournament { .. },
             input,
@@ -1424,6 +1429,9 @@ impl App {
         }
     }
     fn handle_filtered(&mut self, event: Event, now: Duration) {
+        if self.readiness_event(&event) {
+            return;
+        }
         if self.theme_picker.is_some() {
             self.theme_event(event);
             return;
