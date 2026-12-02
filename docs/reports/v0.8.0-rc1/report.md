@@ -68,3 +68,6 @@ New steering received at 07:59 UTC on 2026-12-02 replaces the earlier optional-s
 The corrected pre-polish full gate and all four script/shell checks completed with exit 0 on `2ad6324d`. Raw Cargo totals remain 2,842/0/15, representing 2,840 distinct tests. The strengthened Grill race test passed in that sweep.
 
 Polish-D merged without conflicts at `2a81bafc`, pinning its updated head `56bc8c06`. The 16 focused TUI suites passed 207 tests, including the RC recovery tests and final sanitization boundary. Snapshot regeneration produced no differences; no golden file was hand-merged. CLI PTY, protocol saved-followup and core export checks also passed (see `validation/polish-d-followups.log`).
+
+
+New steering adds chain-A and chain-B after run-08 failed to reach a saved PRD on either real-model tier. Both must be merged before the final gate. The 09:29 UTC cutoff now applies only to event-loop. Ready branches are merged as they land with focused checks and a push. While waiting, the RC binaries were retained outside Cargo output and `cargo clean` removed 19,090 files / 274.7 GiB with exit 0. Dev2 has no build running. The eventual final capture binaries will be rebuilt from the final union.

@@ -1,6 +1,21 @@
 {
   "steering_received_utc": "2026-12-02T07:59:00Z",
   "deadline_utc": "2026-12-02T09:29:00Z",
-  "merge_order": ["fix/v0.8.0-polish-d", "perf/v0.8.0-event-loop", "fix/v0.8.0-polish-e", "docs/v0.8.0-readme-flare"],
-  "exclude": ["feat/v0.9.0-help-everywhere"]
+  "merge_order": [
+    "perf/v0.8.0-event-loop",
+    "fix/v0.8.0-polish-e",
+    "docs/v0.8.0-readme-flare",
+    "fix/v0.8.0-chain-a",
+    "fix/v0.8.0-chain-b"
+  ],
+  "exclude": [
+    "feat/v0.9.0-help-everywhere"
+  ],
+  "deadline_applies_to": [
+    "perf/v0.8.0-event-loop"
+  ],
+  "final_gate_requires": [
+    "fix/v0.8.0-chain-a",
+    "fix/v0.8.0-chain-b"
+  ]
 }
