@@ -229,9 +229,9 @@
         "moment": "attack-result",
         "box": [
           310,
-          300,
+          350,
           720,
-          160
+          170
         ],
         "seconds": 0.9
       }

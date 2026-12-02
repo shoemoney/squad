@@ -1,0 +1,108 @@
+{
+  "pass": true,
+  "method": "Original and contrast-normalized Tesseract word-box check with a two-character-cell right margin (source-window bottom: two pixels to exclude cut glyphs); every full-size key frame and every 420 px render. No zoom is exempt. App-level truncation is separately vetoed by visual findings.",
+  "no_silent_speed_changes": true,
+  "checks": [
+    {
+      "image": "expert/frames/attack-result.png",
+      "kind": "full-size key frame",
+      "width": 1320,
+      "height": 964,
+      "character_cell_px": 27.309,
+      "required_margin_px": 55,
+      "recognized_words": 33,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "expert/frames/expert.png",
+      "kind": "full-size key frame",
+      "width": 1320,
+      "height": 964,
+      "character_cell_px": 25.208,
+      "required_margin_px": 51,
+      "recognized_words": 30,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "expert/frames/guided.png",
+      "kind": "full-size key frame",
+      "width": 1320,
+      "height": 964,
+      "character_cell_px": 15.655,
+      "required_margin_px": 32,
+      "recognized_words": 158,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "expert/attack-result-420.png",
+      "kind": "420 px render",
+      "width": 420,
+      "height": 307,
+      "character_cell_px": 8.689,
+      "required_margin_px": 18,
+      "recognized_words": 26,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "expert/expert-420.png",
+      "kind": "420 px render",
+      "width": 420,
+      "height": 307,
+      "character_cell_px": 8.021,
+      "required_margin_px": 17,
+      "recognized_words": 27,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "expert/gif-expert-420.png",
+      "kind": "420 px render",
+      "width": 420,
+      "height": 307,
+      "character_cell_px": 8.021,
+      "required_margin_px": 17,
+      "recognized_words": 24,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "expert/guided-420.png",
+      "kind": "420 px render",
+      "width": 420,
+      "height": 307,
+      "character_cell_px": 4.981,
+      "required_margin_px": 10,
+      "recognized_words": 84,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "expert/window-sources/attack-result.png",
+      "kind": "source whole-line window",
+      "width": 720,
+      "height": 170,
+      "character_cell_px": 15.655,
+      "required_margin_px": 32,
+      "recognized_words": 17,
+      "edge_boxes": [],
+      "pass": true
+    },
+    {
+      "image": "expert/window-sources/expert.png",
+      "kind": "source whole-line window",
+      "width": 780,
+      "height": 32,
+      "character_cell_px": 15.655,
+      "required_margin_px": 32,
+      "recognized_words": 17,
+      "edge_boxes": [],
+      "pass": true
+    }
+  ],
+  "failures": [],
+  "visual_review_required": true
+}
