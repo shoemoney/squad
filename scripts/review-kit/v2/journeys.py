@@ -117,7 +117,7 @@ def chaos(r):
         for nick in sorted(rows[0]-set(used)):
             if result:=matching(rows[1:],(*used,nick)): return result
         return None
-    distinct=matching(list(groups.values()))
+    distinct=matching([targets-{'judge'} for targets in groups.values()])
     if len(groups)<5 or distinct is None: raise RuntimeError('Chaos fixture did not establish distinct failing models across five chain steps')
     dispatch=[json.loads(line) for line in (r.out/'events.jsonl').read_text().splitlines() if json.loads(line)['kind']=='dispatch']
     require(all(row.get('key') in (None,'Enter') for row in dispatch),'Chaos chain used a shortcut other than Enter')
@@ -136,7 +136,7 @@ def lifecycle(r,kind):
         elif kind=='interrupt-idle': r.send('C-c',label='interrupt-idle')
         elif kind=='sigterm':
             shell=int(r.tm('display-message','-p','-t','review','#{pane_pid}').strip())
-            children=sp.check_output(['pgrep','-P',str(shell),'-x','squad'],text=True).split()
+            children=sp.check_output(['pgrep','-P',str(shell)],text=True).split()
             require(bool(children),'No owned app child found for SIGTERM')
             for child in children: os.kill(int(child),signal.SIGTERM)
     if kind in ('normal','interrupt-idle','sigterm','error-after-init'):

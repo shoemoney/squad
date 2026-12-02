@@ -580,6 +580,12 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
         "debate" => {
             let reply = debate::Answers.respond(&req);
             if scenario == "chaos-chain"
+                && v["model"] == "perplexity/sonar-pro-search"
+                && reply.body.contains("SOURCE_")
+            {
+                return provider_error(503);
+            }
+            if scenario == "chaos-chain"
                 && v["model"] == "fixture/member3"
                 && reply.body.contains("SOURCE_")
             {
