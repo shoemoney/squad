@@ -1,0 +1,57 @@
+{
+  "clips": [
+    {
+      "clip": "hero",
+      "matches_scan": true,
+      "differs_from_previous_rounds": true,
+      "gif_under_8MB": true
+    },
+    {
+      "clip": "guided-start",
+      "matches_scan": true,
+      "differs_from_previous_rounds": true,
+      "gif_under_8MB": true
+    },
+    {
+      "clip": "chain",
+      "matches_scan": true,
+      "differs_from_previous_rounds": true,
+      "gif_under_8MB": true
+    },
+    {
+      "clip": "themes",
+      "matches_scan": true,
+      "differs_from_previous_rounds": true,
+      "gif_under_8MB": true
+    },
+    {
+      "clip": "expert",
+      "matches_scan": true,
+      "differs_from_previous_rounds": true,
+      "gif_under_8MB": true
+    },
+    {
+      "clip": "first-run",
+      "matches_scan": true,
+      "differs_from_previous_rounds": true,
+      "gif_under_8MB": true
+    },
+    {
+      "clip": "failure",
+      "matches_scan": true,
+      "differs_from_previous_rounds": true,
+      "gif_under_8MB": true
+    },
+    {
+      "clip": "mcp",
+      "matches_scan": true,
+      "differs_from_previous_rounds": true,
+      "gif_under_8MB": true
+    }
+  ],
+  "old_evidence_unchanged": true,
+  "readme_matches_integration": true,
+  "strips_inspected": 23,
+  "all_fixture": true,
+  "real_credentials_used": false
+}

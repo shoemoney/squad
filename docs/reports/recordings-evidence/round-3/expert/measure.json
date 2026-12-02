@@ -35,7 +35,8 @@
         "matched_frame": 0,
         "mean_rgb_error": 0.3207070707070707,
         "start_frame": 0,
-        "seconds": 0.0
+        "seconds": 0.0,
+        "raw_match_frame": 0
       },
       {
         "name": "expert",
@@ -43,7 +44,8 @@
         "matched_frame": 41,
         "mean_rgb_error": 0.23304473304473305,
         "start_frame": 41,
-        "seconds": 4.1
+        "seconds": 4.1,
+        "raw_match_frame": 31
       },
       {
         "name": "guided-restored",
@@ -51,7 +53,8 @@
         "matched_frame": 83,
         "mean_rgb_error": 0.22240259740259738,
         "start_frame": 83,
-        "seconds": 8.3
+        "seconds": 8.3,
+        "raw_match_frame": 83
       }
     ]
   }

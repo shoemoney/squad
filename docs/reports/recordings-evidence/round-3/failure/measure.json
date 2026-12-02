@@ -35,7 +35,8 @@
         "matched_frame": 20,
         "mean_rgb_error": 0.27146464646464646,
         "start_frame": 20,
-        "seconds": 2.0
+        "seconds": 2.0,
+        "raw_match_frame": 10
       },
       {
         "name": "repair",
@@ -43,7 +44,8 @@
         "matched_frame": 122,
         "mean_rgb_error": 0.4585137085137085,
         "start_frame": 122,
-        "seconds": 12.2
+        "seconds": 12.2,
+        "raw_match_frame": 112
       }
     ]
   }

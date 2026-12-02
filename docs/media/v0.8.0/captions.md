@@ -1,6 +1,6 @@
 # Squad v0.8.0 recordings
 
-Each caption identifies its recording round. Round-three clips use integration 6b9cbadf with loopback offline fixtures, permanent fixture/version captions and labelled camera moves; see round-3 evidence. Remaining Round-two entries retain their earlier footage until replaced. All model aliases, answers, votes, prices and failures are synthetic. No live or paid model calls or real credentials.
+All eight are fresh Round 3 captures. They use integration 6b9cbadf with loopback offline fixtures, permanent fixture/version captions and labelled camera moves; see round-3 evidence. Model answers, votes and key failures are synthetic; aliases and price labels are rendered by the app from fixture metadata. No live or paid model calls or real credentials.
 
 - **guided-start:** Round 3. Squad v0.8.0, offline fixture, 2026-12-02, integration 6b9cbadf. Build a plan → pasted crash-safe queue question → three numbered participants → completed judged result. Participant and answer close-ups are labelled zoom. A labelled TIME CUT 6.4 s removes model waiting; no playback acceleration.
 
@@ -12,7 +12,7 @@ Each caption identifies its recording round. Round-three clips use integration 6
 
 - **themes:** Round 3. Squad v0.8.0, offline fixture, 2026-12-02, integration 6b9cbadf. Five themes each preview for about 1.5 seconds over the populated live room; keep GitHub Dark. The camera closes in on the resulting room. Enter keep / Esc restore is labelled. No removed waits. No playback acceleration.
 
-- **first-run:** Round 3. Squad v0.8.0, offline fixture, 2026-12-02, integration 6b9cbadf. No key → three-step wizard → free scan → four-second answered-free picker → Enter opens the room, held for two seconds. The picker receives a labelled close-up. No removed waits. No playback acceleration.
+- **first-run:** Round 3. Squad v0.8.0, offline fixture, 2026-12-02, integration 6b9cbadf. No key → three-step wizard → free scan → four-second answered-free picker → Enter opens the room, held for two seconds. The picker receives a labelled close-up; it has 0 proven. Scan consent shows an optional paid-scan estimate before the free scan is chosen. No removed waits. No playback acceleration.
 
 - **mcp:** Round 3. Squad v0.8.0, offline fixture, 2026-12-02, integration 6b9cbadf. Ready shell command calls squad_negative_nancy over MCP stdio with rounds: 2. Selected actual progress events arrive at original speed; all events are preserved in the transcript. A four-second result and camera show both finding titles/evidence; a visible command reads the actual saved report excerpt and readable alias job-queue-review.md. No removed waits. No playback acceleration.
 

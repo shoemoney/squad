@@ -1,0 +1,92 @@
+{
+  "clips": [
+    {
+      "clip": "hero",
+      "gif_bytes": 4552779,
+      "duration": 21.6,
+      "scan_hashes_current": true,
+      "expected_payoff_recognized": true,
+      "labelled_wait_cuts": [],
+      "camera_moves": 2
+    },
+    {
+      "clip": "guided-start",
+      "gif_bytes": 3601337,
+      "duration": 14.0,
+      "scan_hashes_current": true,
+      "expected_payoff_recognized": true,
+      "labelled_wait_cuts": [
+        {
+          "start_frame": 87,
+          "end_frame": 151,
+          "removed_seconds": 6.4
+        }
+      ],
+      "camera_moves": 2
+    },
+    {
+      "clip": "chain",
+      "gif_bytes": 6911967,
+      "duration": 29.6,
+      "scan_hashes_current": true,
+      "expected_payoff_recognized": true,
+      "labelled_wait_cuts": [],
+      "camera_moves": 4
+    },
+    {
+      "clip": "themes",
+      "gif_bytes": 2890883,
+      "duration": 13.2,
+      "scan_hashes_current": true,
+      "expected_payoff_recognized": true,
+      "labelled_wait_cuts": [],
+      "camera_moves": 1
+    },
+    {
+      "clip": "expert",
+      "gif_bytes": 1350685,
+      "duration": 12.0,
+      "scan_hashes_current": true,
+      "expected_payoff_recognized": true,
+      "labelled_wait_cuts": [],
+      "camera_moves": 1
+    },
+    {
+      "clip": "first-run",
+      "gif_bytes": 3258234,
+      "duration": 14.0,
+      "scan_hashes_current": true,
+      "expected_payoff_recognized": true,
+      "labelled_wait_cuts": [],
+      "camera_moves": 1
+    },
+    {
+      "clip": "failure",
+      "gif_bytes": 3633250,
+      "duration": 15.4,
+      "scan_hashes_current": true,
+      "expected_payoff_recognized": true,
+      "labelled_wait_cuts": [],
+      "camera_moves": 2
+    },
+    {
+      "clip": "mcp",
+      "gif_bytes": 1729890,
+      "duration": 17.8,
+      "scan_hashes_current": true,
+      "expected_payoff_recognized": true,
+      "labelled_wait_cuts": [],
+      "camera_moves": 1
+    }
+  ],
+  "all_fixture": true,
+  "credentials": "No real key loaded; all frame OCR and tape/media byte scans have zero prefix matches.",
+  "speed_changes": false,
+  "caption_unzoomed": true,
+  "pipeline_verified": true,
+  "visual_review": "complete: eight contacts, 23 strips, all phone derivatives and unzoomed candidate checks opened",
+  "mcp_progress_events_preserved": 41,
+  "application_source_commit": "6b9cbadf76edf842ff1fede40623247a1aea795e",
+  "cargo_clean_completed": true,
+  "cargo_clean_log": "cargo-clean.log"
+}

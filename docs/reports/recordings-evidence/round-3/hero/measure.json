@@ -35,7 +35,8 @@
         "matched_frame": 86,
         "mean_rgb_error": 0.4777236652236652,
         "start_frame": 86,
-        "seconds": 8.6
+        "seconds": 8.6,
+        "raw_match_frame": 86
       },
       {
         "name": "entry-and-scores",
@@ -43,7 +44,8 @@
         "matched_frame": 124,
         "mean_rgb_error": 0.30627705627705626,
         "start_frame": 124,
-        "seconds": 12.4
+        "seconds": 12.4,
+        "raw_match_frame": 114
       },
       {
         "name": "champion-next-step",
@@ -51,7 +53,8 @@
         "matched_frame": 190,
         "mean_rgb_error": 0.255501443001443,
         "start_frame": 190,
-        "seconds": 19.0
+        "seconds": 19.0,
+        "raw_match_frame": 180
       }
     ]
   }

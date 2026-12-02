@@ -35,7 +35,8 @@
         "matched_frame": 0,
         "mean_rgb_error": 0.4017857142857143,
         "start_frame": 0,
-        "seconds": 0.0
+        "seconds": 0.0,
+        "raw_match_frame": 0
       },
       {
         "name": "participants",
@@ -43,7 +44,8 @@
         "matched_frame": 70,
         "mean_rgb_error": 0.8145743145743146,
         "start_frame": 70,
-        "seconds": 7.0
+        "seconds": 7.0,
+        "raw_match_frame": 62
       },
       {
         "name": "first-result",
@@ -51,7 +53,8 @@
         "matched_frame": 103,
         "mean_rgb_error": 0.386002886002886,
         "start_frame": 103,
-        "seconds": 10.3
+        "seconds": 10.3,
+        "raw_match_frame": 157
       }
     ]
   }
