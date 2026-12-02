@@ -1016,13 +1016,19 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
                 ))
                 .style(theme.body())
                 .render(Rect::new(area.x, area.y, area.width, 1), frame.buffer_mut());
-                Paragraph::new(crate::markdown::sanitize(
+                let reader = app
+                    .now_what
+                    .reader_markdown
+                    .get_or_insert_with(crate::markdown::MarkdownRenderer::new);
+                reader.update(
+                    "saved-result",
                     &crate::markdown::without_comments(&saved.markdown),
-                ))
-                .style(theme.body())
-                .wrap(Wrap { trim: false })
-                .scroll((app.now_what.read_scroll, 0))
-                .render(
+                    true,
+                    usize::from(area.width),
+                );
+                let start = usize::from(app.now_what.read_scroll);
+                reader.render_rows_themed(
+                    start..start + usize::from(area.height.saturating_sub(2)),
                     Rect::new(
                         area.x,
                         area.y + 1,
@@ -1030,6 +1036,7 @@ fn render_with_waits(app: &mut App, frame: &mut Frame<'_>, now: Duration, waits:
                         area.height.saturating_sub(2),
                     ),
                     frame.buffer_mut(),
+                    &theme.palette,
                 );
                 Paragraph::new(
                     "Enter/q: back to room (selected) · ↑/↓ scroll · Esc: menu · Ctrl+C: exit",

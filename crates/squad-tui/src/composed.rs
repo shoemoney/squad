@@ -1304,15 +1304,32 @@ impl Composed {
                         })
                         .collect();
                     if expanded {
-                        styled.extend(styled_report);
+                        let source = styled_report
+                            .iter()
+                            .map(ToString::to_string)
+                            .collect::<Vec<_>>()
+                            .join("\n");
+                        styled.extend(crate::markdown::rendered_lines(
+                            &source,
+                            usize::from(body_width),
+                        ));
                     } else {
                         let compact = widgets::contest_status::compact_styled_report_for_width(
                             &styled_report,
                             usize::from(body_width),
                         );
-                        styled.extend(compact.into_iter().filter(|line| {
-                            show_action || !line.to_string().trim_start().starts_with("Next:")
-                        }));
+                        let source = compact
+                            .into_iter()
+                            .filter(|line| {
+                                show_action || !line.to_string().trim_start().starts_with("Next:")
+                            })
+                            .map(|line| line.to_string())
+                            .collect::<Vec<_>>()
+                            .join("\n");
+                        styled.extend(crate::markdown::rendered_lines(
+                            &source,
+                            usize::from(body_width),
+                        ));
                     }
                     if show_action {
                         styled.push(Line::from(format!("  {action}")));
