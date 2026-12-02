@@ -27,7 +27,7 @@ class Journey:
         self.p=ModeProvider(Path(args.provider).resolve(),self.out)
         self.socket=f'modes-b-{os.getpid()}'; self.n=0; self.previous=None
         self.log=open(self.out/'events.jsonl','w')
-        self.emit('manifest',binary_sha256=hashlib.sha256(Path(args.binary).read_bytes()).hexdigest(),source=sp.check_output(['git','rev-parse','HEAD'],text=True).strip(),size=args.size,mode=args.mode,fault=args.fault,followup=args.followup)
+        self.emit('manifest',binary_sha256=hashlib.sha256(Path(args.binary).read_bytes()).hexdigest(),source=getattr(args,'source_commit',None) or sp.check_output(['git','rev-parse','HEAD'],text=True).strip(),driver_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),provider_sha256=hashlib.sha256(Path(args.provider).read_bytes()).hexdigest(),size=args.size,mode=args.mode,fault=args.fault,followup=args.followup)
         self.home=self.out/'home'; self.home.mkdir()
     def emit(self,kind,**kw):
         self.log.write(json.dumps(dict(time=time.monotonic(),kind=kind,**kw))+'\n'); self.log.flush()
@@ -40,7 +40,7 @@ class Journey:
         pane=self.tm('capture-pane','-p','-t','review')
         if pane!=self.previous:
             self.n+=1; name=f'{self.n:03d}-{label}.txt'; (self.out/name).write_text(pane)
-            self.emit('screen',file=name,state=self.state()); self.previous=pane
+            self.emit('screen',file=name,state=self.state(),pane_dead=self.tm('display-message','-p','-t','review','#{pane_dead}').strip()=='1'); self.previous=pane
         return pane
     def wait(self,predicate,timeout=30):
         deadline=time.monotonic()+timeout
@@ -137,7 +137,7 @@ class Journey:
         sp.run(['tmux','-L',self.socket,'kill-server'],capture_output=True);self.p.close();self.log.close();(self.out/'provider.log').unlink(missing_ok=True)
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--binary',required=True);p.add_argument('--provider',required=True);p.add_argument('--output',required=True);p.add_argument('--mode',required=True,choices=BUILD+BREAK);p.add_argument('--size',default='80x24');p.add_argument('--fault',default='none',choices=['none','cancel','rate','format']);p.add_argument('--followup',action='store_true');a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('--binary',required=True);p.add_argument('--provider',required=True);p.add_argument('--output',required=True);p.add_argument('--mode',required=True,choices=BUILD+BREAK);p.add_argument('--size',default='80x24');p.add_argument('--fault',default='none',choices=['none','cancel','rate','format']);p.add_argument('--followup',action='store_true');p.add_argument('--source-commit');a=p.parse_args()
     j=Journey(a)
     try:j.run()
     except Exception as error:j.capture('failure');j.emit('failure',error=str(error));raise

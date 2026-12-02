@@ -291,3 +291,27 @@ unimplemented. Detection, linear renderer and headless alternatives work and
 are tested; this is not claimed as a complete interactive plain interface.
 [Repaired-batch CI](https://github.com/shoemoney/squad/actions/runs/46960232882)
 runs separately on `c73fe3dc` and does not yet cover this accessibility union.
+
+## Text-safety integration
+
+Source c73d0b06 merged4524d89d, with the isolated repair cherry-picked9f4a0e38
+and parent reconciliation011a8eb0. The historical wrapping oracle remains
+unchanged. The independent safety oracle retains generated domains, saved
+regression seeds, row counts, buffer comparisons, styles and resize sequences.
+Cross-span escapes/CRLF are sanitized with style provenance; editor metadata
+matches displayed ellipses; grouped/expert menus share grapheme-safe columns.
+Bare-CR pasted sections remain separated through guided admission. Help refuses
+credential prefixes even with invisible separators, without rewriting ordinary
+Unicode search strings.
+
+Parent validation:226 distinct passes, zero failures, four existing ignored
+manual benchmarks; strict TUI all-target Clippy exits0. NO_COLOR waits for both
+committed work completion and the consumed idle footer; the coloured control
+also asserts successful exit and terminal restoration. Initial failures and
+final logs are retained in validation/text-safety-integration.json and its
+compressed logs. README references resolve, remain below8MB and the recording
+prefix scan finds no matches. This is focused verification, not the final gate.
+
+## Completed Modes B follow-up
+
+Source d3dc39c0 merged b7fbfada after owner readiness confirmation. All94 focused checks pass:24 core,45 TUI,21 saved-artifact goldens and4 Python. Recognized Census missing-work codes use readable labels; other report text remains literal for search. Survey distinguishes roster size from accepted participation. Integration idle Ctrl+C hints and expanded provenance assertions remain. Snapshot diffs were read; no existing assertion was weakened. An initial target-name mistake ran no TUI tests and is excluded. Worker full-gate completion is not claimed.

@@ -1,90 +1,94 @@
 {
-  "screens": 3808,
+  "screens": 3445,
   "counts": {
-    "wire_uuid": 114,
-    "markdown_fence": 154,
-    "raw_json": 8
+    "wire_uuid": 115,
+    "markdown_fence": 130,
+    "raw_json": 11
   },
   "hits": {
     "wire_uuid": [
       {
-        "capture": "blow_it_up-followup-120x36-format/033-key.txt",
+        "capture": "blow_it_up-followup-120x36-format/029-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "blow_it_up-followup-120x36-format/034-key.txt",
+        "capture": "blow_it_up-followup-120x36-format/030-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "blow_it_up-followup-120x36-none/035-key.txt",
+        "capture": "blow_it_up-followup-120x36-none/028-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "blow_it_up-followup-120x36-none/036-key.txt",
+        "capture": "blow_it_up-followup-120x36-none/029-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "blow_it_up-followup-120x36-rate/050-key.txt",
+        "capture": "blow_it_up-followup-120x36-rate/045-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "blow_it_up-followup-120x36-rate/051-key.txt",
+        "capture": "blow_it_up-followup-120x36-rate/046-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "blow_it_up-followup-80x24-format/038-key.txt",
+        "capture": "blow_it_up-followup-80x24-format/029-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "blow_it_up-followup-80x24-format/039-key.txt",
+        "capture": "blow_it_up-followup-80x24-format/030-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "blow_it_up-followup-80x24-none/038-key.txt",
+        "capture": "blow_it_up-followup-80x24-none/029-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "blow_it_up-followup-80x24-rate/051-key.txt",
+        "capture": "blow_it_up-followup-80x24-rate/044-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "blow_it_up-followup-80x24-rate/052-key.txt",
+        "capture": "blow_it_up-followup-80x24-rate/045-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "blow_it_up-standalone-120x36-format/024-key.txt",
+        "capture": "blow_it_up-standalone-120x36-format/021-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "blow_it_up-standalone-120x36-format/025-key.txt",
+        "capture": "blow_it_up-standalone-120x36-format/022-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "blow_it_up-standalone-120x36-none/024-key.txt",
+        "capture": "blow_it_up-standalone-120x36-none/020-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "blow_it_up-standalone-120x36-none/025-key.txt",
+        "capture": "blow_it_up-standalone-120x36-none/021-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "blow_it_up-standalone-120x36-rate/040-key.txt",
+        "capture": "blow_it_up-standalone-120x36-rate/037-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "blow_it_up-standalone-120x36-rate/041-key.txt",
+        "capture": "blow_it_up-standalone-120x36-rate/038-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "blow_it_up-standalone-80x24-format/024-key.txt",
+        "capture": "blow_it_up-standalone-80x24-format/021-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "blow_it_up-standalone-80x24-format/025-key.txt",
+        "capture": "blow_it_up-standalone-80x24-format/022-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "blow_it_up-standalone-80x24-none/026-key.txt",
+        "capture": "blow_it_up-standalone-80x24-none/022-key.txt",
+        "surface": "reader"
+      },
+      {
+        "capture": "blow_it_up-standalone-80x24-rate/040-key.txt",
         "surface": "reader"
       },
       {
@@ -92,7 +96,11 @@
         "surface": "reader"
       },
       {
-        "capture": "blow_it_up-standalone-80x24-rate/042-key.txt",
+        "capture": "census-standalone-120x36-format/033-key.txt",
+        "surface": "reader"
+      },
+      {
+        "capture": "census-standalone-120x36-format/038-key.txt",
         "surface": "reader"
       },
       {
@@ -100,15 +108,15 @@
         "surface": "reader"
       },
       {
-        "capture": "census-standalone-120x36-format/044-key.txt",
+        "capture": "census-standalone-120x36-format/040-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "census-standalone-120x36-format/045-key.txt",
+        "capture": "census-standalone-120x36-none/033-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "census-standalone-120x36-format/046-key.txt",
+        "capture": "census-standalone-120x36-none/038-key.txt",
         "surface": "reader"
       },
       {
@@ -116,79 +124,75 @@
         "surface": "reader"
       },
       {
-        "capture": "census-standalone-120x36-none/044-key.txt",
+        "capture": "census-standalone-120x36-none/040-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "census-standalone-120x36-none/045-key.txt",
+        "capture": "census-standalone-120x36-none/041-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "census-standalone-120x36-none/046-key.txt",
+        "capture": "census-standalone-120x36-rate/065-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "census-standalone-120x36-none/047-key.txt",
+        "capture": "census-standalone-120x36-rate/070-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "census-standalone-120x36-rate/074-key.txt",
+        "capture": "census-standalone-120x36-rate/071-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "census-standalone-120x36-rate/079-key.txt",
+        "capture": "census-standalone-120x36-rate/072-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "census-standalone-120x36-rate/080-key.txt",
+        "capture": "census-standalone-80x24-format/040-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "census-standalone-120x36-rate/081-key.txt",
+        "capture": "census-standalone-80x24-format/041-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "census-standalone-80x24-format/047-key.txt",
+        "capture": "census-standalone-80x24-none/041-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "census-standalone-80x24-format/048-key.txt",
+        "capture": "census-standalone-80x24-none/042-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "census-standalone-80x24-none/049-key.txt",
+        "capture": "census-standalone-80x24-none/043-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "census-standalone-80x24-none/050-key.txt",
+        "capture": "census-standalone-80x24-rate/073-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "census-standalone-80x24-none/051-key.txt",
+        "capture": "census-standalone-80x24-rate/074-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "census-standalone-80x24-rate/082-key.txt",
+        "capture": "grill-followup-120x36-format/035-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "census-standalone-80x24-rate/083-key.txt",
+        "capture": "grill-followup-120x36-format/036-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "grill-followup-120x36-format/037-key.txt",
+        "capture": "grill-followup-120x36-none/037-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "grill-followup-120x36-format/038-key.txt",
+        "capture": "grill-followup-120x36-none/038-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "grill-followup-120x36-none/039-key.txt",
-        "surface": "reader"
-      },
-      {
-        "capture": "grill-followup-120x36-none/040-key.txt",
+        "capture": "grill-followup-120x36-rate/054-key.txt",
         "surface": "reader"
       },
       {
@@ -196,27 +200,35 @@
         "surface": "reader"
       },
       {
-        "capture": "grill-followup-120x36-rate/056-key.txt",
+        "capture": "grill-followup-80x24-format/036-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "grill-followup-80x24-format/044-key.txt",
+        "capture": "grill-followup-80x24-format/037-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "grill-followup-80x24-format/045-key.txt",
+        "capture": "grill-followup-80x24-none/039-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "grill-followup-80x24-none/045-key.txt",
+        "capture": "grill-followup-80x24-none/040-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "grill-followup-80x24-none/046-key.txt",
+        "capture": "grill-followup-80x24-rate/051-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "grill-followup-80x24-rate/042-key.txt",
+        "capture": "grill-followup-80x24-rate/052-key.txt",
+        "surface": "reader"
+      },
+      {
+        "capture": "grill-standalone-120x36-format/028-key.txt",
+        "surface": "reader"
+      },
+      {
+        "capture": "grill-standalone-120x36-format/029-key.txt",
         "surface": "reader"
       },
       {
@@ -224,19 +236,11 @@
         "surface": "reader"
       },
       {
-        "capture": "grill-standalone-120x36-format/031-key.txt",
+        "capture": "grill-standalone-120x36-none/038-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "grill-standalone-120x36-format/032-key.txt",
-        "surface": "reader"
-      },
-      {
-        "capture": "grill-standalone-120x36-none/033-key.txt",
-        "surface": "reader"
-      },
-      {
-        "capture": "grill-standalone-120x36-none/034-key.txt",
+        "capture": "grill-standalone-120x36-none/039-key.txt",
         "surface": "reader"
       },
       {
@@ -248,19 +252,23 @@
         "surface": "reader"
       },
       {
-        "capture": "grill-standalone-80x24-format/032-key.txt",
+        "capture": "grill-standalone-80x24-format/029-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "grill-standalone-80x24-format/033-key.txt",
+        "capture": "grill-standalone-80x24-format/030-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "grill-standalone-80x24-none/043-key.txt",
+        "capture": "grill-standalone-80x24-none/038-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "grill-standalone-80x24-none/044-key.txt",
+        "capture": "grill-standalone-80x24-none/039-key.txt",
+        "surface": "reader"
+      },
+      {
+        "capture": "grill-standalone-80x24-rate/042-key.txt",
         "surface": "reader"
       },
       {
@@ -268,83 +276,79 @@
         "surface": "reader"
       },
       {
-        "capture": "grill-standalone-80x24-rate/044-key.txt",
+        "capture": "negative_nancy-followup-120x36-format/033-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "negative_nancy-followup-120x36-format/050-key.txt",
+        "capture": "negative_nancy-followup-120x36-format/034-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "negative_nancy-followup-120x36-format/051-key.txt",
+        "capture": "negative_nancy-followup-120x36-none/034-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "negative_nancy-followup-120x36-none/047-key.txt",
+        "capture": "negative_nancy-followup-120x36-none/035-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "negative_nancy-followup-120x36-none/048-key.txt",
+        "capture": "negative_nancy-followup-120x36-rate/065-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "negative_nancy-followup-120x36-rate/098-key.txt",
+        "capture": "negative_nancy-followup-120x36-rate/066-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "negative_nancy-followup-120x36-rate/099-key.txt",
+        "capture": "negative_nancy-followup-80x24-format/036-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "negative_nancy-followup-80x24-format/051-key.txt",
+        "capture": "negative_nancy-followup-80x24-none/034-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "negative_nancy-followup-80x24-none/043-key.txt",
+        "capture": "negative_nancy-followup-80x24-rate/085-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "negative_nancy-followup-80x24-rate/101-key.txt",
+        "capture": "negative_nancy-standalone-120x36-format/025-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "negative_nancy-standalone-120x36-format/031-key.txt",
+        "capture": "negative_nancy-standalone-120x36-format/026-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "negative_nancy-standalone-120x36-format/032-key.txt",
+        "capture": "negative_nancy-standalone-120x36-none/026-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "negative_nancy-standalone-120x36-none/032-key.txt",
+        "capture": "negative_nancy-standalone-120x36-none/027-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "negative_nancy-standalone-120x36-none/033-key.txt",
+        "capture": "negative_nancy-standalone-120x36-rate/057-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "negative_nancy-standalone-120x36-rate/060-key.txt",
+        "capture": "negative_nancy-standalone-120x36-rate/058-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "negative_nancy-standalone-120x36-rate/061-key.txt",
+        "capture": "negative_nancy-standalone-80x24-format/025-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "negative_nancy-standalone-80x24-format/029-key.txt",
+        "capture": "negative_nancy-standalone-80x24-format/026-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "negative_nancy-standalone-80x24-format/030-key.txt",
+        "capture": "negative_nancy-standalone-80x24-none/027-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "negative_nancy-standalone-80x24-none/029-key.txt",
-        "surface": "reader"
-      },
-      {
-        "capture": "negative_nancy-standalone-80x24-rate/062-key.txt",
+        "capture": "negative_nancy-standalone-80x24-rate/059-key.txt",
         "surface": "reader"
       },
       {
@@ -356,19 +360,23 @@
         "surface": "reader"
       },
       {
+        "capture": "rank-standalone-120x36-format/029-key.txt",
+        "surface": "reader"
+      },
+      {
         "capture": "rank-standalone-120x36-format/030-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "rank-standalone-120x36-format/031-key.txt",
+        "capture": "rank-standalone-120x36-none/029-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "rank-standalone-120x36-none/031-key.txt",
+        "capture": "rank-standalone-120x36-none/030-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "rank-standalone-120x36-none/032-key.txt",
+        "capture": "rank-standalone-120x36-rate/036-key.txt",
         "surface": "reader"
       },
       {
@@ -376,23 +384,23 @@
         "surface": "reader"
       },
       {
-        "capture": "rank-standalone-120x36-rate/038-key.txt",
-        "surface": "reader"
-      },
-      {
         "capture": "rank-standalone-80x24-cancel/027-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "rank-standalone-80x24-format/030-key.txt",
+        "capture": "rank-standalone-80x24-format/031-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "rank-standalone-80x24-none/030-key.txt",
+        "capture": "rank-standalone-80x24-none/031-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "rank-standalone-80x24-rate/038-key.txt",
+        "capture": "rank-standalone-80x24-rate/036-key.txt",
+        "surface": "reader"
+      },
+      {
+        "capture": "survey-standalone-120x36-format/031-key.txt",
         "surface": "reader"
       },
       {
@@ -401,10 +409,6 @@
       },
       {
         "capture": "survey-standalone-120x36-format/033-key.txt",
-        "surface": "reader"
-      },
-      {
-        "capture": "survey-standalone-120x36-format/034-key.txt",
         "surface": "reader"
       },
       {
@@ -420,15 +424,15 @@
         "surface": "reader"
       },
       {
-        "capture": "survey-standalone-120x36-rate/056-key.txt",
+        "capture": "survey-standalone-120x36-rate/053-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "survey-standalone-120x36-rate/057-key.txt",
+        "capture": "survey-standalone-120x36-rate/054-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "survey-standalone-120x36-rate/058-key.txt",
+        "capture": "survey-standalone-120x36-rate/055-key.txt",
         "surface": "reader"
       },
       {
@@ -444,37 +448,33 @@
         "surface": "reader"
       },
       {
+        "capture": "survey-standalone-80x24-none/032-key.txt",
+        "surface": "reader"
+      },
+      {
+        "capture": "survey-standalone-80x24-none/033-key.txt",
+        "surface": "reader"
+      },
+      {
         "capture": "survey-standalone-80x24-none/034-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "survey-standalone-80x24-none/035-key.txt",
+        "capture": "survey-standalone-80x24-rate/057-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "survey-standalone-80x24-none/036-key.txt",
-        "surface": "reader"
-      },
-      {
-        "capture": "survey-standalone-80x24-rate/061-key.txt",
-        "surface": "reader"
-      },
-      {
-        "capture": "survey-standalone-80x24-rate/062-key.txt",
+        "capture": "survey-standalone-80x24-rate/058-key.txt",
         "surface": "reader"
       }
     ],
     "markdown_fence": [
       {
-        "capture": "blow_it_up-standalone-120x36-cancel/010-key.txt",
-        "surface": "composer"
-      },
-      {
         "capture": "blow_it_up-standalone-120x36-cancel/011-key.txt",
         "surface": "composer"
       },
       {
-        "capture": "blow_it_up-standalone-120x36-cancel/012-running.txt",
+        "capture": "blow_it_up-standalone-120x36-cancel/012-key.txt",
         "surface": "decision"
       },
       {
@@ -522,11 +522,7 @@
         "surface": "composer"
       },
       {
-        "capture": "blow_it_up-standalone-120x36-cancel/024-input.txt",
-        "surface": "composer"
-      },
-      {
-        "capture": "blow_it_up-standalone-120x36-cancel/027-observe.txt",
+        "capture": "blow_it_up-standalone-120x36-cancel/026-observe.txt",
         "surface": "decision"
       },
       {
@@ -542,20 +538,20 @@
         "surface": "composer"
       },
       {
-        "capture": "blow_it_up-standalone-120x36-format/014-running.txt",
+        "capture": "blow_it_up-standalone-120x36-format/026-key.txt",
+        "surface": "wizard"
+      },
+      {
+        "capture": "blow_it_up-standalone-120x36-format/027-input.txt",
         "surface": "composer"
       },
       {
-        "capture": "blow_it_up-standalone-120x36-format/015-running.txt",
-        "surface": "composer"
-      },
-      {
-        "capture": "blow_it_up-standalone-120x36-format/016-running.txt",
+        "capture": "blow_it_up-standalone-120x36-format/028-key.txt",
         "surface": "composer"
       },
       {
         "capture": "blow_it_up-standalone-120x36-format/029-key.txt",
-        "surface": "wizard"
+        "surface": "composer"
       },
       {
         "capture": "blow_it_up-standalone-120x36-format/030-input.txt",
@@ -570,23 +566,7 @@
         "surface": "composer"
       },
       {
-        "capture": "blow_it_up-standalone-120x36-format/033-input.txt",
-        "surface": "composer"
-      },
-      {
-        "capture": "blow_it_up-standalone-120x36-format/034-key.txt",
-        "surface": "composer"
-      },
-      {
-        "capture": "blow_it_up-standalone-120x36-format/035-key.txt",
-        "surface": "composer"
-      },
-      {
-        "capture": "blow_it_up-standalone-120x36-format/036-key.txt",
-        "surface": "composer"
-      },
-      {
-        "capture": "blow_it_up-standalone-120x36-format/037-input.txt",
+        "capture": "blow_it_up-standalone-120x36-format/033-key.txt",
         "surface": "composer"
       },
       {
@@ -602,27 +582,27 @@
         "surface": "composer"
       },
       {
-        "capture": "blow_it_up-standalone-120x36-none/014-running.txt",
-        "surface": "composer"
-      },
-      {
-        "capture": "blow_it_up-standalone-120x36-none/015-running.txt",
-        "surface": "composer"
-      },
-      {
-        "capture": "blow_it_up-standalone-120x36-none/016-running.txt",
-        "surface": "composer"
-      },
-      {
-        "capture": "blow_it_up-standalone-120x36-none/017-running.txt",
-        "surface": "composer"
-      },
-      {
-        "capture": "blow_it_up-standalone-120x36-none/029-key.txt",
+        "capture": "blow_it_up-standalone-120x36-none/025-key.txt",
         "surface": "wizard"
       },
       {
-        "capture": "blow_it_up-standalone-120x36-none/030-input.txt",
+        "capture": "blow_it_up-standalone-120x36-none/026-input.txt",
+        "surface": "composer"
+      },
+      {
+        "capture": "blow_it_up-standalone-120x36-none/027-key.txt",
+        "surface": "composer"
+      },
+      {
+        "capture": "blow_it_up-standalone-120x36-none/028-key.txt",
+        "surface": "composer"
+      },
+      {
+        "capture": "blow_it_up-standalone-120x36-none/029-input.txt",
+        "surface": "composer"
+      },
+      {
+        "capture": "blow_it_up-standalone-120x36-none/030-key.txt",
         "surface": "composer"
       },
       {
@@ -631,26 +611,6 @@
       },
       {
         "capture": "blow_it_up-standalone-120x36-none/032-key.txt",
-        "surface": "composer"
-      },
-      {
-        "capture": "blow_it_up-standalone-120x36-none/033-input.txt",
-        "surface": "composer"
-      },
-      {
-        "capture": "blow_it_up-standalone-120x36-none/034-key.txt",
-        "surface": "composer"
-      },
-      {
-        "capture": "blow_it_up-standalone-120x36-none/035-key.txt",
-        "surface": "composer"
-      },
-      {
-        "capture": "blow_it_up-standalone-120x36-none/036-key.txt",
-        "surface": "composer"
-      },
-      {
-        "capture": "blow_it_up-standalone-120x36-none/037-input.txt",
         "surface": "composer"
       },
       {
@@ -734,20 +694,20 @@
         "surface": "composer"
       },
       {
-        "capture": "blow_it_up-standalone-120x36-rate/031-running.txt",
+        "capture": "blow_it_up-standalone-120x36-rate/042-key.txt",
+        "surface": "wizard"
+      },
+      {
+        "capture": "blow_it_up-standalone-120x36-rate/043-input.txt",
         "surface": "composer"
       },
       {
-        "capture": "blow_it_up-standalone-120x36-rate/032-running.txt",
-        "surface": "composer"
-      },
-      {
-        "capture": "blow_it_up-standalone-120x36-rate/033-running.txt",
+        "capture": "blow_it_up-standalone-120x36-rate/044-key.txt",
         "surface": "composer"
       },
       {
         "capture": "blow_it_up-standalone-120x36-rate/045-key.txt",
-        "surface": "wizard"
+        "surface": "composer"
       },
       {
         "capture": "blow_it_up-standalone-120x36-rate/046-input.txt",
@@ -762,23 +722,7 @@
         "surface": "composer"
       },
       {
-        "capture": "blow_it_up-standalone-120x36-rate/049-input.txt",
-        "surface": "composer"
-      },
-      {
-        "capture": "blow_it_up-standalone-120x36-rate/050-key.txt",
-        "surface": "composer"
-      },
-      {
-        "capture": "blow_it_up-standalone-120x36-rate/051-key.txt",
-        "surface": "composer"
-      },
-      {
-        "capture": "blow_it_up-standalone-120x36-rate/052-key.txt",
-        "surface": "composer"
-      },
-      {
-        "capture": "blow_it_up-standalone-120x36-rate/053-input.txt",
+        "capture": "blow_it_up-standalone-120x36-rate/049-key.txt",
         "surface": "composer"
       },
       {
@@ -834,12 +778,12 @@
         "surface": "composer"
       },
       {
-        "capture": "blow_it_up-standalone-80x24-cancel/024-input.txt",
-        "surface": "composer"
+        "capture": "blow_it_up-standalone-80x24-cancel/026-observe.txt",
+        "surface": "decision"
       },
       {
-        "capture": "blow_it_up-standalone-80x24-cancel/027-observe.txt",
-        "surface": "decision"
+        "capture": "blow_it_up-standalone-80x24-format/011-key.txt",
+        "surface": "composer"
       },
       {
         "capture": "blow_it_up-standalone-80x24-format/012-running.txt",
@@ -850,16 +794,20 @@
         "surface": "composer"
       },
       {
-        "capture": "blow_it_up-standalone-80x24-format/014-running.txt",
+        "capture": "blow_it_up-standalone-80x24-format/025-key.txt",
+        "surface": "wizard"
+      },
+      {
+        "capture": "blow_it_up-standalone-80x24-format/026-input.txt",
         "surface": "composer"
       },
       {
-        "capture": "blow_it_up-standalone-80x24-format/015-running.txt",
+        "capture": "blow_it_up-standalone-80x24-format/027-key.txt",
         "surface": "composer"
       },
       {
         "capture": "blow_it_up-standalone-80x24-format/028-key.txt",
-        "surface": "wizard"
+        "surface": "composer"
       },
       {
         "capture": "blow_it_up-standalone-80x24-format/029-input.txt",
@@ -874,23 +822,7 @@
         "surface": "composer"
       },
       {
-        "capture": "blow_it_up-standalone-80x24-format/032-input.txt",
-        "surface": "composer"
-      },
-      {
-        "capture": "blow_it_up-standalone-80x24-format/033-key.txt",
-        "surface": "composer"
-      },
-      {
-        "capture": "blow_it_up-standalone-80x24-format/034-key.txt",
-        "surface": "composer"
-      },
-      {
-        "capture": "blow_it_up-standalone-80x24-format/035-key.txt",
-        "surface": "composer"
-      },
-      {
-        "capture": "blow_it_up-standalone-80x24-format/036-input.txt",
+        "capture": "blow_it_up-standalone-80x24-format/032-key.txt",
         "surface": "composer"
       },
       {
@@ -910,23 +842,27 @@
         "surface": "composer"
       },
       {
-        "capture": "blow_it_up-standalone-80x24-none/015-running.txt",
-        "surface": "composer"
-      },
-      {
-        "capture": "blow_it_up-standalone-80x24-none/016-running.txt",
-        "surface": "composer"
-      },
-      {
-        "capture": "blow_it_up-standalone-80x24-none/017-running.txt",
-        "surface": "composer"
-      },
-      {
-        "capture": "blow_it_up-standalone-80x24-none/030-key.txt",
+        "capture": "blow_it_up-standalone-80x24-none/026-key.txt",
         "surface": "wizard"
       },
       {
-        "capture": "blow_it_up-standalone-80x24-none/031-input.txt",
+        "capture": "blow_it_up-standalone-80x24-none/027-input.txt",
+        "surface": "composer"
+      },
+      {
+        "capture": "blow_it_up-standalone-80x24-none/028-key.txt",
+        "surface": "composer"
+      },
+      {
+        "capture": "blow_it_up-standalone-80x24-none/029-key.txt",
+        "surface": "composer"
+      },
+      {
+        "capture": "blow_it_up-standalone-80x24-none/030-input.txt",
+        "surface": "composer"
+      },
+      {
+        "capture": "blow_it_up-standalone-80x24-none/031-key.txt",
         "surface": "composer"
       },
       {
@@ -935,26 +871,6 @@
       },
       {
         "capture": "blow_it_up-standalone-80x24-none/033-key.txt",
-        "surface": "composer"
-      },
-      {
-        "capture": "blow_it_up-standalone-80x24-none/034-input.txt",
-        "surface": "composer"
-      },
-      {
-        "capture": "blow_it_up-standalone-80x24-none/035-key.txt",
-        "surface": "composer"
-      },
-      {
-        "capture": "blow_it_up-standalone-80x24-none/036-key.txt",
-        "surface": "composer"
-      },
-      {
-        "capture": "blow_it_up-standalone-80x24-none/037-key.txt",
-        "surface": "composer"
-      },
-      {
-        "capture": "blow_it_up-standalone-80x24-none/038-input.txt",
         "surface": "composer"
       },
       {
@@ -1042,15 +958,15 @@
         "surface": "composer"
       },
       {
-        "capture": "blow_it_up-standalone-80x24-rate/032-running.txt",
-        "surface": "composer"
-      },
-      {
-        "capture": "blow_it_up-standalone-80x24-rate/045-key.txt",
+        "capture": "blow_it_up-standalone-80x24-rate/044-key.txt",
         "surface": "wizard"
       },
       {
-        "capture": "blow_it_up-standalone-80x24-rate/046-input.txt",
+        "capture": "blow_it_up-standalone-80x24-rate/045-input.txt",
+        "surface": "composer"
+      },
+      {
+        "capture": "blow_it_up-standalone-80x24-rate/046-key.txt",
         "surface": "composer"
       },
       {
@@ -1058,11 +974,11 @@
         "surface": "composer"
       },
       {
-        "capture": "blow_it_up-standalone-80x24-rate/048-key.txt",
+        "capture": "blow_it_up-standalone-80x24-rate/048-input.txt",
         "surface": "composer"
       },
       {
-        "capture": "blow_it_up-standalone-80x24-rate/049-input.txt",
+        "capture": "blow_it_up-standalone-80x24-rate/049-key.txt",
         "surface": "composer"
       },
       {
@@ -1072,49 +988,57 @@
       {
         "capture": "blow_it_up-standalone-80x24-rate/051-key.txt",
         "surface": "composer"
-      },
-      {
-        "capture": "blow_it_up-standalone-80x24-rate/052-key.txt",
-        "surface": "composer"
-      },
-      {
-        "capture": "blow_it_up-standalone-80x24-rate/053-input.txt",
-        "surface": "composer"
       }
     ],
     "raw_json": [
       {
-        "capture": "negative_nancy-standalone-120x36-format/028-key.txt",
+        "capture": "negative_nancy-followup-80x24-format/032-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "negative_nancy-standalone-120x36-format/029-key.txt",
+        "capture": "negative_nancy-followup-80x24-format/033-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "negative_nancy-standalone-120x36-format/030-key.txt",
+        "capture": "negative_nancy-followup-80x24-format/034-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "negative_nancy-standalone-120x36-format/031-key.txt",
+        "capture": "negative_nancy-standalone-120x36-format/022-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "negative_nancy-standalone-80x24-format/025-key.txt",
+        "capture": "negative_nancy-standalone-120x36-format/023-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "negative_nancy-standalone-80x24-format/026-key.txt",
+        "capture": "negative_nancy-standalone-120x36-format/024-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "negative_nancy-standalone-80x24-format/027-key.txt",
+        "capture": "negative_nancy-standalone-120x36-format/025-key.txt",
         "surface": "reader"
       },
       {
-        "capture": "negative_nancy-standalone-80x24-format/029-key.txt",
+        "capture": "negative_nancy-standalone-80x24-format/021-key.txt",
+        "surface": "reader"
+      },
+      {
+        "capture": "negative_nancy-standalone-80x24-format/022-key.txt",
+        "surface": "reader"
+      },
+      {
+        "capture": "negative_nancy-standalone-80x24-format/023-key.txt",
+        "surface": "reader"
+      },
+      {
+        "capture": "negative_nancy-standalone-80x24-format/024-key.txt",
         "surface": "reader"
       }
     ]
-  }
+  },
+  "capture_geometry_row_mismatches": [],
+  "streams_started_after_result_menu": [],
+  "standalone_mode_help_visual_failures": [],
+  "help_telemetry_note": "Guided help has internal context guided-menus while rendering the actual mode topic; acceptance checks its visible title."
 }
