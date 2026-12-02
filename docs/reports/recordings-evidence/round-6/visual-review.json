@@ -18,7 +18,17 @@
     "expert/attack-result-420.png": "11f455073c30df00f4fc6bf42ef88e3d42d4070406b33474e0862d1827beced6",
     "expert/expert-420.png": "db0103ac95edb5d41b5fd8228bf9bb1d6e10e225b5d5056fea3655eb263b1c63",
     "expert/guided-420.png": "5e3bf481a96e59d753d83fba6acd19b3955539f40f90e52eda0ec80e115296a6",
-    "expert/gif-expert-420.png": "be40ee794757194adce279dfc7b64d74a56eb8e73b5e1bf02236ab41af975f75"
+    "expert/gif-expert-420.png": "be40ee794757194adce279dfc7b64d74a56eb8e73b5e1bf02236ab41af975f75",
+    "themes/contact.png": "806f6b4b578eb5743813f9eb83d7fb12cddb2d10394a3792aafca6bf20434fd8",
+    "themes/strip-light.png": "64d85c0f94aafa8b119360b52023ed434b7c4f5fca2ec1b2dca8651851d07547",
+    "themes/strip-everforest.png": "c7e28996f0655e28e1779b429799190e03fb70e51fa08a33178caef095269ead",
+    "themes/strip-mocha.png": "4ba9009156844fc3e9bf47aa0083780cd5ddd2f735e070573cc255d45b7264c4",
+    "themes/strip-kept-theme.png": "72d202dc269f4f0b8a6ec024658c7b208379e4e4c119df80ac587fe143d023b2",
+    "themes/kept-theme-420.png": "432081dc5edc9a4c1aa9aa2eb1553a53d85d69c452381406d7773942017cdea0",
+    "themes/mocha-420.png": "b48df094b82e8ab99bbf7c7d32d86919d8a14bde85fa4b0065908b277e1f44ca",
+    "themes/gif-light-420.png": "f39bc3bff610b4d72836671707d72e78f494915bba53542ae99bd1c502cca121",
+    "themes/everforest-420.png": "c1ca5377d7497128818097eb9b4865e94fae27ec0e399f45fb6f7267ca17d955",
+    "themes/light-420.png": "fb8bf1147f52e7f1204242f251503f73c9882e29720d873b07eeeac5387b0491"
   },
   "method": "Opened each contact sheet, every-frame strip and 420 px render using image viewer; hashes identify inspected pixels."
 }
