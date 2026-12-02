@@ -53,5 +53,12 @@
     "fetched_head": "419ac982eda0c1087f58f6719fa41733df9a9142",
     "merge_commit": "e8ad63815429fbfa04c08d112340b654ea6709cc",
     "included": true
+  },
+  {
+    "branch": "fix/v0.8.0-polish-d",
+    "fetched_head": "56bc8c06aa3b2c885060ec90ad610cd35e9c52ac",
+    "merge_commit": "2a81bafc1ed86f608b050e6f09cd92186add3c48",
+    "included": true,
+    "conflicts": []
   }
 ]
