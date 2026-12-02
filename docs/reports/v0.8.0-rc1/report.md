@@ -1,6 +1,6 @@
 # v0.8.0 release candidate
 
-Release application source is `fba392fe2d9757b2ce195cdc2d35fa8136e2a7e9` on `integration/v0.8.0-rc1`. Final chain-C `b6b2dba2`, chain-D `17ef93ae` and optional polish-G `31c237d7` are included. Application source is frozen while branch CI runs; offline captures follow its complete green result. No Squad main push, force push or tag is part of this assignment.
+The release application includes `fba392fe2d9757b2ce195cdc2d35fa8136e2a7e9` plus the semantic Markdown correction described below, on `integration/v0.8.0-rc1`. Final chain-C `b6b2dba2`, chain-D `17ef93ae` and optional polish-G `31c237d7` are included. The superseded final CI exposed two polish-G integration failures, now corrected; a fresh CI run follows focused checks and offline captures follow its complete green result. No Squad main push, force push or tag is part of this assignment.
 
 ## Release checks
 
@@ -9,7 +9,9 @@ Release application source is `fba392fe2d9757b2ce195cdc2d35fa8136e2a7e9` on `int
 | Exact local Cargo gate | `9b8015b5` before optional G | fmt, strict workspace/all-target Clippy and Cargo tests pass: 2,914 distinct / 0 failed / 16 ignored; 2,916 raw passes include two supervised child summaries |
 | Setup, real setup-doctor, Homebrew tap, shellcheck | `9b8015b5` | All four exit 0 |
 | Optional G focused verification | `fba392fe` | Workspace/all-target strict Clippy and 23 affected targets pass: 539 / 0 / 1 manual benchmark ignored |
-| Final branch CI | `fba392fe` | [Run 46891139608](https://github.com/shoemoney/squad/actions/runs/46891139608) running |
+| Superseded final branch CI | `fba392fe` | macOS 2,915 passed / 2 failed / 14 skipped; Linux cancelled for the correction |
+| Semantic Markdown correction | corrected post-G source | 469 / 0 / 0 across 60 suites; strict workspace/all-target Clippy passes |
+| Corrected branch CI | corrected post-G source | Dispatch follows push |
 | Native scenarios and guided captures | final CI-matching binary | Pending green CI |
 
 [Local gate counts](validation/full-gate.json), [raw gate log](validation/full-gate.log), [G focused results](validation/polish-g-focus.json). The exact local command unsets NO_COLOR, COLORTERM, SQUAD_THEME and COLORFGBG, then runs `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings` and `cargo test --workspace --no-fail-fast` in that order. Final CI supplies the complete proof after optional G, as requested. Its Nextest command is `cargo nextest run --workspace --locked --profile ci`, with RUST_TEST_THREADS=1, NEXTEST_TEST_THREADS=1, CARGO_BUILD_JOBS=4, empty OPENROUTER_API_KEY and Linux timeout multiplier 10. No local post-G full Cargo result is claimed.
@@ -80,6 +82,12 @@ The Enter-only offline PTY test proceeds from the first guided menu to an actual
 - macOS CI exposed MCP lexical/canonical root alias handling. Both paths are validated; a portable allowed-root symlink regression and credential-directory alias refusal remain. The ANSI fixture controls only physical dimensions and retains exact real writer bytes and one flush per frame.
 - TUI PRD failures share the protocol cause formatter. The exact offline fixture inventory includes 44 cases. Earlier failed raw diagnostics remain in validation; they are not passing release evidence.
 - CI container setup installs Python for its shell-command parser test. The idle dev2 runner's dead nested Docker daemon was repaired after verifying absent daemons; subsequent Debian/Fedora setup passed. No active Rust runner, host Docker or model service was restarted.
+
+## Post-polish CI correction
+
+The first final macOS job reported 2,915 passes, two failures and 14 skipped. The unchanged debugging differential test exposed a real regression: Markdown conversion retained semantic heading colours but discarded the eliminated-row colour. Report parsing now carries source row styles onto Markdown events before wrapping, retaining colour in prose, inline code and table cells without leaking it onto live hypotheses. Plain Markdown takes the same path without allocating semantic styles. The new 24/80-column regression checks both eliminated and live rows; the original composed differential test remains unchanged.
+
+The diagnostics snapshot diff was inspected at both sizes: complete-row overlay clearing removes only the six leftover roster fragments beside the modal. Diagnostics counters, text and close keys remain. Both snapshots were regenerated, and the existing test additionally requires no roster fragments. No assertion was weakened. The superseded run was cancelled as requested; its [macOS log](validation/ci-release-macos-first.log) and [run state](validation/ci-release-first-run.json) are retained. [Final focused correction proof](validation/polish-g-debug-fix.json) records the affected suites and all snapshot targets before fresh CI.
 
 ## Offline scenarios and guided evidence
 

@@ -147,6 +147,12 @@ fn expanded_input_and_f12_redacted_diagnostics_snapshot_at_both_viewports() {
         let debug = draw(&mut app, width, height);
         assert!(debug.contains("max_feed_batch 17"));
         assert!(debug.contains("feed_items 41"));
+        for member in ["alpha", "beta", "gamma"] {
+            assert!(
+                !debug.contains(member),
+                "diagnostics leaves a roster fragment: {debug}"
+            );
+        }
         insta::assert_snapshot!(format!("debug_{width}"), debug);
     }
 }
