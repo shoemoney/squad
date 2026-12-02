@@ -148,7 +148,12 @@ impl<A: Clone> Menu<A> {
             .iter()
             .find(|(key, _)| *key == option.key)
             .map_or("", |(_, icon)| icon.as_str());
-        let icon = compact_text(icon, 2);
+        // One code point only: no variation selectors or joined emoji sequences.
+        let icon = icon
+            .chars()
+            .next()
+            .map(|ch| ch.to_string())
+            .unwrap_or_default();
         let icon = format!(
             "{}{} ",
             icon,
@@ -303,30 +308,6 @@ impl<A: Clone> Menu<A> {
                     },
                 )));
             }
-            // Expand the focused description into spare rows while retaining every choice.
-            if i == self.selected && !o.description.is_empty() && label.chars().count() > width {
-                let spare = usize::from(body_height).saturating_sub(minimum_rows + 1);
-                let mut detail = String::from("    ");
-                let mut details = Vec::new();
-                for word in o.description.split_whitespace() {
-                    if unicode_width::UnicodeWidthStr::width(detail.as_str())
-                        + word.chars().count()
-                        + 1
-                        > width
-                    {
-                        details.push(Line::from(detail));
-                        detail = String::from("    ");
-                    }
-                    if detail.len() > 4 {
-                        detail.push(' ');
-                    }
-                    detail.push_str(word);
-                }
-                details.push(Line::from(detail));
-                if details.len() <= spare {
-                    lines.extend(details);
-                }
-            }
             if i == self.selected
                 && let Some(reason) = self.unavailable.get(&i)
             {
@@ -339,6 +320,7 @@ impl<A: Clone> Menu<A> {
                 }
             }
         }
+        let spare = usize::from(body_height).saturating_sub(lines.len());
         let offset = if lines.len() > usize::from(body_height) {
             selected_row.saturating_sub(usize::from(body_height).saturating_sub(1))
         } else {
@@ -348,6 +330,29 @@ impl<A: Clone> Menu<A> {
             .style(theme.body())
             .scroll((offset as u16, 0))
             .render(Rect::new(area.x, body_y, area.width, body_height), buf);
+        // Details occupy a separate bounded area after the list. Changing selection
+        // never inserts rows between actions or moves their keys and names.
+        let description = &self.options[self.selected].description;
+        if spare > 0 && !description.is_empty() {
+            let detail_height = Paragraph::new(description.as_str())
+                .wrap(Wrap { trim: true })
+                .line_count(area.width.saturating_sub(4).max(1))
+                .min(spare)
+                .min(3) as u16;
+            let detail_y = body_y + body_height - detail_height;
+            Paragraph::new(description.as_str())
+                .style(theme.quiet_chrome())
+                .wrap(Wrap { trim: true })
+                .render(
+                    Rect::new(
+                        area.x + 4,
+                        detail_y,
+                        area.width.saturating_sub(4),
+                        detail_height,
+                    ),
+                    buf,
+                );
+        }
         let hint_y = area.bottom().saturating_sub(hint_height as u16);
         Paragraph::new(
             self.hint

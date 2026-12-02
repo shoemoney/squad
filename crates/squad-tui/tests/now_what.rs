@@ -1339,3 +1339,45 @@ fn failed_reply_and_revision_preselect_and_name_retry_in_both_forms() {
         assert!(menu.compact().contains(">[r]Retry"));
     }
 }
+
+#[test]
+fn selected_details_do_not_move_action_rows_and_icons_are_single_code_points() {
+    let mut app = app();
+    app.now_what.result = Some(plan(ContestKind::Tournament, LifecycleStatus::Complete));
+    app.rebuild_now_what();
+    let menu = app.now_what.menu.as_mut().unwrap();
+    menu.unavailable.clear();
+    for (_, icon) in &menu.icons {
+        assert_eq!(icon.chars().count(), 1);
+    }
+    let mut positions = vec![];
+    for selected in [0, 1] {
+        menu.selected = selected;
+        menu.options[selected].description = "This selected description wraps through the spare detail area and ends with DETAIL_END.".into();
+        let area = Rect::new(0, 0, 80, 24);
+        let mut buffer = Buffer::empty(area);
+        menu.render(
+            area,
+            &mut buffer,
+            &squad_tui::theme::Theme::new(ColorTier::NoColor),
+            false,
+        );
+        let rows: Vec<String> = buffer
+            .content
+            .chunks(80)
+            .map(|r| r.iter().map(|c| c.symbol()).collect())
+            .collect();
+        assert!(rows.join("\n").contains("DETAIL_END"));
+        positions.push(
+            menu.options
+                .iter()
+                .map(|o| {
+                    let needle = format!("[{}]", o.key);
+                    let y = rows.iter().position(|row| row.contains(&needle)).unwrap();
+                    (y, rows[y].find(&needle).unwrap())
+                })
+                .collect::<Vec<_>>(),
+        );
+    }
+    assert_eq!(positions[0], positions[1]);
+}
