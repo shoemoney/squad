@@ -41,7 +41,8 @@
         "matched_frame": 21,
         "mean_rgb_error": 0.4310966810966811,
         "start_frame": 21,
-        "seconds": 2.1
+        "seconds": 2.1,
+        "raw_match_frame": 10
       },
       {
         "name": "light",
@@ -49,7 +50,8 @@
         "matched_frame": 78,
         "mean_rgb_error": 0.564033189033189,
         "start_frame": 78,
-        "seconds": 7.8
+        "seconds": 7.8,
+        "raw_match_frame": 67
       },
       {
         "name": "kept-theme",
@@ -57,7 +59,8 @@
         "matched_frame": 102,
         "mean_rgb_error": 0.41693722943722944,
         "start_frame": 102,
-        "seconds": 10.2
+        "seconds": 10.2,
+        "raw_match_frame": 92
       }
     ]
   },
