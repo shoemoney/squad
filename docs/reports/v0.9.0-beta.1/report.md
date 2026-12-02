@@ -150,3 +150,16 @@ checks each exited zero on the checkpoint.
 Real setup-doctor also exited zero after the snapshot repair: missing-key setup
 completes with explicit next steps, while obstructed data directories fail with
 both absent and synthetic credentials. No network catalog check was run.
+
+## Post-review checkpoint results
+
+The fresh exact sweep at `6f6cf0de` contains all 397 expected harness summaries:
+**3,037 raw passes, zero failures, 16 ignored**, including Enter-only chaos,
+keyboard, help, dead-end, palette safety and the repaired palette snapshot.
+Formatting and strict all-target Clippy passed. However, the outer command
+session ended with status 143 and no final exit receipt, despite the complete
+final doc-test summaries. This is not recorded as aggregate command exit zero.
+A separate fmt + Clippy + workspace documentation-test command then exited zero.
+See [receipt](validation/checkpoint-gate.json) and the complete compressed logs.
+Standalone Linux/macOS CI will independently check the checkpoint before the
+next integration wave. No source change occurred during either sweep.
