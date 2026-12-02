@@ -267,3 +267,27 @@ menu and 22 palette tests. The parent closes S11 by explicitly requiring the
 Negotiate separator on its own line; existing Ctrl+J newline controls remain.
 An initial nonexistent target `guided` ran no tests; the proper `guided_menus`
 rerun passes. No zero-test or failed invocation is counted as verification.
+
+## Accessibility and scripting integration
+
+Gated source `4dbba0b6` merged via `374b75f8`; retain all appended live-help
+and accessibility PTY contracts and unconditional review-state export. Parent
+repairs at `24eb7f92` fix three reviewed issues: unsupported UI JSON is
+rejected before a plain-mode handoff, successful quiet handoffs emit no prose,
+and completed typed results retain partial-result exit1 while forfeits alone
+remain provider failures. Unwritable custom PRD destinations return storage
+exit4 and identify the retained complete PRD. Real fixture tests read that PRD
+and verify its requirements, error envelope and unchanged destination.
+
+**102 distinct integration tests pass**: 12 accessibility CLI, 22 send,
+23 capability/effect/theme and all 45 physical PTYs, including private paste,
+live help, startup/active cancellation, ASCII, dumb-terminal refusal and terminal
+restoration. Strict CLI all-target Clippy passes. The first new typed fixture
+missed a required identity field; the repaired fixture passes all22 send cases.
+No pre-existing assertion or deadline was weakened.
+
+**Larger open handoff:** interactive plain-menu/controller wiring remains
+unimplemented. Detection, linear renderer and headless alternatives work and
+are tested; this is not claimed as a complete interactive plain interface.
+[Repaired-batch CI](https://github.com/shoemoney/squad/actions/runs/46960232882)
+runs separately on `c73fe3dc` and does not yet cover this accessibility union.
