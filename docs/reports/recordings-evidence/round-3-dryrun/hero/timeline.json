@@ -1,0 +1,57 @@
+{
+  "fps": 10,
+  "raw_frame_count": 216,
+  "output_frame_count": 216,
+  "anchors": {
+    "elimination": {
+      "raw_frame": 86,
+      "tape_line": 39,
+      "match_error": 0.4582431457431458,
+      "key_moment": true,
+      "output_frame": 86
+    },
+    "entry-and-scores": {
+      "raw_frame": 114,
+      "tape_line": 43,
+      "match_error": 0.35344516594516595,
+      "key_moment": true,
+      "output_frame": 124
+    },
+    "champion-next-step": {
+      "raw_frame": 179,
+      "tape_line": 49,
+      "match_error": 0.43434343434343436,
+      "key_moment": true,
+      "output_frame": 189
+    }
+  },
+  "cuts": [],
+  "zooms": [
+    {
+      "moment": "entry-and-scores",
+      "box": [
+        0,
+        110,
+        850,
+        541
+      ],
+      "seconds": 3.8,
+      "start": 11.4,
+      "end": 15.2
+    },
+    {
+      "moment": "champion-next-step",
+      "box": [
+        0,
+        15,
+        820,
+        522
+      ],
+      "seconds": 3.0,
+      "start": 17.9,
+      "end": 20.9
+    }
+  ],
+  "badges": [],
+  "camera": "0.4 s cosine ease in/out; no retiming; caption composed after zoom"
+}

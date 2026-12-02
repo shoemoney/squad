@@ -26,13 +26,13 @@ export SQUAD_MODEL_CLAUDE=fixture/member0 SQUAD_MODEL_OPENAI=fixture/member1 SQU
 export SQUAD_DATA_DIR=$REC_ROOT/data SQUAD_THEME=catppuccin-mocha SQUAD_FX=off TERM=xterm-256color COLORTERM=truecolor
 # Exclude the unrelated default Perplexity seat: these stories use three entrants.
 unset SQUAD_MODEL_PERPLEXITY
-ln -s "$REC_TARGET/release/squad" "$REC_ROOT/bin/squad"
+ln -s "${REC_BINARY:-$REC_TARGET/release/squad}" "$REC_ROOT/bin/squad"
 export PATH=$REC_ROOT/bin:$PATH PS1='$ '
 export REC_REPO REC_ROOT
 trap 'kill "$REC_PID" "$REC_PROXY_PID" 2>/dev/null; rm -rf "$REC_ROOT"' EXIT
 cd "$REC_ROOT/work"
 REC_ENV_FILE=/dev/null
-squad() { "$REC_TARGET/release/squad" --env-file "$REC_ENV_FILE" --data-dir "$REC_ROOT/data" "$@"; }
+squad() { "${REC_BINARY:-$REC_TARGET/release/squad}" --env-file "$REC_ENV_FILE" --data-dir "$REC_ROOT/data" "$@"; }
 if [[ ${2:-} == wizard ]]; then
     REC_ENV_FILE=$HOME/.config/squad/.env
     mkdir -p "$(dirname "$REC_ENV_FILE")"

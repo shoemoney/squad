@@ -3,7 +3,16 @@
 Use only after sourcing fixture-shell.sh. All responses come from the loopback fixture.
 """
 import argparse, json, os, subprocess, textwrap
-p=argparse.ArgumentParser(); p.add_argument('--rounds',type=int,default=2); a=p.parse_args()
+p=argparse.ArgumentParser(); p.add_argument('--rounds',type=int,default=2); p.add_argument('--read-report',action='store_true'); a=p.parse_args()
+if a.read_report:
+ from pathlib import Path
+ lines=Path('job-queue-review.md').read_text().splitlines()
+ start=next((i for i,line in enumerate(lines) if 'reasons this will fail' in line.lower()), next((i for i,line in enumerate(lines) if line.startswith('# ')),0))
+ print('SAVED REPORT EXCERPT (actual Markdown)')
+ for line in lines[start:start+10]: print(textwrap.fill(line,80) if line else '')
+ print('Saved: job-queue-review.md | next: open report',flush=True)
+ raise SystemExit(0)
+shown_rounds=set()
 child=subprocess.Popen(['squad','--env-file','/dev/null','--data-dir',os.environ['REC_ROOT']+'/mcp','mcp'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,text=True,bufsize=1)
 def send(msg): child.stdin.write(json.dumps(msg)+'\n'); child.stdin.flush()
 def call(i,method,params):
@@ -12,8 +21,14 @@ def call(i,method,params):
   msg=json.loads(line)
   if msg.get('method')=='notifications/progress':
    value=msg['params'].get('message','')
+   with open('mcp-progress.jsonl','a') as transcript: transcript.write(json.dumps(msg)+'\n')
    # Show round/reply events; omit repetitive per-model deadline boilerplate.
    if value.startswith('each model'): continue
+   # One actual event per round: fewer lines, no slowed or buffered playback.
+   import re
+   stage=re.search(r'round\s+(\d+)',value,re.I)
+   if not stage or stage.group(1) in shown_rounds: continue
+   shown_rounds.add(stage.group(1))
    value=value.split('. Cancel with')[0]
    print(textwrap.fill('progress: '+value,80,subsequent_indent='  '),flush=True)
   if msg.get('id')==i:

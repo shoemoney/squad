@@ -6,7 +6,7 @@ import concurrent.futures, hashlib, json, os, subprocess, sys, tempfile
 os.environ["OMP_THREAD_LIMIT"]="1"
 from pathlib import Path
 from PIL import Image
-name=sys.argv[1]; p=Path('docs/media/v0.8.0'); report=Path('docs/reports/recordings-evidence/round-2')/name
+name=sys.argv[1]; p=Path(os.environ.get('REC_MEDIA_DIR','docs/media/v0.8.0')); report=Path(os.environ.get('REC_EVIDENCE_ROOT','docs/reports/recordings-evidence/round-2'))/name
 needle=b'sk-or-'
 def check(path):
  data=subprocess.run(['tesseract',str(path),'stdout','--psm','11'],stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,check=True).stdout.lower()
