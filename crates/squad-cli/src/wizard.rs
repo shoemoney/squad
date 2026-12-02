@@ -328,6 +328,7 @@ async fn run_inner(
         }
     }
     let mut scan_session: Option<crate::sessions::Session> = None;
+    let mut force_scan = false;
     'setup: loop {
         while !validated {
             let theme = setup_theme(guard.capabilities().background);
@@ -502,6 +503,7 @@ async fn run_inner(
         env.insert("OPENROUTER_API_KEY".into(), key.clone());
         env.insert("OPENROUTER_BASE_URL".into(), base.clone());
         let mut scan = accepted_scan_config(options, &env, existing)?;
+        scan.ping.force |= force_scan;
         scan.judge.model = catalog
             .candidates
             .iter()
@@ -596,9 +598,11 @@ async fn run_inner(
                 response: None,
                 latency_ms: 0,
                 cached_age_seconds: None,
+                readiness: None,
             });
         }
         let mut picker = Picker::new(candidates, report, free_only);
+        picker.apply_proven(catalog.proven.clone());
         let prices = catalog_until_quit(
             async {
                 tokio::time::timeout(squad_agents::catalog::FETCH_TIMEOUT, async {
@@ -658,6 +662,9 @@ async fn run_inner(
                 return Ok(None);
             }
             if stopped(&input) {
+                if picker.low_ready() {
+                    return Ok(None);
+                }
                 validated = false;
                 status = "Nothing saved. Check your key again, or press Esc to quit.".into();
                 tone = Tone::Plain;
@@ -666,11 +673,36 @@ async fn run_inner(
             if let Event::Key(event) = input
                 && event.kind != KeyEventKind::Release
             {
+                if picker.low_ready() {
+                    let choice = match event.code {
+                        KeyCode::Char('e') => {
+                            picker.expert = true;
+                            picker.low_ready_ack = true;
+                            continue;
+                        }
+                        KeyCode::Enter => picker.low_ready_default(),
+                        KeyCode::Char('u') if picker.ready_count() > 0 => 0,
+                        KeyCode::Char('s') => 1,
+                        KeyCode::Char('a') => 2,
+                        KeyCode::Esc | KeyCode::Char('q') => return Ok(None),
+                        _ => continue,
+                    };
+                    match choice {
+                        0 => picker.low_ready_ack = true,
+                        1 => picker.include_shaky(),
+                        _ => {
+                            validated = false;
+                            continue 'setup;
+                        }
+                    }
+                    continue;
+                }
                 match event.code {
+                    KeyCode::Char('e')=>{picker.toggle_expert();},
                     KeyCode::Char('q')=>return Ok(None),
-                    KeyCode::Char('r')=>continue 'setup,
-                    KeyCode::Up|KeyCode::Char('k')=>picker.selected=picker.selected.saturating_sub(1),
-                    KeyCode::Down|KeyCode::Char('j')=>picker.selected=(picker.selected+1).min(picker.candidates.len().saturating_sub(1)),
+                    KeyCode::Char('r')=>{force_scan=true; continue 'setup;},
+                    KeyCode::Up|KeyCode::Char('k')=>picker.move_row(false),
+                    KeyCode::Down|KeyCode::Char('j')=>picker.move_row(true),
                     KeyCode::Char(' ')=>picker.toggle(),
                     KeyCode::Char('f')=>picker.select_free(),
                     KeyCode::Char('?')=>picker.message="Tick 1 to 12 members. FREE models cost nothing; PAID ones are charged to your OpenRouter credits. Enter saves and opens the room.".into(),
@@ -757,6 +789,11 @@ fn scan_estimate(
             } else {
                 p.cost(32, 2048)
             };
+            total += 2.0
+                * p.cost(
+                    u64::from(squad_agents::readiness::INPUT_TOKENS),
+                    u64::from(squad_agents::readiness::TOKENS),
+                );
             priced += 1;
         } else {
             unpriced += 1;
@@ -1091,6 +1128,7 @@ mod recheck_tests {
                         response: None,
                         latency_ms: 0,
                         cached_age_seconds: None,
+                        readiness: None,
                     })
                     .collect::<Vec<_>>();
                 let mut judge = results[if recommended == "unticked" { 12 } else { 0 }].clone();
@@ -1158,6 +1196,7 @@ mod alias_judge_recheck {
                 response: None,
                 latency_ms: 0,
                 cached_age_seconds: None,
+                readiness: None,
             })
             .collect::<Vec<_>>();
         let mut recommended = results[0].clone();
@@ -1238,11 +1277,11 @@ mod scan_price_tests {
             {"id":"unrelated/expensive", "context_length":4096, "pricing":{"prompt":"100", "completion":"100"}}
         ]})).unwrap();
         // Optional web-search prices do not make a text-only candidate unpriceable.
-        assert_eq!(scan_estimate(&catalog, 2.0), Some((0.01, 2, 5)));
+        assert_eq!(scan_estimate(&catalog, 2.0), Some((0.03, 2, 5)));
     }
 
     #[test]
-    fn estimate_covers_identity_retry_ping_and_fixed_fees() {
+    fn estimate_covers_identity_retry_ping_ballot_repair_and_fixed_fees() {
         let model = squad_agents::resolver::Model {
             id: "anthropic/claude-opus-latest".into(),
             context_length: 10000,
@@ -1252,7 +1291,9 @@ mod scan_price_tests {
             pricing: serde_json::json!({"prompt":"0.000001","completion":"0.000002","request":"0.001"}),
         };
         let catalog = BTreeMap::from([(model.id.clone(), model)]);
-        let expected = 96.0 * 0.000001 + 4112.0 * 0.000002 + 0.003;
+        // Existing alias retry + ping, plus a 1024-input/512-output ballot and repair.
+        // Every one of the five requests also incurs its fixed fee.
+        let expected = (96.0 + 2.0 * 1024.0) * 0.000001 + (4112.0 + 2.0 * 512.0) * 0.000002 + 0.005;
         assert!((scan_estimate(&catalog, 150.0).unwrap().0 - expected).abs() < 1e-9);
         assert_eq!(scan_estimate(&catalog, 0.01), Some((0.01, 1, 6)));
         assert_eq!(scan_estimate(&BTreeMap::new(), 150.0), None);

@@ -1449,10 +1449,25 @@ async fn wizard_paid_scan_needs_consent_and_defaults_to_free_seats() {
         s.contains("Choose models") && s.contains("PAID")
     });
     pty.wait_for("free-only default selection", |s| {
-        s.contains("9 ticked.") && s.contains("tick up to 12")
+        s.contains("7 ticked.") && s.contains("tick up to 12")
     });
-    assert_eq!(pty.contents().matches("[x]").count(), 9);
+    assert_eq!(pty.contents().matches("[x]").count(), 7);
     onramp_capture("paid-default-free-only-80x24", &pty);
+    let probes_before_retry = server.probe_requests().len();
+    pty.send(b"r");
+    pty.wait_for("retry paid-scan approval", |s| {
+        s.contains("Check paid models too")
+    });
+    assert_eq!(
+        server.probe_requests().len(),
+        probes_before_retry,
+        "retry waits for renewed consent"
+    );
+    pty.send(b"a");
+    pty.wait_for("fresh readiness after explicit retry", |s| {
+        s.contains("7 ticked.") && server.probe_requests().len() == 2 * probes_before_retry
+    });
+    assert_eq!(pty.contents().matches("[x]").count(), 7);
     // Enter on the untouched default must work; no unticking workaround.
     pty.send(b"\r");
     pty.wait_for("free room after approved paid scan", |s| {
@@ -1464,7 +1479,7 @@ async fn wizard_paid_scan_needs_consent_and_defaults_to_free_seats() {
             .lines()
             .filter(|l| l.starts_with("SQUAD_MODEL_"))
             .count(),
-        9
+        7
     );
     assert!(
         saved

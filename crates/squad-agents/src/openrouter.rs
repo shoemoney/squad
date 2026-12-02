@@ -603,6 +603,27 @@ impl OpenRouterClient {
         }
     }
 
+    /// Bounded structured contest probe; uses the same scheduling and transport as ping.
+    pub async fn contest_probe(
+        &self,
+        model: &str,
+        prompt: &str,
+        max_tokens: u32,
+        effort: Option<&str>,
+        timeout: Duration,
+    ) -> Result<Value, TransportError> {
+        if model.split(':').any(|v| v == "online") {
+            return Err(TransportError::InvalidModel);
+        }
+        let cancel = CancellationToken::new();
+        tokio::time::timeout(timeout, async {
+            self.wait_for_model(model, &cancel, timeout).await?;
+            let mut body = json!({"model":model,"messages":[{"role":"user","content":prompt}],"stream":false,"max_tokens":max_tokens,"plugins":[{"id":"web","enabled":false}]});
+            if let Some(effort) = effort { body["reasoning"] = json!({"effort":effort}); }
+            self.json_model_call(self.http.post(self.endpoint.clone()).json(&body), Some(model)).await
+        }).await.unwrap_or(Err(TransportError::Deadline))
+    }
+
     /// Reconcile a known provider generation without exposing credentials.
     pub async fn generation(&self, id: &str) -> Result<Value, TransportError> {
         let mut url = self

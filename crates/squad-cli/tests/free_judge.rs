@@ -229,6 +229,7 @@ async fn wizard_two_member_roster_reaches_verdict_with_unticked_judge() {
                     response: None,
                     latency_ms: 0,
                     cached_age_seconds: None,
+                    readiness: None,
                 })
                 .collect::<Vec<_>>();
             let mut judge = results[if recommended == "unticked" { 12 } else { 0 }].clone();

@@ -76,5 +76,6 @@
     "perplexity/sonar-pro-search": {
       "note": "searches the web"
     }
-  }
+  },
+  "proof_version": 1
 }
