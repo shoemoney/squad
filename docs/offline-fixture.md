@@ -296,3 +296,19 @@ contracts as the other members. No fixture request reaches a provider.
 `doctor --online` can now validate `/api/v1/key`: happy returns synthetic key
 metadata, while `auth-401` rejects it. This tests the CLI path and its feedback,
 not real credential validity or billing.
+
+### Attack recovery chain (v0.8.0)
+
+`attack-degraded` makes two of five attackers unusable on both attempts, rejects the
+first ruling and the first patch, and wraps valid attack JSON in prose and fences.
+`attack-unusable` rejects every attack; it ends with `insufficient_attacks` after
+one repair per member. `attack-fallback` exhausts the original judge and succeeds
+with another member; `attack-unruled` exhausts both and retains unruled findings.
+`attack-single` retains the lone accepted attack for patching despite failed quorum.
+These scenarios use synthetic prices and only the loopback provider.
+
+Run `cargo test -p squad-cli --test attack_chain` for the saved-result path through
+Tournament, Blow it up, Patch the holes, Negative Nancy and a byte-checked saved PRD,
+plus all-unusable, judge-fallback, unruled-patch and lone-attacker terminal cases.
+Use `scripts/offline-room.sh --scenario attack-degraded` for interactive inspection;
+seat `fixture/member0` through `fixture/member4` and `fixture/judge` to match the test.

@@ -83,6 +83,7 @@ impl WorkExecutor for MemberExecutor {
                 + std::time::Duration::from_millis(constants::TOTAL_TIMEOUT_MS);
             let mut fallback = None;
             let mut shorter_feedback = false;
+            let mut patch_reminder: Option<String> = None;
             let result = async {
                 loop {
                     if cancel.is_cancelled() {
@@ -124,6 +125,12 @@ impl WorkExecutor for MemberExecutor {
                         }
                     };
                     let input_size = crate::context::estimate(&request.messages);
+                    let patch = request.messages.iter().any(|m| m.role == "user" && m.content.starts_with("Rewrite the current best plan against every unresolved finding."));
+                    if let Some(previous) = &patch_reminder {
+                        request.messages.push(ChatMessage {role:"assistant".into(),name:None,content:previous.clone()});
+                        request.messages.push(ChatMessage {role:"user".into(),name:Some("squad".into()),content:"Repair the patch answer once. Return the WHOLE revised plan, followed by one disposition for EVERY supplied finding ID. Exact Markdown format, filled example: \nRevised plan:\nAuthenticate and authorize every write before committing it.\n\n[F1] fixed: Every write now checks the caller's permission.\n[F2] accepted: Stolen credentials remain a risk; the operator monitors abuse.\nUse the actual finding IDs and explain each change or acceptance. No refusal, placeholder or commentary instead of the plan.".into()});
+                    }
+                    let expected_patch_ids = patch.then(||patch_finding_ids(&request.messages));
                     let outcome = {
                         let attempt_cancel = cancel.child_token();
                         let call = stream_attempt(
@@ -161,6 +168,15 @@ impl WorkExecutor for MemberExecutor {
                     };
                     match outcome {
                         Ok(mut output) => {
+                            if patch && !usable_patch(&output.content, expected_patch_ids.as_deref().unwrap_or_default()) {
+                                if grant.work.attempt == 1 {
+                                    patch_reminder = Some(output.content);
+                                    grant = crate::worker::start_attempt_sized(context,&grant,2,None).await?;
+                                    continue;
+                                }
+                                return failed(context,&grant,ErrorCode::MODE_INVALID_OUTPUT).await;
+                            }
+
                             let tournament =
                                 grant.work.kind == WorkKind::Reply && grant.work.round.is_some();
                             let non_answer = if tournament {
@@ -348,6 +364,37 @@ fn with_retry_after(error: TransportError, delay: std::time::Duration) -> Transp
         },
         other => other,
     }
+}
+
+fn patch_finding_ids(messages: &[ChatMessage]) -> Vec<String> {
+    messages
+        .iter()
+        .filter(|m| m.role == "user")
+        .flat_map(|m| m.content.split("\nSaved evidence ").skip(1))
+        .filter_map(|block| {
+            let (_, body) = block.split_once('\n')?;
+            let row = validation::json_object(body).ok()?;
+            (row["status"] != "fixed")
+                .then(|| row["id"].as_str().map(str::to_owned))
+                .flatten()
+        })
+        .collect()
+}
+fn usable_patch(text: &str, expected: &[String]) -> bool {
+    let dispositions = text
+        .lines()
+        .filter_map(|line| {
+            let (id, disposition) = line.trim_start().strip_prefix('[')?.split_once(']')?;
+            let disposition = disposition.trim_start().to_ascii_lowercase();
+            ((disposition.starts_with("fixed:") || disposition.starts_with("accepted:"))
+                && disposition.split_whitespace().count() >= 3)
+                .then_some(id)
+        })
+        .collect::<Vec<_>>();
+    expected
+        .iter()
+        .all(|id| dispositions.contains(&id.as_str()))
+        && text.split_whitespace().count() >= 12
 }
 
 #[cfg(test)]

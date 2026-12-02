@@ -4,6 +4,19 @@ use squad_protocol::*;
 use std::fmt::Write;
 pub fn report_text(report: &BlowItUpReport, expanded: bool) -> String {
     let mut out = String::from("BLOW IT UP\n\nWHAT SURVIVED\n\n");
+    if report.unruled {
+        out.push_str("Unruled: treat as surviving. No accepted ruling is available; Patch the holes works from these raised findings, without a verified verdict.\n\n");
+    }
+    if let (Some(attacks), Some(challenges), Some(participants)) = (
+        report.attack_answers,
+        report.challenge_answers,
+        report.participants,
+    ) {
+        let _ = writeln!(
+            out,
+            "Usable answers: {attacks}/{participants} attackers (quorum 2); {challenges}/{participants} rebuttals. Missing replies did not vote.\n"
+        );
+    }
     for row in &report.findings {
         let f = &row.finding;
         let _ = writeln!(
@@ -79,7 +92,11 @@ pub fn report_text(report: &BlowItUpReport, expanded: bool) -> String {
         }
     }
     for skip in &report.skipped {
-        let _ = writeln!(out, "Skipped @{} · {}\n", skip.member, skip.step);
+        let _ = writeln!(
+            out,
+            "Skipped @{} · {}: forfeited; no usable answer after the allowed attempts.\n",
+            skip.member, skip.step
+        );
     }
     out
 }

@@ -64,7 +64,7 @@ pub async fn execute(
                 return failed_with(context, &grant, ErrorCode::PROVIDER_ERROR, Some(&e)).await;
             }
         };
-        let decoded = serde_json::from_str::<Value>(validation::strip_code_fence(&output.content));
+        let decoded = validation::json_object(&output.content);
         let non_answer = grant.work.kind == WorkKind::NegativeNancyAttack
             && decoded.as_ref().map_or(true, |body| {
                 off_task(body) || validate_shape(&grant.work.kind, body).is_err()
@@ -79,7 +79,7 @@ pub async fn execute(
                 name: None,
                 content: output.content,
             });
-            request.messages.push(ChatMessage{role:"user".into(),name:Some("squad".into()),content:"Reminder: give only concrete reasons this plan will fail. No praise, defence or fixes. Add new evidence or new reasons. Return the required JSON within 700 words.".into()});
+            request.messages.push(ChatMessage{role:"user".into(),name:Some("squad".into()),content:format!("Reminder: give only concrete reasons this plan will fail. No praise, defence or fixes. Return JSON within 700 words. Required schema: {}. Filled example (use evidence from the actual target): {{\"reasons\":[{{\"title\":\"Unauthenticated requests\",\"severity\":\"high\",\"evidence\":\"All requests are accepted without authentication.\",\"duplicateOf\":null}}],\"offTask\":null}}", squad_protocol::negative_nancy::output_schema(&grant.work.kind).unwrap())});
             match super::tournament::remind_completed_answer(
                 context,
                 &grant,

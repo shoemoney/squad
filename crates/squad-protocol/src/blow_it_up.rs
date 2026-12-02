@@ -249,6 +249,15 @@ pub struct SkippedMember {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct BlowItUpReport {
+    /// No judge could rule; findings remain surviving without claiming a verdict.
+    #[serde(default)]
+    pub unruled: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attack_answers: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub challenge_answers: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub participants: Option<u32>,
     pub findings: Vec<RankedFinding>,
     pub killed: Vec<KilledVector>,
     pub additions: Vec<PooledVector>,

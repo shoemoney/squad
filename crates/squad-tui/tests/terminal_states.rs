@@ -1567,3 +1567,43 @@ async fn terminal_tournament_ignores_stale_provider_clock() {
     session.restore(room.state().await);
     assert!(session.provider_wait_hint(chrono_now()).is_none());
 }
+
+#[tokio::test]
+async fn resumed_work_clock_excludes_the_offline_gap_and_keeps_live_catchup_time() {
+    let room = FakeRoom::default();
+    let work = WorkId::new();
+    room.commit(
+        Actor::System,
+        EnvelopePayload::WorkState(WorkStateEvent {
+            work_id: work,
+            trigger_event_id: EventId::new(),
+            target: Target::Member("openai".parse().unwrap()),
+            context_id: ContextId("main".into()),
+            attempt: 1,
+            status: WorkStatus::Running,
+            error: None,
+            debate_id: None,
+            case_id: None,
+            contest_id: None,
+        }),
+    );
+    let mut snapshot = room.state().await;
+    for event in &mut snapshot.events {
+        event.base.created_at = chrono_now() - std::time::Duration::from_secs(7200);
+    }
+    let mut session = Session::default();
+    session.restore(snapshot.clone());
+    let now = chrono_now();
+    assert!(
+        session
+            .provider_wait_hint(now)
+            .unwrap()
+            .starts_with("Working 0:00")
+    );
+    let before = session.provider_wait_hint(now + std::time::Duration::from_secs(8));
+    session.restore(snapshot);
+    assert_eq!(
+        session.provider_wait_hint(now + std::time::Duration::from_secs(8)),
+        before
+    );
+}

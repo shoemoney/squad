@@ -109,7 +109,7 @@ pub async fn execute(
         request,
         data,
         crate::router::blow_it_up::validate_output,
-        repair.is_some(),
+        repair.is_some() || frozen["singleAttempt"] == true,
         cancel,
     )
     .await

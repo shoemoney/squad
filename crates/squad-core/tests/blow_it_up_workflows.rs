@@ -25,6 +25,7 @@ enum Scenario {
     JudgeFailure,
     SlowAttack,
     SlowChallenge,
+    SlowRule,
 }
 #[derive(Clone)]
 struct Answers {
@@ -95,6 +96,7 @@ impl Respond for Answers {
         let response = streaming(&output.to_string(), "stop");
         if (matches!(self.scenario, Scenario::SlowAttack) && stage == "attack")
             || (matches!(self.scenario, Scenario::SlowChallenge) && stage == "challenge")
+            || (matches!(self.scenario, Scenario::SlowRule) && stage == "rule")
         {
             response.set_delay(Duration::from_secs(2))
         } else {
@@ -675,10 +677,7 @@ async fn owned_engine_repairs_skips_and_fails_without_inventing_votes() {
         let (f, _store, id) = owned_run(scenario).await;
         assert_eq!(
             f.state().unwrap().state,
-            if matches!(
-                scenario,
-                Scenario::NoAttacks | Scenario::InvalidAttacks | Scenario::JudgeFailure
-            ) {
+            if matches!(scenario, Scenario::NoAttacks | Scenario::InvalidAttacks) {
                 BlowItUpStatus::Failed
             } else {
                 BlowItUpStatus::Complete
@@ -729,7 +728,28 @@ async fn owned_engine_repairs_skips_and_fails_without_inventing_votes() {
         if matches!(scenario, Scenario::JudgeFailure) {
             assert_eq!(
                 f.state().unwrap().terminal_reason.unwrap().as_str(),
-                "judge_failed"
+                "reported_unruled"
+            );
+            let raw: String = f
+                .db()
+                .query_row(
+                    "SELECT body FROM contest_artifacts WHERE artifact_kind='blow_it_up.report'",
+                    [],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            let report: squad_protocol::blow_it_up::BlowItUpReport =
+                serde_json::from_str(&raw).unwrap();
+            assert!(report.unruled);
+            assert_eq!(report.findings.len(), 12);
+            assert_eq!(
+                f.fake
+                    .captured_bodies()
+                    .await
+                    .iter()
+                    .filter(|c| input(c).get("tallies").is_some())
+                    .count(),
+                3
             );
             assert_eq!(
                 squad_store::blow_it_up::tally(&f.db(), id)
@@ -820,5 +840,48 @@ async fn nick_source_freezes_latest_reply_and_attacks_with_the_whole_roster() {
         room.submit(f.request("/stop")).await,
         RequestResult::Accepted { .. }
     ));
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn deadline_failure_does_not_strand_the_attack_barrier() {
+    let f = Fixture::new(Scenario::SlowAttack).await;
+    let room = f.open().await;
+    f.start(&room).await;
+    f.wait(||f.db().query_row("SELECT EXISTS(SELECT 1 FROM attempts a JOIN work w ON w.work_id=a.work_id WHERE w.kind='blow_it_up.attack' AND w.target='member0')",[],|r|r.get::<_,bool>(0)).unwrap()).await;
+    // Expire one live attempt while the fixture is responding: the stream's
+    // timeout result must still settle or forfeit its assignment.
+    f.db().execute("UPDATE work SET execution_deadline=? WHERE kind='blow_it_up.attack' AND target='member0' AND status='running'",[(chrono::Utc::now()-chrono::Duration::seconds(1)).to_rfc3339()]).unwrap();
+    f.wait(|| f.state().is_some_and(|s| s.state.is_terminal()))
+        .await;
+    assert_eq!(f.state().unwrap().state, BlowItUpStatus::Complete);
+    assert_eq!(
+        f.db()
+            .query_row(
+                "SELECT COUNT(*) FROM work WHERE status IN ('queued','running')",
+                [],
+                |r| r.get::<_, i64>(0)
+            )
+            .unwrap(),
+        0
+    );
+    room.shutdown().await.unwrap();
+}
+
+#[tokio::test]
+async fn a_lost_first_ruling_retries_before_selecting_a_fallback() {
+    let f = Fixture::new(Scenario::SlowRule).await;
+    let room = f.open().await;
+    f.start(&room).await;
+    f.wait(||f.db().query_row("SELECT EXISTS(SELECT 1 FROM attempts a JOIN work w ON w.work_id=a.work_id WHERE w.kind='blow_it_up.rule')",[],|r|r.get::<_,bool>(0)).unwrap()).await;
+    f.db().execute("UPDATE work SET execution_deadline=? WHERE kind='blow_it_up.rule' AND attempt=1 AND status='running'",[(chrono::Utc::now()-chrono::Duration::seconds(1)).to_rfc3339()]).unwrap();
+    f.wait(|| f.state().is_some_and(|s| s.state.is_terminal()))
+        .await;
+    assert_eq!(f.state().unwrap().state, BlowItUpStatus::Complete);
+    let attempts:i64=f.db().query_row("SELECT COUNT(*) FROM attempts a JOIN work w ON w.work_id=a.work_id WHERE w.kind='blow_it_up.rule' AND a.model='fixture/judge'",[],|r|r.get(0)).unwrap();
+    assert_eq!(
+        attempts, 2,
+        "the original judge gets a retry even when the watchdog settles its first call"
+    );
     room.shutdown().await.unwrap();
 }

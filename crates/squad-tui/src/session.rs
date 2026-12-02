@@ -383,7 +383,7 @@ impl Session {
         self.transcript.clear();
         self.failed_replies.clear();
         self.work_states.clear();
-        self.work_started.clear();
+        let active_work_times = std::mem::take(&mut self.work_started);
         self.provider_limits.clear();
         self.provider_retry.clear();
         self.retried.clear();
@@ -450,6 +450,24 @@ impl Session {
             && self.snapshot.context.pending_pick.is_none()
         {
             self.pick = None;
+        }
+        // Replayed timestamps include time while the application was closed.
+        // Keep clocks already observed in this process (lag catch-up), and start
+        // restored active work at this process's observation time.
+        let resumed_at: DateTime = std::time::SystemTime::now().into();
+        for (id, started) in &mut self.work_started {
+            *started = active_work_times.get(id).copied().unwrap_or(resumed_at);
+        }
+        for presence in &self.snapshot.participants {
+            if matches!(
+                presence.status,
+                PresenceStatus::Thinking | PresenceStatus::Streaming
+            ) && let Some(id) = presence.work_id
+            {
+                self.work_started
+                    .entry(id)
+                    .or_insert_with(|| active_work_times.get(&id).copied().unwrap_or(resumed_at));
+            }
         }
         self.restored_messages = Some(
             self.snapshot

@@ -4,6 +4,10 @@ use squad_protocol::*;
 #[test]
 fn report_discloses_unchallenged_additions_and_skipped_members() {
     let r = BlowItUpReport {
+        unruled: false,
+        attack_answers: None,
+        challenge_answers: None,
+        participants: None,
         findings: vec![],
         killed: vec![],
         additions: vec![],
@@ -39,6 +43,10 @@ fn killed_appendix_is_collapsed_by_default_and_contains_quotes_when_expanded() {
         addition: false,
     };
     let r = BlowItUpReport {
+        unruled: false,
+        attack_answers: None,
+        challenge_answers: None,
+        participants: None,
         findings: vec![],
         killed: vec![KilledVector {
             vector,
