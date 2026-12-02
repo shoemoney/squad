@@ -1,0 +1,24 @@
+ SQUAD / New room
+┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃ screen. After every contest, Now what? saves the result and offers           ┃
+┃ follow-ups in fresh context. Its leave option returns to the start menu      ┃
+┃ (guided) or prompt (expert). Ctrl+G controls both menu forms.                ┃
+┃ Tip: Now what? groups Keep going and Finish. Its displayed w choice writes   ┃
+┃ or revises the PRD, with the original question, current plan and fixed,      ┃
+┃ surviving or accepted findings in fresh context. The private session chain   ┃
+┃ manifest survives quit and resume; new startup plans create separate chains. ┃
+┃ Tip: $, @, /, Ctrl+P or F1 leave any menu for the normal prompt. Ctrl+G      ┃
+┃ persists the preference. After three completed contests, the expert offer    ┃
+┃ appears once; every answer dismisses it permanently.                         ┃
+┃ Local keys                                                                   ┃
+┃ Enter: Choose / next / start                                                 ┃
+┃ Esc: Back / plain chat                                                       ┃
+┃ Ctrl+G: Toggle expert mode                                                   ┃
+┃ F1: Open help                                                                ┃
+┃ Ctrl+C: Exit                                                                 ┃
+┃ Enter inserts this example as a draft; review before sending.                ┃
+┃ g: Global keys                                                               ┃
+┃ Topics: Guided menus and expert mode · / search · Tab index                  ┃
+┃ 9-26 of 26 · end                                                             ┃
+┗ Enter insert example · PgUp/PgDn scroll · Tab index · g globals ━━━━━━━━━━━━━┛
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

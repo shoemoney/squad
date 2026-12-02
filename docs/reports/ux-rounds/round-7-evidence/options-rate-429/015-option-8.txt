@@ -1,0 +1,24 @@
+Rate limited (429)
+0 findings remain · 0 fixed
+No result produced · retry, change models or leave
+Wait for the provider's retry-after time, then retry or choose another model; yo
+Now what?
+No partial tournament result is available for ‘Design a synthetic bounded offlin
+Suggested path: Recover → Review result → Write the PRD
+
+Keep going
+  1. [b] 💣 Blow it up · quote at start
+  2. [n] !  Negative Nancy · quote at start
+  3. [p] ✎  Patch the holes · priced when you start
+  4. [g] ♨  Grill the plan · priced when you start
+> 5. [f] ⚒  Forge it · quote at start
+  6. [r] ↻  Retry · priced when you start
+  7. [m] ⚙  Change models
+  8. [a] ?  Ask the champion · priced when you start
+
+Finish
+  9. [w] ▤  Write the PRD (build spec) · quote at start
+     [q] →  Back to the room · free
+    Unavailable: No final plan was produced. Retry, choose models or leave.
+↑/↓ choose · Enter select · q/Esc: back to the room · Ctrl+C: exit Squad
+Ctrl+P palette · $ modes / @ model / F1 help: normal prompt; result kept

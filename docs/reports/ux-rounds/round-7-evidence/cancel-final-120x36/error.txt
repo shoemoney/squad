@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "/Users/shoemoney/.t3/worktrees/Squad/docs-ux-round-7-7606d53b5b14b5c5/docs/reports/ux-rounds/round-7-evidence/journeys.py", line 12, in run
+    c.launch(); c.wait(lambda t:'What are you here to do?' in t,30); fn(c)
+  File "/Users/shoemoney/.t3/worktrees/Squad/docs-ux-round-7-7606d53b5b14b5c5/docs/reports/ux-rounds/round-7-evidence/extra_review.py", line 79, in stop
+    c.send('Escape',label='cancel'); c.wait(decision_ready,10); c.shot('cancelled-menu'); c.send('F1',label='cancelled-help'); c.send('C-c',label='quit')
+  File "/Users/shoemoney/.t3/worktrees/Squad/docs-ux-round-7-7606d53b5b14b5c5/scripts/review-kit/drive.py", line 79, in wait
+    raise RuntimeError('Expected screen not reached; current screen preserved in unreached.txt')
+RuntimeError: Expected screen not reached; current screen preserved in unreached.txt

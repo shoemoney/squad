@@ -1,0 +1,36 @@
+[38;2;145;149;157m SQUAD / Design a synthetic bounded offline queue
+[39m$0.00 [38;2;255;210;63m▱▱▱▱▱▱▱▱[39m $200.00 · pending $0.00 · remaining $199.99
+[1m[38;2;224;130;90mmember0 · 0         [0m [38;2;224;130;90m│[39m  [1mGoal:[0m Serve status
+[2mready               [0m [38;2;224;130;90m│[39m  [1mServes:[0m D1
+[1m[38;2;167;139;250mmember1 · 1         [0m [38;2;224;130;90m│[39m  [1mPhase M1.P1 — Build[0m
+[2mready               [0m [38;2;224;130;90m│[39m  • [ ] M1.P1.L1 — Deploy the public status page (owner: Developer; needs: Host available; after
+[2m28 tok · $0.000     [0m [38;2;224;130;90m│[39m  : ; done: D1; risk: Host outage)
+[1m[38;2;25;195;154mmember2 · 2         [0m [38;2;224;130;90m│[39m  [1mM2 — Alerts[0m
+[2mready               [0m [38;2;224;130;90m│[39m  [1mGoal:[0m Notify operators
+[1m[38;2;172;214;76mperplexity · 3      [0m [38;2;224;130;90m│[39m  [1mServes:[0m D2
+[2mready               [0m [38;2;224;130;90m│[39m  [1mPhase M2.P1 — Notify[0m
+                     [38;2;224;130;90m│[39m  • [ ] M2.P1.L1 — Deliver outage alerts (owner: Operator; needs: Page available; after: M1.P1.
+                     [38;2;224;130;90m│[39m  L1; done: D2; risk: Delivery failure)
+                     [38;2;224;130;90m│[39m  [1mRisks addressed[0m
+                     [38;2;224;130;90m│[39m  • [1mUnauthenticated arbitrary requests:[0m Any outsider submits requests. Raised by member0,
+                     [38;2;224;130;90m│[39m  member1, member2, perplexity. fixed: requests now require authorization.
+                     [38;2;224;130;90m│[39m  • [1mUnauthenticated requests expose records:[0m The supplied plan does not bound demand or prove
+                     [38;2;224;130;90m│[39m  its release checks under load. Raised by member0, member1, member2, perplexity. The full
+                     [38;2;224;130;90m│[39m  revision now requires an explicit release check.
+                     [38;2;224;130;90m│[39m  [1mRisks still open[0m
+                     [38;2;224;130;90m│[39m  • [1mCapacity can still fail under bursts:[0m The supplied plan does not bound demand or prove its
+                     [38;2;224;130;90m│[39m  release checks under load. Raised by member0, member1, member2, perplexity. Raised after
+                     [38;2;224;130;90m│[39m  revision; not yet handled.
+                     [38;2;224;130;90m│[39m  Checks have findings; see Appendix → Checks.
+                     [38;2;224;130;90m│[39m  [1mAppendix[0m
+                     [38;2;224;130;90m│[39m  [1mChecks[0m
+                     [38;2;224;130;90m│[39m  • Every line maps to DoD: true
+                     [38;2;224;130;90m│[39m  • Every DoD item served: false
+                     [38;2;224;130;90m│[39m  • No missing dependency: true
+                     [38;2;224;130;90m│[39m  • No dependency cycle: true
+                     [38;2;224;130;90m│[39m  • Uncovered DoD: D3
+                     [38;2;224;130;90m│[39m  PRD saved to status-page-01a2371…-3218e54c71bf-prd.md
+                     [38;2;224;130;90m [39m
+[1m[38;2;255;210;63m─ Input · To squad [0;2m─────────────────────────────────────────────────────────────────────────────────────────────────────
+[0m> q
+[38;2;145;149;157m/save · /export bass_ackwards_prd · F7 details · Esc back · Ctrl+G mode · Ctrl+C quit

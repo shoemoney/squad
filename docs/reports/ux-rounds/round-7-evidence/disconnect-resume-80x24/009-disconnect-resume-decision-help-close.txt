@@ -1,0 +1,24 @@
+ SQUAD / Design a synthetic bounded offline queue · Resumed: 1 message
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+member0 · 0      >[p]lan  [b]reak  [c]hat  ·  Type $ to choose a mode
+ready            │  Run it again: Enter for Retry in the result menu · m:
+member1 · 1      │  change models · q: back to room.
+ready            │  /export tournament · F7 details
+member2 · 2
+ready            │▾ Judging ended · @judge · Judge: judge
+perplexity · 3   │Tournament · round 1 · Design a synthetic bounded offline
+ready            │queue
+                 │Judging failed: No decision from this call: its provider could
+                 │not complete the request. F7 opens call details.
+
+                 │▾ Judging ended · @judge · Judge: judge
+                 │Tournament · round 1 · Design a synthetic bounded offline
+                 │queue
+                 │Judging failed: No decision from this call: its provider could
+                 │not complete the request. F7 opens call details.
+
+tournament · Failed · No champion selected
+/export tournament · F7 details · Esc dismiss
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

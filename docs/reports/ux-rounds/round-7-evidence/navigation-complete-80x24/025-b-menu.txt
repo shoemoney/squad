@@ -1,0 +1,24 @@
+ SQUAD / New room
+$0.00 ▱▱▱▱▱▱▱▱ $200.00 · pending $0.00 · remaining $199.99
+╭ Start here ──────────────────────────────────────────────────────────────────╮
+│ Break something                                                              │
+│                                                                              │
+│ > 1. [a] Blow it up · priced when you start: Attack a plan and rank its hole │
+│   2. [b] Negative Nancy · priced when you start: Attack, rewrite, then attac │
+│   3. [c] grill · priced when you start: Cross-examine one model's plan       │
+│   4. [d] debug · priced when you start: Narrow a failure with tests you run  │
+│   5. [e] trace · priced when you start: Check claims against source text     │
+│   6. [f] probe · priced when you start: Investigate evidence and hypotheses  │
+│   7. [g] crosscheck · priced when you start: Audit a plan for gaps and risks │
+│   8. [h] readback · priced when you start: Find ambiguity in a specification │
+│   9. [i] tune · priced when you start: Improve a prompt against test cases   │
+│      [q] Back                                                                │
+│                                                                              │
+│ 0/[q] Back · Esc back · Enter chooses · Ctrl+C exits                         │
+│ $ / @ / Ctrl+P / F1: normal prompt · Ctrl+G: expert/guided                   │
+│                                                                              │
+│                                                                              │
+╰──────────────────────────────────────────────────────────────────────────────╯
+─ Input · To squad ─────────────────────────────────────────────────────────────
+> @all your question…  ·  F1 help
+INPUT · Ctrl+F search · F6 focus · F1 help · Ctrl+C quit · Ctrl+P commands

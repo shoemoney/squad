@@ -1,0 +1,24 @@
+[38;2;145;149;157m
+[1m[38;2;255;210;63m┏ Help · Esc / q / ? / F1 close ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
+┃[0m [1m[38;2;255;210;63mSessions[0m                                                                     [1m[38;2;255;210;63m┃
+┃[0m /sessions: List and switch sessions                                          [1m[38;2;255;210;63m┃
+┃[0m List saved sessions with /sessions or Ctrl+P then Sessions. Up/Down selects; [1m[38;2;255;210;63m┃
+┃[0m Enter switches. Finish or /stop active work and cancel pending plans first.  [1m[38;2;255;210;63m┃
+┃[0m Drafts stay with their session while this app is open. Esc / q close without [1m[38;2;255;210;63m┃
+┃[0m switching.                                                                   [1m[38;2;255;210;63m┃
+┃[0m [1m[38;2;255;210;63mLocal keys[0m                                                                   [1m[38;2;255;210;63m┃
+┃[0m F1: Help                                                                     [1m[38;2;255;210;63m┃
+┃[0m Ctrl+C: Exit                                                                 [1m[38;2;255;210;63m┃
+┃[0m g: Global keys                                                               [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m                                                                              [1m[38;2;255;210;63m┃
+┃[0m [38;2;145;149;157mTopics: Sessions · / search · Tab index                                     [39m [1m[38;2;255;210;63m┃
+┃[0m [38;2;145;149;157m1-10 of 10 · end                                                            [39m [1m[38;2;255;210;63m┃
+┗[38;2;145;149;157m PgUp/PgDn scroll · Tab index · / search · g globals [38;2;255;210;63m━━━━━━━━━━━━━━━━━━━━━━━━━┛
+[0m[38;2;145;149;157m
