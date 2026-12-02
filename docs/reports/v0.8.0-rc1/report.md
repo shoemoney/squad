@@ -1,8 +1,8 @@
 # v0.8.0 release candidate
 
-The candidate joins the guided, status, engine, MCP, TUI review, proven-models and eligible rendering work on `integration/v0.8.0-rc1`. The corrected pre-polish Rust source is `2ad6324d99f11d88f4d4ae760d382fcdc21ca855`, version 0.8.0 dated 2026-12-02. Validation is in progress. No main push, force push, tag or release publication was performed.
+The current pushed integration is `b4081aa0` on `integration/v0.8.0-rc1`. The final gate and native evidence are pending completion of the remaining chain-A work, final polish-E corrections and the event-loop worker. No release tag, Squad main push or force push was performed.
 
-## Integration
+## Integration and conflicts
 
 | Branch | Merge | Conflicts and resolution | Focused check |
 |---|---|---|---|
@@ -14,70 +14,63 @@ The candidate joins the guided, status, engine, MCP, TUI review, proven-models a
 | `tools/review-kit` | `8cf8f934` | None | Shellcheck passed; docs/scripts only |
 | `docs/reference-tuis` | `3c79dc2c` | None | Docs only; unchanged compiled tree |
 
-Each passing merge was pushed. Round-six and attack-engine tests had two old `Working` clock assertions; they now assert `openai: this attempt` and preserve the original terminal suppression and offline-gap checks. No timeout, behavior assertion or test was removed.
 
-## Release fixes
+| Additional branch | Pinned branch head | Merge | Conflict resolution | Focused checks |
+|---|---|---|---|---|
+| review-engine | `26db6a98` | `71120df2` | CHANGELOG keeps corrected lead first and moves all incoming bullets below it | 15 passed |
+| review-MCP | `61ebe5dd` | `5c9dfe09` | CHANGELOG retains both bullet blocks | 19 passed |
+| review-TUI | `81d2edea` | `0dfa377d` | CHANGELOG upgrade note follows the corrected lead | 48 passed |
+| proven-models | `112a801e` | `9ae9e6a2` | CHANGELOG retains all entries; lib keeps both modules; readiness overlay renders before final buffer sanitization | 32 passed |
+| render-path | `419ac982` | `e8ad6381` | CHANGELOG retains all entries; Markdown retains sanitization and borrowed-painter equality tests | 3 passed |
+| polish-D | `56bc8c06` | `2a81bafc` | No conflicts; regenerated affected snapshots with no differences | 265 passed |
+| README flare | `6b8118d1` | `c67b39db` | Keep reviewed layout; reapply all 13 newer semantic edits across the moved-section conflict | Static release-claim checks passed |
+| polish-E, early push | `1f85c55e` | `2573b204` | CHANGELOG retains both polish entries | 118 passed |
+| chain-B | `78441820` | `a8928f63` | No Git conflicts; focused testing found a path-presentation collision with polish-E, corrected below | 140 passed after correction |
+| chain-A, early push | `5f285989` | `2b6ab966` | CHANGELOG retains both chain entries | 80 passed |
+| chain-B hint update | `fb0536a3` | `22c485d8` | No conflicts; resume reminder survives menu rebuilds | 118 passed |
 
-- Deterministic result errors select model repair for missing judges/context limits and key repair for rejected credentials. The unchanged Retry row explicitly says unavailable with its reason in guided and expert forms; its letter key cannot start another attempt.
-- Save recovery requires a failed save job or failed chain persistence. A failed contest with already-saved material does not create a Save recovery row.
-- The shared menu leaves the numeric column blank from row ten onward, aligning the letter keys in grouped, icon and plain menus.
-- Active provider work receives working/stop guidance, even if billing has unknown costs. Accounting-only wait guidance appears after execution ends.
-- Findings still recommend Patch; a completed patch recommends Nancy; clean Nancy recommends the PRD. The existing path regression covers these choices.
-- Workspace package and internal dependency versions are 0.8.0; member crates inherit the workspace version. Lockfile external package versions remain unchanged.
-- CHANGELOG has one dated 0.8.0 section with the corrected lead first. README adds the release overview, pending RC roadmap row, install pins, keyboard and CLI flags, and direct MCP review table. Historical recording captions retain their actual versions.
+Every passing merge was pushed. [Pinned merge parents](merged-refs.json) record what was included; later remote updates do not change those records. The [historical log](integration-history.md) retains intermediate decisions. No golden snapshot was hand-merged.
 
-The draft was checked against guided start and MCP mode code: three start choices, five direct review tools alongside the legacy tools, and default three rounds only for Nancy and Grill. Leave is labelled Back to the room in current code, so the draft's proposed friendly leave quotation was corrected. Release-facing README and changelog contain no em dashes.
+The initial optional decision skipped polish-D and event-loop when neither had a published completed green gate. Later explicit steering included polish-D, polish-E, the README layout and two chain branches as they landed. Event-loop retains a 2026-12-02 09:29 UTC cutoff. Both chain fixes must finish before the final gate; v0.9 help-everywhere is excluded. See [remaining merge conditions](remaining-merge-window.json).
 
-The setup check exposed a stale final command when `CARGO_TARGET_DIR` was overridden. Setup now prints the actual absolute binary path with shell quoting. The real-doctor script parses and launches the displayed command with `--version`; both setup checks and shellcheck passed again after Nextest, including launching the displayed path. This shell-only correction does not change the Rust source tested at `b99d6bdd`.
+## Requested release fixes and proof
 
-## Validation
+| Item | Result and proof |
+|---|---|
+| 5: cause repair, Retry and Save | Deterministic missing-judge/context failures select Models; rejected keys select Check key. Retry is unavailable with its reason and its key cannot start another unchanged attempt. Save recovery requires a failed save. Findings recommend Patch. `now_what` regressions cover both guided and expert forms; `plan_chains` covers attack/patch defaults and save recovery. Final native captures pending. |
+| 6: rows above nine | The shared grouped, icon and plain renderers leave the numeric column blank and align letter keys. `tenth_and_later_menu_rows_use_aligned_letter_keys_only` passed. |
+| 7: provider work versus accounting | Active execution, including presence-only work, suppresses accounting-only wait guidance. `accounting_wait_is_only_offered_after_provider_execution_ends` and terminal clock tests passed. |
+| 8: version | All seven workspace packages inherit 0.8.0 and all seven lockfile package entries are 0.8.0. Internal dependencies use 0.8.0; external versions are preserved. Retained binary prints `squad 0.8.0`. [Version proof](version-proof.json); final candidate manifest pending. |
+| 9: release docs | CHANGELOG has one 0.8.0 section dated 2026-12-02, corrected lead first. README contains the release section, roadmap row, 0.8.0 pins, nineteen modes and Ctrl+G. Draft claims were checked: three start choices; five direct MCP review tools alongside legacy tools; configurable default-three rounds only for Nancy/Grill among those tools. New readiness/upgrade details survive the layout merge. [Static checks](validation/readme-merge-checks.json). Fresh guided/doctor images pending. |
 
-Manual inspection of the first sixteen native final screens found that HTTP 429 still fell through to a generic judge failure, despite the transport error retaining status 429. The summary now names rate limiting and directs waiting for retry-after before retrying or choosing another model. The restored-transport regression covers both HTTP 429 and typed RATE_LIMITED. The before screen is in `before-429/`; complete initial recordings remain at `/data/review-kit/initial-c24bfa97-captures`. Final gates and captures are repeated on this correction. The passing gates below predate that final cause correction and are retained with `-before-429` names until replaced by final results.
+The draft's leave quotation was corrected to the actual Back to the room label. A clean patch recommends Nancy; clean Nancy recommends PRD. The release-facing README and changelog contain no em dashes.
 
-The first full gate recorded 2,808 passed, 2 failed and 15 ignored (exit 101). It found the fixture inventory test still expecting 30 scenarios after the attack branch added five. Its exact count is updated to 35, and all five new names are asserted explicitly. The guided menu golden files also required the requested blank numeric column above nine; their only changes replace `-.` with aligned spaces. The initial failed log is retained; it is not passing evidence.
+## Integration corrections
 
-The corrected pre-polish exact full gate passed on Rust source `2ad6324d` with exit 0: formatting, all-target workspace Clippy with warnings denied, and Cargo test summaries of **2,842 passed, 0 failed, 15 ignored** (388 summaries). This represents **2,840 distinct tests** plus two supervised child summaries, one each in WAL connection lifecycle and event-loop shell. The three setup scripts and shellcheck each exited 0. Final serial Nextest is deferred until the remaining release merges land.
+- Setup now prints a usable shell-quoted absolute binary path when `CARGO_TARGET_DIR` is overridden. The real-doctor check parses and executes the displayed command with `--version`.
+- Native review of the earlier union found generic HTTP 429 headlines. The summary now names rate limiting and retry-after recovery; restored-transport coverage includes HTTP 429 and typed RATE_LIMITED.
+- Serial CI exposed a Grill lease-recovery race: the generic scan could clear an expired started attempt before the owning driver recorded timeout. Recovery now preserves the cause first. The existing regression forces that ordering in the deadline-update transaction and retains its exact retry, timeout, late-answer, terminal and accounting checks. The 16 Grill workflows, five store recovery tests and corrected Cargo gate passed.
+- Chain-B correctly requires full saved paths to survive report compaction; polish-E had shortened those strings. `compact_report` now preserves them and `compact_report_for_width` shortens only the transcript presentation. The original exact-path assertion remains, with added width and filename checks.
+- The first large fixture produced a small forfeiture report despite a successful driver exit. The corrected harness preserves the production 32 KiB encoded entry allowance, uses bounded plans/valid critiques, requires zero forfeits and verifies a saved report of at least 74 KiB before follow-ups. It does not claim a single 74 KiB tournament entry fits. Early chain-A also repairs oversized answers once and records exhausted answers as rejected entries.
 
-The first serial Nextest process on the final union was interrupted with signal 143 after 249 passes and no reported failures. Its raw log is under `validation/interrupted-final-nextest/`; it is not a passing gate. The exact requested command was restarted in its own runner session, without changing Rust or retrying any failed assertion.
+## Validation status
 
-Earlier passing Cargo and Nextest logs are retained with `-before-429` names as historical evidence only. Commands, raw logs, source provenance, JSON totals and persisted exits are under `validation/`.
+The corrected **pre-polish** exact full gate passed on `2ad6324d`: formatting, workspace/all-target Clippy with warnings denied, then Cargo test **2,842 raw passes, 0 failures, 15 ignored**, representing **2,840 distinct tests** plus two supervised child summaries (WAL lifecycle and event-loop shell). Setup, setup-doctor, tap and shellcheck each exited 0. [Gate totals](validation/full-gate.json) and [raw log](validation/full-gate.log).
 
+Final-union full gate, serial CI and native captures remain pending. The exact commands are in [run-gates.sh](validation/run-gates.sh). Earlier Nextest passed 2,809/0/15 before later merges and the 429 correction; it is historical evidence only. One final-union attempt was interrupted at 249 passes (signal 143). Another found the Grill assertion failure and was stopped after 1,078 passes; its second summary failure is the interrupted in-flight test. These logs are retained, not claimed as passing gates. The final command must complete with exit 0.
 
-## Merge-first steering
+The first full gate's old fixture inventory and `-.` golden failures were corrected without dropping an assertion: exact inventory 35 explicitly includes the five new scenarios, and twelve guided snapshots changed only the broken numeric column. Their failing log remains [archived](validation/full-gate-initial.log).
 
-The required review-engine, review-MCP, review-TUI and proven-models branches were merged in order and pushed after focused checks: 15, 19, 48 and 32 passes respectively. Their merge commits are `71120df2`, `5c9dfe09`, `0dfa377d` and `9ae9e6a2`. Changelog conflicts retain every entry beneath the release lead. The proven-model module conflict retains both modules; its admission overlay renders before the final untrusted-cell sanitization.
+## Native evidence still to run
 
-The green render-path branch was included at `e8ad6381` after its published full gate (2,814/0/15, exit 0). Three focused render/security checks passed after merging. Markdown retains the sanitization function plus the borrowed-painter equality test. `polish-d` at `99bb3edc` had no published gate report at its turn; event-loop at `d1294432` still reported its full gate being rerun. Both are skipped under the explicit green-gate condition; see `optional-merge-decisions.json`.
+Run all seven failure journeys plus large-74k at 80x24 and 140x42, audit cause/selection/exit/provenance, and visually inspect every final PNG. The large journey also visits Blow it up, Patch, Nancy and PRD. Then regenerate guided evidence at both sizes in dark/light/mono, including compact expert strips and the labelled lists behind `? more`. Refresh the offline doctor/version screenshot and README links.
 
-No scenario or guided capture walk ran during this merge wave. The next full gate, serial CI run and regenerated captures target the final union. The interrupted 55e3 gate is retained under `validation/superseded-55e3/` with exit 143 and is not passing evidence.
+All capture apps/providers run inside private loopback-only namespaces, clean environments and disposable homes. No real provider calls or real credential files are used. Raw synchronized PNG/text/ANSI/casts and actual source/binary hashes will be recorded under this directory.
 
-The large fixture audit also caught quota-forfeited answers in the first walk. The corrected fixture preserves the production 32 KiB entry limit, uses bounded valid plans and valid one-line ranking critiques, then checks the actual saved report is at least the named 74 KiB before follow-ups. It records accepted entry sizes, saved report bytes and zero forfeitures in `large-result-proof.json`; it does not claim a single 74 KiB tournament entry fits the 32 KiB limit.
+## Cleanup and remaining scope
 
+While waiting for chain workers, binaries were retained outside Cargo output and `cargo clean` removed **19,090 files / 274.7 GiB**, exit 0. [Cleanup receipt](validation/pre-chain-clean.log) and [retained-binary hashes](validation/pre-chain-retained-binaries.json). Subsequent focused checks rebuilt only their required targets. The final source will be built and captured afresh, then cleaned again.
 
-## Serial CI recovery finding
+Open: finish chain-A reservation/member-failover/model-recovery work; incorporate worker corrections; include event-loop if ready by its cutoff; complete final gates/captures and cleanup. Live provider tests and broad native terminal/screen-reader certification are outside this offline RC assignment. No release publication was performed.
 
-The final-union serial CI run found the Grill deadline test reporting zero timeout-labelled passes instead of one. Generic lease recovery could clear an expired started attempt before the owning Grill driver recorded its cause. Lease recovery now stores the timeout cause first for expired started Grill work. The existing regression deterministically runs generic recovery in the same transaction as backdating the deadline; its original exact timeout count, retries, late-answer rejection, final state and accounting assertions remain intact. The regression and all 16 Grill workflows plus five store attempt-recovery tests passed.
-
-The failed serial attempt was stopped for this correction after 1,078 passes; its summary counts two failures, including the test interrupted by the stop. The actual assertion failure and interrupted run remain under `validation/grill-race-before-fix/`. The pre-correction passing Cargo gate and script checks are retained under `validation/before-grill-recovery/`. Final verification is repeated on the correction before captures.
-
-
-## Remaining release merges
-
-New steering received at 07:59 UTC on 2026-12-02 replaces the earlier optional-skip decision: finish the current corrected Cargo gate and script checks, push that result, then merge polish-D immediately with focused checks. Event-loop, polish-E and the README flare branch follow in that order; v0.9 help-everywhere is excluded. Event-loop/polish-E have a 09:29 UTC cutoff. The final full gate, serial CI command, scenario walk and guided captures follow the resulting union once. Any snapshot conflict is resolved by regeneration and diff review, never by hand-merging golden files. Earlier optional decisions remain historical evidence of the previous merge condition.
-
-The corrected pre-polish full gate and all four script/shell checks completed with exit 0 on `2ad6324d`. Raw Cargo totals remain 2,842/0/15, representing 2,840 distinct tests. The strengthened Grill race test passed in that sweep.
-
-Polish-D merged without conflicts at `2a81bafc`, pinning its updated head `56bc8c06`. The 16 focused TUI suites passed 207 tests, including the RC recovery tests and final sanitization boundary. Snapshot regeneration produced no differences; no golden file was hand-merged. CLI PTY, protocol saved-followup and core export checks also passed (see `validation/polish-d-followups.log`).
-
-
-New steering adds chain-A and chain-B after run-08 failed to reach a saved PRD on either real-model tier. Both must be merged before the final gate. The 09:29 UTC cutoff now applies only to event-loop. Ready branches are merged as they land with focused checks and a push. While waiting, the RC binaries were retained outside Cargo output and `cargo clean` removed 19,090 files / 274.7 GiB with exit 0. Dev2 has no build running. The eventual final capture binaries will be rebuilt from the final union.
-
-The README layout branch merged at `c67b39db` (head `6b8118d1`). Its one conflict moved the guided/start-free sections; the reviewed layout is retained and all 13 newer semantic edits are reapplied, including readiness, upgrade and cause-repair details. Static release-claim checks passed. The capture helper now checks the current one-row expert key strip and records the labelled `? more` list. Its predicate accepts all six current expert golden screens; the final native walk remains pending.
-
-Polish-E merged at `2573b204`, pinning `1f85c55e`. Its only conflict was CHANGELOG; both polish entries remain below the corrected lead. Nine focused suites passed 118 tests with zero failures/ignored: reader, PRD/export/save contracts, polish-D compatibility, plan-chain recovery and untrusted rendering. Later worker corrections remain eligible before the final gate.
-
-Chain-B merged without Git conflicts at `a8928f63` (head `78441820`). Focused testing found one semantic collision with polish-E: `compact_report` shortened a path that Chain-B correctly required intact. A width-aware presentation helper now performs the shortening only while composing the transcript; full report locators remain unchanged. The exact-path assertion is preserved and adds width/filename checks. The corrected 12-suite focus passed 140/0/0, including judging cards, resume menus, footer truth, widgets, plan chains, deterministic repair and polish-E. The initial failing log is retained with exit 101.
-
-The early chain-A push merged at `2b6ab966` (head `5f285989`), with a changelog-only conflict retaining both chain entries. It repairs oversized tournament answers once and rejects exhausted oversized entries instead of publishing completed placeholders. Focused member/tournament/export/deadline and encoded-bound tests passed 80/0/0. Reservation/role-failover/model-recovery follow-up work is still pending; this early merge does not trigger the final gate.
-
-Chain-B update `fb0536a3` merged without conflicts at `22c485d8`. It exercises displayed hints, retains resume reminders across menu rebuilds and retires settled status rows. Nine affected suites passed 118/0/0, including unchanged path preservation and widget snapshots.
+unverified
