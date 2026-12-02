@@ -349,7 +349,32 @@ flowchart TD
 A peer-voted tournament, from the prompt to the follow-ups. Other modes change the middle steps; the commit, spend and notify rhythm stays the same.
 
 <details>
-<summary><b>🎞️ Show the life of a contest</b></summary>
+<summary><b>🎞️ Show the contest in eight steps</b></summary>
+
+```mermaid
+flowchart TB
+    p1["1 🧑 Prompt<br/>cost preview, confirm"] --> p2["2 🔒 Commit<br/>work saved, spend reserved"]
+    p2 --> p3["3 🤖 Fan out<br/>every entrant answers"]
+    p3 --> p4["4 🙈 Blind ballots<br/>scores and critiques"]
+    p4 --> p5["5 ✂️ Eliminate<br/>the lowest goes out"]
+    p5 --> p6["6 ✍️ Revise<br/>from the critiques"]
+    p6 -->|"next round"| p4
+    p6 --> p7["7 🏆 Champion<br/>result saved"]
+    p7 --> p8["8 🎯 Now what?<br/>💣 🚢 💁 📋"]
+    classDef a fill:#4c5bd4,stroke:#2f3a9a,color:#fff
+    classDef b fill:#7a4fd0,stroke:#4d2f96,color:#fff
+    classDef c fill:#2f8f6b,stroke:#1d6148,color:#fff
+    class p1,p8 a
+    class p2,p3,p4,p5,p6 b
+    class p7 c
+```
+
+🔍 [Open this diagram full size](https://mermaid.live/view#base64:eyJjb2RlIjogImZsb3djaGFydCBUQlxuICAgIHAxW1wiMSBcdWQ4M2VcdWRkZDEgUHJvbXB0PGJyLz5jb3N0IHByZXZpZXcsIGNvbmZpcm1cIl0gLS0-IHAyW1wiMiBcdWQ4M2RcdWRkMTIgQ29tbWl0PGJyLz53b3JrIHNhdmVkLCBzcGVuZCByZXNlcnZlZFwiXVxuICAgIHAyIC0tPiBwM1tcIjMgXHVkODNlXHVkZDE2IEZhbiBvdXQ8YnIvPmV2ZXJ5IGVudHJhbnQgYW5zd2Vyc1wiXVxuICAgIHAzIC0tPiBwNFtcIjQgXHVkODNkXHVkZTQ4IEJsaW5kIGJhbGxvdHM8YnIvPnNjb3JlcyBhbmQgY3JpdGlxdWVzXCJdXG4gICAgcDQgLS0-IHA1W1wiNSBcdTI3MDJcdWZlMGYgRWxpbWluYXRlPGJyLz50aGUgbG93ZXN0IGdvZXMgb3V0XCJdXG4gICAgcDUgLS0-IHA2W1wiNiBcdTI3MGRcdWZlMGYgUmV2aXNlPGJyLz5mcm9tIHRoZSBjcml0aXF1ZXNcIl1cbiAgICBwNiAtLT58XCJuZXh0IHJvdW5kXCJ8IHA0XG4gICAgcDYgLS0-IHA3W1wiNyBcdWQ4M2NcdWRmYzYgQ2hhbXBpb248YnIvPnJlc3VsdCBzYXZlZFwiXVxuICAgIHA3IC0tPiBwOFtcIjggXHVkODNjXHVkZmFmIE5vdyB3aGF0Pzxici8-XHVkODNkXHVkY2EzIFx1ZDgzZFx1ZGVhMiBcdWQ4M2RcdWRjODEgXHVkODNkXHVkY2NiXCJdXG4gICAgY2xhc3NEZWYgYSBmaWxsOiM0YzViZDQsc3Ryb2tlOiMyZjNhOWEsY29sb3I6I2ZmZlxuICAgIGNsYXNzRGVmIGIgZmlsbDojN2E0ZmQwLHN0cm9rZTojNGQyZjk2LGNvbG9yOiNmZmZcbiAgICBjbGFzc0RlZiBjIGZpbGw6IzJmOGY2YixzdHJva2U6IzFkNjE0OCxjb2xvcjojZmZmXG4gICAgY2xhc3MgcDEscDggYVxuICAgIGNsYXNzIHAyLHAzLHA0LHA1LHA2IGJcbiAgICBjbGFzcyBwNyBjIiwgIm1lcm1haWQiOiAie1widGhlbWVcIjogXCJkYXJrXCJ9IiwgImF1dG9TeW5jIjogdHJ1ZSwgInVwZGF0ZURpYWdyYW0iOiB0cnVlfQ)
+
+</details>
+
+<details>
+<summary><b>🎞️ Show the life of a contest as a sequence</b></summary>
 
 ```mermaid
 sequenceDiagram
