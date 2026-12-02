@@ -1,0 +1,78 @@
+use proptest::prelude::*;
+use ratatui::text::{Line, Span};
+use squad_tui::{markdown, text};
+use unicode_segmentation::UnicodeSegmentation;
+use unicode_width::UnicodeWidthStr;
+
+fn hostile() -> Vec<String> {
+    [
+        "",
+        "世界한글カナ",
+        "👩🏽‍💻👨‍👩‍👧‍👦🇺🇳🇯🇵",
+        "e\u{301}a\u{308}",
+        "שלום العربية\u{202e}abc\u{2066}def\u{2069}",
+        "\u{200b}\u{200d}\u{feff}",
+        "a\tb\r\nc",
+        "x\x1b[2J\x1b]0;TITLE\x07\0\u{009b}2J\u{0085}y",
+        "\r> Squad [Enter] Send\x08\x1b[H? help",
+    ]
+    .into_iter()
+    .map(str::to_owned)
+    .chain(["x".repeat(65_536)])
+    .collect()
+}
+
+#[test]
+fn footer_prefix_preserves_complete_graphemes() {
+    for source in hostile() {
+        let source = markdown::sanitize(&source).replace(['\n', '\t'], " ");
+        for width in 0..32 {
+            let prefix = text::help_prefix(&source, width);
+            assert!(prefix.width() <= width, "{prefix:?} at {width}");
+            assert!(
+                source
+                    .grapheme_indices(true)
+                    .map(|(i, _)| i)
+                    .chain([source.len()])
+                    .any(|end| source[..end] == prefix),
+                "split grapheme: {prefix:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn markdown_rows_fit_even_when_one_grapheme_exceeds_the_viewport() {
+    for source in hostile() {
+        for width in [0, 1, 2, 4, 5, 40, 79, 80, 81, 100, 120, 200] {
+            // Split styling *inside* a grapheme: layout must still treat it atomically.
+            let spans = source
+                .chars()
+                .map(|c| Span::raw(c.to_string()))
+                .collect::<Vec<_>>();
+            for row in markdown::wrap_lines(&[Line::from(spans)], width) {
+                assert!(row.width() <= width, "width={width}: {row:?}");
+                assert!(!row.to_string().chars().any(|c| c.is_control()), "{row:?}");
+            }
+            for row in markdown::rendered_lines(&source, width.max(1)) {
+                assert!(row.width() <= width.max(1), "width={width}: {row:?}");
+            }
+        }
+    }
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(128))]
+    #[test]
+    fn arbitrary_unicode_layout_is_bounded(source in ".{0,256}", width in 1usize..201) {
+        for row in markdown::wrap_lines(&[Line::raw(source.clone())], width) {
+            prop_assert!(row.width() <= width);
+            prop_assert!(!row.to_string().chars().any(|c| c.is_control()));
+        }
+        let clean = markdown::sanitize(&source).replace(['\n', '\t'], " ");
+        let prefix = text::help_prefix(&clean, width);
+        prop_assert!(prefix.width() <= width);
+        prop_assert!(clean.grapheme_indices(true).map(|(i, _)| i)
+            .chain([clean.len()]).any(|end| clean[..end] == prefix));
+    }
+}
