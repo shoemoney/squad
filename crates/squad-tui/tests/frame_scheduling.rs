@@ -1,0 +1,265 @@
+//! Exercise the production loop with a real ANSI backend and a counted writer.
+use crossterm::event::{Event, KeyCode, KeyEvent, KeyModifiers};
+use ratatui::{Terminal, TerminalOptions, Viewport, layout::Rect};
+use squad_tui::{app::App, event_loop, fx::TerminalCaps, session::FakeRoom};
+use std::{
+    io::{self, Write},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicUsize, Ordering},
+    },
+    time::Duration,
+};
+use tokio::sync::mpsc;
+
+#[derive(Clone, Default)]
+struct Output {
+    bytes: Arc<AtomicUsize>,
+    flushes: Arc<AtomicUsize>,
+    data: Arc<Mutex<Vec<u8>>>,
+}
+impl Write for Output {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        self.bytes.fetch_add(bytes.len(), Ordering::SeqCst);
+        self.data.lock().unwrap().extend_from_slice(bytes);
+        Ok(bytes.len())
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        self.flushes.fetch_add(1, Ordering::SeqCst);
+        Ok(())
+    }
+}
+async fn painted(output: &Output, count: usize) {
+    tokio::time::timeout(Duration::from_secs(2), async {
+        while output.flushes.load(Ordering::SeqCst) < count {
+            tokio::time::sleep(Duration::from_millis(1)).await;
+        }
+    })
+    .await
+    .expect("loop did not paint");
+}
+fn quiet() -> App {
+    let mut app = App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+    app.composed.started = true;
+    // Hide the welcome tip by editing, without disabling the user's tip policy.
+    app.handle(Event::Paste("draft".into()), Duration::ZERO);
+    // Real rooms retain this error mailbox even when no error occurs.
+    app.storage_errors = Some(Arc::new(Mutex::new(None)));
+    app
+}
+async fn drive(app: &mut App, output: Output, rx: &mut mpsc::Receiver<io::Result<Event>>) {
+    let mut terminal = Terminal::with_options(
+        squad_tui::terminal::FrameBackend::new(output),
+        TerminalOptions {
+            viewport: Viewport::Fixed(Rect::new(0, 0, 80, 24)),
+        },
+    )
+    .unwrap();
+    tokio::time::timeout(
+        Duration::from_secs(15),
+        event_loop::run_with_clipboard(
+            app,
+            Arc::new(FakeRoom::new()),
+            &mut terminal,
+            rx,
+            &mut Vec::new(),
+        ),
+    )
+    .await
+    .expect("loop did not stop")
+    .unwrap();
+}
+
+#[tokio::test]
+async fn quiet_room_neither_draws_nor_writes_across_maintenance_and_tip_deadlines() {
+    let mut app = quiet();
+    let output = Output::default();
+    let observed = output.clone();
+    let (tx, mut rx) = mpsc::channel(16);
+    let producer = tokio::spawn(async move {
+        painted(&observed, 1).await;
+        let bytes = observed.bytes.load(Ordering::SeqCst);
+        tokio::time::sleep(Duration::from_secs(10)).await;
+        assert_eq!(observed.flushes.load(Ordering::SeqCst), 1, "idle draw");
+        assert_eq!(observed.bytes.load(Ordering::SeqCst), bytes, "idle write");
+        drop(tx);
+    });
+    drive(&mut app, output, &mut rx).await;
+    producer.await.unwrap();
+    assert_eq!(app.draws, 1);
+}
+
+#[tokio::test]
+async fn one_key_and_a_queued_input_burst_each_paint_once() {
+    let mut app = quiet();
+    let output = Output::default();
+    let observed = output.clone();
+    let (tx, mut rx) = mpsc::channel(64);
+    let producer = tokio::spawn(async move {
+        painted(&observed, 1).await;
+        let key = Event::Key(KeyEvent::new(KeyCode::Char('x'), KeyModifiers::NONE));
+        tx.send(Ok(key.clone())).await.unwrap();
+        painted(&observed, 2).await;
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        assert_eq!(observed.flushes.load(Ordering::SeqCst), 2);
+        for _ in 0..20 {
+            tx.try_send(Ok(key.clone())).unwrap();
+        }
+        painted(&observed, 3).await;
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        assert_eq!(observed.flushes.load(Ordering::SeqCst), 3);
+        drop(tx);
+    });
+    drive(&mut app, output, &mut rx).await;
+    producer.await.unwrap();
+    assert_eq!(app.draws, 3);
+    assert_eq!(app.input.text(), format!("draft{}", "x".repeat(21)));
+}
+
+#[tokio::test]
+async fn queued_resizes_paint_once() {
+    let mut app = quiet();
+    let output = Output::default();
+    let observed = output.clone();
+    let (tx, mut rx) = mpsc::channel(16);
+    let producer = tokio::spawn(async move {
+        painted(&observed, 1).await;
+        for (width, height) in [(140, 42), (90, 30), (80, 24)] {
+            tx.try_send(Ok(Event::Resize(width, height))).unwrap();
+        }
+        painted(&observed, 2).await;
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        assert_eq!(observed.flushes.load(Ordering::SeqCst), 2);
+        drop(tx);
+    });
+    drive(&mut app, output, &mut rx).await;
+    producer.await.unwrap();
+    assert_eq!(app.draws, 2);
+}
+
+#[test]
+fn hidden_tips_do_not_schedule_or_dirty_a_frame() {
+    let mut app = quiet();
+    app.storage_errors = None;
+    app.dirty = false;
+    app.expire(Duration::from_secs(9));
+    assert!(!app.dirty);
+    assert_eq!(app.ui_deadline(), None);
+}
+
+#[test]
+fn held_stream_caret_is_identical_without_an_animation_timer() {
+    use ratatui::backend::TestBackend;
+    use squad_protocol::{Actor, MessageId, Nick};
+    use squad_tui::ui;
+    let mut app = quiet();
+    app.fx.set_level(squad_tui::fx::FxLevel::Full);
+    let id = MessageId::new();
+    app.session.transcript.complete(
+        id,
+        Actor::Member(Nick::new("member0").unwrap()),
+        1,
+        "partial answer".into(),
+    );
+    app.session.transcript.cards.get_mut(&id).unwrap().complete = false;
+    app.session.transcript.pending_delta(id, false, false);
+    assert!(app.session.transcript.streaming());
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|f| ui::render(&mut app, f, Duration::ZERO))
+        .unwrap();
+    let first = terminal.backend().buffer().clone();
+    assert_eq!(
+        app.fx.next_wake(),
+        None,
+        "a static caret needs no frame clock"
+    );
+    terminal
+        .draw(|f| ui::render(&mut app, f, Duration::from_secs(9)))
+        .unwrap();
+    assert_eq!(&first, terminal.backend().buffer());
+}
+
+#[test]
+fn a_static_pick_does_not_arm_a_periodic_timer() {
+    use squad_tui::fx::{FxContext, FxManager, ManualClock};
+    let caps = TerminalCaps::resolve(|_| None, true, (80, 24).into()).unwrap();
+    let mut manager = FxManager::new(ManualClock::default(), caps);
+    manager.pre(&mut FxContext {
+        pending_pick: true,
+        ..Default::default()
+    });
+    assert_eq!(manager.next_wake(), None);
+}
+
+#[test]
+fn queued_backend_preserves_every_ansi_byte_and_flushes_once_through_resize() {
+    use ratatui::backend::CrosstermBackend;
+    use squad_tui::{terminal::FrameBackend, ui};
+    let stock_output = Output::default();
+    let frame_output = Output::default();
+    let options = TerminalOptions {
+        viewport: Viewport::Fixed(Rect::new(0, 0, 80, 24)),
+    };
+    let mut stock =
+        Terminal::with_options(CrosstermBackend::new(stock_output.clone()), options.clone())
+            .unwrap();
+    let mut batched =
+        Terminal::with_options(FrameBackend::new(frame_output.clone()), options).unwrap();
+    let mut stock_app = quiet();
+    let mut batched_app = quiet();
+    for (index, (width, height)) in [(80, 24), (140, 42), (80, 24)].into_iter().enumerate() {
+        if index > 0 {
+            stock.resize(Rect::new(0, 0, width, height)).unwrap();
+            batched.resize(Rect::new(0, 0, width, height)).unwrap();
+            stock_app.handle(Event::Resize(width, height), Duration::ZERO);
+            batched_app.handle(Event::Resize(width, height), Duration::ZERO);
+        }
+        stock
+            .draw(|f| ui::render(&mut stock_app, f, Duration::ZERO))
+            .unwrap();
+        batched
+            .draw(|f| ui::render(&mut batched_app, f, Duration::ZERO))
+            .unwrap();
+        assert_eq!(
+            *stock_output.data.lock().unwrap(),
+            *frame_output.data.lock().unwrap()
+        );
+        assert_eq!(frame_output.flushes.load(Ordering::SeqCst), index + 1);
+    }
+}
+
+#[test]
+#[ignore = "33ms release-only resize budget; run with --release --ignored --nocapture"]
+fn fixture_room_resize_finishes_within_33ms() {
+    use ratatui::backend::TestBackend;
+    use squad_protocol::{Actor, MessageId, Nick};
+    use squad_tui::ui;
+    let mut app = quiet();
+    for _ in 0..6 {
+        app.session.transcript.complete(
+            MessageId::new(),
+            Actor::Member(Nick::new("member0").unwrap()),
+            1,
+            "**Evidence** with Unicode 世界, `inline code`, a list and a quote.\n\n- an item that wraps across the narrow terminal\n\n> a source\n\n".repeat(16),
+        );
+    }
+    let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+    terminal
+        .draw(|f| ui::render(&mut app, f, Duration::ZERO))
+        .unwrap();
+    for (width, height) in [(140, 42), (80, 24)] {
+        let started = std::time::Instant::now();
+        terminal.backend_mut().resize(width, height);
+        app.handle(Event::Resize(width, height), app.now());
+        terminal
+            .draw(|f| ui::render(&mut app, f, Duration::ZERO))
+            .unwrap();
+        let elapsed = started.elapsed();
+        println!("resize {width}x{height}: {elapsed:?}");
+        assert!(
+            elapsed < Duration::from_millis(33),
+            "resize took {elapsed:?}"
+        );
+    }
+}

@@ -1,0 +1,214 @@
+warning: `package.homepage` is redundant with `package.repository`
+  --> crates/squad-cli/Cargo.toml:10:12
+   |
+ 7 | repository.workspace = true
+   | ----------
+...
+10 | homepage = "https://github.com/shoemoney/squad"
+   |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: `cargo::redundant_homepage` is set to `warn` by default
+help: consider removing `package.homepage`
+warning: `squad-cli` (manifest) generated 1 warning
+   Compiling squad-tui v0.8.0 (/Users/shoemoney/.t3/worktrees/Squad/perf-v0.8.0-event-loop-b4045c63d0c94936/crates/squad-tui)
+    Finished `release` profile [optimized] target(s) in 4.82s
+     Running unittests src/lib.rs (/Users/shoemoney/squad-targets/perf-event-loop/release/build/squad-tui/4c77c297c9f0d530/out/squad_tui-4c77c297c9f0d530)
+
+running 29 tests
+test event_loop::tests::input_bypasses_pacing_but_idle_input_cannot_arm_a_frame ... ok
+test fx::level::tests::values_and_invalid_input ... ok
+test terminal::frame_output_tests::small_backend_writes_are_batched_into_one_frame_flush ... ok
+test terminal::frame_output_tests::an_involuntary_exit_discards_the_buffered_frame ... ok
+test ui::free_header_tests::a_long_list_is_summarised_and_never_cut_mid_word ... ok
+test ui::free_header_tests::a_tiny_width_still_ends_on_a_whole_word ... ok
+test ui::mixed_header_tests::paid_names_lead_and_free_is_counted ... ok
+test ui::free_header_tests::every_name_is_listed_when_the_header_fits ... ok
+test ui::mixed_header_tests::a_narrow_header_keeps_whole_names_then_counts ... ok
+test widgets::banner::flow_tests::a_word_wider_than_the_line_is_still_split_rather_than_dropped ... ok
+test widgets::banner::flow_tests::a_model_id_moves_to_the_next_line_whole ... ok
+test ui_fx::tests::verdict_counts_only_score_cells_then_accents_winner ... ok
+test widgets::verdict::label_style_tests::dark_labels_keep_their_weight_and_readable_muted_colour ... ok
+test ui_fx::tests::clipped_entrances_preserve_prepared_glyphs_and_neighbors ... ok
+test save::peer::tests::updates_to_one_attempt_are_counted_once ... ok
+test widgets::verdict::label_style_tests::light_quiet_text_is_a_real_grey_or_slanted_never_dim ... ok
+test widgets::verdict::label_style_tests::light_labels_are_bold_except_in_the_sixteen_colour_tier ... ok
+test event_loop::tests::ready_frame_does_not_wait_for_timer_resolution ... ok
+test widgets::transcript::anchor_tests::lightweight_anchor_rows_match_source_layout_for_unicode_tabs_and_controls ... ok
+test ui::waiting_tests::nine_members_retain_fourteen_transcript_rows_with_recovery_and_waits ... ok
+test event_loop::tests::no_hint_when_the_terminal_answered_or_was_never_asked ... ok
+test event_loop::tests::a_silent_terminal_gets_a_theme_hint_once_the_grace_period_passes ... ok
+
+running 1 test
+test startup::tests::free_slug_has_no_tier_until_resolved_and_request_fee_is_paid ... ok
+test startup::tests::startup_screen_draws_in_any_size_and_marks_free_and_failed_seats ... ok
+test terminal::restoration_completion_tests::process_exit_waits_for_the_competing_restoration_to_finish ... ok
+test event_loop::tests::completed_debate_preserves_queued_result_reveal ... ok
+test startup::tests::startup_checklist ... ok
+test widgets::transcript::layout_eviction_tests::old_layouts_rebuild_identically_and_stay_bounded ... ok
+test terminal::shutdown_recheck::error_shutdown_deadline_survives_terminal_restoration ... ok
+
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.04s
+
+     Running tests/event_loop_shell.rs (/Users/shoemoney/squad-targets/perf-event-loop/release/build/squad-tui/5499573a1c2c11d3/out/event_loop_shell-5499573a1c2c11d3)
+
+running 11 tests
+test ordinary_input_error_child ... ignored, subprocess for ordinary_input_error_is_reported_by_run
+test review_room_error_child ... ignored, child for review_each_room_error_returns_its_message
+test frame_scheduler_caps_every_source_and_disarms_idle ... ok
+test ready_input_precedes_initial_draw ... ok
+
+running 1 test
+test ordinary_input_error_child ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.00s
+
+test ordinary_input_error_is_reported_by_run ... ok
+test feed_lag_recovers_authoritative_state_without_losing_draft ... ok
+test review_each_room_error_returns_its_message ... ok
+test working_indicator_observes_replies_through_the_real_event_loop ... ok
+test sustained_feed_draws_between_bounded_batches_and_quit_stays_responsive ... ok
+test idle_room_draws_once_and_stays_disarmed_for_five_seconds ... ok
+test effects_finish_then_idle_timer_stays_disarmed ... ok
+
+test result: ok. 9 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 5.31s
+
+     Running tests/frame_scheduling.rs (/Users/shoemoney/squad-targets/perf-event-loop/release/build/squad-tui/eb4fc7ab41273418/out/frame_scheduling-eb4fc7ab41273418)
+
+running 8 tests
+test fixture_room_resize_finishes_within_33ms ... ignored, 33ms release-only resize budget; run with --release --ignored --nocapture
+test a_static_pick_does_not_arm_a_periodic_timer ... ok
+test hidden_tips_do_not_schedule_or_dirty_a_frame ... ok
+test held_stream_caret_is_identical_without_an_animation_timer ... ok
+test queued_backend_preserves_every_ansi_byte_and_flushes_once_through_resize ... ok
+test queued_resizes_paint_once ... ok
+test one_key_and_a_queued_input_burst_each_paint_once ... ok
+test quiet_room_neither_draws_nor_writes_across_maintenance_and_tip_deadlines ... ok
+
+test result: ok. 7 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 10.01s
+
+     Running tests/fx_invariants.rs (/Users/shoemoney/squad-targets/perf-event-loop/release/build/squad-tui/9a7d8b7f2ad24978/out/fx_invariants-9a7d8b7f2ad24978)
+
+running 29 tests
+test stale_boundary_and_future_time_are_guarded ... ok
+test accepted_cues_are_available_for_catalogue_dispatch_once ... ok
+test keys_replace_without_a_jump_or_stack ... ok
+test blank_cell_pass_never_paints_text_or_protected_blanks ... ok
+test destructive_shader_is_clipped_and_finishes_to_static ... ok
+test color_only_allowlist_cannot_change_glyphs_or_modifiers ... ok
+test queue_drops_oldest_and_retains_order ... ok
+test protected_rect_keeps_glyphs_styles_and_wide_cell_metadata ... ok
+test report_cues_replace_and_collapse_by_contest ... ok
+test finished_frame_and_following_frame_equal_static_render ... ok
+test off_and_resize_settle_without_losing_static_content ... ok
+test duplicate_event_has_no_second_entrance ... ok
+test same_artifact_under_a_new_event_does_not_restart_and_new_artifact_replaces ... ok
+test pass_allocation_is_clipped_to_viewport_even_for_large_registered_rect ... ok
+test cap_evicts_oldest_nonhero_and_preserves_heroes ... ok
+test idle_halts_streams_and_periodic_have_distinct_cadences ... ok
+test all_hero_cap_cannot_be_exceeded ... ok
+test stochastic_adapter_is_seeded_from_cue_identity ... ok
+test catalogue_scratch_is_bounded_by_viewport_and_candidate_keys_follow_pending_state ... ok
+test third_party_passes_cannot_bypass_color_tiers ... ok
+test thousand_replayed_events_create_zero_effects ... ok
+test governor_snap_and_unsynchronized_output_disable_passes ... ok
+test fractional_frame_ticks_do_not_accumulate_shader_time_drift ... ok
+test protected_glyphs_survive_any_sample ... ok
+test whole_catalogue_replay_duplicates_drops_and_resize ... ok
+test arbitrary_catalogue_sequence_finishes_like_off ... ok
+test reel_covers_every_scene_at_wide_and_narrow_sizes_with_honest_totals ... ok
+test arbitrary_cue_sequence_finishes_like_off ... ok
+test entire_catalogue_settles_to_off_and_protects_partial_committed_reports ... ok
+
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests/render_budget.rs (/Users/shoemoney/squad-targets/perf-event-loop/release/build/squad-tui/8843301019bab06e/out/render_budget-8843301019bab06e)
+
+running 3 tests
+test full_effects_run_through_the_post_render_hook_and_settle_to_the_static_layout ... ok
+test a_frame_stays_inside_the_terminal_and_redraws_are_deterministic_at_every_size ... ok
+test effects_off_layout_is_static_and_the_post_hook_is_inert ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/typeahead.rs (/Users/shoemoney/squad-targets/perf-event-loop/release/build/squad-tui/00db046d354d9b5f/out/typeahead-00db046d354d9b5f)
+
+running 22 tests
+test nancy_spellings_explain_the_mode_in_the_listing ... ok
+test all_and_follow_on_menus_respect_recipient_and_slash_syntax ... ok
+test ranking_is_prefix_then_substring_then_subsequence_and_stable ... ok
+test judge_is_offered_for_debate_or_standalone_quoted_requests ... ok
+test starter_menu_filters_while_typing_and_next_tokens_avoid_duplicate_modes ... ok
+test enter_submits_a_fully_typed_command_with_suggestions_open ... ok
+test history_and_selection_navigation_bypass_popup ... ok
+test parse_error_keeps_text ... ok
+test repeated_tab_never_inserts_a_tab_and_protected_text_stays_literal ... ok
+test working_indicator_lasts_until_first_reply_and_rejection_restores_text ... ok
+test enter_accepts_after_arrow_selection ... ok
+test slash_registry_entries_are_recognized_by_the_real_parser ... ok
+test enter_accepts_after_tab_selection ... ok
+test enter_with_unchanged_token_submits_instead_of_accepting ... ok
+test acceptance_replaces_utf8_token_preserves_suffix_and_never_sends ... ok
+test popup_keys_preserve_editor_and_global_bindings ... ok
+test descriptions_use_resolved_models_and_parser_command_hints ... ok
+test submit_clears_input_keeps_history_and_shows_working ... ok
+test cap_rejection_restores_text_and_shows_the_exact_reason ... ok
+test empty_partial_and_next_token_tab_menus ... ok
+test tips_parse_rotate_hide_and_respect_narrow_and_no_colour ... ok
+test automatic_open_and_each_bare_trigger_tab_and_reopen_list_everything ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/ui_composed.rs (/Users/shoemoney/squad-targets/perf-event-loop/release/build/squad-tui/5b8e710d3a8c68c4/out/ui_composed-5b8e710d3a8c68c4)
+
+running 3 tests
+test startup_identities_and_focused_details_are_available_before_replies ... ok
+test duplicate_finals_replay_and_inline_turns ... ok
+test composed_screens ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+     Running tests/ux_r4_terminal.rs (/Users/shoemoney/squad-targets/perf-event-loop/release/build/squad-tui/a69f4a5d9af59169/out/ux_r4_terminal-a69f4a5d9af59169)
+
+running 39 tests
+test composer_history::editing_a_recalled_entry_keeps_the_recall_and_its_draft ... ok
+test terminal_restoration::pty_panic_child ... ignored, PTY child, driven by the terminal_restoration tests
+test terminal_restoration::pty_room_child ... ignored, PTY child, driven by the terminal_restoration tests
+test terminal_restoration::pty_startup_child ... ignored, PTY child, driven by the terminal_restoration tests
+test terminal_restoration::pty_startup_child_without_a_runtime ... ignored, PTY child, driven by the terminal_restoration tests
+test split_background_reply::the_late_tail_of_a_split_reply_never_reaches_the_composer ... ok
+test split_background_reply::a_users_own_alt_bracket_then_typing_is_still_replayed_intact ... ok
+test split_background_reply::nothing_is_discarded_forever ... ok
+test split_background_reply::an_st_terminated_tail_is_discarded_too ... ok
+test split_background_reply::a_character_that_cannot_be_part_of_the_reply_ends_the_discarding_and_is_the_users ... ok
+test composer_history::clearing_a_recalled_entry_ends_the_recall ... ok
+test a_failed_write_says_the_copy_did_not_happen ... ok
+test local_clipboard::over_ssh_the_clipboard_is_the_other_machines_so_osc52_is_used ... ok
+test start_here_is_as_tall_as_its_content ... ok
+test ansi16_dark_never_emits_plain_blue_foreground ... ok
+test the_preflight_panel_is_the_only_place_that_asks_for_y_or_n ... ok
+test too_small_screen_is_one_centred_sentence ... ok
+test dark_and_mono_frames_keep_faint_for_quiet_text ... ok
+test local_clipboard::macos_uses_pbcopy ... ok
+test light_frames_carry_no_faint_text_and_quiet_text_is_a_real_grey ... ok
+test local_clipboard::linux_prefers_wayland_then_xclip_then_xsel ... ok
+test panels_share_one_rounded_quiet_frame_in_every_theme ... ok
+test the_focused_pane_is_marked_in_every_theme ... ok
+test local_clipboard::a_temporarily_busy_executable_starts_when_its_writer_closes ... ok
+test a_signal_ends_the_loop_through_the_normal_quit_and_is_reported ... ok
+test local_clipboard::the_text_reaches_the_tool_on_stdin_and_success_means_exit_zero ... ok
+test local_clipboard::a_failing_or_missing_tool_is_reported_not_called_copied ... ok
+test local_clipboard::a_tool_that_hangs_is_given_up_on_and_never_blocks_for_long ... ok
+test a_split_background_reply_leaves_the_composer_empty ... ok
+test a_copy_request_is_written_to_the_terminal ... ok
+test copy_through_the_loop::a_failing_tool_falls_back_to_osc52_and_says_so ... ok
+test copy_through_the_loop::a_working_tool_gets_the_text_and_the_notice_says_copied ... ok
+test terminal_restoration::a_panic_restores_the_terminal_before_its_message_is_printed ... ok
+test terminal_restoration::sighup_restores_the_terminal_and_exits_129 ... ok
+test terminal_restoration::sigint_restores_the_terminal_and_exits_130 ... ok
+test terminal_restoration::sigterm_restores_the_terminal_and_exits_143 ... ok
+test terminal_restoration::sigquit_restores_the_terminal_and_exits_131 ... ok
+test terminal_restoration::a_signal_before_the_event_loop_starts_still_restores_the_terminal ... ok
+test terminal_restoration::a_signal_during_the_startup_screen_restores_the_terminal_with_no_runtime_yet ... ok
+
+test result: ok. 35 passed; 0 failed; 4 ignored; 0 measured; 0 filtered out; finished in 3.12s
+

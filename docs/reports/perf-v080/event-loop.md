@@ -5,7 +5,7 @@ Baseline source: `b99d6bdd`, `perf/v0.8.0-event-loop`, from
 no services stopped. Release build, eight build jobs, dedicated
 `$HOME/squad-targets/perf-event-loop`. No live providers or credential files.
 
-## Baseline (first completed run; repeated series in progress)
+## Initial baseline (first run, committed before production changes)
 
 | Measure | Before |
 |---|---:|
@@ -67,8 +67,12 @@ ratatui-crossterm **0.1.2**. All five owner-supplied sources were opened.
   `CellDiffOption` and `apply_buffer` already exist in the locked sources.
   There is no missing upgrade to apply. The highlighted layout-cache change is
   about **no_std** support, not a new cache this std application needs to add.
-  `Terminal::draw` already finishes with one backend flush; calling a second
-  flush or manually diffing would add work.
+  `Terminal::draw` finishes with one explicit backend flush. Inspection and the
+  counted-writer tests found that the locked Crossterm backend also flushes
+  inside cursor visibility and cursor-position operations (`execute!`), making
+  **three writer flushes per ordinary frame**. A small backend adapter queues
+  those operations and resize clears, preserving the ANSI bytes and committing
+  everything at the final backend flush. Manually diffing would add work.
 - [Discussion 579](https://github.com/ratatui/ratatui/discussions/579): terminal
   writes and widget allocations are useful profiling leads, not proof of this
   application's bottleneck. The discussion also corrects a misleading example
@@ -115,6 +119,42 @@ alone.
 
 ## Validation and cleanup
 
-Baseline recorded before production changes. Focused scheduling/byte-count tests,
-after measurements, full workspace gate, final head and disk reclamation follow
-in subsequent commits. No snapshots have been accepted or updated.
+Baseline recorded before production changes; the complete five-run series is
+`baseline.log`. Focused release tests passed: 137 outer tests, with seven
+pre-existing/manual ignored tests (the new resize threshold was then run
+explicitly and passed). Logs are `focused.log` and `resize-budget.log`.
+The six-reply release resize budget measured 0.882 ms out and 0.650 ms back,
+both below the unchanged 33 ms threshold.
+
+The first counted-backend run failed because stock Crossterm flushes three
+times per frame. The adapter resolves that behavior; the tests retain their
+one-flush expectations. The adapter's emitted bytes match stock Crossterm
+exactly through normal draw and the resize round trip. No snapshots have been
+accepted or updated. After measurements, full workspace gate, final head and
+disk reclamation follow in subsequent commits.
+
+## Implementation
+
+- UI maintenance deadlines wake the reducer without unconditionally drawing.
+  Storage polls only paint an actual error/change. Provider clocks retain their
+  one-second cadence. Animation deadlines remain absolute across other wakes.
+- Welcome tips keep their eight-second rotation while visible, and stop arming
+  timers behind an existing transcript, a draft, a guided screen, completion,
+  search or an undersized terminal. No authored tip or rendering is changed.
+- The actual stream caret/tail is time invariant between deltas. It no longer
+  arms the generic continuous-stream animation timer. Static pending picks no
+  longer arm a periodic timer; registered candidate effects still animate.
+- Input and resize bursts coalesce before rendering; an input batch is bounded
+  at 256 events so a due frame cannot starve. Resize keeps the existing one
+  layout/render path; no transcript or Markdown algorithm is changed.
+- `FrameBackend` queues cursor/clear operations; `TerminalOutput` reuses a byte
+  buffer and commits under stdout's lock once per frame, retaining exit-signal
+  suppression. Native clipboard/capability control sequences remain explicit
+  terminal operations outside frame painting.
+- Idle input and independent hangup fallback polls use 250 ms rather than
+  30 ms. Input and OS signals still wake immediately. Obsolete guards' signal
+  watcher threads exit after restoration; the existing hard exit deadlines
+  remain. Panic, clipboard, signal and startup-restoration tests passed.
+
+Compiler: rustc 1.100.1, Darwin 27.2.0 arm64. Baseline executable SHA-256:
+`9fb4cf3c21e0b8ccfe6d937d58b1e82a3dd94235a362a814d3daad5355852534`.

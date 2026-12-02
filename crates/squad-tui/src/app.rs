@@ -1215,7 +1215,7 @@ impl App {
             }
             self.help = Some(help);
         }
-        if self.tips_enabled && self.tip_epoch != now.as_secs() / 8 {
+        if self.tips_visible() && self.tip_epoch != now.as_secs() / 8 {
             self.tip_epoch = now.as_secs() / 8;
             self.dirty = true;
         }
@@ -1240,7 +1240,7 @@ impl App {
                 .provider_wait_hint(squad_protocol::DateTime::from(std::time::SystemTime::now()))
                 .map(|_| Duration::from_secs(self.now().as_secs() + 1)),
             self.session.transcript.batch_deadline,
-            self.tips_enabled
+            self.tips_visible()
                 .then(|| Duration::from_secs((self.tip_epoch + 1) * 8)),
             self.terminal_replies
                 .deadline()
@@ -1249,6 +1249,19 @@ impl App {
         .into_iter()
         .flatten()
         .min()
+    }
+    /// The rotating tip belongs to the empty transcript's welcome panel. Keep
+    /// its eight-second cadence only while that panel can actually show it.
+    fn tips_visible(&self) -> bool {
+        self.tips_enabled
+            && self.guided_menus_enabled()
+            && self.viewport_size.width >= crate::layout::MIN_WIDTH
+            && self.viewport_size.height >= crate::layout::MIN_HEIGHT
+            && self.composed.transcript.is_empty()
+            && self.guided.screen.is_none()
+            && self.input.text().is_empty()
+            && !self.completion_open
+            && !self.search_open
     }
     /// Select a source-backed claim marker in the latest Trace projection.
     pub fn select_trace_claim(&mut self, marker: &str) -> bool {
@@ -2132,7 +2145,10 @@ impl App {
     pub fn fx_context(&self, protected: Vec<ratatui::layout::Rect>) -> FxContext {
         FxContext {
             protected,
-            streams: self.session.transcript.streaming(),
+            // The transcript's streaming caret and comet tail are static
+            // between deltas (Bubble::apply's Streaming branch ignores time).
+            // Feed/batch changes already dirty the app; a held stream must not
+            // arm a continuous animation timer. Finite cue effects still do.
             pending_pick: self.session.pick.is_some(),
             ..FxContext::default()
         }

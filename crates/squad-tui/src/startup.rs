@@ -5,7 +5,6 @@ use crate::theme::Theme;
 use crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
 use ratatui::{
     Terminal,
-    backend::CrosstermBackend,
     layout::Rect,
     style::Style,
     text::{Line, Span},
@@ -20,7 +19,7 @@ use std::{
 use tokio::sync::mpsc::UnboundedReceiver;
 use unicode_width::UnicodeWidthStr;
 
-pub type StartupTerminal = Terminal<CrosstermBackend<crate::terminal::TerminalOutput>>;
+pub type StartupTerminal = Terminal<crate::terminal::FrameBackend<crate::terminal::TerminalOutput>>;
 
 #[derive(Clone, Debug)]
 pub struct SeatProgress {
@@ -428,7 +427,9 @@ impl StartupSession {
     }
     pub fn begin_with_notice(config: &SquadConfig, notice: Option<String>) -> io::Result<Self> {
         let mut guard = TerminalGuard::enter_startup()?;
-        let mut terminal = Terminal::new(CrosstermBackend::new(crate::terminal::TerminalOutput))?;
+        let mut terminal = Terminal::new(crate::terminal::FrameBackend::new(
+            crate::terminal::TerminalOutput::default(),
+        ))?;
         let mut screen = StartupScreen::new(config);
         screen.notice = notice;
         let started = Instant::now();
