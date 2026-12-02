@@ -32,7 +32,6 @@ Sleep 100ms
 Sleep 100ms
 Screenshot {{EVIDENCE}}/expert/steps/expert.png
 Sleep 4s
-Screenshot {{EVIDENCE}}/expert/marks/press-b.png
 Type "b"
 Screenshot {{EVIDENCE}}/expert/marks/wait-start.png
 Wait+Screen@15s /Continue to admission/

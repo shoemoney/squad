@@ -9,7 +9,17 @@
     "hero/camera-entry-b-420.png": "d83959befe7fc1d579b90d74396ae94279abac68c34edd50e4293313beec2ab3",
     "hero/camera-entry-a-420.png": "810ddae313ebea985ee4ff3c1aabaa6bfaba7da823bf374cb8dfad2444119f7e",
     "hero/camera-champion-420.png": "a6a5efa54099b7cac59fa114f65f130b77233e2675d79e80a02aae45157601a8",
-    "hero/elimination-420.png": "9c24a207692d502f4b4622543d286cde30d811d734a20e1204cf5ac3179e3be1"
+    "hero/elimination-420.png": "9c24a207692d502f4b4622543d286cde30d811d734a20e1204cf5ac3179e3be1",
+    "guided-start/contact.png": "e4e580e2333a0b4fcaac73ca819c8df6d5f7a436919f4b720ac8688c1a1a8b89",
+    "guided-start/strip-start.png": "8c4b6f72fcb3a4b00a650cfd288fd51faa62f058c211eb1dc9de5d24d3f5611d",
+    "guided-start/strip-participants.png": "0513a267554be635d6265a994ff877009c1017689c6201c03140d28cbc1366cc",
+    "guided-start/strip-first-result.png": "0735136e3375935b950136bf558dc0ecef470aeb383715ed76b49a8c388c670c",
+    "guided-start/participants-420.png": "bb383c6ed2454083026efc3ca95027b8380bb6af0e9df06de59cd16baa389752",
+    "guided-start/start-420.png": "c801279e01fbbc4d7e782ab539922826244a3ad72c4c313793ade2bec82832ec",
+    "guided-start/first-result-420.png": "8146c77f78efe385957cd4de45f89d8f80988752d404a217842505ab526dd3bc",
+    "guided-start/camera-tournament-420.png": "dc74f34ac14cdaa1d0e88dece6e572467dc43990a33065875ab2ec540f47b9b3",
+    "guided-start/gif-first-result-420.png": "3bb9b5f80621b3dd55be3efcc50e50f6ee44c3f44f9f4017d6119c23bdb39d7a",
+    "guided-start/camera-question-420.png": "6a3ce08e21bc457effb1d873645771582daa0be01a1ffdc0d06de65f10fd210b"
   },
   "method": "Image viewer: contacts, every-frame strips and native 420 px PNG/GIF payoff derivatives; whole lines, full-size holds, opaque motion and live context checked."
 }

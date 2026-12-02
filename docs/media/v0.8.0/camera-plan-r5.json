@@ -388,8 +388,14 @@
       },
       {
         "moment": "prd-action",
+        "until": "saved-prd",
+        "text": "Write PRD",
+        "seconds": 5
+      },
+      {
+        "moment": "saved-prd",
         "text": "Saved PRD",
-        "seconds": 15
+        "seconds": 12
       }
     ]
   },
@@ -542,7 +548,7 @@
         "seconds": 3.8
       },
       {
-        "moment": "press-b",
+        "moment": "wait-start",
         "text": "b \u00b7 Blow it up",
         "seconds": 1.5
       },
