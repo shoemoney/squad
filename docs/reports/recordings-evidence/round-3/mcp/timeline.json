@@ -1,0 +1,60 @@
+{
+  "fps": 10,
+  "raw_frame_count": 178,
+  "output_frame_count": 178,
+  "anchors": {
+    "progress": {
+      "raw_frame": 11,
+      "tape_line": 33,
+      "match_error": 0.516955266955267,
+      "key_moment": true,
+      "output_frame": 11
+    },
+    "result": {
+      "raw_frame": 81,
+      "tape_line": 37,
+      "match_error": 0.1617063492063492,
+      "key_moment": true,
+      "output_frame": 91
+    },
+    "paste-command": {
+      "raw_frame": 124,
+      "tape_line": 41,
+      "match_error": 0.18019480519480519,
+      "key_moment": false,
+      "output_frame": 124
+    },
+    "report": {
+      "raw_frame": 134,
+      "tape_line": 45,
+      "match_error": 0.5651154401154401,
+      "key_moment": true,
+      "output_frame": 134
+    }
+  },
+  "cuts": [],
+  "zooms": [
+    {
+      "moment": "result",
+      "box": [
+        0,
+        0,
+        840,
+        535
+      ],
+      "seconds": 3.6,
+      "start": 8.1,
+      "end": 11.7
+    }
+  ],
+  "badges": [
+    {
+      "moment": "paste-command",
+      "text": "Paste report command",
+      "seconds": 1,
+      "start": 12.4,
+      "end": 13.4
+    }
+  ],
+  "camera": "0.4 s cosine ease in/out; no retiming; caption composed after zoom"
+}
