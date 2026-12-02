@@ -1,0 +1,24 @@
+╭─[1]─Status──────────────╮╭─[0]─Unstaged changes──────────────────────────────╮
+│repo-lazygit-80x24 → main││diff --git a/notes.txt b/notes.txt                 ▐
+╰─────────────────────────╯│new file mode 100644                               ▐
+╭─[2]─Files - Worktrees -─╮│index 0000000..c533ba1                             ▐
+│▼ /                      ││--- /dev/null                                      ▐
+│╭────────────────────────────────────────────────────────────────────────────╮▐
+││x Nuke working tree        git reset --hard HEAD && git clean -fd           │▐
+││u Discard unstaged changes git checkout -- .                                │▐
+││c Discard untracked files  git clean -fd                                    │▐
+││S Discard staged changes   stash staged and drop stash                      │▐
+││s Soft reset               git reset --soft HEAD                            │▐
+││m mixed reset              git reset --mixed HEAD                           │▐
+││h Hard reset               git reset --hard HEAD                            │▐
+╰│  Cancel                                                                    │▐
+╭╰─────────────────────────────────────────────────────────────────────1 of 8─╯▐
+│╭────────────────────────────────────────────────────────────────────────────╮│
+╰│If you want to make all the changes in the worktree go away, this is the way││
+╭│to do it. If there are dirty submodule changes this will stash those changes││
+││in the submodule(s).                                                        ││
+╰╰────────────────────────────────────────────────────────────────────────────╯╯
+╭─[5]─Stash───────────────╮╭─Command log───────────────────────────────────────╮
+│                         ││and the repository exists.                         │
+╰──────────────────0 of 0─╯╰───────────────────────────────────────────────────╯
+Execute: <enter> | Close/Cancel: <esc>                Donate Ask Question 0.66.3
