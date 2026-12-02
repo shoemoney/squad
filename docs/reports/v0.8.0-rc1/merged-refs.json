@@ -23,5 +23,35 @@
     "branch": "docs/reference-tuis",
     "fetched_head": "5261c7e9a9c3958cd1467ab14b180116ebcaa01e",
     "included": true
+  },
+  {
+    "branch": "fix/v0.8.0-review-engine",
+    "fetched_head": "26db6a98c8549e08133fe74cf0a594eec14c261d",
+    "merge_commit": "71120df29388a3076f7a571c2189013477bce619",
+    "included": true
+  },
+  {
+    "branch": "fix/v0.8.0-review-mcp",
+    "fetched_head": "61ebe5dd668412c234b9b2b87e0d067e77493bd9",
+    "merge_commit": "5c9dfe09d96348dfb12dec2c4462174c6169de1b",
+    "included": true
+  },
+  {
+    "branch": "fix/v0.8.0-review-tui",
+    "fetched_head": "81d2edea98ad8021d43caa068b5d0b815c616093",
+    "merge_commit": "0dfa377d1b13b37ae5fc5cfe8c16c8b9e3b1a347",
+    "included": true
+  },
+  {
+    "branch": "feat/v0.8.0-proven-models",
+    "fetched_head": "112a801e60ca14d0206d7cf23cb997520d922fa5",
+    "merge_commit": "9ae9e6a25b7f1b87bd6f8a409b3465e32c313b41",
+    "included": true
+  },
+  {
+    "branch": "perf/v0.8.0-render-path",
+    "fetched_head": "419ac982eda0c1087f58f6719fa41733df9a9142",
+    "merge_commit": "e8ad63815429fbfa04c08d112340b654ea6709cc",
+    "included": true
   }
 ]

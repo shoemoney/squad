@@ -27,6 +27,42 @@ fn recover_matching(
         .collect::<std::result::Result<Vec<_>, _>>()?;
     let mut recovered = Vec::new();
     for id in ids {
+        // The shared scan can run before the Grill driver. Preserve the cause
+        // before clearing its attempt deadline, so an exhausted turn is still
+        // reported as a timeout whichever recovery path wins the race.
+        let work_id = id
+            .parse()
+            .map_err(|_| invalid("Invalid stored work identity"))?;
+        let record = crate::work::record(db, work_id)?.ok_or(crate::StoreError::Unavailable)?;
+        let started = db.query_row(
+            "SELECT provider_may_have_started=1 OR EXISTS(SELECT 1 FROM attempts WHERE attempts.work_id=work.work_id AND attempts.attempt=work.attempt) FROM work WHERE work_id=?",
+            [&id], |r| r.get::<_, bool>(0),
+        )?;
+        if record.kind.grill_composition().is_some()
+            && started
+            && (record.deadline.is_some_and(|deadline| now >= deadline)
+                || record.lease_until.is_some_and(|lease| now >= lease))
+        {
+            let failure = ErrorPayload {
+                code: ErrorCode::PROVIDER_TIMEOUT,
+                text: Text::new("Grill attempt deadline or lease expired").expect("literal"),
+                retryable: false,
+                work_id: Some(work_id),
+                contest_id: record.executable.as_ref().and_then(|work| work.contest_id),
+                debate_id: None,
+                case_id: None,
+                related_event_id: None,
+                earliest_cursor: None,
+                retry_action: None,
+                provider_status: None,
+                provider_message: None,
+                recovery: None,
+            };
+            db.execute(
+                "UPDATE work SET error_json=? WHERE work_id=?",
+                params![serde_json::to_string(&failure)?, id],
+            )?;
+        }
         // An attempt row is conservative evidence even if an interrupted older
         // implementation failed to persist its convenience flag.
         db.execute("UPDATE work SET attempt=attempt-CASE WHEN provider_may_have_started=0 AND NOT EXISTS(SELECT 1 FROM attempts WHERE attempts.work_id=work.work_id AND attempts.attempt=work.attempt) THEN 1 ELSE 0 END, status='queued',lease_owner=NULL,lease_until=NULL,lease_fence=lease_fence+1,provider_may_have_started=0,execution_deadline=CASE WHEN kind LIKE 'probe.%' OR kind LIKE 'grill.%' OR kind IN ('tune.cases','tune.freeze','tune.execute','tune.score','tune.mutate','bass_ackwards_prd.done','bass_ackwards_prd.freeze','bass_ackwards_prd.tree','bass_ackwards_prd.merge','bass_ackwards_prd.review','bass_ackwards_prd.revise','bass_ackwards_prd.must_have','bass_ackwards_prd.finalize','bass_ackwards_prd.apply','forge.draft','forge.rank','forge.fuse','forge.judge','forecast.frame','forecast.estimate','forecast.revise','forecast.cruxes','decide.options','decide.shortlist','decide.criteria','decide.freeze','decide.score','decide.explain','negotiate.map','negotiate.brief','negotiate.package','negotiate.move','negotiate.counter','negotiate.playbook','blow_it_up.attack','negative_nancy.attack','negative_nancy.revision','blow_it_up.challenge','blow_it_up.rule','readback.interpret','readback.diff','readback.rewrite','debug.hypothesize','debug.merge','debug.test','debug.select','debug.report','trace.extract','trace.merge','trace.verify','trace.assemble','rank.compare','rank.explain') THEN NULL ELSE execution_deadline END WHERE work_id=?", [&id])?;
