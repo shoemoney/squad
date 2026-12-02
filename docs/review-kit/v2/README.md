@@ -44,7 +44,7 @@ Every entry in `scenarios.json` maps to a callable in `journeys.py:SCENARIOS`.
 | transcript-65536 | Exact-size canonical fixture events | Real Squad resume renders markers; cursor/body acknowledgement samples recorded |
 
 All journeys run at **80×24 and 120×36**. Cost confirmation uses `y` deliberately:
-Enter cancels a preflight. The chaos fixture is free and its follow-up choices are
+Enter cancels a preflight. The chaos journey uses only synthetic providers; its follow-up choices are
 pressed with Enter only after the initial brief. The credential gate never logs
 headers or payloads. The retained fixture settings/exports contain only synthetic
 tokens in each run's private folder; no user HOME, `.env`, or account is read.

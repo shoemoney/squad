@@ -397,8 +397,16 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
                 "length",
             );
         }
-        if prompt.contains("Rewrite the WHOLE") && model == "fixture/member0" {
-            return streaming("Invalid rewrite", "stop");
+        if prompt.contains("Rewrite the WHOLE") {
+            // Keep revision failover coverage in addition to member0's fixed
+            // critique failure: the incoming champion can be a replacement.
+            let mut failed = contracts.chaos_failed_models.lock().unwrap();
+            let first = failed
+                .entry("nancy-revision".into())
+                .or_insert_with(|| model.to_owned());
+            if first == model {
+                return streaming("Invalid rewrite", "stop");
+            }
         }
         if all_text.contains("Attack the supplied target") && model == "fixture/member2" {
             return streaming("Invalid critique", "stop");

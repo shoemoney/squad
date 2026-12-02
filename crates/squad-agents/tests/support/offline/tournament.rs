@@ -17,8 +17,13 @@ pub(super) fn respond(v: &Value, scenario: &str) -> Option<ResponseTemplate> {
             return Some(provider_error(503));
         }
     }
+    let mut entries = data["entries"].as_array()?.iter().collect::<Vec<_>>();
+    if scenario == "chaos-chain" {
+        // Ranking order, not the optional score, chooses the winner.
+        entries.sort_by_key(|entry| !entry.to_string().contains("CHAOS_PREFERRED_PLAN"));
+    }
     Some(structured_judge(
-        json!({"ranking":data["entries"].as_array()?.iter().map(|e|json!({"label":e["label"],"score":if scenario == "chaos-chain" && e.to_string().contains("CHAOS_PREFERRED_PLAN") {10}else{8},"critique":"Strong proposal; add measurable validation."})).collect::<Vec<_>>()}),
+        json!({"ranking":entries.into_iter().map(|e|json!({"label":e["label"],"score":if scenario == "chaos-chain" && e.to_string().contains("CHAOS_PREFERRED_PLAN") {10}else{8},"critique":"Strong proposal; add measurable validation."})).collect::<Vec<_>>()}),
     ))
 }
 
@@ -72,6 +77,7 @@ mod tests {
                 })
                 .collect::<String>();
             let ranking: Value = serde_json::from_str(&content).unwrap();
+            assert_eq!(ranking["ranking"][0]["label"], preferred);
             for row in ranking["ranking"].as_array().unwrap() {
                 assert_eq!(row["score"], if row["label"] == preferred { 10 } else { 8 });
             }
