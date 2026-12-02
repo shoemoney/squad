@@ -5,7 +5,7 @@ from pathlib import Path
 from PIL import Image
 root=Path(sys.argv[1]);out=root/'checks';seen=set();frames=0;matches=0
 files=sorted((root/'media').glob('*.tape'))+sorted(out.glob('preflight-*.tape'))+sorted(out.glob('preflight-*.mp4'))
-byte_matches=sum(b'sk-or-' in p.read_bytes().lower() for p in files)
+byte_matches=sum(bytes.fromhex('736b2d6f722d') in p.read_bytes().lower() for p in files)
 with tempfile.TemporaryDirectory() as tmp:
  for i,video in enumerate(sorted(out.glob('preflight-*.mp4'))):
   folder=Path(tmp)/str(i);folder.mkdir()

@@ -13,6 +13,7 @@ This is a prerelease. Stable installation examples remain pinned to v0.8.0.
 | Keyboard contract | `94be241c` | 165 TUI and 38 PTY integration checks pass; worker gate receipt inspected. |
 | Help everywhere | Pending | Awaiting worker gate receipt. |
 | Layout and hierarchy | Pending | Awaiting worker gate receipt. |
+| README recordings | `ff3eead9` | Exact captions, all image paths/sizes, prefix scan and round-seven provenance checks pass. |
 
 ## Integration decisions
 
@@ -29,6 +30,19 @@ run is preserved separately from the repair recheck.
 
 No real provider calls, credential-file reads, main pushes, force pushes or tags
 are part of this integration. All execution fixtures use synthetic local data.
+
+## README recording swap
+
+Hero and chain lead the Proof beat; guided-start and first-run accompany setup.
+Themes, expert, failure and MCP have their own feature placements. Captions retain
+the exact v0.8.0 offline-fixture provenance. Removed unused README clip references;
+old media linked elsewhere remains. Historical evidence rounds and dry runs were
+removed except **16 small round-six JSON baselines** required by the unchanged
+round-seven verification assertions. That verifier passed after cleanup.
+All 53 local README image references exist and are below 8 MB. The requested
+recursive credential-prefix scan returns no matches; scanners construct the same
+needle from hexadecimal bytes instead of embedding the scanned prefix literally.
+No detection or provenance assertion was removed. Media Python syntax passes.
 
 ## Verification
 

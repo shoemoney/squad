@@ -6,6 +6,10 @@ All notable changes to Squad will be documented in this file, following
 
 ## [0.9.0-beta.1] - Unreleased
 
+### Documentation
+
+- Lead the README with eight reviewed v0.8.0 offline-fixture recordings, retaining their exact captions and round-seven evidence.
+
 ### Fixed
 
 - Replace failed single-member steps across modes, including Nancy rewrites, and recover PRD trees before giving up on the first attempt.

@@ -1,0 +1,12 @@
+{
+  "local_image_references": 53,
+  "missing": [],
+  "over_8_MB": [],
+  "captions": "exact",
+  "hero_then_chain": "pass",
+  "legacy_README_references": "removed",
+  "media_python_syntax": "pass",
+  "round6_exception": "16 JSON files required by verify-seven.py; all historical media removed",
+  "credential_prefix_scan": "no matches",
+  "round_seven_verification": "passed"
+}

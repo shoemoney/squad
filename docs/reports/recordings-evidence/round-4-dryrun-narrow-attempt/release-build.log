@@ -1,7 +1,0 @@
-   Compiling squad-protocol v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/crates/squad-protocol)
-   Compiling squad-agents v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/crates/squad-agents)
-   Compiling squad-store v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/crates/squad-store)
-   Compiling squad-core v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/crates/squad-core)
-   Compiling squad-tui v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/crates/squad-tui)
-   Compiling squad-cli v0.8.0 (/home/shoemoney/.t3/worktrees/Squad/docs-v0.8.0-recordings-5a39479658628f56/crates/squad-cli)
-    Finished `release` profile [optimized] target(s) in 1m 44s

@@ -1,5 +1,0 @@
-# Still wrong in the app
-
-- **Theme picker covers the wait-status row while replies arrive.** The transcript correctly re-wraps into the remaining width, but the lower wait/status line remains full width and ends behind the picker (the `/stop cancels` hint is partially covered). The source frame and unzoomed portions of the published clip retain it: [Everforest source frame](themes/marks/everforest.png), [every-frame transition strip](themes/strip-mocha.png). This is app overlay occlusion inside the canvas, not an editorial crop; the outer camera boundary gate passes. No application workaround was applied.
-
-- **Raw Markdown heading remains in the expanded attack transcript.** The expert action result still renders `### high / likely · One database can fail · score 9` as literal text. [Unzoomed action result](expert/steps/attack-result.png). The brief completion footer is one row, but this body heading is not fixed by polish-f. The spotlight includes this complete raw heading above the finding, blast radius and mitigation; the defect remains visible.

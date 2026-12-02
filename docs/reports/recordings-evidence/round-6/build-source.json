@@ -1,7 +1,0 @@
-{
-  "source_commit": "4172cb8435b1e5b8ebb8ec9ba06ace3a4ff63353",
-  "integration": "0d52c7dfdaa498e599e29ab705d91474dbfed729",
-  "command": "CARGO_TARGET_DIR=/data/cache/targets/recordings CARGO_BUILD_JOBS=8 flock /data/cache/targets/recordings/build.lock cargo build --locked --release -p squad-cli --bin squad --example mock_openrouter",
-  "application_changes_for_recordings": false,
-  "reason_for_fresh_captures": "Integration moved after round five; all eight capture the rebuilt candidate. Guided-start and chain use larger line spacing at 81 columns \u00d7 25 rows so whole source lines clear the crop gate."
-}

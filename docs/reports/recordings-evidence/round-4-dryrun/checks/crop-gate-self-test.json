@@ -1,8 +1,0 @@
-{
-  "safe_right_gap_px": 64,
-  "safe_case_pass": true,
-  "unsafe_right_gap_px": 4,
-  "unsafe_case_rejected": true,
-  "required_margin_px": 32,
-  "tool": "Tesseract word boxes, DejaVu Sans Mono 26"
-}

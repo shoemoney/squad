@@ -18,36 +18,21 @@ curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | b
 
 ✨ **Potential.** Up to twelve models argue in one room, and a judge names the answer that survives.
 
-✅ **Proof.** The clip is a **v0.5.0 offline-fixture workflow recording with synthetic answers**. Separately, a historical live ten-round debate cost **$2.81** (two runs, [source](docs/costs.md)).
+✅ **Proof.** These **Squad v0.8.0 offline-fixture recordings with synthetic answers** show a blind peer tournament and the attack-to-PRD chain. Separately, a historical live ten-round debate cost **$2.81** (two runs, [source](docs/costs.md)).
 
 ⬇️ [Other ways to install, and key setup](#-quick-start)
 
-![Squad v0.5.0 on the offline fixture: six members answer an @all question, a judged debate runs, then /save, /export room, quit and squad -r resume the same session.](docs/media/squad-demo.gif)
+![Real bylines connect Claude’s durable queue and Gemini’s memory queue to blind peer scores, an elimination, and the champion’s next actions. Each entry shows two telling bullets; final action rows share one text scale. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.](docs/media/v0.8.0/hero.gif)
 
-<p align="center"><sub><b>v0.5.0 workflow recording, 2026-11-29: offline fixture, synthetic responses.</b></sub></p>
+Real bylines connect Claude’s durable queue and Gemini’s memory queue to blind peer scores, an elimination, and the champion’s next actions. Each entry shows two telling bullets; final action rows share one text scale. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.
 
-<details>
-<summary><b>🎞️ About this recording, plus the longer version of the three beats</b></summary>
+![Attack identifies a stale worker committing twice; the patch fences writes and closes the attributed risk; the saved PRD shows its title, Overview and Definition of done. The established story and timing remain, in a shorter canvas. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.](docs/media/v0.8.0/chain.gif)
 
-**The longer version of the three beats**
+Attack identifies a stale worker committing twice; the patch fences writes and closes the attributed risk; the saved PRD shows its title, Overview and Definition of done. The established story and timing remain, in a shorter canvas. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.
 
-😖 **Pain.** You ask one model, get one confident answer, and cannot tell whether it is the best one or what it missed.
+[Recording provenance and round-seven checks](docs/reports/recordings-evidence/round-7/index.md) · [Onboarding checklist](docs/onboarding-checklist.md) · [Terminal support](docs/terminal-support.md)
 
-✨ **Potential.** What if up to twelve models shared one terminal room, argued head to head, attacked each other's plans, and a judge named the answer that survives, with blind steps in the modes that need them?
-
-✅ **Proof.** The clip is a **v0.5.0 workflow recording** (2026-11-29) on an **offline fixture with synthetic responses**: it shows the steps, not a model's answer. The **$2.81** is a **separate historical live measurement**, the mean of **two** ten-round judged debates ([source](docs/costs.md)).
-
----
-
-<p align="center"><sub><i>Recorded on 2026-11-29 from the <b>v0.5.0</b> build (commit <code>2529c89</code>, debug binary, so it starts a little slower than a release build) against the <b>offline fixture</b>: a loopback fake provider with <b>synthetic answers, no network, no key and no spend</b>. The members' replies read <code>SOURCE_fixture/member0</code> because the fixture is a workflow exerciser, not a language model. Nothing is sped up or cut. Tape: <a href="docs/demo/squad.tape"><code>docs/demo/squad.tape</code></a>. All recordings and their provenance: <a href="docs/demo.md">docs/demo.md</a>.</i></sub></p>
-
-> 🏁 **What the clip shows, in text** (the terminal is small on a phone): `squad --version` and `squad doctor` pass; `@all` gets six replies; `@member0 @member1 $debate Compare designs @judge` finishes with a verdict card (the fixture scores it 5.00 to 5.00, a tie-break win for `member0`, which is synthetic, not a model's opinion); `/save` writes `Saved Debate result (79 lines) → …`; `/export room` writes `squad-export.md`; quitting prints `Resume this session: squad -r <id>`; `squad -r` brings the room back with the result bar restored.
-
-> 🔍 [View the clip full size](docs/media/squad-demo.gif) · 📋 [Onboarding checklist](docs/onboarding-checklist.md) · 🖥️ [Terminal support](docs/terminal-support.md)
-
-</details>
-
-> 🧪 **Early beta (v0.8.x).** 🖥️ **macOS arm64 and Linux x64 builds only.** 💸 **Spends real money on your own OpenRouter key**, behind a daily cap (default `$150`) and a cost preview before anything runs.
+> 🧪 **Prerelease (v0.9.0-beta.1).** 🖥️ **macOS arm64 and Linux x64 builds only.** 💸 **Spends real money on your own OpenRouter key**, behind a daily cap (default `$150`) and a cost preview before anything runs.
 
 <details>
 <summary><b>📜 The full beta, platform and spending notice</b></summary>
@@ -86,6 +71,10 @@ curl -fsSL https://raw.githubusercontent.com/shoemoney/squad/main/install.sh | b
 | **🛟 Look up** | [Reference manual](#-reference-manual) · [Troubleshooting](#-troubleshooting) · [Known limits](#-known-limitations-beta) · [Roadmap](#-roadmap) · [Public repo](#-public-repository) · [Dev checks](#-development-checks) · [Contributing](#-contributing) · [Notices](#-notices) · [Licence](#-licence) |
 
 ## 🚀 Quick start
+
+![Choose Build a plan and tournament; a question/participants excerpt leads to real scores, an elimination, then the named champion and plan. Setup panels are an explicit comparison of separate real steps. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.](docs/media/v0.8.0/guided-start.gif)
+
+Choose Build a plan and tournament; a question/participants excerpt leads to real scores, an elimination, then the named champion and plan. Setup panels are an explicit comparison of separate real steps. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.
 
 Squad runs on your machine. You bring an [OpenRouter key](https://openrouter.ai/keys), and Squad talks to the models for you.
 
@@ -536,9 +525,10 @@ squad
 
 `squad doctor` runs the offline checks; add `--online` to also test OpenRouter reachability and your key. Every failing check prints a `Fix:` line, and the last line names the single next step. `squad` opens the room, as a new session (`squad -r` resumes the newest one, `squad -r <id>` a specific one, `squad sessions` lists them).
 
-<p align="center"><img src="docs/media/doctor-pass.png" alt="Terminal screenshot after installing: squad --version prints squad 0.7.0, and the check lines of squad doctor report Configuration PASS, Credential presence present, a writable data directory, a local model catalog and Overall PASS." width="760"></p>
+![A readable 1.5-second empty-key setup leads to an editorial comparison of free-scan consent and a working free picker row, then the actual @all question and contrasting answers with both real bylines. The fresh profile has zero historical proven models; proven-first ordering is not demonstrated. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.](docs/media/v0.8.0/first-run.gif)
 
-<p align="center"><sub><i>What you should see (the screenshot keeps only the check lines; the full output is longer): <code>Overall: PASS</code>. Without a key, <code>doctor</code> prints <code>Configuration: FAIL - OPENROUTER_API_KEY is required</code> and exits 1 (starting <code>squad</code> itself exits 3); the <code>your-key-here</code> placeholder from <code>.env.example</code> is rejected the same way, offline, and <code>doctor</code> never says you are ready; see <a href="#-troubleshooting">Troubleshooting</a>.</i></sub></p>
+A readable 1.5-second empty-key setup leads to an editorial comparison of free-scan consent and a working free picker row, then the actual @all question and contrasting answers with both real bylines. The fresh profile has zero historical proven models; proven-first ordering is not demonstrated. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.
+
 
 ### 4️⃣ Say hello to the squad
 
@@ -647,12 +637,20 @@ Paste material directly, or enter `file:/path/to/plan.md` to load a UTF-8 file u
 | 💥 Break something | `blow_it_up`, `negative_nancy`, `grill`, `debug`, `trace`, `probe`, `crosscheck`, `readback`, `tune` |
 | ➕ More | None of the current modes needs this category. |
 
+### ⌨️ Expert mode
+
+**Expert mode:** Ctrl+G toggles guidance and saves the choice to `menu-preferences.json` in the effective data directory. The command palette includes the same toggle. `squad --expert` and `squad --guided` override that saved choice for the current run. Expert result menus use Tab to expand the action list; ? opens help. Expert startup shows `[p]lan  [b]reak  [c]hat  ·  $ lists every mode`. After three successful contests across sessions, guidance offers expert mode once: `[y] yes`, `[n] not now`, `[d] don't ask again`; any answer (including Esc) prevents future offers. Failed, stopped and cancelled runs do not count. Ctrl+C cancels running work first; when idle it quits, confirming unsaved drafts.
+
+![Two seconds of the guided menu, Ctrl+G into the full action-key strip, b · Blow it up, its actual finding, then Ctrl+G back to the Guided menu. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.](docs/media/v0.8.0/expert.gif)
+
+Two seconds of the guided menu, Ctrl+G into the full action-key strip, b · Blow it up, its actual finding, then Ctrl+G back to the Guided menu. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.
+
 <details>
 <summary><b>🔬 More: where each mode lives, expert mode, plan chains and the saved ledger</b></summary>
 
 Census belongs to Build because it collects and refines independent plans. Trace and Probe investigate supplied material or evidence, so they belong to Break. Negative Nancy is available under Break and after a saved result: `$negative_nancy` (alias `$why_it_fails`) runs three attack-only rounds, one complete revision, then three more attack rounds. `--rounds 1..5` changes the rounds per half. The report groups repeated reasons and separates fixed, surviving and new findings.
 
-**Expert mode:** Ctrl+G toggles guidance and saves the choice to `menu-preferences.json` in the effective data directory. The command palette includes the same toggle. `squad --expert` and `squad --guided` override that saved choice for the current run. Expert result menus use Tab to expand the action list; ? opens help. Expert startup shows `[p]lan  [b]reak  [c]hat  ·  $ lists every mode`. After three successful contests across sessions, guidance offers expert mode once: `[y] yes`, `[n] not now`, `[d] don't ask again`; any answer (including Esc) prevents future offers. Failed, stopped and cancelled runs do not count. Ctrl+C cancels running work first; when idle it quits, confirming unsaved drafts.
+
 
 A chain can start with a tournament or a standalone mode such as Forge; either can go straight to a PRD. When a contest finishes, **Now what?** groups choices into **Keep going** and **Finish**. You can **Write the PRD** under `[w]` at any step, including directly after a tournament. Attack or revise as much as useful, then finish the build spec with the existing `$bass_ackwards_prd` mode. After an attack, Patch is selected when findings remain; after a patch with no remaining findings, Negative Nancy is selected. After a PRD is saved, its filename is the headline and Keep going offers attacks and **Revise the PRD**.
 
@@ -1089,9 +1087,10 @@ A timeout retry announces the cause before starting another paid attempt.
 
 #### Peer jury
 
-![Squad v0.7.0 on the offline fixture: five models write a pitch, every model scores and critiques every other model's entry, the lowest is eliminated each round, and the survivors rewrite from the critiques until @fable wins with 9.0.](docs/media/tournament-peers.gif)
+![Real bylines connect Claude’s durable queue and Gemini’s memory queue to blind peer scores, an elimination, and the champion’s next actions. Each entry shows two telling bullets; final action rows share one text scale. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.](docs/media/v0.8.0/hero.gif)
 
-> 🗳️ **In the clip:** the command is `@all $tournament <brief> @peers`. The offline fixture's `peer-showcase` scenario supplies the words, so the scores are scripted, not a model ranking. 🔍 [Full size, with MP4](docs/media/full/tournament-peers.gif)
+Real bylines connect Claude’s durable queue and Gemini’s memory queue to blind peer scores, an elimination, and the champion’s next actions. Each entry shows two telling bullets; final action rows share one text scale. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.
+
 
 Use `@all $tournament <brief> @peers` to have every original entrant vote in
 every round, including eliminated entrants. Each voter sees shuffled blind
@@ -1735,17 +1734,18 @@ Each mode has one GIF (25 s or less, 1.5 MB or less, every sped-up wait labelled
   <details>
   <summary>▶️ Watch the <code>$blow_it_up</code> clip</summary>
 
-  <img src="docs/media/blow_it_up.gif" alt="The room attacking a one-line spec, then the offline export with severity-ranked findings. Recorded on v0.2.1." width="860" loading="lazy">
+  <img src="docs/media/v0.8.0/chain.gif" alt="Attack identifies a stale worker committing twice; the patch fences writes and closes the attributed risk; the saved PRD shows its title, Overview and Definition of done. The established story and timing remain, in a shorter canvas. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes." width="860" loading="lazy">
+
+  Attack identifies a stale worker committing twice; the patch fences writes and closes the attributed risk; the saved PRD shows its title, Overview and Definition of done. The established story and timing remain, in a shorter canvas. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.
 
   </details>
 
-  _On v0.2.1 the live room stayed on "awaiting ruling" after this contest finished (fixed in v0.2.2), so the clip ends with a labelled `squad export` of the same finished run (no new model call). Recorded on v0.2.1 with the default six-model roster._
 
   Starter command: `@all $blow_it_up <paste a plan here>`
 
-  Result in the clip: two **critical / likely** findings, each scored 12: anonymous access to every operation, and no verified identity for per-user or per-tenant isolation.
+  The v0.8.0 offline-fixture chain above follows a stale-worker finding through its patch and saved PRD.
 
-  Measured: **~$1.77** on the default roster, 197 s ([guide](docs/modes/blow_it_up.md)). · 🔍 [clip full size](docs/media/blow_it_up.gif)
+  Measured: **~$1.77** on the default roster, 197 s ([guide](docs/modes/blow_it_up.md)). · 🔍 [clip full size](docs/media/v0.8.0/chain.gif)
 
 - 📖 **`$readback`**: A spec that reads the same to every reader.
 
@@ -1832,7 +1832,6 @@ Each mode has one GIF (25 s or less, 1.5 MB or less, every sped-up wait labelled
 
   </details>
 
-  _On v0.2.1 the live room stayed on "awaiting ruling" after this contest finished (fixed in v0.2.2), so the clip ends with a labelled `squad export` of the same finished run (no new model call). Recorded on v0.2.1 with the default six-model roster._
 
   Starter command (the `--` goes on its own line, then the goal):
 
@@ -1851,15 +1850,17 @@ Each mode has one GIF (25 s or less, 1.5 MB or less, every sped-up wait labelled
   <details>
   <summary>▶️ Watch the <code>$bass_ackwards_prd</code> clip</summary>
 
-  <img src="docs/media/bass_ackwards_prd.gif" alt="Acceptance tests, backward prerequisites, a human `LAST LOOK` and the saved file. Recorded on v0.2.1." width="860" loading="lazy">
+  <img src="docs/media/v0.8.0/chain.gif" alt="Attack identifies a stale worker committing twice; the patch fences writes and closes the attributed risk; the saved PRD shows its title, Overview and Definition of done. The established story and timing remain, in a shorter canvas. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes." width="860" loading="lazy">
+
+  Attack identifies a stale worker committing twice; the patch fences writes and closes the attributed risk; the saved PRD shows its title, Overview and Definition of done. The established story and timing remain, in a shorter canvas. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.
 
   </details>
 
   Starter command: `@all $bass_ackwards_prd a self-hosted status page for a small SaaS, live with alerts`
 
-  Result in the clip: the PRD is saved to a file by `squad` and the clip ends on `SAVED`.
+  The v0.8.0 offline-fixture chain above ends with the saved PRD, its Overview and Definition of done.
 
-  Measured: **~$2.15** on the default roster, 411 s ([guide](docs/modes/bass_ackwards_prd.md)). · 🔍 [clip full size](docs/media/bass_ackwards_prd.gif)
+  Measured: **~$2.15** on the default roster, 411 s ([guide](docs/modes/bass_ackwards_prd.md)). · 🔍 [clip full size](docs/media/v0.8.0/chain.gif)
 
 ## 🎬 The room
 
@@ -1926,6 +1927,10 @@ Squad's effects (banners, the verdict reveal, motion in the room) scale down wit
 
 ### 🎨 Themes and colours
 
+![Three palettes preview the same completed transcript at the same scroll position, including a light palette. A real saved-theme notice is enlarged before the unobstructed kept room. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.](docs/media/v0.8.0/themes.gif)
+
+Three palettes preview the same completed transcript at the same scroll position, including a light palette. A real saved-theme notice is enlarged before the unobstructed kept room. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.
+
 Open `/theme` (or **Themes** in the command palette) to preview editor palettes
 live. **↑/↓** previews, **Enter** keeps and saves, **Esc** restores. Choose at
 launch with `squad --theme catppuccin-mocha` or `SQUAD_THEME=nord`.
@@ -1972,9 +1977,7 @@ With no colour, nothing relies on hue: the focused input label is bold, the sele
 </tr>
 </table>
 
-<p align="center"><img src="docs/media/light-theme.gif" alt="SQUAD_THEME=light on a light terminal: a survey finishes and /save writes its result." width="900"></p>
-
-<p align="center"><sub><i>Recorded 2026-11-29 on <b>v0.5.0</b> with <code>SQUAD_THEME=light</code> in a light terminal theme, against the <b>offline fixture</b>. <a href="docs/demo/light-theme.tape"><code>docs/demo/light-theme.tape</code></a>. The still screenshots above are older captures of the same themes.</i></sub></p>
+[Watch the v0.8.0 offline-fixture theme preview](docs/media/v0.8.0/themes.gif). The static swatches above are older captures.
 
 Try any of them without touching your own environment: `SQUAD_THEME=light scripts/offline-room.sh` (see [the offline fixture](docs/offline-fixture.md)). Which terminals have actually been tried is in [docs/terminal-support.md](docs/terminal-support.md).
 
@@ -2405,6 +2408,10 @@ official MCP transport and its proposal is dormant. Squad will follow the specif
 as it evolves; no custom WebSocket transport is provided.
 
 ## 🔌 MCP server
+
+![A demo shell client calls Squad’s squad_negative_nancy tool over MCP stdio with rounds=2. The foreground identifies the real tool, request and progress, then two findings, the saved file and report-derived model agreement. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.](docs/media/v0.8.0/mcp.gif)
+
+A demo shell client calls Squad’s squad_negative_nancy tool over MCP stdio with rounds=2. The foreground identifies the real tool, request and progress, then two findings, the saved file and report-derived model agreement. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.
 
 With `--allow-remote`, the listener uses plain HTTP and prints the bearer token to stderr once; use a TLS-terminating proxy for remote use.
 
@@ -3284,6 +3291,10 @@ Terminal requirements:
 </details>
 
 ## 🔧 Troubleshooting
+
+![A rejected fixture key leads to a visible masked replacement and prior-key explanation, a labelled scan wait cut, then a working free roster; the repair story and reading holds remain in a shorter canvas. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.](docs/media/v0.8.0/failure.gif)
+
+A rejected fixture key leads to a visible masked replacement and prior-key explanation, a labelled scan wait cut, then a working free roster; the repair story and reading holds remain in a shorter canvas. Squad v0.8.0; offline fixture; recorded 2026-12-02. Round-seven finishing pass of the verified v0.8.0 binary; synthetic responses and votes, masked fixture keys, no paid calls or real credentials. Opaque raster excerpts, labelled cuts, no speed changes.
 
 > 📱 **On a phone?** Wide commands and tables scroll sideways in this part: swipe → to read the whole line.
 

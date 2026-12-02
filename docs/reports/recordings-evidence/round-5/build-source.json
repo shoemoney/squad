@@ -1,6 +1,0 @@
-{
-  "source_commit": "62c3f94f644ed98f3b707fd44c36ee53676fd29b",
-  "integration": "fba392fe2d9757b2ce195cdc2d35fa8136e2a7e9",
-  "command": "CARGO_TARGET_DIR=/data/cache/targets/recordings CARGO_BUILD_JOBS=8 cargo build --locked --release -p squad-cli --bin squad --example mock_openrouter",
-  "application_changes_for_recordings": false
-}

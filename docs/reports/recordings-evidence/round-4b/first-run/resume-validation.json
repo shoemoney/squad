@@ -1,7 +1,0 @@
-{
-  "reason": "Runner terminated after successful scan before completion stamp; independent crop and hash verification passed",
-  "source_capture_unchanged": true,
-  "viewed_images_unchanged": true,
-  "scan_artifacts_hashes_match": true,
-  "pass": true
-}

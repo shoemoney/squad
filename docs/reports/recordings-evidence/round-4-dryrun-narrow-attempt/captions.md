@@ -1,6 +1,0 @@
-# Available rehearsal captions — not README replacements
-
-- **failure:** Squad v0.8.0, a3a15aac, offline fixture, 2026-12-02. A synthetic rejected key is visibly replaced with a masked fixture paste; a labelled measured cut removes free-scan waiting; the repaired free picker is held. Entire terminal framing, no zoom or speed change. The current picker ellipsizes descriptions, so this is rejected layout evidence.
-- **mcp:** Squad v0.8.0, a3a15aac, offline fixture, 2026-12-02. A real MCP stdio call requests two rounds, shows selected actual progress, labels the removed sparse wait, prints the returned short plan/findings, then visibly reads the actual saved report excerpt held five seconds. Client output wraps at 44 characters. job-queue-review.md is a shell alias of the actual report; all notifications and full Markdown are retained. The engine still calls its five stages rounds.
-
-The other six prepared stories are blocked by the application's 80-column minimum; there is no footage or caption claiming their requested payoff. No paid/live model calls or real credentials were used. Both recordings carry a permanent offline fixture/version caption. This dry run does not publish round four.

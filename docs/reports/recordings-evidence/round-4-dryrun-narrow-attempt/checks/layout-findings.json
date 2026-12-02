@@ -1,9 +1,0 @@
-{
-  "failures": [
-    {
-      "issue": "The compact repaired picker ellipsizes descriptions; complete lines cannot be reviewed.",
-      "clip": "failure",
-      "frame": "../failure/frames/repair.png"
-    }
-  ]
-}
