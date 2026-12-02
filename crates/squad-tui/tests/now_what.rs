@@ -35,6 +35,21 @@ fn catalog(template: Model) -> Vec<Model> {
         })
         .collect()
 }
+fn complete_cost_quote(app: &mut App) {
+    assert!(matches!(
+        app.pending.take(),
+        Some(Request::FollowupQuote { .. })
+    ));
+    app.acknowledge(RequestResult::Internal(InternalResult::FollowupQuote {
+        estimate: DebateEstimate {
+            estimated_usd: 0.5,
+            reserved_usd: 1.25,
+            remaining_usd: 6.,
+            model_calls: 9,
+        },
+    }));
+}
+
 #[test]
 fn menu_keys_preselection_and_escape_exit() {
     let mut menu = Menu::new(
@@ -195,9 +210,19 @@ fn cost_is_visible_before_a_paid_followup_and_confirmation_can_back_out() {
             .price
             .as_deref()
             .unwrap()
-            .starts_with("up to $")
+            .starts_with("quote at start")
     );
     app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+    complete_cost_quote(&mut app);
+    assert!(
+        app.now_what
+            .menu
+            .as_ref()
+            .unwrap()
+            .title
+            .iter()
+            .any(|line| line.contains("Likely $0.50; at most $1.25"))
+    );
     assert!(app.pending.is_none());
     assert_eq!(app.now_what.confirmation, Some(Action::BlowUp));
     app.handle(key(KeyCode::Esc), std::time::Duration::ZERO);
@@ -585,9 +610,21 @@ fn expert_paid_confirmation_names_the_approval_and_keeps_its_price() {
     let estimate = app.now_what.menu.as_ref().unwrap().options[0].price.clone();
     app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
     let menu = app.now_what.menu.as_ref().unwrap();
-    assert!(menu.compact().contains("[y]Continue to admission"));
+    assert!(menu.compact().contains("[y]Calculating price"));
+    assert!(!menu.compact().contains("Continue to admission"));
+    assert!(menu.unavailable.contains_key(&0));
     assert_eq!(menu.options[0].price, estimate);
+    assert!(matches!(app.pending, Some(Request::FollowupQuote { .. })));
+    app.handle(key(KeyCode::Char('y')), std::time::Duration::ZERO);
+    assert!(matches!(app.pending, Some(Request::FollowupQuote { .. })));
+    complete_cost_quote(&mut app);
+    let menu = app.now_what.menu.as_ref().unwrap();
+    assert!(menu.compact().contains("[y]Continue to admission"));
+    assert!(!menu.unavailable.contains_key(&0));
+    assert_eq!(menu.options[0].price.as_deref(), Some("at most $1.25"));
     assert!(app.pending.is_none());
+    app.handle(key(KeyCode::Char('y')), std::time::Duration::ZERO);
+    assert!(matches!(app.pending, Some(Request::FollowupStart { .. })));
 }
 
 #[path = "support/nancy_view.rs"]
@@ -859,6 +896,7 @@ fn oversized_plan_keeps_choices_and_recovery_changes_input_before_retry() {
         ['x', 'u', 'm', 'q']
     );
     app.handle(key(KeyCode::Char('u')), std::time::Duration::ZERO);
+    complete_cost_quote(&mut app);
     assert!(app.pending.is_none());
     assert!(
         app.now_what
@@ -1589,4 +1627,40 @@ fn visible_result_menu_hints_execute_in_every_terminal_state_and_mode() {
             visible_hints::assert_visible_keys_work(make, &hints);
         }
     }
+}
+
+#[test]
+fn failed_cost_quote_keeps_the_cause_and_model_repair_choices() {
+    let mut app = app();
+    app.session.snapshot.models = catalog(model());
+    let mut result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
+    saved_followups::attach(&mut app, &mut result);
+    app.now_what.result = Some(result);
+    app.rebuild_now_what();
+    app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+    assert!(matches!(
+        app.pending.take(),
+        Some(Request::FollowupQuote { .. })
+    ));
+    app.acknowledge(RequestResult::Rejected {
+        request_id: EventId::new(),
+        error: serde_json::from_value(serde_json::json!({
+            "code":ErrorCode::MODEL_UNAVAILABLE,
+            "text":"No eligible judge is available for this step.","retryable":false
+        }))
+        .unwrap(),
+    });
+    let menu = app.now_what.menu.as_ref().unwrap();
+    assert!(
+        menu.title
+            .iter()
+            .any(|line| line.contains("No eligible judge"))
+    );
+    assert_eq!(menu.options[menu.selected].action, Action::Models);
+    assert_eq!(menu.options[menu.exit].action, Action::Back);
+    assert!(!menu.options.iter().any(
+        |row| row.label.contains("Calculating") || row.label.contains("Continue to admission")
+    ));
+    assert!(!app.now_what.quote_pending);
+    assert!(!app.quit);
 }

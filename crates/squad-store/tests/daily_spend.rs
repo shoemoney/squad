@@ -376,3 +376,22 @@ fn rolling_rounds_at_forty_percent_of_daily_cap_stop_before_third_call() {
         Ok(())
     }).unwrap();
 }
+
+#[test]
+fn paid_fallback_keeps_known_and_unknown_charges_inside_the_original_quote() {
+    let store = Store::open(":memory:").unwrap();
+    let grant = grant();
+    store.call(move |db| {
+        db.execute("INSERT INTO catalog VALUES ('test/replacement',100000,8192,'{\"prompt\":\"0.000002\",\"completion\":\"0.000002\"}','[]','2026-12-02T00:00:00Z')", [])?;
+        let tx = db.transaction()?;
+        a::reserve(&tx,"original",Some(grant.work.work_id),"2026-12-02",500_000,6_000_000)?;
+        a::start(&tx,&grant,chrono::Utc::now(),"2026-12-02",6_000_000)?;
+        let replacement = ExecutorBinding {model:Text::new("test/replacement").unwrap(),effort:ReasoningEffort::Low};
+        assert_eq!(a::replacement_budget(&tx,&grant.work,&grant.binding,&replacement,Some(500_000),None)?,Some(500_000),"an unknown prior call consumes its full quoted share");
+        a::reconcile(&tx,&usage(&grant,"2026-12-02",Some(0.9),UsageOutcome::Failed))?;
+        assert_eq!(a::replacement_budget(&tx,&grant.work,&grant.binding,&replacement,Some(500_000),None)?,None,"a replacement cannot exceed the remaining original maximum");
+        a::reconcile(&tx,&usage(&grant,"2026-12-02",Some(0.0),UsageOutcome::Failed))?;
+        assert_eq!(a::replacement_budget(&tx,&grant.work,&grant.binding,&replacement,Some(500_000),None)?,Some(1_000_000),"a confirmed unbilled rejection leaves the quoted budget available");
+        Ok(())
+    }).unwrap();
+}

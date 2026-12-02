@@ -1,6 +1,6 @@
 # v0.8.0 release candidate
 
-The event-loop integration is `f536350c` on `integration/v0.8.0-rc1`. The final gate and native evidence are pending completion of the remaining chain-A work, final polish-E corrections and their worker corrections. No release tag, Squad main push or force push was performed.
+The event-loop integration is `f536350c` on `integration/v0.8.0-rc1`. The final gate and native evidence wait for explicit parent confirmation that chain-A, chain-B and polish-F have pushed their last commits. Updates continue to merge with focused checks. No release tag, Squad main push or force push was performed.
 
 ## Integration and conflicts
 
@@ -28,6 +28,7 @@ The event-loop integration is `f536350c` on `integration/v0.8.0-rc1`. The final 
 | polish-E, early push | `1f85c55e` | `2573b204` | CHANGELOG retains both polish entries | 118 passed |
 | chain-B | `78441820` | `a8928f63` | No Git conflicts; focused testing found a path-presentation collision with polish-E, corrected below | 140 passed after correction |
 | chain-A, early push | `5f285989` | `2b6ab966` | CHANGELOG retains both chain entries | 80 passed |
+| chain-A quote/failover/recovery | `8ce583bc` | `49d6e2a3` | CHANGELOG retains all chain entries; exact fixture inventory includes both additions (41 total) | Core/store/TUI (122, 0, 0); final quote/picker focus (89, 0, 0) |
 | chain-B hint update | `fb0536a3` | `22c485d8` | No conflicts; resume reminder survives menu rebuilds | 118 passed |
 
 Every passing merge was pushed. [Pinned merge parents](merged-refs.json) record what was included; later remote updates do not change those records. The [historical log](integration-history.md) retains intermediate decisions. No golden snapshot was hand-merged.
@@ -72,10 +73,12 @@ All capture apps/providers run inside private loopback-only namespaces, clean en
 
 While waiting for chain workers, binaries were retained outside Cargo output and `cargo clean` removed **19,090 files / 274.7 GiB**, exit 0. [Cleanup receipt](validation/pre-chain-clean.log) and [retained-binary hashes](validation/pre-chain-retained-binaries.json). Subsequent focused checks rebuilt only their required targets. The final source will be built and captured afresh, then cleaned again.
 
-Open: finish chain-A reservation/member-failover/model-recovery work; incorporate worker corrections; complete final gates/captures and cleanup. Live provider tests and broad native terminal/screen-reader certification are outside this offline RC assignment. No release publication was performed.
+Open: incorporate final Chain-A/Chain-B/polish-F commits and parent completion signal; incorporate remaining polish-E corrections; complete final gates/captures and cleanup. Live provider tests and broad native terminal/screen-reader certification are outside this offline RC assignment. No release publication was performed.
 
 Event-loop integration checks passed: TUI raw summaries (87, 0, 7) (one supervised child pass is included), and CLI library/MCP/PTY (128, 0, 0). Initial PTY failure was a setup assumption: F6 initialized the newest reply, then Up selected the user row. A temporary navigation trace proved both later Down keys were delivered. The test now requires a completed member row, clamps forward from retained search focus, and verifies that exact row before quoting; original two-Down and exact regeneration assertions remain. Diagnostic code was removed from production. Initial logs/trace are retained.
 
 The event-loop branch's last heavy 10,000-card benchmark missed its 33 ms inclusive-resize target. It has not been remeasured on this combined render-path/event-loop tree; no merged-tree resize-budget success is claimed.
+
+The Chain-A picker/PTY focus exposed an asynchronous quote race: Continue was offered while pricing was pending, so an advertised key could require another press. The loading action is now explicitly unavailable and does not say Continue until its quote arrives; the ready row displays the same maximum cost, and failed quotes open repair choices. The existing expert confirmation test retains approval/price assertions, adds premature-key and ready-key checks, and a new rejection test checks cause/model-repair/exit choices. Both previously failing guided PTY chains now pass. The initial two-failure log is retained with exit101.
 
 unverified

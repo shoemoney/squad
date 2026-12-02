@@ -778,3 +778,77 @@ async fn five_live_style_flagships_admit_with_search_off_and_worst_text_tiers() 
     );
     assert!(actual.worst_case >= actual.reserved, "{actual:?}");
 }
+
+#[tokio::test]
+async fn run08_prices_admit_blow_it_up_under_six_dollars_or_explain_remaining_budget() {
+    let mut f = Fixture::new(6.0).await;
+    let roster = [
+        (
+            "haiku",
+            "anthropic/claude-haiku-5.5",
+            "0.0000001",
+            "0.0000005",
+        ),
+        ("sol", "openai/gpt-6.1-sol", "0.000002", "0.00001"),
+        ("neon", "google/gemini-4-neon", "0.000003", "0.000015"),
+        ("grok", "x-ai/grok-4.3", "0.00000125", "0.0000025"),
+        (
+            "flash",
+            "deepseek/deepseek-v4.1-flash",
+            "0.000000051",
+            "0.000000567",
+        ),
+    ];
+    f.config.agents = roster
+        .iter()
+        .map(|(n, id, _, _)| config::AgentConfig {
+            nick: n.parse().unwrap(),
+            model: (*id).into(),
+            persona: String::new(),
+            reasoning_effort: None,
+        })
+        .collect();
+    f.config.judge.model = roster[0].1.into();
+    let rows: Vec<_> = roster.iter().map(|(_,id,p,c)| serde_json::json!({"id":id,"context_length":1_000_000,"top_provider":{"max_completion_tokens":65536},"supported_parameters":["reasoning"],"pricing":{"prompt":p,"completion":c}})).collect();
+    Mock::given(method("GET"))
+        .and(path("/api/v1/models"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({"data":rows})))
+        .with_priority(1)
+        .mount(&f.fake.server)
+        .await;
+    let room = f.open().await;
+    let day = chrono::Local::now().format("%Y-%m-%d").to_string();
+    f.db().execute("INSERT INTO spend_daily(day,spent_micros,reserved_micros,unknown_calls) VALUES (?,546855,0,0) ON CONFLICT(day) DO UPDATE SET spent_micros=546855", [&day]).unwrap();
+    let command = format!(
+        "@haiku @sol @neon @grok @flash $blow_it_up {}",
+        "Bound every queue and authenticate each write. ".repeat(100)
+    );
+    let result = room.submit(f.request(&room, &command).await).await;
+    let RequestResult::PendingConfirmation {
+        preflight: PendingPreflight::Contest(plan),
+        ..
+    } = result
+    else {
+        panic!("{result:?}");
+    };
+    assert!(plan.estimate.reserved_usd < 5.453145, "{:?}", plan.estimate);
+    assert!(plan.estimate.reserved_usd >= plan.estimate.estimated_usd);
+    eprintln!(
+        "run08 roster: likely ${:.6}, reserved ${:.6}",
+        plan.estimate.estimated_usd, plan.estimate.reserved_usd
+    );
+    assert!(
+        f.fake.captured_bodies().await.is_empty(),
+        "preflight is offline and starts no generation"
+    );
+    room.shutdown().await.unwrap();
+    let db = f.db();
+    let refusal = squad_store::accounting::admit(&db, &day, 5_453_146, 6_000_000)
+        .unwrap_err()
+        .to_string();
+    assert!(
+        refusal.contains("This step may cost up to $5.46; $5.45 is left of today's $6.00 limit"),
+        "{refusal}"
+    );
+    assert!(!refusal.contains("Daily max"));
+}
