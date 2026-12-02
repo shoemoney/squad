@@ -1,0 +1,250 @@
+{
+  "commit": "b524fed8aaee545b7b9ee65c9fd8fe6bf15525e0",
+  "method": "Reviewed only round-4b under recordings-evidence. Opened all eight contact.png sheets and all 22 strip-*.png every-frame sheets (some as in-memory resized montages), all eight tapes and captions, index, each measure.json and timeline.json, build/limitations and credential-scan evidence. SHA256 compared all 16 README GIF/MP4 files against round-4b/media: all identical. Independently decoded all GIF frame counts/delays with Pillow and probed every MP4 with ffprobe: all 1320x964, 10 fps MP4; durations hero 18.3, guided-start 13.8, chain 25.4, themes 12.8, expert 7.4, first-run 14.4, failure 14.9, mcp 15.7 seconds. GIF merged-frame counts were 175,136,238,128,74,142,134,150 respectively with matching durations. Extracted MP4 frames in memory using ffmpeg for expert 3.8/4.1/4.4s, hero 13.1/13.4s, themes 2.6s to inspect transitions. Judged pace from timestamped adjacent strip frames, holds, cuts and counts, not from a still alone. No app execution, capture, or source edit. Re-read the complete task before this single output write. Legibility: resampled full frames in memory with Pillow LANCZOS to exactly 880 and 420 px width, viewed side by side without cropping: hero champion-next-step; guided-start start and first-result; chain findings and prd-content; themes light; expert expert and attack-result; first-run free-scan and first-answer; failure cause-and-options and repair; mcp progress and report. Also opened one supplied GIF-decoded 420px payoff per clip. At both widths I could read Claude champion, saved filename and Blow it up in hero; all six answer bullets and Champion: claude in guided-start; stale-worker/fencing lines and all three Definition of done requirements in chain; gruvbox-light and Enter keep in themes; One database stops every worker and Test failover before release in expert; LedgerQueue and all six answer bullets in first-run; Key rejected; create or paste another key and FREE/ready roster in failure; Failover may replay accepted work and job-queue-review.md in mcp. Darkened context/footer text is not reliably readable at phone size; specific consequential small-text and short-exposure failures are recorded in findings. These are subjective visual reading checks, not OCR pass claims. All eight banners explicitly show offline fixture and Squad v0.8.0; captions disclose synthetic names/answers/scores/failures, cuts and spotlights. Cargo.toml also states 0.8.0; supplied build evidence pins the recorded binary. No secret was visible in samples, keys are masked, tapes use fixture values, and supplied exhaustive scan reports zero matches. Honest=10 means nothing material left within this recording review, not independent execution/provenance certification. Scores below 10 map to the named criteria in findings; no criterion required null. Overall values are medians, including fractional medians.",
+  "clips": {
+    "hero": {
+      "story": 10,
+      "legible": 10,
+      "pacing": 8,
+      "polish": 9,
+      "honest": 10,
+      "want": 9
+    },
+    "guided-start": {
+      "story": 9,
+      "legible": 9,
+      "pacing": 8,
+      "polish": 8,
+      "honest": 10,
+      "want": 8
+    },
+    "chain": {
+      "story": 9,
+      "legible": 10,
+      "pacing": 10,
+      "polish": 8,
+      "honest": 10,
+      "want": 10
+    },
+    "themes": {
+      "story": 10,
+      "legible": 10,
+      "pacing": 8,
+      "polish": 7,
+      "honest": 10,
+      "want": 8
+    },
+    "expert": {
+      "story": 7,
+      "legible": 9,
+      "pacing": 5,
+      "polish": 8,
+      "honest": 10,
+      "want": 7
+    },
+    "first-run": {
+      "story": 10,
+      "legible": 9,
+      "pacing": 8,
+      "polish": 9,
+      "honest": 10,
+      "want": 9
+    },
+    "failure": {
+      "story": 10,
+      "legible": 10,
+      "pacing": 8,
+      "polish": 9,
+      "honest": 10,
+      "want": 9
+    },
+    "mcp": {
+      "story": 10,
+      "legible": 8,
+      "pacing": 8,
+      "polish": 8,
+      "honest": 10,
+      "want": 9
+    }
+  },
+  "overall_per_criterion": {
+    "story": 10.0,
+    "legible": 9.5,
+    "pacing": 8.0,
+    "polish": 8.0,
+    "honest": 10.0,
+    "want": 9.0
+  },
+  "findings": [
+    {
+      "clip": "hero",
+      "evidence": "docs/reports/recordings-evidence/round-4b/hero/contact.png, 2.0-3.0s and 5.0-6.0s; hero/timeline.json, entry-a 1.7-3.7s and entry-b 4.9-6.9s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Pacing and want: each contrasting six-line entry receives only a two-second camera window, including its transitions. The later scores and champion are much easier to absorb than the reasons one plan should win.",
+      "why": "A first-time reader can identify the winner but is unlikely to read both plans and appreciate the competition in one pass.",
+      "change": "Re-record with three to four seconds of stable viewing per short entry, or choose shorter source answers. Keep the existing score and champion holds."
+    },
+    {
+      "clip": "hero",
+      "evidence": "docs/reports/recordings-evidence/round-4b/hero.mp4 at 13.4s (decoded directly with ffmpeg); hero/contact.png at 14.0s",
+      "kind": "recording",
+      "severity": "cosmetic",
+      "what": "Polish: the camera fade leaves source text visible through and around the moving enlarged card. This is an editorial transition, not evidence of an app repaint bug.",
+      "why": "The transition frame has overlapping copies of the same text and is less clean than the stable champion screenshot.",
+      "change": "Edit the card with an opaque background throughout its move and fade only the surrounding context; retain the zoom and cut labels."
+    },
+    {
+      "clip": "guided-start",
+      "evidence": "docs/reports/recordings-evidence/round-4b/guided-start/strip-start.png, 0.0-0.9s; guided-start/contact.png, 1.0-3.0s; guided-start/frames/start.png at 0.0s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Story, legible, pacing and want: the initial Build a plan choice lasts about one second, the long tournament-mode menu is gone by 2s, and question entry is unzoomed. At 880 px I can read Build a plan and its description when paused; at 420 px I can pick out the title but cannot comfortably read the explanatory menu lines during that one-second exposure.",
+      "why": "The result is clear, but the promised guided route is hard to learn on one viewing; much of the setup is a large mostly empty panel with small text at its top.",
+      "change": "Re-record with the selected Build a plan and tournament rows enlarged and held two seconds each, then enlarge the complete typed question before participant selection."
+    },
+    {
+      "clip": "guided-start",
+      "evidence": "docs/reports/recordings-evidence/round-4b/guided-start/frames/first-result.png, 9.8s; guided-start/strip-first-result.png, 9.8-10.7s",
+      "kind": "product",
+      "severity": "cosmetic",
+      "what": "Polish: the result reader displays literal ## Full result and **Champion:** markup, with a large blank separation before the champion line.",
+      "why": "The payoff reads like an unformatted file dump despite the otherwise attractive terminal theme.",
+      "change": "Product change: render heading and emphasis syntax in the result reader, or provide a concise formatted result summary; re-record that view after the change."
+    },
+    {
+      "clip": "chain",
+      "evidence": "docs/reports/recordings-evidence/round-4b/chain/contact.png, 0.0s, 5.0-7.0s and 11.0-15.0s; chain/frames/findings.png, 1.9s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Story: the clip opens on Calculating price and reaches the finding almost immediately. Attack, Patch and PRD transitions depend on small filenames and brief intervening screens rather than clear stage labels.",
+      "why": "The risk-to-fix-to-spec payoff is excellent, but a stranger may see three documents without knowing which action produced each.",
+      "change": "Re-record with each selected action briefly visible, and add persistent stage labels Attack, Patch and Saved PRD during the corresponding existing holds. Do not relabel these as time cuts: the supplied timeline has none."
+    },
+    {
+      "clip": "chain",
+      "evidence": "docs/reports/recordings-evidence/round-4b/chain/frames/findings.png, 1.9s; chain/contact.png, 11.0s and 19.0s; chain/frames/prd-content.png, 20.3s",
+      "kind": "product",
+      "severity": "cosmetic",
+      "what": "Polish: the document reader exposes raw ###, ## and ** markup. The unzoomed patched-plan text also repeats Raised by not recorded in its risk provenance.",
+      "why": "The generated artifact looks less finished, and missing provenance weakens the impression of a traceable review even though the fencing fix and definition of done are readable.",
+      "change": "Product change: format Markdown in the reader and carry attacker provenance into patched risk summaries, or omit unavailable provenance labels; re-record these document views."
+    },
+    {
+      "clip": "themes",
+      "evidence": "docs/reports/recordings-evidence/round-4b/themes/strip-mocha.png, 2.2-3.1s; themes/strip-light.png, 7.6-8.5s; themes/contact.png, 4.0-7.0s; themes/timeline.json",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Pacing and want: palette-name zooms cover most of the room and dim the actual palette preview. Each named preview window is only 1.2s including camera movement, while the 12-key traversal flashes intervening palettes.",
+      "why": "The viewer can read the palette names but gets less time to judge how the app looks in them, which is the feature this clip sells.",
+      "change": "Re-record direct navigation between the three chosen palettes, hold each full room for two seconds, and use a small palette-name inset instead of a near-full-frame picker card."
+    },
+    {
+      "clip": "themes",
+      "evidence": "docs/reports/recordings-evidence/round-4b/themes/strip-mocha.png, 2.5-2.7s; themes/strip-light.png, 7.9-8.1s; themes.mp4 at 2.6s decoded with ffmpeg",
+      "kind": "recording",
+      "severity": "cosmetic",
+      "what": "Polish: zoom-out frames show a translucent enlarged picker superimposed on the real picker and answer text.",
+      "why": "The doubled words visibly clutter sampled frames, especially the high-contrast light-theme transition.",
+      "change": "Edit with an opaque moving card or a clean cut between whole-room and zoom views, preserving the zoom annotation."
+    },
+    {
+      "clip": "themes",
+      "evidence": "docs/reports/recordings-evidence/round-4b/themes/contact.png at 4.0s; themes/marks/everforest.png (source frame corresponding to the everforest selection)",
+      "kind": "product",
+      "severity": "hurts",
+      "what": "Polish: the theme picker covers the tail of the live status line; the visible row ends at /stop can instead of showing the whole cancel instruction.",
+      "why": "A cosmetic feature obscures an active control hint while models are responding.",
+      "change": "Product change: reserve width for the status row or move the theme overlay above it; re-record the theme selection after the layout fix."
+    },
+    {
+      "clip": "expert",
+      "evidence": "docs/reports/recordings-evidence/round-4b/expert/strip-guided.png, 0.0-0.9s; expert/strip-expert.png, 2.0-2.9s; expert/strip-attack-result.png, 4.2-5.1s; expert/timeline.json",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Story, legible, pacing and want: the shortcut strip has only a 1.4s camera window and the attack finding only 0.9s, both including camera movement. The strip shows a stable large finding for only a few frames before shrinking. At 420 px the enlarged shortcut letters and finding are readable when paused, but the small footer that proves guided mode returned is not comfortably readable during playback.",
+      "why": "The viewer must infer the Ctrl+G change, the invoked attack and the restored mode in 7.4 seconds; the feature demonstration is too fast to retain.",
+      "change": "Re-record a simpler guided-to-expert-to-guided sequence: hold each control state two seconds, visibly invoke b, hold the result enlarged for three seconds, and enlarge the restored-mode indicator."
+    },
+    {
+      "clip": "expert",
+      "evidence": "docs/reports/recordings-evidence/round-4b/expert/frames/attack-result.png, 4.2s; expert/steps/attack-result.png, source snapshot; expert/strip-attack-result.png, 4.2-5.1s",
+      "kind": "product",
+      "severity": "cosmetic",
+      "what": "Polish: the orange attack heading includes literal ###.",
+      "why": "The most prominent finding looks like partially rendered Markdown.",
+      "change": "Product change: render the heading without literal Markdown syntax in the expanded attack transcript, then re-record the finding."
+    },
+    {
+      "clip": "first-run",
+      "evidence": "docs/reports/recordings-evidence/round-4b/first-run/frames/free-scan.png, 0.7s; first-run/strip-free-scan.png, 0.7-1.6s; first-run/contact.png, 1.0-3.0s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Legible, pacing and polish: the free/paid consent page is unzoomed for roughly two seconds and has a large empty lower area. At 880 px I can read Free scan: $0.00 and the paid estimate; at 420 px I can decipher the free label while paused, but the paid estimate, budget command and consent explanation are too small for comfortable one-pass reading.",
+      "why": "Cost consent is the consequential setup decision; the later readable FREE/ready roster cannot explain what was authorized.",
+      "change": "Re-record with a spotlight on the free scan and consent lines, held long enough to read, while retaining the complete source page as context."
+    },
+    {
+      "clip": "first-run",
+      "evidence": "docs/reports/recordings-evidence/round-4b/first-run/frames/first-answer.png, 11.3s; first-run/contact.png, 10.0-14.0s",
+      "kind": "recording",
+      "severity": "cosmetic",
+      "what": "Want: after selecting seven models, the payoff is one ordinary answer from ernie; none of the newly assembled room interacts.",
+      "why": "It proves setup works, but offers less reason to install Squad than its multi-model comparison or attack workflow.",
+      "change": "Re-record a short @all question after setup and end on two contrasting short responses, or a small completed contest, while preserving the clear setup story."
+    },
+    {
+      "clip": "failure",
+      "evidence": "docs/reports/recordings-evidence/round-4b/failure/contact.png, 3.0-8.0s and 10.0-14.0s; failure/strip-repair.png, 9.8-10.7s; failure.tape, replacement paste and final Sleep 6s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Pacing and want: the failure message is already understood by 3s, yet replacement and scan consume another roughly six seconds before a roster held for six seconds with no further action.",
+      "why": "The recovery is credible and reaches its stated payoff, but its middle and long roster tail reduce momentum for a scrolling reader.",
+      "change": "Re-record a tighter masked paste and submit, retain one brief scan-progress beat, label any removed wait, and hold the repaired roster for three seconds rather than six."
+    },
+    {
+      "clip": "failure",
+      "evidence": "docs/reports/recordings-evidence/round-4b/failure/contact.png, 5.0-6.0s (masked replacement present while rejection remains)",
+      "kind": "product",
+      "severity": "cosmetic",
+      "what": "Polish: Key rejected remains displayed unchanged after a replacement has been pasted and before it has been checked.",
+      "why": "A reader can momentarily mistake the old error for rejection of the new key.",
+      "change": "Product change: clear the previous rejection on key edits or label it Previous key rejected until the new check finishes; re-record the replacement step."
+    },
+    {
+      "clip": "mcp",
+      "evidence": "docs/reports/recordings-evidence/round-4b/mcp/frames/progress.png, 0.9s; mcp/strip-progress.png, 0.9-1.8s; mcp/contact.png, 1.0-4.0s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Legible and polish: the initial request and progress use only the upper-left part of the terminal, leaving most of the frame empty. At 880 px I can read rounds: 2 and Stage started: Attack 1 of 2; at 420 px the roughly six-pixel text is decipherable paused but not comfortably readable during a single viewing.",
+      "why": "Phone readers miss the requested rounds and actual progress events that distinguish an MCP integration from a report screenshot.",
+      "change": "Re-record or reframe the complete request and progress block with a labelled spotlight, leaving the fixture/version banner at its existing scale."
+    },
+    {
+      "clip": "mcp",
+      "evidence": "docs/reports/recordings-evidence/round-4b/mcp/strip-result.png, 5.7-6.6s; mcp/contact.png, 5.0-10.0s; mcp/timeline.json, result zoom 4.7-7.7s",
+      "kind": "recording",
+      "severity": "hurts",
+      "what": "Pacing and want: the dense two-finding result has a three-second camera window including movement, then shrinks back before the report command; the short excerpt receives the longer final hold.",
+      "why": "The actionable two-risk payoff is rushed while repeated content and shell navigation take more time.",
+      "change": "Re-record with four to five seconds on the full result and a shorter transition into the saved excerpt; label any editorial time removed."
+    },
+    {
+      "clip": "mcp",
+      "evidence": "docs/reports/recordings-evidence/round-4b/mcp/frames/report.png, 11.4s; mcp/strip-report.png, 11.4-12.3s; mcp/strip-result.png, 5.7-6.6s",
+      "kind": "recording",
+      "severity": "cosmetic",
+      "what": "Polish: the enlarged report/result cards include the trailing shell $ prompt and blinking cursor.",
+      "why": "The final artifact view looks like a shell left waiting for input rather than a clean finished report.",
+      "change": "Frame the complete report above the shell prompt, or re-record using a report viewer that ends on the artifact; keep the saved filename visible."
+    }
+  ],
+  "best_clip": "chain",
+  "weakest_clip": "expert",
+  "not_assessed": [
+    "Continuous real-time playback in a README browser or on a physical phone: timing assessed from decoded counts, timelines, every-frame key strips and selected MP4 frames. Subjective motion smoothness, GIF loop seam, browser frame dropping and load latency remain unjudged.",
+    "No claim of every-frame visual defect freedom outside the 22 strip windows, one-second contacts and additional decoded transition frames.",
+    "Live model quality, network latency, real authentication recovery, actual paid prices and proven-model ordering: offline synthetic fixtures only.",
+    "Did not rerun the app, reproduce the build, independently rerun the exhaustive credential OCR scan, or verify every saved artifact on disk. Supplied pinned build and scan evidence were read; visible samples were inspected."
+  ]
+}
