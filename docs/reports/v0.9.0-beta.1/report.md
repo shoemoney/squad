@@ -380,3 +380,20 @@ The full merged-union gate/CI and complete design score remain outstanding.
 ## Catalog and installation integration
 
 Source e959f2f9 merged a2cf1a0d. The install matrix now exits nonzero after failed cases and cleanup; proposal discovery paginates open PRs so an older catalog branch cannot be missed. All12 Python checks and ShellCheck pass against the merged tooling, with two regression failures demonstrated against the original scripts. Every external operation is mocked. The worker seven install receipts cover stable v0.8.0 Linux, not beta or macOS; stable install pins and recording captions remain unchanged.
+
+## Proven model data integration
+
+Source03a1c305 merged24b4401a. Historical proof is preserved for missing IDs,
+while only live endpoint IDs qualify for live free candidates. The shipped
+three entrants and separate judge have complete recorded contracts; only two
+providers qualify, and no third is claimed. Real-model receipts remain labelled
+v0.8.0. Parent checks are entirely offline.
+
+All202 focused test instances pass after targeted fixture repairs:13 Python,
+14 catalog,5 proven-picker,74 CLI library,46 onramp and50 PTY-harness tests.
+Strict agents/CLI/TUI all-target Clippy passes. The capacity test now explicitly
+supplies13 visible synthetic models, retaining every12-seat/refusal/untick
+assertion. The help test checks Super before moving to Ultra under the new
+proven order; exact return frame, input, no-rescan/no-spend/no-save and exit
+checks remain. Checked judge failure preserves Chain F's saved paid roster.
+No provider call was made by the integrator. Full merged gate/CI remain pending.
