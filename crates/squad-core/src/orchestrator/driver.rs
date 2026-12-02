@@ -91,7 +91,7 @@ impl Router {
             let plan=raw.map(|s|serde_json::from_str(&s)).transpose()?;
             let mut q=db.prepare("SELECT event_seq FROM contest_events WHERE contest_id=? ORDER BY event_seq")?;
             let events=q.query_map([id.to_string()],|r|r.get::<_,i64>(0))?.map(|r|squad_store::events::at(db,r?)).collect::<Result<Vec<_>>>()?;
-            let mut q=db.prepare("SELECT work_id,completed_event_seq FROM work WHERE debate_id=? ORDER BY rowid")?;
+            let mut q=db.prepare("SELECT work_id,completed_event_seq FROM work WHERE debate_id=? AND json_type(scheduling_meta,'$.replacedBy') IS NULL ORDER BY rowid")?;
             let ids=q.query_map([id.to_string()],|r|Ok((r.get::<_,String>(0)?,r.get::<_,Option<i64>>(1)?)))?.collect::<rusqlite::Result<Vec<_>>>()?;
             let mut work=Vec::new();
             for (id,seq) in ids {

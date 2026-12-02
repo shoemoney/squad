@@ -1363,6 +1363,18 @@ impl App {
                 menu.unavailable.insert(index, reason.clone());
             }
         }
+        if menu.unavailable.contains_key(&menu.selected) {
+            menu.selected = [Action::Prd, Action::Read, Action::Leave]
+                .iter()
+                .find_map(|action| {
+                    menu.options
+                        .iter()
+                        .enumerate()
+                        .find(|(i, o)| o.action == *action && !menu.unavailable.contains_key(i))
+                        .map(|(i, _)| i)
+                })
+                .unwrap_or(menu.exit);
+        }
         menu.hint="↑/↓ choose · Enter select · q/Esc: back to the room · Ctrl+C: exit Squad\nCtrl+P palette · $ modes / @ model / F1 help: normal prompt; result kept".into();
         self.guided.screen = None;
         self.now_what.menu = Some(menu);

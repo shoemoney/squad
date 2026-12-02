@@ -62,13 +62,10 @@ impl App {
     pub fn show_followup_recovery(&mut self, action: Action, reason: String) {
         self.now_what.blocked_action = Some(action);
         self.now_what.confirmation = None;
-        let mut options = Vec::new();
-        options.push(choice(
-            'm',
-            "Choose different models".into(),
-            Action::Models,
-        ));
-        options.push(choice('q', "Back to this result".into(), Action::Back));
+        let options = vec![
+            choice('m', "Choose different models".into(), Action::Models),
+            choice('q', "Back to this result".into(), Action::Back),
+        ];
         let exit = options.len() - 1;
         let mut menu = Menu::new(
             vec!["This step cannot start as configured".into(), reason],

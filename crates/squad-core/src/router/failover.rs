@@ -248,6 +248,16 @@ pub(crate) fn try_next(
         if let Some(step) = work.step_id {
             tx.execute("UPDATE contest_assignments SET work_id=? WHERE step_id=? AND target=? AND outcome='pending'", params![replacement.work_id.to_string(),step.to_string(),work.target.to_string()])?;
         }
+        if work.kind.census_composition().is_some() {
+            super::census::replace_work(
+                tx,
+                group,
+                id,
+                work.contest_id.ok_or(StoreError::Unavailable)?,
+                work.work_id,
+                replacement.work_id,
+            )?;
+        }
         if work.kind == WorkKind::JudgeTournament {
             tx.execute(
                 "UPDATE tournament_rounds SET judge_work_id=? WHERE judge_work_id=?",

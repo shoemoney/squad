@@ -35,6 +35,7 @@ pub const SCENARIOS: &[&str] = &[
     "happy",
     "chaos-chain",
     "nancy-all-format",
+    "singleton-429",
     "patch-champion-429",
     "patch-format",
     "patch-length",
@@ -330,6 +331,21 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
         .and_then(|message| message["content"].as_str())
         .unwrap_or("");
 
+    if scenario == "singleton-429"
+        && v["model"] == "fixture/judge"
+        && !contracts.tune.is_execution(&v)
+    {
+        return provider_error(429);
+    }
+    if scenario == "singleton-429" && prompt.starts_with("Grill ") {
+        let phase = prompt.lines().take(2).collect::<Vec<_>>().join("\n");
+        let model = v["model"].as_str().unwrap_or("");
+        let mut failed = contracts.chaos_failed_models.lock().unwrap();
+        let first = failed.entry(phase).or_insert_with(|| model.to_owned());
+        if first == model {
+            return provider_error(429);
+        }
+    }
     if scenario == "nancy-all-format" && prompt.contains("Rewrite the WHOLE") {
         return streaming("Invalid rewrite after repair", "stop");
     }
@@ -357,16 +373,17 @@ fn answer(body: &[u8], contracts: &Contracts, scenario: &str) -> ResponseTemplat
                 return streaming("Invalid rewrite", "stop");
             }
         }
-        if prompt.contains("Independently list concrete ways") && model == "fixture/member1" {
+        if all_text.contains("Attack the supplied target") && model == "fixture/member2" {
             return streaming("Invalid critique", "stop");
         }
-        if name == "bass_ackwards_prd_response" || all_text.contains("isolated backward PRD") {
-            if (v["response_format"].to_string().contains("nodeId")
+        if (name == "bass_ackwards_prd_response" || all_text.contains("isolated backward PRD"))
+            && (v["response_format"].to_string().contains("nodeId")
                 || prompt.contains("\"nodeId\""))
-                && matches!(model, "fixture/member0" | "fixture/member1")
-            {
-                return ResponseTemplate::new(400).set_body_json(json!({"error":{"message":"context too small for this fixture tree","code":400}}));
-            }
+            && matches!(model, "fixture/member0" | "fixture/member1")
+        {
+            return ResponseTemplate::new(400).set_body_json(
+                json!({"error":{"message":"context too small for this fixture tree","code":400}}),
+            );
         }
     }
 
@@ -648,6 +665,7 @@ async fn serve(
                 "ping-free"
                     | "chaos-chain"
                     | "nancy-all-format"
+                    | "singleton-429"
                     | "ping-mixed"
                     | "mcp-free"
                     | "patch-champion-429"
@@ -662,6 +680,7 @@ async fn serve(
                         "ping-free"
                             | "chaos-chain"
                             | "nancy-all-format"
+                            | "singleton-429"
                             | "mcp-free"
                             | "patch-champion-429"
                             | "patch-format"

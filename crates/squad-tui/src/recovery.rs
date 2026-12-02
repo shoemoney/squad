@@ -184,7 +184,13 @@ pub fn key(app: &mut App, key: &KeyEvent) -> bool {
                     app.quit = true;
                 }
                 RecoveryAction::Edit | RecoveryAction::Cancel => {
-                    if !app.return_to_guided_admission(option.action == RecoveryAction::Edit) {
+                    if option.action == RecoveryAction::Cancel
+                        && app.now_what.blocked_action.is_some()
+                        && app.now_what.result.is_some()
+                    {
+                        app.choose_now_what(crate::now_what::Action::Back);
+                    } else if !app.return_to_guided_admission(option.action == RecoveryAction::Edit)
+                    {
                         app.focus_input = true;
                     }
                 }

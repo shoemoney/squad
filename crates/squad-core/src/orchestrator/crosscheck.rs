@@ -453,7 +453,7 @@ pub(crate) fn step_outputs(
     step: StepId,
 ) -> StoreResult<Vec<(Work, Option<ContestArtifact>)>> {
     let mut q =
-        db.prepare("SELECT work_id,completed_event_seq FROM work WHERE step_id=? ORDER BY rowid")?;
+        db.prepare("SELECT work_id,completed_event_seq FROM work WHERE step_id=? AND json_type(scheduling_meta,'$.replacedBy') IS NULL ORDER BY rowid")?;
     let rows = q
         .query_map([step.to_string()], |r| {
             Ok((r.get::<_, String>(0)?, r.get::<_, Option<i64>>(1)?))

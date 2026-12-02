@@ -524,6 +524,11 @@ async fn enter_only_chaos_chain_is_the_v090_release_bar() {
         let replaced:i64=db.query_row("SELECT COUNT(*) FROM work WHERE kind=? AND status='failed' AND json_extract(scheduling_meta,'$.replacedBy') IS NOT NULL",[kind],|r|r.get(0)).unwrap();
         assert!(replaced > 0, "chaos must actually replace {kind}");
     }
+    let attack_failures:i64=db.query_row("SELECT COUNT(*) FROM work WHERE kind='blow_it_up.attack' AND target='member2' AND status='failed'",[],|r|r.get(0)).unwrap();
+    assert_eq!(
+        attack_failures, 1,
+        "the attack must actually exhaust the injected bad-format member"
+    );
     let contests: i64 = db
         .query_row(
             "SELECT COUNT(*) FROM contests WHERE kind='bass_ackwards_prd'",

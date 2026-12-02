@@ -396,8 +396,12 @@ pub fn resolve(
     let mut parsed = parse(&command, &Default::default(), &ctx)
         .map_err(|e| StoreError::DomainOwned(e.code, e.message))?;
     match &mut parsed {
-        ParsedInput::BlowItUp { source, .. } | ParsedInput::NegativeNancy { source, .. } => {
+        ParsedInput::BlowItUp { source, .. } => {
             *source = parser::PlanSource::Pasted { text: material }
+        }
+        ParsedInput::NegativeNancy { source, author, .. } => {
+            *source = parser::PlanSource::Pasted { text: material };
+            *author = Some(leader.clone());
         }
         ParsedInput::Forge { brief, .. } => *brief = material,
         ParsedInput::BassAckwardsPrd {

@@ -64,6 +64,10 @@ fn every_isolated_single_seat_preserves_material_and_replaces_each_failure_class
                 if kind.new_mode_kind()==Some(ContestKind::Tune) {
                     tx.execute("INSERT INTO tune_runs VALUES (?,?)",params![contest.to_string(),serde_json::json!({"jobs":[{"workId":work.work_id}]}).to_string()])?;
                 }
+                if kind.census_composition().is_some() {
+                    let state=CensusState{contest_id:contest,state_version:1,status:CensusStatus::Merging,pass:1,plan_version:1,step_id:Some(step),artifact_event_ids:vec![],unfinished_work_ids:vec![work.work_id],terminal_reason:None};
+                    tx.execute("UPDATE contests SET kind='census',state_json=? WHERE contest_id=?",params![serde_json::to_string(&state)?,contest.to_string()])?;
+                }
                 let mut failure = super::super::error(code,"fixture exhausted repair or cut-off");
                 failure.work_id=Some(work.work_id);
                 failure.contest_id=Some(contest);
@@ -87,6 +91,9 @@ fn every_isolated_single_seat_preserves_material_and_replaces_each_failure_class
                     let raw:String=tx.query_row("SELECT run_json FROM tune_runs WHERE contest_id=?",[contest.to_string()],|r|r.get(0))?;
                     let run:serde_json::Value=serde_json::from_str(&raw)?;
                     assert_eq!(run["jobs"][0]["workId"],next.to_string());
+                }
+                if kind.census_composition().is_some() {
+                    assert_eq!(squad_store::census::state(&tx,contest)?.unfinished_work_ids,vec![next]);
                 }
                 // Exhaustion is bounded by models tried, even when the failure
                 // was a cut-off/format error and a fresh work ID was allocated.

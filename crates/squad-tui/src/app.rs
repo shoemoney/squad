@@ -602,6 +602,9 @@ impl App {
                     && let Some(action) = self.now_what.confirmation
                 {
                     if budget_recovery {
+                        self.now_what
+                            .unavailable_actions
+                            .insert(action, error.text.to_string());
                         self.now_what.blocked_action = Some(action);
                         self.now_what.confirmation = None;
                         self.now_what.menu = None;

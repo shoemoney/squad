@@ -123,6 +123,16 @@ impl Fixture {
     async fn until(&self, label: &str, check: impl Fn() -> bool) {
         squad_test_support::timeout(Duration::from_secs(60), label, async {
             while !check() {
+                if let Some(ContestState::Selection(selection)) = self.room.state().await.active_contest
+                    && selection.state == ContestSelectionStatus::AwaitingPick {
+                    let result=self.room.submit(Request::ContestPick{request_id:EventId::new(),contest_id:selection.contest_id,nicks:selection.answers.iter().take(selection.required_picks as usize).map(|a|a.nick.clone()).collect()}).await;
+                    assert!(matches!(result,RequestResult::Accepted{..}),"{result:?}");
+                }
+                let waiting:Option<(String,u64)>=self.db.query_row("SELECT contest_id,state_version FROM contests WHERE active=1 AND kind='census' AND json_extract(state_json,'$.status')='WAITING_FOR_PLAN'",[],|r|Ok((r.get(0)?,r.get::<_,i64>(1)? as u64))).ok();
+                if let Some((contest,version))=waiting {
+                    let result=self.room.submit(Request::CensusContinue{request_id:EventId::new(),contest_id:contest.parse().unwrap(),expected_state_version:version,plan_event_id:None,replacement_text:None}).await;
+                    assert!(matches!(result,RequestResult::Accepted{..}),"{result:?}");
+                }
                 if let Some(pending) = squad_store::contest_steps::pending_human(&self.db).unwrap()
                 {
                     let result = self
@@ -173,8 +183,30 @@ impl Fixture {
                 .unwrap_or(false)
         })
         .await;
-        let state:String=self.db.query_row("SELECT json_extract(state_json,'$.state') FROM contests WHERE kind=? ORDER BY rowid DESC LIMIT 1",[kind],|r|r.get(0)).unwrap();
-        assert_eq!(state, expected);
+        let state:String=self.db.query_row("SELECT COALESCE(json_extract(state_json,'$.state'),json_extract(state_json,'$.status')) FROM contests WHERE kind=? ORDER BY rowid DESC LIMIT 1",[kind],|r|r.get(0)).unwrap();
+        assert_eq!(
+            state,
+            expected,
+            "{kind}: {} / {:?}",
+            self.db
+                .query_row(
+                    "SELECT state_json FROM contests WHERE kind=? ORDER BY rowid DESC LIMIT 1",
+                    [kind],
+                    |r| r.get::<_, String>(0)
+                )
+                .unwrap(),
+            self.db
+                .prepare("SELECT kind,status,error_json FROM work WHERE status='failed'")
+                .unwrap()
+                .query_map([], |r| Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, Option<String>>(2)?
+                )))
+                .unwrap()
+                .collect::<Result<Vec<_>, _>>()
+                .unwrap()
+        );
         let pending:i64=self.db.query_row("SELECT COUNT(*) FROM work WHERE contest_id=(SELECT contest_id FROM contests WHERE kind=? ORDER BY rowid DESC LIMIT 1) AND status IN ('queued','running')",[kind],|r|r.get(0)).unwrap();
         assert_eq!(pending, 0, "terminal {kind} retained pending work");
     }
@@ -426,4 +458,53 @@ async fn format_exhaustion_switches_member_and_saves_prd_without_consensus() {
 #[tokio::test]
 async fn length_cut_patch_asks_for_shorter_then_switches_member() {
     format_failover_chain("patch-length").await;
+}
+
+#[tokio::test]
+async fn legacy_and_tune_singletons_execute_replacements_with_their_frozen_inputs() {
+    for (mode, command) in [
+        (
+            "census",
+            "$CENSUS_PASSES=1 @all $census Build a database service",
+        ),
+        (
+            "crosscheck",
+            "@all $crosscheck Maintain service.\n--\nKeep the service available; no extra staff.",
+        ),
+        (
+            "grill",
+            "$GRILL_ROUNDS=1 @all $grill Build a database service",
+        ),
+        (
+            "debate",
+            "@member0 @member1 $debate Compare offline designs @judge",
+        ),
+        (
+            "probe",
+            "@all $probe Intermittent noise, fan ruled out, inspect indicator only",
+        ),
+        ("survey", "@all $survey Why test software?"),
+        (
+            "tune",
+            "$TUNE_GENERATIONS=1 @all $tune Answer clearly\n--\nprovide helpful concise answers",
+        ),
+    ] {
+        eprintln!("faulted singleton smoke: {mode}");
+        let f = Fixture::open("singleton-429").await;
+        f.command(command).await;
+        f.finished(
+            mode,
+            if mode == "debate" {
+                "COMPLETED"
+            } else {
+                "COMPLETE"
+            },
+        )
+        .await;
+        let replacements:i64=f.db.query_row("SELECT COUNT(*) FROM work WHERE status='failed' AND json_extract(scheduling_meta,'$.replacedBy') IS NOT NULL",[],|r|r.get(0)).unwrap();
+        assert!(replacements > 0, "{mode} must use a replacement");
+        let completed:i64=f.db.query_row("SELECT COUNT(*) FROM work WHERE status='completed' AND json_extract(scheduling_meta,'$.failedModels') IS NOT NULL",[],|r|r.get(0)).unwrap();
+        assert!(completed > 0, "{mode} must accept replacement output");
+        f.room.shutdown().await.unwrap();
+    }
 }

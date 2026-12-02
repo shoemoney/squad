@@ -1361,10 +1361,12 @@ fn suggested_path_follows_findings_then_patch_nancy_and_build_spec() {
         if remaining {
             result.findings = Some("A missing bound".into());
         }
+        saved_followups::attach(&mut app, &mut result);
         app.now_what.result = Some(result);
         app.rebuild_now_what();
         let menu = app.now_what.menu.as_ref().unwrap();
         assert_eq!(menu.options[menu.selected].action, suggested);
+        assert!(!menu.unavailable.contains_key(&menu.selected));
         assert!(menu.trail.as_ref().unwrap().contains("Negative Nancy"));
         if kind == ContestKind::BlowItUp {
             assert!(!menu.options.iter().any(|o| o.action == Action::BlowUp));
@@ -1865,4 +1867,40 @@ fn a_disabled_menu_option_never_dispatches_on_enter_or_its_shortcut() {
         menu.key(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE)),
         Choice::Pending
     );
+}
+
+#[test]
+fn backing_out_of_an_authoritative_refusal_returns_to_an_executable_default() {
+    let mut app = app();
+    let mut result = plan(ContestKind::Tournament, LifecycleStatus::Complete);
+    saved_followups::attach(&mut app, &mut result);
+    app.now_what.result = Some(result);
+    app.rebuild_now_what();
+    app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+    assert!(matches!(
+        app.pending.take(),
+        Some(Request::FollowupQuote { .. })
+    ));
+    let error:ErrorPayload=serde_json::from_value(serde_json::json!({
+        "code":"INVALID_REFERENCE","text":"The admitted plan is unavailable","retryable":false,
+        "recovery":{"options":[{"key":"q","label":"Back to the saved result","selected":true,"action":"cancel"}],"details":{"preStart":true,"savedFollowup":true}}
+    })).unwrap();
+    app.acknowledge(RequestResult::Rejected {
+        request_id: EventId::new(),
+        error,
+    });
+    assert!(app.now_what.menu.is_none());
+    app.handle(key(KeyCode::Enter), std::time::Duration::ZERO);
+    let menu = app
+        .now_what
+        .menu
+        .as_ref()
+        .expect("Back restores the result menu");
+    assert!(!menu.unavailable.contains_key(&menu.selected));
+    assert_ne!(
+        menu.options[menu.selected].action,
+        Action::BlowUp,
+        "do not default straight back into the same refusal"
+    );
+    assert!(app.session.error_payload.is_none());
 }

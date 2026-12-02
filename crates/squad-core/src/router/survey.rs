@@ -545,7 +545,7 @@ pub fn barrier(
         return Err(invalid());
     }
     let mut q = tx.prepare(
-        "SELECT work_id,status FROM work WHERE contest_id=? AND step_id=? ORDER BY rowid",
+        "SELECT work_id,status FROM work WHERE contest_id=? AND step_id=? AND json_type(scheduling_meta,'$.replacedBy') IS NULL ORDER BY rowid",
     )?;
     let rows = q
         .query_map(
