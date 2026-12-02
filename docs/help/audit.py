@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+"""Rebuild the code-derived help inventory. Never opens user configuration."""
+from pathlib import Path
+import re
+
+ROOT = Path(__file__).resolve().parents[2]
+OUT = ROOT / "docs/reports/help-audit/states.md"
+
+
+def read(path):
+    return (ROOT / path).read_text()
+
+
+def enum(source, name):
+    body = re.search(r"pub enum " + name + r" \{(.*?)\n\}", source, re.S)
+    return re.findall(r"^    (\w+),", body.group(1), re.M) if body else []
+
+
+def cell(text):
+    return str(text).replace("|", " / ").replace("\n", " ").replace("`", "")
+
+
+def call_sites(text, pattern):
+    """Find balanced Rust call expressions, ignoring parentheses inside strings."""
+    for match in re.finditer(pattern, text):
+        cursor, depth, quoted, escaped = match.end(), 1, False, False
+        start = cursor
+        while cursor < len(text) and depth:
+            char = text[cursor]
+            if quoted:
+                if escaped:
+                    escaped = False
+                elif char == "\\":
+                    escaped = True
+                elif char == '"':
+                    quoted = False
+            elif char == '"':
+                quoted = True
+            elif char == "(":
+                depth += 1
+            elif char == ")":
+                depth -= 1
+            cursor += 1
+        yield match.start(), text[start:cursor - 1]
+
+
+def main():
+    rows = []
+    def add(state, reached, before, after, keys, exit):
+        rows.append(tuple(map(cell, (state, reached, before, after, keys, exit))))
+
+    registry = read("crates/squad-tui/src/help/mod.rs")
+    contexts = re.findall(r"^(\w+) => (\w+),", registry, re.M)
+    additions = {"GuidedStart", "GuidedBuild", "GuidedBreak", "GuidedMaterial", "GuidedParticipants", "GuidedOffer", "ResultMenu"}
+    no_hooks = {"WizardKey", "ModelPicker", "MissingKey", "TooSmall", "RoomLocked"}
+    for context, area in contexts:
+        topic = re.search(r"pub static " + context + r": HelpTopic = HelpTopic \{(.*?)\n\};", read(f"crates/squad-tui/src/help/content/{area}.rs"), re.S).group(1)
+        identity = re.search(r'id: "(.*?)"', topic).group(1)
+        add(f"surface/{context}", f"F1 routing or /help {identity}; help/content/{area}.rs",
+            "guided-menus (generic)" if context in additions else ("none/generic; registered " + identity if context in no_hooks else identity),
+            "none/generic; registered " + identity if context in no_hooks else identity, "Partial: context footer plus global help/exit; see widget handoff", "Esc closes help; Ctrl+C exits room. Startup exceptions in handoff")
+
+    # Enumerate the actual protocol declarations, not a handwritten phase count.
+    mode_contexts = re.findall(r"pub static (\w+): HelpTopic", read("crates/squad-tui/src/help/content/modes.rs"))
+    for context in mode_contexts:
+        module = {"BlowItUp": "blow_it_up", "NegativeNancy": "negative_nancy", "BassAckwardsPrd": "bass_ackwards_prd"}.get(context, context.lower())
+        source = f"crates/squad-protocol/src/{module}.rs"
+        for variant in enum(read(source), context + "Status"):
+            add(f"phase/{context}/{variant}", f"{source}: {context}Status::{variant}",
+                f"{module}; generic lifecycle notice", f"{module} + phase answer from help/states.rs",
+                "Partial: room footer; stop/save commands depend on phase", "Ctrl+C visible; /stop while running; retained results after end")
+
+    for variant in enum(read("crates/squad-protocol/src/contest.rs"), "ContestSelectionStatus"):
+        add(f"selection/{variant}", "protocol/contest.rs: ContestSelectionStatus", "pick or mode; generic", "pick + specific selection-phase answer", "Participant names and Enter; /stop in help", "Ctrl+C; /stop cancels pending selection")
+
+    for code in enum(read("crates/squad-protocol/src/errors.rs"), "ErrorCode"):
+        add(f"refusal/{code}", "protocol/errors.rs; provider/router/parser refusal", "error; classify_error recovery group", "error + exhaustive recovery::repair or contextual recovery", "Partial: repair depends on payload and retry target", "Esc dismiss; Ctrl+C exit")
+
+    dead_end_body = re.search(r"dead_ends! \{(.*?)\}", registry, re.S).group(1)
+    for name in re.findall(r"\w+", dead_end_body):
+        add(f"recovery/{name}", "help::dead_end / classify_error / next_action", "error or startup topic + grouped repair", "error or startup topic + contextual repair", "Next action, help and Ctrl+C in recovery line", "Ctrl+C visible in recovery line")
+
+    # These nested statuses are visible in report details, rather than F1 routes.
+    for source in sorted((ROOT / "crates/squad-protocol/src").glob("*.rs")):
+        text = source.read_text()
+        for name in re.findall(r"pub enum (\w*(?:Status|Reason)) \{", text):
+            if name in {c + "Status" for c in mode_contexts} | {"ContestSelectionStatus"}:
+                continue
+            for variant in enum(text, name):
+                add(f"detail/{name}/{variant}", f"{source.relative_to(ROOT)}: {name}::{variant}",
+                    "reports / detail / transcript (generic for reason)", "reports / detail / transcript; reason-specific hooks need widget change",
+                    "Partial: detail controls; no reason-specific help route", "Esc detail; Ctrl+C exit")
+
+    # Setup error construction sites also remain visible even without an F1 hook.
+    for path in ["crates/squad-cli/src/wizard.rs", "crates/squad-tui/src/wizard.rs"]:
+        text = read(path)
+        for offset, expression in call_sites(text, r"(?:return Err|\.map_err|\.ok_or)\("):
+            for message in re.findall(r'"((?:[^"\\]|\\.)*)"', expression):
+                line = text[:offset].count("\n") + 1
+                add(f"setup/{Path(path).stem}/{line}/{message[:30]}", f"{path}:{line}: {message}",
+                    "none/generic key or model message", "registered key/model help; F1 hook needs owner change",
+                    "Partial: step controls; see widget handoff", "Esc or Ctrl+C; see source-specific diagnostic")
+
+    # Literal terminal reasons and dynamic-reason assignments are both recorded.
+    for source in sorted((ROOT / "crates/squad-core/src/router").rglob("*.rs")):
+        text = source.read_text()
+        for match in re.finditer(r"(?:\.terminal_reason\s*=\s*|terminal_reason:\s*)(.*?);", text, re.S):
+            expression = re.sub(r'\.expect\("[^"\n]*"\)', "", match.group(1))
+            if expression.lstrip().startswith("None"):
+                continue
+            reasons = re.findall(r'"([a-z][a-z_]+)"', expression)
+            line = text[:match.start()].count("\n") + 1
+            for reason in reasons or ["dynamic reason (inspect assignment)"]:
+                add(f"terminal/{source.stem}/{line}/{reason}", f"{source.relative_to(ROOT)}:{line}",
+                    "mode topic + outcome; generic for reason", "mode + terminal_repair" if reason in read("crates/squad-tui/src/help/recovery.rs") else "mode + outcome; dynamic reason needs inspection",
+                    "Partial: result actions and help/exit", "Leave result menu or Ctrl+C")
+
+    # Follow literal callers of helpers that write dynamic terminal reasons.
+    for source in sorted((ROOT / "crates/squad-core/src/router").rglob("*.rs")):
+        text = source.read_text()
+        helpers = re.findall(r"fn (\w+)\(([^)]*\breason:\s*(?:Option<)?&?str[^)]*)\)", text, re.S)
+        for helper, _ in helpers:
+            for offset, expression in call_sites(text, r"\b" + helper + r"\("):
+                for reason in re.findall(r'"([a-z][a-z_]+)"', expression):
+                    line = text[:offset].count("\n") + 1
+                    add(f"terminal-call/{source.stem}/{line}/{reason}", f"{source.relative_to(ROOT)}:{line}: {helper}",
+                        "mode + outcome; generic for reason", "mode + terminal_repair" if reason in read("crates/squad-tui/src/help/recovery.rs") else "mode + outcome; reason needs inspection",
+                        "Partial: result actions and help/exit", "Leave result menu or Ctrl+C")
+
+    # Static MCP error messages. Keep each source site, even if text repeats.
+    for source in sorted((ROOT / "crates/squad-cli/src/mcp").rglob("*.rs")):
+        text = source.read_text()
+        for offset, expression in call_sites(text, r"(?:BackendError::new|ErrorData::[a-z_]+|return Err)\("):
+            for message in re.findall(r'"((?:[^"\\]|\\.)*)"', expression):
+                if not message or len(message) > 600:
+                    continue
+                line = text[:offset].count("\n") + 1
+                add(f"mcp/{source.stem}/{line}", f"{source.relative_to(ROOT)}:{line}: {message}",
+                    "none (headless CLI)", "none (headless CLI); docs/help/mcp.md repair guide", "No TUI footer; JSON/text response", "Client cancellation or process exit; no F1 surface")
+
+    rows = list(dict.fromkeys(rows))
+    counts = {}
+    for row in rows:
+        category = row[0].split("/")[0]
+        counts[category] = counts.get(category, 0) + 1
+    header = ["# Code-derived help state inventory", "", "Generated by `python3 docs/help/audit.py`. Source sites are kept separately; repeated reasons may have multiple sites.", "", 
+              "F1 before describes the integration base. F1 after describes this branch. A topic registry entry alone is not proof that its originating widget preserves state or exposes F1.", "",
+              "This inventory includes dynamic terminal-reason assignment sites explicitly: their possible values are not closed enums. It does not claim those values are exhaustively enumerable. MCP rows are static error construction sites; propagated runtime messages are represented by protocol refusal rows.", "",
+              f"Total source states/sites: {len(rows)}. " + "; ".join(f"{key}: {value}" for key, value in counts.items()) + ".", "",
+              "| State | How reached / source | F1 before | F1 after | Footer names working keys? | Visible way out? |", "|---|---|---|---|---|---|"]
+    OUT.write_text("\n".join(header + ["| " + " | ".join(row) + " |" for row in rows]) + "\n")
+    print(f"{len(rows)} states/sites: {counts}")
+
+
+if __name__ == "__main__":
+    main()

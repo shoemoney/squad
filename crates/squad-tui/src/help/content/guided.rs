@@ -1,0 +1,135 @@
+use super::super::{
+    HelpContext, HelpTopic,
+    bindings::{self, Action},
+};
+
+#[allow(non_upper_case_globals)]
+pub static GuidedStart: HelpTopic = HelpTopic {
+    id: "guided-start",
+    title: "Choose a task",
+    summary: "Choose Build a plan to create or compare plans, Break something to review existing material, or Just chat to ask a question. Arrows move the preselected choice; Enter chooses it. Esc returns to the normal prompt.",
+    keys: &[
+        bindings::hint(Action::Up),
+        bindings::hint(Action::Down),
+        bindings::hint(Action::Enter),
+        bindings::hint(Action::Escape),
+        bindings::hint(Action::Quit),
+    ],
+    commands: &[],
+    tips: &[
+        "If a choice is refused, keep the material and follow its repair text before retrying. F1 currently leaves this menu; close help to reach the prompt.",
+    ],
+    see_also: &[HelpContext::GuidedMenus, HelpContext::Commands],
+};
+
+#[allow(non_upper_case_globals)]
+pub static GuidedBuild: HelpTopic = HelpTopic {
+    id: "guided-build",
+    title: "Choose how to build",
+    summary: "Choose a planning mode from the displayed list. Arrows move the preselected choice; Enter selects it. Choose Tournament for competing plans, Forge for one combined artifact, or the other mode descriptions for a narrower task. Esc returns to the task menu.",
+    keys: &[
+        bindings::hint(Action::Up),
+        bindings::hint(Action::Down),
+        bindings::hint(Action::Enter),
+        bindings::hint(Action::Escape),
+        bindings::hint(Action::Quit),
+    ],
+    commands: &[],
+    tips: &[
+        "If a choice is refused, keep the material and follow its repair text before retrying. F1 currently leaves this menu; close help to reach the prompt.",
+    ],
+    see_also: &[HelpContext::GuidedMenus, HelpContext::Commands],
+};
+
+#[allow(non_upper_case_globals)]
+pub static GuidedBreak: HelpTopic = HelpTopic {
+    id: "guided-break",
+    title: "Choose how to review",
+    summary: "Choose a review mode from the displayed list. Arrows move the preselected choice; Enter selects it. Negative Nancy repeats objections with a revision; Blow It Up also challenges the objections. Esc returns to the task menu.",
+    keys: &[
+        bindings::hint(Action::Up),
+        bindings::hint(Action::Down),
+        bindings::hint(Action::Enter),
+        bindings::hint(Action::Escape),
+        bindings::hint(Action::Quit),
+    ],
+    commands: &[],
+    tips: &[
+        "If a choice is refused, keep the material and follow its repair text before retrying. F1 currently leaves this menu; close help to reach the prompt.",
+    ],
+    see_also: &[HelpContext::GuidedMenus, HelpContext::Commands],
+};
+
+#[allow(non_upper_case_globals)]
+pub static GuidedMaterial: HelpTopic = HelpTopic {
+    id: "guided-material",
+    title: "Supply the material",
+    summary: "Write the requested question or material in the prompt, then press Enter to choose participants. Your chosen mode explains any extra sections it needs. Esc returns to mode selection.",
+    keys: &[
+        bindings::hint(Action::Enter),
+        bindings::hint(Action::Escape),
+        bindings::hint(Action::Quit),
+    ],
+    commands: &[],
+    tips: &[
+        "If a choice is refused, keep the material and follow its repair text before retrying. F1 currently leaves this menu; close help to reach the prompt.",
+    ],
+    see_also: &[HelpContext::GuidedMenus, HelpContext::Commands],
+};
+
+#[allow(non_upper_case_globals)]
+pub static GuidedParticipants: HelpTopic = HelpTopic {
+    id: "guided-participants",
+    title: "Choose who takes part",
+    summary: "Choose everyone or enter the member names requested on screen. Enter advances to the normal cost preview. Esc returns to your material so you can edit it. Unavailable choices explain what needs changing.",
+    keys: &[
+        bindings::hint(Action::Up),
+        bindings::hint(Action::Down),
+        bindings::hint(Action::Enter),
+        bindings::hint(Action::Escape),
+        bindings::hint(Action::Quit),
+    ],
+    commands: &[],
+    tips: &[
+        "If a choice is refused, keep the material and follow its repair text before retrying. F1 currently leaves this menu; close help to reach the prompt.",
+    ],
+    see_also: &[HelpContext::GuidedMenus, HelpContext::Commands],
+};
+
+#[allow(non_upper_case_globals)]
+pub static GuidedOffer: HelpTopic = HelpTopic {
+    id: "guided-offer",
+    title: "Choose your menu style",
+    summary: "Keep guided menus is preselected. Choose expert mode if you prefer compact options and commands. Arrows move; Enter keeps the highlighted style. Ctrl+G changes it later. Esc keeps guidance.",
+    keys: &[
+        bindings::hint(Action::Up),
+        bindings::hint(Action::Down),
+        bindings::hint(Action::Enter),
+        bindings::hint(Action::Escape),
+        bindings::hint(Action::Quit),
+    ],
+    commands: &[],
+    tips: &[
+        "If a choice is refused, keep the material and follow its repair text before retrying. F1 currently leaves this menu; close help to reach the prompt.",
+    ],
+    see_also: &[HelpContext::GuidedMenus, HelpContext::Commands],
+};
+
+#[allow(non_upper_case_globals)]
+pub static ResultMenu: HelpTopic = HelpTopic {
+    id: "result-menu",
+    title: "Choose the next step",
+    summary: "The contest has ended. Review its result and choose an offered follow-up, save recovery when offered, or the labelled leave option. Arrows move the preselected option; Enter chooses it. Unavailable options explain why and how to repair them. Esc goes back.",
+    keys: &[
+        bindings::hint(Action::Up),
+        bindings::hint(Action::Down),
+        bindings::hint(Action::Enter),
+        bindings::hint(Action::Escape),
+        bindings::hint(Action::Quit),
+    ],
+    commands: &[],
+    tips: &[
+        "If a choice is refused, keep the material and follow its repair text before retrying. F1 currently leaves this menu; close help to reach the prompt.",
+    ],
+    see_also: &[HelpContext::GuidedMenus, HelpContext::Commands],
+};

@@ -24,9 +24,12 @@ const ARMED_STOP: help::HelpTopic = help::HelpTopic {
     tips: &[],
     see_also: &[HelpContext::Confirm],
 };
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct HelpState {
     pub context: HelpContext,
+    history: Vec<HelpState>,
+    origin: HelpContext,
+    return_page: Option<Box<HelpState>>,
     pub filter: String,
     pub filtering: bool,
     pub globals: bool,
@@ -41,14 +44,14 @@ impl HelpState {
     pub fn new(context: HelpContext) -> Self {
         Self {
             context,
+            history: Vec::new(),
+            origin: context,
+            return_page: None,
             filter: String::new(),
             filtering: false,
             globals: false,
             index_open: false,
-            selected: HelpContext::ALL
-                .iter()
-                .position(|c| *c == context)
-                .unwrap_or(0),
+            selected: 0,
             scroll: 0,
             notice: None,
             mode: None,
@@ -56,6 +59,7 @@ impl HelpState {
         }
     }
     pub fn from_app(app: &crate::app::App, context: HelpContext) -> Self {
+        let context = help::surface_context(app, context);
         let mut help = Self::new(context);
         help.vars = app.session.snapshot.context.vars.clone();
         help.notice = app
@@ -252,6 +256,9 @@ impl HelpState {
                 }
             })
             .collect();
+        if query.is_empty() {
+            topics.sort_by_key(|context| *context != self.origin);
+        }
         if !query.is_empty() {
             topics.sort_by_key(|c| {
                 let t = help::topic(*c);
@@ -286,6 +293,7 @@ impl HelpState {
     /// Literal bracketed paste belongs to this widget, never the room composer.
     /// Newlines become spaces and other control characters are dropped.
     pub fn paste(&mut self, text: &str) {
+        self.remember_reader();
         self.filtering = true;
         self.index_open = true;
         self.filter.extend(
@@ -295,6 +303,14 @@ impl HelpState {
         );
         self.selected = 0;
         self.scroll = 0;
+    }
+    fn remember_reader(&mut self) {
+        if !self.index_open && !self.filtering {
+            let mut page = self.clone();
+            page.history.clear();
+            page.return_page = None;
+            self.return_page = Some(Box::new(page));
+        }
     }
     /// Returns true when the modal should close.
     pub fn key(&mut self, key: &KeyEvent) -> bool {
@@ -309,6 +325,20 @@ impl HelpState {
             self.globals = !self.globals;
             self.scroll = 0;
             return false;
+        }
+        if key.code == KeyCode::Backspace && !self.filtering && !self.index_open {
+            if let Some(mut previous) = self.history.pop() {
+                previous.history = std::mem::take(&mut self.history);
+                *self = previous;
+            }
+            return false;
+        }
+        if key.code == KeyCode::Tab
+            || bindings::matches(key, Action::Filter)
+            || bindings::matches(key, Action::Up)
+            || bindings::matches(key, Action::Down)
+        {
+            self.remember_reader();
         }
         match key.code {
             _ if bindings::matches(key, Action::Filter) && !self.filtering => {
@@ -338,12 +368,20 @@ impl HelpState {
                 self.filtering = false;
             }
             _ if bindings::matches(key, Action::Enter) && (self.index_open || self.filtering) => {
-                if let Some(ctx) = self.topics().get(self.selected) {
-                    if self.context != *ctx {
+                if let Some(ctx) = self.topics().get(self.selected).copied() {
+                    if self.context != ctx {
+                        let mut previous = self
+                            .return_page
+                            .take()
+                            .map(|page| *page)
+                            .unwrap_or_else(|| self.clone());
+                        previous.history.clear();
+                        previous.return_page = None;
+                        self.history.push(previous);
                         self.notice = None;
                         self.mode = None;
                     }
-                    self.context = *ctx;
+                    self.context = ctx;
                 }
                 self.scroll = 0;
                 self.filtering = false;
@@ -406,9 +444,9 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
             } else if state.globals {
                 " PgUp/PgDn scroll · Tab index · / search · g topic "
             } else if state.example().is_some() {
-                " Enter insert example · PgUp/PgDn scroll · Tab index · g globals "
+                " Enter insert example · Backspace back · PgUp/PgDn · Tab index · / search "
             } else {
-                " PgUp/PgDn scroll · Tab index · / search · g globals "
+                " Backspace back · PgUp/PgDn scroll · Tab index · / search · g globals "
             },
             theme.quiet_chrome(),
         ));
@@ -424,7 +462,10 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
     } else {
         help::topic(state.context)
     };
-    let mut lines = vec![Line::styled(t.title, theme.chrome())];
+    let mut lines = vec![
+        Line::styled(t.title, theme.chrome()),
+        Line::styled("What can I do here?", theme.chrome()),
+    ];
     let mut details = Vec::new();
     if let Some(notice) = &state.notice {
         let mut notice_lines = notice.lines().peekable();
@@ -439,12 +480,10 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
             }
         }
     }
-    let next_step_first = matches!(
-        state.context,
-        HelpContext::Confirm | HelpContext::ExportPath
-    );
-    if next_step_first {
-        lines.push(Line::raw(t.summary));
+    lines.push(Line::raw(t.summary));
+    lines.push(Line::styled("Local keys", theme.chrome()));
+    for (k, d) in t.keys {
+        lines.push(Line::raw(format!("{k}: {d}")));
     }
     for (command, description) in t.commands {
         // The concrete answer and continuation consequence already lead this task.
@@ -457,15 +496,10 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
         let answer = format!("{command}: {description}");
         lines.extend(answer.lines().map(|line| Line::raw(line.to_owned())));
     }
-    if !next_step_first {
-        lines.push(Line::raw(t.summary));
-    }
+
+    lines.push(Line::styled("If this went wrong", theme.chrome()));
     for tip in t.tips {
-        lines.push(Line::raw(format!("Tip: {tip}")));
-    }
-    lines.push(Line::styled("Local keys", theme.chrome()));
-    for (k, d) in t.keys {
-        lines.push(Line::raw(format!("{k}: {d}")));
+        lines.push(Line::raw(*tip));
     }
     if state.context == HelpContext::Composer {
         lines.push(Line::raw(bindings::newline_hint()));
@@ -492,6 +526,14 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
             .map(|line| Line::raw(line.to_owned())),
     );
     lines.extend(details);
+    lines.push(Line::styled("Related topics", theme.chrome()));
+    for related in t.see_also {
+        lines.push(Line::raw(format!(
+            "/help {}: {}",
+            help::topic(*related).id,
+            help::topic(*related).title
+        )));
+    }
     lines.push(Line::raw(format!(
         "{}: Global keys",
         bindings::key(Action::Globals)
@@ -560,7 +602,7 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
         return;
     }
     let mut index = vec![Line::raw(format!(
-        "All topics · {}/{} · / filter: {}",
+        "What can I do here? · Tab reader · {}/{} · / filter: {}",
         if state.topics().is_empty() {
             0
         } else {
@@ -576,7 +618,11 @@ pub fn render_themed(state: &HelpState, area: Rect, buf: &mut Buffer, theme: &Th
         index.push(Line::raw(format!(
             "{} {}",
             if i == state.selected { ">" } else { " " },
-            help::topic(*c).title
+            if *c == state.origin && state.filter.is_empty() {
+                "What can I do here?"
+            } else {
+                help::topic(*c).title
+            }
         )));
     }
     if topics.is_empty() {

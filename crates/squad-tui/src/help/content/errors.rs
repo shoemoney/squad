@@ -6,10 +6,8 @@ pub static Error: HelpTopic = HelpTopic {
     summary: "Read the diagnostic before retrying. Only failed ordinary replies that have not been retried offer t; cancelled replies: send again (Up recalls it); contest work: wait while it runs, or rerun after it ends; /help lists recovery topics.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Help),
+        super::super::bindings::hint(super::super::bindings::Action::Escape),
         super::super::bindings::hint(super::super::bindings::Action::Focus),
-        super::super::bindings::hint(super::super::bindings::Action::Up),
-        super::super::bindings::hint(super::super::bindings::Action::Down),
-        super::super::bindings::hint(super::super::bindings::Action::Retry),
     ],
     commands: &[("/help", "Open contextual help")],
     tips: &[

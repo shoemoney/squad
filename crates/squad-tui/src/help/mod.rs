@@ -1,6 +1,7 @@
 //! Contextual help. The registry macro generates both the enum and exhaustive inventory.
 mod content {
     pub mod errors;
+    pub mod guided;
     pub mod modes;
     pub mod palette;
     pub mod panels;
@@ -8,6 +9,9 @@ mod content {
     pub mod startup;
 }
 pub mod bindings;
+pub mod costs;
+pub mod recovery;
+pub mod states;
 #[derive(Debug)]
 pub struct HelpTopic {
     pub id: &'static str,
@@ -25,6 +29,13 @@ macro_rules! contexts { ($($v:ident => $area:ident),+ $(,)?) => {
 }; }
 contexts! {
 GuidedMenus => room,
+GuidedStart => guided,
+GuidedBuild => guided,
+GuidedBreak => guided,
+GuidedMaterial => guided,
+GuidedParticipants => guided,
+GuidedOffer => guided,
+ResultMenu => guided,
 Palette => palette,
 Startup => startup,
 ModelCheck => startup,
@@ -231,6 +242,18 @@ pub fn recovery_message(app: &crate::app::App, dead_end: DeadEnd) -> String {
         .is_some_and(|message| message.contains("Storage operation failed:"))
     {
         return "Your draft is kept. Repair storage, then press Enter again. If active work was interrupted, reopen with squad -r.".into();
+    }
+    if let Some(error) = &app.session.error_payload
+        && !matches!(
+            dead_end,
+            DeadEnd::Credentials
+                | DeadEnd::RateLimit
+                | DeadEnd::OfflineMember
+                | DeadEnd::CancelledReply
+                | DeadEnd::NoJudge
+        )
+    {
+        return recovery::repair(error.code).into();
     }
     next_action(dead_end).message
 }
@@ -489,7 +512,7 @@ pub fn reference(
             })
             .collect::<Vec<_>>()
             .join("\n"),
-        _ => String::new(),
+        _ => costs::reference(ctx),
     }
 }
 pub fn command_hint(name: &str) -> String {
@@ -616,16 +639,26 @@ pub fn task_context(app: &crate::app::App) -> Option<(HelpContext, String)> {
             "The contest was cancelled; review retained evidence or start again.",
         ),
     };
+    let phase_help = states::phase_help(mode, phase);
+    let phase_label = phase_help
+        .as_ref()
+        .map_or("Current step", |p| p.label.as_str());
+    let phase_answer = phase_help.as_ref().map_or(explanation, |p| p.answer);
+    let terminal_repair = value["state"]["terminalReason"]
+        .as_str()
+        .and_then(recovery::terminal_repair)
+        .map(|repair| format!("\n{repair}"))
+        .unwrap_or_default();
     let notice = if let squad_protocol::ContestState::Selection(selection) = state
         && selection.state == squad_protocol::ContestSelectionStatus::AwaitingPick
     {
         let count = selection.required_picks;
         format!(
-            "Waiting for you: Participant selection · {phase}\nChoose {count} eligible @names, names only, then Enter. /stop cancels selection."
+            "Waiting for you: Participant selection\nChoose {count} eligible @names, names only, then Enter. /stop cancels selection."
         )
     } else if outcome == RunOutcome::Running {
         format!(
-            "Now running: {} · {phase}\n{explanation}{}",
+            "Now running: {} · {phase_label}\n{phase_answer}{}",
             topic(mode).title,
             if contest_status::has_details(state) {
                 "\nF7 details"
@@ -641,8 +674,8 @@ pub fn task_context(app: &crate::app::App) -> Option<(HelpContext, String)> {
                 String::new()
             };
         format!(
-            "Latest result: {} · {label}\n{explanation}\n{}{judge}",
-            kind.as_str(),
+            "Latest result: {} · {label}\n{explanation}{terminal_repair}\n{}{judge}",
+            topic(mode).title,
             contest_status::action_row(&app.session, state)
         )
     };
@@ -688,4 +721,23 @@ pub fn pending_human(app: &crate::app::App) -> Option<&squad_protocol::parser::P
         return None;
     }
     Some(pending)
+}
+
+/// Capture the precise guided surface before the event loop dismisses its menu.
+/// All help entry points that have an App use this same routing seam.
+pub fn surface_context(app: &crate::app::App, fallback: HelpContext) -> HelpContext {
+    use crate::guided::{Door, Screen};
+    if fallback != HelpContext::GuidedMenus {
+        return fallback;
+    }
+    match app.guided.screen.as_ref() {
+        Some(Screen::Start) => HelpContext::GuidedStart,
+        Some(Screen::Modes(Door::Build)) => HelpContext::GuidedBuild,
+        Some(Screen::Modes(Door::Break)) => HelpContext::GuidedBreak,
+        Some(Screen::Input(..)) => HelpContext::GuidedMaterial,
+        Some(Screen::Participants(..)) => HelpContext::GuidedParticipants,
+        Some(Screen::Offer) => HelpContext::GuidedOffer,
+        None if app.now_what.menu.is_some() => HelpContext::ResultMenu,
+        None => fallback,
+    }
 }

@@ -90,14 +90,14 @@ pub static ModelPicker: HelpTopic = HelpTopic {
 pub static ModelCheck: HelpTopic = HelpTopic {
     id: "ping",
     title: "Model reachability",
-    summary: "/ping shows whether every member and the judge can answer. Recent passes are cached for 15 minutes. Rate limited means busy; retry later. Paid checks use the ordinary daily budget. Esc closes the table.",
+    summary: "/ping shows whether every member and the judge can answer. Recent passes are cached for 15 minutes by default. Rate limited means busy; retry later. Paid checks use the ordinary daily budget. Esc closes the table.",
     keys: &[
         super::super::bindings::hint(super::super::bindings::Action::Quit),
         super::super::bindings::hint(super::super::bindings::Action::Help),
     ],
     commands: &[("/ping", "Check the room models")],
     tips: &[
-        "squad doctor runs the same check. --no-ping skips it; --ping forces fresh startup requests.",
+        "squad doctor checks configuration offline. squad doctor --online reads catalog and key status without billed model probes. Use /ping for reachability checks; --no-ping skips startup checks and --ping forces fresh startup requests.",
     ],
     see_also: &[HelpContext::Startup, HelpContext::ModelPicker],
 };

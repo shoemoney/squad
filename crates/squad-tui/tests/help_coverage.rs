@@ -73,7 +73,7 @@ fn help_coverage_every_context_renders_and_keys_resolve() {
                 state.key(&KeyEvent::new(KeyCode::Down, KeyModifiers::NONE));
             }
             state.key(&KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
-            assert_eq!(state.context, *HelpContext::ALL.last().unwrap());
+            assert_eq!(state.context, *state.topics().last().unwrap());
             terminal
                 .draw(|f| squad_tui::widgets::help::render(&state, f.area(), f.buffer_mut()))
                 .unwrap();
@@ -399,7 +399,9 @@ fn every_binding_drives_real_dispatch() {
             Action::End => a.session.transcript.pause_follow(),
             Action::Search | Action::Copy | Action::Quit => {}
             Action::Up | Action::Down | Action::Filter => {
-                a.help = Some(HelpState::new(HelpContext::Composer))
+                let mut h = HelpState::new(HelpContext::Composer);
+                h.selected = 1;
+                a.help = Some(h);
             }
             Action::Enter => {
                 a.focus_input = true;
@@ -730,7 +732,7 @@ fn composer_help_includes_active_mode_and_phase() {
     assert_eq!(h.context, HelpContext::Composer);
     assert_eq!(h.mode, Some(HelpContext::Rank));
     let n = h.notice.unwrap();
-    assert!(n.contains("Now running: Rank mode · COMPARING"), "{n}");
+    assert!(n.contains("Now running: Rank mode · Comparing"), "{n}");
     assert!(n.contains("/help rank"));
 }
 
@@ -904,7 +906,7 @@ fn help_coverage_healthy_accounting_and_live_completion() {
     a.expire(Duration::ZERO);
     let notice = a.help.as_ref().unwrap().notice.as_ref().unwrap();
     assert!(
-        notice.contains("Latest result: survey · Complete"),
+        notice.contains("Latest result: Survey mode · Complete"),
         "{notice}"
     );
     assert!(notice.contains("/save") && notice.contains("/export survey"));
@@ -1124,7 +1126,8 @@ fn help_coverage_open_items_and_stale_human_refresh() {
     assert!(notice.contains("/save") && !notice.contains("/answer"));
     // A manually selected reference cannot inherit the old task's prompt.
     let h = a.help.as_mut().unwrap();
-    h.selected = HelpContext::ALL
+    h.selected = h
+        .topics()
         .iter()
         .position(|c| *c == HelpContext::Error)
         .unwrap();
@@ -1142,7 +1145,7 @@ fn help_coverage_mode_reference_refreshes_without_resetting_reader() {
     press(&mut a, KeyCode::F(1));
     let h = a.help.as_mut().unwrap();
     assert_eq!(h.context, HelpContext::Survey);
-    assert!(h.notice.as_ref().unwrap().contains("COLLECTING"));
+    assert!(h.notice.as_ref().unwrap().contains("Collecting"));
     h.scroll = 5;
     h.filter = "survey".into();
     if let Some(squad_protocol::ContestState::Generic(s)) =
@@ -1410,9 +1413,11 @@ fn help_coverage_guided_screens_leave_for_normal_help() {
         let mut app = app();
         app.guided.screen = Some(screen);
         assert_eq!(app.help_context(), HelpContext::GuidedMenus);
+        let specific = help::surface_context(&app, app.help_context());
+        assert_ne!(specific, HelpContext::GuidedMenus);
         press(&mut app, KeyCode::F(1));
         assert!(app.guided.screen.is_none());
-        assert_eq!(app.help.as_ref().unwrap().context, HelpContext::GuidedMenus);
+        assert_eq!(app.help.as_ref().unwrap().context, specific);
         assert!(app.pending.is_none());
     }
 }
@@ -1453,4 +1458,461 @@ fn theme_help_teaches_preview_keep_and_restore() {
     assert!(a.pending.is_none());
     press(&mut a, KeyCode::F(1));
     assert!(a.help.is_some());
+}
+
+#[test]
+fn lifecycle_registry_is_specific_exhaustive_and_used_by_f1() {
+    let phases = help::states::mode_phases();
+    let mut seen = std::collections::BTreeSet::new();
+    let mut modes = std::collections::BTreeSet::new();
+    for phase in phases {
+        assert!(seen.insert((help::topic(phase.context).id, phase.wire.clone())));
+        modes.insert(help::topic(phase.context).id);
+        assert!(!phase.answer.is_empty(), "missing phase help: {phase:?}");
+        assert!(help::costs::is_mode(phase.context));
+        let routed = help::states::phase_help(phase.context, &phase.wire).unwrap();
+        assert_eq!(routed.answer, phase.answer);
+        assert!(help::topic(phase.context).summary.contains("Choose it"));
+        assert!(!phase.label.contains('_'));
+        let mut a = app();
+        a.focus_input = false;
+        a.session.snapshot.context.active_contest = Some(squad_protocol::ContestState::Generic(
+            squad_protocol::GenericContestState {
+                contest_id: squad_protocol::ContestId::new(),
+                kind: serde_json::from_value(serde_json::json!(help::topic(phase.context).id))
+                    .unwrap(),
+                state_version: 1,
+                status: squad_protocol::Text::new(&phase.wire).unwrap(),
+                step_id: None,
+                artifact_event_ids: vec![],
+                terminal_reason: None,
+            },
+        ));
+        assert_eq!(a.help_context(), phase.context);
+        press(&mut a, KeyCode::F(1));
+        let h = a.help.as_ref().unwrap();
+        assert_eq!(h.context, phase.context);
+        let notice = h.notice.as_deref().unwrap();
+        if notice.starts_with("Now running:") {
+            assert!(notice.contains(phase.answer), "{phase:?}: {notice}");
+        } else {
+            assert!(notice.contains("Latest result:"), "{phase:?}: {notice}");
+        }
+    }
+    assert_eq!(modes.len(), 19);
+}
+
+#[test]
+fn every_refusal_has_a_specific_repair() {
+    let source = include_str!("../../squad-protocol/src/errors.rs");
+    let variants: Vec<_> = source
+        .lines()
+        .filter_map(|line| {
+            let name = line.trim().strip_suffix(',')?;
+            name.chars()
+                .all(|c| c.is_ascii_uppercase() || c == '_')
+                .then_some(name)
+        })
+        .collect();
+    assert_eq!(variants.len(), help::recovery::ERRORS.len());
+    for code in help::recovery::ERRORS {
+        let wire = serde_json::to_value(code).unwrap();
+        assert!(variants.contains(&wire.as_str().unwrap()));
+        let repair = help::recovery::repair(*code);
+        assert!(
+            repair.len() > 40 && !repair.contains("error code"),
+            "{code:?}"
+        );
+    }
+}
+
+#[test]
+fn mode_prices_are_exact_observations_from_the_cost_study() {
+    let study = include_str!("../../../docs/costs.md");
+    for &context in HelpContext::ALL {
+        if !help::costs::is_mode(context) {
+            continue;
+        }
+        if let Some(amount) = help::costs::paid_observation(context) {
+            assert!(study.contains(amount), "{context:?}: {amount}");
+        } else {
+            assert_eq!(context, HelpContext::NegativeNancy);
+        }
+        let reference = help::reference(context, &Default::default());
+        for phrase in [
+            "Free models:",
+            "Paid models:",
+            "historical",
+            "daily cap",
+            "If this went wrong",
+            "Related:",
+        ] {
+            assert!(reference.contains(phrase), "{context:?}: {phrase}");
+        }
+    }
+}
+
+#[test]
+fn back_restores_reader_position_query_and_dynamic_answer() {
+    let mut h = HelpState::new(HelpContext::Rank);
+    h.scroll = 7;
+    h.notice = Some("Your original answer".into());
+    h.filter = "forecast".into();
+    h.selected = 0;
+    h.index_open = true;
+    h.key(&KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+    assert_eq!(h.context, HelpContext::Forecast);
+    assert!(h.notice.is_none());
+    h.key(&KeyEvent::new(KeyCode::Backspace, KeyModifiers::NONE));
+    assert_eq!(h.context, HelpContext::Rank);
+    assert_eq!(h.scroll, 7);
+    assert_eq!(h.filter, "forecast");
+    assert_eq!(h.notice.as_deref(), Some("Your original answer"));
+    assert!(h.index_open);
+}
+
+#[path = "../../squad-agents/tests/support/offline/mod.rs"]
+mod offline;
+
+#[tokio::test]
+async fn every_starter_runs_to_completion_against_the_offline_fixture() {
+    use squad_agents::openrouter::OpenRouterClient;
+    use squad_core::room::RoomHandle;
+    use squad_protocol::*;
+    use std::collections::BTreeMap;
+
+    for &context in HelpContext::ALL {
+        if !help::costs::is_mode(context) {
+            continue;
+        }
+        // Exercise every insertable spelling, including aliases.
+        for &(command, _) in help::topic(context)
+            .commands
+            .iter()
+            .filter(|(c, _)| c.starts_with('@'))
+        {
+            let root = tempfile::tempdir().unwrap();
+            let server = offline::OfflineServer::start("happy", 0, 0).await.unwrap();
+            let options = config::LoadOptions {
+                env_file: None,
+                data_dir: Some(root.path().join("data")),
+                working_dir: root.path().into(),
+                config_dir: None,
+                default_data_dir: root.path().join("data"),
+            };
+            let mut config = SquadConfig::load_with_env(
+                &options,
+                &BTreeMap::from([
+                    ("OPENROUTER_API_KEY".into(), "fixture-key".into()),
+                    ("SQUAD_ROUNDS".into(), "1".into()),
+                ]),
+            )
+            .unwrap();
+            config.agents = (0..6)
+                .map(|i| config::AgentConfig {
+                    nick: format!("member{i}").parse().unwrap(),
+                    model: format!("fixture/member{i}"),
+                    persona: String::new(),
+                    reasoning_effort: None,
+                })
+                .collect();
+            config.judge.model = "fixture/judge".into();
+            config.budget.daily_max_usd = 200.;
+            config.budget.debate_confirm_usd = 100.;
+            let room = RoomHandle::open_with_client(
+                config.clone(),
+                "main",
+                OpenMode::Interactive,
+                OpenRouterClient::new(&server.base_url, "fixture-key").unwrap(),
+            )
+            .await
+            .unwrap();
+            let ctx = parser::ParseContext {
+                roster: config.agents.iter().map(|a| a.nick.clone()).collect(),
+                vars: BTreeMap::from([(parser::VariableName::Rounds, 1)]),
+                ..Default::default()
+            };
+            let meta = Default::default();
+            let parsed = parse(command, &meta, &ctx).unwrap();
+            let result = room
+                .submit(
+                    Request::from_parsed_with_context(EventId::new(), parsed, &meta, &ctx, true)
+                        .unwrap(),
+                )
+                .await;
+            assert!(
+                matches!(result, RequestResult::Accepted { .. }),
+                "{context:?}: {command}: {result:?}"
+            );
+            let db = squad_store::open(config.data_dir.join("squad.db")).unwrap();
+            squad_test_support::timeout(
+                Duration::from_secs(90),
+                "help starter completion",
+                async {
+                    loop {
+                        let (ended, raw): (bool, String) = db.query_row(
+                        "SELECT active=0,state_json FROM contests ORDER BY rowid DESC LIMIT 1", [],
+                        |r| Ok((r.get(0)?, r.get(1)?))).unwrap();
+                        let state: serde_json::Value = serde_json::from_str(&raw).unwrap();
+                        if ended {
+                            let status = state["state"]
+                                .as_str()
+                                .or_else(|| state["status"].as_str())
+                                .unwrap();
+                            assert!(
+                                matches!(status, "COMPLETE" | "COMPLETED"),
+                                "{command}: {raw}"
+                            );
+                            break;
+                        }
+                        if let Some(ContestState::Selection(selection)) =
+                            room.state().await.active_contest
+                            && selection.state == ContestSelectionStatus::AwaitingPick
+                        {
+                            let receipt = room
+                                .submit(Request::ContestPick {
+                                    request_id: EventId::new(),
+                                    contest_id: selection.contest_id,
+                                    nicks: (0..selection.required_picks)
+                                        .map(|i| format!("member{i}").parse().unwrap())
+                                        .collect(),
+                                })
+                                .await;
+                            assert!(
+                                matches!(receipt, RequestResult::Accepted { .. }),
+                                "{receipt:?}"
+                            );
+                        }
+                        if state["status"] == "WAITING_FOR_PLAN" {
+                            let receipt = room
+                                .submit(Request::CensusContinue {
+                                    request_id: EventId::new(),
+                                    contest_id: serde_json::from_value(state["contestId"].clone())
+                                        .unwrap(),
+                                    expected_state_version: state["stateVersion"].as_u64().unwrap(),
+                                    plan_event_id: None,
+                                    replacement_text: None,
+                                })
+                                .await;
+                            assert!(
+                                matches!(receipt, RequestResult::Accepted { .. }),
+                                "{receipt:?}"
+                            );
+                        }
+                        if let Some(pending) =
+                            squad_store::contest_steps::pending_human(&db).unwrap()
+                        {
+                            let text = (context == HelpContext::Debugging)
+                                .then(|| "O1 resolver returned no address".into());
+                            let receipt = room
+                                .submit(Request::HumanAnswer {
+                                    request_id: EventId::new(),
+                                    contest_id: pending.contest_id,
+                                    expected_state_version: pending.state_version,
+                                    text,
+                                })
+                                .await;
+                            assert!(
+                                matches!(receipt, RequestResult::Accepted { .. }),
+                                "{receipt:?}"
+                            );
+                        }
+                        tokio::time::sleep(Duration::from_millis(10)).await;
+                    }
+                },
+            )
+            .await
+            .unwrap_or_else(|error| panic!("{command}: {error}"));
+            let failures: Vec<String> = db
+                .prepare("SELECT error_json FROM work WHERE error_json IS NOT NULL")
+                .unwrap()
+                .query_map([], |r| r.get(0))
+                .unwrap()
+                .map(Result::unwrap)
+                .collect();
+            assert!(failures.is_empty(), "{command}: {failures:?}");
+            room.shutdown().await.unwrap();
+        }
+    }
+}
+
+#[test]
+fn representative_help_frames_answer_before_the_fold() {
+    let cases = [
+        HelpContext::Composer,
+        HelpContext::Confirm,
+        HelpContext::ExportPath,
+        HelpContext::HumanStep,
+        HelpContext::GuidedStart,
+        HelpContext::GuidedMaterial,
+        HelpContext::ResultMenu,
+        HelpContext::Tournament,
+        HelpContext::NegativeNancy,
+        HelpContext::Error,
+    ];
+    for context in cases {
+        let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+        let reader = if context == HelpContext::HumanStep {
+            let mut a = app();
+            a.session.snapshot.context.pending_human = Some(squad_protocol::parser::PendingHuman {
+                contest_id: "01900000-0000-7000-8000-000000000001".parse().unwrap(),
+                kind: squad_protocol::ContestKind::Readback,
+                state_version: 1,
+                step_id: "01900000-0000-7000-8000-000000000002".parse().unwrap(),
+                prompt: "How long should records be kept?".into(),
+                items: vec!["Retention".into()],
+                choices: vec![],
+                outcome_labels: vec![],
+                answers: Default::default(),
+            });
+            HelpState::from_app(&a, context)
+        } else {
+            HelpState::new(context)
+        };
+        terminal
+            .draw(|f| squad_tui::widgets::help::render(&reader, f.area(), f.buffer_mut()))
+            .unwrap();
+        let frame = text(&terminal);
+        assert!(frame.contains("What can I do here?"));
+        assert!(
+            frame.contains(
+                help::topic(context)
+                    .summary
+                    .split_whitespace()
+                    .next()
+                    .unwrap()
+            )
+        );
+        assert!(frame.contains("Esc") && frame.contains("Tab index"));
+        if let Some(directory) = std::env::var_os("SQUAD_HELP_CAPTURE_DIR") {
+            let directory = std::path::PathBuf::from(directory);
+            std::fs::create_dir_all(&directory).unwrap();
+            let buffer = terminal.backend().buffer();
+            let rows: Vec<String> = (0..24)
+                .map(|y| (0..80).map(|x| buffer[(x, y)].symbol()).collect())
+                .collect();
+            std::fs::write(
+                directory.join(format!("80x24-{}.txt", help::topic(context).id)),
+                rows.join("\n") + "\n",
+            )
+            .unwrap();
+        }
+    }
+}
+
+#[test]
+fn back_after_index_navigation_restores_the_original_reader_scroll() {
+    let mut h = HelpState::new(HelpContext::Rank);
+    h.scroll = 12;
+    h.notice = Some("Retained dynamic answer".into());
+    for code in [KeyCode::Tab, KeyCode::Down, KeyCode::Enter] {
+        h.key(&KeyEvent::new(code, KeyModifiers::NONE));
+    }
+    assert_ne!(h.context, HelpContext::Rank);
+    h.key(&KeyEvent::new(KeyCode::Backspace, KeyModifiers::NONE));
+    assert_eq!(h.context, HelpContext::Rank);
+    assert_eq!(h.scroll, 12);
+    assert!(!h.index_open);
+    assert_eq!(h.notice.as_deref(), Some("Retained dynamic answer"));
+}
+
+#[test]
+fn documented_nancy_round_bounds_and_author_flag_parse() {
+    let ctx = squad_protocol::parser::ParseContext {
+        roster: ["alpha", "beta", "gamma"]
+            .map(|s| s.parse().unwrap())
+            .to_vec(),
+        ..Default::default()
+    };
+    for rounds in 0..=6 {
+        let command = format!(
+            "@all $negative_nancy --rounds {rounds} --author alpha Review the rollout plan"
+        );
+        assert_eq!(
+            squad_protocol::parse(&command, &Default::default(), &ctx).is_ok(),
+            (1..=5).contains(&rounds),
+            "{command}"
+        );
+    }
+    let summary = help::topic(HelpContext::NegativeNancy).summary;
+    assert!(
+        summary.contains("--rounds 1..5")
+            && summary.contains("default 3")
+            && summary.contains("--author nick")
+    );
+}
+
+#[test]
+fn every_displayed_room_command_example_parses_in_its_state() {
+    use squad_protocol::*;
+    for &context in HelpContext::ALL {
+        for &(command, _) in help::topic(context).commands {
+            if !command.starts_with('/') {
+                continue;
+            }
+            let mut a = app();
+            a.session.snapshot.context.roster = ["alpha", "beta", "gamma"]
+                .map(|s| s.parse().unwrap())
+                .to_vec();
+            if context == HelpContext::HumanStep {
+                a.session.snapshot.context.pending_human = Some(parser::PendingHuman {
+                    contest_id: ContestId::new(),
+                    kind: ContestKind::BassAckwardsPrd,
+                    state_version: 1,
+                    step_id: StepId::new(),
+                    prompt: "Review the requirements".into(),
+                    items: vec![],
+                    choices: vec![],
+                    outcome_labels: vec![],
+                    answers: Default::default(),
+                });
+            }
+            let command = command.replace(
+                "<your observation or decision>",
+                "Keep the existing constraints",
+            );
+            a.handle(Event::Paste(command.clone()), Duration::ZERO);
+            a.refresh_preview();
+            assert!(a.preview.is_ok(), "{context:?}: {command}: {:?}", a.preview);
+        }
+    }
+}
+
+#[test]
+fn checked_in_audit_covers_the_runtime_help_inventory() {
+    let audit = include_str!("../../../docs/reports/help-audit/states.md");
+    for phase in help::states::mode_phases() {
+        let context = format!("{:?}", phase.context);
+        assert!(
+            audit.lines().any(|line| {
+                let state = line.split('|').nth(1).unwrap_or_default().trim();
+                state
+                    .strip_prefix(&format!("phase/{context}/"))
+                    .is_some_and(|variant| {
+                        variant.to_lowercase() == phase.wire.replace('_', "").to_lowercase()
+                    })
+            }),
+            "{phase:?}"
+        );
+    }
+    for code in help::recovery::ERRORS {
+        assert!(audit.contains(&format!("| refusal/{code:?} |")));
+    }
+    for &context in HelpContext::ALL {
+        assert!(audit.contains(&format!("| surface/{context:?} |")));
+    }
+    for line in audit
+        .lines()
+        .filter(|line| line.starts_with("| terminal/") || line.starts_with("| terminal-call/"))
+    {
+        let state = line.split('|').nth(1).unwrap().trim();
+        let reason = state.rsplit('/').next().unwrap();
+        if reason.contains(' ') {
+            continue;
+        } // Open-ended runtime text is explicitly audited as such.
+        assert!(
+            help::recovery::terminal_repair(reason).is_some(),
+            "missing terminal repair: {state}"
+        );
+    }
 }

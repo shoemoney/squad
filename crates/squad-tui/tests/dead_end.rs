@@ -830,3 +830,147 @@ async fn accounting_wait_is_only_offered_after_provider_execution_ends() {
         help::recovery_message(&app, DeadEnd::Accounting).contains("Wait for accounting to settle")
     );
 }
+
+#[test]
+fn every_registered_phase_keeps_a_visible_exit_and_help_entry() {
+    use squad_protocol::*;
+    for phase in help::states::mode_phases() {
+        let mut app = App::new(TerminalCaps::resolve(|_| None, false, Size::new(80, 24)).unwrap());
+        app.session.snapshot.context.active_contest =
+            Some(ContestState::Generic(GenericContestState {
+                contest_id: ContestId::new(),
+                kind: serde_json::from_value(serde_json::json!(help::topic(phase.context).id))
+                    .unwrap(),
+                state_version: 1,
+                status: Text::new(&phase.wire).unwrap(),
+                step_id: None,
+                artifact_event_ids: vec![],
+                terminal_reason: None,
+            }));
+        let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+        terminal
+            .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
+            .unwrap();
+        let frame: String = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect();
+        assert!(
+            frame.contains("Ctrl+C") && frame.contains("F1"),
+            "{phase:?}: {frame}"
+        );
+    }
+}
+
+#[test]
+fn help_index_has_a_preselected_context_answer_and_visible_exit() {
+    use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+    for &context in help::HelpContext::ALL {
+        let mut reader = squad_tui::widgets::help::HelpState::new(context);
+        reader.key(&KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE));
+        assert_eq!(reader.selected, 0);
+        assert_eq!(reader.topics().first(), Some(&context));
+        let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+        terminal
+            .draw(|f| squad_tui::widgets::help::render(&reader, f.area(), f.buffer_mut()))
+            .unwrap();
+        let frame: String = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|c| c.symbol())
+            .collect();
+        assert!(
+            frame.contains("> What can I do here?")
+                && frame.contains("Enter open topic")
+                && frame.contains("Esc"),
+            "{context:?}: {frame}"
+        );
+        reader.key(&KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
+        assert_eq!(reader.context, context);
+    }
+}
+
+#[path = "support/saved_followups.rs"]
+mod saved_followups;
+
+#[test]
+fn every_mode_end_menu_has_a_working_default_and_labelled_escape() {
+    use squad_protocol::*;
+    use squad_tui::{now_what::ResultPlan, session::LifecycleStatus};
+    for &context in help::HelpContext::ALL {
+        if !help::costs::is_mode(context) {
+            continue;
+        }
+        for status in [
+            LifecycleStatus::Complete,
+            LifecycleStatus::Failed,
+            LifecycleStatus::Stopped,
+            LifecycleStatus::Cancelled,
+        ] {
+            for expert in [false, true] {
+                let mut app =
+                    App::new(TerminalCaps::resolve(|_| None, false, (80, 24).into()).unwrap());
+                app.guided.enabled = !expert;
+                app.session.snapshot.context.roster =
+                    ["member0", "member1"].map(|s| s.parse().unwrap()).to_vec();
+                let mut result = ResultPlan {
+                    chain: None,
+                    repeat: None,
+                    id: ContestId::new(),
+                    kind: serde_json::from_value(serde_json::json!(help::topic(context).id))
+                        .unwrap(),
+                    question: "Design a backup plan".into(),
+                    rematch_prompt: "Design a backup plan".into(),
+                    rematch_command: None,
+                    plan: Some("Keep daily backups and test restores.".into()),
+                    action: None,
+                    champion: None,
+                    members: vec!["member0".into(), "member1".into()],
+                    saved: None,
+                    root: None,
+                    findings: None,
+                    status,
+                    error: None,
+                    can_save: true,
+                };
+                saved_followups::attach(&mut app, &mut result);
+                app.now_what.result = Some(result);
+                app.rebuild_now_what();
+                let menu = app
+                    .now_what
+                    .menu
+                    .as_ref()
+                    .expect("end state must offer a decision");
+                assert!(menu.selected < menu.options.len() && menu.exit < menu.options.len());
+                assert!(
+                    !menu.unavailable.contains_key(&menu.selected),
+                    "{context:?} {status:?}: unavailable default"
+                );
+                let mut terminal = Terminal::new(TestBackend::new(80, 24)).unwrap();
+                terminal
+                    .draw(|f| squad_tui::ui::render(&mut app, f, Duration::ZERO))
+                    .unwrap();
+                let frame: String = terminal
+                    .backend()
+                    .buffer()
+                    .content
+                    .iter()
+                    .map(|c| c.symbol())
+                    .collect();
+                assert!(
+                    frame.contains("Enter") && frame.contains("Esc") && frame.contains("Ctrl+C"),
+                    "{context:?} {status:?} expert={expert}: {frame}"
+                );
+                assert!(
+                    frame.contains('>') || frame.contains('▶'),
+                    "missing visible default: {context:?} {status:?}: {frame}"
+                );
+            }
+        }
+    }
+}
